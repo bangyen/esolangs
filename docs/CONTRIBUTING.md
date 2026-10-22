@@ -9,16 +9,18 @@ rejections in [limitations](limitations.md).
 
 New here? This is the whole path, end to end. Each step points at the
 section that spells out its rules, so read those when a step asks for more
-than this page says.
+than this page says; the rest of the page is reference, not a prerequisite.
 
 1. **Set up once, then run the quick suite.**
 
    ```bash
-   just install-dev
+   just install-dev   # needs just >= 1.37; ends with the doctor
    just test-quick
    ```
 
-   (See [Development](#development) for the full set of suites.)
+   Something off? `python scripts/doctor.py` names each missing piece and
+   its fix, and runs without `just`, which older than 1.37 cannot read the
+   justfile. (See [Development](#development) for the full set of suites.)
 2. **Pick the work.** Improve an existing language, or add a new one. A new
    language must add something no language here covers yet: a construction,
    a branch mechanism, an answer convention, or an input interface
@@ -61,12 +63,12 @@ No `just`? Every recipe is a thin wrapper over a script, so run the
 script in the project env (`uv run` or `.venv/bin/python`): `just test`
 is `python scripts/verify/gate.py`, and `just check-language` /
 `just finish-language` are `python scripts/new_language.py check` /
-`finish`.
+`finish`. `scripts/README.md` maps every recipe to its script.
 
 Run `just test` before committing; use `just test-full` for release-scale
 changes (`test-full` includes slow tests; weekly probes run separately with
 `just test-py`, or in scheduled CI). Regenerate committed examples with
-`python scripts/docs/generate.py examples`.
+`just examples`, generated doc sections with `just docs`.
 
 `gate.py` is the local gate. Its steps: generated-docs freshness,
 pre-commit (lint, format, and comment density — at least two code lines
@@ -187,7 +189,7 @@ interpreter module ◄──── source + encoded stdin ◄──┘
   at the end of its generator module, and generated exports collect those
   explicitly for the registry. Only interpreter-only languages are listed
   in `registry/_table.py`. `esolangs.languages.generators`'s imports come
-  from the declarations (`scripts/docs/generate.py`, run by `generate.py docs`
+  from the declarations (`scripts/docs/generate.py`, run by `just docs`
   and by `check`).
 - Interpreters and generators live in `src/esolangs/languages/<id>/`, each
   as a module or package. Shared generator helpers live in
@@ -202,7 +204,8 @@ interpreter module ◄──── source + encoded stdin ◄──┘
   step-capable machine to the debugger and the hang proofs.
 - Each language’s `tests/` holds its unit and integration suites, fixtures
   and proofs; packaged examples live beside its modules. Shared contracts and
-  proof infrastructure live in `tests/`; `scripts/` holds development tools.
+  proof infrastructure live in `tests/`; `scripts/` holds development tools
+  (`scripts/README.md`) and `checks/` the gate's checks.
 
 ## Interpreter conventions
 
@@ -340,7 +343,7 @@ Judge a module by what the language does not demand.
 
 - A named rule beats a frozen table, and both beat a search. A searched
   table stays only when no rule reproduces it, and its comment names the
-  search (Malbolge's `_INITS`).
+  search (Malbolge's navigation, [limitations](limitations.md#searches-kept)).
 - One path per semantics. A fast path beside the plain one needs a reader
   the fast path cannot serve (Thue keeps `_advance` for
   `branching_successors`); otherwise delete one.
@@ -384,7 +387,7 @@ Judge a module by what the language does not demand.
 Adding a language, step by step. Work in order; at any point,
 `just check-language` from step 2 tells you what is still missing.
 
-1. `just new-language "Name" --category tape_based` (the matching category;
+1. `just new-language "Name"` (it asks the matching category, or pass `--category`;
    `--interpreter-only` for a fame admission) writes the interpreter,
    generator and test stubs, and records the language as
    `unassessed = true` in the `[curation]` section of its package's
@@ -406,14 +409,16 @@ Adding a language, step by step. Work in order; at any point,
    `esolangs.run("Name", program, stdin=..., max_steps=10_000)` or
    `timeout=5`, never a bare `run`.
 3. Record generator evidence with `just benchmark "Name" TABLE`; compare
-   `source_units` and `commands`, not wall-clock time. `python
-   scripts/new_language.py bounds "Name"` prints the worst steps and
-   written bits per arity, with the table reaching each: a cell's "worst"
-   must equal them exactly, else it says "at most".
+   source units and commands, not wall-clock time (`--json` for the full
+   record). `just bounds "Name"` prints the worst steps and written bits
+   per arity, with the table reaching each, then a `[proof_status]`
+   section to paste: a cell's "worst" must equal them exactly, else it
+   says "at most".
 4. `just finish-language "Name"` regenerates examples, docs and the size
    baseline, then runs the full `verify/gate.py` over the whole tree
    (the `--full` run, like `just test-full`), not the branch-scoped
-   default the other recipes use. That is the gate: `just
+   default the other recipes use, then the checks the gate leaves to CI
+   except diff coverage. That is the gate: `just
    test-quick` skips the slower contract sweeps every generator must pass.
    Added lines need 90% statement and branch coverage per file; the
    report separates them from older gaps. It takes minutes, so run it in

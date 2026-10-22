@@ -11,8 +11,9 @@ every integration point the language still lacks, with the file and entry
 to add; ``tests/tooling/test_new_language.py`` runs it over the registry,
 so the list cannot drift from what the suite enforces.  Once the list is
 empty it runs the seconds-long tests ``finish`` would otherwise fail late.
-``bounds`` measures what the proof ledger's cells state.  ``finish``
-regenerates every committed artifact and runs the full ``verify/gate.py`` gate.
+``bounds`` measures what the proof ledger's cells state and drafts them.
+``finish`` regenerates every committed artifact and runs the full
+``verify/gate.py`` gate.
 ``remove`` deletes what ``check`` asks for, regenerates, and lists the
 mentions left in prose for a hand edit.
 """
@@ -22,6 +23,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import keyword
+import os
 import shlex
 import subprocess
 import sys
@@ -38,9 +40,9 @@ ROOT = Path(__file__).parents[1]
 # this runs as a script or is imported as ``scripts.new_language``.
 if str(Path(__file__).parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).parent))
-import remove_language as removal  # noqa: E402
 from docs.curation import fragment_row as _curation_fragment  # noqa: E402
 from docs.proof_status import load as _proof_status_load  # noqa: E402
+from removal import language as removal  # noqa: E402
 
 CATEGORIES = (
     "grid_based",
@@ -52,6 +54,29 @@ CATEGORIES = (
     "variable_based",
     "other",
 )
+
+
+def _category_menu() -> str:
+    """Return one line per category with its two best-known members."""
+    from esolangs.registry import LANGUAGES
+
+    lines = []
+    for category in CATEGORIES:
+        members = sorted(
+            (n for n, lang in LANGUAGES.items() if lang.category == category),
+            key=lambda n: -_curation(n).get("backlinks", 0),
+        )
+        lines.append(f"  {category:<15} e.g. {', '.join(members[:2]) or '-'}")
+    return "\n".join(lines)
+
+
+def _ask_category() -> str | None:
+    """Prompt for a category on a terminal; None when there is none to ask."""
+    if not sys.stdin.isatty():
+        return None
+    print(f"category? (pass --category to skip this)\n{_category_menu()}")
+    answer = input("> ").strip()
+    return answer if answer in CATEGORIES else None
 
 
 def _slug(name: str) -> str:
@@ -372,26 +397,18 @@ def _ledger_gaps(name: str) -> list[Gap]:
     """List the ledger row and the formula tests its stated bounds need."""
     rows, _ = _proof_status_load()
     row = next((item for item in rows if item.generator == name), None)
+    toml = f"src/esolangs/languages/{_slug(name)}/language.toml"
     if row is None:
         return [
             Gap(
-                f"src/esolangs/languages/{_slug(name)}/language.toml",
+                toml,
                 "add a [proof_status] section: "
-                'labels = ["tree"], qualification, scaling, execution and '
-                "workspace (evidence defaults to "
-                "docs/proofs/index.md#generator-ledger); copy a section with "
-                "the same construction and see Symbols in docs/proofs/index.md; "
-                'each cell is "<class>: <clause>", e.g. "linear: ..." or '
-                '"poly n: worst 7n + 3 commands ..."; '
-                "a clause after `worst`/`at most` takes at most "
-                f"{removal.tests_attr('proofs._ledger', 'FORMULA_CLAUSE_WORDS')}"
-                " words, "
-                "any other "
-                f"{removal.tests_attr('proofs._ledger', 'LINEAR_CLAUSE_WORDS')}; "
-                f"`python scripts/new_language.py bounds {name!r}` measures the "
-                "worst steps and bits to state",
+                f"`just bounds {shlex.quote(name)}` measures the worst cases "
+                "and prints one to paste; replace each FILL",
             )
         ]
+    if "FILL" in repr(row):
+        return [Gap(toml, "replace each FILL in [proof_status]")]
     if not row.execution.split(": ", 1)[-1].startswith(("worst ", "at most ")):
         return []
     gaps = []
@@ -429,6 +446,14 @@ def check(name: str) -> list[Gap]:
     return gaps
 
 
+def _escaped(nodes: list[str]) -> list[str]:
+    r"""Return ``nodes`` with non-ASCII escaped, as pytest spells its ids.
+
+    ``Forþ``'s ids read ``For\xfe``: unescaped, pytest found none of them.
+    """
+    return [node.encode("unicode_escape").decode("ascii") for node in nodes]
+
+
 def quick_tests(name: str) -> list[str]:
     """Return the seconds-long tests that ``finish`` would otherwise fail late.
 
@@ -450,10 +475,25 @@ def quick_tests(name: str) -> list[str]:
         "::test_interpreter_docstrings_follow_the_template",
         "tests/interpreters/test_interpreters_robustness.py"
         f"::test_empty_program_terminates[{name}]",
+        "tests/interpreters/test_spec_triggers.py"
+        "::test_every_errors_entry_has_a_trigger",
+        "tests/interpreters/test_transition_purity.py"
+        f"::test_interpreter_core_is_pure_for_its_sample[{name}]",
     ]
     if lang.boolean is None:
-        return nodes
+        return _escaped(nodes)
     nodes += ["tests/proofs/test_ledger.py", "tests/proofs/test_schemes.py"]
+    catalogue = "tests/generators/test_boolean_canonical_catalogue.py::"
+    folding = removal.tests_attr(
+        "generators.test_boolean_canonical_catalogue", "_folding"
+    )
+    nodes.append(catalogue + "test_the_catalogue_covers_exactly_the_exceptions")
+    if name not in folding("constant"):
+        nodes.append(catalogue + f"test_a_constant_table_folds[{name}]")
+    if name not in folding("ignored") | folding("ignored_read"):
+        nodes.append(
+            catalogue + f"test_an_ignored_input_costs_under_half_a_real_one[{name}]"
+        )
     if lang.shape is not Shape.LOOKUP:
         # A tree generator must fold an input the table ignores.
         nodes.append(
@@ -486,7 +526,7 @@ def quick_tests(name: str) -> list[str]:
             "tests/proofs/test_workspace_formulas.py::"
             f"test_execution_and_workspace_formulas_hold[{name}-{min(arities)}]"
         )
-    return nodes
+    return _escaped(nodes)
 
 
 def _dirty() -> set[str]:
@@ -541,6 +581,59 @@ def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str
     return rows
 
 
+def _fit(values: list[tuple[int, int]], unit: str) -> str:
+    """Return ``worst an + b <unit>`` if ``values`` lie on a line, else FILL."""
+    # The formula tests check a "worst" cell from n = 3, so the fit does too;
+    # two points always lie on a line, so it takes three.
+    values = [(n, v) for n, v in values if n >= 3]
+    slopes = {b[1] - a[1] for a, b in itertools.pairwise(values)}
+    if len(values) < 3 or len(slopes) != 1:
+        return f"FILL: at most <formula in n, T, L> {unit}"
+    (slope,) = slopes
+    base = values[0][1] - slope * values[0][0]
+    formula = {0: "", 1: "n"}.get(slope, f"{slope}n")
+    if not formula:
+        formula = str(base)
+    elif base:
+        formula += f" {'-' if base < 0 else '+'} {abs(base)}"
+    return f"poly n: worst {formula} {unit}"
+
+
+def _print_bounds(name: str, max_n: int) -> None:
+    """Print the worst cases per arity and the ledger cells they support."""
+    # Steps feed the ledger's Execution cell, bits its Workspace cell
+    # (peak written state); chars/row stays flat for an O(T) generator.
+    rows = bounds(name, range(1, max_n + 1))
+    print("n  Execution  Workspace  chars/row  witness tables (steps, bits)")
+    for n, steps, bits, per_row, by_steps, by_bits in rows:
+        print(f"{n:<2} {steps:>9}  {bits:>9}  {per_row:>9}  {by_steps} {by_bits}")
+    print('"worst" must equal these columns from n = 3; otherwise write "at most"')
+    cells = [
+        f'execution = "{_fit([(r[0], r[1]) for r in rows], "commands")}"'
+        "  # or steps, rewrites: the interpreter's unit",
+        f'workspace = "{_fit([(r[0], r[2]) for r in rows], "bits")}"',
+    ]
+    rows_, _ = _proof_status_load()
+    if any(row.generator == name for row in rows_):
+        print("\n".join(cell for cell in cells if "FILL" not in cell))
+        return
+    ledger = "proofs._ledger"
+    labels = sorted(removal.tests_attr(ledger, "SCHEME_LABELS").values())
+    scaling = sorted(removal.tests_attr(ledger, "SCALING_CLASSES"))
+    print(
+        f"\n# append to src/esolangs/languages/{_slug(name)}/language.toml and "
+        "replace each FILL;\n# docs/proofs/index.md defines the labels under "
+        '"Proof schemes" and the ledger rows show the style',
+        "[proof_status]",
+        f'labels = ["FILL: {", ".join(labels)}"]  # plus "cap" or "exception"',
+        'qualification = "FILL: how the program computes the table, one sentence"',
+        f'scaling = "FILL: {" | ".join(scaling)}: in at most '
+        f'{removal.tests_attr(ledger, "LINEAR_CLAUSE_WORDS")} words"',
+        *cells,
+        sep="\n",
+    )
+
+
 def finish(name: str) -> int:
     """Regenerate every committed artifact, then run the full gate.
 
@@ -552,7 +645,11 @@ def finish(name: str) -> int:
         print("running the gate anyway, to list every other failure")
     gate = _gate()
     if _curation(name).get("unassessed"):
-        print(f"{name}: curation unassessed; record its backlinks before merging")
+        print(
+            f"{name}: curation unassessed; before merging, replace "
+            "`unassessed = true` in its language.toml with backlinks = <the "
+            'wiki\'s "What links here" count>'
+        )
     return 1 if gaps else gate
 
 
@@ -562,8 +659,27 @@ def _curation(name: str) -> dict[str, Any]:
     return _curation_fragment(path)
 
 
+#: The gate's CI-only checks (MANUAL_ONLY) that need no coverage run; the
+#: size baseline is left out because ``_gate`` has just re-recorded it.
+#: Without them a green finish could still fail CI.
+_CI_ONLY = (
+    "generated docs",
+    "dead definitions",
+    "duplicate-code check (pylint)",
+    "exception leaks",
+    "deep proofs (verify band)",
+)
+
+
+def _ci_only() -> int:
+    """Run the checks the gate leaves to CI; return the exit status."""
+    cmd = ["scripts/verify/gate.py", "--quiet", "--only", ",".join(_CI_ONLY)]
+    print("+", " ".join(cmd), flush=True)
+    return subprocess.run([sys.executable, *cmd], cwd=ROOT, check=False).returncode
+
+
 def _gate() -> int:
-    """Regenerate, run the gate, and rerun its failures alone."""
+    """Regenerate, run the gate and CI's checks, and rerun failures alone."""
     python = [sys.executable]
     for cmd in (
         [*python, "scripts/docs/generate.py", "examples"],
@@ -588,7 +704,7 @@ def _gate() -> int:
             if line.startswith("FAILED "):
                 failed.append(line[7:].split(" - ")[0].strip())
     if not gate.returncode:
-        return 0
+        return _ci_only()
     if not failed:
         return 1  # not a pytest failure
     # A loaded machine pushes borderline tests past their duration band.
@@ -606,6 +722,25 @@ def _gate() -> int:
     return 0
 
 
+def _registered_name(name: str) -> str:
+    """Return ``name`` as the registry spells it, or unchanged if new.
+
+    Raises :class:`UnknownLanguageError` for a never-started name close to a
+    registered one: a typo otherwise reads as a new language, and ``check
+    "Brainfuk"`` asked to register it in ``_INTERPRETER_ONLY``.
+    """
+    from esolangs.exceptions import UnknownLanguageError
+    from esolangs.registry import canonical_id, resolve
+
+    try:
+        return resolve(name)
+    except UnknownLanguageError as exc:
+        started = (ROOT / "src/esolangs/languages" / canonical_id(name)).exists()
+        if exc.suggestions and not started:
+            raise
+        return name
+
+
 def _report(name: str, gaps: list[Gap]) -> None:
     print(f"{name}: {len(gaps)} step(s) left")
     for gap in gaps:
@@ -613,14 +748,35 @@ def _report(name: str, gaps: list[Gap]) -> None:
     print(f"after fixing these: just check-language {shlex.quote(name)}")
 
 
+def _regenerate() -> bool:
+    """Refresh the tested generated totals and examples; False on failure."""
+    before = _dirty()
+    for target in ("examples", "docs"):
+        regenerate = ["scripts/docs/generate.py", target]
+        if subprocess.run(
+            [sys.executable, *regenerate],
+            cwd=ROOT,
+            check=False,
+            stdout=subprocess.DEVNULL,
+        ).returncode:
+            # Its own error is above; a CalledProcessError trace buried it.
+            print(f"regenerating failed; rerun: python {' '.join(regenerate)}")
+            return False
+    for changed in sorted(_dirty() - before):
+        print(f"regenerated {changed}")
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     """Dispatch ``start``, ``check``, ``finish`` or ``remove``."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     start = sub.add_parser("start", help="write the stubs")
     start.add_argument("name")
-    start.add_argument("--category", choices=CATEGORIES, required=True)
+    start.add_argument("--category", choices=CATEGORIES, help="asked if omitted")
     start.add_argument(
         "--interpreter-only",
         action="store_true",
@@ -632,51 +788,38 @@ def main(argv: list[str] | None = None) -> int:
     measure.add_argument("name")
     measure.add_argument("--max-n", type=int, default=5)
     args = parser.parse_args(argv)
-    if args.command == "bounds":
-        # Steps feed the ledger's Execution cell, bits its Workspace cell
-        # (peak written state); chars/row stays flat for an O(T) generator.
-        print("n  Execution  Workspace  chars/row  witness tables (steps, bits)")
-        rows = bounds(args.name, range(1, args.max_n + 1))
-        for n, steps, bits, per_row, by_steps, by_bits in rows:
-            print(f"{n:<2} {steps:>9}  {bits:>9}  {per_row:>9}  {by_steps} {by_bits}")
-        # "worst" claims these exact maxima from the cell's first n (3, or
-        # one past "past n = k"); a looser bound is "at most".
-        print('"worst" must equal these columns; otherwise write "at most"')
-        for values, cell, unit in (
-            ([(r[0], r[1]) for r in rows], "execution", "<unit>"),
-            ([(r[0], r[2]) for r in rows], "workspace", "bits"),
-        ):
-            slopes = {b[1] - a[1] for a, b in itertools.pairwise(values)}
-            if len(slopes) == 1:
-                (slope,) = slopes
-                base = values[0][1] - slope * values[0][0]
-                sign = "-" if base < 0 else "+"
-                print(f'{cell} = "...: worst {slope}n {sign} {abs(base)} {unit}"')
-        return 0
-    if args.command in {"check", "finish"}:
-        # Before anything imports the package: a new LANGUAGE is registered
-        # by the export this writes.
+    if args.command in {"check", "finish", "bounds", "remove"}:
+        # A new LANGUAGE is registered by the export this writes, but
+        # docs.generate imports the package first, so its registry predates
+        # the export: rerun on the new one.  The first check after `start`
+        # otherwise asked for the LANGUAGE the stub already had, and `remove`
+        # of a stub never checked raised KeyError.
         sys.path.insert(0, str(ROOT / "scripts"))
         from docs.generate import update_exports
 
-        update_exports(ROOT, ROOT)
+        if update_exports(ROOT, ROOT):
+            os.execv(sys.executable, [sys.executable, __file__, *argv])
+        try:
+            args.name = _registered_name(args.name)
+        except ValueError as exc:
+            if args.command == "remove":
+                parser.error(str(exc))
+            parser.error(f"{exc}; a new one starts with: just new-language")
+    if args.command == "bounds":
+        try:
+            _print_bounds(args.name, args.max_n)
+        except NotImplementedError:
+            print(f"{args.name}: implement the generator first", file=sys.stderr)
+            return 1
+        return 0
     if args.command == "check":
         gaps = check(args.name)
         if gaps:
             # A to-do list, not a failure: nonzero is for failing tests.
             _report(args.name, gaps)
             return 0
-        # Generated totals and the committed example are tested; refresh them.
-        before = _dirty()
-        for target in ("examples", "docs"):
-            subprocess.run(
-                [sys.executable, "scripts/docs/generate.py", target],
-                cwd=ROOT,
-                check=True,
-                stdout=subprocess.DEVNULL,
-            )
-        for changed in sorted(_dirty() - before):
-            print(f"regenerated {changed}")
+        if not _regenerate():
+            return 1
         quick = [sys.executable, "-m", "pytest", "-q", "-n", "0", "-m", ""]
         tests = quick_tests(args.name)
         print("+ pytest", " ".join(tests), flush=True)
@@ -696,9 +839,14 @@ def main(argv: list[str] | None = None) -> int:
             leftover = removal.remove(args.name)
         except ValueError as exc:
             parser.error(str(exc))
+        except KeyError:
+            parser.error(f"{args.name} is not registered; nothing to remove")
         print(f"removed {args.name}; {len(leftover)} mention(s) to review")
         print("\n".join(leftover))
         return 0
+    args.category = args.category or _ask_category()
+    if args.category is None:
+        parser.error(f"--category is one of:\n{_category_menu()}")
     try:
         paths = scaffold(args.name, args.category, generator=not args.interpreter_only)
     except (ValueError, FileExistsError) as exc:

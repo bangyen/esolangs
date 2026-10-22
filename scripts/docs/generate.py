@@ -27,9 +27,16 @@ from esolangs.registry._language import Shape
 
 def main() -> int:
     """Dispatch one generation command."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument("target", choices=("docs", "examples"))
-    parser.add_argument("args", nargs=argparse.REMAINDER)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "target",
+        choices=("docs", "examples"),
+        help="docs: the generated README and docs sections; examples: the "
+        "committed example programs",
+    )
+    parser.add_argument(
+        "args", nargs=argparse.REMAINDER, help="passed to examples (see its --help)"
+    )
     args = parser.parse_args()
     if args.target == "docs":
         if args.args:
@@ -370,15 +377,19 @@ def render_curation_census_section() -> str:
     registry, so the counts here are the registry's too.
     """
     census = _curation_rows()
-    fame = [entry["backlinks"] >= 60 for entry in census.values()]
+    # A new language is scaffolded ``unassessed`` (finish flags it); counting
+    # it here raised KeyError inside check-language's docs step instead.
+    fame = [e["backlinks"] >= 60 for e in census.values() if "backlinks" in e]
+    pending = len(census) - len(fame)
     checked = _curation_dates()["checked"]
-    return "\n".join(
-        [
-            f"The {checked} census (`snapshot.json`) records each",
-            f"language's backlinks and route: {fame.count(True)} clear the fame gate",
-            f"and {fame.count(False)} are first implementations.",
-        ]
-    )
+    lines = [
+        f"The {checked} census (`snapshot.json`) records each",
+        f"language's backlinks and route: {fame.count(True)} clear the fame gate",
+        f"and {fame.count(False)} are first implementations.",
+    ]
+    if pending:
+        lines.append(f"{pending} more await their backlink count.")
+    return "\n".join(lines)
 
 
 def render_sharing_counts_section() -> str:

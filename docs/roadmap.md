@@ -13,18 +13,22 @@ workspace contracts.
 
 The [scaling status](proofs/index.md#scaling-status) records current verdicts.
 Edit the `[proof_status]` section of the language's own `language.toml` and run
-`python scripts/docs/generate.py docs` to update it. Proved limits remain
+`just docs` to update it. Proved limits remain
 evidence, not optimization tasks.
 
 - Polynomial has a documented language lower bound.
 - Unary has a documented language lower bound.
 - Befunge has a finite-source totality exception.
 
-- **Malbolge:** generation at seventeen inputs is open (2026-10-20): a
-  table cell cannot carry eight address-independent meanings, since the
-  window conflict graph has independence number 8 and needs twelve classes
-  ([limitations](limitations.md)). Reopen only with a decoder whose
-  per-cell meaning is not a function of the window cell.
+- **Malbolge:** generation at seventeen inputs is open (2026-10-21): a
+  table cell cannot carry eight address-independent meanings (window
+  conflict graph: independence number 8, twelve classes), lockstep
+  adjacent-cell reads reach 110 of 512 triples a phase, and the
+  seven-meaning build's 1,994 gotos have 2.77 cells each in the
+  complement against a 3.6-cell routing floor
+  ([limitations](limitations.md)). Reopen only with a layout that needs a
+  quarter fewer gotos at that floor, or a decoder whose per-cell meaning
+  is not a function of the window cell.
 - **Vandevelo:** settle structural output scaling; generation time follows,
   since it includes writing the program and the shipped source is
   `Omega(T log n)` ([the audit](proofs/index.md#vandevelo-identifier-and-fallback-audit)).
@@ -34,30 +38,38 @@ evidence, not optimization tasks.
   n=8 by hand, executed). A language-wide bound has to handle conditional
   reads, whose offset histories give one guard line exponentially many
   effective cosets, so it is open in both directions.
+  Without conditional reads it is an affine-subspace question (2026-10-21):
+  a dimension-`d` guard needs `n - d` distinct names, so a dense table whose
+  1-set holds no flat above `O(n)` points forces `Omega(T log n)`. Gowers
+  norms force flats of only about `n` points; random sets hold `n log n`.
+  Each guard is one term of a DNF of parities, whose worst-case size
+  Cohen and Shinkar (ITCS 2016, ECCC TR14-099) bound between
+  `Omega(2**n/(n log n))` and `O(2**n/n)`: the same `log n` gap, open
+  since 2014. Closing it here needs an affine disperser for dimension
+  `log2 n + O(1)` with a dense 1-set, or a cover beating their Theorem 1.2.
+  Conversely, a cover counting each flat once per `ceil(log2 n)` of its
+  dimension, weight `W`, gives a program of `O(n log n (W + 1))` characters
+  without conditional reads (executed through n=9), so an `omega(T)` bound
+  needs a cover bound beyond counting. The converse fails: conditional reads
+  beat every cover exponentially. `k` selector reads, a line `s? :: Inp?`
+  per selector, then `Inp? :: L?` read bit `k + 1 + wt(s)` in `O(n log n)`
+  characters, yet no flat in that 1-set exceeds dimension
+  `2k - k/log2(k+1)` (polynomial-method bound on distinct weights), so a
+  cover needs `2**(k/log2(k+1))` flats (executed to n=9, sampled to n=61).
+  A linear construction is therefore not blocked by the cover gap; the
+  only bound known for all programs is counting. Random tables are `O(T)`: with
+  probability `1 - 2/log n` the 1-set is at most `220*2**n/(n log n)` flats of
+  dimension at most `log n + log log n` (phased transversal greedy with a
+  random translation per block; two referee passes). That proof needs
+  `log n >= 2**20` and gives no algorithm, so the worst case stays open.
+  Shipped text is flat at about 8 characters an entry through n=15, since
+  names stay one character to n=62. Guards that are graphs of affine maps
+  from fixed inputs reach 0.73x shipped at n=13, but only with
+  candidate scans growing faster than `T`; a fixed cap of 64 gives 0.98x at n=14.
 
 Keep the registry-wide scaling regressions in `tests/proofs/deep/linearity.py`.
 An unresolved bound stays open; it does not authorize removing its regression
 check or weakening a contract.
-
-## Loop-less constructions
-
-Searches and searched tables that a named rule has not yet replaced
-([code shape](CONTRIBUTING.md#code-shape)). Keep each search as the test
-oracle when it goes.
-
-- **Malbolge:** the mixer, label, readout and digit tables were found by
-  annealing, CP-SAT and breadth-first search (`skeleton.py`, `cascade.py`,
-  `core.py`, `wide.py`, `segments.py`, `digits.py`). The mixers are chaotic:
-  random inits pass 2/300 under the shipped schedule, random schedules 0/300.
-  `_PAIRS` is now a rule, the unique minimum cover (`test_pointer_pairs.py`);
-  `_NEXTS` stays searched, one cell above the minimum `N` cover. Generation still breadth-first navigates (`core.py` `goto`: targets
-  above 127 need multi-hop pointer paths) and places handlers and hub stubs
-  first-fit. `digits.py`'s 16-op gadget is the unique minimum (closed form;
-  `test_gadget_suffix.py`). `_D_INITS`'s gadget outputs are a rule, the
-  lexicographically first of 2,464 completing sequences
-  (`test_digit_inits.py`); which init values spell them is a placement
-  tie-break. Smallest trits exhaust a `g` value's walked addresses; first-fit
-  over completing values builds and executes but takes 17.6 s.
 
 ## Engineering
 
@@ -66,27 +78,15 @@ Dead-code leads, unmeasured against the
 A removal must leave the generated corpus byte-identical (tiled, constant and
 ignored-input tables included).
 
-- **Lines no fast, medium or slow test reaches**, and none of a corpus (n<=7,
-  seven width/balance configs) or reachability sweeps (n<=10, widths
-  1..100) did either:
-  - Circuit Diagram: `hpool.py`'s input port, the `return None` exits in
-    `sparse_masks.py` and the work-budget exits in `folded_banks.py`, and
-    `source_size.py`'s `return 0`.
-- **Generator mutant sweeps:** `just mutants rank` lists the largest generators
-  `scripts/mutants_swept.toml` does not record (painfuck, unsquare, grapheme,
-  fish, ... on 2026-10-20); sweep and triage them in batches of ten.
-- **`Decisions:` figures** cannot be re-run (each needs its rejected option
-  rebuilt). `just stale-figures` ranks the 99 docstring figure lines by
-  package commits since each was written; the top one (Dimensional, 27) was
-  stale. Re-measure from the top. Figures in comments are not ranked.
 - **Plain-rewrite audits are one-off:** Streetcode and LaserFuck were each
   audited once -- write the plain canonical construction, price every
   bespoke trick against it, and remove the ones whose saving is a fixed
   amount rather than a genuine percentage (see
   [CONTRIBUTING](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping)):
-  Streetcode's lift and tail overlap and LaserFuck's sized leaf retirement
-  came out this way. The audit is repeatable per generator; Flowchart is
-  the next candidate.
+  Streetcode's lift and tail overlap, LaserFuck's sized leaf retirement and
+  Dig's default banded tree came out this way. Flowchart and Circlefuck kept
+  every trick and Ascenic has none (2026-10-21). The audit is repeatable per
+  generator.
 - **The S*bleq variants are interpreter-only, and stay so unless they
   are ever registered:** the interpreter runs the store targets `a`
   (base), `ab` (S*bl*q) and `b` (Subl*q), each also in an indirect

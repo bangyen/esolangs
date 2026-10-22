@@ -42,7 +42,8 @@ from verify.process import (
 
 import esolangs
 import esolangs.debugger as debugger_api
-from esolangs.registry import LANGUAGES
+from esolangs.generation.helpers import _validate_truth_table
+from esolangs.registry import LANGUAGES, resolve
 from esolangs.registry._describe import LanguageInfo
 from esolangs.runtime._validate import check_timeout
 from esolangs.runtime.io import ScriptedIO
@@ -579,10 +580,15 @@ def measure(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print JSON evidence; fail if any requested row is wrong or undecided."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Print the evidence; fail if any requested row is wrong or undecided."""
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("language")
-    parser.add_argument("truth_table")
+    parser.add_argument(
+        "truth_table",
+        help="one output bit per input row, 2**n of them: 0110 is two-input XOR",
+    )
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--row", type=int)
     parser.add_argument("--step-cap", type=int, default=2_000_000)
@@ -598,9 +604,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="sample stores; languages with a payload split report integers too",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="the full record; the default when stdout is not a terminal",
+    )
     args = parser.parse_args(argv)
     if args.repeat < 1 or args.step_cap < 1:
         parser.error("--repeat and --step-cap must be positive")
+    # Here, not in the worker: a typo there surfaced as a traceback.
+    try:
+        args.language = resolve(args.language)
+        _validate_truth_table(args.truth_table)
+    except ValueError as exc:
+        parser.error(str(exc))
     row = len(args.truth_table) - 1 if args.row is None else args.row
     if not 0 <= row < len(args.truth_table):
         parser.error(f"--row must be in [0, {len(args.truth_table) - 1}]")
@@ -615,8 +632,42 @@ def main(argv: list[str] | None = None) -> int:
         generation_timeout=args.generation_timeout,
         track_store=args.track_store,
     )
-    print(json.dumps(result, indent=2, sort_keys=True))
+    if args.json or not sys.stdout.isatty():
+        print(json.dumps(result, indent=2, sort_keys=True))
+    else:
+        print(summary(result))
     return 0 if all(item["matches"] is True for item in result["executions"]) else 1
+
+
+def summary(result: dict[str, Any]) -> str:
+    """Return the fields a size comparison reads, and every wrong row."""
+    rows = result["executions"]
+    right = sum(item["matches"] is True for item in rows)
+    commands = (
+        f"worst {result['worst_row_commands']} commands"
+        if result["all_rows"]
+        else f"{result['commands']} commands on row {result['row']}"
+    )
+    lines = [
+        f"{result['language']} {result['truth_table']}: {right}/{len(rows)} "
+        f"rows correct, {result['source_units']} source units "
+        f"({result['source_kind']}), {commands}"
+    ]
+    lines += [
+        f"  row {item['row']}: answered {item['actual_answer']!r}, expected "
+        f"{item['expected_answer']!r}, {item['execution_status']}"
+        for item in rows
+        if item["matches"] is not True
+    ]
+    peaks = [
+        f"{key.removeprefix('peak_').replace('_', ' ')} {value}"
+        for key, value in sorted(result.items())
+        if key.startswith("peak_") and value is not None
+    ]
+    if peaks:
+        lines.append("  peak " + ", ".join(peaks))
+    lines.append("--json for the full record")
+    return "\n".join(lines)
 
 
 def _post(

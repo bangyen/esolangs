@@ -411,7 +411,9 @@ def speeds(
 
 def main(argv: list[str] | None = None) -> int:
     """Print the first differences and the counts; return the exit status."""
-    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("language")
     parser.add_argument("--old", default="main", help="git revision (default main)")
     parser.add_argument("--mutant", type=Path, help="broken copy that must differ")
@@ -421,7 +423,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--random", type=int, default=RANDOM_PROGRAMS)
     parser.add_argument("--speed", action="store_true", help="also compare steps/s")
     args = parser.parse_args(argv)
-    name = resolve(args.language)
+    try:
+        name = resolve(args.language)
+    except ValueError as exc:
+        parser.error(str(exc))
     ignored = frozenset(filter(None, args.ignore_views.split(",")))
     split = LANGUAGES[name].split
     new = importlib.import_module(INTERPRETERS[name])
