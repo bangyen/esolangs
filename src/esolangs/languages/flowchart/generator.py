@@ -678,7 +678,8 @@ def _join_jumps(
         if column is None:
             column = len(last_row)
             last_row.append(entry)
-        last_row[column] = entry
+        else:
+            last_row[column] = entry
         x = spine + 4 + column
         for y in range(top + 1, entry):
             put(x, y, "│")
@@ -850,5 +851,6 @@ LANGUAGE = Language(
     balance=_balance,
     eof="reads at input nodes, including the constant skip chain",
     empty_program="Flowchart program has no '( )' start node",
-    proof_workspace=(workspace, False, (3, 4)),
+    proof_workspace=(workspace, True, (3, 4, 5)),
+    grid=True,
 )

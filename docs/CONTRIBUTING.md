@@ -119,7 +119,6 @@ answer convention, or input interface:
 Languages that show the axes in use:
 
 - BFStack uses a minterm sum.
-- Vandevelo uses a minterm sum and answers by termination.
 - Fargo uses ANF/XOR-of-products and a bit-addressable input index.
 - LaserFuck uses a grid walk.
 - A Painter Ant uses a grid walk and answers by landing colour.
@@ -237,14 +236,14 @@ tests can treat all languages alike. Start from
   language with no stack writes no `stack`.
 - Writes the language as a pure transition (`_advance`) over an immutable
   state, with `step` as the shell doing the I/O; a store that cannot be
-  threaded cheaply returns effects instead (`grapheme.py`).
+  threaded cheaply returns effects instead (`grapheme/interpreter.py`).
 - Follows explicit specification rules. Examples resolve omissions only when
   consistent with those rules; internal consistency alone does not establish
   author intent. Records contradictions rather than silently repairing them.
   When explicit rules conflict, records the conflict and justifies the chosen
   interpretation. Documents and tests any intentional deviation; documenting
   a deviation does not make it spec-conformant.
-- Documents spec-gap decisions in its docstring (`suffolk.py`); never defines
+- Documents spec-gap decisions in its docstring (`suffolk/interpreter.py`); never defines
   away invalid operations.
 - Provides a `__main__` block calling `run(data, IO())`.
 
@@ -298,7 +297,8 @@ requirements:
   runs: seeded random tables at n=7..8, or at its cap if it stops earlier,
   and 200 tables when the result is within two points of the bar. A trick
   aimed at a table class (ignored inputs, constants) is judged on that class;
-  2D grids are judged by area, rows times the longest row. The n=3 total is
+  2D grids (`grid=True`) are judged by area, rows times the longest row: their
+  default build races by `grid_rank` and Scaling counts cells. The n=3 total is
   context only: greedy order searches saved 8-15% there but at most 2.2% at
   n >= 7, and were retired.  A cap counts
   only where the construction stops or the trick loses past it (cite the

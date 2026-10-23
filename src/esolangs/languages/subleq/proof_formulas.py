@@ -1,28 +1,41 @@
 """Snapshot-bit bounds."""
 
-
-def _subleq(n: int, _: str) -> int:
-    """Payload bits, signed references, two patched operands and registers."""
-    bl = int.bit_length
-    i, chunks = 8 * n + 47, -(-(1 << n) // n)
-    b = 3 * i
-    registers = (
-        bl(3 * i - 3) + 5 * bl(n) + 2 * n + 33 + max(n, bl(n) + 1) + max(1, n - 1)
-    )
-    packed = (
-        (1 << n)
-        + 2 * chunks
-        + (chunks + 2) * bl(b + 17 + 2 * chunks)
-        + i * bl(b)
-        + (2 * i - 1) * bl(b + 17)
-        + registers
-    )
-
-    residuals = sum(min(1 << k, (1 << (1 << (n - k))) - 2) for k in range(n))
-    memory = 19 + 10 * n + 6 * residuals
-    return max(packed, memory * max(7, bl(memory)) + bl(memory) + bl(n))
+bl = int.bit_length
 
 
 def workspace(n: int, p: str) -> int:
-    """The stated workspace bound, evaluated for n and the program."""
-    return _subleq(n, p)
+    """Exact worst bits by route: image, rewritten cells, pc and cursor.
+
+    Tree: every input cell and the byte cell are rewritten (6n + 5).  Constant:
+    the first cell takes a byte (4).  Packed decoder, m inputs essential,
+    chunks of m: the worst of the read (an input byte beside the index and
+    its carry), the chunk advance, and the first halving of a top-set chunk
+    (3m - 5 + max_o(2bl(o) + bl(m-o)) - 2 - bl(m), o the row's offset),
+    plus 5 if the last read input is ignored, plus a bit if the chunk
+    pointer reaches a longer address.
+    """
+    cells = [int(word) for word in str(p).split()]
+    image = sum(bl(abs(v)) + (v == 0) + (v < 0) for v in cells)
+    size = len(cells)
+    if cells[0] == 0:
+        return image + 6 * n + 5 + bl(size - 3) + bl(n)
+    data = next(
+        (i for i in range(size - 5) if cells[i : i + 5] == [0, 1, -1, -48, 48]),
+        None,
+    )
+    if data is None:
+        return image + 4 + bl(size) + bl(n)
+    m = cells[data + 5]
+    last = max(i for i in range(0, data, 3) if cells[i] == -1)
+    ignored = cells[last + 3] != data + 4
+    first = data + 18
+    pointer = bl(first + 2**m // m - 1) - bl(first)
+    copy = max((2 * bl(o) + bl(m - o) for o in range(1, m)), default=0)
+    halving = 3 * m - 7 - bl(m) + copy
+    advance = bl(2**m - 1 - m) - 1 + 2 * bl(m) - 1
+    rows = (
+        max(2 * m - 2, m + 4),
+        (advance if m > 1 else 1) + 5 * ignored,
+        (halving + pointer if m > 1 else 0) + 5 * ignored,
+    )
+    return image + max(rows) + bl(data - 3) + bl(n)

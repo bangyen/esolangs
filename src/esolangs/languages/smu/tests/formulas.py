@@ -1,0 +1,56 @@
+"""Smu's emitted characters: each level filled to capacity, repeats macro'd."""
+
+
+def _chars(n: int, _: str) -> int:
+    """C: 95 + per level 5 a node, 3 a pad, plus 2D + E or 4(E - D) of macro names.
+
+    From n = 12 the 256 eight-bit subtables are each named, one-letter names
+    going to the most used; exact to n = 15.  From n = 16 (32 uses, above the
+    4-bit tables' 31) the 8-bit tables outrank the lower macros: 47 get
+    one-letter names, the rest and every 4- and 2-bit macro two letters, so
+    5T/8 + 465T/2048 + 3490, exact at n = 16 only: from n = 17 repeating
+    level n - 4 rows repeats rows free of one-letter tables and beats it (n = 17
+    115,507 > 115,170; n = 19 454,198 > 450,210; n = 20 905,770 > 896,930), so
+    6T + 90 bounds past n = 16.
+    """
+    if n > 16:
+        return 6 * (1 << n) + 90
+    if n > 15:
+        return 5 * (1 << (n - 3)) + 465 * (1 << (n - 11)) + 3490
+    if n > 11:
+        uses = 1 << (n - 11)  # parents of each eight-bit subtable
+        # Names go by use: the 4-bit tables (31 uses) first; the 2-bit tables
+        # (7) are one-letter only while uses < 7, else the 8-bit tables take
+        # the remaining 27 or 31 one-letter names.
+        short, tail = (27, 1) if uses < 7 else (31, 2)
+
+        def unequal(letters: int) -> int:
+            """A 7-character subtable inline or as a macro, whichever is shorter."""
+            return min(7 * uses, 7 + (uses + 2) * letters)
+
+        def pad(letters: int) -> int:
+            return min(4 * uses, 4 + (uses + 2) * letters)
+
+        lower = 8 * tail + 22 + 104 + 28 * tail  # the 2- and 4-bit macros
+        named = 16 * pad(1) + (short - 16) * unequal(1) + (256 - short) * unequal(2)
+        return 95 + 5 * ((1 << (n - 3)) - 1) + lower + named
+    total, edges = 95, 1
+    for j in range(n):
+        s = 1 << (n - j)
+        nodes = min(1 << j, 1 << s)
+        unequal = min(nodes, (1 << s) - (1 << (s // 2)))
+        pads = nodes - unequal
+        if j:
+            total += 2 * nodes + edges if edges >= 2 * nodes else 4 * (edges - nodes)
+        total += 5 * unequal + 3 * pads
+        edges = 2 * unequal + pads
+    return total + edges
+
+
+FORMULAS = {
+    "scaling": (
+        _chars,
+        frozenset((3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16)),
+        (3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18),
+    )
+}

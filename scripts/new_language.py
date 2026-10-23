@@ -21,14 +21,14 @@ mentions left in prose for a hand edit.
 from __future__ import annotations
 
 import argparse
-import itertools
 import keyword
 import os
 import shlex
 import subprocess
 import sys
-from collections.abc import Container
+from collections.abc import Callable, Container
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -475,14 +475,28 @@ def quick_tests(name: str) -> list[str]:
         "::test_interpreter_docstrings_follow_the_template",
         "tests/interpreters/test_interpreters_robustness.py"
         f"::test_empty_program_terminates[{name}]",
-        "tests/interpreters/test_spec_triggers.py"
-        "::test_every_errors_entry_has_a_trigger",
+        # Whole modules or functions: each runs the registry in ~1-4 s, and
+        # Kiss/Sonata/SwitchCase first failed all of these inside finish's
+        # 250 s gate (2026-10-21).
+        "tests/interpreters/test_spec_triggers.py",
+        "tests/api/test_catalog_contracts.py::TestTheSpecIsReachable",
         "tests/interpreters/test_transition_purity.py"
         f"::test_interpreter_core_is_pure_for_its_sample[{name}]",
     ]
     if lang.boolean is None:
         return _escaped(nodes)
-    nodes += ["tests/proofs/test_ledger.py", "tests/proofs/test_schemes.py"]
+    nodes += [
+        "tests/proofs/test_ledger.py",
+        "tests/proofs/test_schemes.py",
+        "tests/generators/test_boolean_sharing_catalogue.py",
+        "tests/generators/test_generator_docstrings.py"
+        "::test_the_size_anchor_is_what_generate_emits",
+        "tests/generators/test_boolean_contract.py"
+        "::test_every_table_reads_the_same_number_of_inputs",
+        "tests/generators/test_boolean_canonical_catalogue.py"
+        "::test_native_mechanisms_are_referenced",
+        "tests/runtime/test_answer_plumbing.py::TestWhatHappensWhenAProgramIsUnderfed",
+    ]
     catalogue = "tests/generators/test_boolean_canonical_catalogue.py::"
     folding = removal.tests_attr(
         "generators.test_boolean_canonical_catalogue", "_folding"
@@ -513,14 +527,11 @@ def quick_tests(name: str) -> list[str]:
             "tests/interpreters/test_input_convention.py"
             f"::test_running_out_of_input_reaches_the_caller[{stem}]"
         )
-    arities = [
-        min(formulas[name][2])
-        for table in ("execution", "workspace")
-        for formulas in (
-            removal.tests_attr(f"proofs.test_{table}_formulas", "FORMULAS"),
-        )
-        if name in formulas
-    ]
+    arities = []
+    for table in ("execution", "workspace"):
+        formulas = removal.tests_attr(f"proofs.test_{table}_formulas", "FORMULAS")
+        if name in formulas:
+            arities.append(min(formulas[name][2]))
     if arities:
         nodes.append(
             "tests/proofs/test_workspace_formulas.py::"
@@ -549,13 +560,16 @@ def sources(name: str) -> list[str]:
     modules = [f"esolangs.languages.{lang.id}.interpreter"] if lang.interpreter else []
     if lang.boolean is not None:
         modules.append(lang.boolean.__module__)
-    return [
-        str(path.relative_to(ROOT))
-        for module in dict.fromkeys(modules)
-        for base in (ROOT / "src" / module.replace(".", "/"),)
-        for path in (base.with_suffix(".py"), base)
-        if path.is_file() or (path / "__init__.py").is_file()
-    ]
+    found = []
+    for module in dict.fromkeys(modules):
+        base = ROOT / "src" / module.replace(".", "/")
+        # A module is ``base.py``; a package is its directory.
+        found += [
+            str(path.relative_to(ROOT))
+            for path in (base.with_suffix(".py"), base)
+            if path.is_file() or (path / "__init__.py").is_file()
+        ]
+    return found
 
 
 def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str]]:
@@ -581,22 +595,127 @@ def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str
     return rows
 
 
+#: Terms a fitted cell may combine, as the ledger's notation spells them.
+_TERMS: dict[str, Callable[[int], int]] = {
+    "T": lambda n: 2**n,
+    "n^2": lambda n: n * n,
+    "n": lambda n: n,
+    "bl(n)": int.bit_length,
+}
+#: Fewest terms first, so the simplest exact formula wins.
+_BASES = (
+    ("n",),
+    ("bl(n)",),
+    ("T",),
+    ("T", "n"),
+    ("n", "bl(n)"),
+    ("T", "bl(n)"),
+    ("n^2", "n"),
+    ("T", "n", "bl(n)"),
+)
+
+
+def _solve(rows: list[list[Fraction]], *, spare: bool = True) -> list[Fraction] | None:
+    """Return the unique exact solution of the augmented ``rows``, or None.
+
+    With ``spare``, None too when no row is left over to confirm it: k + 1
+    unknowns fit any k + 1 points, so an exact fit is evidence only past that.
+    """
+    unknowns = len(rows[0]) - 1
+    rows = [row[:] for row in rows]
+    for col in range(unknowns):
+        pivot = next((r for r in range(col, len(rows)) if rows[r][col]), None)
+        if pivot is None:
+            return None
+        rows[col], rows[pivot] = rows[pivot], rows[col]
+        rows[col] = [x / rows[col][col] for x in rows[col]]
+        for r, row in enumerate(rows):
+            if r != col and row[col]:
+                rows[r] = [
+                    x - row[col] * y for x, y in zip(row, rows[col], strict=True)
+                ]
+    if (spare and len(rows) == unknowns) or any(row[-1] for row in rows[unknowns:]):
+        return None
+    return [row[-1] for row in rows[:unknowns]]
+
+
+def _spelled(terms: tuple[str, ...], coefficients: list[int]) -> str:
+    """Return ``3T + n - 2`` for ``(T, n)`` and ``[3, 1, -2]``."""
+    parts: list[str] = []
+    for term, c in zip((*terms, ""), coefficients, strict=True):
+        if not c:
+            continue
+        magnitude = f"{'' if abs(c) == 1 and term else abs(c)}{term}"
+        sign = "-" if c < 0 else "+"
+        parts.append(f"{sign} {magnitude}" if parts else f"{'-' * (c < 0)}{magnitude}")
+    return " ".join(parts) or "0"
+
+
 def _fit(values: list[tuple[int, int]], unit: str) -> str:
-    """Return ``worst an + b <unit>`` if ``values`` lie on a line, else FILL."""
-    # The formula tests check a "worst" cell from n = 3, so the fit does too;
-    # two points always lie on a line, so it takes three.
+    """Return the simplest exact ``worst`` cell through ``values``, else FILL.
+
+    Integer combinations of ``_TERMS`` plus a constant, from n = 3 (where
+    the formula tests start), each confirmed by a point it was not solved
+    from and re-read through the tests' own parser.
+    """
+    parse = removal.tests_attr("proofs._formula", "parse")
     values = [(n, v) for n, v in values if n >= 3]
-    slopes = {b[1] - a[1] for a, b in itertools.pairwise(values)}
-    if len(values) < 3 or len(slopes) != 1:
-        return f"FILL: at most <formula in n, T, L> {unit}"
-    (slope,) = slopes
-    base = values[0][1] - slope * values[0][0]
-    formula = {0: "", 1: "n"}.get(slope, f"{slope}n")
-    if not formula:
-        formula = str(base)
-    elif base:
-        formula += f" {'-' if base < 0 else '+'} {abs(base)}"
-    return f"poly n: worst {formula} {unit}"
+    for terms in _BASES:
+        rows = [
+            [Fraction(_TERMS[t](n)) for t in terms] + [Fraction(1), Fraction(v)]
+            for n, v in values
+        ]
+        solution = _solve(rows)
+        # Determined without n = 3 too: over 3..6 bl(n) is 2, 3, 3, 3, a
+        # free value at n = 3, and its 5 such fits on the ledger all missed
+        # n = 7; the 47 that survive this held.
+        if (
+            solution is None
+            or _solve(rows[1:], spare=False) is None
+            or any(c.denominator != 1 for c in solution)
+        ):
+            continue
+        coefficients = [int(c) for c in solution]
+        clause = f"worst {_spelled(terms, coefficients)} {unit}"
+        formula = parse(clause)[0]
+        if all(formula(n, "") == v for n, v in values):
+            grows = "T" in terms and coefficients[terms.index("T")]
+            return f"{'linear' if grows else 'poly n'}: {clause}"
+    return (
+        f"FILL: at most <formula in n, T, L> {unit}"
+        "  # more points (--max-n) fit more terms"
+    )
+
+
+def size_anchors(name: str) -> list[str]:
+    """Return one line per ``Size:`` anchor in the generator's docstring.
+
+    Each is re-measured as ``test_the_size_anchor_is_what_generate_emits``
+    does; Sonata's and SwitchCase's went stale twice while being built.
+    """
+    import importlib
+    import inspect
+
+    import esolangs
+    from esolangs.registry import LANGUAGES
+
+    boolean = LANGUAGES[name].boolean
+    if boolean is None:
+        return []
+    doc = inspect.cleandoc(importlib.import_module(boolean.__module__).__doc__ or "")
+    sections = "generators.generator_sections"
+    named_table = removal.tests_attr(sections, "named_table")
+    lines = []
+    for n, table, size, unit in removal.tests_attr(sections, "anchors")(doc):
+        program = esolangs.generate(name, named_table(n, table))
+        got = (
+            len(program)
+            if isinstance(program, (str, esolangs.CompressedText))
+            else sum(len(row) for row in program.rows)
+        )
+        verdict = "ok" if got == size else f"STALE: emits {got:,}"
+        lines.append(f"  n={n} {table}: {size:,} {unit}  {verdict}")
+    return lines
 
 
 def _print_bounds(name: str, max_n: int) -> None:
@@ -608,6 +727,13 @@ def _print_bounds(name: str, max_n: int) -> None:
     for n, steps, bits, per_row, by_steps, by_bits in rows:
         print(f"{n:<2} {steps:>9}  {bits:>9}  {per_row:>9}  {by_steps} {by_bits}")
     print('"worst" must equal these columns from n = 3; otherwise write "at most"')
+    print(
+        "measured on the interpreter and generator as they stand: re-run after "
+        "changing either, then just finish-language to refresh the example "
+        "and [generator_sizes]"
+    )
+    if anchors := size_anchors(name):
+        print("docstring Size: anchors", *anchors, sep="\n")
     cells = [
         f'execution = "{_fit([(r[0], r[1]) for r in rows], "commands")}"'
         "  # or steps, rewrites: the interpreter's unit",
@@ -786,7 +912,7 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_parser(command).add_argument("name")
     measure = sub.add_parser("bounds", help="worst steps and bits per arity")
     measure.add_argument("name")
-    measure.add_argument("--max-n", type=int, default=5)
+    measure.add_argument("--max-n", type=int, default=6)
     args = parser.parse_args(argv)
     if args.command in {"check", "finish", "bounds", "remove"}:
         # A new LANGUAGE is registered by the export this writes, but
@@ -858,7 +984,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"next: implement the {implementation} in the created source files")
     print("conventions: docs/CONTRIBUTING.md#interpreter-conventions")
-    print(f"then: just check-language {shlex.quote(args.name)}")
+    # Registration happens there, not here: until then `bounds`, `esolangs`
+    # and the registry raise UnknownLanguageError for the new name.
+    print(f"then: just check-language {shlex.quote(args.name)} (registers it)")
     return 0
 
 

@@ -121,6 +121,27 @@ Each missed the 10% bar:
 - Circuit Diagram's default path builds the identity order: four orders save
   8.48% of area at n=7, under the 10% bar. Width requests still try four.
 - brainfuck lacks a cheaper jump, call, or label.
+- Forbin's block size as a rule of n (`(n+2)//2`, at most 7) saves 50.4% at
+  n=7 and 37.3% at n=8 but 10.3% at n=10 and 0% from n=12: it trims the
+  register's fixed prologue, a share in decline. Uncapped it returns only
+  1.1% at n=14 and 4.0% at n=16, toward a 7% limit.
+- EGL spelling the ASCII-zero subtraction as a loop (21 characters for 48)
+  saves a fixed 27 an input: 27.2% at n=7, 20.3% at n=8, 8.7% at n=10.
+- Container's threshold path writing deltas unsigned saves a flat 4.7-5.4%.
+- Object Disoriented's last-level short forms save 2.9% at n=7 and 0.6% at
+  n=10; parity 7.8% at n=8.
+- Cheapest names to the most-used nodes: `subtree_ids` already numbers
+  bottom-up, so reordering can save at most 0.08-0.40% in Bleh, Stisp,
+  SendStuff and Codesick; re-laying BitDeque's jump targets at most 5.8%.
+- Defaulting to the smaller-area balance layout (2026-10-22; shipped for
+  Piet, ArrowQueue and B-tapemark):
+  - Clockwise's narrow route and banded strips (49-58T cells at n=10..12)
+    lose to the flat default's 30T + 48n + 24; the strips also grow
+    superlinearly in time (2.9 s at n=14).
+  - LaserFuck's balance widths save 35.5% at n=6, 21.5% at n=7 and 11.9%
+    at n=8.
+  - Circuit Diagram's balance saves 12.4% at n=7 and 15.2% at n=8 but
+    searches: 1.3 s at n=10, 24 s at n=12, 524 s at n=14.
 
 ### Searches kept
 
@@ -283,31 +304,17 @@ process; no rule reproduces it:
   cell flips it, so only a cut over one normal-form program per table
   remains open.
 
-- Vandevelo's fixed sparse-candidate cap forces Ω(T log n) emitted characters
-  on an explicit odd-prefix family, where T = 2ⁿ. Character-level generation
-  time is therefore superlinear for the shipped construction. A replacement
-  with universal O(T) size and generation time remains open; no language-wide
-  impossibility was proved. See [the bound summary](proofs/index.md#vandevelo-sparse-bound).
-- Vandevelo's cover is the deterministic greedy popular-difference peel;
-  measured deterministic alternatives do not beat it by 10%. An axis-cube
-  merge emits 2.1x its text at n=8 (5.6x on n=10 majority), losing on cube
-  count, not guard cost (rand8: 63 clauses at mean dimension 0.8 vs 23 at
-  2.0). Exact Walsh-autocorrelation directions (top 8 per node, lowest
-  weight first) emit 0.977x/0.988x on 200 random n=7/8 tables, but
-  pure-Python generation grows 2.6x per input at n=11..12. An affine
-  Quine--McCluskey merge emits 1.060x on 200 random n=8 tables and
-  1.09-1.12x at n=10..12, ~20x faster, with no clause bound.
+  Malbolge without `i`/`j` cannot express NOT. Straight-line `c == d` from
+  the reset state gives a `p` its own cell's instruction character, one of 94
+  values in 33..126, and the input pair `(49, 48)` is unreachable, so NOT is
+  not expressible at any length.
 
-The no-`i`/`j` model cannot express NOT. Straight-line `c == d` from the reset
-state gives a `p` its own cell's instruction character, one of 94 values in
-33..126, and the input pair `(49, 48)` is unreachable, so NOT is not
-expressible at any length.
 
 Shipped limits, in inputs:
 
 | Generator | Dense | Parity | Limit |
 | --- | ---: | ---: | --- |
-| Malbolge | 16 | 16 | Every arity addresses positionally, three bits per two-trit digit, so no row collides; that readout needs 65,536 row-pair cells at seventeen in a 59,049-cell store. Three-cell packing remains unintegrated ([scaling](proofs/index.md#malbolge-bound)). |
+| Malbolge | 16 | 16 | Every arity addresses positionally, three bits per two-trit digit, so no row collides; that readout needs 65,536 row-pair cells at seventeen in a 59,049-cell store. Three-cell, seven-meaning packing is closed at the routing floor (above; [scaling](proofs/index.md#malbolge-bound)). |
 | Polynomial | 10 | ≥11 | 1,934-instruction guard; dense n=11 is priced at 267 s and >100 MB. Parity is routed through the state machine (two states per input, ~11 instructions per level), so the guard does not bind it at ten. |
 
 ### Size lower bounds
@@ -328,7 +335,8 @@ more where they run (`docs/CONTRIBUTING.md`). Execution measurements exclude
 loading and use the worst sampled parity row. A sub-10 ms run does not
 establish an exponent.
 
-- Circuit Diagram loading is dominated by parsing super-linear area.
+- Circuit Diagram loading is dominated by parsing super-linear area (the
+  default's area is bounded by the H-tree pool, `~5.4k T` cells, at every n >= 9).
 
 - FRACTRAN's row-addressing tree costs `Theta(T log T)`, but that is not a
   language floor. The shipped generator gives equal subtables one state, so
@@ -379,8 +387,8 @@ requires a construction exemption rather than a sub-gate bound.
 <!-- SHARING-COUNTS:START -->
 
 A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 39
-of 59 tree-shaped generators build parity or a repeated-block table at most
-0.90x its dense or distinct-block twin (7 by a local helper); 20 are
+of 58 tree-shaped generators build parity or a repeated-block table at most
+0.90x its dense or distinct-block twin (7 by a local helper); 19 are
 exempt with a reason. One shrinking probe does not establish complete sharing.
 
 <!-- SHARING-COUNTS:END -->
@@ -471,9 +479,11 @@ counting rule stands. Dense tables, n=8 to 9 unless stated:
   14,752 to 28,384 continuation bits.
 - Forþ keys every scope by heap index, but twin calls hold the count near
   `4.6T/n` (`S·n/T` 4.75, 4.86, 4.42 at n=8, 10, 12), so keys cost about
-  `4.6T` bits. The log factor needs a twin 50,625 or more scopes back,
-  whose 20-character call misses `_FORTH_SUBTREE_FLOOR` (17): at least 20
-  inputs, derived, not executed.
+  `4.6T` bits. A table whose 16-row blocks all differ holds S at
+  `2^(n-2) + 538` from n = 13 (262,678 at n = 20, measured; no call reaches
+  past 512 scopes, and a twin 50,625 or more back is inlined, never
+  called): bits a scope rise 180.2 to 185.8 over n = 16..20, but 46.5 bits
+  a row at both ends, so T log T is not separable from linear there.
 
 - Malbolge:
   `test_boolean_malbolge.py` executes the boundary rows at every arity,
@@ -481,11 +491,62 @@ counting rule stands. Dense tables, n=8 to 9 unless stated:
   No row shares a cell, so a row's answer is wrong only if its own cell
   is: a corrupted cell fails exactly the rows that read it.
 
+Sixty-four ledger cells are `at most` throughout and twenty more past an
+exact range (2026-10-22, counted from the ledger; open ones are on the
+[roadmap](roadmap.md#generator-linearity)):
+
+- Route race: the shipped program is the shortest of several forms or
+  layouts, so the worst table is a maximum over a minimum and switches
+  with the winner. ArrowQueue execution (proved 11T + 32n + 92),
+  BFStack workspace, Boolfuck workspace,
+  Circuit Diagram workspace and scaling (an H-tree pool from n = 9 caps
+  the area; the default measures at most 0.26 of the cap), Container scaling (the threshold build loses
+  to the tree from n = 6: 883 against 1,076) and workspace, CVNC
+  execution, FALSE scaling and execution (reached at n = 4, 5 only; at
+  n = 6 diagram 292 against expression 293), Fargo all three, For Thorn
+  execution, Minifuck execution, Object Disoriented scaling, Piet all three,
+  Smallfuck execution, Streetcode workspace; scaling for Algebraic Programming
+  Language (144 against 182 at n = 4, exhaustive; the reduced
+  diagram's 10T + 4n + 6 holds to n = 14), Packlang, Painfuck (232 against 239 at n = 4), 6-5 (105 against 166 at
+  n = 4, the shorter of two layouts to n = 5),
+  SStack (24T - 9 exact to n = 4), Underload (exact at n = 4, 5) and
+  Unlambda (to n = 2), and Brainfuck (13-29% loose, n = 5..8), For Thorn,
+  Smallfuck, Subleq and AddSubJump (per-candidate sums); Boolfuck scaling past n = 7 (the gates take its
+  worst: 1,968 against 4,681 at n = 8); S*bleq scaling below n = 11.
+- Window slack: Interprogck8 scaling, execution and workspace bound the
+  construction, not the worst table. 420T + 900 characters against 200T
+  at most found, n = 4..10 (the windows opened are bounded, not located);
+  R + 11n commands against 0.64R at n = 7 (a run skips the lines a flight
+  hops); the workspace adds a slot and a frame of the longest body, 33
+  characters, which only some tables hold.
+- Address widths: the peak sums the bit-lengths of table-dependent
+  positions, which cross powers of two by layout. AddSubJump, Caballo,
+  Crement, Pointless, ROTfuck, S-BLEQ (1.002x: cell bits plus 6n, packed
+  route sampled to n = 10) and Underload workspace;
+  Painfuck workspace (slack 1
+  at n = 3..6, never 0); Decleq scaling (8, 10, 14 short at n = 2..4,
+  exhaustive); Bitdeque scaling (GOTO digits by layout; 358 against
+  400 at n = 4, exhaustive); 3x workspace (exact key bits; 1.3-1.5x at n = 3..6, 1.8x at n = 9);
+  Malbolge workspace (about 470 data-dependent re-encipher widths, the
+  bound now 1.03x).
+- Coincident peaks: the bound adds component maxima no single row or
+  table reaches together, and the exact peak needs a per-row profile or
+  a joint optimisation. Algebraic Programming Language execution (a
+  random half beside complemented (n-1)-parity runs 296 > 293, the parity
+  path, at n = 9: executed definitions K add to the longest path);
+  Circuit Diagram execution (2n + 1 is derived and reached to n = 20, but
+  a bank can beat the fold that reaches it); ABCDirection, Algebraic Programming Language,
+  FALSE (1.3x past n = 8, per route), For Thorn, Object Disoriented (1.7x,
+  per level) and Packlang workspace; Polynomial both; SStack execution (exact at n = 5 and 8
+  only); Unlambda execution and workspace; RAM0 scaling (a repeat goto
+  needs a zero child already built); SendStuff scaling (a constant child
+  replaces the branching node the bound also prices).
+
 ## Curation
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 93 languages.
+The collection has 95 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -517,8 +578,12 @@ Below 60, a language is admitted only as a first implementation: when the
 repo adds it, no implementation exists but the maintainer's. Its page is in
 the Unimplemented category, or the edit that first tagged it Implemented is
 User:Bangyen's. An intrinsic axis can choose between such candidates; it
-admits nothing alone and removes nothing. A stalled generator row stays open
-on the [roadmap](roadmap.md); the language stays.
+admits nothing alone and removes nothing. Scaling removes: an uncapped
+generator whose `O(T)` generation time and emitted size are neither proved
+nor ruled out by a language lower bound takes its language with it
+(Polynomial, Unary and Ascenic keep theirs on proved bounds; Malbolge's cap
+leaves no asymptotic question). Adopted 2026-10-21; Vandevelo was removed
+under it.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how
@@ -602,7 +667,7 @@ Existing fame exceptions must still clear the bar. Whitespace was removed at
 
 The 2026-10-06 census (`snapshot.json`) records each
 language's backlinks and route: 21 clear the fame gate
-and 72 are first implementations.
+and 74 are first implementations.
 
 <!-- CURATION-CENSUS:END -->
 
@@ -611,6 +676,22 @@ and 72 are first implementations.
 Funge-98 (31, two dozen implementations) was removed on 2026-10-06. The six
 languages implemented elsewhere before the 2026-09-27 rule (123, BF-PDA, BIO,
 Jaune, NoComment, Sophie; 2-10 backlinks) were removed on 2026-10-14.
+Vandevelo (3) was removed on 2026-10-21 under the scaling rule: its shipped
+source is `O(T log n)` characters and no bound for every program is known
+either way.
+
+Four languages left on 2026-09-18 with linearity unproved and no language
+lower bound; three stay out under the scaling rule:
+
+- %^2^-1: the planner hit a totality wall (30631e3bc).
+- Interprogck8: `DownAccLines` reach and non-nesting capture blocked the
+  generator (30631e3bc). It returned (5bb5a565c) with a `Theta(T log T)`
+  lane build; shared window rungs made it linear (2026-10-22).
+- WII2D: its 256-domain cost policy had no readout rule (30631e3bc).
+- COD: the template build was `Theta(T**2)` (03131147d). A read-mode
+  decision tree, re-attempted 2026-10-21 and executed, reaches
+  `Theta(T log T)` area: 84,510 cells at n=8 against the removed build's
+  942,668 characters.
 
 ### Notes on individual languages
 

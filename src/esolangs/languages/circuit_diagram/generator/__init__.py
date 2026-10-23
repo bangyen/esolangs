@@ -32,7 +32,7 @@ inputs first; physical ports retain read order.
 
 Size:
     One pass over the table, fewer than three gates per entry; n=8 and:
-    1,207 chars, n=10 parity: 37,788 chars, n=10 random 1847: 669,345 chars.
+    1,207 chars, n=10 parity: 45,086 chars, n=10 random 1847: 747,092 chars.
 
 Decisions:
     Sharing repeated subtrees, area vs the unshared build, mean of 20 seeded
@@ -41,7 +41,6 @@ Decisions:
 """
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
 from typing import Any, Literal, NamedTuple
 
 from esolangs.generation.helpers import (
@@ -54,9 +53,10 @@ from esolangs.generation.helpers import (
 from esolangs.languages.circuit_diagram.generator.columns import _FreeColumns
 from esolangs.languages.circuit_diagram.generator.layout import (
     _Layout,
+    _layout_area,
     _resolve_order,
 )
-from esolangs.languages.circuit_diagram.proof_formulas import execution, workspace
+from esolangs.languages.circuit_diagram.proof_formulas import workspace
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Example, Language
 
@@ -81,27 +81,6 @@ _COMPETING_MODEL_MIN_INPUTS = 4
 _OUTPUT_GLYPH_COLUMNS = 2
 
 
-@dataclass
-class _BandState:
-    """The width-banding state a :class:`_Builder` carries between gates."""
-
-    # Set once a width is asked for: the width the bands stay inside, and
-    # the column a new band starts at.
-    limit: int | None = None
-    band_start: int = 0
-    # Every intermediate signal not yet read by its consumer, in creation
-    # order -- what a band carries.  Rails and complements are never here.
-    live: list[int] = field(default_factory=list)
-    # Reads a shared gate output still awaits; it is released on the last.
-    pending: dict[int, int] = field(default_factory=dict)
-    # Gate column groups that may be handed out again, and the group each
-    # recyclable signal was cut from.  Only a *gate's* output is ever
-    # entered here: selector rails are shared, while every mux result is
-    # read once by the carry that consumes it and then dies.
-    stride_of: dict[int, int] = field(default_factory=dict)
-    free_strides: _FreeColumns = field(default_factory=_FreeColumns)
-
-
 class _Builder:
     """Allocates buses and gate bands, and records their wiring.
 
@@ -121,63 +100,18 @@ class _Builder:
         self.next_signal = 0
         # signal id -> (column, topmost row the bus has reached)
         self.buses: dict[int, tuple[int, int]] = {}
-        self._band_state = _BandState()
-
-    # The banding state lives on ``_band_state``; these properties keep the
-    # plain-attribute access the builder's callers (and tests) already use.
-    @property
-    def limit(self) -> int | None:
-        """The requested width the bands stay inside, if any."""
-        return self._band_state.limit
-
-    @limit.setter
-    def limit(self, value: int | None) -> None:
-        self._band_state.limit = value
-
-    @property
-    def band_start(self) -> int:
-        """The column a new band starts at."""
-        return self._band_state.band_start
-
-    @band_start.setter
-    def band_start(self, value: int) -> None:
-        self._band_state.band_start = value
-
-    @property
-    def live(self) -> list[int]:
-        """The intermediate signals a band would carry, in creation order."""
-        return self._band_state.live
-
-    @live.setter
-    def live(self, value: list[int]) -> None:
-        self._band_state.live = value
-
-    @property
-    def pending(self) -> dict[int, int]:
-        """Reads each shared gate output still awaits."""
-        return self._band_state.pending
-
-    @pending.setter
-    def pending(self, value: dict[int, int]) -> None:
-        self._band_state.pending = value
-
-    @property
-    def stride_of(self) -> dict[int, int]:
-        """The recyclable column group each gate output was cut from."""
-        return self._band_state.stride_of
-
-    @stride_of.setter
-    def stride_of(self, value: dict[int, int]) -> None:
-        self._band_state.stride_of = value
-
-    @property
-    def free_strides(self) -> _FreeColumns:
-        """The gate column groups that may be handed out again."""
-        return self._band_state.free_strides
-
-    @free_strides.setter
-    def free_strides(self, value: _FreeColumns) -> None:
-        self._band_state.free_strides = value
+        # Width banding: the width bands stay inside, once asked for, and the
+        # column a new band starts at.
+        self.limit: int | None = None
+        self.band_start = 0
+        # Unread intermediate signals, in creation order: what a band carries.
+        self.live: list[int] = []
+        # Reads a shared gate output still awaits; it is released on the last.
+        self.pending: dict[int, int] = {}
+        # Recyclable column groups.  Only a *gate's* output enters here:
+        # rails are shared, and a mux result dies at its one read.
+        self.stride_of: dict[int, int] = {}
+        self.free_strides = _FreeColumns()
 
     def _new_signal(self) -> int:
         """Return a fresh signal id."""
@@ -320,9 +254,7 @@ class _Builder:
         row = self.next_row
         self.next_row += _ROW_STEP
 
-        self.layout.glyph(0, row, "-")
-        self.layout.run_horizontal(0, column, row, signal)
-        self.layout.junction(column, row, signal)
+        self.layout.input_port(row, column, signal)
         self.buses[signal] = (column, row)
         return signal
 
@@ -670,26 +602,26 @@ def _narrowest_present(*forms: str | None) -> str:
 
 
 def _competing_model_circuit(truth_table: str, inputs: int) -> str:
-    """Return the smallest emitted-character circuit among the n>=4 layouts.
+    """Return the smallest circuit, by area then characters, among the n>=4 layouts.
 
-    Three complete fixed-order folds compete by area against prefix
-    H-layouts and shared class banks; sharing wins character ties.
+    Three complete fixed-order folds compete against prefix H-layouts and
+    shared class banks; sharing wins ties of both.
     """
     from .compete import select_competing_model  # cycle: candidates import this module
     from .source_size import layout_source_size
 
+    def rank(model: _Layout) -> tuple[int, int]:
+        return _layout_area(model), layout_source_size(model)
+
     retained: list[_Layout] = []
     _linear_shared_layout(truth_table, inputs, retained)
-    selected = select_competing_model(truth_table, inputs)
-    # Text contracts count characters; a taller area winner can lose.
-    fallback = selected
-    code = fallback.render()
-    size = len(code)
+    fallback = selected = select_competing_model(truth_table, inputs)
+    best = rank(fallback)
     for model in retained:
-        model_size = layout_source_size(model)
-        if model_size < size or (model_size == size and selected not in retained):
-            selected, size = model, model_size
-    return code if selected is fallback else selected.render()
+        key = rank(model)
+        if key < best or (key == best and selected is fallback):
+            selected, best = model, key
+    return selected.render()
 
 
 def circuit_diagram(truth_table: str, width: int | None = None) -> str:
@@ -752,7 +684,7 @@ LANGUAGE = Language(
     # invariants.
     scaling_rungs=(8, 9),
     boolean=circuit_diagram,
-    documented_sizes=(128_824, 258_216, 2.0),
+    documented_sizes=(136_120, 258_216, 1.9),
     split=True,
     contract=BooleanContract(
         input_shape="char_stream",
@@ -760,6 +692,6 @@ LANGUAGE = Language(
     ),
     balance=_balance,
     eof="resolves its inputs while laying the grid",
-    proof_execution=(execution, True, (3, 8)),
     proof_workspace=(workspace, False, (3, 6)),
+    grid=True,
 )

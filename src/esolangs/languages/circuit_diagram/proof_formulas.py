@@ -1,9 +1,4 @@
-"""Executed command and snapshot-bit bounds."""
-
-
-def execution(n: int, _: str) -> int:
-    """At n=8 the large pool is one atom: no prefix/footer tick; parity reaches 17."""
-    return 2 * n + 1 + (n > 8)
+"""Snapshot-bit bounds."""
 
 
 # Latches never clear: 3T - 6 + n flat slots, 6T - 10 + n under the

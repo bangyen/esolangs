@@ -337,11 +337,11 @@ def _dig_size(program: str) -> tuple[int, int]:
 
 
 def _dig_indexed_choice(table: str, n: int, current: str) -> str:
-    """Swap in the indexed leaf decoder if it shrinks area."""
+    """Swap in the indexed leaf decoder if it shrinks area, then length."""
     candidate = _dig_indexed_shared(table, n)
     if candidate is None:
         return current
-    return candidate if grid_area(candidate) < grid_area(current) else current
+    return candidate if _dig_size(candidate) < _dig_size(current) else current
 
 
 def _dig_quarter_turn(program: str) -> str:
@@ -446,10 +446,9 @@ def _dig_build(
         """Try the indexed decoder against the cheapest layout so far."""
         return _dig_indexed_choice(truth_table, n, current) if share else current
 
-    lane = _dig_lane_shared(truth_table, n) if share else None
     if width is None and n > _DIG_TREE_MAX and not share:
-        layouts = filter(None, (lane, _dig_alternating(truth_table, n)))
-        return settle(min(layouts, key=_dig_size))
+        return _dig_alternating(truth_table, n)
+    lane = _dig_lane_shared(truth_table, n) if share else None
     flat = _dig_grid(truth_table, n, None)
     if width is None:
         # The banded tree only fits widths: as a default candidate its share
@@ -552,4 +551,5 @@ LANGUAGE = Language(
     empty_program="Dig program cannot be empty",
     proof_execution=(execution, True, (7,)),
     proof_workspace=(workspace, True, (5,)),
+    grid=True,
 )

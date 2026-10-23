@@ -5,14 +5,20 @@ brings the entry to the top to print.  A one-hot or one-cold table is a
 product of literals instead; see :mod:`esolangs.generation.raster_lookup`.
 
 Size:
-    O(T) codels; n=10 parity: 7,884 codels, n=10 and: 66 codels.
+    O(T) codels; n=10 parity: 2,226 codels, n=10 and: 66 codels.
 """
 
 from functools import cache
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.raster_lookup import _INITIAL, _next_colour, _operations, strip
-from esolangs.generation.raster_lookup.balance import balance, folded
+from esolangs.generation.raster_lookup.balance import (
+    _bounded_operations,
+    balance,
+    folded,
+)
+from esolangs.generation.raster_lookup.packing import smallest
 from esolangs.raster import Raster
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Example, Language, SourceKind
@@ -25,11 +31,30 @@ def _generate(truth_table: str) -> Raster:
     return strip(_operations(truth_table, inputs), _INITIAL, _next_colour)
 
 
+def _area(image: Raster) -> int:
+    return len(image.rows) * len(image.rows[0])
+
+
+@cache
+def _smallest(truth_table: str) -> Raster:
+    """Return the strip, or the least-area of the fold and the packed layouts.
+
+    The fold is drawn once at the balance path's dense width, ``sqrt(2C) + 9``
+    for ``C`` codels of operations: no width sweep, so O(T).  The strip wins a
+    tie; see [ablations.area_default].
+    """
+    flat = _generate(truth_table)
+    operations = _bounded_operations(truth_table)
+    cells = sum(operation.size for operation in operations)
+    packed = smallest(operations, folded(truth_table, isqrt(2 * cells - 1) + 9))
+    return packed if _area(packed) < _area(flat) else flat
+
+
 def piet(truth_table: str, width: int | None = None, *, scale: int = 1) -> Raster:
     """Return a Piet raster computing the table."""
     if width is not None:
         return folded(truth_table, width).upscaled(scale)
-    return _generate(truth_table).upscaled(scale)
+    return _smallest(truth_table).upscaled(scale)
 
 
 LANGUAGE = Language(
