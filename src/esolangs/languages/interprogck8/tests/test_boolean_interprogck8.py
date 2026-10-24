@@ -5,6 +5,8 @@ import random
 import pytest
 
 import esolangs
+from esolangs.exceptions import GeneratorCapError
+from esolangs.languages.interprogck8 import generator
 
 #: Every one- and two-input table; a tree's folding bugs show here first.
 TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
@@ -73,3 +75,77 @@ def test_parity_costs_the_same_per_entry_at_every_arity() -> None:
         assert all(lines[k] == "DownAccLines" for k in range(0, len(lines) - 82, 126))
         sizes[n] = len(program) / (1 << n)
     assert max(sizes.values()) - min(sizes.values()) < 0.5, sizes
+
+
+def test_arith_adds_its_delta_mod_256() -> None:
+    """The fewest lines add ``delta`` mod 256, even for deltas past a byte."""
+    step = {"@id": 10, "@nd": 1, "@dd": -10, "@nt": -1}
+    for delta in range(-600, 600):
+        lines = generator._arith(delta)  # noqa: SLF001
+        assert sum(step[line] for line in lines) % 256 == delta % 256, delta
+
+
+def test_cluster_sizes_match_their_lines() -> None:
+    """``size`` is the length of the cluster it prices, wherever that fits a window."""
+    rng = random.Random(7)
+    for n in (4, 5, 6, 7):
+        table = "".join(rng.choice("01") for _ in range(1 << n))
+        plan = generator._Plan(table, n)  # noqa: SLF001
+        for depth in range(n):
+            for block in range(1 << depth):
+                size = plan.size(depth, block)
+                if size <= generator._FREE:  # noqa: SLF001
+                    assert size == len(plan.cluster(depth, block)), (n, depth, block)
+
+
+def test_the_input_cap_is_forty(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Forty inputs build; forty-one raise (a 2**40 table cannot be passed)."""
+    monkeypatch.setattr(generator, "_validate_truth_table", lambda _: 41)
+    with pytest.raises(GeneratorCapError):
+        generator.interprogck8("0")
+    monkeypatch.setattr(generator, "_validate_truth_table", lambda _: 40)
+    monkeypatch.setattr(
+        generator,
+        "_Plan",
+        lambda *_: type("P", (), {"lay": lambda *_: None, "text": lambda _: "ok"})(),
+    )
+    assert generator.interprogck8("0") == "ok"
+
+
+def test_flight_columns_keep_the_stop_in_the_cursors_window() -> None:
+    """A flight's column is at least 40 at every depth that holds a flight.
+
+    The scaling bound's window recursion needs the stop (column + 1) past a
+    cursor that sits at line 41 at most; flights live at height >= 3.
+    """
+    for n in range(4, generator._MAX_INPUTS + 1):  # noqa: SLF001
+        assert min(generator._columns(n)[: n - 2]) >= 40, n  # noqa: SLF001
+
+
+@pytest.mark.parametrize("n", [3, 5, 7])
+def test_a_subtree_advances_at_most_two_to_the_h_minus_one_windows(n: int) -> None:
+    """Height h >= 3 advances the cursor at most 2**(h-1) - 1 windows, below 3 one.
+
+    The recursion behind the scaling bound 226T + 224 (window count <= T/2).
+    """
+    period = generator._PERIOD  # noqa: SLF001
+    seen: list[tuple[int, int]] = []
+
+    class Plan(generator._Plan):  # noqa: SLF001
+        def lay(self, depth: int, block: int) -> None:
+            start = self.cursor // period
+            super().lay(depth, block)
+            seen.append((self.n - depth, (self.cursor - 1) // period - start))
+
+    rng = random.Random(n)
+    width = 1 << n
+    for _ in range(40):
+        table = "".join(rng.choice(["00", "11", "01", "10"]) for _ in range(width // 2))
+        Plan(table, n).lay(0, 0)
+    assert seen
+    for height, advance in seen:
+        assert advance <= (1 if height <= 2 else (1 << (height - 1)) - 1)
+    # Bound on the whole program: lines and code characters.
+    for _ in range(10):
+        table = "".join(rng.choice(["00", "11", "01", "10"]) for _ in range(width // 2))
+        assert len(generator.interprogck8(table)) <= 226 * width + 224

@@ -315,7 +315,7 @@ Shipped limits, in inputs:
 | Generator | Dense | Parity | Limit |
 | --- | ---: | ---: | --- |
 | Malbolge | 16 | 16 | Every arity addresses positionally, three bits per two-trit digit, so no row collides; that readout needs 65,536 row-pair cells at seventeen in a 59,049-cell store. Three-cell, seven-meaning packing is closed at the routing floor (above; [scaling](proofs/index.md#malbolge-bound)). |
-| Polynomial | 10 | ≥11 | 1,934-instruction guard; dense n=11 is priced at 267 s and >100 MB. Parity is routed through the state machine (two states per input, ~11 instructions per level), so the guard does not bind it at ten. |
+| Polynomial | 10 | ≥11 | 1,934-instruction guard; a random n=11 table (2,390 instructions, a 58 MB program) factors for 522 s CPU before its first row (later rows reuse it) and peaks at 1.3 GB. Parity is routed through the state machine (two states per input, ~11 instructions per level), so the guard does not bind it at ten. |
 
 ### Size lower bounds
 
@@ -491,20 +491,25 @@ counting rule stands. Dense tables, n=8 to 9 unless stated:
   No row shares a cell, so a row's answer is wrong only if its own cell
   is: a corrupted cell fails exactly the rows that read it.
 
-Sixty-four ledger cells are `at most` throughout and twenty more past an
-exact range (2026-10-22, counted from the ledger; open ones are on the
+Fifty-seven ledger cells are `at most` throughout and twenty-three more past an
+exact range (2026-10-23, counted from the ledger; open ones are on the
 [roadmap](roadmap.md#generator-linearity)):
 
 - Route race: the shipped program is the shortest of several forms or
   layouts, so the worst table is a maximum over a minimum and switches
-  with the winner. ArrowQueue execution (proved 11T + 32n + 92),
-  BFStack workspace, Boolfuck workspace,
+  with the winner. Back execution past n = 9 (the fold ships whenever the comb has 769 rows:
+  26,208 cells against 26,915 at n = 10);
+  ArrowQueue execution (proved 11T + 32n + 92), Polynomial execution (C - 2
+  at n = 3, 4 over every table; C minus the doubling levels, 60, 95, 131, 198,
+  329, 588 at n = 5-10, witnessed),
+  Boolfuck workspace,
   Circuit Diagram workspace and scaling (an H-tree pool from n = 9 caps
   the area; the default measures at most 0.26 of the cap), Container scaling (the threshold build loses
   to the tree from n = 6: 883 against 1,076) and workspace, CVNC
   execution, FALSE scaling and execution (reached at n = 4, 5 only; at
   n = 6 diagram 292 against expression 293), Fargo all three, For Thorn
-  execution, Minifuck execution, Object Disoriented scaling, Piet all three,
+  execution, Minifuck execution (from n = 13 the stored plan ships, under the
+  mux's worst), Object Disoriented scaling, Piet all three,
   Smallfuck execution, Streetcode workspace; scaling for Algebraic Programming
   Language (144 against 182 at n = 4, exhaustive; the reduced
   diagram's 10T + 4n + 6 holds to n = 14), Packlang, Painfuck (232 against 239 at n = 4), 6-5 (105 against 166 at
@@ -512,16 +517,22 @@ exact range (2026-10-22, counted from the ledger; open ones are on the
   SStack (24T - 9 exact to n = 4), Underload (exact at n = 4, 5) and
   Unlambda (to n = 2), and Brainfuck (13-29% loose, n = 5..8), For Thorn,
   Smallfuck, Subleq and AddSubJump (per-candidate sums); Boolfuck scaling past n = 7 (the gates take its
-  worst: 1,968 against 4,681 at n = 8); S*bleq scaling below n = 11.
-- Window slack: Interprogck8 scaling, execution and workspace bound the
-  construction, not the worst table. 420T + 900 characters against 200T
-  at most found, n = 4..10 (the windows opened are bounded, not located);
-  R + 11n commands against 0.64R at n = 7 (a run skips the lines a flight
-  hops); the workspace adds a slot and a frame of the longest body, 33
-  characters, which only some tables hold.
+  worst: 1,968 against 4,681 at n = 8); S*bleq scaling below n = 11 and BFStack workspace below n = 9 but n = 5 (the bound charges every open loop
+  bl(L) bits; positions below 2^(bl(L)-1) cost fewer. Smallest gap by table:
+  n = 4 9 (exhaustive, 113 against 122), n = 5 0 (exact: 0^19 1^13 measures 213), n = 6 40 (386 against 426),
+  n = 7 2 (815 against 817), n = 8 1 (908 against 909: the root's zero loop
+  cannot sit past half of L); n = 6, 7 searched over packed cascades).
+- Layout slack: Slow ACV Mammalian scaling, execution and workspace bound
+  every list at its residue maximum, but the layout is fixed by n and the
+  essential set (a table changes only its leaf bits), so the lists sit at
+  fixed residues and the maxima never co-occur. Exhaustive n = 3 (256
+  tables): 2,656 commands, 518 bits, 24,423 characters against 4,921, 802
+  and 54,796; sampled tables n = 7..12: 1.3-2.4x over on all three (n = 12
+  random: 327,178 characters against 475,725; 8,824 commands against
+  15,720). Exact needs the generator's own address solve, not a bound.
 - Address widths: the peak sums the bit-lengths of table-dependent
   positions, which cross powers of two by layout. AddSubJump, Caballo,
-  Crement, Pointless, ROTfuck, S-BLEQ (1.002x: cell bits plus 6n, packed
+  Crement, Pointless, S-BLEQ (1.002x: cell bits plus 6n, packed
   route sampled to n = 10) and Underload workspace;
   Painfuck workspace (slack 1
   at n = 3..6, never 0); Decleq scaling (8, 10, 14 short at n = 2..4,
@@ -537,7 +548,7 @@ exact range (2026-10-22, counted from the ledger; open ones are on the
   Circuit Diagram execution (2n + 1 is derived and reached to n = 20, but
   a bank can beat the fold that reaches it); ABCDirection, Algebraic Programming Language,
   FALSE (1.3x past n = 8, per route), For Thorn, Object Disoriented (1.7x,
-  per level) and Packlang workspace; Polynomial both; SStack execution (exact at n = 5 and 8
+  per level) and Packlang workspace; Polynomial workspace; SStack execution (exact at n = 5 and 8
   only); Unlambda execution and workspace; RAM0 scaling (a repeat goto
   needs a zero child already built); SendStuff scaling (a constant child
   replaces the branching node the bound also prices).

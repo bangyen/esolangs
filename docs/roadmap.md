@@ -30,19 +30,24 @@ evidence, not optimization tasks.
   quarter fewer gotos at that floor, or a decoder whose per-cell meaning
   is not a function of the window cell.
 - **Open worst-case bounds** (2026-10-22): these cells have a route to
-  `worst`. The rest of the 64 cells `at most` throughout and 20 past an
+  `worst`. The rest of the 56 cells `at most` throughout and 24 past an
   exact range are in [limitations](limitations.md#run-time-and-memory).
   - Partial range: SMU scaling past n = 16 (from n = 17 tables repeating
     rows of the 209 two-letter subtables keep one-letter names off most
     references: 115,507 > 115,170 at n = 17, +12,087 at n = 21; the worst
     is a design optimum, no rule found), Codesick scaling past n = 36 (the
     transition level's ids span widths 5..10), 1 + i workspace past n = 26, INTERCAL
-    execution and workspace past n = 25 (unbuilt; the bound is exact to
-    n = 38) and scaling past n = 10 (level n - 3 outgrows its 240
-    distinct pairs at n = 11; U unbuilt there).
-  - Per-level bounds (2026-10-22): Stisp, Quassaunt and Bleh are exact to
-    n = 8 (a witness rule); from n = 9 the capped level's pairs of top
-    ids run out (59 of 64 nodes at n = 9). 3x sits 20-28% below its F.
+    execution past n = 25 (unbuilt; the bound is exact to n = 38),
+    workspace past n = 20 (names past .65535 spill to arrays, which cost
+    fewer bits: bound only) and scaling past n = 12 (level n - 3 holds its 240
+    distinct pairs from n = 11; at 13 the third reads multiply, unbuilt).
+  - Per-level bounds (2026-10-22): Stisp is exact to n = 10 (3,554 at n = 9,
+    6,952 at n = 10), Quassaunt to n = 18 (31,842, 59,978, 114,994, 171,634, 285,380, 513,732, 970,436, 1,883,844, 3,723,970, 7,410,370) and Bleh to n = 20
+    (6,016, 11,582, 21,315, 32,899, 56,533, 104,661, 200,917, 393,429, 791,763,
+    1,594,579, 3,196,898, 6,353,001): the wide ids of the capped level make few pairs, ids
+    ascend by first occurrence, and the lowest equal-halved id is named before
+    any wide one exists; at 20 the parents permute all 65,534 sixteen-row
+    subtables. 3x sits 20-28% below its F.
 - **Unformulated scaling** (2026-10-22): Polynomial is a lower bound.
 - **Derived, not executed:** What!? past n = 22 (6.4 GB there) and S*bleq
   scaling past n = 25 (3 GB) were not built.
