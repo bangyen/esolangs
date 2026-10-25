@@ -2,12 +2,16 @@
 
 ``_WITNESSES`` maps a generator to the named tables its exact cells need;
 ``test_execution_formulas._tables`` appends them to the generic corpus.
+``_SPARSE_ROWS`` maps a generator to the named rows of one witness table
+that ``test_sparse_rows`` steps where the all-row suites cannot afford to,
+and ``_SPARSE_BAND`` carries those cases' duration bands.
 """
 
 import importlib
 import random
 from collections.abc import Callable
 from itertools import islice
+from typing import NamedTuple
 
 from esolangs.generation.helpers import reflected_table
 from esolangs.runtime._digits import digit_limit_for
@@ -509,8 +513,37 @@ def _intercal_chars_worst(n: int) -> str:
         reads = [*rows, *(rows[i ^ 1] for i in range(240))]
         slots = 1 << (n - 3)
         reads = reads[:slots]
-        for j in range((slots - 480) // 2):
-            reads += [rows[240 - (slots - 480) + j], rows[240 - (slots - 480) // 2 + j]]
+        if slots <= 720:
+            for j in range((slots - 480) // 2):
+                reads += [
+                    rows[240 - (slots - 480) + j],
+                    rows[240 - (slots - 480) // 2 + j],
+                ]
+        else:
+            # Third reads (slots - 480 of them) price at the longest name, so
+            # they pair up rows named with the most digits: level n - 3 names
+            # ascend in first-occurrence (reads) order from 2n + 13, so those
+            # rows are a suffix of rows.  Pairs take strides >= 2 inside the
+            # suffix, in both directions, so no parent repeats one of the
+            # first reads (stride +-1) or another third-read parent.
+            need = (slots - 480) // 2
+            threshold = 10 ** (len(str(2 * n + 252)) - 1)
+            long_rows = rows[max(0, threshold - (2 * n + 13)) :]
+            added: list[tuple[str, str]] = []
+            stride = 2
+            while len(added) < need and stride < len(long_rows):
+                for a in range(len(long_rows) - stride):
+                    added.append((long_rows[a], long_rows[a + stride]))
+                    if len(added) >= need:
+                        break
+                    added.append((long_rows[a + stride], long_rows[a]))
+                    if len(added) >= need:
+                        break
+                stride += 1
+            if len(added) < need:
+                raise ValueError(f"the capped shape ends before n = {n}")
+            for first_row, second_row in added:
+                reads += [first_row, second_row]
         level = [reads[i] + reads[i + 1] for i in range(0, slots, 2)]
         return _intercal_levels(level, tuple(1 << i for i in range(n - 4)))
     widths = (*(1 << i for i in range(n - 2)), min(1 << (n - 2), 12), 2)
@@ -772,7 +805,7 @@ def _minifuck_worst(n: int) -> str:
 
 
 def _back_worst(n: int) -> tuple[str, ...]:
-    """Back's comb-worst tables: Rudin-Shapiro, and at n = 7-11 a fold-sized one."""
+    """Back's comb-worst tables: Rudin-Shapiro, and from n = 7 the slot witness."""
     width = 1 << n
     # Rudin-Shapiro (parity of 11 pairs in the row), complemented at odd n
     # and with row 1 flipped: the most rows its one-edges cannot share.
@@ -781,19 +814,7 @@ def _back_worst(n: int) -> tuple[str, ...]:
             str(bin(i & i >> 1).count("1") % 2 ^ n % 2 ^ (i == 1)) for i in range(width)
         ),
     )
-    if n in (7, 8):
-        # Its fold is smaller (2,280 at n = 7), so the min stops at the fold.
-        # This one keeps the comb's rows with few constant pairs, so the fold
-        # stays above the comb: the n = 6 seed (60 s anneal, 59 of 64 leaves,
-        # 49 rows), doubled with the swapped complement, then at n = 8 with
-        # its first entry flipped.
-        seed = "1010010110100111010110100100010111011010010110100100101001110101"
-        swapped = "".join(seed[i + 1] + seed[i] for i in range(0, 64, 2))
-        doubled = seed + "".join("10"[int(c)] for c in swapped)
-        if n == 8:
-            doubled += str(1 - int(doubled[0])) + doubled[1:]
-        tables += (doubled,)
-    if n >= 9:
+    if n >= 7:
         tables += (
             importlib.import_module("esolangs.languages.back.tests.formulas").witness(
                 n
@@ -805,11 +826,86 @@ def _back_worst(n: int) -> tuple[str, ...]:
 #: (language, n) whose witness build alone passes the fast band, to its band:
 #: Interprogck8's scaling test at 8 runs 0.87 s alone, its steps witness included;
 #: Back's n = 15 and 16 builds take 1.8 s and 3.8 s, n = 17 takes 9 s.
+#: Bleh's ten n = 21 tables take 9.4 s to generate between them.
+#: Stisp's tables at n = 18 take 1.6 s to generate between them.
+#: S*bleq's scaling cases at n = 21..25 run 10.1 s at n = 21, doubling
+#: per arity (the tree build over the corpus tables dominates; the
+#: packed witness alone generates in 2.1-28.7 s over the same range).
+#: What!?'s scaling case at n = 22 runs 9.7 s alone (its corpus tables
+#: past 15 inputs are dominated by the two alternating builds); n = 21
+#: stays in the medium band at 4.8 s.
 _WITNESS_BAND = {
     ("Interprogck8", 8): "medium",
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "slow",
+    ("Bleh", 21): "slow",
+    ("Stisp", 18): "medium",
+    ("INTERCAL", 17): "medium",
+    ("INTERCAL", 18): "slow",
+    ("INTERCAL", 19): "slow",
+    ("INTERCAL", 20): "slow",
+    ("S*bleq", 21): "slow",
+    ("S*bleq", 22): "slow",
+    ("S*bleq", 23): "slow",
+    ("S*bleq", 24): "slow",
+    ("S*bleq", 25): "slow",
+    ("What!?", 22): "slow",
+}
+
+
+class SparseRows(NamedTuple):
+    """Named rows of one witness table, stepped by the sparse-row suites.
+
+    ``table`` is the witness table at arity ``n``; ``rows`` every row the
+    execution suite steps; ``witness`` the row that must attain the
+    formulas named by the registration.  The workspace suite samples the
+    witness row alone.
+    """
+
+    table: str
+    rows: tuple[int, ...]
+    witness: int
+
+
+# language-owners: ["What!?"]
+def _what_sparse(n: int) -> SparseRows:
+    """Alternating answers: the last row attains E and W, the rest stay under.
+
+    The first row, the second block's first row and the middle row each
+    cost 2T + n + 147 (measured at n = 16, 17, 20), under E; each row
+    stepped pays its own parse (~65 s at n = 22), so past 17 only the
+    last row is stepped.
+    """
+    width = 1 << n
+    rows = (0, 1 << 15, width // 2, width - 1) if n <= 17 else (width - 1,)
+    return SparseRows("10" * (width // 2), tuple(dict.fromkeys(rows)), width - 1)
+
+
+#: Sparse-row registrations: a witness builder, the arities to step, and
+#: the formula columns (``"execution"``, ``"workspace"``) whose formulas
+#: the witness row must attain.  A registration naming no column checks
+#: its rows' answers only — the shape a route with no step bound yet
+#: (S*bleq's packed route) plugs into.
+_SPARSE_ROWS: dict[
+    str, tuple[Callable[[int], SparseRows], tuple[int, ...], frozenset[str]]
+] = {
+    "What!?": (_what_sparse, (16, 17, 22), frozenset({"execution", "workspace"})),
+}
+
+#: Sparse-case bands, from standalone runs: a case pays one parse a row
+#: stepped, so its cost is its row count times the parse at that arity,
+#: plus the stepping (the sampler roughly doubles a row's stepping).
+#: What!? parses in ~0.8 s at n = 16, ~1.8 s at 17, ~65 s at 22; whole
+#: cases measure 4.2 s / 3.9 s at 16 (execution / workspace), 11.5 s /
+#: 5.7 s at 17 and 100 s / 110 s at 22.
+_SPARSE_BAND = {
+    ("What!?", "execution", 16): "medium",
+    ("What!?", "execution", 17): "slow",
+    ("What!?", "execution", 22): "slow",
+    ("What!?", "workspace", 16): "medium",
+    ("What!?", "workspace", 17): "slow",
+    ("What!?", "workspace", 22): "slow",
 }
 
 #: Worst-case witnesses of exact (``worst``) cells the generic corpus misses.
@@ -880,7 +976,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Grapheme": lambda n: _grapheme_worst(n) if n >= 2 else (),
     "Hot": lambda n: (_morse("1000", "1011", n),) if n >= 2 else (),
     "INTERCAL": lambda n: (
-        (_intercal_worst(n), *((_intercal_chars_worst(n),) if n <= 12 else ()))
+        (_intercal_worst(n), *((_intercal_chars_worst(n),) if n <= 19 else ()))
         if 3 <= n <= 25
         else ()
     ),
@@ -891,17 +987,17 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
         "".join(str((1 + (r >> 1 - n % 2).bit_count()) % 2) for r in range(1 << n)),
     ),
     "Pointless": lambda n: (_pointless_worst(n),) if n >= 2 else (),
-    "Bleh": lambda n: _diagram_witness("bleh", n, 20),
+    "Bleh": lambda n: _diagram_witness("bleh", n, 21),
     "Quassaunt": lambda n: (
         _quassaunt_worst(n),
         _quassaunt_stack(n),
-        *_diagram_witness("quassaunt", n, 18),
+        *_diagram_witness("quassaunt", n, 19),
     ),
     "S*bleq": lambda n: (_sbleq_worst(n),) if n >= 11 else (),
     "SendStuff": lambda n: (_sendstuff_worst(n),) if n >= 3 else (),
     "Sonata": lambda n: (_low_one(n),),
     "Stisp": lambda n: (
-        (_unequal_first(n), *_diagram_witness("stisp", n, 10)) if n >= 2 else ()
+        (_unequal_first(n), *_diagram_witness("stisp", n, 19)) if n >= 2 else ()
     ),
     # From n = 7 the sweep's worst shares; swapped, it ships one shorter.
     "Suffolk": lambda n: (

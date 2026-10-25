@@ -53,6 +53,43 @@ def best_cover(
     )
 
 
+def _dearest_pairs(
+    cost: dict[str, int], have: list[tuple[str, str]], quota: int
+) -> list[tuple[str, str]]:
+    """Return the dearest `quota` distinct ordered pairs not in `have`.
+
+    Dearest first, ties in the cost dict's order — the order sorting every
+    ordered pair by descending price sum would emit.  Emitting one price
+    sum at a time and stopping at the quota keeps the work proportional
+    to the pairs returned: at 65,536 priced objects (the capped level of
+    Bleh and Quassaunt from n = 20) the full sort ranks 4,294,901,760
+    pairs, and n = 21 is the first arity whose parents leave spares to
+    rank at that scale.
+    """
+    classes: dict[int, list[str]] = {}
+    for key, price in cost.items():
+        classes.setdefault(price, []).append(key)
+    sums = sorted({a + b for a in classes for b in classes}, reverse=True)
+    seen = set(have)
+    out: list[tuple[str, str]] = []
+    for total in sums:
+        for x, price in cost.items():
+            ys = classes.get(total - price)
+            if not ys:
+                continue
+            for y in ys:
+                if y == x:
+                    continue
+                pair = (x, y)
+                if pair in seen:
+                    continue
+                seen.add(pair)
+                out.append(pair)
+                if len(out) == quota:
+                    return out
+    return out
+
+
 def worst_diagram(
     n: int, ref: Callable[[int, bool], int], const: int, *, cover_const: bool = True
 ) -> str:
@@ -95,11 +132,7 @@ def worst_diagram(
                 else:
                     pairs.append((zero, one))
         if len(pairs) < nodes:  # n = 20 fills every slot: no spare pairs to rank
-            by_cost = sorted(
-                ((x, y) for x in cost for y in cost if x != y),
-                key=lambda p: -(cost[p[0]] + cost[p[1]]),
-            )
-            pairs += [p for p in by_cost if p not in pairs][: nodes - len(pairs)]
+            pairs += _dearest_pairs(cost, pairs, nodes - len(pairs))
     return "".join(a + b for a, b in pairs)
 
 
@@ -295,6 +328,12 @@ def pair_loss(
     any wide one exists, fill ceil(narrow / 2) pairs with two.  Every narrow
     slot but each object's first costs the dearest narrow price, not the
     widest the bound assumes.  Zero while the wide pairs suffice (n <= 18).
+
+    When the constants themselves cost the widest, they pair as wide objects
+    instead: the wide set is the wide ids plus both constants, a narrow id is
+    named by one mixed pair (with a constant or a wide id), never by a narrow
+    pair, and the demoted slots are the shortfall pairs past the wide set's
+    own, less the narrow ids' first references.
     """
     c = capped_level(n)
     branching, equal, _, top = profile(n)
@@ -305,6 +344,13 @@ def pair_loss(
     ids = [ref(first + i, i < equal[c]) for i in range(254)]
     wide = widest(c)
     wide_ids = sum(1 for p in ids if p >= wide)
+    if const(c) >= wide:
+        wide_set = wide_ids + 2
+        short = pairs - wide_set * (wide_set - 1)
+        narrow_ids = [p for p in ids if p < wide]
+        if short <= 0 or not narrow_ids:
+            return 0
+        return max(0, short - len(narrow_ids)) * (wide - max(narrow_ids))
     short = pairs - wide_ids * (wide_ids - 1)
     if short <= 0:
         return 0
