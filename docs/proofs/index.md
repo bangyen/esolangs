@@ -14,23 +14,9 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   multiplying its factors gives the matching text upper bound. Product notation
   is outside this expanded-source model. The public 1934-instruction cap
   still refuses some tables.
-  For worst-case minimum length `C_P(n)`, the limiting bracket for
-  `C_P(n)*n/T**2` is `(13/4)*log10(2)` through `(325/8)*log10(2)`
-  (0.978 through 12.23); the factor-12.5 gap and existence of the limit remain open.
   Corollary 3.4 (Logarithmic mass) of [coefficient-mass](https://github.com/bangyen/coefficient-mass/blob/v1/coefficient-mass.tex) supplies the mass bound.
   Lemma 2.1, Corollary 2.3 and Theorem 4.2 of [coefficient-mass-complex](https://github.com/bangyen/coefficient-mass/blob/v1/coefficient-mass-complex.tex) supply multisection and sign refinements.
   Proposition 2.1 of [coefficient-mass-attainment](https://github.com/bangyen/coefficient-mass/blob/v1/coefficient-mass-attainment.tex) gives the confluent attainment construction.
-  Finite-n measurement does not discriminate the bracket. On the harness's
-  maximal-width witness family the shipped generator renders lengths 80,583;
-  286,613; 571,613; 1,662,475; 5,733,944 and 21,976,678 at n = 5..10, ratios
-  `L*n/T**2` of 393, 420, 244, 203, 197 and 210: flat at about 200, some 16
-  times the upper end, and the window is cap-ended at n = 10 (a dense n = 11
-  table needs 2,447 instructions against the 1,934 cap). A generator length
-  bounds the minimum only for the tables it builds, and the shipped generator
-  is not the attainment construction, so these points bound `C_P` from
-  neither side; measuring larger n is impossible under the cap and would not
-  test the limit if it were possible. The bracket rests on the analytic
-  argument and the executable controls, not on measurement.
   With rendered length `L`, fixed libmpdec uncapped generation costs
   `Theta((T**2/log T)**log2(3))` word operations; within the direct-FNT range
   admitted by the public cap it is `Theta(T**2)`. Generated-family cold parsing
@@ -64,7 +50,11 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   Controls: `src/esolangs/languages/fractran/tests/proofs/test_fractran_bound.py`
   and `src/esolangs/languages/fractran/tests/proof_fractran.py`.
 - Malbolge: <a id="malbolge-bound"></a> positional addressing reaches
-  sixteen inputs at every arity, and seventeen remains open. Finite source space excludes some eighteen-input
+  sixteen inputs at every arity (seventeen only for a table that ignores
+  an input, built as the sixteen build over its projection, or one
+  constant on Hamming-weight classes, whose first fold group reads
+  four inputs into a popcount digit), and
+  seventeen remains open. Finite source space excludes some eighteen-input
   tables, so mathematical totality is impossible. The load law allows at most
   two final rows per answer cell; a one-cell-per-row-pair construction cannot
   cover seventeen in the 59,049-cell store. This is not a universal seventeen-input
@@ -434,7 +424,7 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | Kiss | tree | a node is S over its two halves, which S reads a bit to choose; a node whose halves agree reads it through SS(SKK) | linear: worst 7T-5 characters: 5 a node, 2 a leaf | poly n: worst 4n - 1 rewrites: four a skip level, then a read, the output and the halt | linear: worst 24T + 2bl(n) + 17 bits past n = 1: a root skip holds its half twice |
 | LaserFuck | finite lookup | weighted arms select one of `2**n` prewritten cells, cleaned in one sweep | linear: worst N cells: a tree to n = 6, then three rows | linear: worst T + 296n + 682 steps for n = 5, 6, then 18T + 56n + 4 | linear: worst 8n + 26 bits at n = 5, 6, then 12T + 2n + 11 + 2bl(n) |
 | Line | tree | finite decision trees preserve totality; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback | linear: worst F pixels past n = 5: the full tree's box | poly n: worst 5n commands; complete folds retain this bound | poly n: worst n + 1 + bl(3n-2) + bl(n-1) + bl(2n-1) + Σ_{c<n} (max(1,bl(c)) + 1) bits past n = 4 |
-| Malbolge | exception | finite source space rules out some 18-input tables; the shipped build folds the first n - 1 inputs into a positional address, three input bits per two-trit digit, so no row collides, and the answer stub reads the last; below sixteen the unused reads are held at 0; the cap is sixteen, and seventeen is open ([summary](#malbolge-bound)) | measured: worst 59049 characters: the fixed 3^10-cell store, every n <= 16 | unmeasured: worst 6,208 commands at n=1 to 5,686 at n=16: main code through its closing i, then the longest stub, 199 | poly n: at most B + E + 10(P+199) + 49 + bl(n) bits: a bit a step, ten a write |
+| Malbolge | exception | finite source space rules out some 18-input tables; the shipped build folds the first n - 1 inputs into a positional address, three input bits per two-trit digit, so no row collides, and the answer stub reads the last; at seventeen it also builds tables constant on Hamming-weight classes, whose first fold group reads four inputs into a popcount digit; below sixteen the unused reads are held at 0; the cap is sixteen for general tables, and seventeen is open ([summary](#malbolge-bound)) | measured: worst 59049 characters: the fixed 3^10-cell store, every n <= 16 | unmeasured: worst 6,208 commands at n=1 to 5,686 at n=16: main code through its closing i, then the longest stub, 199 | poly n: at most B + E + 10(P+199) + 49 + bl(n) bits: a bit a step, ten a write |
 | Minifuck | parameterized construction | affine or two-residual byte accumulator; budgeted stored residuals; total positional `_mux` fallback | linear: worst 81T/2 + 59 - n characters, n = 3..12 | linear: worst 71T/2 + 50 - n commands to n = 12, at most after: the positional strip | linear: worst 6T + 14 + bl(6T+12) + bl(6T+14) + bl(L) bits past n = 4: a tape bit-integer |
 | Minsky Swap | parameterized lookup | every input is one `++`/`**` run; a stage per input adds its weight to the index register, and a `~` cascade routes the index to one of two shared leaves at the head of the program, so every table of one arity whose inputs all matter renders to the same length (an ignored input's stage is a bare `~ ~`) | linear: worst N characters: cascade routes to two shared leaves, one-digit targets | linear: worst 2T + 6n + 4 commands: a unary index add, then the ~ chain down | poly n: worst n + 3 + bl(2^(n+1)+6n+5) bits: two registers and cursor |
 | Modulous | linear lookup | the table is one `PSH STR` literal, pushed so that row 0 lands on top, and the inputs add their weights into the counter of how many characters to discard | linear: worst N characters: T-character literal, one read block an input | linear: worst 5T + 5n + 1 commands: a zero push, n reads, then 5 per entry discarded | linear: worst 6T + n + 2 + bl(6n+5) + bl(2n-1) + bl(n) bits: table codes on the stack |
@@ -449,7 +439,7 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | RAM0 | parameterized tree | the inputs are stored once and each node loads its bit with `L`; a subtree already emitted is reached by `goto`, so only the distinct subtables are laid out, and the straight-line lookup is kept as a candidate | linear: at most C characters: tokens per distinct subtable | poly n: worst n^2 + 8n + 5 commands, one root-to-leaf path | poly n: worst n + bl(S) + 2max(1,bl(n-1)) + Σ_{a<n} max(1,bl(a)) bits, S the token count |
 | ROTfuck | finite lookup | every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count | linear: worst P characters, n = 2..10: a lone zero | linear: worst 8T² + 43T + 15n - 5 commands for n = 2..6: a lone zero second to last | linear: worst W bits to n = 6, at most V after: 2T + 7 cells |
 | Rubic | tree | every subtree undoes its `r2` store, so the cube is one of two states and each table expression is checked on both; equal halves read untested and constant subtables fold | linear: worst 155T/2 - 57 characters: parity, no node folds; subtree_ids folding | poly n: worst ⌊39n/2⌋ + 7 commands: a differing node runs 19 or 20, alternating | poly n: worst 3n² + 18n + 118 + bl(n) bits past n = 1: loop frames, the cube's 108 |
-| S*bleq | finite lookup | packed chunks decoded after the hoisted read block, against a hoisted tree that lays out each distinct subtable once and jumps to it | linear: worst P characters, n = 11..28; below, at most min(tree, P) | linear: worst 3n + 2 instructions to n = 9, the tree route: n reads, 2n - 1 tests | linear: at most B + 6n + bl(3C) + bl(n) + 1 bits: the self-modified program, decimal cells |
+| S*bleq | finite lookup | packed chunks decoded after the hoisted read block, against a hoisted tree that lays out each distinct subtable once and jumps to it | linear: worst P characters, n = 11..28; below, at most min(tree, P) | linear: worst 3n + 2 instructions to n = 9, the tree route; packed, worst 8T+(7n+5)(⌊T/n⌋-1)+26n-8 steps | linear: at most B + 6n + bl(3C) + bl(n) + 1 bits: the self-modified program, decimal cells |
 | SendStuff | tree | each distinct subtable is one named node reached by reference; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched | linear: at most C characters: one definition a distinct subtable, longest ids | poly n: worst 4n + 2 steps: four sends a level, root and leaf one each | poly n: worst 10n + 12 + bl(n) + Σ_{d<n} bl(N_d) bits past n = 2, N_d by V_j: pending frames |
 | SLOW ACV MAMMALIAN | linear lookup | a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the leaf address; the five lightest weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of 256, which puts the stride at an eight-token leaf | linear: at most V characters | linear: at most E commands | linear: at most B bits |
 | Smallfuck | parameterized tree | each level owns a bit, branch flag, and result cell; a child transfers its result three cells upward, so the depth-first pointer walk crosses each tree edge only a constant number of times | linear: at most Q characters: the shorter plain tree, bands 3 or 5 | poly n: at most 9n^2 + 100n + 20 commands, one tree path | linear: worst L + bl(L) + bl(3n) bits: one tape bit per source character |

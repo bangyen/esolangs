@@ -165,8 +165,15 @@ process; no rule reproduces it:
   positional build: the first `n - 1` inputs fill a readout word three bits
   per two-trit digit, one cell per row pair, and the answer stub reads the
   last; below sixteen the unused reads are held at `0`, so every arity's
-  cells are a subset of sixteen's. Boundary rows execute at every arity and
-  every row at ten. Construction details and measurements are in
+  cells are a subset of sixteen's. At seventeen it covers only tables
+  that ignore an input -- the same build over the projection, with
+  one read discarded to keep the stream aligned -- or that are
+  constant on Hamming-weight classes, whose first fold group reads
+  four inputs and writes their popcount as its digit, so the readout
+  names the first sixteen inputs' weight and one cell serves each
+  weight's class pair. Named rows of one witness of each family
+  execute in the sparse suite. Boundary rows execute at every arity
+  and every row at ten. Construction details and measurements are in
   [construction summary](proofs/index.md#malbolge-bound).
 
   Seventeen remains open. Native capture, semantic readout, footer dispatch and
@@ -175,7 +182,7 @@ process; no rule reproduces it:
   so relocation must precede capture. The reduced LAST-only layout is short by
   8,432 cells before adding the remaining query, selector and metadata. This is
   a deficit for that construction, not an impossibility bound.
-  The shipped cap remains sixteen.
+  The shipped cap remains sixteen for general tables.
 
   The seven-meaning integration was re-measured end to end (2026-10-21,
   `notes/malbolge17-refund/`, tooling from `09ab2fad:scripts/malbolge17/`).
@@ -212,7 +219,19 @@ process; no rule reproduces it:
   non-navigation cells in the decoder and 682 in the fold, so the
   complement affords 5,516 cells for their 1,994 gotos, 2.77 a hit, under
   the 3.6 floor (unions 11,559 at 3.6 a hit, 13,953 at 4.8; a target
-  above 127 costs a window walk plus one `j` besides). The three-cell,
+  above 127 costs a window walk plus one `j` besides). The 3.6 in
+  that pricing is an annealed optimum, not a proved bound; what
+  certifies is 2.99: a flow relaxation over fractional contents
+  proves at least 2.99 cells a hit for this routing class on the
+  closest surviving reconstruction of the fold's pair distribution
+  (525 window pairs from the archived join build, whose own annealed
+  optimum is 3.48 a hit at a 5M-move anneal; samples of the same
+  distribution priced from 50 to 3,000 pairs rise from about 2.8
+  a hit and saturate at 3.43-3.46, no density reaching 3.6), so
+  the model optimum on the reconstruction lies between 2.99
+  certified and 3.48 annealed — and 2.77 a hit is under the
+  certified figure too, so the closure does not rest on the anneal.
+  The three-cell,
   seven-meaning family is closed unless a layout needs a quarter fewer
   gotos at the floor cost. Low pointer cells in
   the decoder's window are blocked: every window cell is a
@@ -238,6 +257,26 @@ process; no rule reproduces it:
   the first also needs three pairwise disjoint 16,384-cell digit maps, and
   any aligned four-trit window of three such maps carries at least 96 of
   its 81 values, so no three are disjoint.
+
+  Carrying state across groups does not escape it (2026-10-25, audit M5):
+  in the one-query architecture the only cross-group state is entry state
+  the fold delivers, a function of the group's address, so a stateful
+  decoder is one meaning map per state class. Clean eight meanings per
+  address are attainable that way — four address-interval states suffice,
+  their read sets at most 26 residues and each eight-colourable
+  (colourings exhibited and verified in the audit notes) — so the
+  colouring bound does not extend across the state boundary. The price
+  closes it instead: the packing is fixed at 49,152 cells and the
+  annealed assignment already achieves it, so cleaner meanings are worth
+  no cells, while state-conditioning the merged-stream decoder's 181
+  window episodes costs at least 181 further episodes per added state,
+  869 cells at two states and 2,606 at four at the operated 4.8 a hit,
+  against the planner-stream design's 370-cell margin. Three states are
+  excluded for interval splits — the colouring case they turned on is
+  settled against them (a 34-residue interval read set needs more than
+  eight colours; CDCL SAT with a checked proof, 2026-10-26) — and are
+  priced out either way; two states are excluded for interval and parity
+  splits.
 
   Reading adjacent cells does not escape the window (2026-10-21, exhaustive):
   `v[h+1] - v[h]` is phase-free, but a decoder reaches it only through
