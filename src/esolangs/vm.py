@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 from functools import cache
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, cast, runtime_checkable
 
 from esolangs._cycles import (
     _AffineMachine as _AffineMachine,
@@ -121,6 +121,10 @@ def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
     return vm.output
 
 
+#: What :attr:`VM.ip_shape` returns.
+type IpShape = Literal["offset", "grid", "line", "opaque"]
+
+
 @runtime_checkable
 class VM(Protocol):
     """A step-capable interpreter wrapper.
@@ -130,15 +134,6 @@ class VM(Protocol):
 
     def step(self) -> None:
         """Execute one command, advancing the machine."""
-
-    def snapshot(self) -> Hashable:
-        """Return the internal state cycle detection compares, hashable.
-
-        ``output`` is excluded, so equal internal state means the same future
-        computation.  The post-halt dump (``dumps_on_the_post_halt_step``)
-        writes output without changing the snapshot on most such languages
-        (Cyclic tag records the dump, so its snapshot changes).
-        """
 
     @property
     def halted(self) -> bool:
@@ -181,7 +176,7 @@ class VM(Protocol):
         """The stack, or ``[]`` where the language has none."""
 
     @property
-    def ip_shape(self) -> str:
+    def ip_shape(self) -> IpShape:
         """How to read :attr:`ip` as a place in the source, if at all.
 
         ``"offset"`` (default) counts characters; ``"grid"`` is row, column,
@@ -348,8 +343,8 @@ class _DelegatingVM:
         return trait(self._machine, "self_halts")
 
     @property
-    def ip_shape(self) -> str:
-        return str(getattr(self._machine, "ip_shape", "offset"))
+    def ip_shape(self) -> IpShape:
+        return cast(IpShape, getattr(self._machine, "ip_shape", "offset"))
 
     @property
     def views(self) -> tuple[tuple[str, str], ...]:
@@ -378,6 +373,24 @@ def machine_traits(language: str) -> dict[str, bool]:
     return traits(state)
 
 
+@runtime_checkable
+class SnapshotVM(VM, Protocol):
+    """A :class:`VM` with the state cycle detection compares; internal.
+
+    Out of the public protocol (2.0): users reach it as
+    :meth:`~esolangs.debugger.Debugger.snapshot`.
+    """
+
+    def snapshot(self) -> Hashable:
+        """Return the internal state cycle detection compares, hashable.
+
+        ``output`` is excluded, so equal internal state means the same future
+        computation.  The post-halt dump (``dumps_on_the_post_halt_step``)
+        writes output without changing the snapshot on most such languages
+        (Cyclic tag records the dump, so its snapshot changes).
+        """
+
+
 def make_vm(
     language: str,
     program: ProgramSource,
@@ -393,8 +406,8 @@ def make_vm(
     :func:`~esolangs.registry.resolve`.  A name outside the registry raises
     :class:`UnknownLanguageError`. Text and raster use the same step interface. The
     program and ``stdin`` are checked as :func:`esolangs.run` checks them (an
-    unfilled template otherwise runs to a confident ``'0'``), and the checked
-    value is what reaches the interpreter (:mod:`esolangs.runtime._validate`).
+    unfilled template otherwise runs to a confident ``'0'``), as are ``scale``
+    and ``settings``; the checked value is what reaches the interpreter.
     """
     from esolangs import _check_program
 

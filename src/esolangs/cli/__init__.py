@@ -152,7 +152,7 @@ def _list(rest: list[str]) -> None:
                         "parameterized": facts["parameterized"],
                         "generator_max_inputs": facts["generator_max_inputs"],
                         "generator_restrictions": facts["generator_restrictions"],
-                        "has_example": bool(facts["examples"]),
+                        "examples": facts["examples"],
                     }
                     for name, facts in zip(names, map(describe, names), strict=True)
                 ],
@@ -444,7 +444,7 @@ def _read_answer(rest: list[str]) -> None:
     if facts["answer_mode"] == "termination":
         zero, one = facts["answer_encoding"]
         _fail(
-            f"{facts['name']} answers by {zero} for a 0 and {one} for a 1, so "
+            f"{facts['name']} answers 0 if it {zero} and 1 if it {one}, so "
             f"there is no output to read; use: esolangs run "
             f"--timeout <seconds> {facts['name']} <program-file> and observe "
             f"whether it halts"

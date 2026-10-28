@@ -11,6 +11,7 @@ Languages that move a pointer or beam across a 2D grid.
 - [Alight](https://esolangs.org/wiki/Alight) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/alight/interpreter/__init__.py))
 - [ArrowQueue](https://esolangs.org/wiki/ArrowQueue) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/arrowqueue/interpreter.py))
 - [B-tapemark](https://esolangs.org/wiki/B-tapemark) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/b_tapemark/interpreter.py))
+- [Balik](https://esolangs.org/wiki/Balik) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/balik/interpreter.py))
 - [Befunge](https://esolangs.org/wiki/Befunge) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/befunge/interpreter.py))
 - [Circuit Diagram](https://esolangs.org/wiki/Circuit_Diagram) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/circuit_diagram/interpreter/__init__.py))
 - [Clockwise](https://esolangs.org/wiki/Clockwise) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/clockwise/interpreter.py))
@@ -29,6 +30,7 @@ Languages that use a stack for data manipulation.
 
 - [1 + i](https://esolangs.org/wiki/1_+_i) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/one_i/interpreter.py))
 - [3x](https://esolangs.org/wiki/3x) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/three_x/interpreter.py))
+- [Aprknia](https://esolangs.org/wiki/Aprknia) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/aprknia/interpreter.py))
 - [Ascenic](https://esolangs.org/wiki/Ascenic) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/ascenic/interpreter.py))
 - [BFStack](https://esolangs.org/wiki/BFStack) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/bfstack/interpreter.py))
 - [Caballo](https://esolangs.org/wiki/Caballo) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/caballo/interpreter.py))
@@ -40,9 +42,11 @@ Languages that use a stack for data manipulation.
 - [Grapheme](https://esolangs.org/wiki/Grapheme) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/grapheme/interpreter.py))
 - [Modulous](https://esolangs.org/wiki/Modulous) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/modulous/interpreter.py))
 - [Piet](https://esolangs.org/wiki/Piet) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/piet/interpreter.py))
+- [Pilas](https://esolangs.org/wiki/Pilas) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/pilas/interpreter.py))
 - [Quassaunt](https://esolangs.org/wiki/Quassaunt) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/quassaunt/interpreter.py))
 - [SStack](https://esolangs.org/wiki/SStack) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/sstack/interpreter.py))
 - [Smu](https://esolangs.org/wiki/Smu) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/smu/interpreter.py))
+- [Tiangou](https://esolangs.org/wiki/Tiangou) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/tiangou/interpreter.py))
 - [Underload](https://esolangs.org/wiki/Underload) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/underload/interpreter.py))
 - [Unsquare](https://esolangs.org/wiki/Unsquare) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/unsquare/interpreter.py))
 
@@ -53,6 +57,7 @@ Languages whose primary data structure is a queue or deque.
 - [Bitdeque](https://esolangs.org/wiki/Bitdeque) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/bitdeque/interpreter.py))
 - [Bitwise Cyclic Tag](https://esolangs.org/wiki/Bitwise_Cyclic_Tag) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/bitwise_cyclic_tag/interpreter.py))
 - [Cyclic tag](https://esolangs.org/wiki/Cyclic_tag) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/cyclic_tag/interpreter.py))
+- [NOR machine](https://esolangs.org/wiki/NOR_machine) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/nor_machine/interpreter.py))
 - [Taglate](https://esolangs.org/wiki/Taglate) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/taglate/interpreter.py))
 
 ### Tape-based Languages
@@ -104,6 +109,7 @@ Languages that use registers to store and manipulate data.
 Languages whose data is the program itself, rewritten as it runs.
 
 - [///](https://esolangs.org/wiki/%2F%2F%2F) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/slashes/interpreter.py))
+- [BASICER](https://esolangs.org/wiki/BASICER) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/basicer/interpreter.py))
 - [Crement](https://esolangs.org/wiki/Crement) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/crement/interpreter.py))
 - [Inject](https://esolangs.org/wiki/Inject) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/inject/interpreter.py))
 - [Malbolge](https://esolangs.org/wiki/Malbolge) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/malbolge/interpreter.py))
@@ -120,6 +126,7 @@ Languages that store data in named variables the program declares.
 - [INTERCAL](https://esolangs.org/wiki/INTERCAL) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/intercal/interpreter/__init__.py))
 - [Packlang](https://esolangs.org/wiki/Packlang) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/packlang/interpreter/__init__.py))
 - [SwitchCase](https://esolangs.org/wiki/SwitchCase) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/switchcase/interpreter.py))
+- [lol waht i cant edit talk pages](https://esolangs.org/wiki/lol_waht_i_cant_edit_talk_pages) ([code](https://github.com/bangyen/esolangs/blob/main/src/esolangs/languages/lol_waht_i_cant_edit_talk_pages/interpreter.py))
 
 ### Other Languages
 

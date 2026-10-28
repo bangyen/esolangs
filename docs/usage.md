@@ -13,8 +13,30 @@ hides this using [`describe`](#describe) metadata.
 | `run` | run a program through its interpreter |
 | `encode` | print the stdin that feeds a bit string |
 | `read-answer` | print the answer bit a program's output carries |
-| `list` | list the languages; `--details` adds the generator, template and example markers; `--json --details` gives every capability field to filter with `jq` |
+| `list` | list the languages; `--details` adds the generator, template and example markers; `--json --details` gives a record of `describe` fields per language to filter with `jq` |
 | `describe` | how one language reads input and where its answer lands |
+
+Options, each explained in full by its command's `--help`:
+
+| Option | Commands | Does |
+| --- | --- | --- |
+| `--width [N]` | generate | wrap or lay out to N columns (default 80); what it does per language is `describe`'s `width_effect` |
+| `--balance` | generate | pick the layout fitting the smallest on-screen square; excludes `--width` |
+| `--bits BITS` | generate | fill a template's input slots, printing a runnable program |
+| `--plain` | generate | write compressed text as plain text instead of gzip |
+| `--scale N` | generate, run | enlarge raster pixels after layout; on `run`, override the detected scale |
+| `-s`, `--settings JSON` | generate, run | dialect overrides as JSON |
+| `--set KEY=VALUE` | generate, run | one dialect override, repeatable, applied after `--settings` |
+| `--timeout SECONDS` | run | stop the run after this long; unbounded by default |
+| `--isolated` | run | run in a subprocess, 30 seconds by default |
+| `--max-output N` | run | cap isolated output in characters |
+| `--max-memory BYTES` | run | cap an isolated worker's address space (Linux) |
+| `--seed N` | run | fix a random language's draws |
+| `--details` | list | add the marker column |
+| `--json` | list, describe | print JSON |
+| `--generator`, `--interpreter-only` | list | only languages with, or without, a generator |
+| `--grep REGEX` | list | only languages whose spec matches |
+| `--spec` | describe | print the interpreter's own description of the language |
 
 `encode` and `read-answer` wrap `run` for one input row:
 
@@ -65,7 +87,7 @@ Two kinds of language need a different call:
   ```python
   raster = esolangs.generate("Piet", table)
   assert isinstance(raster, esolangs.Raster)
-  raster.to_png()
+  raster.to_png()  # PNG I/O needs esolangs[image] (Pillow)
   stdin = esolangs.encode_inputs("Piet", [0, 1])
   assert esolangs.read_answer("Piet", esolangs.run("Piet", raster, stdin=stdin)) == "1"
   ```
@@ -77,8 +99,13 @@ Two kinds of language need a different call:
 - a `CompressedText` (Unary).
 
 `str()` of a `Raster` is a summary, not source; of a `CompressedText`, the
-expanded text. `dump_program` and
-`load_program` round-trip all three as text.
+expanded text. A `CompressedText` carries its `limits`, a
+`TextLimits(plain_chars, generation_chars, gzip_bytes)`: past `plain_chars`
+`str()` refuses with `GeneratorCapError` (export the gzip instead), and the
+other two cap the expanded work and the compressed file. `dump_program` and
+`load_program` round-trip all three as text. Without limits nothing is
+capped: a gzip file expands about 1000-fold, counted on construction, so
+pass `TextLimits` when the data is untrusted.
 
 ## Work with one language
 
@@ -117,9 +144,11 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
   native images whose blocks also fit a larger grid. Its committed example
   uses 80-pixel codels (480×240).
 
-## Exported callables
+## Public API
 
 <!-- PUBLIC-API:START -->
+
+Functions:
 
 - `esolangs.describe` -- return a structured description of `language`
 - `esolangs.dump_program` -- return version-1 JSON preserving source, choices, and template setters
@@ -131,7 +160,50 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
 - `esolangs.read_answer` -- return the answer bit, `"0"` or `"1"`, a program's `output` carries
 - `esolangs.run` -- execute `program` and return its output
 
+Types:
+
+- `esolangs.CompressedText` -- validated UTF-8 gzip source; len counts expanded characters
+- `esolangs.DialectSettings` -- explicit overrides; omitted choices retain each language's defaults
+- `esolangs.InputSource` -- `str | bytes | IO[str] | IO[bytes]`
+- `esolangs.Language` -- bind a canonical language name to the package's existing functions
+- `esolangs.LanguageInfo` -- what `describe` returns, as a type a caller can annotate with
+- `esolangs.Program` -- `str | Raster | CompressedText`
+- `esolangs.ProgramSource` -- `Program | bytes | PathLike[str] | IO[str] | IO[bytes]`
+- `esolangs.Raster` -- an immutable 8-bit RGB image source, stored row by row
+- `esolangs.TextLimits` -- independent raw-export, generation-work and compressed-file budgets
+
+Exceptions:
+
+- `esolangs.ArgumentError(EsolangError, ValueError)` -- an argument's value is outside what the call accepts
+- `esolangs.EsolangError(Exception)` -- base class for errors from the esolangs package
+- `esolangs.ExecutionTimeoutError(HaltError, TimeoutError)` -- a run hit its `timeout` or `max_steps` bound before the program ended
+- `esolangs.GeneratorCapError(EsolangError, ValueError)` -- a boolean generator, such as a prime-based one, refusing too big a table
+- `esolangs.HaltError(EsolangError)` -- an interpreter halted on an invalid operation
+- `esolangs.InputExhaustedError(EsolangError, EOFError)` -- a program read past the end of its input
+- `esolangs.InterpreterLimitError(HaltError)` -- an interpreter hit an implementation limit running a program
+- `esolangs.MissingDependencyError(EsolangError, ImportError)` -- an optional dependency required by one language is not installed
+- `esolangs.ProgramError(EsolangError, ValueError)` -- a program could not be loaded: it is malformed for its language
+- `esolangs.ProgramNotFoundError(ProgramError, FileNotFoundError)` -- a program file could not be read because it is not there
+- `esolangs.TemplateError(EsolangError, ValueError)` -- a parameterized generator's template was used as a program
+- `esolangs.TruthTableError(EsolangError, ValueError)` -- a truth table was not a usable binary string of length `2**n`
+- `esolangs.UnknownLanguageError(EsolangError, ValueError)` -- a language name was not in the registry
+
 <!-- PUBLIC-API:END -->
+
+Every `EsolangError` carries `partial_output`, the output written before
+the raise (empty when the program never ran). Some add fields:
+
+| Exception | Attributes |
+| --- | --- |
+| `ExecutionTimeoutError` | `bound`: `"timeout"` or `"max_steps"` |
+| `InputExhaustedError` | `reads`, the reads that succeeded; `supplied`, the input units given; `unit`, what one is (`"line"` by default) |
+| `UnknownLanguageError` | `language`, the name asked for; `suggestions`, the close registered names |
+
+Catch the builtin base when a caller already does: a `ProgramError` is a
+`ValueError`, an `ExecutionTimeoutError` a `TimeoutError`.
+
+`InputSource`, `Program` and `ProgramSource` are aliases for annotations:
+`isinstance` raises `TypeError` on them, so test against their members.
 
 ## Feeding a program
 
@@ -140,7 +212,7 @@ Build language-specific stdin with `encode_inputs`:
 - Taglate:
 
   ```python
-  esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '0101'
+  esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
   ```
 
 <!-- INPUT-SHAPES:START -->
@@ -151,6 +223,8 @@ Build language-specific stdin with `encode_inputs`:
 | 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Algebraic Programming Language | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Ascenic | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| BASICER | `line_per_bit` | `1`/`2` | `'2\n1\n2\n'` |
+| Balik | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Blindfolded Arithmetic | `row_number` | `0`/`1` | `'6\n'` |
 | CV(N)(C) | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
@@ -167,14 +241,16 @@ Build language-specific stdin with `encode_inputs`:
 | Interprogck8 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Modulous | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| NOR machine | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Taglate | `char_stream_padded` | `0`/`1` | `'0101'` |
 | Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Tiangou | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Unary | `char_stream` | `\x00`/`ÿ` | `'ÿ\x00ÿ'` |
 | What!? | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| lol waht i cant edit talk pages | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 
-The other 48 that read stdin take one `0`/`1` character per bit -- `'101'`.
+The other 51 that read stdin take one `0`/`1` character per bit -- `'101'`.
 The remaining 18 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.
@@ -339,7 +415,8 @@ assert len(debug.output) > 2
 
 ## Benchmarking
 
-Measure a generated program and check every input row:
+Measure a generated program and check every input row, from a clone of the
+repository (`just` targets are not installed with the package):
 
 ```bash
 just benchmark brainfuck 0110 --all-rows
@@ -372,7 +449,11 @@ shows the `gen`, `tmpl`, and `ex` markers. Fields include:
 | `reads_input` | the language reads stdin |
 | `random` | the interpreter draws at random, so `run(seed=...)` applies |
 
-There are more fields beyond these.
+`help(esolangs.describe)` lists every field. `name` is the display name
+(`///`); `id` is the same language as an identifier (`slashes`), accepted
+wherever a name is. `spec`, `answer_convention` and
+`generator_restrictions` are prose for people; parse `answer_pattern`, a
+regex, instead.
 
 ## Compatibility
 
@@ -381,8 +462,8 @@ every command calls public functions, a capability lands in the API first,
 and the CLI gains a flag only for a shell workflow. Filtering, stepping and
 saving programs stay in Python.
 
-The public API is `esolangs.__all__` and `esolangs.debugger.__all__`, plus
-the documented CLI. Every other module (`esolangs.vm`, `esolangs.registry`,
+The public API is `esolangs.__all__`, `esolangs.__version__` and
+`esolangs.debugger.__all__`, plus the documented CLI. Every other module (`esolangs.vm`, `esolangs.registry`,
 `esolangs.generation`, `esolangs.runtime`, ...) is internal.
 
 Within a major release, compatibility covers:
@@ -397,7 +478,10 @@ Within a major release, compatibility covers:
 - interpreter semantics for valid programs, including I/O and answers;
 - committed examples as executable programs for their recorded tables.
 
-New keyword-only arguments and metadata fields may be added. Human CLI prose,
+New keyword-only arguments and metadata fields may be added. The language
+set is curated, not frozen: a minor release may add a language, or remove
+one that fails [curation](limitations.md#curation), listing
+each removal as breaking in the CHANGELOG. Human CLI prose,
 generated program text, debugger presentation, internal modules, and private
 `_` names may change without deprecation; generated programs retain
 behaviour, not spelling or size.

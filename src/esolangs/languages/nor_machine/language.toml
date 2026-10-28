@@ -1,0 +1,52 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 1
+
+[catalogue]
+folding_constant_local = "essential_inputs"  # no essential input: the constant's bit alone
+
+[schemes]
+folds_without_tree = true
+
+[proof_status]
+labels = ["linear lookup"]
+qualification = "the table read at its essential inputs is one integer built by Horner's rule; each essential bit, smeared over a half-width mask, keeps V or V >> h by NORs, and the lone final V prints the low bit"
+scaling = "linear: 9T + 12r + O(n^2) characters for r runs of 1s"
+execution = "linear: at most 15T + 12n^2 + 93n - 20 commands past n = 1, each run once"
+workspace = "linear: at most 3T + 4n + bl(L) + 24 bits: V, its copy and three half-width masks"
+
+[ablations]
+audited = "2026-10-27"
+
+[ablations.essential_inputs]
+saving = 88.0
+arity = 10
+seed = 2026
+tables = "20 random and 20 with a random proper subset of inputs essential, n=8 and n=10"
+verdict = "kept: a table ignoring inputs packs only the essential-input table; 76.7% at n=8 and 88.0% at n=10 on those tables, 0.0% on random ones"
+
+[generator_sizes]
+"00000001" = { commands = 451, commands_by_row = { "0" = 451, "1" = 451, "2" = 451, "3" = 451, "4" = 451, "5" = 451, "6" = 451, "7" = 451 }, source_units = 451 }
+"00001100" = { commands = 293, commands_by_row = { "0" = 293, "1" = 293, "2" = 293, "3" = 293, "4" = 293, "5" = 293, "6" = 293, "7" = 293 }, source_units = 293 }
+"00110110" = { commands = 463, commands_by_row = { "0" = 463, "1" = 463, "2" = 463, "3" = 463, "4" = 463, "5" = 463, "6" = 463, "7" = 463 }, source_units = 463 }
+"0110" = { commands = 262, commands_by_row = { "0" = 262, "1" = 262, "2" = 262, "3" = 262 }, source_units = 262 }
+"01101001" = { commands = 475, commands_by_row = { "0" = 475, "1" = 475, "2" = 475, "3" = 475, "4" = 475, "5" = 475, "6" = 475, "7" = 475 }, source_units = 475 }
+"0110100110010110" = { commands = 748, commands_by_row = { "0" = 748, "1" = 748, "2" = 748, "3" = 748, "4" = 748, "5" = 748, "6" = 748, "7" = 748, "8" = 748, "9" = 748, "10" = 748, "11" = 748, "12" = 748, "13" = 748, "14" = 748, "15" = 748 }, source_units = 748 }
+"1101001101101101" = { commands = 760, commands_by_row = { "0" = 760, "1" = 760, "2" = 760, "3" = 760, "4" = 760, "5" = 760, "6" = 760, "7" = 760, "8" = 760, "9" = 760, "10" = 760, "11" = 760, "12" = 760, "13" = 760, "14" = 760, "15" = 760 }, source_units = 760 }
+"11111110" = { commands = 451, commands_by_row = { "0" = 451, "1" = 451, "2" = 451, "3" = 451, "4" = 451, "5" = 451, "6" = 451, "7" = 451 }, source_units = 451 }
+
+[ablations.complement_runs]
+saving = 46.7
+arity = 12
+seed = 0
+tables = "n=12 parity, all ones but the last row, and n=8 random"
+verdict = "kept: holding ~V through a run of 1s makes a 1 one shift, not a NOR, dup and inv; 46.7% on all ones but the last row and 10.0% on parity at n=12, about 12% on random tables at n=8; n=4 parity grows 775 to 783 chars"
+
+[ablations.shared_rotations]
+saving = 22.3
+arity = 12
+seed = 0
+tables = "n=12 parity, all ones but the last row, and n=8 random"
+verdict = "kept: each level's h - 1 smear shifts ride the h half-shifts on one pass round the queue, not a pass each; 22.3% on parity and 28.9% on all ones but the last row at n=12, about 17% on random tables at n=8"

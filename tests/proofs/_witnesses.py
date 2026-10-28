@@ -12,6 +12,8 @@ import random
 from collections.abc import Callable
 from typing import NamedTuple
 
+import pytest
+
 from esolangs.generation.helpers import reflected_table
 from esolangs.runtime._digits import digit_limit_for
 from tests.proofs._witness_builders import (
@@ -566,14 +568,28 @@ def _intercal_chars_worst(n: int) -> str:
     return _intercal_diagram(widths, _IC_CHAR_PAIRS)
 
 
+def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
+    """Marks for a band; a weekly case names the ledger cell it alone checks."""
+    if band is None:
+        return []
+    if band == "weekly":
+        return [pytest.mark.weekly, pytest.mark.cost_evidence(f"ledger: {case}")]
+    return [getattr(pytest.mark, band)]
+
+
 #: (language, n) whose witness build alone passes the fast band, to its band:
 #: Interprogck8's scaling test at 8 runs 0.87 s alone, its steps witness included;
 #: Back's n = 15 and 16 builds take 1.8 s and 3.8 s, n = 17 takes 9 s.
-#: Bleh's ten n = 21 tables take 9.4 s to generate between them.
+#: Bleh's ten n = 21 tables take 9.4 s to generate between them, its
+#: n = 22 tables 18.5 s, its n = 23 scaling test 23.8 s.
+#: Arities past the last one that adds a proof term run weekly: Bleh 21-23
+#: and Quassaunt 20, 21 only re-confirm the n - 4 loss term, ~1 min a run.
 #: Stisp's tables at n = 18 take 1.6 s to generate between them.
 #: S*bleq's scaling cases at n = 21..25 run 10.1 s at n = 21, doubling
 #: per arity (the tree build over the corpus tables dominates; the
 #: packed witness alone generates in 2.1-28.7 s over the same range).
+#: They run weekly: 19 and 20 already reach the 7-digit chunks per push,
+#: and the chunk width is one rule; n = 25 took 221 s on CI.
 #: What!?'s scaling case at n = 22 runs 9.7 s alone (its corpus tables
 #: past 15 inputs are dominated by the two alternating builds); n = 21
 #: stays in the medium band at 4.8 s.
@@ -582,17 +598,22 @@ _WITNESS_BAND = {
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "slow",
-    ("Bleh", 21): "slow",
+    ("Bleh", 21): "weekly",
+    ("Bleh", 22): "weekly",
+    ("Bleh", 23): "weekly",
+    ("Quassaunt", 20): "weekly",
+    ("Quassaunt", 21): "weekly",
+    ("Stisp", 20): "slow",
     ("Stisp", 18): "medium",
     ("INTERCAL", 17): "medium",
     ("INTERCAL", 18): "slow",
     ("INTERCAL", 19): "slow",
     ("INTERCAL", 20): "slow",
-    ("S*bleq", 21): "slow",
-    ("S*bleq", 22): "slow",
-    ("S*bleq", 23): "slow",
-    ("S*bleq", 24): "slow",
-    ("S*bleq", 25): "slow",
+    ("S*bleq", 21): "weekly",
+    ("S*bleq", 22): "weekly",
+    ("S*bleq", 23): "weekly",
+    ("S*bleq", 24): "weekly",
+    ("S*bleq", 25): "weekly",
     ("What!?", 22): "slow",
 }
 
@@ -623,6 +644,21 @@ def _what_sparse(n: int) -> SparseRows:
     width = 1 << n
     rows = (0, 1 << 15, width // 2, width - 1) if n <= 17 else (width - 1,)
     return SparseRows("10" * (width // 2), tuple(dict.fromkeys(rows)), width - 1)
+
+
+# language-owners: ["Interprogck8"]
+def _interprogck8_sparse(n: int) -> SparseRows:
+    """The steps witness; the named witness row attains E, the rest stay under.
+
+    n = 11: measured over all 2,048 rows, the maximum 38,022 is row 2034 =
+    T - 14 alone (2032, 2033, 2035 reach 38,004).  n = 12: rows 4093-4095
+    reach 76,006 (of 4000-4095 measured); the witness is the all-ones row.
+    """
+    owner = importlib.import_module("esolangs.languages.interprogck8.tests.formulas")
+    width = 1 << n
+    witness = width - 14 if n == 11 else width - 1
+    rows = (0, 1, width // 2 - 1, width - 32, width // 2 - 16, width - 16, witness)
+    return SparseRows(owner.steps_witness(n), tuple(dict.fromkeys(rows)), witness)
 
 
 # language-owners: ["S*bleq"]
@@ -746,6 +782,7 @@ _SPARSE_ROWS: dict[
     "What!?": (_what_sparse, (16, 17, 22), frozenset({"execution", "workspace"})),
     "S*bleq": (_sbleq_sparse, (21, 22, 23, 24, 25, 26), frozenset()),
     "Malbolge": (_malbolge_sparse, (17,), frozenset()),
+    "Interprogck8": (_interprogck8_sparse, (11, 12), frozenset({"execution"})),
 }
 
 #: Sparse-case bands, from standalone runs: a case pays one parse a row
@@ -757,7 +794,8 @@ _SPARSE_ROWS: dict[
 #: second even at n = 26; its cases are priced by stepping alone
 #: (12M-40M steps a case, plus 1-31 s of generation): whole cases
 #: measure 28-108 s standalone (n = 23 the cheapest, 26 the dearest),
-#: and up to ~2.4x that under a memory-bound co-tenant.  Malbolge
+#: and up to ~2.4x that under a memory-bound co-tenant.  Past n = 21
+#: they run weekly: each re-checks the one packed route at a wider table.  Malbolge
 #: parses in about a millisecond at seventeen (the source is the
 #: fixed store); its case is generation plus both witnesses' rows
 #: (36 projection rows, 35 weight-class rows, 407,729 steps in all),
@@ -770,12 +808,14 @@ _SPARSE_BAND = {
     ("What!?", "workspace", 17): "slow",
     ("What!?", "workspace", 22): "slow",
     ("S*bleq", "execution", 21): "slow",
-    ("S*bleq", "execution", 22): "slow",
-    ("S*bleq", "execution", 23): "slow",
-    ("S*bleq", "execution", 24): "slow",
-    ("S*bleq", "execution", 25): "slow",
-    ("S*bleq", "execution", 26): "slow",
+    ("S*bleq", "execution", 22): "weekly",
+    ("S*bleq", "execution", 23): "weekly",
+    ("S*bleq", "execution", 24): "weekly",
+    ("S*bleq", "execution", 25): "weekly",
+    ("S*bleq", "execution", 26): "weekly",
     ("Malbolge", "execution", 17): "medium",
+    ("Interprogck8", "execution", 11): "medium",
+    ("Interprogck8", "execution", 12): "weekly",
 }
 
 #: Worst-case witnesses of exact (``worst``) cells the generic corpus misses.
@@ -857,17 +897,17 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
         "".join(str((1 + (r >> 1 - n % 2).bit_count()) % 2) for r in range(1 << n)),
     ),
     "Pointless": lambda n: (_pointless_worst(n),) if n >= 2 else (),
-    "Bleh": lambda n: _diagram_witness("bleh", n, 21),
+    "Bleh": lambda n: _diagram_witness("bleh", n, 23),
     "Quassaunt": lambda n: (
         _quassaunt_worst(n),
-        _quassaunt_stack(n),
-        *_diagram_witness("quassaunt", n, 19),
+        *((_quassaunt_stack(n),) if n >= 3 else ()),
+        *_diagram_witness("quassaunt", n, 21),
     ),
     "S*bleq": lambda n: (_sbleq_worst(n),) if n >= 11 else (),
     "SendStuff": lambda n: (_sendstuff_worst(n),) if n >= 3 else (),
     "Sonata": lambda n: (_low_one(n),),
     "Stisp": lambda n: (
-        (_unequal_first(n), *_diagram_witness("stisp", n, 19)) if n >= 2 else ()
+        (_unequal_first(n), *_diagram_witness("stisp", n, 20)) if n >= 2 else ()
     ),
     # From n = 7 the sweep's worst shares; swapped, it ships one shorter.
     "Suffolk": lambda n: (
@@ -880,12 +920,16 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "SwitchCase": lambda n: (_switchcase_worst(n),),
     "Smu": lambda n: (_smu_worst(n),),
     "Modulous": lambda n: (_row_one(n),),
-    "Piet": lambda n: tuple(
-        dict.fromkeys(
-            tuple(_piet_worst(n, kind) for kind in ("area", "steps", "bits"))
-            if n <= 7
-            else (_piet_worst(n, "area"),)
+    "Piet": lambda n: (
+        tuple(
+            dict.fromkeys(
+                tuple(_piet_worst(n, kind) for kind in ("area", "steps", "bits"))
+                if n <= 7
+                else (_piet_worst(n, "area"),)
+            )
         )
+        if n >= 2
+        else ()
     ),
     # n = 9..14: the hashed table ships the packed decoder at its widest.
     "Subleq": lambda n: (

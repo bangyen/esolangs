@@ -86,7 +86,7 @@ def parse(clause: str) -> tuple[Formula, bool, int] | None:
     """Return ``(formula(n, program), exact, first n)``, or None.
 
     ``exact`` is a ``worst`` bound, which some table must reach; ``at most``
-    need only never be exceeded.  ``first n`` is 3, or one past ``past n``.
+    need only never be exceeded.  ``first n`` is 1, or one past ``past n``.
     """
     match = _BOUND.match(clause)
     if match is None:
@@ -121,12 +121,21 @@ def parse(clause: str) -> tuple[Formula, bool, int] | None:
         value = Fraction(eval(code, {"__builtins__": {}}, names))
         return value.numerator if value.denominator == 1 else value
 
-    return formula, kind == "worst", max(3, int(past.group(1)) + 1) if past else 3
+    return formula, kind == "worst", int(past.group(1)) + 1 if past else 1
 
 
 def exact_at(exact: Exact, n: int) -> bool:
     """Whether some table must reach the formula at ``n``."""
     return n in exact if isinstance(exact, frozenset) else exact
+
+
+def _first_claimed(text: str) -> int:
+    """Least n the clause claims: 1, or where its stated scope starts."""
+    starts = [int(k) + 1 for k in re.findall(r"past n ?= ?(\d+)", text)]
+    stated = r"(?:n ?(?:>=|≥) ?|(?:at|for|from) n ?= ?)(\d+)"
+    starts += map(int, re.findall(stated, text))
+    starts += map(int, re.findall(r"\bn ?= ?(\d+)\.\.", text))
+    return min(starts, default=1)
 
 
 def ledger_formulas(
@@ -145,6 +154,8 @@ def ledger_formulas(
     """
     from tests.proofs._ledger import load
 
+    rows = {row.generator: row for row in load().rows}
+    hand = dict(hand)
     table: dict[str, tuple[Formula, Exact, tuple[int, ...]]] = {}
     local: dict[str, tuple[Formula, Exact, tuple[int, ...]]] = {}
     for row in load().rows:
@@ -168,9 +179,16 @@ def ledger_formulas(
         if parsed is not None:
             formula, exact, start = parsed
             span = 3 if row.execution_class.startswith("poly") else 2
+            # Every n below 3 too: unchecked, three bounds were false at n = 1.
+            base = max(start, 3)
             table[row.generator] = (
                 formula,
                 exact,
-                arities.get(row.generator, (start, start + span)),
+                arities.get(row.generator, (*range(start, base), base, base + span)),
             )
+    for owned in (hand, local):
+        for name, (formula, exact, rungs) in owned.items():
+            row = rows.get(name)
+            first = _first_claimed(clause(row)) if row else 1
+            owned[name] = (formula, exact, (*range(first, min(rungs)), *rungs))
     return {**table, **hand, **local}

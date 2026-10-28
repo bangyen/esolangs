@@ -13,7 +13,14 @@ from esolangs.registry import (
     resolve,
     wiki_url,
 )
-from esolangs.registry._contracts import AnswerMode, InputShape, WidthEffect
+from esolangs.registry._contracts import (
+    AnswerMode,
+    GeneratorShape,
+    InputShape,
+    SourceForm,
+    StateModel,
+    WidthEffect,
+)
 from esolangs.registry._language import Shape
 from esolangs.runtime._execution import interpreter_module
 from esolangs.settings import DialectOption, dialect_choices
@@ -23,7 +30,7 @@ from esolangs.vm import machine_traits
 _LANGUAGES_DIR = pathlib.Path(__file__).resolve().parents[1] / "languages"
 
 # Registry category -> state model name.
-_STATE_MODELS = {
+_STATE_MODELS: dict[str, StateModel] = {
     "register_based": "register",
     "tape_based": "tape",
     "stack_based": "stack",
@@ -60,15 +67,14 @@ class LanguageInfo(TypedDict):
     name: str
     spec: str
     id: str
-    source_kind: str
-    state_model: str | None
-    shape: str | None
+    source_kind: SourceForm
+    state_model: StateModel
+    shape: GeneratorShape | None
     generator_max_inputs: int | None
     generator_restrictions: str | None
     boolean_generator: bool
     parameterized: bool
     reads_input: bool
-    width_aware: bool
     width_effect: WidthEffect
     input_encoding: tuple[str, str] | None
     input_shape: InputShape | None
@@ -104,7 +110,7 @@ def describe(language: str) -> LanguageInfo:
           (``reads_input`` false).
         - Width: ``width_effect`` is ``"layout"`` (a shape built to fit; a
           hint), ``"wrap"`` (reflowed between tokens) or ``"none"`` (newlines
-          are semantic); ``width_aware`` is the narrower ``== "layout"``.
+          are semantic).
         - Input: ``reads_input``; ``input_shape`` and ``input_encoding``, the
           ``(zero, one)`` pair (the wrong alphabet is a wrong answer), both
           None unless ``reads_input``.
@@ -130,7 +136,6 @@ def describe(language: str) -> LanguageInfo:
     """
     name = resolve(language)
     lang = LANGUAGES[name]
-    family = lang.category if lang.interpreter else None
     stem = example_stems().get(lang.id, lang.id)
     # Package-relative: repository-relative paths broke after a ``chdir`` and
     # when installed; absolute ones froze the install location into output.
@@ -150,15 +155,13 @@ def describe(language: str) -> LanguageInfo:
         "spec": _spec(name),
         "id": lang.id,
         "source_kind": lang.source_kind.value,
-        "state_model": _STATE_MODELS.get(family) if family else None,
+        "state_model": _STATE_MODELS[lang.category],
         "shape": lang.shape.value if generates else None,
         "boolean_generator": generates,
         "generator_max_inputs": lang.generator_max_inputs,
         "generator_restrictions": lang.generator_restrictions or None,
         "parameterized": parameterized,
         "reads_input": reads_input,
-        # Computed once so the two cannot drift into disagreeing.
-        "width_aware": width_effect == "layout",
         "width_effect": width_effect,
         # Defaults leaked here as facts: Deadfish "read" ``line_per_bit``.
         "input_encoding": contract.alphabet if reads_input else None,

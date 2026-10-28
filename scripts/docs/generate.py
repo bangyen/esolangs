@@ -13,8 +13,12 @@ import inspect
 import pathlib
 import re
 import shlex
+import textwrap
+import tomllib
+import typing
 
 import esolangs
+from docs.audits import rows as _audit_rows
 from docs.catalogue import load as _catalogue_load
 from docs.curation import dates as _curation_dates
 from docs.curation import rows as _curation_rows
@@ -280,26 +284,59 @@ def render_input_shapes_section() -> str:
     return "\n".join(rows)
 
 
-def render_api_section() -> str:
-    """Render docs/usage.md's exported-callable list between the markers.
+def _summary(member: object) -> str:
+    summary = (inspect.getdoc(member) or "").split("\n")[0].rstrip(".")
+    # The docstrings are reStructuredText; a role marker and a double
+    # backtick both render as literal text in Markdown.
+    summary = re.sub(r":\w+:`~?([^`]+)`", r"`\1`", summary)
+    summary = summary.replace("``", "`")
+    return f"{summary[0].lower()}{summary[1:]}"
 
-    ``esolangs.__all__`` filtered to functions, one per line with the first
-    line of its docstring.  The gate that used to demand all of these in a
+
+def render_api_section() -> str:
+    """Render docs/usage.md's list of ``esolangs.__all__`` between the markers.
+
+    Functions, then types, then exceptions, one per line with the first line
+    of its docstring; an alias shows its union, an exception its bases (the
+    builtin one is what a caller may already catch).  A 2.0 audit found the
+    list held only the functions, so most of what a major version freezes
+    was documented nowhere.  The gate that used to demand all of these in a
     single README sentence is what produced a thirteen-name run-on; this
     list carries the same guarantee and no sentence.
     """
-    lines = []
+    functions, types, errors = [], [], []
     for name in esolangs.__all__:
         member = getattr(esolangs, name)
-        if not inspect.isfunction(member):
-            continue
-        summary = (inspect.getdoc(member) or "").split("\n")[0].rstrip(".")
-        # The docstrings are reStructuredText; a role marker and a double
-        # backtick both render as literal text in Markdown.
-        summary = re.sub(r":\w+:`~?([^`]+)`", r"`\1`", summary)
-        summary = summary.replace("``", "`")
-        lines.append(f"- `esolangs.{name}` -- {summary[0].lower()}{summary[1:]}")
-    return "\n".join(lines)
+        if inspect.isfunction(member):
+            functions.append(f"- `esolangs.{name}` -- {_summary(member)}")
+        elif isinstance(member, type) and issubclass(member, BaseException):
+            bases = ", ".join(base.__name__ for base in member.__bases__)
+            errors.append(f"- `esolangs.{name}({bases})` -- {_summary(member)}")
+        elif hasattr(member, "__value__"):
+            # str() of a typing union reads Union[...] before 3.14.
+            union = " | ".join(
+                arg.__name__ if isinstance(arg, type) else str(arg)
+                for arg in typing.get_args(member.__value__)
+            )
+            union = re.sub(r"\b(?:[a-z_]+\.)+", "", union)
+            types.append(f"- `esolangs.{name}` -- `{union}`")
+        else:
+            types.append(f"- `esolangs.{name}` -- {_summary(member)}")
+    return "\n".join(
+        [
+            "Functions:",
+            "",
+            *functions,
+            "",
+            "Types:",
+            "",
+            *types,
+            "",
+            "Exceptions:",
+            "",
+            *errors,
+        ]
+    )
 
 
 def xor_language() -> str:
@@ -357,7 +394,7 @@ def render_raster_section() -> str:
     return "\n".join(
         [
             f"{_join(raster)} {verb} a raster source: `generate` returns an",
-            "`esolangs.raster.Raster`, `run` takes it or a PNG path through the shared",
+            "`esolangs.Raster`, `run` takes it or a PNG path through the shared",
             'codec, and `describe` reports `source_kind="raster"`.',
         ]
     )
@@ -416,6 +453,75 @@ def render_sharing_counts_section() -> str:
             " complete sharing.",
         ]
     )
+
+
+#: How many unaudited generators the roadmap names as next, ties included.
+_NEXT_AUDITS = 9
+
+
+def _kept_ablations(name: str) -> int:
+    """Count a generator's ``[ablations]`` entries whose verdict is kept."""
+    path = ROOT / "src/esolangs/languages" / LANGUAGES[name].id / "language.toml"
+    table = tomllib.loads(path.read_text(encoding="utf-8")).get("ablations", {})
+    return sum(
+        isinstance(entry, dict) and str(entry.get("verdict", "")).startswith("kept")
+        for entry in table.values()
+    )
+
+
+def _names(names: list[str]) -> str:
+    return ", ".join(sorted(names, key=str.casefold))
+
+
+def render_plain_rewrite_section() -> str:
+    """Render the roadmap's plain-rewrite progress from ``[audits]`` dates.
+
+    Next are the unaudited generators with the most kept tricks to price.
+    """
+    audits = _audit_rows()
+    done = [name for name, row in audits.items() if "plain_rewrite" in row]
+    queue = sorted(
+        (
+            (_kept_ablations(name), name)
+            for name, lang in LANGUAGES.items()
+            if lang.boolean is not None and name not in done
+        ),
+        key=lambda pair: (-pair[0], pair[1].casefold()),
+    )
+    cut = queue[_NEXT_AUDITS - 1][0]
+    nxt = [f"{name} {kept}" for kept, name in queue if kept >= cut]
+    return textwrap.fill(
+        f"Audited ({len(done)}): {_names(done)}. "
+        f"Next by kept `[ablations]`: {', '.join(nxt)}.",
+        width=76,
+    )
+
+
+def render_blind_reimplementation_section() -> str:
+    """Render the roadmap's blind-reimplementation progress over first impls."""
+    first = {
+        name for name, row in _curation_rows().items() if row.get("backlinks", 0) < 60
+    }
+    done = [
+        name
+        for name, row in _audit_rows().items()
+        if "blind_reimplementation" in row and name in first
+    ]
+    return textwrap.fill(
+        f"{len(done)} of the {len(first)} first implementations: {_names(done)}.",
+        width=76,
+    )
+
+
+def update_roadmap(root: pathlib.Path = ROOT) -> bool:
+    """Rewrite the roadmap's audit progress between its markers."""
+    path = root / "docs" / "roadmap.md"
+    text = path.read_text()
+    text = splice(text, "PLAIN-REWRITE-AUDITS", render_plain_rewrite_section())
+    text = splice(
+        text, "BLIND-REIMPLEMENTATIONS", render_blind_reimplementation_section()
+    )
+    return _write_if_changed(path, text)
 
 
 def update_usage(root: pathlib.Path = ROOT) -> bool:
@@ -510,6 +616,10 @@ def docs_main(*, output_root: pathlib.Path = ROOT) -> int:
     report(
         "updated the generated paragraphs of docs/limitations.md",
         changed=update_limitations(output_root),
+    )
+    report(
+        "updated the audit progress of docs/roadmap.md",
+        changed=update_roadmap(output_root),
     )
     update_contributing(output_root)
     print("validated the registry facts in docs/CONTRIBUTING.md")

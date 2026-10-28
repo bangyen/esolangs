@@ -140,7 +140,8 @@ def test_main_updates_all_registry_derived_docs(
     # no "updated" line -- only the summary counts them.
     assert "updated the generated exports" not in out, stale
     assert "updated the generated tables of docs/proofs" not in out, stale
-    assert "2 generated artifacts already up to date" in out
+    assert "updated the audit progress of docs/roadmap.md" not in out, stale
+    assert "3 generated artifacts already up to date" in out
 
 
 def test_the_writers_rewrite_the_committed_sections(tmp_path: Path) -> None:
@@ -202,8 +203,6 @@ def test_the_shape_table_carries_the_encoders_output() -> None:
     # Row 5 is 101; a padded stream leads an odd count with a zero.
     for name in one(input_shape="row_index"):
         assert f"| {name} | `row_index` | `0`/`1` | `'5\\n'` |" in rendered
-    for name in one(input_shape="char_stream_padded"):
-        assert f"| {name} | `char_stream_padded` | `0`/`1` | `'0101'` |" in rendered
 
 
 def test_boolean_set_names_are_registered() -> None:

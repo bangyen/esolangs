@@ -45,13 +45,12 @@ Exceptions and per-language notes:
 <!-- RASTER-SOURCES:START -->
 
 Line and Piet carry a raster source: `generate` returns an
-`esolangs.raster.Raster`, `run` takes it or a PNG path through the shared
+`esolangs.Raster`, `run` takes it or a PNG path through the shared
 codec, and `describe` reports `source_kind="raster"`.
 
 <!-- RASTER-SOURCES:END -->
 
-Text and image-based languages share the same VM and step rules; `RUNNERS`
-describes text bundling only.
+Text and image-based languages share the same VM and step rules.
 
 - Line retains its graph for repeated generated rows; stepping parses pixels.
 - Piet emits and executes pixels. Its packer tries up to 9 start-colour
@@ -128,6 +127,13 @@ Each missed the 10% bar:
 - EGL spelling the ASCII-zero subtraction as a loop (21 characters for 48)
   saves a fixed 27 an input: 27.2% at n=7, 20.3% at n=8, 8.7% at n=10.
 - Container's threshold path writing deltas unsigned saves a flat 4.7-5.4%.
+- FRACTRAN writing each guard as one literal (`29*11` as `319`) saves
+  9.6-10.4% of random tables at n = 6..8, 8.3% at 10 and 6.8% at 14
+  (parity 7.1-9.2%): the guard primes lengthen, so the `*` saved is a
+  falling share.  The factored spelling stays because it keeps runs on
+  the interpreter's prime index; literal guards outgrow its base cap and
+  fall back to the integer scan, so shipping them also needs an index
+  that factors guards over the program's own primes.
 - Object Disoriented's last-level short forms save 2.9% at n=7 and 0.6% at
   n=10; parity 7.8% at n=8.
 - Cheapest names to the most-used nodes: `subtree_ids` already numbers
@@ -160,6 +166,14 @@ process; no rule reproduces it:
 
 ### Largest input counts
 
+`describe(language)["generator_max_inputs"]` names each cap; three
+generators have one.
+
+- Befunge: thirteen inputs. A six-bit ASCII lookup fills the 80x25 grid,
+  and the finite source space excludes some sixteen-input tables
+  ([exceptions and walls](proofs/index.md#exceptions-and-walls)).
+- Unary: nine inputs, under its character and gzip budgets; see
+  [Unary](#unary).
 - Malbolge:
   Malbolge's source-embedded generator covers sixteen inputs with one
   positional build: the first `n - 1` inputs fill a readout word three bits
@@ -184,8 +198,22 @@ process; no rule reproduces it:
   a deficit for that construction, not an impossibility bound.
   The shipped cap remains sixteen for general tables.
 
-  The seven-meaning integration was re-measured end to end (2026-10-21,
-  `notes/malbolge17-refund/`, tooling from `09ab2fad:scripts/malbolge17/`).
+  Provenance (2026-10-27): `notes/malbolge17-refund/` and `09ab2fad` are
+  in no commit of the repository's history; the `scripts/malbolge17/`
+  archive survives at `b42d79e` (deleted in `0f4b0284`), on the old
+  module layout. Re-derived since: the counting gap (exactly 46,076
+  bits), the window conflict graph (independence number 8, chromatic
+  number exactly 12), the phase theorem, the three-cell lockstep ceiling
+  (137 of 512 clean triples) and the orbit packing (41,949 cells, 2,401
+  collision pairs). The shipped sixteen-input build measures 11.1 cells
+  a `goto` (416 gotos, 4,608 path cells, 82% of them label navigation).
+  The routing floors (2.99 certified, 3.6 annealed), the 7,234 pointer
+  saturation, the 110-a-phase lockstep rate, the 2.77-a-hit budget and
+  the 19,537-cell union are unverified records, and so are the route
+  closures resting on them.
+
+  The seven-meaning integration was re-measured end to end (2026-10-21;
+  its notes and tooling were not preserved, see Provenance above).
   Navigation (`o`/`j`) is 93-94% of its emitted cells; a walked cell holding
   `target - 1` lets one `j` land `D` on a hot cell, which cut the address
   fold from 10,420 to 7,234 cells and the integrated decoder from 13,177 to
@@ -202,7 +230,7 @@ process; no rule reproduces it:
   (C2190 to C40096) every further candidate builds but none shrinks the
   fold, since a pointer takes a window cell the labels and reducer used and
   the reducer grows by more than the pointer saves. The pointer mechanism
-  is saturated at 7,234 (`notes/malbolge17-refund/`, 2026-10-21). Nor
+  is saturated at 7,234 (2026-10-21, notes not preserved). Nor
   can the window's contents be rechosen to approach one cell a hit: `D`
   moves only to `D + 1` or `mem[D] + 1`, so routing is a walk on a
   94-node out-degree-2 graph, and annealing all 94 contents over their
@@ -286,8 +314,8 @@ process; no rule reproduces it:
   three-cell read lands on 110 distinct cells at its worst phase against the
   256 a byte needs (two cells: 38 of 64), no triple lands phase-free, and
   every chain's state space is at most 243 cells, since `crazy` acts per
-  di-trit (`notes/malbolge17-refund/scripts/chain_sep.py`, 9.7 s; the
-  identity control scores 512). Mixing a per-window-cell constant instead is
+  di-trit (9.7 s by a script that was not preserved; the identity control
+  scores 512). Mixing a per-window-cell constant instead is
   the measured landing decoder above.
 
   Shared cells do not rescue the count (2026-10-20, model): the holes of the
@@ -311,6 +339,56 @@ process; no rule reproduces it:
   72, seeds 554 for 68) stays. Contiguous class runs would shorten seeding,
   but a run must be 22 cells long to meet every table address's eight
   pointers, and seven classes need 154 > 94.
+
+  The composition routes priced since (2026-10, audit rounds 1-8) close
+  on measurement, mechanism or eligibility:
+
+  - Threaded-stream emission was falsified by replay: the fold's slices
+    thread at 16.36 cells an episode and the decoder setup's at 28.11,
+    for a composed union of 27,212 cells. Streaming the decoder instead
+    dies on the encoder side: three `rot`/`crazy` steps with a
+    character-sized operand reach about 8 of a group's 256 bytes from
+    any input state, a 96.5-96.9% per-group reachability failure.
+  - A hub substrate steering the archived fold and decoder closes on
+    eligibility: under the full census only 10 of its 45 hub positions
+    survive (140 of the walked window [0, 420) are census fact targets,
+    concentrated at 34..155, the components' own target space), for a
+    best corrected union of 16,165 cells; widening the walk reaches a
+    10,227 floor-ledger union, still over. Re-addressing the components
+    to free the dense block priced a fitting union of 8,503 on paper,
+    but the re-lay is not realizable: the decoder's landing idiom
+    encodes window addresses as source characters, so its
+    residue-faithful window embedding in 34..127 is the shipped one,
+    and the fold's seam cannot move +94 in its tuned walk graph (entry
+    stream 1,091 to 2,688 cells, assembly overlaps) -- a priced layout
+    nobody has built is a prediction, not a route, until its build
+    passes its gates.
+  - A membership decoder closes on mechanism: no two-valued equality
+    test exists as a `crazy` combine of depth at most 3 in the fold's
+    exit representation, and the surviving dispatch floors at about
+    1,026 counted cells, a break-even of about 53 rows.
+  - The permutation fence is settled with its criterion sharpened: a
+    family fences only if its both-stub classes number at most 36,864,
+    and at most the product of its digit-image counts. C17 counts
+    65,416 classes and is out on the count; D17 counts 32,896 and is
+    out on wiring, an invariant digit readout's image holding at most
+    10 values against its 32,896 classes.
+  - Marching, data-initialized decoders close in every screened form:
+    operand freedom was solved on exhibit, but placement growth is
+    intrinsic -- at the most generous grouping the bodies plus fixed
+    lines alone total 11,170 cells before any data. Behind that is the
+    phase theorem, generalised: a re-executed cell never repeats an
+    instruction at any two distinct phases, at any stride, so every
+    repeated action in a loop must be carried by a different cell each
+    pass. The theorem binds any looping read path in full; the
+    archived fold, the archived decoder's straight-line read path and
+    the shipped generator's output are not bound.
+
+  One route is open: a decoder variant whose field-read landing is
+  word-mediated -- the continuation address borne by a setup-deposited
+  word, not a source character -- exhibited at single-case scale in
+  the shipped interpreter at a measured 21 cells per deposited word.
+  The full variant build is unbuilt, and no union is quoted for it.
 
   Counting bounds each family independently of mixer quality:
 
@@ -341,7 +419,12 @@ process; no rule reproduces it:
   cells, the largest `K` with `C(59049, K) * 8**K < 2**131072`) is false per
   program: `'o'*59046 + '/<v'` computes the one-input identity and every
   cell flips it, so only a cut over one normal-form program per table
-  remains open.
+  remains open. An impossibility proof needs at least 46,076 bits of
+  structure beyond the raw count, and all seven candidate strategies
+  for finding that structure are dead with named obstructions
+  (2026-10, audit R2-10): the impossibility track is routeless absent
+  new mathematics, and seventeen stays open exactly as far as the
+  counting leaves it -- no stronger claim is proved.
 
   Malbolge without `i`/`j` cannot express NOT. Straight-line `c == d` from
   the reset state gives a `p` its own cell's instruction character, one of 94
@@ -353,7 +436,7 @@ Shipped limits, in inputs:
 
 | Generator | Dense | Parity | Limit |
 | --- | ---: | ---: | --- |
-| Malbolge | 16 | 16 | Every arity addresses positionally, three bits per two-trit digit, so no row collides; that readout needs 65,536 row-pair cells at seventeen in a 59,049-cell store. Three-cell, seven-meaning packing is closed at the routing floor (above; [scaling](proofs/index.md#malbolge-bound)). |
+| Malbolge | 16 | 16 | Every arity addresses positionally, three bits per two-trit digit, so no row collides; that readout needs 65,536 row-pair cells at seventeen in a 59,049-cell store. Three-cell, seven-meaning packing is closed at the routing floor, and the composition routes since are closed on eligibility, mechanism or measured rates, with one decoder variant open (above; [scaling](proofs/index.md#malbolge-bound)). |
 | Polynomial | 10 | ≥11 | 1,934-instruction guard; a random n=11 table (2,390 instructions, a 58 MB program) factors for 522 s CPU before its first row (later rows reuse it) and peaks at 1.3 GB. Parity is routed through the state machine (two states per input, ~11 instructions per level), so the guard does not bind it at ten. |
 
 ### Size lower bounds
@@ -425,9 +508,9 @@ requires a construction exemption rather than a sub-gate bound.
 
 <!-- SHARING-COUNTS:START -->
 
-A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 39
-of 58 tree-shaped generators build parity or a repeated-block table at most
-0.90x its dense or distinct-block twin (7 by a local helper); 19 are
+A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 40
+of 63 tree-shaped generators build parity or a repeated-block table at most
+0.90x its dense or distinct-block twin (7 by a local helper); 23 are
 exempt with a reason. One shrinking probe does not establish complete sharing.
 
 <!-- SHARING-COUNTS:END -->
@@ -531,8 +614,7 @@ counting rule stands. Dense tables, n=8 to 9 unless stated:
   is: a corrupted cell fails exactly the rows that read it.
 
 Fifty-seven ledger cells are `at most` throughout and twenty-three more past an
-exact range (2026-10-23, counted from the ledger; open ones are on the
-[roadmap](roadmap.md#generator-linearity)):
+exact range (2026-10-23, counted from the ledger):
 
 - Route race: the shipped program is the shortest of several forms or
   layouts, so the worst table is a maximum over a minimum and switches
@@ -590,13 +672,41 @@ exact range (2026-10-23, counted from the ledger; open ones are on the
   per level) and Packlang workspace; Polynomial workspace; SStack execution (exact at n = 5 and 8
   only); Unlambda execution and workspace; RAM0 scaling (a repeat goto
   needs a zero child already built); SendStuff scaling (a constant child
-  replaces the branching node the bound also prices).
+  replaces the branching node the bound also prices); 3x scaling (20-28%
+  below F: a complement copy collapses the subtree F prices as a split, so
+  no table reaches both its head and tree maxima; exact worsts at n = 2..4
+  run 72-76% of F).
+- Fenced ranges: exact to a measured arity, unproved past it; each reopens
+  only as stated.
+  - SMU scaling past n = 16: the worst is a per-arity design optimum (the
+    binding choice is the split at 17, tie-breaks at 18, the mixed share
+    at 19, XX multiplicity at 20), no rule found; at 21 the exhibited
+    family's 98,929 pair slots cannot hold 131,072 places.  Reopens with a
+    rule or a successor family.
+  - Codesick scaling past n = 132: the spare ids fit the fixed 20-digit
+    pair supply through 132 (ratio 0.5962) and outgrow it at 133.  Reopens
+    with a width-class rule.
+  - 1 + i workspace past n = 27: the n = 28 witness, ~1.2G characters, is
+    OOM-killed while generating here.
+  - INTERCAL execution past n = 26 (loading the n = 26 witness passes
+    6 GB RSS; generating 27 is OOM-killed), workspace past 26 (the closed
+    form matches final snapshots at 21, 22 and 25 and the n = 26 text's
+    DIMENSION statements) and scaling past 19 (the shape needs 2^(n-4)
+    distinct parents against 57,360 ordered pairs, failing from 20).
+    Scaling reopens with a successor shape.
+  - S*bleq scaling past n = 28: one-off builds attain P at 26, 27 and 28
+    (105,463,455 characters, 3.30 GB peak), the harness at the scaling
+    arities to 25; the route's peak doubles per arity, about 6.5 GB at 29.
+  - What!? past n = 22: the witness builds to 26 and E(22) = 8,519,845
+    steps and W(22) = 587 bits are executed, but the interpreter's
+    one-object-per-token parse loads n = 22 in 3.15 GB and dies at 23.
+    Reopens with a leaner parse.
 
 ## Curation
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 95 languages.
+The collection has 102 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -660,7 +770,11 @@ family is not enough; Rubic's tree branches on cube parity, not a jump.
 Adopted 2026-10-15, retroactively: Factor (brainfuck's flag tree as a
 prime product), HQ9+ with headers (Qoibl's packed literal), Parenthesys
 (Alight's indexed string) and Piet++ (Piet's strip, recoloured) were
-removed. Painfuck shares brainfuck's flag tree but stays: its moves use
+removed; IEBEL followed on 2026-10-27 (Subleq's shared diagram without the
+48/49 normalization; dropping a step adds nothing). On the same ground
+CARP (no indirect jump or load: Decleq's diagram without the normalization)
+and CreativeScript v2 (a packed literal under Blindfolded Arithmetic's
+`1 + x(Q - 1)` shift) were not admitted on 2026-10-27. Painfuck shares brainfuck's flag tree but stays: its moves use
 `d` and `r` and its I/O is numeric, none of them brainfuck's. Fame
 admissions are exempt: S\*bleq, itself a re-spelling of Subleq, was
 collected first, and Subleq's generator re-spells S\*bleq's in turn;
@@ -717,7 +831,7 @@ Existing fame exceptions must still clear the bar. Whitespace was removed at
 
 The 2026-10-06 census (`snapshot.json`) records each
 language's backlinks and route: 21 clear the fame gate
-and 74 are first implementations.
+and 81 are first implementations.
 
 <!-- CURATION-CENSUS:END -->
 
@@ -752,6 +866,13 @@ lower bound; three stay out under the scaling rule:
 - SendStuff (3): the extended language (`/` commands, `{}` node sets,
   fragments, strings) is a separate version on the wiki and is not
   implemented.
+- S*bleq: the interpreter also runs the store targets `ab` (S*bl*q) and
+  `b` (Subl*q), each with an indirect form, but no registry entry or
+  dialect selects them and the generator emits base S*bleq only.
+  Registering one means generalizing the hoisted tree and packed decoder
+  to its store target, execution-gated; an indirect form dereferences its
+  operands, so it needs a pointer cell per operand, a different
+  construction.
 
 - [Cyclic tag](https://esolangs.org/w/index.php?title=Cyclic_tag_system&oldid=156412)
   (94) clears the fame gate despite duplicating an earlier queue language's

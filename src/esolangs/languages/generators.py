@@ -17,6 +17,8 @@ from esolangs.languages.algebraic_programming_language.generator import (
 )
 from esolangs.languages.alight.generator import LANGUAGE as _ALIGHT_LANGUAGE
 from esolangs.languages.alight.generator import alight
+from esolangs.languages.aprknia.generator import LANGUAGE as _APRKNIA_LANGUAGE
+from esolangs.languages.aprknia.generator import aprknia
 from esolangs.languages.arrowqueue.generator import LANGUAGE as _ARROWQUEUE_LANGUAGE
 from esolangs.languages.arrowqueue.generator import arrowqueue
 from esolangs.languages.ascenic.generator import LANGUAGE as _ASCENIC_LANGUAGE
@@ -25,6 +27,10 @@ from esolangs.languages.b_tapemark.generator import LANGUAGE as _B_TAPEMARK_LANG
 from esolangs.languages.b_tapemark.generator import b_tapemark
 from esolangs.languages.back.generator import LANGUAGE as _BACK_LANGUAGE
 from esolangs.languages.back.generator import back
+from esolangs.languages.balik.generator import LANGUAGE as _BALIK_LANGUAGE
+from esolangs.languages.balik.generator import balik
+from esolangs.languages.basicer.generator import LANGUAGE as _BASICER_LANGUAGE
+from esolangs.languages.basicer.generator import basicer
 from esolangs.languages.befunge.generator import LANGUAGE as _BEFUNGE_LANGUAGE
 from esolangs.languages.befunge.generator import befunge
 from esolangs.languages.bfstack.generator import LANGUAGE as _BFSTACK_LANGUAGE
@@ -119,6 +125,12 @@ from esolangs.languages.laserfuck.generator import LANGUAGE as _LASERFUCK_LANGUA
 from esolangs.languages.laserfuck.generator import laserfuck
 from esolangs.languages.line.generator import LANGUAGE as _LINE_LANGUAGE
 from esolangs.languages.line.generator import line
+from esolangs.languages.lol_waht_i_cant_edit_talk_pages.generator import (
+    LANGUAGE as _LOL_WAHT_I_CANT_EDIT_TALK_PAGES_LANGUAGE,
+)
+from esolangs.languages.lol_waht_i_cant_edit_talk_pages.generator import (
+    lol_waht_i_cant_edit_talk_pages,
+)
 from esolangs.languages.malbolge.generator import LANGUAGE as _MALBOLGE_LANGUAGE
 from esolangs.languages.malbolge.generator import malbolge
 from esolangs.languages.minifuck.generator import LANGUAGE as _MINIFUCK_LANGUAGE
@@ -127,6 +139,8 @@ from esolangs.languages.minsky_swap.generator import LANGUAGE as _MINSKY_SWAP_LA
 from esolangs.languages.minsky_swap.generator import minsky_swap
 from esolangs.languages.modulous.generator import LANGUAGE as _MODULOUS_LANGUAGE
 from esolangs.languages.modulous.generator import modulous
+from esolangs.languages.nor_machine.generator import LANGUAGE as _NOR_MACHINE_LANGUAGE
+from esolangs.languages.nor_machine.generator import nor_machine
 from esolangs.languages.object_disoriented.generator import (
     LANGUAGE as _OBJECT_DISORIENTED_LANGUAGE,
 )
@@ -139,6 +153,8 @@ from esolangs.languages.painfuck.generator import LANGUAGE as _PAINFUCK_LANGUAGE
 from esolangs.languages.painfuck.generator import painfuck
 from esolangs.languages.piet.generator import LANGUAGE as _PIET_LANGUAGE
 from esolangs.languages.piet.generator import piet
+from esolangs.languages.pilas.generator import LANGUAGE as _PILAS_LANGUAGE
+from esolangs.languages.pilas.generator import pilas
 from esolangs.languages.pointless.generator import LANGUAGE as _POINTLESS_LANGUAGE
 from esolangs.languages.pointless.generator import pointless
 from esolangs.languages.polynomial.generator import LANGUAGE as _POLYNOMIAL_LANGUAGE
@@ -193,6 +209,8 @@ from esolangs.languages.three_x.generator import LANGUAGE as _THREE_X_LANGUAGE
 from esolangs.languages.three_x.generator import three_x
 from esolangs.languages.thue.generator import LANGUAGE as _THUE_LANGUAGE
 from esolangs.languages.thue.generator import thue
+from esolangs.languages.tiangou.generator import LANGUAGE as _TIANGOU_LANGUAGE
+from esolangs.languages.tiangou.generator import tiangou
 from esolangs.languages.unary.generator import LANGUAGE as _UNARY_LANGUAGE
 from esolangs.languages.unary.generator import unary
 from esolangs.languages.underload.generator import LANGUAGE as _UNDERLOAD_LANGUAGE
@@ -210,10 +228,13 @@ _LANGUAGES = (
     _ADDSUBJUMP_LANGUAGE,
     _ALGEBRAIC_PROGRAMMING_LANGUAGE_LANGUAGE,
     _ALIGHT_LANGUAGE,
+    _APRKNIA_LANGUAGE,
     _ARROWQUEUE_LANGUAGE,
     _ASCENIC_LANGUAGE,
     _B_TAPEMARK_LANGUAGE,
     _BACK_LANGUAGE,
+    _BALIK_LANGUAGE,
+    _BASICER_LANGUAGE,
     _BEFUNGE_LANGUAGE,
     _BFSTACK_LANGUAGE,
     _BIT_TILDE_LANGUAGE,
@@ -257,15 +278,18 @@ _LANGUAGES = (
     _KISS_LANGUAGE,
     _LASERFUCK_LANGUAGE,
     _LINE_LANGUAGE,
+    _LOL_WAHT_I_CANT_EDIT_TALK_PAGES_LANGUAGE,
     _MALBOLGE_LANGUAGE,
     _MINIFUCK_LANGUAGE,
     _MINSKY_SWAP_LANGUAGE,
     _MODULOUS_LANGUAGE,
+    _NOR_MACHINE_LANGUAGE,
     _OBJECT_DISORIENTED_LANGUAGE,
     _ONE_I_LANGUAGE,
     _PACKLANG_LANGUAGE,
     _PAINFUCK_LANGUAGE,
     _PIET_LANGUAGE,
+    _PILAS_LANGUAGE,
     _POINTLESS_LANGUAGE,
     _POLYNOMIAL_LANGUAGE,
     _QOIBL_LANGUAGE,
@@ -292,6 +316,7 @@ _LANGUAGES = (
     _THISTHAT_LANGUAGE,
     _THREE_X_LANGUAGE,
     _THUE_LANGUAGE,
+    _TIANGOU_LANGUAGE,
     _UNARY_LANGUAGE,
     _UNDERLOAD_LANGUAGE,
     _UNLAMBDA_LANGUAGE,
@@ -306,10 +331,13 @@ __all__ = [
     "addsubjump",
     "algebraic_programming_language",
     "alight",
+    "aprknia",
     "arrowqueue",
     "ascenic",
     "b_tapemark",
     "back",
+    "balik",
+    "basicer",
     "befunge",
     "bfstack",
     "bit_tilde",
@@ -353,15 +381,18 @@ __all__ = [
     "kiss",
     "laserfuck",
     "line",
+    "lol_waht_i_cant_edit_talk_pages",
     "malbolge",
     "minifuck",
     "minsky_swap",
     "modulous",
+    "nor_machine",
     "object_disoriented",
     "one_i",
     "packlang",
     "painfuck",
     "piet",
+    "pilas",
     "pointless",
     "polynomial",
     "qoibl",
@@ -388,6 +419,7 @@ __all__ = [
     "thisthat",
     "three_x",
     "thue",
+    "tiangou",
     "unary",
     "underload",
     "unlambda",
