@@ -64,7 +64,7 @@ verdict = "kept: canonical, exempt; on its repeated-subtree class, 8.0% on rando
 [ablations.projection_wire]
 saving = 92.7
 arity = 8
-verdict = "kept: judged on its class; 0.0% on random tables"
+verdict = "kept: judged on its class; 0.0% on random tables. Re-priced 2026-10-28 (random + named bar): fires on none of 200 random tables per arity at n=7..12 and on none of parity, majority, and, or, threshold (all n essential), so 0.00% there; 92.7% on its class. Canonical, exempt: it is the ignored-input drop at its extreme -- essential_inputs leaves one input and read_at a literal, whose circuit is no gate, only the wire through the n ports every run still reads; the general build would draw the n^2 + 3n port grid (88 chars at n=8) for zero gates against the wire's 2n (16)"
 
 [ablations.competing_model_race]
 saving = 2.1
@@ -77,9 +77,14 @@ arity = 9
 verdict = "kept: part of the race; 4.3% of area at n=8, 0.0% at n=9 on random tables"
 
 [ablations.bank_candidates]
-saving = 2.1
-arity = 9
-verdict = "kept: part of the race; 0.0% at n=8 on random tables, class wins at n=10..14 recorded in compete.py. Re-priced 2026-10-22 (plain-rewrite audit), leave-one-out on 20 random, tiled, one-ignored and half-constant tables plus and/parity/majority at n=4..10: pool is the only candidate that builds at n <= 8; folded and sparse are guarded to n >= 17 (mask prefix past eight), where on 2-1000-class tables they tie and beat bundled by 3-22% of area, and sparse alone builds 1000 dense classes -- every candidate is live on its class"
+saving = 0.0
+arity = 17
+verdict = "retired 2026-10-28 (random + named bar): the folded and sparse class banks, guarded to n >= 17 (mask prefix past eight), build nothing below it and leave the area unchanged at n=17 on 3 seeded random tables and parity, majority, and, or and a threshold (0.00%); they won only on repeated-class tables (14.7% under bundled at 3 classes, n=17), a class drawn to show them, and the pool caps the Scaling class where they built. Kept in the race: the pool (the only candidate at n <= 8) and bundled (leave-one-out 40.74% / 60.74% of area on 20 random tables at n=12 / 14; 0.00% at n <= 10). The residual bank was retired 2026-10-28: area saved on parity 3.87% / 8.31% / 14.40% at n=10 / 11 / 12 then 0.00% at n=13..16 (a peak and a fall to zero, not a share that holds); majority, and, or and a threshold 0.00% at n=10..16; 20 random tables 0.00% at n=8, 10, 11, 12 and 1.16% mean at n=9 (0.8-5.5% on 9 of 20). Its chars were larger on parity (+16.5% at n=12); removing it grows dense n=9 from 258,216 to 298,272 chars and 3-class n=10 tables by up to 17% area, inside the pool's Scaling class; balanced area (max(rows, cols) squared) within 5% across the retiring commit on parity, majority, and, or, thr2, their complements and 10 random tables at n=7, 8, 10"
+
+[ablations.output_polarity]
+saving = 68.4
+arity = 8
+verdict = "kept: one extra fixed-order candidate folds the complement table and negates the root gate for free (``A`` NAND, ``O`` NOR; a bare rail root takes ``~``). NAND / NOR cost 3.2x AND / OR from the complemented rails and mixed gates; the flipped build is area-equal to AND / OR (2,537 vs 8,025 at n=8). Area saved on NAND = NOR over n=7..12: 68.8 / 68.4 / 68.1 / 67.8 / 67.6 / 67.5% (a steady share, 6,045 -> 1,887 at n=7, 18,745 -> 6,097 at n=12); complemented thresholds 5.1-13.5% (n=7..12); AND, OR, parity, majority and thresholds 0.00%; 20 seeded random tables 0.00% at n=7 / 8, none grew; the balanced area of NAND / NOR also falls 16,900 -> 5,476 at n=7 and 22,500 -> 7,396 at n=8"
 
 [ablations.ignored_input_drop]
 saving = 0.1

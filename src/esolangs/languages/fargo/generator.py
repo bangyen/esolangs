@@ -5,8 +5,8 @@
 transform (:func:`anf_coefficients`, Theta(log T) coefficients per word).
 Each variable is factored as ``p = p0 ^ (x & p1)``, so every coefficient
 appears at most once, in identity order (no reads, so order only renames the
-``@`` literals).  A node keeps its 0-arm (Davio0) unless the 1-arm vanishes
-(1-arm kept) or is the constant one (``f0 | x``).  The program is
+``@`` literals).  A node keeps its 0-arm (Davio0) unless the 1-arm is the
+constant one (``f0 | x``).  The program is
 ``% 0 <expression>`` then ``$``; a constant table emits the literal.  Input
 ``i`` (most-significant-first) is bit ``n - 1 - i`` of the one line read
 before execution -- the only place the mapping appears.  A repeated node gets a
@@ -22,9 +22,14 @@ Size:
     packs the same nodes into lines of a chosen width.
 
 Decisions:
-    The free choice among Davio0, Davio1 and monotone-OR arms (1.3-2.1% at
+    The complement's expression under ``^ 1`` is a candidate: nor at n=8
+    122 -> 66 chars ([ablations.complement_expression]).
+
+    The free choice between Davio0 and monotone-OR arms (1.3-2.1% at
     n=8), rotated orders (0.9% at n=8) and indexed-selector cost splits
-    (3.5% at n=5) fall under the 10% bar and are not built.
+    (3.5% at n=5) fall under the 10% bar and are not built.  Reversed-table
+    literals spelled ``^ 1 @ i`` save 9-10% on popcount <= n//3 at n=7..8,
+    nothing from n=9, and grow balanced thr2 by a quarter: not built.
 """
 
 from collections.abc import Callable
@@ -65,20 +70,6 @@ class _Grain[T]:
     xor: Callable[[T, T], T]
     child: Callable[[T, int], None]
     downgrade: Callable[[T, int], bool]
-
-
-def _arm[T](choice: int, low: T, one: T, high: T) -> tuple[T, str, T]:
-    """Return the kept arm, operator, and operand arm for a Davio choice.
-
-    Choice 0 keeps the 0-arm and xors out the Davio difference; choice 1
-    keeps the 1-arm when that difference vanishes; choice 2 keeps the 0-arm
-    with a monotone OR when the 1-arm is the constant one.
-    """
-    if choice == 0:
-        return low, "^", high
-    if choice == 1:
-        return one, "^", high
-    return low, "|", one
 
 
 def _word_width(n: int) -> int:
@@ -166,14 +157,11 @@ class _ArmBuilder:
             low, high = grain.split(anf, half)
         one = grain.xor(low, high)
         w0, w1 = grain.weight(low), grain.weight(one)
-        if not w1:
-            choice = 1
-        elif grain.is_one(one, w1) and w0:
-            choice = 2
-        else:
-            choice = 0
-        kept_anf, op, operand_anf = _arm(choice, low, one, high)
-        literal = f"^ 1 @ {self.at[bit]:b}" if choice % 2 else f"@ {self.at[bit]:b}"
+        monotone = bool(w1 and w0 and grain.is_one(one, w1))
+        # Davio0 keeps the 0-arm and xors out the difference; the monotone
+        # form keeps the 0-arm with an OR when the 1-arm is the constant one.
+        kept_anf, op, operand_anf = (low, "|", one) if monotone else (low, "^", high)
+        literal = f"@ {self.at[bit]:b}"
         if not grain.is_zero(kept_anf):
             pieces.append(f"{op} ")
             grain.child(kept_anf, bit - 1)
@@ -211,9 +199,16 @@ def _arm_expression(
 
 
 def _expression(truth_table: str, n: int) -> str:
-    """Return the arm expression in identity input order."""
-    coeffs = anf_coefficients(truth_table)
-    return _arm_expression(truth_table, coeffs, n, tuple(range(n)))
+    """Return the shorter of the arm expression and the complement's, negated."""
+    at = tuple(range(n))
+    plain = _arm_expression(truth_table, anf_coefficients(truth_table), n, at)
+    flip = truth_table.translate(str.maketrans("01", "10"))
+    negated = "^ 1 " + _arm_expression(flip, anf_coefficients(flip), n, at)
+    return min(
+        plain,
+        negated,
+        key=lambda e: len(_packed_program(e, n, len(f"% 0 {e}\n$\n"))),
+    )
 
 
 _SYMBOLS = "@&|^"
@@ -377,12 +372,13 @@ def fargo(truth_table: str, width: int | None = None) -> str:
     n = _validate_truth_table(truth_table)
     expression = _expression(truth_table, n)
     compact = f"% 0 {expression}\n$\n"
-    shared = _definition_program(expression, n)
-    # Naming only the nodes sharing shortens: 50.5% under the shorter of
-    # the two at n=10 (20 random tables), equal on parity.
+    # Naming only the nodes sharing shortens (``[ablations.profitability_packing]``);
+    # it is never longer than the inline or the one-node-per-line form, so
+    # without a width it is the whole race (``[ablations.default_race]``).
     packed = _packed_program(expression, n, len(compact))
     if width is None:
-        return min(compact, shared, packed, key=len)
+        return packed
+    shared = _definition_program(expression, n)
     fitting = [
         program
         for program in (compact, shared, packed, _packed_program(expression, n, width))
@@ -392,7 +388,7 @@ def fargo(truth_table: str, width: int | None = None) -> str:
 
 
 def _balance(table: str, default: str) -> str:
-    """Return the squarest of the default, the one-node-per-line form and five packings.
+    """Return the squarest of the default and five packings.
 
     A packing at width ``w`` has about ``w`` columns and ``H(w)`` lines, with
     ``H`` falling as ``w`` grows, so the squarest width solves ``w = 2 H(w)``.
@@ -403,6 +399,8 @@ def _balance(table: str, default: str) -> str:
     """
     n = _validate_truth_table(table)
     expression = _expression(table, n)
+    # The one-node-per-line form only seeds the walk: it never renders
+    # squarer than the default or a packing (``[ablations.balance_race]``).
     shared = _definition_program(expression, n)
     width = isqrt(2 * max(len(shared), len(f"% 0 {expression}\n$\n")))
     packed = []
@@ -412,7 +410,7 @@ def _balance(table: str, default: str) -> str:
     packed.append(
         _packed_program(expression, n, balance_score(min(packed, key=balance_score))[0])
     )
-    return min(default, shared, *packed, key=balance_score)
+    return min(default, *packed, key=balance_score)
 
 
 def anf_coefficients(truth_table: str) -> list[int]:

@@ -1,9 +1,9 @@
 """Build linear-size raster lookups for Boolean truth tables.
 
-A constant half is folded: the other half is stored and the top bit combines
-with the entry.  A repeated subtable is not shared: a strip has no jump, and
-copying an entry back costs a depth-sized push (one codel per level), more
-than the 1.5-codel entry it replaces.
+A constant half is not folded ([ablations.halved_lookup]); a repeated
+subtable is not shared: a strip has no jump, and copying an entry back costs a
+depth-sized push (one codel per level), more than the 1.5-codel entry it
+replaces.
 """
 
 from __future__ import annotations
@@ -46,9 +46,13 @@ def _push(value: int) -> _Operation:
 
 
 def _literal_product(
-    table: str, essential: list[int], inputs: int
+    table: str, essential: list[int], inputs: int, *, summed: bool = False
 ) -> list[_Operation] | None:
     """Return a conjunction or its complement, consuming inputs in order.
+
+    ``summed`` adds the literals that fail instead of multiplying the ones
+    that hold, then ``not``: a literal costs 2 codels when it is 0 here and
+    when it is 1 there, so the cheaper polarity of the two is kept.
 
     One-hot and one-cold tables: the raster area (3 rows x width, codels)
     is 97.0% / 95.5% smaller than the lookup at n=8 (10 tables each).
@@ -65,16 +69,20 @@ def _literal_product(
         cell: (row >> (len(essential) - position - 1)) & 1
         for position, cell in enumerate(essential)
     }
+    if summed and not essential:
+        return None
     operations = [] if essential else [_push(1)]
     for cell in range(inputs):
         operations.append(_Operation(_IN_NUMBER))
         if cell not in literals:
             operations.append(_Operation(_POP))
             continue
-        if literals[cell] == 0:
+        if literals[cell] == (1 if summed else 0):
             operations.append(_Operation(_NOT))
         if cell != essential[0]:
-            operations.append(_Operation(_MULTIPLY))
+            operations.append(_Operation(_ADD if summed else _MULTIPLY))
+    if summed:
+        operations.append(_Operation(_NOT))
     if invert:
         operations.append(_Operation(_NOT))
     operations.append(_Operation(_OUT_NUMBER))
@@ -82,19 +90,27 @@ def _literal_product(
 
 
 def _candidates(truth_table: str, inputs: int) -> list[list[_Operation]]:
-    """Return the lookups worth comparing: a literal product, else plain and halved.
+    """Return the lookups worth comparing: a literal product, else the plain one.
 
     Every input is read, but only the essential ones index the table: an
     ignored input is popped, and the stored table is projected onto the rest.
     """
     essential = essential_inputs(truth_table, inputs)
     truth_table = read_at(truth_table, essential, inputs)
-    direct = _literal_product(truth_table, essential, inputs)
-    if direct is not None:
-        return [direct]
-    halved = _half_lookup(truth_table, essential, inputs)
-    plain = _lookup(truth_table, essential, inputs)
-    return [plain] if halved is None else [plain, halved]
+    direct = [
+        found
+        for summed in (False, True)
+        if (found := _literal_product(truth_table, essential, inputs, summed=summed))
+    ]
+    if direct:
+        return direct
+    # An entry is 1 codel for a 1 and 2 for a 0: the complemented table is
+    # also stored, with a ``not`` on the selected entry.
+    complement = "".join("10"[int(bit)] for bit in truth_table)
+    return [
+        _lookup(truth_table, essential, inputs),
+        _lookup(complement, essential, inputs, flipped=True),
+    ]
 
 
 def _operations(truth_table: str, inputs: int) -> list[_Operation]:
@@ -154,63 +170,20 @@ def _entries(table: str) -> list[_Operation]:
     return operations
 
 
-def _lookup(table: str, essential: list[int], inputs: int) -> list[_Operation]:
-    """Return the table pushed whole and the row number rolled to the top."""
+def _lookup(
+    table: str, essential: list[int], inputs: int, *, flipped: bool = False
+) -> list[_Operation]:
+    """Return the table pushed whole and the row number rolled to the top.
+
+    ``flipped`` marks a complemented ``table``: the selected entry is negated.
+    """
     return [
         *_entries(table),
         *_row_number(essential, inputs, 0),
         *_select(len(table)),
+        *([_Operation(_NOT)] if flipped else []),
         _Operation(_OUT_NUMBER),
     ]
-
-
-def _half_lookup(
-    table: str, essential: list[int], inputs: int
-) -> list[_Operation] | None:
-    """Return the lookup of a table whose one half is constant, or ``None``.
-
-    The first essential bit ``b`` is read before the table and left under it.
-    The other half is stored, and ``b`` is rolled back to combine with the
-    entry: ``sel * !b`` for a zero upper half, ``!(!sel * !b)`` for a one one.
-    Constant half, default strip: -30%/-26% (zero upper half) and -17%/-13%
-    (one lower half) at n=7/6, 12 seeded tables; random tables unchanged.
-    """
-    half = len(table) // 2
-    upper = len(set(table[half:])) == 1
-    if not upper and len(set(table[:half])) != 1:
-        return None
-    kept, constant = (
-        (table[:half], table[half:]) if upper else (table[half:], table[:half])
-    )
-    one = constant[0] == "1"
-    first = essential[0]
-    operations = [
-        op for _ in range(first) for op in (_Operation(_IN_NUMBER), _Operation(_POP))
-    ]
-    operations.append(_Operation(_IN_NUMBER))
-    operations.extend(_entries(kept))
-    operations.extend(_row_number(essential, inputs, first + 1))
-    operations.extend(_select(half))
-    if one:
-        operations.append(_Operation(_NOT))
-    operations.extend(
-        (
-            _push(half),  # a power of two, which the bounded layouts rebuild
-            _push(1),
-            _Operation(_ADD),
-            _push(1),
-            _push(2),
-            _Operation(_SUBTRACT),
-            _Operation(_ROLL),
-        )
-    )
-    if upper:
-        operations.append(_Operation(_NOT))
-    operations.append(_Operation(_MULTIPLY))
-    if one:
-        operations.append(_Operation(_NOT))
-    operations.append(_Operation(_OUT_NUMBER))
-    return operations
 
 
 def _next_colour(colour: Pixel, change: Change) -> Pixel:

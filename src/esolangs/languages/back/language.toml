@@ -34,9 +34,11 @@ arity = 12
 verdict = "kept: canonical sharing, exempt, and clears the bar outright — a node whose one-subtree equals the next node's zero-subtree draws nothing, earning 19.8% by area on random tables at n=6 rising to 23.3% at n=12 (15.2% by chars), 51.4% / 50.8% on eight-block tables at n=9/10 and 98.3% on parity at n=12. It also absorbs the projection's weak classes: a trailing ignored input prices -0.3% for the projection because the fall already draws the projected shape"
 
 [ablations.wrap_race]
-saving = 15.8
-arity = 9
-verdict = "kept: racing the wrap build (the level's last node falls onto its first, admitted from 8 nodes down) earns 15.8% by area at n=9 and 15.3% at n=10 on eight blocks drawn from two random ones (10.1% / 11.2% by chars; the in-code figures -10.2% chars / -15.6% area reproduce), and is inert on random tables (0.0% at every arity, both metrics). The race selects by len, but on the wrap's class the chars winner is also the area winner on every table measured"
+saving = 0.0
+arity = 12
+seed = "random.Random(20261028000 + 7n)"
+tables = "20 random per n=7,8 plus and/or/parity/majority/one-third threshold at n=7..12"
+verdict = "retired 2026-10-28 (random + named bar): the wrap build (the level's last node falls onto its first, admitted from 8 nodes down) saves 0.0% of chars, grid area and balanced area on 20 random tables at n=7 and n=8 (no table smaller) and on every named function at n=7..12 (0.0%, both metrics, the fold takes the large ones). Only its two-block class (eight blocks drawn from two random ones, the earlier 15.8% at n=9) moved -- deleting it costs +7.5% area and +3.1% chars (1,537 -> 1,653 cells) on the one n=8 test table -- and an ad-hoc class keeps nothing. Code deleted: back(wrap=), _WRAP_ROWS, the ring in the landing plan. Every program ran on all rows (n<=3 exhaustive, 20 random and named at n=4..8, 0 mismatches); bounds hold, generator sizes unchanged"
 
 [ablations.constant_fold]
 saving = 13.1
@@ -61,6 +63,20 @@ arity = 8
 seed = "random.Random(184700 + n)"
 tables = "5 random per n=4,6,8 plus and/or/parity/majority, width request 1"
 verdict = "kept: a named function (parity) on the width-request path only. At width 1 the tree cannot fit and the one-column accumulator saves 95.6% / 96.5% / 97.1% by area at n=4/6/8 (89.0% / 91.5% / 93.1% by chars); every other table is unchanged. Every changed program ran on every row, 0 bad"
+
+[ablations.balance_htree]
+saving = 80.6
+arity = 8
+seed = "random.Random(131s + n), s = 0..19"
+tables = "20 random per n=7,8 (6 per n=9..11) plus and/or/nand/nor/parity/majority/threshold-3/threshold-(n-1) at n=7..10"
+verdict = "kept: the balanced hook raced only the default and the one-column build, both combs, so the fold (which loses area to the comb at n=8: 63 x 80 against 140 x 29) never competed for squareness. Racing it by balance_score takes balanced area (score squared) off 69.3% / 80.6% on random tables at n=7 / 8, 91.6% / 94.6% / 97.7% at n=9 / 10 / 11 (the comb's area is Theta(nT), the fold's O(T): a class change, still growing); named functions: or 46.5% / 56.5% / 31.1% / 49.3% at n=7..10, nor 50.0% at n=7, nand 46.5% at n=7, threshold-(n-1) 46.1% at n=8, parity and majority 0.0-4.8%. No size class breaks and the default is byte-identical on all 72 tables; every balanced program ran on every row (72 tables, n=7..10, 0 bad) and a wrong table failed on each"
+
+[ablations.balance_comb_base]
+saving = 31.5
+arity = 8
+seed = "random.Random(s), s = 0..19, n = 7, 8"
+tables = "20 random per n=7,8 plus and/or/nand/nor/parity/majority/threshold-3/threshold-n/2 at n=7..10"
+verdict = "kept, balanced: the balanced fold used the default comb base 5 only, so an even arity stayed a square-ish block (n=8 122-134 side). The fold's shape moves a factor of two per base, so racing bases 2..6 by balance_score finds the 2:1 block (n=8 base 6: 46 x 102, side 102): balanced area (score squared) off 31.5% on random tables at n=8, 7.4% at n=7 (base 4); named: and/nand 67% and or/nor 33-37% at n=9, 62% and 29-33% at n=7, majority and threshold 28% at n=7 / 4% at n=8, parity 0.0%; random n=10 about 30% (6 tables). Flat across even n, not declining. The default is byte-identical on all 72 tables; every balanced program ran on every row (72 tables, n=7..10, 0 bad), and the fold at every base 2..6 ran on all n<=4 tables plus 600 random n=5,6 (132,378 programs, 0 bad); a wrong table failed"
 
 [audits]
 plain_rewrite = 2026-10-27

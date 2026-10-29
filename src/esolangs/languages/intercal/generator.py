@@ -15,7 +15,8 @@ Decisions:
     permutation, so no order can cost or save anything.  Narrower rebuilds
     (unsimplified, per-operation names, split mingles) were retired: at
     n=7..10 wrapping the natural program is smaller summed over widths 1 to
-    259, by 27.0% (n=7) to 32.6% (n=10).
+    259, by 27.0% (n=7) to 32.6% (n=10).  ``balance=True`` also shares rows
+    between short statements ([ablations.balance_packed_rows]).
 """
 
 import re
@@ -38,7 +39,7 @@ _VARIABLE_MAX = 65535  # the largest INTERCAL variable number
 PAIR = ("#0", "#1")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class _Expr:
     op: str
     value: int = 0
@@ -92,23 +93,33 @@ def _intercal_tokens(program: str) -> list[str]:
 
 
 def balance_intercal(_table: str, default: str) -> str:
-    """Return the lowest-``balance_score`` of four wraps of ``default``.
+    """Return the lowest-``balance_score`` of four packed wraps of ``default``.
 
-    The longest statement dominates: with ``m`` rows besides it (half a row of
-    token waste each) and ``L`` its characters, the square width solves
-    ``w = 2(m + L / w)``.  Token
-    quantisation puts the best width 15-30% above that root; wraps at 1.15,
-    1.25, 1.3 and 1.4 times it stay within 5% of the best fit width on 360
-    random tables of 2-64 rows.
+    Statements are token-wrapped (:func:`_wrap_intercal`), then consecutive
+    lines share a row up to the width: a line break is a token boundary
+    and a statement starts at ``DO`` or ``PLEASE``, so short statements
+    no longer cost a row each.  The square width is about 1.2-1.3 times
+    ``sqrt(2 * characters)``; wraps at 1.1, 1.2, 1.3 and 1.4 times it stay within
+    7% of the best width on the measured tables (see
+    [ablations.balance_packed_rows]).
     """
-    lengths = sorted(map(len, default.splitlines()))
-    rows = len(lengths) - 0.5
-    root = rows + (rows * rows + 2 * lengths[-1]) ** 0.5
+    root = (2 * len(default)) ** 0.5
     candidates = [
-        _wrap_intercal(default, max(1, round(root * scale)))
-        for scale in (1.15, 1.25, 1.3, 1.4)
+        _pack_rows(_wrap_intercal(default, width), width)
+        for width in (max(1, round(root * scale)) for scale in (1.1, 1.2, 1.3, 1.4))
     ]
     return min(candidates, key=balance_score)
+
+
+def _pack_rows(program: str, width: int) -> str:
+    """Join consecutive lines with a space while a row fits ``width``."""
+    rows: list[str] = []
+    for line in program.splitlines():
+        if rows and len(rows[-1]) + 1 + len(line) <= width:
+            rows[-1] += " " + line
+        else:
+            rows.append(line)
+    return "\n".join(rows)
 
 
 def _wrap_intercal(program: str, width: int) -> str:
@@ -180,11 +191,12 @@ def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> str:
 
     top = first + len(names) - 1
     width = _spill(top)
+    complements = [_variable(name) for name in negated]
     exprs = [_ZERO, _ONE]
     for level, zero, one in _interior(nodes):
         low = _reference(names.get(zero), width) or exprs[zero]
         high = _reference(names.get(one), width) or exprs[one]
-        exprs.append(_mux(selectors[level], low, high, _variable(negated[level])))
+        exprs.append(_mux(selectors[level], low, high, complements[level]))
     assigned = [
         (name, _Expr("not", children=(selector,)))
         for selector, name in zip(selectors, negated, strict=True)
@@ -219,19 +231,22 @@ def _diagram(truth_table: str, n: int) -> tuple[list[_Node], int]:
     selector cannot change its value.
     """
     nodes = [_Node(n, 0, 0), _Node(n, 1, 1)]
-    index: dict[_Node, int] = {}
+    # Plain tuples key the index: a NamedTuple per row pair was most of the
+    # build at 21 inputs, and the two hash and compare alike.
+    index: dict[tuple[int, int, int], int] = {}
     ids = [int(bit) for bit in truth_table]
     for level in range(n - 1, -1, -1):
         halves, ids = ids, []
-        for at in range(0, len(halves), 2):
-            key = _Node(level, halves[at], halves[at + 1])
-            if key.zero == key.one:
-                ids.append(key.zero)
+        for zero, one in zip(halves[::2], halves[1::2], strict=True):
+            if zero == one:
+                ids.append(zero)
                 continue
-            if key not in index:
-                index[key] = len(nodes)
-                nodes.append(key)
-            ids.append(index[key])
+            key = (level, zero, one)
+            found = index.get(key)
+            if found is None:
+                found = index[key] = len(nodes)
+                nodes.append(_Node(*key))
+            ids.append(found)
     return nodes, ids[0]
 
 

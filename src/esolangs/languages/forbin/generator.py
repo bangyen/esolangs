@@ -1,19 +1,25 @@
 """Forbin Boolean program generator: painted blocks behind a branch tree.
 
 One multi-assignment reads all ``8n`` input bits and keeps each low bit.  The
-last seven inputs address a block of literal entries through a shift
+last ``b`` inputs address a block of literal entries through a shift
 register in ``table``; the rest pick the block with range-loop ifs, and a
 constant span collapses to a call to a printer.  Repeated blocks or subtrees
-become one function nested in ``main``.
+become one function nested in ``main``.  ``b`` is the width in 3..7 that
+gives the shortest program.
 
 Size:
-    Two characters per painted entry, O(T); n=10 random 1847: 3,472 chars,
-    n=12 random 1847: 10,230 chars.
+    Two characters per painted entry, O(T); n=10 random 1847: 3,111 chars,
+    n=12 random 1847: 10,224 chars.
 
 Decisions:
     Sharing a repeated block or subtree: tables tiled from two random
     128-entry blocks shrink, random tables are unchanged
-    ([ablations.subtree_sharing]).
+    ([ablations.subtree_sharing]).  Names go out in order of first use
+    ([ablations.name_ordering]); the balanced spelling is the only candidate
+    ([ablations.balance_race]).  The block width is raced per table
+    ([ablations.block_width_race]); the balanced spelling takes the same race.
+    The balanced spelling keeps a space only between two word tokens
+    ([ablations.balance_word_spaces]).
 """
 
 import re
@@ -32,7 +38,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.token_balance import balanced_token_width
-from esolangs.generation.wrap import _join_tokens, balance_score, wrap_space_delimited
+from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
 from esolangs.languages.forbin.proof_formulas import workspace
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language, Shape
@@ -41,14 +47,14 @@ _FORBIN_ALPHABET = ascii_letters
 _FORBIN_RESERVED = {"for", "in", "main", "out", "return"}
 
 
-#: Inputs answered by the shift register rather than by a branch.  A block
-#: costs two characters an entry (the literal and its comma) against the
-#: twenty-odd a tree leaf costs, so the per-entry constant falls as this
-#: rises while the register's fixed prologue doubles with it: 2.76 at five,
-#: 2.39 at six, 2.20 at seven.  Seven is the last value that still measures
-#: cleanly -- at eight the block is wider than the whole table at ``n = 7``,
-#: which is a rung ``tests/proofs/deep/linearity.py`` fits a line through.
-_BLOCK_BITS = 7
+#: Inputs the shift register answers, raced by length per table.  A block
+#: costs two characters an entry against a tree leaf's twenty-odd, but the
+#: register's prologue doubles per bit and a narrow block lets distinct
+#: subtrees repeat: random tables prefer 5 at n<=9 and 7 from n=12, structured
+#: ones 3-5 at every n.  Seven stays the widest -- at eight the block outgrows
+#: the whole table at ``n = 7``, a rung ``tests/proofs/deep/linearity.py``
+#: fits a line through ([ablations.block_width_race]).
+_BLOCK_WIDTHS = (3, 4, 5, 6, 7)
 
 
 def _forbin_names() -> Iterator[str]:
@@ -60,7 +66,7 @@ def _forbin_names() -> Iterator[str]:
 
 
 class _Names:
-    """The identifiers one program uses, shortest where they repeat most."""
+    """The identifiers one program uses, shortest first in order of use."""
 
     def __init__(self, n: int, block: int) -> None:
         self._names = _forbin_names()
@@ -68,13 +74,13 @@ class _Names:
         def take(size: int) -> list[str]:
             return list(islice(self._names, size))
 
-        # The tree names an input bit once a node and calls ``table`` or a
-        # constant printer once a leaf, so those repeat with the table
-        # length and take the one-character names first.
-        self.bits = take(n)
-        self.table, self.zero, self.one = take(3)
+        # Names go out in the order the program first uses them
+        # ([ablations.name_ordering]).
         (self.junk,) = take(1)
+        self.bits = take(n)
+        (self.table,) = take(1)
         self.cells = take(block)
+        self.zero, self.one = take(2)
 
     def fresh(self) -> str:
         """Return a name no other part of the program uses."""
@@ -91,19 +97,28 @@ def forbin(truth_table: str, width: int | None = None) -> str:
 
     A supplied width uses disjoint guards and grammar-token wrapping, with
     a four-column floor for ``main``. Unwrapped output retains early returns.
+    The shortest block width in ``_BLOCK_WIDTHS`` is kept
+    ([ablations.block_width_race]).
 
     ``truth_table`` is a binary string of length ``2**n`` indexed by the
     inputs (most significant first); the table length implies ``n``.
     """
+    n = len(truth_table).bit_length() - 1
+    widths = dict.fromkeys(min(n, bits) for bits in _BLOCK_WIDTHS)
+    return min((_build(truth_table, width, bits) for bits in widths), key=len)
+
+
+def _build(truth_table: str, width: int | None, bits: int) -> str:
+    """Build the program whose shift register addresses ``bits`` inputs."""
     if width is not None:
-        natural = forbin(truth_table)
+        natural = _build(truth_table, None, bits)
         if grid_width(natural) <= width:
             return natural
     # The tree is built over the essential inputs; an ignored input is still
     # read, but its kept bit drops into the scratch name with the other seven.
     weights, table = input_weights(truth_table, _validate_truth_table(truth_table))
     n = len(table).bit_length() - 1
-    low = min(n, _BLOCK_BITS)
+    low = min(n, bits)
     high = n - low
     block = 1 << low
     names = _Names(n, block)
@@ -277,11 +292,28 @@ def _register(names: _Names, block: int, high: int, n: int) -> str:
     return f"{names.table} {','.join(cells)}{{{''.join(body)}}}"
 
 
+def _is_word(char: str) -> bool:
+    """Whether ``char`` can continue an identifier, keyword or number."""
+    return char.isalnum() or char == "_"
+
+
 def _balance(table: str, default: str) -> str:
-    """Return the disjoint-guard spelling below the statement span."""
+    """Return the token-balanced disjoint-guard spelling.
+
+    A space stays only between two adjacent word tokens; any other token pair
+    is already separated, and a row break separates the rest.
+    """
     tokens = forbin(table, 1).split()
-    width = balanced_token_width(tokens, " ", maximum=grid_width(default) - 1)
-    return min(default, _join_tokens(tokens, width, " "), key=balance_score)
+    # The space rides on the earlier token: a row's last one is trimmed.
+    spaced = [
+        token + " " if _is_word(token[-1]) and _is_word(following[0]) else token
+        for token, following in zip(tokens, [*tokens[1:], "+"], strict=True)
+    ]
+    width = balanced_token_width(
+        spaced, maximum=grid_width(default) - 1, rstrip_rows=True
+    )
+    rows = _join_tokens(spaced, width, "").split("\n")
+    return "\n".join(row.rstrip() for row in rows)
 
 
 LANGUAGE = Language(

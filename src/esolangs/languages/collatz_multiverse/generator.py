@@ -7,8 +7,8 @@ prints one constant.  The shortest build over the essential inputs wins.
 
 Size:
     O(T): one line per four-row cell plus four decoder lines per distinct
-    cell.  n=10 parity: 8,374 chars, n=10 and: 6,684 chars, n=10 random 1847:
-    12,466 chars.
+    cell.  n=10 parity: 8,377 chars, n=10 and: 6,687 chars, n=10 random 1847:
+    12,469 chars.
 
 Decisions:
     Cells of eight rows: more decoder lines than the ``T / 8`` they save
@@ -124,6 +124,7 @@ def _cm_build(
     *,
     numbered: bool = True,
     narrow: bool = False,
+    invert: bool = False,
 ) -> str:
     """Emit the cell-and-decoder program over ``order``'s inputs.
 
@@ -134,8 +135,12 @@ def _cm_build(
     holds its bit ``j`` at ``4 c + j``.  ``numbered`` False stores each cell's
     own value as its code, the build before :func:`_cm_codes` numbered cells.
     ``narrow`` uses odd indices ``3 + 2 i`` and doubles address offsets.
+    ``invert`` stores the complemented table -- an empty cell is a cheap pad
+    line, so the sparser polarity costs less -- and prints ``49 - bit``.
     """
     address_scale = 2 if narrow else 1
+    if invert:
+        truth_table = "".join("10"[int(bit)] for bit in truth_table)
     table = read_at(truth_table, order, n)
     padded = table + "0" * (-len(table) % _CM_CHUNK)
     chunks = [
@@ -149,7 +154,7 @@ def _cm_build(
     weights = {address_scale * 2 ** (high - 1 - k) for k in range(high)}
     stored = sorted((code, value) for value, code in codes.items() if code)
     needed = {
-        _ASCII_ZERO,
+        _ASCII_ZERO + invert,
         *weights,
         *(address_scale * _CM_CHUNK * code for code, _ in stored),
     }
@@ -157,7 +162,7 @@ def _cm_build(
     names = {value: f"k{address_scale * _CM_CHUNK * code}" for code, value in stored}
     _cm_emit_decoder(lines, codes, narrow=narrow)
     _cm_emit_cells(lines, chunks, names, narrow=narrow)
-    _cm_emit_address(lines, n, order, high, address_scale)
+    _cm_emit_address(lines, n, order, high, address_scale, invert=invert)
     return "\n".join(lines)
 
 
@@ -165,7 +170,7 @@ def _cm_emit_constants(needed: set[int], *, narrow: bool) -> list[str]:
     """Constants phase: return the lines building every needed constant."""
     if narrow:
         return _cm_narrow_constants(needed)
-    return _cm_constants(needed, zero="z")
+    return _cm_constants(needed)
 
 
 def _cm_emit_decoder(lines: list[str], codes: dict[int, int], *, narrow: bool) -> None:
@@ -188,7 +193,13 @@ def _cm_emit_cells(
 
 
 def _cm_emit_address(
-    lines: list[str], n: int, order: list[int], high: int, address_scale: int
+    lines: list[str],
+    n: int,
+    order: list[int],
+    high: int,
+    address_scale: int,
+    *,
+    invert: bool = False,
 ) -> None:
     """Address phase: read the inputs, sum the address, print the bit.
 
@@ -220,7 +231,10 @@ def _cm_emit_address(
     lines.append(_CM_FOLD.format(dst="t", src=f"w{select[-1]}"))
     lines.append("o=zx+D[t],NOT PRINT.")
     # ``o`` holds the bit: ``0 * a + b`` for a zero, ``1 * a + b`` for a one.
-    lines.append(f"o=k1x+k{_ASCII_ZERO},DO PRINT.")
+    if invert:
+        lines.append(f"o=negativeOne x+k{_ASCII_ZERO + 1},DO PRINT.")
+    else:
+        lines.append(f"o=k1x+k{_ASCII_ZERO},DO PRINT.")
 
 
 def _cm_layout(program: str, width: int) -> str:
@@ -295,7 +309,11 @@ def _cm_candidates(
             _cm_constant_program(n, _ASCII_ZERO + int(truth_table[0]), narrow=narrow)
         ]
     orders = _cm_orders(essential_inputs(truth_table, n), expanded=expanded)
-    return [_cm_build(truth_table, n, order, narrow=narrow) for order in orders]
+    return [
+        _cm_build(truth_table, n, order, narrow=narrow, invert=invert)
+        for order in orders
+        for invert in (False, True)
+    ]
 
 
 def collatz_multiverse(truth_table: str, width: int | None = None) -> str:
@@ -366,26 +384,22 @@ def _cm_chain(need: Iterable[int]) -> dict[int, tuple[int, int]]:
     return plan
 
 
-def _cm_constants(needed: Iterable[int], zero: str = "zero") -> list[str]:
+def _cm_constants(needed: Iterable[int]) -> list[str]:
     """Lines building Collatz Multiverse constants for the values in ``needed``.
 
     ``k1``/``k2`` bootstrap from ``negativeOne``; the rest use
     :func:`_cm_plan`'s two-line trick.  Only referenced constants are built.
-
-    ``zero`` names the never-written register the language reads as 0; the
-    name is free (any never-assigned register reads as 0), so a caller that
-    spells zero on most lines can pick the shortest.
     """
     plan = _cm_chain(needed)
     lines = [
         "k1 = negativeOne x + negativeOne, NOT PRINT.",
-        f"k1 = negativeOne x + {zero}, NOT PRINT.",
+        "k1 = negativeOne x + zero, NOT PRINT.",
         "k2 = negativeOne x + negativeOne, NOT PRINT.",
         "k2 = negativeOne x + k1, NOT PRINT.",
     ]
     for n, (b, c) in sorted(plan.items()):
         lines.append(f"k{n} = negativeOne x + k{b}, NOT PRINT.")
-        addend = f"k{c}" if c else zero
+        addend = f"k{c}" if c else "zero"
         lines.append(f"k{n} = k2 x + {addend}, NOT PRINT.")
     return lines
 
@@ -397,6 +411,6 @@ LANGUAGE = Language(
     boolean=collatz_multiverse,
     balance=balance_collatz_multiverse,
     no_wrap="each line is one complete register assignment",
-    proof_execution=(execution, True, (3, 5, 6, 8)),
-    proof_workspace=(workspace, True, (3, 4, 5, 6, 9)),
+    proof_execution=(execution, False, (3, 5, 6, 8)),
+    proof_workspace=(workspace, False, (3, 4, 5, 6, 9)),
 )

@@ -15,7 +15,6 @@ from typing import NamedTuple
 import pytest
 
 from esolangs.generation.helpers import reflected_table
-from esolangs.runtime._digits import digit_limit_for
 from tests.proofs._witness_builders import (
     _back_worst,
     _befunge_worst,
@@ -40,6 +39,13 @@ def _seeded(n: int, seed: int) -> str:
     """A deterministic random table for the formula corpus."""
     width = 1 << n
     return f"{random.Random(7919 * seed + n).getrandbits(width):0{width}b}"
+
+
+def _dig_indexed_worst(n: int) -> str:
+    """Distinct six-input leaves, at most ten: the indexed decoder's walk grows
+    24 commands per class (``proof_formulas._INDEXED``)."""
+    blocks = [_seeded(6, k + 1) for k in range(min(10, 1 << n - 6))]
+    return "".join(blocks[i % len(blocks)] for i in range(1 << n - 6))
 
 
 # language-owners: ["AddSubJump", "Subleq"]
@@ -80,22 +86,20 @@ def _subleq_packed_worst(n: int) -> str:
 
 
 # language-owners: ["BFStack"]
-#: BFStack's worst 7-input block, a rule: 64 zeros, 60 ones, a zero, then ones.
-_BFSTACK_BLOCK = "0" * 64 + "1" * 60 + "0" + "111"
+#: BFStack's worst 7-input block for execution, a rule: ones at rows 1 and 127.
+#: Its 126 zero rows end at 127 and the last row's input is all ones.
+_BFSTACK_BLOCK = "0" + "1" + "0" * 125 + "1"
 
 
 def _bfstack_worst(n: int) -> str:
-    """Worst past n = 7, a rule: the block under classifier nodes.
+    """Worst past n = 7, a rule: the block under one arms at every wide level.
 
-    Two inputs wrap ``t`` as ``t d d t`` with ``d`` all ones: the classifier
-    reads 1001 and its last row costs 146 commands against two branches' 120.
-    An odd input goes under an all-ones half.
+    A one arm costs 60 commands a level against a zero arm's 59, and a
+    constant zero half keeps every level from folding as equal halves.
     """
     table = _BFSTACK_BLOCK
-    if n % 2 == 0:
-        table = "1" * len(table) + table
     while len(table) < 1 << n:
-        table += "1" * len(table) * 2 + table
+        table = "1" * len(table) + table
     return table
 
 
@@ -103,19 +107,20 @@ def _bfstack_ws_worst(n: int) -> str:
     """Workspace worst from n = 9, a rule: the deepest block under one arms.
 
     Every loop opens past half of ``L`` and the stack keeps a sentinel per
-    one arm.  The root's zero arm is the 77-zero block ``A`` as the upper
-    half at every level, under constant lower halves (alternating, so no
-    node classifies); its one arm is ``2^(n-8)`` distinct patterned blocks,
-    the first a 32-bit pattern repeated, sized to put the root loop past
-    2^(bl(L)-1).
+    one arm.  The root's zero arm is the one-minterm block ``A`` as the upper
+    half at every level, under constant lower halves (alternating); its one
+    arm is ``2^(n-8)`` distinct blocks, sized to put the root loop past
+    2^(bl(L)-1) with L under 2^bl(L): a single zero among ones, the
+    cheapest; at n = 9 a single one, the dearest, which still leaves the
+    root loop at 2016 < 2048 (see ``workspace``).
     """
-    table = "0" * 77 + "1" * 51
+    table = "0" * 64 + "1" + "0" * 63
     for level in range(7, n - 1):
         table = ("1" if level % 2 else "0") * len(table) + table
     for j in range(1 << (n - 8)):
-        width = 32 if j == 0 else 64
-        half = f"{random.Random(104729 * j + 3).getrandbits(width):0{width}b}"
-        table += half * (128 // width)
+        at = 2 + j
+        block = "0" * at + "1" + "0" * (127 - at)
+        table += block if n == 9 else "".join("1" if c == "0" else "0" for c in block)
     return table
 
 
@@ -187,25 +192,6 @@ def _freestajlo_worst(n: int) -> str:
     if n <= 6:
         return "".join(c * 2 ** (n - 4) for c in "10" * 7 + "01")
     return "0110" + "1" * (2**n - 4)
-
-
-# language-owners: ["Grapheme"]
-def _grapheme_worst(n: int) -> tuple[str, ...]:
-    """The longest lift, 10^(d-1) - 1, and the largest: the top valid residue."""
-    t = 1 << n
-    span = 1 << t
-    with digit_limit_for(t):  # 0.31T digits, past the 4300 default from n = 14
-        d = len(str(span))
-        top = f"{10 ** (d - 1) - 1:0{t}b}"
-    covered = []
-    for j in range(d):
-        lo = 10**j % span
-        hi = lo + 10**j
-        covered += [(lo, hi)] if hi <= span else [(lo, span), (0, hi - span)]
-    v = 10**d % span - 1
-    while (hit := next((lo for lo, hi in covered if lo <= v < hi), None)) is not None:
-        v = hit - 1 if hit else span - 1
-    return top, f"{v:0{t}b}"
 
 
 # language-owners: ["Quassaunt"]
@@ -593,28 +579,30 @@ def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
 #: What!?'s scaling case at n = 22 runs 9.7 s alone (its corpus tables
 #: past 15 inputs are dominated by the two alternating builds); n = 21
 #: stays in the medium band at 4.8 s.
+#: A case above a language's first per-push arity only backs a ledger
+#: range, so it runs weekly: Back 17, Stisp 20, INTERCAL 18-20, What!? 22.
 _WITNESS_BAND = {
     ("Interprogck8", 8): "medium",
     ("Back", 15): "medium",
     ("Back", 16): "medium",
-    ("Back", 17): "slow",
+    ("Back", 17): "weekly",
     ("Bleh", 21): "weekly",
     ("Bleh", 22): "weekly",
     ("Bleh", 23): "weekly",
     ("Quassaunt", 20): "weekly",
     ("Quassaunt", 21): "weekly",
-    ("Stisp", 20): "slow",
+    ("Stisp", 20): "weekly",
     ("Stisp", 18): "medium",
     ("INTERCAL", 17): "medium",
-    ("INTERCAL", 18): "slow",
-    ("INTERCAL", 19): "slow",
-    ("INTERCAL", 20): "slow",
+    ("INTERCAL", 18): "weekly",
+    ("INTERCAL", 19): "weekly",
+    ("INTERCAL", 20): "weekly",
     ("S*bleq", 21): "weekly",
     ("S*bleq", 22): "weekly",
     ("S*bleq", 23): "weekly",
     ("S*bleq", 24): "weekly",
     ("S*bleq", 25): "weekly",
-    ("What!?", 22): "slow",
+    ("What!?", 22): "weekly",
 }
 
 
@@ -624,26 +612,27 @@ class SparseRows(NamedTuple):
     ``table`` is the witness table at arity ``n``; ``rows`` every row the
     execution suite steps; ``witness`` the row that must attain the
     formulas named by the registration.  The workspace suite samples the
-    witness row alone.
+    witness row alone, or ``ws_witness`` when W peaks on another row.
     """
 
     table: str
     rows: tuple[int, ...]
     witness: int
+    ws_witness: int | None = None
 
 
 # language-owners: ["What!?"]
 def _what_sparse(n: int) -> SparseRows:
-    """Alternating answers: the last row attains E and W, the rest stay under.
+    """Alternating answers: row 0 attains E, the last row W (past 15 inputs).
 
-    The first row, the second block's first row and the middle row each
-    cost 2T + n + 147 (measured at n = 16, 17, 20), under E; each row
-    stepped pays its own parse (~65 s at n = 22), so past 17 only the
-    last row is stepped.
+    Row 0 satisfies every change point's test; each block's first row ties
+    it, the middle and last rows cost less (measured at n = 16, 17).
     """
     width = 1 << n
-    rows = (0, 1 << 15, width // 2, width - 1) if n <= 17 else (width - 1,)
-    return SparseRows("10" * (width // 2), tuple(dict.fromkeys(rows)), width - 1)
+    rows = (0, 1 << 15, width // 2, width - 1)
+    return SparseRows(
+        "10" * (width // 2), tuple(dict.fromkeys(rows)), 0, ws_witness=width - 1
+    )
 
 
 # language-owners: ["Interprogck8"]
@@ -779,7 +768,7 @@ _SPARSE_ROWS: dict[
         frozenset[str],
     ],
 ] = {
-    "What!?": (_what_sparse, (16, 17, 22), frozenset({"execution", "workspace"})),
+    "What!?": (_what_sparse, (16, 17), frozenset({"execution", "workspace"})),
     "S*bleq": (_sbleq_sparse, (21, 22, 23, 24, 25, 26), frozenset()),
     "Malbolge": (_malbolge_sparse, (17,), frozenset()),
     "Interprogck8": (_interprogck8_sparse, (11, 12), frozenset({"execution"})),
@@ -788,9 +777,12 @@ _SPARSE_ROWS: dict[
 #: Sparse-case bands, from standalone runs: a case pays one parse a row
 #: stepped, so its cost is its row count times the parse at that arity,
 #: plus the stepping (the sampler roughly doubles a row's stepping).
-#: What!? parses in ~0.8 s at n = 16, ~1.8 s at 17, ~65 s at 22; whole
-#: cases measure 4.2 s / 3.9 s at 16 (execution / workspace), 11.5 s /
-#: 5.7 s at 17 and 100 s / 110 s at 22.  S*bleq parses in well under a
+#: What!? parses in ~0.8 s at n = 16, ~1.8 s at 17; whole cases measure
+#: 4.2 s / 3.9 s at 16 (execution / workspace) and 11.5 s / 5.7 s at 17.
+#: No case at 22 (77 s / 86 s): it reaches no line or branch 16 and 17
+#: miss, and past 15 inputs E and W have no case split for it to check;
+#: 17 only backs the ledger range, so it runs weekly.
+#: S*bleq parses in well under a
 #: second even at n = 26; its cases are priced by stepping alone
 #: (12M-40M steps a case, plus 1-31 s of generation): whole cases
 #: measure 28-108 s standalone (n = 23 the cheapest, 26 the dearest),
@@ -802,11 +794,9 @@ _SPARSE_ROWS: dict[
 #: about 1.9 s standalone.
 _SPARSE_BAND = {
     ("What!?", "execution", 16): "medium",
-    ("What!?", "execution", 17): "slow",
-    ("What!?", "execution", 22): "slow",
+    ("What!?", "execution", 17): "weekly",
     ("What!?", "workspace", 16): "medium",
-    ("What!?", "workspace", 17): "slow",
-    ("What!?", "workspace", 22): "slow",
+    ("What!?", "workspace", 17): "weekly",
     ("S*bleq", "execution", 21): "slow",
     ("S*bleq", "execution", 22): "weekly",
     ("S*bleq", "execution", 23): "weekly",
@@ -821,13 +811,43 @@ _SPARSE_BAND = {
 #: Worst-case witnesses of exact (``worst``) cells the generic corpus misses.
 _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "AddSubJump": lambda n: (_asj_packed_worst(n),) if n >= 6 else (),
+    "Dig": lambda n: (_dig_indexed_worst(n),) if 8 <= n <= 12 else (),
     "Back": _back_worst,
+    # Row 0 marked and T / 2 rows marked, all inputs essential: the
+    # complement of parity, whose walk re-runs every row after the first.
+    "Tiangou": lambda n: (
+        "".join(str(1 - bin(r).count("1") % 2) for r in range(1 << n)),
+    ),
+    # One-cell runs at both ends: neither corridor direction shortens it (size);
+    # a leading run of two and one zero at the end (workspace).
+    "A Painter Ant": lambda n: (
+        (
+            "0" + "1" * ((1 << n) - 2) + "0",
+            "110" + "1" * ((1 << n) - 4) + "0",
+        )
+        if n >= 3
+        else ()
+    ),
     # The last input ignored: n - 1 essential inputs can outrun all n.
     "B-tapemark": lambda n: (_parity(n - 1) * 2,) if n >= 3 else (),
     "1 + i": lambda n: (_morse("1000", "0010", n), _one_i_worst(n)) if n >= 2 else (),
     "ArrowQueue": lambda n: (_low_one(n),),
+    # Workspace: a negated setter's -1 bit on a program as long as the worst
+    # (n = 3: a leading run of three zeros, then alternating; from 5, eight).
+    "Home Row": lambda n: (
+        ("00010101",) if n == 3 else ("0" * 8 + _parity(n)[8:],) if n >= 5 else ()
+    ),
     "Polynomial": lambda n: _diagram_witness("polynomial", n, 10),
-    "Ascenic": lambda n: ("01" * (1 << n - 1),),
+    # Workspace: the mirrored scan is chosen for a constant prefix then
+    # alternating; its line count must still reach the alternating table's
+    # bit length (prefix T/8, and T/4 where T/8 stays forward: n = 4).
+    "Ascenic": lambda n: (
+        "01" * (1 << n - 1),
+        *(
+            "0" * p + ("01" * (1 << n))[: (1 << n) - p]
+            for p in ((1 << n - 3, 1 << n - 2) if n >= 3 else ())
+        ),
+    ),
     # An 8-row cluster whose root block hops 15 lines (a 33-character body, held
     # by the slot and the calling frame), under equal-half reads.
     "Interprogck8": lambda n: (
@@ -852,12 +872,16 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
         *(("0000000010010110",) if n == 4 else ()),
         *((_boolfuck_flip(n),) if n >= 3 else ()),
     ),
-    # All ones but row 0: T - 1 ones and the top octal digit.
-    "Blindfolded Arithmetic": lambda n: ("0" + "1" * (2**n - 1),),
+    # Half the rows set, so table and complement tie: T/2 + 1 ones under a
+    # clear top bit (n even), or T/2 ones under a "10" top digit (n odd).
+    "Blindfolded Arithmetic": lambda n: (
+        "1" * (2 ** (n - 1) + 1) + "0" * (2 ** (n - 1) - 1),
+        "1" * (2 ** (n - 1) - 1) + "0" * 2 ** (n - 1) + "1",
+    ),
     # Balanced, row 0 a planted one: the longest prologue, and a mark.
     "bit~": lambda n: ("1" * (2 ** (n - 1) - 1) + "01" + "0" * (2 ** (n - 1) - 1),),
     "Circlefuck": lambda n: (_row_one(n),),
-    "Caballo": lambda n: (_morse("1110", "1011", n),) if n >= 2 else (),
+    "Caballo": lambda n: ("0010" + _morse("0110", "1001", n)[4:],) if n >= 2 else (),
     "Codesick": lambda n: (
         (_codesick_worst(n), _codesick_chars_worst(n)) if n >= 2 else ()
     ),
@@ -883,7 +907,6 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Befunge": lambda n: (_befunge_worst(n),),
     "Fish": lambda n: (_low_one(n),),
     "Freestajlo": lambda n: (_freestajlo_worst(n), _low_one(n)),
-    "Grapheme": lambda n: _grapheme_worst(n) if n >= 2 else (),
     "Hot": lambda n: (_morse("1000", "1011", n),) if n >= 2 else (),
     "INTERCAL": lambda n: (
         (_intercal_worst(n), *((_intercal_chars_worst(n),) if n <= 19 else ()))
@@ -905,7 +928,6 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     ),
     "S*bleq": lambda n: (_sbleq_worst(n),) if n >= 11 else (),
     "SendStuff": lambda n: (_sendstuff_worst(n),) if n >= 3 else (),
-    "Sonata": lambda n: (_low_one(n),),
     "Stisp": lambda n: (
         (_unequal_first(n), *_diagram_witness("stisp", n, 20)) if n >= 2 else ()
     ),
@@ -954,42 +976,30 @@ def _diagram_witness(
 def _piet_worst(n: int, kind: str) -> str:
     """Piet's largest shipped area, step count or written bits: the peak z.
 
-    T - z ones spread: at both ends (every input essential) and then
-    mid-weight rows, so neither half is constant and nothing but the entry
-    count matters.  At n = 7 area peaks at z = 126, steps at 113, bits at 108.
+    T - z ones spread (the complement past half zeros): at both ends (every
+    input essential) and then mid-weight rows, so neither half is constant and
+    nothing but the entry count matters.  At n = 7 area peaks at z = 76,
+    steps at 65, bits at 101.
     """
     from esolangs.languages.piet.tests.formulas import bit_zeros, walk_zeros, zeros
 
     width = 1 << n
     middle = [r for r in range(width) if 2 <= r.bit_count() <= n - 2]
+    rest = [r for r in range(1, width - 1) if r not in middle]
     z = {"area": zeros, "steps": walk_zeros, "bits": bit_zeros}[kind](n)
-    ones = {0, width - 1, *middle[: width - z - 2]}
+    ones = {0, width - 1, *[*middle, *rest][: width - z - 2]}
     return "".join("1" if r in ones else "0" for r in range(width))
 
 
 def _streetcode_worst(n: int) -> str:
-    """Streetcode's largest shipped area: k zeros on distinct root paths.
+    """Streetcode's largest shipped area and steps: the flat street's longest fill.
 
-    Zero r sits in block bitrev(r) of 2^j (j = bits of k - 1), at offset
-    popcount(block) mod 2: the paths split as widely as possible, and no two
-    sibling halves are equal, so nothing folds or is drawn once.  k is the
-    least count where the tree (4 rows a leaf) is no smaller than the flat street.
+    From five inputs, T/2 + 1 ones (the zeros marked, T/2 - 1 of them) is the
+    longest fill the flat street writes, and no tree beats it; below, parity.
     """
     if n < 5:
         return _parity(n)
-    gap = sum(max(51, 2 ** (i - 1) + 3) for i in range(1, n))
-    k = next(
-        k
-        for k in range(1, 1 << n)
-        if 4 * (8 * n + 20) * (1 + sum(min(1 << d, k) for d in range(n)))
-        >= 9 * (2 * (1 << n) - k + 108 + gap)
-    )
-    bits = (k - 1).bit_length()
-    zeros = set()
-    for r in range(k):
-        block = int(format(r, f"0{bits}b")[::-1], 2) if bits else 0
-        zeros.add((block << n - bits) + block.bit_count() % 2)
-    return "".join("0" if i in zeros else "1" for i in range(1 << n))
+    return "1" + _parity(n)[1:]
 
 
 def _false_tiled(n: int) -> str:

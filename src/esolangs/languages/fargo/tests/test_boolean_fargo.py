@@ -84,7 +84,7 @@ class TestFargo:
         assert sizes[1] < 2 * sizes[0] + 16
 
     def test_choosing_arms_shrinks_the_corpus(self) -> None:
-        """Tables to two inputs never grow; the three-input corpus shrinks 12%."""
+        """Tables to two inputs never grow; the three-input corpus shrinks 11.7%."""
         from esolangs.languages.fargo.generator import anf_coefficients
         from esolangs.languages.fargo.tests.fargo_oracle import _anf_expression
 
@@ -101,35 +101,34 @@ class TestFargo:
                 else:
                     before += old
                     after += built
-        assert (before, after) == (9556, 8400)
+        assert (before, after) == (9556, 8434)
 
     @pytest.mark.parametrize(
-        ("table", "expression"),
+        ("table", "program"),
         [
-            # NOR3: each 1-arm is zero, so each node keeps its 0-arm negated
-            # where the positive factoring spelled all eight ANF terms.
-            ("10000000", "& ^ 1 @ 10 & ^ 1 @ 1 ^ 1 @ 0"),
+            # NOR3: the complement of OR3 under ``^ 1``, shorter than the dense
+            # product of negated inputs.
+            ("10000000", "% 0 ^ 1 | | @ 0 @ 1 @ 10\n$\n"),
             # OR3: each 1-arm is constant one, so each node is ``f0 | x``.
-            ("01111111", "| | @ 0 @ 1 @ 10"),
+            ("01111111", "% 0 | | @ 0 @ 1 @ 10\n$\n"),
         ],
     )
-    def test_a_node_keeps_its_cheap_arm(self, table: str, expression: str) -> None:
-        """Polarity is chosen per node by the construction, not by the fill."""
-        program = boolean.fargo(table)
-        assert program == f"% 0 {expression}\n$\n"
+    def test_a_node_keeps_its_cheap_arm(self, table: str, program: str) -> None:
+        """The monotone OR is chosen per node by the construction, not the fill."""
+        assert boolean.fargo(table) == program
         for combo in range(8):
             bits = list(format(combo, "03b"))
             assert run_fargo(program, bits) == table[combo]
 
 
 @pytest.mark.medium
-def test_default_compares_shared_definitions() -> None:
+def test_default_names_only_the_nodes_sharing_shortens() -> None:
     from tests.support.screen_support import corpus
 
     table = corpus(8)["tiled"]
     program = boolean.fargo(table)
     # 441 when every node was named; now only the ones sharing shortens.
-    assert len(program) == 253
+    assert len(program) == 242
     # Width 1 fits nothing, so it falls back to naming every node.
     assert len(program) < len(boolean.fargo(table, width=1))
     for row, answer in enumerate(table):
@@ -212,5 +211,5 @@ def test_a_wide_definition_keeps_its_pinned_silhouette() -> None:
     )
     program = boolean.fargo(table, width=40)
     rows = program.splitlines()
-    assert len(program) == 678
-    assert len(rows) * max(map(len, rows)) == 1440
+    assert len(program) == 680
+    assert len(rows) * max(map(len, rows)) == 1406

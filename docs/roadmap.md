@@ -16,29 +16,30 @@ Edit the `[proof_status]` section of the language's own `language.toml` and run
 `just docs` to update it. Proved limits remain
 evidence, not optimization tasks.
 
-- **Malbolge:** generation at seventeen inputs is open (2026-10-26): a
-  table cell cannot carry eight address-independent meanings (window
-  conflict graph: independence number 8, twelve classes), lockstep
-  adjacent-cell reads reach 110 of 512 triples a phase, and the
-  seven-meaning build's 1,994 gotos have 2.77 cells each in the
-  complement against a 3.6-cell annealed routing floor (certified
-  at least 2.99). The composition routes priced since -- hub
-  substrates in the shipped and re-addressed geometries, marching
-  and data-initialized decoders, threaded and streaming emission,
-  membership dispatch, the permutation families -- are closed in
-  [limitations](limitations.md) on eligibility, mechanism or
-  measured rates. Reopen only with a decoder variant whose
-  word-mediated landing is realized in a full build that passes its
-  gates (parity contract, per-row cases and a fresh census at the new
-  window embedding, then placement and threaded rates inside the
-  9,897-cell complement), or with new mathematics toward the 46,076
-  bits an impossibility proof needs beyond counting.
-  Lead (2026-10-27): a `p` or `*` run during the initial walk or a
-  lockstep sweep deposits a full word for one source cell, against 25-30
-  in the shipped label phase; its words fall in five value bands, so one
-  window sweep places about 30 labels and leaves 29 of 94 residues
-  uncovered. Untested: steering the sweep from words prepared in the
-  window.
+- **Malbolge:** generation at seventeen inputs is open (2026-10-26).
+  - *Why it is hard:* a table cell cannot carry eight
+    address-independent meanings (window conflict graph: independence
+    number 8, twelve classes); lockstep adjacent-cell reads reach 110 of
+    512 triples a phase; the seven-meaning build's 1,994 gotos have 2.77
+    cells each in the complement against a 3.6-cell annealed routing
+    floor (certified at least 2.99).
+  - *Ruled out:* hub substrates in the shipped and re-addressed
+    geometries, marching and data-initialized decoders, threaded and
+    streaming emission, membership dispatch, the permutation families;
+    see [limitations](limitations.md) for eligibility, mechanism or
+    measured rates.
+  - *Reopen with:* a decoder variant whose word-mediated landing is
+    realized in a full build that passes its gates (parity contract,
+    per-row cases and a fresh census at the new window embedding, then
+    placement and threaded rates inside the 9,897-cell complement), or
+    new mathematics toward the 46,076 bits an impossibility proof needs
+    beyond counting.
+  - *Next lead (2026-10-27, untested):* a `p` or `*` run during the
+    initial walk or a lockstep sweep deposits a full word for one source
+    cell, against 25-30 in the shipped label phase; its words fall in
+    five value bands, so one window sweep places about 30 labels and
+    leaves 29 of 94 residues uncovered. Try steering the sweep from
+    words prepared in the window.
 - **Open mathematics:** Whether some 17-input Malbolge table has no program
   is open; the Malbolge row above is the constructive side
   ([proofs](proofs/index.md#malbolge-bound)).
@@ -63,14 +64,17 @@ ignored-input tables included).
 
 <!-- PLAIN-REWRITE-AUDITS:START -->
 
-Audited (29): 3x, 6-5, AddSubJump, Algebraic Programming Language, Alight,
-Ascenic, Back, BFStack, Boolfuck, BrainIf, Circlefuck, Circuit Diagram,
-Clockwise, CV(N)(C), Dig, Flowchart, INTERCAL, LaserFuck, Line, Minifuck,
-Packlang, Polynomial, S*bleq, SLOW ACV MAMMALIAN, Smallfuck, SStack,
-Streetcode, Subleq, thisthat. Next by kept `[ablations]`: Malbolge 6,
-Container 5, Fargo 5, Forbin 5, Inject 5, ArrowQueue 4, B-tapemark 4,
-brainfuck 4, Collatz Multiverse 4, Dimensional 4, FALSE 4, FRACTRAN 4,
-Freestajlo 4, Painfuck 4, Piet 4, RAM0 4, ROTfuck 4, Suffolk 4.
+Audited (56): ///, 1 + i, 3x, 6-5, A Painter Ant, ABCDirection, AddSubJump,
+Algebraic Programming Language, Alight, ArrowQueue, Ascenic, B-tapemark,
+Back, Befunge, BFStack, Bitdeque, Boolfuck, brainfuck, BrainIf, Circlefuck,
+Circuit Diagram, Clockwise, Collatz Multiverse, Container, CV(N)(C), Dig,
+Dimensional, FALSE, Fargo, Fish, Flowchart, Forbin, FRACTRAN, Freestajlo,
+Inject, INTERCAL, LaserFuck, Line, Minifuck, Packlang, Painfuck, Piet,
+Polynomial, Qoibl, RAM0, ROTfuck, S*bleq, SLOW ACV MAMMALIAN, Smallfuck,
+SStack, Streetcode, Subleq, Suffolk, Taglate, thisthat, Thue. Next by kept
+`[ablations]`: Malbolge 6, bit~ 3, Blindfolded Arithmetic 3, Decleq 3, EGL
+3, Forþ 3, Home Row 3, Hot 3, NOR machine 3, SendStuff 3, Smu 3, Unary 3,
+Unlambda 3.
 
 <!-- PLAIN-REWRITE-AUDITS:END -->
 
@@ -83,8 +87,8 @@ Freestajlo 4, Painfuck 4, Piet 4, RAM0 4, ROTfuck 4, Suffolk 4.
 
 <!-- BLIND-REIMPLEMENTATIONS:START -->
 
-14 of the 81 first implementations: Aprknia, Balik, BASICER, Bleh,
+13 of the 80 first implementations: Aprknia, Balik, BASICER, Bleh,
 Freestajlo, Hot, Kiss, lol waht i cant edit talk pages, Pilas, S*bleq,
-Sonata, Stisp, SwitchCase, Tiangou.
+Stisp, SwitchCase, Tiangou.
 
 <!-- BLIND-REIMPLEMENTATIONS:END -->

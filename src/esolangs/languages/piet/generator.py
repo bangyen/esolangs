@@ -9,7 +9,6 @@ Size:
 """
 
 from functools import cache
-from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.raster_lookup import _INITIAL, _next_colour, _operations, strip
@@ -18,7 +17,7 @@ from esolangs.generation.raster_lookup.balance import (
     balance,
     folded,
 )
-from esolangs.generation.raster_lookup.packing import smallest
+from esolangs.generation.raster_lookup.packing import _raster_score, smallest
 from esolangs.raster import Raster
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Example, Language, SourceKind
@@ -36,18 +35,30 @@ def _area(image: Raster) -> int:
 
 
 @cache
-def _smallest(truth_table: str) -> Raster:
-    """Return the strip, or the least-area of the fold and the packed layouts.
+def _packed(truth_table: str) -> Raster:
+    """Return the least-area packed layout, bounded by the strip."""
+    return smallest(_bounded_operations(truth_table), _generate(truth_table))
 
-    The fold is drawn once at the balance path's dense width, ``sqrt(2C) + 9``
-    for ``C`` codels of operations: no width sweep, so O(T).  The strip wins a
-    tie; see [ablations.area_default].
+
+@cache
+def _smallest(truth_table: str) -> Raster:
+    """Return the strip, or the least-area packed layout.
+
+    The strip wins a tie; see [ablations.area_default].
     """
-    flat = _generate(truth_table)
-    operations = _bounded_operations(truth_table)
-    cells = sum(operation.size for operation in operations)
-    packed = smallest(operations, folded(truth_table, isqrt(2 * cells - 1) + 9))
+    flat, packed = _generate(truth_table), _packed(truth_table)
     return packed if _area(packed) < _area(flat) else flat
+
+
+def _balance(truth_table: str, default: Raster) -> Raster:
+    """Balance the strip, keeping the packed default when it is squarer.
+
+    Seeded with the packed default, the balancer's area ceiling left it
+    unchanged on random tables; the strip gives -24.4% balanced area at
+    n=7 and parity / majority -14% to -26% at n=7..9
+    ([ablations.balance_strip_seed]).
+    """
+    return min(balance(truth_table, _generate(truth_table)), default, key=_raster_score)
 
 
 def piet(truth_table: str, width: int | None = None, *, scale: int = 1) -> Raster:
@@ -67,7 +78,7 @@ LANGUAGE = Language(
         note="the committed example is drawn at 80 pixels per codel; "
         "generate draws 1 unless --scale says otherwise"
     ),
-    balance=balance,
+    balance=_balance,
     eof="an exhausted input command is ignored, as the spec requires",
     example=Example(scale=80),
 )

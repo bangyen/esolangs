@@ -9,9 +9,17 @@ corridor ends where the trailing run of equal answers starts: a walk halts
 there, and every index past it shares its answer.  Constant roots restore
 each input to one white origin, then leave it black or white.
 
+A table whose leading run is longer than its trailing run walks the mirror
+(:func:`_flipped`): the corridor holds the top index first, a zero input
+walks the black lane east, and a white wall cell with its lane stopper
+clamps the walk.  Either corridor may paint its answers on the zeros
+instead of the ones, which reads complemented; a start ``S`` for ``N`` and a
+tail ``nN`` (a zero rests on the lane, a one a cell up) undo it, so a table
+mostly ones costs what its complement does.  The shortest of the four ships.
+
 Size:
     O(T) characters, one corridor cell per row; n=10 parity: 7,707 chars,
-    n=10 and: 6,174 chars.
+    n=10 and: 1,071 chars (6,174 unflipped).
 
 Decisions:
     Interior runs stay: the ant counts through every row, so no subtree
@@ -48,23 +56,62 @@ def _program(truth_table: str) -> str:
         return "P" + (TEMPLATE_CHAR + "S") * n + ("p" if truth_table[0] == "0" else "")
     # An ignored input walks no ``E``: the corridor is the essential inputs'.
     weights, table = input_weights(truth_table, n)
+    return min(
+        (
+            f(table, weights, invert=inv)
+            for f in (_east, _flipped)
+            for inv in (False, True)
+        ),
+        key=len,
+    )
+
+
+def _answers(out: list[str], bit: str, *, invert: bool) -> None:
+    """Paint the answer cell under the ant on pass 1; harmless later."""
+    if (bit == "1") != invert:
+        out.append("sPN")
+
+
+def _east(table: str, weights: list[int], *, invert: bool) -> str:
+    """Corridor from index 0 east to the trailing run's first answer."""
     size = len(table.rstrip(table[-1])) + 1
     # Pass 1 paints the origin; later ``N`` lifts off the answer, ``W`` returns.
-    out = ["N", "W" * (size - 1), "P"]
-    if table[0] == "1":
-        out.append("sPN")
+    out = ["SN"[not invert], "W" * (size - 1), "P"]
+    _answers(out, table[0], invert=invert)
     for bit in table[1:size]:
         # ``e`` paints on pass 1, ``E`` enters white later: one cell per pass.
         out.append("ePE")
-        if bit == "1":
-            # Paints the answer cell on pass 1; harmless later.
-            out.append("sPN")
+        _answers(out, bit, invert=invert)
     out.append("W" * (size - 1))
     for weight in weights:
         out.append(TEMPLATE_CHAR)
         out.append("E" * weight + "SN")
     # ``s`` steps onto a black answer; a white one leaves the ant on white.
-    out.append("s")
+    out.append("s" + "nN" * invert)
+    return "".join(out)
+
+
+def _flipped(table: str, weights: list[int], *, invert: bool) -> str:
+    """Corridor from the top index, a zero input walking the lane east.
+
+    Complemented inputs make AND-like tables (a long leading run) as cheap as
+    OR-like ones.  The lane stays black, so ``e`` walks it; a white wall cell
+    past the last answer and its lane stopper clamp that walk, and the wall
+    refuses ``e`` for a one input, which stays in the corridor.
+    """
+    run = len(table) - len(table.lstrip(table[0]))
+    cells = table[run - 1 :][::-1]
+    out = ["SN"[not invert], "W" * (len(cells) - 1), "P"]
+    _answers(out, cells[0], invert=invert)
+    for bit in cells[1:]:
+        out.append("ePE")
+        _answers(out, bit, invert=invert)
+    # Wall cell, then its lane stopper; ``S`` returns on pass 1 only.
+    out.append("ePEnPS" + "W" * len(cells))
+    for weight in weights:
+        out.append(TEMPLATE_CHAR)
+        out.append("e" * weight + "SN")
+    out.append("s" + "nN" * invert)
     return "".join(out)
 
 
@@ -84,6 +131,6 @@ LANGUAGE = Language(
         "shown by 'o' (on black, a zero) or '@' (on white, a one)",
     ),
     wrap=wrap_chars,
-    example=Example(pair=PAIR, expected="....\n####\n.o.#"),
+    example=Example(pair=PAIR, expected="..#\n###\n#o."),
     proof_execution=(execution, True, (3, 6)),
 )

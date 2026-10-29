@@ -236,7 +236,6 @@ Build language-specific stdin with `encode_inputs`:
 | Fargo | `row_index` | `0`/`1` | `'5\n'` |
 | Forþ | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Freestajlo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Grapheme | `line_per_bit` | `%`/`A` | `'A\n%\nA\n'` |
 | Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Interprogck8 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
@@ -244,10 +243,13 @@ Build language-specific stdin with `encode_inputs`:
 | NOR machine | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Piet++ | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Tiangou | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Unary | `char_stream` | `\x00`/`ÿ` | `'ÿ\x00ÿ'` |
 | What!? | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | lol waht i cant edit talk pages | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 
 The other 51 that read stdin take one `0`/`1` character per bit -- `'101'`.
@@ -486,8 +488,8 @@ generated program text, debugger presentation, internal modules, and private
 `_` names may change without deprecation; generated programs retain
 behaviour, not spelling or size.
 
-A breaking public change requires a major release, except that until 2.0 a
-minor release may remove CLI options and commands;
-[CHANGELOG.md](CHANGELOG.md) lists every break. Coexisting replacements
+From 2.0, a breaking public change requires a major release; until then a
+minor release may break any of the above.
+[CHANGELOG.md](CHANGELOG.md) lists every break first. Coexisting replacements
 are documented for at least one minor release.
 Security and correctness fixes may reject input accepted by mistake.

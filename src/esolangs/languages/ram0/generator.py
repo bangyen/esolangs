@@ -24,7 +24,7 @@ from esolangs.generation.helpers import (
     subtree_slot,
 )
 from esolangs.generation.token_balance import balanced_token_width
-from esolangs.generation.wrap import _join_tokens, balance_score, wrap_space_delimited
+from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
 from esolangs.languages.ram0.proof_formulas import workspace
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Example, Language
@@ -36,9 +36,6 @@ from esolangs.registry._language import Example, Language
 #: operands.
 PAIR = ("Z", "A")
 _RAM0_INPUT = TEMPLATE_CHAR * len(PAIR[0])
-
-#: A leaf: set ``z`` to the answer and jump to the halt trampoline.
-_LEAF = "Z A 2"
 
 
 def ram0(truth_table: str, width: int | None = None) -> str:
@@ -204,9 +201,7 @@ class _TreeEmitter:
         """
         level, block, slot = self.resolve(level, block)
         copy = self.placed.get(slot)
-        # A goto is one token; re-emitting a leaf is three, so only jump to
-        # a leaf copy while its address text is shorter than the leaf.
-        if copy is not None and (slot[0] >= 0 or len(str(copy)) < len(_LEAF)):
+        if copy is not None:
             self.tree.append(str(copy))
             return
         if self.share:
@@ -229,10 +224,10 @@ class _TreeEmitter:
 
 
 def _balance(_table: str, default: str) -> str:
-    """Compare the default with the operand row fit; width-one NAND never won."""
+    """Return the operand row fit; the default and width-one NAND never won."""
     tokens = default.split()
     width = balanced_token_width(tokens, " ")
-    return min(default, _join_tokens(tokens, width, " "), key=balance_score)
+    return _join_tokens(tokens, width, " ")
 
 
 LANGUAGE = Language(

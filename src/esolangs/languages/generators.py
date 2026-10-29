@@ -57,6 +57,8 @@ from esolangs.languages.brainif.generator import LANGUAGE as _BRAINIF_LANGUAGE
 from esolangs.languages.brainif.generator import brainif
 from esolangs.languages.caballo.generator import LANGUAGE as _CABALLO_LANGUAGE
 from esolangs.languages.caballo.generator import caballo
+from esolangs.languages.chicken.generator import LANGUAGE as _CHICKEN_LANGUAGE
+from esolangs.languages.chicken.generator import chicken
 from esolangs.languages.circlefuck.generator import LANGUAGE as _CIRCLEFUCK_LANGUAGE
 from esolangs.languages.circlefuck.generator import circlefuck
 from esolangs.languages.circuit_diagram.generator import (
@@ -107,8 +109,6 @@ from esolangs.languages.fractran.generator import LANGUAGE as _FRACTRAN_LANGUAGE
 from esolangs.languages.fractran.generator import fractran
 from esolangs.languages.freestajlo.generator import LANGUAGE as _FREESTAJLO_LANGUAGE
 from esolangs.languages.freestajlo.generator import freestajlo
-from esolangs.languages.grapheme.generator import LANGUAGE as _GRAPHEME_LANGUAGE
-from esolangs.languages.grapheme.generator import grapheme
 from esolangs.languages.home_row.generator import LANGUAGE as _HOME_ROW_LANGUAGE
 from esolangs.languages.home_row.generator import home_row
 from esolangs.languages.hot.generator import LANGUAGE as _HOT_LANGUAGE
@@ -153,6 +153,10 @@ from esolangs.languages.painfuck.generator import LANGUAGE as _PAINFUCK_LANGUAGE
 from esolangs.languages.painfuck.generator import painfuck
 from esolangs.languages.piet.generator import LANGUAGE as _PIET_LANGUAGE
 from esolangs.languages.piet.generator import piet
+from esolangs.languages.piet_plus_plus.generator import (
+    LANGUAGE as _PIET_PLUS_PLUS_LANGUAGE,
+)
+from esolangs.languages.piet_plus_plus.generator import piet_plus_plus
 from esolangs.languages.pilas.generator import LANGUAGE as _PILAS_LANGUAGE
 from esolangs.languages.pilas.generator import pilas
 from esolangs.languages.pointless.generator import LANGUAGE as _POINTLESS_LANGUAGE
@@ -173,6 +177,8 @@ from esolangs.languages.s_bleq.generator import LANGUAGE as _S_BLEQ_LANGUAGE
 from esolangs.languages.s_bleq.generator import s_bleq
 from esolangs.languages.sendstuff.generator import LANGUAGE as _SENDSTUFF_LANGUAGE
 from esolangs.languages.sendstuff.generator import sendstuff
+from esolangs.languages.shakespeare.generator import LANGUAGE as _SHAKESPEARE_LANGUAGE
+from esolangs.languages.shakespeare.generator import shakespeare
 from esolangs.languages.six_five.generator import LANGUAGE as _SIX_FIVE_LANGUAGE
 from esolangs.languages.six_five.generator import six_five
 from esolangs.languages.slashes.generator import LANGUAGE as _SLASHES_LANGUAGE
@@ -185,8 +191,6 @@ from esolangs.languages.smallfuck.generator import LANGUAGE as _SMALLFUCK_LANGUA
 from esolangs.languages.smallfuck.generator import smallfuck
 from esolangs.languages.smu.generator import LANGUAGE as _SMU_LANGUAGE
 from esolangs.languages.smu.generator import smu
-from esolangs.languages.sonata.generator import LANGUAGE as _SONATA_LANGUAGE
-from esolangs.languages.sonata.generator import sonata
 from esolangs.languages.sstack.generator import LANGUAGE as _SSTACK_LANGUAGE
 from esolangs.languages.sstack.generator import sstack
 from esolangs.languages.stisp.generator import LANGUAGE as _STISP_LANGUAGE
@@ -221,6 +225,8 @@ from esolangs.languages.unsquare.generator import LANGUAGE as _UNSQUARE_LANGUAGE
 from esolangs.languages.unsquare.generator import unsquare
 from esolangs.languages.what.generator import LANGUAGE as _WHAT_LANGUAGE
 from esolangs.languages.what.generator import what
+from esolangs.languages.whitespace.generator import LANGUAGE as _WHITESPACE_LANGUAGE
+from esolangs.languages.whitespace.generator import whitespace
 
 _LANGUAGES = (
     _A_PAINTER_ANT_LANGUAGE,
@@ -246,6 +252,7 @@ _LANGUAGES = (
     _BRAINFUCK_LANGUAGE,
     _BRAINIF_LANGUAGE,
     _CABALLO_LANGUAGE,
+    _CHICKEN_LANGUAGE,
     _CIRCLEFUCK_LANGUAGE,
     _CIRCUIT_DIAGRAM_LANGUAGE,
     _CLOCKWISE_LANGUAGE,
@@ -269,7 +276,6 @@ _LANGUAGES = (
     _FORBIN_LANGUAGE,
     _FRACTRAN_LANGUAGE,
     _FREESTAJLO_LANGUAGE,
-    _GRAPHEME_LANGUAGE,
     _HOME_ROW_LANGUAGE,
     _HOT_LANGUAGE,
     _INJECT_LANGUAGE,
@@ -289,6 +295,7 @@ _LANGUAGES = (
     _PACKLANG_LANGUAGE,
     _PAINFUCK_LANGUAGE,
     _PIET_LANGUAGE,
+    _PIET_PLUS_PLUS_LANGUAGE,
     _PILAS_LANGUAGE,
     _POINTLESS_LANGUAGE,
     _POLYNOMIAL_LANGUAGE,
@@ -299,12 +306,12 @@ _LANGUAGES = (
     _RUBIC_LANGUAGE,
     _S_BLEQ_LANGUAGE,
     _SENDSTUFF_LANGUAGE,
+    _SHAKESPEARE_LANGUAGE,
     _SIX_FIVE_LANGUAGE,
     _SLASHES_LANGUAGE,
     _SLOW_ACV_MAMMALIAN_LANGUAGE,
     _SMALLFUCK_LANGUAGE,
     _SMU_LANGUAGE,
-    _SONATA_LANGUAGE,
     _SSTACK_LANGUAGE,
     _STISP_LANGUAGE,
     _STREETCODE_LANGUAGE,
@@ -322,6 +329,7 @@ _LANGUAGES = (
     _UNLAMBDA_LANGUAGE,
     _UNSQUARE_LANGUAGE,
     _WHAT_LANGUAGE,
+    _WHITESPACE_LANGUAGE,
 )
 
 __all__ = [
@@ -349,6 +357,7 @@ __all__ = [
     "brainfuck",
     "brainif",
     "caballo",
+    "chicken",
     "circlefuck",
     "circuit_diagram",
     "clockwise",
@@ -372,7 +381,6 @@ __all__ = [
     "forbin",
     "fractran",
     "freestajlo",
-    "grapheme",
     "home_row",
     "hot",
     "inject",
@@ -392,6 +400,7 @@ __all__ = [
     "packlang",
     "painfuck",
     "piet",
+    "piet_plus_plus",
     "pilas",
     "pointless",
     "polynomial",
@@ -402,12 +411,12 @@ __all__ = [
     "rubic",
     "s_bleq",
     "sendstuff",
+    "shakespeare",
     "six_five",
     "slashes",
     "slow_acv_mammalian",
     "smallfuck",
     "smu",
-    "sonata",
     "sstack",
     "stisp",
     "streetcode",
@@ -425,6 +434,7 @@ __all__ = [
     "unlambda",
     "unsquare",
     "what",
+    "whitespace",
 ]
 # END GENERATED EXPORTS
 

@@ -329,7 +329,7 @@ def _common_gaps(name: str, module: str) -> list[Gap]:
             Gap(
                 f"src/esolangs/languages/{module}/language.toml",
                 'add a [curation] section with backlinks = <wiki "What links '
-                'here" count> (60+ is the fame route, fewer a first '
+                'here" count> (50+ is the fame route, fewer a first '
                 "implementation), plus bf_derivative = true if the wiki tags it "
                 "Brainfuck derivatives (see docs/limitations.md#curation); "
                 "offline, unassessed = true until the count is recorded",
@@ -476,7 +476,7 @@ def quick_tests(name: str) -> list[str]:
         "tests/interpreters/test_interpreters_robustness.py"
         f"::test_empty_program_terminates[{name}]",
         # Whole modules or functions: each runs the registry in ~1-4 s, and
-        # Kiss/Sonata/SwitchCase first failed all of these inside finish's
+        # Kiss/SwitchCase first failed all of these inside finish's
         # 250 s gate (2026-10-21).
         "tests/interpreters/test_spec_triggers.py",
         "tests/api/test_catalog_contracts.py::TestTheSpecIsReachable",
@@ -691,7 +691,7 @@ def size_anchors(name: str) -> list[str]:
     """Return one line per ``Size:`` anchor in the generator's docstring.
 
     Each is re-measured as ``test_the_size_anchor_is_what_generate_emits``
-    does; Sonata's and SwitchCase's went stale twice while being built.
+    does; SwitchCase's went stale twice while being built.
     """
     import importlib
     import inspect
@@ -785,13 +785,12 @@ def _curation(name: str) -> dict[str, Any]:
     return _curation_fragment(path)
 
 
-#: The gate's CI-only checks (MANUAL_ONLY) that need no coverage run; the
+#: The gate's CI-only checks (MANUAL_ONLY); the
 #: size baseline is left out because ``_gate`` has just re-recorded it.
 #: Without them a green finish could still fail CI.
 _CI_ONLY = (
     "generated docs",
     "dead definitions",
-    "duplicate-code check (pylint)",
     "exception leaks",
     "deep proofs (verify band)",
 )

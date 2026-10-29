@@ -17,11 +17,13 @@ the diagram, so no table grows.  A formula is evaluated whole,
 where the diagram executes one path.  A combine can leave FALSE's
 -1 true value on the stack where the answer is 1, so the value is
 masked with ``1&`` before the print: the printed digit is exactly
-the answer bit.
+the answer bit.  The formula is also built for the complement (closed with
+``~``), since its combines are cheap on a clear cofactor: negated
+thresholds and NAND/NOR fall 18-25%.
 
 Size:
     O(n) for parity, O(T) for random tables; n=10 parity: 100 chars,
-    n=10 random 1847: 2,161 chars.
+    n=10 random 1847: 2,240 chars.
 """
 
 from __future__ import annotations
@@ -81,9 +83,12 @@ def false(truth_table: str, width: int | None = None) -> str:
     # The expression build names its variables by input position, and
     # FALSE variables are a-z: past the alphabet it cannot be built.
     if not ess or ess[-1] < len(ascii_lowercase):
-        expression = _expression(truth_table, n, ess)
-        if len(expression) < len(program):
-            program = expression
+        # The complement build trades 1 char (``~`` on the body) for the
+        # cheap polarity of the combines, which favour a clear cofactor.
+        for flip_out in (False, True):
+            expression = _expression(truth_table, n, ess, flip_out=flip_out)
+            if len(expression) < len(program):
+                program = expression
     if width is None:
         return program
     return wrap_program(program, "false", width)
@@ -223,7 +228,13 @@ def _splits(table: str, positions: tuple[int, ...]) -> range | tuple[int, ...]:
     return (0,)
 
 
-def _expression(truth_table: str, n: int, ess: list[int]) -> str:
+def _expression(
+    truth_table: str,
+    n: int,
+    ess: list[int],
+    *,
+    flip_out: bool = False,
+) -> str:
     """Return the expression-form build: stored inputs, a formula, a print.
 
     Each essential input is read, bit-extracted and stored
@@ -233,27 +244,31 @@ def _expression(truth_table: str, n: int, ess: list[int]) -> str:
     onto its essential inputs: at each node the cheapest combine
     wins -- a dropped input when the halves agree, the xor collapse
     (``+b&``) for complementary halves, a one-char ``&`` or ``|``
-    step (or its 5-char negated form, ``a=|`` / ``a=&``) when a
-    cofactor is constant, else the mux sum (``$`` ... ``+b&`` ...
+    step when a cofactor is constant, else the mux sum (``$`` ... ``+b&`` ...
     ``&+b&``, 10 chars over the two halves).  Variable letters are
     the inputs' own positions.  In the combines a bare letter is a
     variable reference, whose integer is its index -- ``a`` is the
-    constant 0 and ``b`` the constant 1 -- so ``a=`` tests a fetched
-    bit against 0 and ``+b&`` folds a fetch into a sum's parity.
+    constant 0 and ``b`` the constant 1 -- so ``+b&`` folds a
+    fetch into a sum's parity.
 
     A formula is evaluated whole, where the diagram executes one
     path; the race in :func:`false` keeps whichever text is shorter.
     The body's value can be -1 where the answer is 1 (a combine's
     true value), so ``1&`` masks it to the bit before ``.`` prints:
     +2 chars on every expression-form program.
+
+    ``flip_out`` builds the complement and ends the body with ``~``, whose
+    low bit is the complement's (``~0`` = -1, ``~1`` = -2, ``~-1`` = 0).
     """
     # Project the table onto its essential inputs, in original order.
     sub = read_at(truth_table, ess, n)
+    if flip_out:
+        sub = _complement(sub)
     letters = {pos: chr(ord("a") + pos) for pos in ess}
 
     search = _ExpressionSearch(letters)
     prologue = "".join(f"^1&{letters[i]}:" if i in letters else "^%" for i in range(n))
-    return prologue + search.text(sub, tuple(ess)) + "1&."
+    return prologue + search.text(sub, tuple(ess)) + "~" * flip_out + "1&."
 
 
 class _ExpressionSearch:
@@ -293,11 +308,7 @@ class _ExpressionSearch:
                 best = min(best, self.size(a, rest) + 5)
             if a == "0" * len(a):
                 best = min(best, self.size(b, rest) + 3)
-            elif a == "1" * len(a):
-                best = min(best, self.size(b, rest) + 5)
-            if b == "0" * len(b):
-                best = min(best, self.size(a, rest) + 5)
-            elif b == "1" * len(b):
+            if b == "1" * len(b):
                 best = min(best, self.size(a, rest) + 3)
             best = min(best, self.size(a, rest) + self.size(b, rest) + 10)
         return best
@@ -332,16 +343,7 @@ class _ExpressionSearch:
                 options.append(
                     (self.size(b, rest) + 3, self.text(b, rest) + fetch + "&")
                 )
-            elif a == "1" * len(a):
-                # f = 1 when x=0, B when x=1: B | (x==0 ? -1 : 0)
-                options.append(
-                    (self.size(b, rest) + 5, self.text(b, rest) + fetch + "a=|")
-                )
-            if b == "0" * len(b):
-                options.append(
-                    (self.size(a, rest) + 5, self.text(a, rest) + fetch + "a=&")
-                )
-            elif b == "1" * len(b):
+            if b == "1" * len(b):
                 options.append(
                     (self.size(a, rest) + 3, self.text(a, rest) + fetch + "|")
                 )

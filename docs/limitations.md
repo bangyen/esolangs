@@ -44,7 +44,7 @@ Exceptions and per-language notes:
 
 <!-- RASTER-SOURCES:START -->
 
-Line and Piet carry a raster source: `generate` returns an
+Line, Piet and Piet++ carry a raster source: `generate` returns an
 `esolangs.Raster`, `run` takes it or a PNG path through the shared
 codec, and `describe` reports `source_kind="raster"`.
 
@@ -489,7 +489,7 @@ requires a construction exemption rather than a sub-gate bound.
   to 6..12 essential inputs without a width (16 of 96 controls improved).
 - Dig has 10.9% repeated-node potential at n=5; its admission tests support
   its construction exemption. Its shared pool is 2..10 unique 64-row classes
-  indexed by one decimal digit over 2..6 prefix bits; a larger pool needs a
+  indexed by one decimal digit over 1..6 prefix bits; a larger pool needs a
   multi-digit index. A finished sharing layout whose `_chain_lanes` corridor
   crosses another class's lane arrow or branch `$` is rejected and falls back
   unshared: 131 of 602 shared layouts in the n=12 scan behind this entry
@@ -640,9 +640,7 @@ exact range (2026-10-23, counted from the ledger):
   Smallfuck, Subleq and AddSubJump (per-candidate sums); Boolfuck scaling past n = 7 (the gates take its
   worst: 1,968 against 4,681 at n = 8); S*bleq scaling below n = 11 and BFStack workspace below n = 9 but n = 5 (the bound charges every open loop
   bl(L) bits; positions below 2^(bl(L)-1) cost fewer. Smallest gap by table:
-  n = 4 9 (exhaustive, 113 against 122), n = 5 0 (exact: 0^19 1^13 measures 213), n = 6 40 (386 against 426),
-  n = 7 2 (815 against 817), n = 8 1 (908 against 909: the root's zero loop
-  cannot sit past half of L); n = 6, 7 searched over packed cascades).
+  n = 4 11 (exhaustive, 165 against 176), n = 5 0 (exact: 0^16 1 0^15 measures 321); n = 6..8 not re-measured since the decoder race went, 2026-10-28).
 - Layout slack: Slow ACV Mammalian scaling, execution and workspace bound
   every list at its residue maximum, but the layout is fixed by n and the
   essential set (a table changes only its leaf bits), so the lists sit at
@@ -706,7 +704,7 @@ exact range (2026-10-23, counted from the ledger):
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 102 languages.
+The collection has 104 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -723,18 +721,22 @@ verdicts, co-categories, I/O and branch vocabulary, and page length.
 
 ### How a language is admitted
 
-Fame admits languages with at least 60 unique esolangs linking pages. Resolve
-title redirects, exhaust `list=backlinks` continuations, include redirect links
-across all namespaces, and deduplicate by page ID. Pause at least three seconds
-between requests.
+Fame admits esoteric languages with at least 50 unique esolangs linking
+pages. Resolve title redirects, exhaust `list=backlinks` continuations,
+include redirect links across all namespaces, and deduplicate by page ID.
+Pause at least three seconds between requests.
 
-The cutoff is policy, adopted 2026-10-01, not a measured popularity boundary.
+The cutoff is policy, not a measured popularity boundary: 60 from 2026-10-01,
+lowered to 50 on 2026-10-28, where it admits every language in Morr's and
+Kneusel's selections (below). The page must describe an esolang: Forth (57)
+and C++ draw backlinks as influences, and models with no syntax (Tag
+system 54, Turing machine) are not languages.
 Record resolved title, date and count; missing data means unassessed
 (`unassessed = true`, which `finish` flags until the count is recorded). Low
 backlinks count against only old languages; Wikipedia pageviews are not a
 gate.
 
-Below 60, a language is admitted only as a first implementation: when the
+Below 50, a language is admitted only as a first implementation: when the
 repo adds it, no implementation exists but the maintainer's. Its page is in
 the Unimplemented category, or the edit that first tagged it Implemented is
 User:Bangyen's. An intrinsic axis can choose between such candidates; it
@@ -767,11 +769,25 @@ The first-implementation route also excludes a language whose generator
 re-spells a collected generator: the construction transfers step for step
 by token substitution and uses nothing the older language lacks. Same
 family is not enough; Rubic's tree branches on cube parity, not a jump.
+A generator built differently to avoid a re-spelling must be no larger, in
+characters and in balanced area, than the re-spelling build with its free
+wins (2026-10-28): admission buys a whole language, so the 10% bar for a
+size trick grants no allowance.
 Adopted 2026-10-15, retroactively: Factor (brainfuck's flag tree as a
 prime product), HQ9+ with headers (Qoibl's packed literal), Parenthesys
 (Alight's indexed string) and Piet++ (Piet's strip, recoloured) were
-removed; IEBEL followed on 2026-10-27 (Subleq's shared diagram without the
-48/49 normalization; dropping a step adds nothing). On the same ground
+removed (Piet++ returned on 2026-10-28: its generator packs 16 table bits to a
+pixel and `Read`s the pixel at a Horner address, which Piet, with no memory
+primitive, cannot transcribe); IEBEL followed on 2026-10-27 (Subleq's shared diagram without the
+48/49 normalization; dropping a step adds nothing), and Grapheme on
+2026-10-28 (Qoibl's packed literal: every shipped program translated block
+for block into Qoibl and computed its table, 190 of 190 at n = 1-6; a distinct rebuild, a row counter halving the
+literal in a loop, cost +9.8% chars and +20% balanced area at n = 7 over
+the shipped build with its free wins), and Sonata on 2026-10-28 (the
+Slashes unary index: every shipped program translated block for block into
+`///` and computed its table, 258 of 258 at n = 1-6; its symmetric count is
+Slashes' unary block less the doubling rule, 50 of 50; the pairwise
+halving it avoided re-spells Thue). On the same ground
 CARP (no indirect jump or load: Decleq's diagram without the normalization)
 and CreativeScript v2 (a packed literal under Blindfolded Arithmetic's
 `1 + x(Q - 1)` shift) were not admitted on 2026-10-27. Painfuck shares brainfuck's flag tree but stays: its moves use
@@ -821,17 +837,18 @@ API batch. Brainfuck-relative gates and the indeterminate band are retired.
 The 2026-10-01 fame audit recorded these backlink counts. Clears the
 fame gate: Befunge 381, Underload 167, Thue 155, Malbolge 129,
 INTERCAL 103, FALSE 91, Fish 91, Unlambda 89, Smallfuck 66, FRACTRAN
-65, Piet 65. Below the fame gate: Whitespace 58, Forth 57, Chicken 55,
-Shakespeare 54, LOLCODE 47. Rejected: Brainloller 26, Braincopter 14.
+65, Piet 65, Whitespace 58, Chicken 55, Shakespeare 54. Not esolangs: Forth
+57. Below the fame gate: LOLCODE 47. Rejected: Brainloller 26, Braincopter
+14.
 
 Existing fame exceptions must still clear the bar. Whitespace was removed at
-58 backlinks.
+58 backlinks under the 60 gate and readmitted at 50 (2026-10-28).
 
 <!-- CURATION-CENSUS:START -->
 
 The 2026-10-06 census (`snapshot.json`) records each
-language's backlinks and route: 21 clear the fame gate
-and 81 are first implementations.
+language's backlinks and route: 24 clear the fame gate
+and 80 are first implementations.
 
 <!-- CURATION-CENSUS:END -->
 
@@ -1038,13 +1055,6 @@ one reading. These are those choices.
 - CV(N)(C) accepts ASCII `g` as an alias for `ɡ` to run the wiki greeting.
   It discards LF to run line-wrapped generated programs; this is a source-rule
   deviation, not a specification gap.
-- Grapheme discards LF to run line-wrapped generated programs; this is a
-  source-rule deviation, not a specification gap. It defaults to `integer_conversion="between_letters"`: `FAFY` prints
-  1. `"after_each_letter"` includes the prose's final multiplication and prints
-  10. Both integer mode and string conversion follow this setting; generators
-  adapt their literals. The same page’s truth machine requires 1 rather than
-  the prose’s 10. An unset variable reads as its own name, which the page’s
-  variables example (`VARIABL`) requires.
 - Packlang literals default to decimal; `literal_policy="binary_digits"`
   treats literals containing only `0` and `1` as binary. The same page uses
   decimal `101` in Hello World and binary digits in PlusOrMinus and dependency
@@ -1060,6 +1070,25 @@ one reading. These are those choices.
   output `=` prints nothing, `(` or `)` halts, and an unbalanced program
   popped to run halts. The page's expanded cat drops the `=` after `(+=)`
   and forces a leading 1; the compact source fixes the repair.
+- Chicken is one JavaScript-valued array: the stack is its end, so a pop
+  truncates and a load past it is `undefined` (the page's `undefined` and
+  NaN examples need that). The input is all of stdin as one string, a
+  jump counts from the cell after it, and running off the array exits.
+  Integers are exact rather than doubles, a string reads as a number only
+  if blank or a decimal integer, and only decimal `&#N;` unescapes. The
+  stack array as an operand, a non-index store address and a load from an
+  `undefined` source raise `HaltError`.
+- Shakespeare's word lists are the SPL 1.2.1 lists as carried by shakespearelang
+  1.0.0 (the original tarball was unfetchable), in `words.toml`; the
+  Python package is a cross-check only. At most two characters stand on
+  stage (a third entering halts, as the page says; the package halts only on
+  the next "you"). The be-verb after "You" is optional (the Hello World
+  fixture), acts number from I, a goto stays in its act and a missing scene is
+  a load error. Integers are unbounded; quotient and remainder truncate toward
+  zero. A read at EOF raises, so the Cat program echoes its input and then
+  ends on `InputExhaustedError` (the package stores -1 and fails printing it).
+  The page's Cat has `Ooen`, which raises; the pinned program is the repair
+  `Open`. Number input is a signed token (the package reads digits only).
 - Pinyin is rejected: its spelling rule contradicts its examples and its
   input-1 truth-machine example has no deterministic reading.
 

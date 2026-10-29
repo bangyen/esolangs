@@ -22,15 +22,19 @@ Decisions:
     level draws none: the beam falls down the column onto that node's mirror
     and turns east into the zero side.  Straight-fall area: see
     [ablations.fall_through_sharing]; n <= 5 is unchanged, the load column
-    setting the height.  The column wraps, so the level's last node reaches
-    its first from eight rows up; over the next-node fall alone it is inert
-    on random tables and pays on blocks drawn from two random ones
+    setting the height.  A wrap of the level's last node onto its first
+    (from eight rows up) was retired: 0.0% by area and by chars on random
+    tables and on parity, majority, and/or and a threshold at n=7..12
     ([ablations.wrap_race]).  The fold replaces the comb only when its area is
     smaller (ties keep the comb): from n=7, on tables whose one-edges share
     little ([ablations.htree_fold]).  It spends characters, up to its area,
-    for area.  A bend of the first nonadjacent repeat through column 1 was
-    retired: it saved at most 2.7% of characters on average at n=7..10 (best
-    single table 14.7%).
+    for area.  ``balance=True`` also races the fold against the comb by
+    squareness ([ablations.balance_htree]), at comb bases 2..6
+    ([ablations.balance_comb_base]).  A bend of the first nonadjacent
+    repeat through column 1 was retired: it saved at most 2.7% of characters
+    on average at n=7..10 (best single table 14.7%).  A complementing loader
+    (rows ``(INPUT, "+")``) under the reversed table was not shipped: nor/or
+    area 29-33% off at n=8 only, under 8% at n=10 and 0% at n=9, 11, 12.
 """
 
 from collections.abc import Callable
@@ -60,9 +64,10 @@ _Grid = dict[tuple[int, int], str]
 #: Both are one grid cell, so a run is the exact width of its program.
 PAIR = ("-", "+")
 _BACK_INPUT = TEMPLATE_CHAR
-_WRAP_ROWS = 8
 #: Subtrees this short stay combs; taller ones fold (25-28 cells per leaf).
 _FOLD_BASE = 5
+#: Comb bases the balance race folds at (inclusive); the default fold uses 5.
+_BALANCE_BASES = (2, 6)
 _MIRROR = {"/": "\\", "\\": "/"}
 
 
@@ -76,10 +81,13 @@ def _extent(grid: _Grid) -> tuple[int, int]:
 
 def _render(rows: list[dict[int, str]]) -> str:
     """Join sparse rows, gaps blank, each row only as long as its last cell."""
-    return "\n".join(
-        "".join(cells.get(x, " ") for x in range(max(cells, default=-1) + 1))
-        for cells in rows
-    )
+    lines = []
+    for cells in rows:
+        line = [" "] * (max(cells, default=-1) + 1)
+        for x, char in cells.items():
+            line[x] = char
+        lines.append("".join(line))
+    return "\n".join(lines)
 
 
 def _place_load(grid: _Grid, units: list[str], height: int) -> None:
@@ -146,10 +154,10 @@ def _back_parity(truth_table: str, n: int) -> str | None:
     return "\n".join([*rows, "*"])
 
 
-def _back_htree(table: str, weights: list[int]) -> str:
+def _back_htree(table: str, weights: list[int], base: int = _FOLD_BASE) -> str:
     r"""Fold the decision tree into an H-tree of combs, under a row of load.
 
-    A subtree of at most ``_FOLD_BASE`` levels is the plain comb (``+\>``
+    A subtree of at most ``base`` levels is the plain comb (``+\>``
     chains, one row per one-edge).  A taller node is ``+ / >`` on row ``m`` of
     its rectangle, entered heading east: the zero side skips the mirror, runs
     on and turns south into the zero-child below; a one turns north, runs a
@@ -183,7 +191,7 @@ def _back_htree(table: str, weights: list[int]) -> str:
             half = 1 << (levels - level - 1)
             w0, h0, _ = measure(level + 1, lo)
             w1, h1, _ = measure(level + 1, lo + half)
-            if levels - level <= _FOLD_BASE:
+            if levels - level <= base:
                 box = (3 + max(w0, w1), h0 + h1, 0)
             else:
                 box = (3 + max(h0, h1), w0 + w1 + 2, w1 + 1)
@@ -213,7 +221,7 @@ def _back_htree(table: str, weights: list[int]) -> str:
         _, _, m = dims[level, lo]
         _, h0, m0 = dims[level + 1, lo]
         _, _, m1 = dims[level + 1, lo + half]
-        if levels - level <= _FOLD_BASE:
+        if levels - level <= base:
             # Comb: the zero side runs on, the one side starts h0 rows down.
             for c, char in enumerate("+\\>"):
                 put(0, c, char)
@@ -243,7 +251,7 @@ def _back_htree(table: str, weights: list[int]) -> str:
     return _render(rows)
 
 
-def back(truth_table: str, width: int | None = None, *, wrap: bool = True) -> str:
+def back(truth_table: str, width: int | None = None) -> str:
     """Build a Back template; ``truth_table`` has length ``2**n``, MSB first."""
     n = _validate_truth_table(truth_table)
     weights, table = input_weights(truth_table, n)
@@ -251,16 +259,8 @@ def back(truth_table: str, width: int | None = None, *, wrap: bool = True) -> st
         # A constant already folds to one leaf; it keeps every input.
         weights, table = [1] * n, truth_table
     levels = len(table).bit_length() - 1
-    # A wrapped fall only removes rows; the smaller build (by area, or length
-    # under a width request), the plain one on a tie, guards that none grows.
-    program = min(
-        (
-            _back_ordered(table, tuple(range(levels)), width, weights, wrap=w)
-            for w in ((False, True) if wrap else (False,))
-        ),
-        key=len if width is not None else grid_rank,
-    )
-    if wrap and width is None and len(table) > 1 << _FOLD_BASE:
+    program = _back_ordered(table, tuple(range(levels)), width, weights)
+    if width is None and len(table) > 1 << _FOLD_BASE:
         program = min(
             program,
             _back_htree(table, weights),
@@ -327,7 +327,6 @@ class _BackContext:
     constant: Callable[[int, int], bool]
     vertical: bool = False
     shared: set[_Node] = field(default_factory=set)
-    wrap: bool = False
     ids: list[list[int]] = field(default_factory=list)
     grid: _Grid = field(default_factory=dict)
     where: dict[_Node, tuple[int, int]] = field(default_factory=dict)
@@ -419,14 +418,8 @@ class _BackContext:
             events: list[int | None] = []
             self.level_events(events, 0, 0, k)
             order = [event for event in events if event is not None]
-            # The last node's beam falls off the bottom and wraps to the
-            # top, where the level's first mirror is the first in the
-            # column.  Its walk is about the rows it saves, but only from
-            # eight rows up: below that it is a few cells saved for a whole
-            # column walked.
-            ring = self.wrap and 2 ** (self.levels - k - 1) >= _WRAP_ROWS
-            follower = dict(pairwise([*order, *order[:1]] if ring else order))
-            landing = dict(pairwise([*events, *events[:1]] if ring else events))
+            follower = dict(pairwise(order))
+            landing = dict(pairwise(events))
             self.shared.update(
                 (k, a)
                 for a, b in follower.items()
@@ -441,8 +434,6 @@ def _back_ordered(
     perm: tuple[int, ...],
     width: int | None = None,
     weights: list[int] | None = None,
-    *,
-    wrap: bool = False,
 ) -> str:
     r"""Build one Back template, loading its inputs in ``perm`` order.
 
@@ -491,7 +482,6 @@ def _back_ordered(
             n=n,
             constant=constant,
             vertical=vertical,
-            wrap=wrap,
             ids=ids,
         )
         context.plan()
@@ -500,9 +490,9 @@ def _back_ordered(
     grid = build(vertical=False)
     if width is not None and width > 0 and max(c for _, c in grid) + 3 > width:
         down = _back_load(list(range(n)), cells, weights, levels, n)
-        wide = _descending_back(grid, down)
-        tall = _descending_back(build(vertical=True), down)
-        return min((wide, tall), key=grid_width)
+        # The vertical layout was strictly narrower than the horizontal one on
+        # all 6,892 width builds (tables n<=8, widths 1-1000); only it is built.
+        return _descending_back(build(vertical=True), down)
 
     # Reverse name order: the load is drawn bottom-up in column 0, so this
     # emits input 0 first.
@@ -520,8 +510,20 @@ def _back_ordered(
 
 
 def _balance(table: str, default: str) -> str:
-    """Compare the default with one column; wider layouts never won."""
-    return min(default, back(table, 1), key=balance_score)
+    """Compare the default, one column and the folded tree at each comb base.
+
+    The comb wins area at n=8 (140 x 29) but the tree is squarer (63 x 80).
+    A base moves the fold's shape by a factor of two per level of parity, so
+    the even arities reach 2:1 only at another base (n=8: 46 x 102 at base 6).
+    """
+    candidates = [default, back(table, 1)]
+    weights, reduced = input_weights(table, _validate_truth_table(table))
+    candidates.extend(
+        _back_htree(reduced, weights, base)
+        for base in range(_BALANCE_BASES[0], _BALANCE_BASES[1] + 1)
+        if len(reduced) > 1 << base
+    )
+    return min(candidates, key=balance_score)
 
 
 LANGUAGE = Language(
