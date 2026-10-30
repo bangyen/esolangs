@@ -211,6 +211,7 @@ n/a = unsupported):
 | Minsky Swap | 15 | 46 | $ $ $ $ |
 | Super SNUSP | 21 | 44 | $ $ $ $ |
 | Minifuck | 7 | 70 | $ $ $ $ |
+| Grapheme | 19 | 47 | $ $ $ $ |
 | ArrowQueue | 6 | 84 | GAP $ $ $ |
 | Crement | 17 | 55 | $ $ $ $ |
 | thisthat | 16 | 57 | $ $ $ $ |
@@ -235,7 +236,6 @@ n/a = unsupported):
 | Object disoriented | 19 | 96 | $ $ $ $ |
 | Forbin | 32 | 88 | $ $ $ $ |
 | Suffolk | 5 | 200 | $ $ $ $ |
-| AddSubJump | 12 | 131 | $ $ $ $ |
 | Blindfolded Arithmetic | 12 | 131 | $ $ $ $ |
 | Ascenic | 3 | 300 | $ $ $ $ |
 | INTERCAL | 33 | 97 | $ $ $ $ |
@@ -253,7 +253,6 @@ n/a = unsupported):
 | Pointless | 15 | 346 | $ $ $ $ |
 | Decleq | 12 | 503 | $ $ $ $ |
 | Quassaunt | 41 | 388 | $ $ $ $ |
-| Polynomial | 19 | 619 | $ $ $ $ |
 | Collatz Multiverse | 43 | 751 | $ $ $ $ |
 | BrainIf | 26 | 883 | $ $ $ $ |
 | Interprogck8 | 25 | 1160 | $ $ $ $ |

@@ -4,40 +4,6 @@ Construction summaries use `T = 2**n` table entries; logarithms have a
 fixed base unless specified. Detailed derivations and research history are
 archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
 
-- Polynomial: <a id="polynomial-bound"></a> worst-case expanded integer-polynomial
-  source is `Theta(T**2 / log T)`. Ordered input overwrites the register;
-  maximal-width tables force `Omega(T/log T)` distinct positive real instruction
-  roots even with repeated roots, arbitrary read counts, operand signs and
-  unrecognized cofactors. Every multiple of their root product pays
-  `Omega(r**2 log r)` coefficient digits for `r` distinct roots. An uncapped
-  residual DAG has `O(T/log T)` states and at most six instructions per state;
-  multiplying its factors gives the matching text upper bound. Product notation
-  is outside this expanded-source model. The public 1934-instruction cap
-  still refuses some tables.
-  Corollary 3.4 (Logarithmic mass) of [coefficient-mass](https://github.com/bangyen/coefficient-mass/blob/v1/coefficient-mass.tex) supplies the mass bound.
-  Lemma 2.1, Corollary 2.3 and Theorem 4.2 of [coefficient-mass-complex](https://github.com/bangyen/coefficient-mass/blob/v1/coefficient-mass-complex.tex) supply multisection and sign refinements.
-  Proposition 2.1 of [coefficient-mass-attainment](https://github.com/bangyen/coefficient-mass/blob/v1/coefficient-mass-attainment.tex) gives the confluent attainment construction.
-  With rendered length `L`, fixed libmpdec uncapped generation costs
-  `Theta((T**2/log T)**log2(3))` word operations; within the direct-FNT range
-  admitted by the public cap it is `Theta(T**2)`. Generated-family cold parsing
-  has the conservative bit bound `O(L**2 + D**4 M(H + D log D))`, where
-  `D` is degree, `H` coefficient bit length and `M` integer multiplication.
-  Arbitrary-source parsing is deterministic polynomial time in source length
-  `s`, except that an all-zero source with largest written exponent `E > 2s`
-  returns `E` instructions in `O(E)` output work. Sparse parsing avoids a
-  degree-sized list, uses gap splitting and exact integer/Gaussian-root recovery;
-  nearest-plane recovery is unique when the lattice minimum exceeds
-  `sqrt(16/3)*B` for a candidate norm bound `B`.
-  The separate common-norm Gaussian-factor result assumes
-  `a_j**2+c_j**2=R`, distinct prime powers `c_j=p_j**b_j`, `b_j>=2`, and
-  `Q(y)=prod(y**2-2(a_j**2-c_j**2)*y+R**2)` over `K>=2` factors.
-  Every nonzero integer multiple has at least `(K+3)/2` terms. Raw factors and
-  scaled reciprocal or anti-reciprocal multiples have logarithmic coefficient
-  mass at least `K**2*log(R)/16 >= K**2*log(K)/4`; arbitrary multiples remain
-  conjectural, and general register roots need not share a norm.
-  Controls: `src/esolangs/languages/polynomial/tests/test_boolean_polynomial.py`,
-  its `tests/test_polynomial_negatives.py`, and
-  `src/esolangs/languages/polynomial/tests/proof_polynomial.py`.
 - FRACTRAN: <a id="fractran-bound"></a> worst-case Boolean source is `Theta(T)`.
   The counting floor is `T/log2(15)-O(1)` characters. A shared decision diagram
   stores `C=sum_d min(2**d, 2**(2**(n-d)))=O(T/log T)` states,
@@ -119,21 +85,11 @@ document's `cap` and `exception` rows already exempt. Exceeding the bound is
 evidence against linearity; passing it is not a
 proof.
 
-- Polynomial's block-incidence lemma forces
-  `Omega(T/log T)` distinct real instruction-root values even when roots
-  repeat, and the slack certificate prices every multiple of their distinct-root
-  product, giving `Omega(T**2 / log T)` for every program, whatever its read
-  count: only the last two reads before a routing position can carry a residual
-  that depends on its next input and not on it alone.  The argument is in
-  [summary](#polynomial-bound).
-
 A `linear` row is within a constant of the worst-case optimum. A language with `c`
 source characters has fewer than `c**(L+1)` programs of length at most `L`,
 against `2**T` tables of length `T`, so some table needs
 `L >= T / log2(c)` characters -- `T/3` for brainfuck's eight commands.
 The `open` rows may exceed that floor.
-
-- Polynomial at `Theta(T**2 / log T)` provably exceeds the counting floor.
 
 
 - Fargo:
@@ -298,27 +254,32 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   one call’s argument list; branches above b inputs choose a block rather than
   route a table.
   An ignored input is read into the scratch name through `input_weights`.
+- HQ9+ with headers: Divides one decimal literal by the power of two its
+  reads square up.
 - Minsky Swap: Its `~` cascade routes the index to two shared leaves with a one-
   digit target per row.
   An ignored input costs a drained `~ ~` through `input_weights`.
 - Modulous: Pushes the whole table as a string literal and spends the row index
   popping down to the answer.
+- Movesum: Walks one rung per row, each a no-op test against the row index and
+  a print, until the test and the print are two no-ops in a row.
 - NOR machine: Packs the table into one integer by Horner's rule and halves
   it once per input by a NOR multiplexer; with no literals, even 0 and 1 are
   grown from the first input.
   `essential_inputs` drops ignored inputs; a constant table prints its bit.
 - Packlang: Paints one array block and indexes it at every arity.
+- Parenthesys: Indexes a string literal with a nested Horner expression.
 - Qoibl: Divides one literal by the power of two its reads build.
 - Shakespeare: Packs the table into one number by Horner's rule and divides it
   by the power of two its reads build.
 - SLOW ACV MAMMALIAN: Its read chain emits one fixed-width leaf slot per row
   whatever the table says.
+- Sonata: Doubles a unary row index and strips one table entry per unit.
+  `essential_inputs` halves degenerate tables; the fold discriminator in
+  `test_schemes.py` records this exception.
 - SwitchCase: A switch a hundred rows turns the row index into its row's bit.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
-- Tiangou: Marks each true row's site on one pass and jumps back to the
-  input's row; markers are keyed by integers, so the jump is computed.
-  `essential_inputs` drops ignored inputs; a constant table walks one row.
 - Thue: Makes the table its starting state and rewrites every adjacent pair down
   to one per input.
 - Unsquare: Pushes one stack cell per row and pops the row index off the top.
@@ -369,7 +330,6 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 - Fargo's T-dependent work was hidden by parity.
 - Forþ's T-dependent work was hidden by parity.
 - INTERCAL's T-dependent work was hidden by parity.
-- S*bleq's T-dependent work was hidden by parity.
 - 6-5's T-dependent work was hidden by parity.
 - SLOW ACV MAMMALIAN read x1.43 on the increments.
 - Painfuck's `at most` formula is also proved for every n.
@@ -394,7 +354,9 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | Back | parameterized tree | an ignored input's run lands on the cell the next load fills, and a `-` after it leaves the cell empty | linear: worst F cells: the smaller of the comb and the H-tree fold | linear: worst max(R,6n-1) + R + 3n + 6 commands for n = 3..9, then at most; rows at 17: 7,654 | poly n: worst n + 5 + bl(max(6n-2,2^n-1)) + bl(3n+4) + bl(n) bits |
 | Balik | tree | nested boxes test one input cell each with a splitter that also merges, since the tested cell is unchanged; a constant subtable is one leaf | linear: about 84.5T characters, mostly vertical boxes, every other one side by side | linear: worst 38·2^(n/2) + 7n - 44 for even n, 50·2^((n-1)/2) + 7n - 42 for odd past n = 1 | poly n: at most 2bl(L) + 2n + 3bl(2n + 4) + 6 bits |
 | BASICER | tree | — | linear: at most T + 2 lines: one menu per diagram node | linear: worst n + 2 commands | linear: worst n + 4 bits |
+| Basicfuck | tree | each node tests its variable with if and if!, equal halves skip the test, a repeated subtree is a block entered through a flag, and marked leaves count in one cell | linear: at most 14T + 16n + 43 characters: the plain tree | poly n: at most 5n + 55 commands: reads, two tests and a call a level, block tests | poly n: at most 6n + 60 + bl(L) + bl(n) bits: digit cells, the answer, flags, counter |
 | Befunge | exception | six-bit ASCII lookup ships through thirteen inputs; finite source space excludes some sixteen-input tables | linear: worst N cells past n = 6: 80 columns, one header row | unmeasured: worst 5n + 28 steps for n = 2..10, 5n + 67 to 13 | poly n: worst 2n + bl(5n+28) + bl(2n-1) + 10 bits for n = 2..10, then 2n + bl(2n-1) + 23 |
+| Between | tree | — | linear: at most 2T + 2n + 2 lines | poly n: worst 4n + 1 commands | poly n: at most 16n + bl(L) + bl(2n) + 1 bits |
 | BFStack | minterms | — | linear: worst N characters past n = 2: zero-row walk telescopes to T | poly n: worst 60n + 660 commands past n = 7 | poly n: worst n+6+bl(n)+(d+1)bl(L) bits at n = 5 and past n = 8, d = max(n-7,0) + min(T,128) + 1 |
 | Bitdeque | parameterized lookup | head/tail discards leave the indexed entry in the deque | linear: at most B characters: the shared tree's token bound | poly n: worst 7n + 8 commands past n = 2: prelude, load 2n, four a level, leaf n + 6 | poly n: worst n + 1 + bl(U) bits past n = 2: n deque bits, a register bit, the cursor |
 | Bitwise Cyclic Tag | parameterized lookup | the table is the program, one four-bit cell per row; each embedded bit appends two walk zeros per unit of its place value, and a cell consumes exactly two, so the zeros carry the program pointer to the indexed cell and the held-back sentinel arrives there to fire it; the cell's second `0` consumes the answer it just appended, without which a 1 would cascade into the rows below | linear: worst 8T+2n+1 characters: four per row, reads four a unit | linear: worst 5T + n commands: input segments, then 3 per walk cell | linear: worst 16T + 8 + bl(8T+n-2) + bl(2T+n+1) bits: a data queue of 2T bits |
@@ -405,6 +367,7 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | brainfuck | tree | folded decision tree; residuals defer through level flags; affine tables stream | linear: at most 35T/2 + 55n + 25 characters: the plain tree | poly n: worst 69n + 54 commands past n = 2: the NAND table's all-ones row | poly n: worst 2n + 7 + bl(2n) + bl(n) + bl(L) bits past n = 2 |
 | BrainIf | tree | equal cofactors share one layered DAG node, and an ignored input is read by the next layer's nodes; spatial lookup remains a candidate | linear: worst W characters: widest layered DAG | poly n: worst 4n + 50 commands, one DAG path and a tail | poly n: worst 13 + bl(lines) + bl(n) bits: two cells, a line cursor |
 | Caballo | tree | the inputs are the initial stack; each node is the wiki's conditional, `d` dropping a 0 bit's branch and the zero test `(1+di-)` cancelling a 1 bit's, so one stack survives; equal halves pop untested and constant subtables fold | linear: worst 10T - 13 characters past n = 1: subtree_ids folding | poly n: at most n(n+1)/2 + 14n + 6 commands past n = 1: empty groups skip whole, flip +8 | poly n: at most (n+1)(n+2)/2 + 51n + 82 + bl(n) + (3n+3) bl(⌊2L/5⌋) + (n+1) bl(n+3) bits: nested frames |
+| CARP | tree | the diagram branches on every essential input with DEC; an equal subtree is emitted once, reached by a jump through a register held at 15, and constants jump to one of two print gadgets | linear: at most 2T + n + 20 lines | poly n: at most 3n + 19 commands | poly n: worst n + 23 bits |
 | Chicken | finite lookup | the essential input bits fold into a row number from a pushed base, and a load reads that row's chicken count back out of the program's own lines | linear: at most 5T + 4n^2 + 372n + 300 characters | linear: at most 9n + 3 commands | linear: at most 3T/2 + 80n + 300 bits |
 | Circlefuck | linear lookup | the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits at the ring's end; `}` deletes the cell under the pointer and slides the digits down into it, so counting the index out against one `}` apiece leaves the entry it names under the pointer | linear: worst N characters: the table, 40n of reads, digit-cell walks | linear: worst (2n+13)T + 94n + 89 + 2S to n = 7, S the codes of program characters 1..n | linear: worst 6L + 12n + 7 + bl(L-1) + bl(L-T-2) + bl(n) bits: the program is the tape |
 | Circuit Diagram | tree | complete residual folds or a strictly smaller emitted fallback | linear: at most F cells past n = 8: H-tree pool caps it | poly n: at most 2n + 1 commands: the longest gate path, reached to n = 20 | linear: at most 7T/2 + 2n - 5 bits, n ≤ 7; 7T + 2n - 9 after: latches, pulses |
@@ -412,12 +375,14 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | Codesick | tree | each distinct subtable is one labelled node; it appends its marker to the unread bits, and a substring test for `0` before the marker reads the last bit, deleting it on a hit; a miss deletes `1` and the marker by a self-jump | linear: worst W characters, n = 2..132 | poly n: worst 3n + 1 steps: three a level, the leaf one | poly n: worst 16n + 8 + 8·digits(C+1) + bl(3C+1) bits: the input as key, the unread bits, the ip |
 | Collatz Multiverse | finite lookup | an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it | linear: at most N characters past n = 2: a line per cell | linear: at most T/4 + 3n + 4m + 2K + 10 lines past n = 2: one step per line | T log T: at most end-state registers, arrays A and D, ip, input counter bits past n = 2: top code repeated |
 | Container | finite lookup | the table is the prefix sum of its own steps, summed against a row counter that is live for one tick | linear: at most the threshold build on 0 0 (1 0)^(T/2-1) characters | poly n: worst 2n + 2 commands, either build | linear: at most Σ (8|name| + bl(peak)) bits over containers + 2bl(2n+2) + bl(EXIT): peak ≤ start + (2n+2)Σ⁺deltas |
+| CreativeScript v2 | linear lookup | the table read at its essential inputs is one integer literal, and each essential input of the row multiplies a divisor by 1 or by 2^2^m, squared up from 2, so the quotient's low bit is the answer | linear: at most ⌈T/3⌉ + 70n + 62 characters: one literal | poly n: worst 6n + 5 commands | linear: at most 3T + n + 6 + bl(6n+5) + bl(n) bits |
 | Crement | parameterized tree | each input is the data of one jump in a two-line tester; a node patches the tester's two targets to its children and jumps in, a folded subtree targets the shared self-jump or the line past the end, and a subtree already emitted at its level is targeted, not repeated | linear: worst N lines: subtree ids | poly n: worst 5n + 2 commands, shared self-patching testers | linear: at most 2bl(N) + 32 + bl(2n+3) + 2n(10+bl(N-1)) + P(28+3bl(2n+2)+2bl(N-2)) bits: whole program state |
 | CV(N)(C) | tree | the halting goto squares once more whenever the program is not shorter than its reach, so every finite tree halts, and a subtree already emitted at its level is entered by climbing the accumulator to its syllable and `j`, where shorter | linear: at most 17T/2 + 13 characters: pair 12, node 5, prologue 18 | linear: at most 17 + 4n + (n-1)(3 + sqrt(2L)) tokens: the path plus shared-subtree climbs | poly n: worst 17 + bl(2n-1) + bl(L) bits, n in 4..13 |
 | Cyclic tag | parameterized lookup | weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it | linear: worst 5T + 2n + 1 characters, weighted padding | linear: worst 2T + n + 1 steps: n input rules, 2 per row, 3 closers | linear: worst 16T + 1 + bl(2T+n) bits: a queue of up to 2T - 1 bits |
 | Decleq | tree | the tree branches on every essential input down to single entries; an equal subtree is emitted once, and constant subtrees jump to one of two shared print gadgets | linear: at most B characters: six cells per distinct subtree | poly n: worst 50n + 2 commands past n = 1: 47 a chain, n - 2 copy jumps | linear: worst M + 5n + bl(C) + bl(n) + 1 bits, one more on a constant: memory and registers |
 | Dig | tree | finite cell placement, the last six essential inputs left to a painted leaf table, an ignored input among or above them read and dropped | linear: worst A cells past n = 6: the dense table | linear: at most 125 + 74·2^((n-6)/2) for even n, 125 + 92·2^((n-7)/2) for odd, past n = 6 | linear: worst 8RC + bl(R-1) + bl(C-1) + bl(2n-1) + bl(n) + 10 bits past n = 4: the R×C grid |
 | Dimensional | linear lookup | a bare `>` takes its dimension from the byte it stands on, so `d>` is a pointer displacement by the bit read: the index is a coordinate, doubled between reads by a two-loop `{`/`}` gadget, and it addresses one painted cell an entry along dimension 1 | linear: worst 2T + 20n + 58 characters: two per entry | linear: worst 11T + ⌊(2T+1)/5⌋ - 4n + 45 commands past n = 3: zero runs of nine loop | T log T: worst Σ_{k≤T} bl(k) + 5T + n(n-1)/2 + 4n + 11 + bl(2T+20n+56) + bl(2n-1) bits |
+| DINAC | minterms | each 1-row ORs the conjunction of its bits into one accumulator; a prefix flag is rewritten only when its bits change, so the whole table is one flat scan with no nested branch | linear: at most 40T + 18n + 120 characters: rarer-answer scan | linear: worst 15T/2 + 2n - 9 commands past n = 1 | linear: at most 106n + 424 bits: the scope's 2n + 1 slots, 48-bit type tags counted |
 | EGL | finite lookup | row 1 is painted with the table and each essential input's `(-...)` guard walks the row-0 pointer right by that input's Horner weight, so `v=` prints the indexed cell | linear: worst 3T + 52n + digits(T) + 6 characters: painted row | linear: worst 3T + 52n + 3 commands: paint at most T-1 ones; weights sum to T-1 | linear: worst 2T + 2n + 7 + bl(L-d-3) + bl(L-d-9) + 2bl(n) bits, d the digits of T |
 | Eval | linear lookup | fixed reversed stack order selects the indexed row | linear: worst 2T + 13n characters: T literal plus halving `;` runs | linear: worst 2T + 13n + 1 commands: one per program character, then the final frame pop | linear: worst 8L + T + n + 2 + bl(L) bits: frame program text and a stack |
 | Fackward | tree | a level is a block whose quiet pass reads the bit; `/ c 49` makes it 0 or 1, that many `~` swap the two child blocks, `!` drops one and `)` runs the other; equal halves fold | linear: worst 45T/2 - 31 characters past n = 1: block per node | poly n: worst 40n - 28 steps: 40 a level, the last printing what it reads | linear: worst 159T - 225 + bl(n) bits past n = 1: the two stacks hold the program's tokens |
@@ -429,8 +394,11 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | Forþ | tree | the tree tests the essential inputs; an ignored one is read and dropped as `,0*+` | linear: at most S characters: scope counts per level, twins called | linear: at most 6T + 12n - 3 commands: every heap scope defined once, one dispatch path | T log T: at most (2n+364)T + 43n + 2bl(n) bits: frame text and the scope dictionary |
 | FRACTRAN | parameterized tree | the bits are the exponents of `n` primes in the starting value, a decision tree gives equal subtables one state prime, and the first-match rule is the else-branch | linear: worst C = 2 + Σ_{d<n} min(2^d,2^2^(n-d)-2^2^(n-d-1)) states, O(log T) digits | poly n: worst n + 2: a step a level or unread set bit, the leaf, the halt | poly n: worst bl(p_{n+1+C}) + n + 2 + Σ_{i≤n} bl(p_{i+1}) bits, p_k the kth prime: all-ones start |
 | Freestajlo | linear lookup | the table is one `"` literal, row 0 on top, and Horner's rule over the essential inputs gives the depth `&` copies; past the crossover the literal packs six entries a character and the row splits into that depth and a bit | linear: worst min(T + 4n + 1, ⌈T/6⌉ + 4n + 19) characters | poly n: worst 4n commands to n = 4, then 4n + 17: the literal, the reads and folds, the decode | linear: worst max(P, W) bits: the literal's codes on the stack, plain or packed |
+| Grapheme | linear lookup | the whole table is one int-mode literal read in base 10, and each `W` squares an accumulator and doubles it on a 0 (or a 1), which is Horner's rule for the complemented (or direct) index, so the accumulator is exactly the power of two that `R` shifts the wanted entry down to bit 0 | linear: at most 17n + 20 + digits(2^T) characters from n=2 | linear: at most 17n + 20 + d commands from n=2, d the digits of 2^T: one per program character | linear: at most 16d + 136n + 195 + bl(17n+d+5) + max(T+14, 2bl(λ)+2) + bl(2n) + bl(n) bits from n=2 |
 | Home Row | parameterized tree | — | linear: worst 27T/2 + 10n + 6 characters past n = 1: runs | linear: worst 10T + 10n + 88 commands past n = 1: every guarded leaf run, one equal pair of rows | poly n: worst n + 32 + bl(27T/2+10n+6) + [n!=4] bits past n = 1: index cell, cursor, a -1 setter cell |
 | Hot | tree | the table is a tree of Church pairs, equal halves folded to `K`, applied to the bits that one fixed reader stage an input takes from `A` | linear: worst 27T/2 + 73n + 86 characters past n = 1: pairs | poly n: worst 35n + 45 rewrites: a pair a level, then the answer stage | linear: worst max(88T+232n+235, 132T+24n-53) + bl(n) bits past n = 1: two copies early, three at the end |
+| HQ9+ with headers | linear lookup | the table is one decimal literal, divided by the power of two the reads square up, and `[~::]` tests the quotient's parity | linear: one table literal, one read command per input | poly n: worst 4n + 10 commands | linear: worst 3T + 5 + bl(4n+11) + bl(2n) bits: variables, op index and reads |
+| IEBEL | tree | equal subtables share one block, reached by line-number jumps | linear: one block per distinct subtable, jumps of log T digits | poly n: worst 3n + 3 commands | poly n: worst n + 275 bits |
 | Inject | finite lookup | one table block halved by `O(n)` conditional substitutions | linear: worst C characters past n = 4: every n | poly n: worst 8n + 10 commands past n = 4, halving per level | linear: worst 24T + 516n + 169 + A bits for n = 5..16: the program text after n reads |
 | INTERCAL | parameterized tree | equal-width constants set each input once; fully grouped mingle, unary logic, and select expressions form a Shannon tree | linear: worst U characters for n = 3..19, at most V after | linear: worst 2n + M + A statements for n = 5..26, at most it elsewhere: shared nodes | linear: worst 9m + Σ_{k≤m} bl(k) + B + bl(S) bits for n = 1..26, at most it elsewhere |
 | Interprogck8 | tree | a read's 1 arm hops to the far child, short inside a cluster and above it a flight at its own column sharing each window's rung; its 0 arm falls through | linear: worst F characters, n = 3..10; at most beyond | linear: worst F commands, n = 3..12; at most F to n = 34 | poly n: worst bl(R) + bl(2n) + 543 bits past n = 2: accumulator, line cursor, input cursor, slot and frame bodies |
@@ -442,16 +410,19 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | Minifuck | parameterized construction | affine or two-residual byte accumulator; budgeted stored residuals; total positional `_mux` fallback | linear: worst 81T/2 + 59 - n characters, n = 3..12 | linear: worst 71T/2 + 50 - n commands for n = 3..12, at most after: the positional strip | linear: worst 6T + 14 + bl(6T+12) + bl(6T+14) + bl(L) bits past n = 4: a tape bit-integer |
 | Minsky Swap | parameterized lookup | every input is one `++`/`**` run; a stage per input adds its weight to the index register, and a `~` cascade routes the index to one of two shared leaves at the head of the program, so every table of one arity whose inputs all matter renders to the same length (an ignored input's stage is a bare `~ ~`) | linear: worst N characters: cascade routes to two shared leaves, one-digit targets | linear: worst 2T + 6n + 4 commands: a unary index add, then the ~ chain down | poly n: worst n + 3 + bl(2^(n+1)+6n+5) bits: two registers and cursor |
 | Modulous | linear lookup | the table is one `PSH STR` literal, pushed so that row 0 lands on top, and the inputs add their weights into the counter of how many characters to discard | linear: worst N characters: T-character literal, one read block an input | linear: worst 5T + 5n + 1 commands: a zero push, n reads, then 5 per entry discarded | linear: worst 6T + n + 2 + bl(6n+5) + bl(2n-1) + bl(n) bits: table codes on the stack |
+| Monotonic Boolfuck | tree | — | linear: worst 34T - 21 characters | poly n: worst 21n + 14 commands | poly n: at most bl(L) + bl(4n + 2) + 2n·bl(2n) + 25 bits |
+| Movesum | linear lookup | Horner-reads V = 44T + v with sum, then one rung per row: a test that is a no-op iff V equals the rung's counter, and a print; at the row two no-ops in a row halt it | linear: 6T + 6n + 4 commands, about 50 characters a row | linear: worst 6T + 6n + 4 commands | poly n: at most 7n + 71 bits |
+| Nandypants | tree | the first bit of each input byte is read into b and branched on, the other seven are discarded at the head of the next block; equal subtables share one block, laid out by depth so every jump is a forward odd label, and a constant subtable reads its remaining bits and prints the answer byte | linear: Θ(T / log T) blocks of O(log T) digits | poly n: at most 12n + 17 commands | poly n: at most bl(L-1) + bl(n) + 16 bits |
 | NOR machine | linear lookup | the table read at its essential inputs is one integer built by Horner's rule; each essential bit, smeared over a half-width mask, keeps V or V >> h by NORs, and the lone final V prints the low bit | linear: 9T + 12r + O(n^2) characters for r runs of 1s | linear: at most 15T + 12n^2 + 93n - 20 commands past n = 1, each run once | linear: at most 3T + 4n + bl(L) + 24 bits: V, its copy and three half-width masks |
 | Object disoriented | tree | a node keeps its input bit in `t` and its negation in `a`, via an object that is a 1 until a 1 bit calls it; each bit object calls its branch only on a 1; constant subtables fold, and a repeated branch is a class written once | linear: worst D characters to n = 8, at most min(38T+20, S) | poly n: worst 67n + 34 commands: one tree path, 67 ops a level | poly n: at most F + M + bl(6n+9) + bl(n) + 14 bits, c code ids, 2n+3 frames |
 | Packlang | linear lookup | one 128-row array block, painted inside the `If` that selects it | linear: at most N characters: one write per differing row | linear: at most 19T/2 - n - 4 steps for n = 3..7, then 3T/64 + 1206 - n | poly n: at most min(T,128) + 2n + min(n,7) + 192 + 16[n>7] + bl(L) + 2bl(n) bits: one frame, array |
 | Painfuck | tree | decision tree emitted directly in Painfuck's own commands; numeric I/O pays no ASCII offset, and `d` resets the pointer to the answer cell | linear: at most 31T/2+3n-21 characters past n = 3: to n = 15 | poly n: worst 4n^2 + 9n + 5 - 6⌊n/2⌋ commands past n = 2: parity sum's loops; trees ≤ 22n | poly n: at most 2n + 5 + 3bl(n) + (n+1)bl(L) bits: 2n + 2 cells, loop stack ≤ n |
+| Parenthesys | linear lookup | the table is one string literal, and `ind` indexes it with a nested Horner expression over the reads | linear: 12n + 5 + T characters: one string, Horner per input | poly n: worst 6n + 2 commands: six ops a later read, eight for the first and the answer | linear: at most 8T + 8⌊n/3⌋ + 43 + bl(6n+2) + bl(2n) bits: the final call's stack |
 | Piet | finite lookup | each table entry is pushed and an input index selects its output; literal products replace conjunction tables | linear: worst F codels for n = 2..7, then at most F | linear: worst F steps for n = 2..7, then at most 5T + 11n + 31: blocks plus turns | linear: worst F bits for n = 2..7, then at most S: the stack |
-| Piet++ | finite lookup | the leading essential inputs fold into a pixel address, Read loads the pixel holding 2^k table bits, and the last k inputs square up the power of two that selects the bit | linear: at most 3T/16 + 12n + 62 codels | linear: at most 6n + 5 steps | linear: at most bl(T/16 + 4n + 21) + bl(n) + bl(2n-1) + 37 bits |
 | Pilas | tree | — | linear: at most 38T characters: one 27-command node per branch | poly n: worst 46n + 21 commands | poly n: at most 3n + 24 bits |
 | Pointless | tree | each distinct subtable is one function, pasted in where that is shorter; `,=` maps a character to its bit through the cells 48 and 49, and `[` tests the bit's cell; the one `!` seeds the 1s that make `+` an increment | linear: at most F characters: every function declared | poly n: worst 26n + 309 steps past n = 2: setup 6n + 305, 16 a level | poly n: at most (n+1)(2bl(L)+4) + 16n + 430 bits: a frame a level, the tape |
-| Polynomial | tree, cap | each finite instruction list has a finite prime-product encoding; every program for a maximal-width table needs Omega(T/log T) distinct real roots ([summary](#polynomial-bound)) | lower bound: coefficient mass is Omega(T**2 / log T), matching the uncapped residual-DAG construction; equal-root blocks force Omega(T/log T) distinct real roots and the slack certificate prices every multiple ([summary](#polynomial-bound)) | unmeasured: worst C - 2, 2, 3, 4, 4, 5, 6, 7 at n = 3-10, then at most C | poly n: at most bl(A + 10) + 1 + max(bl(n+3), bl(49(M-1))) + 2bl(n) bits |
 | Qoibl | linear lookup | the table is one binary literal, divided by the power of two the reads build | linear: worst T+64n+64 characters: T-1 bit literal, 64 an input | poly n: worst n + 2 commands, one statement per input | linear: worst T + 3 + bl(n) + bl(n+2) bits: variables 0 and 1 |
+| Qrain | tree | each input byte is read onto its own queue and tested in place by a flag-dispatched decision tree; repeated residuals defer through level flags; the first byte splits into a test bit and a fixed seven-bit tail that completes the answer byte | linear: at most 29T + 10n + 25 characters: the plain tree | poly n: at most 36n + 60 commands: reads, split, one tree path, print | poly n: at most bl(L) + (2n + 4)bl(2n + 2) + 9n + bl(n) + 10 bits: queues, indices, flags |
 | Quassaunt | tree | each distinct subtable's code is stored once in a global and run by name; a node tests its character's set {2, c} against {1} with `%%Ifpropersubset`; equal halves and constant chains read their bits unbranched | linear: worst F characters, n = 3..21; at most beyond | linear: worst 5N + 21n + 9 steps: five a stored node, 21 a level | linear: worst 16L - 328D - 8r + 32w + bl(5D+6) + bl(n) + 2490 bits past n = 2: frames |
 | RAM0 | parameterized tree | the inputs are stored once and each node loads its bit with `L`; a subtree already emitted is reached by `goto`, so only the distinct subtables are laid out | linear: at most C characters: tokens per distinct subtable | poly n: worst n^2 + 8n + 5 commands, one root-to-leaf path | poly n: worst n + bl(S) + 2max(1,bl(n-1)) + Σ_{a<n} max(1,bl(a)) bits past n = 2, S the token count |
 | ROTfuck | finite lookup | every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count | linear: worst P characters, n = 2..10: a lone zero | linear: worst 8T² + 43T + 15n - 5 commands for n = 2..6: a lone zero second to last | linear: worst W bits for n = 2..6, at most V after: 2T + 7 cells |
@@ -462,6 +433,7 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | SLOW ACV MAMMALIAN | linear lookup | a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the leaf address; the five lightest weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of 256, which puts the stride at an eight-token leaf | linear: at most V characters | linear: at most E commands | linear: at most B bits |
 | Smallfuck | parameterized tree | each level owns a bit, branch flag, and result cell; a child transfers its result three cells upward, so the depth-first pointer walk crosses each tree edge only a constant number of times | linear: at most Q characters: the shorter plain tree, bands 3 or 5 | poly n: at most 9n^2 + 100n + 20 commands, one tree path | linear: worst L + bl(L) + bl(3n) bits: one tape bit per source character |
 | Smu | tree | a node stores its halves under the input bit's own names and pushes the one the bit names as the next run's program, above seven skip runs for the byte's other bits; a node with equal halves is a pad; five macros carry the repeated text, and a subtree two parents reach is one more when that is shorter | linear: worst C characters to n = 16, at most 6T+90 after | poly n: worst 55n + 5 commands, one tree path of eight runs a level | linear: worst 24E - 1214 + bl(E) + bl(n) bits for n ≥ 2: code, stack, variables |
+| Sonata | finite lookup | the essential input bits double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them | linear: worst T + 4n + 101 characters: projected table plus reads | linear: worst T + n + 3 steps: a doubling an input, a strip a row | linear: worst 16T + 10 bits: the string at its longest, an index of T - 1 units beside the table |
 | SStack | tree | each input byte is compared with stacked '1' and '0', then popped before descent; the empty test stack ends both one-shot loops; a constant subtree reads its remaining inputs and prints; repeated residuals use guarded labels | linear: at most 24T-9 characters: 21 a node, 3 a leaf, 12 prologue | poly n: at most 7n + 3 commands, six a tree node plus guarded dispatch | poly n: worst 6n + 12 + bl(K) + bl(n) bits, K commands: n stacked input bytes |
 | Stisp | parameterized tree | the inputs are atoms in n frames, and an equation per edge of the reduced diagram rewrites the head node | linear: worst F characters, n = 3..20; at most beyond | poly n: worst n rewrites: one frame an input | poly n: worst 16n + 8z bits, z the decimal digits of D + 1: the frames and the node atom |
 | Streetcode | linear lookup | the street writes one cell per entry, then each essential input's mouth forks on its bit (an ignored one is a lone read) and its side room walks the cell pointer left by that bit's weight, leaving the car over the indexed entry | linear: worst S cells from n = 2: tree, then the flat street | linear: worst 290n + 312 + H + W steps from n = 2 for an H×W tree, else F | T log T: at most nT + 2n + 25 + bl(2T+57+G) + 2bl(n) bits past n = 5, G = Σ_{0<k<n} max(51,2^(k-1)+3) |
@@ -472,7 +444,6 @@ and `tests/proofs/test_workspace_formulas.py` run them at small n.
 | Taglate | tree | — | linear: worst 20T+(7n²+40n-10)/2+(n-2⌊n/2⌋)(10n+33)/2 characters past n = 2: fixed slots | linear: worst 16T+(7n^2+26n-22)/2 for even n, 16T+(7n^2+36n+5)/2 for odd, past n = 2 | linear: worst 24T+12n+12+bl(n)+bl(L-4T-7n+1) bits for even n, 24T+12n+18+bl(n)+bl(L-4T-7n-6) for odd, past n = 2 |
 | thisthat | tree | inputs go to either end of one bistack row, an ignored one to the column; each end pop drives the next alternating-axis decision node, or goes to the column where the halves agree, in an order the row can pop | linear: worst N cells past n = 2: an H-tree of `O(sqrt(T))` sides | linear: worst 32·2^(n/2) - 29 for even n, 48·2^((n-1)/2) - 29 for odd, past n = 2: about sqrt T | poly n: worst 4n + 89 + 2bl(n) + Σ_{c<n} max(1,bl(c)) bits past n = 2 |
 | Thue | linear lookup | the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose | linear: worst T + 187 characters: the plain layout and the table | linear: worst 2T + 3n - 2 rewrites: n rounds, each a marker sweep out and back | linear: worst 8T + 24 + bl(2n) bits: the T + 3 character state string |
-| Tiangou | linear lookup | one pass marks each true row's site; a computed backward jump returns to the input's row | linear: exactly 6T + 4w + 34n + 57 characters, w marked rows | linear: worst 8T + 17n + 32 commands | T log T: at most 2(n+5)T + 40 bits: T markers of a key and a position, the stack |
 | Unary | tree, cap | complemented-byte decision tree; constants, projections and conjunction guards avoid flags | lower bound: worst source length at least 2**T - 1; zero-count encoding | unmeasured: worst max(n, min(n + 4, 8)) commands past n = 2: at most nine commands, the last ] never run | poly n: worst W bits past n = 1: the programs of at most nine commands |
 | Underload | parameterized tree | equal-width input programs leave one selector apiece; each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards the unused selectors; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate | linear: at most F characters past n = 3: 241 a five-input half | poly n: worst 12n + 3 + 2⌊(n-1)/2⌋ commands past n = 2: n slots, 11 a level, carries | linear: at most 24L + 120T + 32n - 176 + bl(2L+10T+6n-14) bits: spliced program, stack |
 | Unlambda | tree | each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate | linear: at most 169T/8 - 21 characters past n = 3: 315-character halves | poly n: at most max(77n + 12, 84n - 9) steps: 77 a split level, 7 a bound node | T log T: at most 16(P + n·S) + (3n+9)bl(3n+9) + 9 + bl(n) bits: a copy of the shared subterm per read |
@@ -500,13 +471,13 @@ Symbols the formula cells use:
 - **Flowchart:** F = Σ over exit-memory cells of 4 + bl(column), plus deque keys and counters.
 - **Forbin:** G = max(bl(h+1) + 4, max_{j<h} bl(j+1) + max(1, bl(h-1-j)) + 10), h = max(n-3, 0), the loop cursor.
 - **Freestajlo:** P = 6t + 7 + bl(t+2) + bl(2n+2m) + bl(2n), m = min(n, 4), t = 2^m; W = 7⌊T/6⌋ + 7 + bl(⌈T/6⌉+4) + max(16, 2n+3) + bl(4n+18) + bl(2n), 0 below n = 5.
+- **Grapheme:** λ = the largest lift of d + 1 digits, d those of 2^T.
 - **Inject:** A = bl(12n+10) + bl(2n) + bl(n) + Σ_{i≤n+2}(bl(3i) + bl(3i+2)) + Σ_{2n+5≤m≤6n+4} bl(m).
 - **INTERCAL:** S = the Execution bound; M = min(T/8+2, T/16+14, T/32+254) to n = 21, T/64+2^16-2 after; A = ⌈P/⌈√P⌉⌉ arrays for the P = max(0, 2n + M - 65,537) names past .65535; m = min(S - 2 - A, 65535), the highest scalar name; B = spill bits: A(8+bl(W)) + Σ_{j≤A} bl(j) + (A-1)E(W) + E(P-(A-1)W), W = ⌈√P⌉, E(c) = Σ_{i<c}(bl(i)+1)+1.
 - **Interprogck8:** R = the program's lines.
 - **Malbolge:** B = the source's bits; E = the Execution bound; P = the `*` and `p` cells before the main code's closing i.
 - **Object disoriented:** c = 3 + the `n` and `d` letters; F = Σ_{j<2n+3} (bl(c) + p_j + 3(bl(6⌈j/2⌉+9)+1)) + 4bl(6n+9) + 5; p_j = 4 even j, else bl(16n+40); M = (n+1)(3bl(c)+6) + 6n + 9.
 - **Piet:** S = T + 2n + 12 + 2bl(3T+5n+15) + bl(2n-1) + bl(n).
-- **Polynomial:** A = min(10T - 7, 3 + 6(Σ_{k<n} s_k - 1) + 6s_n, 1934), s_k = min(2^k, 2^(2^(n-k))); M = max_k s_k; C = min(A, 6n + 3 + 2Σ_{k=1}^{n} (s_k - 1)).
 - **Quassaunt:** N = Σ_h min(2^(n-h), 2^2^h), the most distinct subtables; D = the program's definitions; r = the root name's length; w = the longest name, max(digits(D+1), 1+digits(n)).
 - **ROTfuck:** W = 2T + n + 8 + bl(2T+6) + bl(L) + bl(E) + bl(n), E the execution worst; V = 2T + 5n + 35 + bl(2080L) + bl(2T+6) + bl(L) + bl(n).
 - **S*bleq:** B = the program cells' bits, a sign one more; C = the program's cell count.
@@ -561,11 +532,12 @@ The remaining `cap` rows do have a uniform lift argument.
 
 - Unary's complemented-byte tree is finite at every arity. Removing the
   raw, work and gzip screens and their nine-input consequence permits every encoding.
-- Polynomial's `k == n` candidate is the finite decision tree.  Each of its
-  finitely many instructions receives a distinct prime root, and removing the
-  interpreter-cost screen does not change that encoding.
 
 ### Retired resource ceilings
+
+- Grapheme left this section when its tree did: the table is one int-mode
+  literal and the index is an accumulator, so no arity needs a second variable
+  and there is nothing left to run out of.
 
 - 6-5 left when its walk stopped
   spending a label per input.
@@ -584,7 +556,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 99 theoretical totality arguments and
+Accordingly, this ledger records 110 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->
@@ -651,7 +623,6 @@ size regression. Open generator-linearity work lives in the
 | Ascenic | Total | Language lower bound | Language lower bound |
 | Befunge | Exception | Linear | Linear |
 | Malbolge | Exception | Open | Linear |
-| Polynomial | Cap | Language lower bound | Language lower bound |
 | Unary | Cap | Language lower bound | Language lower bound |
 
 <!-- SCALING-STATUS:END -->

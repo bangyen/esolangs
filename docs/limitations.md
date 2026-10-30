@@ -12,8 +12,6 @@ sit in bullets that start with its name.
 | Why a language is (not) in the collection | [Curation](#curation) |
 | Which languages use images as source | [Image-based languages](#image-based-languages) |
 
-- Polynomial has a [size lower bound](proofs/index.md#polynomial-bound).
-
 The measurement screens and profilers were removed once their
 findings were recorded here. Numbers attributed to them are evidence, not a
 command to rerun.
@@ -32,10 +30,9 @@ Unless a language says otherwise:
 Exceptions and per-language notes:
 
 - Unsquare uses Unicode character codes where input framing is unspecified.
+- Minifuck uses Unicode character codes where input framing is unspecified.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
-- AddSubJump uses Unicode character codes where input framing is unspecified.
-- Minifuck uses Unicode character codes where input framing is unspecified.
 - Forbin expression calls retain their documented host-recursion limit.
 - Streetcode's four-way junction is an implementation convention: the source
   specifies only a two-road choice.
@@ -44,7 +41,7 @@ Exceptions and per-language notes:
 
 <!-- RASTER-SOURCES:START -->
 
-Line, Piet and Piet++ carry a raster source: `generate` returns an
+Line and Piet carry a raster source: `generate` returns an
 `esolangs.Raster`, `run` takes it or a PNG path through the shared
 codec, and `describe` reports `source_kind="raster"`.
 
@@ -437,16 +434,8 @@ Shipped limits, in inputs:
 | Generator | Dense | Parity | Limit |
 | --- | ---: | ---: | --- |
 | Malbolge | 16 | 16 | Every arity addresses positionally, three bits per two-trit digit, so no row collides; that readout needs 65,536 row-pair cells at seventeen in a 59,049-cell store. Three-cell, seven-meaning packing is closed at the routing floor, and the composition routes since are closed on eligibility, mechanism or measured rates, with one decoder variant open (above; [scaling](proofs/index.md#malbolge-bound)). |
-| Polynomial | 10 | ≥11 | 1,934-instruction guard; a random n=11 table (2,390 instructions, a 58 MB program) factors for 522 s CPU before its first row (later rows reuse it) and peaks at 1.3 GB. Parity is routed through the state machine (two states per input, ~11 instructions per level), so the guard does not bind it at ten. |
 
 ### Size lower bounds
-
-- Polynomial's block-incidence lemma forces `Omega(T/log T)` distinct real
-  instruction-root values even when roots repeat, and the slack certificate
-  prices every multiple of their distinct-root product. The routing lemma that
-  forces those values holds for every read count, so the language bound is
-  `Theta(T**2 / log T)` for every cofactor and operand sign. See
-  [polynomial](proofs/index.md#polynomial-bound).
 
 ### Scaling
 
@@ -508,9 +497,9 @@ requires a construction exemption rather than a sub-gate bound.
 
 <!-- SHARING-COUNTS:START -->
 
-A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 40
-of 63 tree-shaped generators build parity or a repeated-block table at most
-0.90x its dense or distinct-block twin (7 by a local helper); 23 are
+A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 45
+of 69 tree-shaped generators build parity or a repeated-block table at most
+0.90x its dense or distinct-block twin (6 by a local helper); 24 are
 exempt with a reason. One shrinking probe does not establish complete sharing.
 
 <!-- SHARING-COUNTS:END -->
@@ -533,7 +522,6 @@ exempt with a reason. One shrinking probe does not establish complete sharing.
   cloning remains unshipped: its 2.19% aggregate planned gain misses the
   bespoke gate; its native positive control passes all 256 rows, from
   33,700,800 to 32,865,600 pixels with the same 23-command maximum.
-- Polynomial declares `_polynomial_states`.
 - Piet is exempt: a strip has no jump, so a repeated subtable cannot be shared.
 
 - Line:
@@ -704,19 +692,17 @@ exact range (2026-10-23, counted from the ledger):
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 104 languages.
+The collection has 115 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
 Its floor is 31; every language but the three interpreter-only classics
-(Deadfish, HQ9+, Nope.) has a generator. Removed: unused
-ordinary imperative entries with shared-shim generators; Nopstacle for
-incompatible embeds; ZTOALC L for a searched syntax-level lookup table. The 2D screen intersected
+(Deadfish, HQ9+, Nope.) has a generator. The 2D screen intersected
 1,543 unimplemented with 567 two-dimensional pages, then filtered 36 by prior
 verdicts, co-categories, I/O and branch vocabulary, and page length.
 
-- Super SNUSP was admitted by the 2D screen.
 - Alight was admitted by the 2D screen.
+- Super SNUSP was admitted by the 2D screen.
 - Pinyin was rejected by the 2D screen.
 
 ### How a language is admitted
@@ -736,16 +722,19 @@ Record resolved title, date and count; missing data means unassessed
 backlinks count against only old languages; Wikipedia pageviews are not a
 gate.
 
-Below 50, a language is admitted only as a first implementation: when the
-repo adds it, no implementation exists but the maintainer's. Its page is in
-the Unimplemented category, or the edit that first tagged it Implemented is
-User:Bangyen's. An intrinsic axis can choose between such candidates; it
-admits nothing alone and removes nothing. Scaling removes: an uncapped
-generator whose `O(T)` generation time and emitted size are neither proved
-nor ruled out by a language lower bound takes its language with it
-(Polynomial, Unary and Ascenic keep theirs on proved bounds; Malbolge's cap
-leaves no asymptotic question). Adopted 2026-10-21; Vandevelo was removed
-under it.
+Below 50, a language is admitted only as a first implementation: at its
+original admission (a removal later undone keeps the date), no outside
+implementation exists. An outside implementation is posted publicly, as
+source or a runnable link, and implements the page's semantics; one a
+review shows misreads them does not count (ROTfuck's), one that only
+crashes on large programs does (Polynomial's), and a translation scheme
+written in prose does not (Stun Step's Talk-page mapping to Reversible
+Brainfuck). Each package records the
+date as `admitted` in `[curation]`, and a known outside implementation as
+`outside_implementation`; `tests/tooling/test_language_toml.py` refuses a
+member whose outside implementation predates its admission. A first
+implementation also needs a generator: interpreter-only is the fame
+route's alone.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how
@@ -755,53 +744,42 @@ does, so its interpreter invented the core, the invented semantics the
 2026-10-07 for the same reason: its page gives no grammar and no I/O, and
 its one loop example calls an undefined `or`.
 
-Nor does a route admit a command-for-command substitution of a collected
-language: a fixed token map under which every program behaves the same adds
-no interpreter or generator, the ground that excludes Trivial brainfuck
-substitution as a family. Adopted 2026-10-14 for candidates; no collected
-language is one (Painfuck adds +2/-1 steps, ROTfuck a rotating command set).
-The test follows Felleisen's expressiveness criterion: a construct a local,
-compositional translation eliminates while preserving observable behaviour
-adds no expressive power (Felleisen, "On the Expressive Power of Programming
-Languages", 1991).
+Nor does the first-implementation route admit a token substitution of a
+collected language: a fixed bijection between command tokens (whitespace
+and comment conventions aside) under which every program behaves the same,
+both ways. An implementation of the original plus the renaming already
+implements it. Ook! (brainfuck) is the anchor and excludes Trivial
+brainfuck substitution as a family. A 2026-10-29 screen of 13 nearest
+pairs found none among collected languages, each refuted by a run
+counterexample (S\*bleq reads 0 at EOF where Subleq raises; Piet++ has 32
+commands to Piet's 17). Fame admissions are never excluded.
 
-The first-implementation route also excludes a language whose generator
-re-spells a collected generator: the construction transfers step for step
-by token substitution and uses nothing the older language lacks. Same
-family is not enough; Rubic's tree branches on cube parity, not a jump.
-A generator built differently to avoid a re-spelling must be no larger, in
-characters and in balanced area, than the re-spelling build with its free
-wins (2026-10-28): admission buys a whole language, so the 10% bar for a
-size trick grants no allowance.
-Adopted 2026-10-15, retroactively: Factor (brainfuck's flag tree as a
-prime product), HQ9+ with headers (Qoibl's packed literal), Parenthesys
-(Alight's indexed string) and Piet++ (Piet's strip, recoloured) were
-removed (Piet++ returned on 2026-10-28: its generator packs 16 table bits to a
-pixel and `Read`s the pixel at a Horner address, which Piet, with no memory
-primitive, cannot transcribe); IEBEL followed on 2026-10-27 (Subleq's shared diagram without the
-48/49 normalization; dropping a step adds nothing), and Grapheme on
-2026-10-28 (Qoibl's packed literal: every shipped program translated block
-for block into Qoibl and computed its table, 190 of 190 at n = 1-6; a distinct rebuild, a row counter halving the
-literal in a loop, cost +9.8% chars and +20% balanced area at n = 7 over
-the shipped build with its free wins), and Sonata on 2026-10-28 (the
-Slashes unary index: every shipped program translated block for block into
-`///` and computed its table, 258 of 258 at n = 1-6; its symmetric count is
-Slashes' unary block less the doubling rule, 50 of 50; the pairwise
-halving it avoided re-spells Thue). On the same ground
-CARP (no indirect jump or load: Decleq's diagram without the normalization)
-and CreativeScript v2 (a packed literal under Blindfolded Arithmetic's
-`1 + x(Q - 1)` shift) were not admitted on 2026-10-27. Painfuck shares brainfuck's flag tree but stays: its moves use
-`d` and `r` and its I/O is numeric, none of them brainfuck's. Fame
-admissions are exempt: S\*bleq, itself a re-spelling of Subleq, was
-collected first, and Subleq's generator re-spells S\*bleq's in turn;
-the fame route is what admits Subleq.
+Scaling removes: an uncapped generator whose `O(T)` generation time and
+emitted size are neither proved nor ruled out by a language lower bound
+takes its language with it (Unary and Ascenic keep theirs on proved
+bounds; Malbolge's cap leaves no asymptotic question). Adopted 2026-10-21;
+Vandevelo was removed under it. It is the one ground that depends on the
+repo's work.
 
-Nor does the first-implementation route admit a page the wiki categorizes as
-a Brainfuck derivative: the family already holds brainfuck and ten collected
-derivatives. Adopted 2026-10-15 for candidates; each package's
-`language.toml` records the category as `bf_derivative` in its `[curation]`
-section. The seven derivative first implementations that
-predate it stay, each the wiki's only implementation of its page.
+Nothing else decides membership: not collection order, the repo's
+generators, their sizes or a construction they share. Re-spelling,
+family and bespoke-construction grounds (2026-10-15 to 2026-10-29) are
+gone; a macro-expressibility ground was tested and dropped because it
+excluded IEBEL, which three cold judges called distinct from Subleq. A
+Brainfuck derivative is judged like any language (`bf_derivative` in
+`[curation]` records the wiki category only). A rule change lands only
+with its membership diff, in one commit.
+
+Cohesion is not a membership criterion: it is a property of the set, and
+no per-language test measured it. Tested 2026-10-29 and dropped: a
+model-of-computation niche classifier (one niche held Whitespace, Befunge,
+FALSE, Piet, Fish and Chicken); a cold-judge "distinct reason" panel on
+Sonnet (IEBEL's verdict flipped with the prompt) and on Opus, over the 82
+nearest-member pairs too (judges agree, 93-95% run to run, but even S\*bleq's
+redundant verdicts lean on "Subleq is Turing-complete", so no bar flags it
+without counting strength); name similarity (cuts originals named after a member,
+misses IEBEL); a size cap (choosing who leaves needs a ranking, and
+backlinks gate only the fame route).
 
 ### Recognition sources
 
@@ -848,7 +826,7 @@ Existing fame exceptions must still clear the bar. Whitespace was removed at
 
 The 2026-10-06 census (`snapshot.json`) records each
 language's backlinks and route: 24 clear the fame gate
-and 80 are first implementations.
+and 91 are first implementations.
 
 <!-- CURATION-CENSUS:END -->
 
@@ -860,6 +838,22 @@ Jaune, NoComment, Sophie; 2-10 backlinks) were removed on 2026-10-14.
 Vandevelo (3) was removed on 2026-10-21 under the scaling rule: its shipped
 source is `O(T log n)` characters and no bound for every program is known
 either way.
+Three left on 2026-10-29 on the route, an outside implementation predating
+admission: Polynomial (LegionMammal978's Mathematica on its Talk page,
+2015-07-09; collected 2020-07-12), Piet++ (`pietpp.py` in
+github.com/iannmiui-png/miusoft_paint-98, 2026-08-29; collected
+2026-10-03) and Tiangou (Monochromeninja's Python on TIO, 2021-06-01;
+collected 2026-10-27).
+
+Every exclusion and its ground:
+
+| Ground | Languages |
+|---|---|
+| route | 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
+| spec | 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Bytemap, Gifunk, BitCode, PicCode, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
+| token substitution | Trivial brainfuck substitution |
+| scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
+| no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
 
 Four languages left on 2026-09-18 with linearity unproved and no language
 lower bound; three stay out under the scaling rule:
@@ -1055,6 +1049,13 @@ one reading. These are those choices.
 - CV(N)(C) accepts ASCII `g` as an alias for `ɡ` to run the wiki greeting.
   It discards LF to run line-wrapped generated programs; this is a source-rule
   deviation, not a specification gap.
+- Grapheme discards LF to run line-wrapped generated programs; this is a
+  source-rule deviation, not a specification gap. It defaults to `integer_conversion="between_letters"`: `FAFY` prints
+  1. `"after_each_letter"` includes the prose's final multiplication and prints
+  10. Both integer mode and string conversion follow this setting; generators
+  adapt their literals. The same page’s truth machine requires 1 rather than
+  the prose’s 10. An unset variable reads as its own name, which the page’s
+  variables example (`VARIABL`) requires.
 - Packlang literals default to decimal; `literal_policy="binary_digits"`
   treats literals containing only `0` and `1` as binary. The same page uses
   decimal `101` in Hello World and binary digits in PlusOrMinus and dependency

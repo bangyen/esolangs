@@ -15,6 +15,7 @@ from typing import NamedTuple
 import pytest
 
 from esolangs.generation.helpers import reflected_table
+from esolangs.runtime._digits import digit_limit_for
 from tests.proofs._witness_builders import (
     _back_worst,
     _befunge_worst,
@@ -192,6 +193,25 @@ def _freestajlo_worst(n: int) -> str:
     if n <= 6:
         return "".join(c * 2 ** (n - 4) for c in "10" * 7 + "01")
     return "0110" + "1" * (2**n - 4)
+
+
+# language-owners: ["Grapheme"]
+def _grapheme_worst(n: int) -> tuple[str, ...]:
+    """The longest lift, 10^(d-1) - 1, and the largest: the top valid residue."""
+    t = 1 << n
+    span = 1 << t
+    with digit_limit_for(t):  # 0.31T digits, past the 4300 default from n = 14
+        d = len(str(span))
+        top = f"{10 ** (d - 1) - 1:0{t}b}"
+    covered = []
+    for j in range(d):
+        lo = 10**j % span
+        hi = lo + 10**j
+        covered += [(lo, hi)] if hi <= span else [(lo, span), (0, hi - span)]
+    v = 10**d % span - 1
+    while (hit := next((lo for lo, hi in covered if lo <= v < hi), None)) is not None:
+        v = hit - 1 if hit else span - 1
+    return top, f"{v:0{t}b}"
 
 
 # language-owners: ["Quassaunt"]
@@ -637,15 +657,14 @@ def _what_sparse(n: int) -> SparseRows:
 
 # language-owners: ["Interprogck8"]
 def _interprogck8_sparse(n: int) -> SparseRows:
-    """The steps witness; the named witness row attains E, the rest stay under.
+    """The steps witness; the all-ones row attains E, the rest stay under.
 
-    n = 11: measured over all 2,048 rows, the maximum 38,022 is row 2034 =
-    T - 14 alone (2032, 2033, 2035 reach 38,004).  n = 12: rows 4093-4095
-    reach 76,006 (of 4000-4095 measured); the witness is the all-ones row.
+    n = 11: measured over all 2,048 rows, rows 2045-2047 reach the maximum
+    37,997 = E.  n = 12: rows 4093-4095 reach 76,011 (of 4032-4095 measured).
     """
     owner = importlib.import_module("esolangs.languages.interprogck8.tests.formulas")
     width = 1 << n
-    witness = width - 14 if n == 11 else width - 1
+    witness = width - 1
     rows = (0, 1, width // 2 - 1, width - 32, width // 2 - 16, width - 16, witness)
     return SparseRows(owner.steps_witness(n), tuple(dict.fromkeys(rows)), witness)
 
@@ -813,11 +832,6 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "AddSubJump": lambda n: (_asj_packed_worst(n),) if n >= 6 else (),
     "Dig": lambda n: (_dig_indexed_worst(n),) if 8 <= n <= 12 else (),
     "Back": _back_worst,
-    # Row 0 marked and T / 2 rows marked, all inputs essential: the
-    # complement of parity, whose walk re-runs every row after the first.
-    "Tiangou": lambda n: (
-        "".join(str(1 - bin(r).count("1") % 2) for r in range(1 << n)),
-    ),
     # One-cell runs at both ends: neither corridor direction shortens it (size);
     # a leading run of two and one zero at the end (workspace).
     "A Painter Ant": lambda n: (
@@ -837,7 +851,6 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Home Row": lambda n: (
         ("00010101",) if n == 3 else ("0" * 8 + _parity(n)[8:],) if n >= 5 else ()
     ),
-    "Polynomial": lambda n: _diagram_witness("polynomial", n, 10),
     # Workspace: the mirrored scan is chosen for a constant prefix then
     # alternating; its line count must still reach the alternating table's
     # bit length (prefix T/8, and T/4 where T/8 stays forward: n = 4).
@@ -907,6 +920,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Befunge": lambda n: (_befunge_worst(n),),
     "Fish": lambda n: (_low_one(n),),
     "Freestajlo": lambda n: (_freestajlo_worst(n), _low_one(n)),
+    "Grapheme": lambda n: _grapheme_worst(n) if n >= 2 else (),
     "Hot": lambda n: (_morse("1000", "1011", n),) if n >= 2 else (),
     "INTERCAL": lambda n: (
         (_intercal_worst(n), *((_intercal_chars_worst(n),) if n <= 19 else ()))
@@ -928,6 +942,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     ),
     "S*bleq": lambda n: (_sbleq_worst(n),) if n >= 11 else (),
     "SendStuff": lambda n: (_sendstuff_worst(n),) if n >= 3 else (),
+    "Sonata": lambda n: (_low_one(n),),
     "Stisp": lambda n: (
         (_unequal_first(n), *_diagram_witness("stisp", n, 20)) if n >= 2 else ()
     ),

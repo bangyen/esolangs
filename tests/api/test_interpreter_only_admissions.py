@@ -1,5 +1,7 @@
 """Admission routes, and API and VM integration for the interpreter-only three."""
 
+from datetime import datetime
+
 import pytest
 
 import esolangs
@@ -27,22 +29,26 @@ def test_every_language_was_admitted_by_a_recorded_route() -> None:
         assert isinstance(row["backlinks"], int), name
 
 
-def test_no_new_brainfuck_derivative_is_a_first_implementation() -> None:
-    """The exclusion holds for candidates from 2026-10-15; the rest predate it.
+def test_every_first_implementation_was_one_when_admitted() -> None:
+    """Below fame: an admission date, nothing outside before it, a generator.
 
-    A predating derivative records ``bf_derivative_predates`` in its
-    package's ``[curation]`` section; a derivative admitted since the
-    exclusion carries no such marker, so it must clear the fame gate.
+    The facts are fixed at the original admission, so membership is
+    recomputable from them alone (docs/limitations.md, Curation).
     """
-    predating = {
-        name for name, row in _CENSUS.items() if row.get("bf_derivative_predates")
-    }
-    derived = {
-        name
-        for name, row in _CENSUS.items()
-        if row.get("bf_derivative") and row["backlinks"] < FAME_BACKLINKS
-    }
-    assert derived <= predating, sorted(derived - predating)
+    for name, row in _CENSUS.items():
+        if row.get("unassessed") or row["backlinks"] >= FAME_BACKLINKS:
+            continue
+        admitted = row.get("admitted")
+        assert isinstance(admitted, datetime), f"{name}: record [curation] admitted"
+        outside = row.get("outside_implementation")
+        if outside is not None:
+            when = outside["date"]
+            if not isinstance(when, datetime):
+                admitted, when = admitted.date(), when  # a day: strict order only
+                assert when != admitted, f"{name}: same day; record the time"
+            assert when > admitted, f"{name}: implemented elsewhere first"
+        # Interpreter-only is the fame route's alone.
+        assert esolangs.describe(name)["boolean_generator"], name
 
 
 @pytest.mark.parametrize("language", languages(boolean_generator=False))

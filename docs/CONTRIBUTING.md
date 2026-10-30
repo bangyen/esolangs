@@ -232,7 +232,7 @@ tests can treat all languages alike. Start from
   language with no stack writes no `stack`.
 - Writes the language as a pure transition (`_advance`) over an immutable
   state, with `step` as the shell doing the I/O; a store that cannot be
-  threaded cheaply returns effects instead (`bitwise_cyclic_tag/interpreter.py`).
+  threaded cheaply returns effects instead (`grapheme/interpreter.py`).
 - Follows explicit specification rules. Examples resolve omissions only when
   consistent with those rules; internal consistency alone does not establish
   author intent. Records contradictions rather than silently repairing them.
@@ -285,6 +285,9 @@ dropped (`essential_inputs`, `read_at`), constant subtrees folded
 canonical piece ships at any saving: it is exempt only where the construction
 leaves it nothing to act on, or where it makes the average program larger on
 the tables it targets at the largest arity measured (cite the figure).
+Writing a construct minimally is spelling, not a trick, and ships without the
+bar: no redundant grouping, no trailing no-op (Hot's bare leaf arguments,
+Home Row's last `s`).
 
 Anything else is a bespoke size optimization and must meet all of these
 requirements:
@@ -310,7 +313,10 @@ requirements:
   thresholds) are reported apart; 10% on one keeps a rule for that family,
   not the whole race. Smallfuck's residual forms saved 2.2% on random tables
   at n=8, 0% at n >= 9 and at most 1.0% on a named function, and were
-  retired. Cite the measurement beside the code.
+  retired. Cite the measurement beside the code.  A trick that fails on
+  size stays if it cuts the run by 25% or more: a proved step bound or the
+  baseline's command counts (Interprogck8's column search, 45% off the
+  n = 11 step bound for 3.6% of size).
 - **A genuine percentage, not a fixed saving**: the saving must not tend
   toward zero as tables grow. A trick that saves a fixed number of cells or
   columns — a tail segment, a prologue's width — dilutes as the construction

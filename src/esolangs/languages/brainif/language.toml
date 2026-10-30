@@ -3,8 +3,8 @@
 
 [curation]
 backlinks = 5
+admitted = 2021-05-19T16:13:54-04:00
 bf_derivative = true
-bf_derivative_predates = true
 
 [proof_status]
 labels = ["tree"]
@@ -56,3 +56,6 @@ verdict = "kept 2026-10-27: the narrow lookup walks its widest levels by a loop 
 
 [audits]
 plain_rewrite = 2026-10-27
+
+[balance_growth]
+wall = "a line is one guarded command, if <int> <command> [operand] (interpreter.py _parse), carrying O(log L) bits; T table bits need L >= c*T/log T lines, so the side 2*L gives area >= c*T**2/log**2 T (measured T**1.57 from n=10 to 12, 2026-10-29)"

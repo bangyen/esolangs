@@ -199,6 +199,7 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     # Conway's two-fraction addition, which halts once no 2 is left.
     "FRACTRAN": ("2^3*3 3/2", ""),
     "Fish": ("23+n;", ""),
+    "Grapheme": ("FAFY", ""),
     "Home Row": ("ak;", ""),
     # A corrected truth machine (the wiki's own is inverted -- see the
     # interpreter's module docstring), on the input that halts: the "1"
@@ -215,7 +216,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
         "",
     ),
     "Painfuck": ("pp", ""),
-    "Polynomial": ("f(x) = x^2+4", ""),
     "Qoibl": ("we y we yyeeee we\ntt qe y qe tt", ""),
     "RAM0": ("ZA", ""),
     "ROTfuck": (".", ""),

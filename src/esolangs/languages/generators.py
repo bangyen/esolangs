@@ -31,8 +31,12 @@ from esolangs.languages.balik.generator import LANGUAGE as _BALIK_LANGUAGE
 from esolangs.languages.balik.generator import balik
 from esolangs.languages.basicer.generator import LANGUAGE as _BASICER_LANGUAGE
 from esolangs.languages.basicer.generator import basicer
+from esolangs.languages.basicfuck.generator import LANGUAGE as _BASICFUCK_LANGUAGE
+from esolangs.languages.basicfuck.generator import basicfuck
 from esolangs.languages.befunge.generator import LANGUAGE as _BEFUNGE_LANGUAGE
 from esolangs.languages.befunge.generator import befunge
+from esolangs.languages.between.generator import LANGUAGE as _BETWEEN_LANGUAGE
+from esolangs.languages.between.generator import between
 from esolangs.languages.bfstack.generator import LANGUAGE as _BFSTACK_LANGUAGE
 from esolangs.languages.bfstack.generator import bfstack
 from esolangs.languages.bit_tilde.generator import LANGUAGE as _BIT_TILDE_LANGUAGE
@@ -57,6 +61,8 @@ from esolangs.languages.brainif.generator import LANGUAGE as _BRAINIF_LANGUAGE
 from esolangs.languages.brainif.generator import brainif
 from esolangs.languages.caballo.generator import LANGUAGE as _CABALLO_LANGUAGE
 from esolangs.languages.caballo.generator import caballo
+from esolangs.languages.carp.generator import LANGUAGE as _CARP_LANGUAGE
+from esolangs.languages.carp.generator import carp
 from esolangs.languages.chicken.generator import LANGUAGE as _CHICKEN_LANGUAGE
 from esolangs.languages.chicken.generator import chicken
 from esolangs.languages.circlefuck.generator import LANGUAGE as _CIRCLEFUCK_LANGUAGE
@@ -75,6 +81,10 @@ from esolangs.languages.collatz_multiverse.generator import (
 from esolangs.languages.collatz_multiverse.generator import collatz_multiverse
 from esolangs.languages.container.generator import LANGUAGE as _CONTAINER_LANGUAGE
 from esolangs.languages.container.generator import container
+from esolangs.languages.creativescript_v2.generator import (
+    LANGUAGE as _CREATIVESCRIPT_V2_LANGUAGE,
+)
+from esolangs.languages.creativescript_v2.generator import creativescript_v2
 from esolangs.languages.crement.generator import LANGUAGE as _CREMENT_LANGUAGE
 from esolangs.languages.crement.generator import crement
 from esolangs.languages.cvnc.generator import LANGUAGE as _CVNC_LANGUAGE
@@ -87,6 +97,8 @@ from esolangs.languages.dig.generator import LANGUAGE as _DIG_LANGUAGE
 from esolangs.languages.dig.generator import dig
 from esolangs.languages.dimensional.generator import LANGUAGE as _DIMENSIONAL_LANGUAGE
 from esolangs.languages.dimensional.generator import dimensional
+from esolangs.languages.dinac.generator import LANGUAGE as _DINAC_LANGUAGE
+from esolangs.languages.dinac.generator import dinac
 from esolangs.languages.egl.generator import LANGUAGE as _EGL_LANGUAGE
 from esolangs.languages.egl.generator import egl
 from esolangs.languages.eval.generator import LANGUAGE as _EVAL_LANGUAGE
@@ -109,10 +121,18 @@ from esolangs.languages.fractran.generator import LANGUAGE as _FRACTRAN_LANGUAGE
 from esolangs.languages.fractran.generator import fractran
 from esolangs.languages.freestajlo.generator import LANGUAGE as _FREESTAJLO_LANGUAGE
 from esolangs.languages.freestajlo.generator import freestajlo
+from esolangs.languages.grapheme.generator import LANGUAGE as _GRAPHEME_LANGUAGE
+from esolangs.languages.grapheme.generator import grapheme
 from esolangs.languages.home_row.generator import LANGUAGE as _HOME_ROW_LANGUAGE
 from esolangs.languages.home_row.generator import home_row
 from esolangs.languages.hot.generator import LANGUAGE as _HOT_LANGUAGE
 from esolangs.languages.hot.generator import hot
+from esolangs.languages.hq9_with_headers.generator import (
+    LANGUAGE as _HQ9_WITH_HEADERS_LANGUAGE,
+)
+from esolangs.languages.hq9_with_headers.generator import hq9_with_headers
+from esolangs.languages.iebel.generator import LANGUAGE as _IEBEL_LANGUAGE
+from esolangs.languages.iebel.generator import iebel
 from esolangs.languages.inject.generator import LANGUAGE as _INJECT_LANGUAGE
 from esolangs.languages.inject.generator import inject
 from esolangs.languages.intercal.generator import LANGUAGE as _INTERCAL_LANGUAGE
@@ -139,6 +159,14 @@ from esolangs.languages.minsky_swap.generator import LANGUAGE as _MINSKY_SWAP_LA
 from esolangs.languages.minsky_swap.generator import minsky_swap
 from esolangs.languages.modulous.generator import LANGUAGE as _MODULOUS_LANGUAGE
 from esolangs.languages.modulous.generator import modulous
+from esolangs.languages.monotonic_boolfuck.generator import (
+    LANGUAGE as _MONOTONIC_BOOLFUCK_LANGUAGE,
+)
+from esolangs.languages.monotonic_boolfuck.generator import monotonic_boolfuck
+from esolangs.languages.movesum.generator import LANGUAGE as _MOVESUM_LANGUAGE
+from esolangs.languages.movesum.generator import movesum
+from esolangs.languages.nandypants.generator import LANGUAGE as _NANDYPANTS_LANGUAGE
+from esolangs.languages.nandypants.generator import nandypants
 from esolangs.languages.nor_machine.generator import LANGUAGE as _NOR_MACHINE_LANGUAGE
 from esolangs.languages.nor_machine.generator import nor_machine
 from esolangs.languages.object_disoriented.generator import (
@@ -151,20 +179,18 @@ from esolangs.languages.packlang.generator import LANGUAGE as _PACKLANG_LANGUAGE
 from esolangs.languages.packlang.generator import packlang
 from esolangs.languages.painfuck.generator import LANGUAGE as _PAINFUCK_LANGUAGE
 from esolangs.languages.painfuck.generator import painfuck
+from esolangs.languages.parenthesys.generator import LANGUAGE as _PARENTHESYS_LANGUAGE
+from esolangs.languages.parenthesys.generator import parenthesys
 from esolangs.languages.piet.generator import LANGUAGE as _PIET_LANGUAGE
 from esolangs.languages.piet.generator import piet
-from esolangs.languages.piet_plus_plus.generator import (
-    LANGUAGE as _PIET_PLUS_PLUS_LANGUAGE,
-)
-from esolangs.languages.piet_plus_plus.generator import piet_plus_plus
 from esolangs.languages.pilas.generator import LANGUAGE as _PILAS_LANGUAGE
 from esolangs.languages.pilas.generator import pilas
 from esolangs.languages.pointless.generator import LANGUAGE as _POINTLESS_LANGUAGE
 from esolangs.languages.pointless.generator import pointless
-from esolangs.languages.polynomial.generator import LANGUAGE as _POLYNOMIAL_LANGUAGE
-from esolangs.languages.polynomial.generator import polynomial
 from esolangs.languages.qoibl.generator import LANGUAGE as _QOIBL_LANGUAGE
 from esolangs.languages.qoibl.generator import qoibl
+from esolangs.languages.qrain.generator import LANGUAGE as _QRAIN_LANGUAGE
+from esolangs.languages.qrain.generator import qrain
 from esolangs.languages.quassaunt.generator import LANGUAGE as _QUASSAUNT_LANGUAGE
 from esolangs.languages.quassaunt.generator import quassaunt
 from esolangs.languages.ram0.generator import LANGUAGE as _RAM0_LANGUAGE
@@ -191,6 +217,8 @@ from esolangs.languages.smallfuck.generator import LANGUAGE as _SMALLFUCK_LANGUA
 from esolangs.languages.smallfuck.generator import smallfuck
 from esolangs.languages.smu.generator import LANGUAGE as _SMU_LANGUAGE
 from esolangs.languages.smu.generator import smu
+from esolangs.languages.sonata.generator import LANGUAGE as _SONATA_LANGUAGE
+from esolangs.languages.sonata.generator import sonata
 from esolangs.languages.sstack.generator import LANGUAGE as _SSTACK_LANGUAGE
 from esolangs.languages.sstack.generator import sstack
 from esolangs.languages.stisp.generator import LANGUAGE as _STISP_LANGUAGE
@@ -213,8 +241,6 @@ from esolangs.languages.three_x.generator import LANGUAGE as _THREE_X_LANGUAGE
 from esolangs.languages.three_x.generator import three_x
 from esolangs.languages.thue.generator import LANGUAGE as _THUE_LANGUAGE
 from esolangs.languages.thue.generator import thue
-from esolangs.languages.tiangou.generator import LANGUAGE as _TIANGOU_LANGUAGE
-from esolangs.languages.tiangou.generator import tiangou
 from esolangs.languages.unary.generator import LANGUAGE as _UNARY_LANGUAGE
 from esolangs.languages.unary.generator import unary
 from esolangs.languages.underload.generator import LANGUAGE as _UNDERLOAD_LANGUAGE
@@ -241,7 +267,9 @@ _LANGUAGES = (
     _BACK_LANGUAGE,
     _BALIK_LANGUAGE,
     _BASICER_LANGUAGE,
+    _BASICFUCK_LANGUAGE,
     _BEFUNGE_LANGUAGE,
+    _BETWEEN_LANGUAGE,
     _BFSTACK_LANGUAGE,
     _BIT_TILDE_LANGUAGE,
     _BITDEQUE_LANGUAGE,
@@ -252,6 +280,7 @@ _LANGUAGES = (
     _BRAINFUCK_LANGUAGE,
     _BRAINIF_LANGUAGE,
     _CABALLO_LANGUAGE,
+    _CARP_LANGUAGE,
     _CHICKEN_LANGUAGE,
     _CIRCLEFUCK_LANGUAGE,
     _CIRCUIT_DIAGRAM_LANGUAGE,
@@ -259,12 +288,14 @@ _LANGUAGES = (
     _CODESICK_LANGUAGE,
     _COLLATZ_MULTIVERSE_LANGUAGE,
     _CONTAINER_LANGUAGE,
+    _CREATIVESCRIPT_V2_LANGUAGE,
     _CREMENT_LANGUAGE,
     _CVNC_LANGUAGE,
     _CYCLIC_TAG_LANGUAGE,
     _DECLEQ_LANGUAGE,
     _DIG_LANGUAGE,
     _DIMENSIONAL_LANGUAGE,
+    _DINAC_LANGUAGE,
     _EGL_LANGUAGE,
     _EVAL_LANGUAGE,
     _FACKWARD_LANGUAGE,
@@ -276,8 +307,11 @@ _LANGUAGES = (
     _FORBIN_LANGUAGE,
     _FRACTRAN_LANGUAGE,
     _FREESTAJLO_LANGUAGE,
+    _GRAPHEME_LANGUAGE,
     _HOME_ROW_LANGUAGE,
     _HOT_LANGUAGE,
+    _HQ9_WITH_HEADERS_LANGUAGE,
+    _IEBEL_LANGUAGE,
     _INJECT_LANGUAGE,
     _INTERCAL_LANGUAGE,
     _INTERPROGCK8_LANGUAGE,
@@ -289,17 +323,20 @@ _LANGUAGES = (
     _MINIFUCK_LANGUAGE,
     _MINSKY_SWAP_LANGUAGE,
     _MODULOUS_LANGUAGE,
+    _MONOTONIC_BOOLFUCK_LANGUAGE,
+    _MOVESUM_LANGUAGE,
+    _NANDYPANTS_LANGUAGE,
     _NOR_MACHINE_LANGUAGE,
     _OBJECT_DISORIENTED_LANGUAGE,
     _ONE_I_LANGUAGE,
     _PACKLANG_LANGUAGE,
     _PAINFUCK_LANGUAGE,
+    _PARENTHESYS_LANGUAGE,
     _PIET_LANGUAGE,
-    _PIET_PLUS_PLUS_LANGUAGE,
     _PILAS_LANGUAGE,
     _POINTLESS_LANGUAGE,
-    _POLYNOMIAL_LANGUAGE,
     _QOIBL_LANGUAGE,
+    _QRAIN_LANGUAGE,
     _QUASSAUNT_LANGUAGE,
     _RAM0_LANGUAGE,
     _ROTFUCK_LANGUAGE,
@@ -312,6 +349,7 @@ _LANGUAGES = (
     _SLOW_ACV_MAMMALIAN_LANGUAGE,
     _SMALLFUCK_LANGUAGE,
     _SMU_LANGUAGE,
+    _SONATA_LANGUAGE,
     _SSTACK_LANGUAGE,
     _STISP_LANGUAGE,
     _STREETCODE_LANGUAGE,
@@ -323,7 +361,6 @@ _LANGUAGES = (
     _THISTHAT_LANGUAGE,
     _THREE_X_LANGUAGE,
     _THUE_LANGUAGE,
-    _TIANGOU_LANGUAGE,
     _UNARY_LANGUAGE,
     _UNDERLOAD_LANGUAGE,
     _UNLAMBDA_LANGUAGE,
@@ -346,7 +383,9 @@ __all__ = [
     "back",
     "balik",
     "basicer",
+    "basicfuck",
     "befunge",
+    "between",
     "bfstack",
     "bit_tilde",
     "bitdeque",
@@ -357,6 +396,7 @@ __all__ = [
     "brainfuck",
     "brainif",
     "caballo",
+    "carp",
     "chicken",
     "circlefuck",
     "circuit_diagram",
@@ -364,12 +404,14 @@ __all__ = [
     "codesick",
     "collatz_multiverse",
     "container",
+    "creativescript_v2",
     "crement",
     "cvnc",
     "cyclic_tag",
     "decleq",
     "dig",
     "dimensional",
+    "dinac",
     "egl",
     "eval",
     "fackward",
@@ -381,8 +423,11 @@ __all__ = [
     "forbin",
     "fractran",
     "freestajlo",
+    "grapheme",
     "home_row",
     "hot",
+    "hq9_with_headers",
+    "iebel",
     "inject",
     "intercal",
     "interprogck8",
@@ -394,17 +439,20 @@ __all__ = [
     "minifuck",
     "minsky_swap",
     "modulous",
+    "monotonic_boolfuck",
+    "movesum",
+    "nandypants",
     "nor_machine",
     "object_disoriented",
     "one_i",
     "packlang",
     "painfuck",
+    "parenthesys",
     "piet",
-    "piet_plus_plus",
     "pilas",
     "pointless",
-    "polynomial",
     "qoibl",
+    "qrain",
     "quassaunt",
     "ram0",
     "rotfuck",
@@ -417,6 +465,7 @@ __all__ = [
     "slow_acv_mammalian",
     "smallfuck",
     "smu",
+    "sonata",
     "sstack",
     "stisp",
     "streetcode",
@@ -428,7 +477,6 @@ __all__ = [
     "thisthat",
     "three_x",
     "thue",
-    "tiangou",
     "unary",
     "underload",
     "unlambda",

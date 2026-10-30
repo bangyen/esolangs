@@ -3,6 +3,7 @@
 
 [curation]
 backlinks = 2
+admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
@@ -79,3 +80,6 @@ verdict = "kept 2026-10-28 by contract: the balance hook rebuilds the program at
 
 [audits]
 plain_rewrite = 2026-10-28
+
+[balance_growth]
+wall = "a line is one assignment of identifiers only (interpreter.py _LINE fullmatch), so it carries O(log L) bits; T table bits need L >= c*T/log T lines, so the side 2*L gives area >= c*T**2/log**2 T (measured T**1.50 from n=10 to 12, 2026-10-29)"

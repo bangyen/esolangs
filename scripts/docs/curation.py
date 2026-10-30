@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
+from datetime import date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FAME_BACKLINKS = 50
 
 _FIELDS = frozenset(
-    {"backlinks", "bf_derivative", "bf_derivative_predates", "unassessed"}
+    {"admitted", "backlinks", "bf_derivative", "outside_implementation", "unassessed"}
 )
 _COLLECTED = {"checked": "curation", "bf_derivatives_checked": "bf_derivatives"}
 
@@ -41,15 +42,21 @@ def _validate(path: Path, row: dict[str, Any]) -> dict[str, Any]:
         value = row["backlinks"]
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{path}: backlinks must be a nonnegative int")
-    for key in ("bf_derivative", "bf_derivative_predates", "unassessed"):
+    for key in ("bf_derivative", "unassessed"):
         if key in row and not isinstance(row[key], bool):
             raise ValueError(f"{path}: {key} must be a bool")
-    if row.get("bf_derivative_predates") and not row.get("bf_derivative"):
-        raise ValueError(
-            f"{path}: bf_derivative_predates records a Brainfuck derivative "
-            "admitted before the 2026-10-15 exclusion, so bf_derivative "
-            "must be true"
-        )
+    # The original admission, kept through a removal later undone: the route
+    # is judged at this instant, never re-judged on a later count.
+    if "admitted" in row and not isinstance(row["admitted"], datetime):
+        raise ValueError(f"{path}: admitted must be an offset datetime")
+    outside = row.get("outside_implementation")
+    if outside is not None and (
+        not isinstance(outside, dict)
+        or set(outside) != {"date", "source"}
+        or not isinstance(outside["date"], date)
+        or not isinstance(outside["source"], str)
+    ):
+        raise ValueError(f"{path}: outside_implementation needs a date and a source")
     return dict(row)
 
 
