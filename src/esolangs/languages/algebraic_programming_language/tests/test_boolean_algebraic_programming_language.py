@@ -2,6 +2,7 @@
 
 import itertools
 import random
+import re
 
 import pytest
 
@@ -71,14 +72,26 @@ class TestAlgebraicProgrammingLanguage:
             assert self._run(program, 2, combo).strip() in {"0", "1"}
 
     def test_the_complement_operator_is_the_wikis_own(self) -> None:
-        """The header is the wiki's ``!x`` definition, verbatim."""
+        """The header is the wiki's ``!x`` definition, spaces aside."""
         program = boolean.algebraic_programming_language("0001")
-        assert program.startswith("!x = {\nx & $0\n$1\n}\n")
+        assert program.startswith("!x={\nx&$0\n$1\n}\n")
 
     def test_a_one_entry_table_is_refused(self) -> None:
         """A nullary table is a constant, not a function of any input."""
         with pytest.raises(ValueError, match="a one-entry table is a constant"):
             boolean.algebraic_programming_language("0")
+
+    def test_no_function_definition_omits_its_parentheses(self) -> None:
+        """The wiki defines ``F() = ...``; the bare ``A=`` form is our extension."""
+        rng = random.Random(0)
+        tables = [t for n in (1, 2, 3) for t in witnesses(n)]
+        for n in range(4, 9):
+            tables += ["".join(rng.choice("01") for _ in range(2**n)) for _ in range(5)]
+        for table in tables:
+            for width in (None, 1, 30):
+                program = boolean.algebraic_programming_language(table, width)
+                for line in program.splitlines():
+                    assert not re.match(r"[A-Z]+=", line), (table, width, line)
 
     def test_a_width_spreads_the_sum_over_definitions(self) -> None:
         """A narrower program is the same sum, named a piece at a time."""
@@ -199,14 +212,14 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
 
         tail = {
-            "0110": "((!a & b) | (a & !b))",
-            "0001": "(a & b)",
-            "0111": "(a | b)",
-            "1101": "(!a | b)",
+            "0110": "!a&b|a&!b",
+            "0001": "a&b",
+            "0111": "a|b",
+            "1101": "!a|b",
         }
         for table, expression in tail.items():
             program = boolean.algebraic_programming_language(table)
-            assert program.endswith(f"(a & b & 0) | {expression}")
+            assert program.endswith(f"a&b&0|{expression}")
             self._check(table, 2)
         total = sum(
             len(_apl_tree_ordered(f"{value:08b}", (0, 1, 2))) for value in range(256)
@@ -220,15 +233,15 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
 
         assert boolean.algebraic_programming_language("00011110").endswith(
-            "(a & b & c & 0) | ((!a & (b & c)) | (a & !(b & c)))"
+            "a&b&c&0|!a&b&c|a&!(b&c)"
         )
         assert boolean.algebraic_programming_language("0101010100110011").endswith(
-            "(a & b & c & d & 0) | ((!a & d) | (a & c))"
+            "a&b&c&d&0|!a&d|a&c"
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 18201, 16527),
-            (five_input_sample(), 47399, 35147),
+            (three, 18201, 9215),
+            (five_input_sample(), 47399, 21733),
         ):
             inline = [
                 len(_apl_tree_ordered(t, tuple(range(len(t).bit_length() - 1))))
@@ -362,7 +375,7 @@ def test_default_reuses_emitted_frames() -> None:
     table = corpus(8)["tiled"]
     plain = _apl_reduced_ordered(table, tuple(range(8)))
     program = boolean.algebraic_programming_language(table)
-    assert (len(plain), len(program)) == (1019, 428)
+    assert (len(plain), len(program)) == (1019, 310)
     assert (
         execute("Algebraic Programming Language", program, table, {}, all_rows=True)
         == 256

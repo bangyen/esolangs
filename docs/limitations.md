@@ -139,7 +139,7 @@ Each missed the 10% bar:
 - Defaulting to the smaller-area balance layout (2026-10-22; shipped for
   Piet, ArrowQueue and B-tapemark):
   - Clockwise's narrow route and banded strips (49-58T cells at n=10..12)
-    lose to the flat default's 30T + 48n + 24; the strips also grow
+    lose to the flat default's 25T + 40n + 20; the strips also grow
     superlinearly in time (2.9 s at n=14).
   - LaserFuck's balance widths save 35.5% at n=6, 21.5% at n=7 and 11.9%
     at n=8.
@@ -148,11 +148,12 @@ Each missed the 10% bar:
 
 ### Searches kept
 
-Malbolge's generator keeps one table-independent search, run once per
-process; no rule reproduces it:
+Malbolge's generator keeps two table-independent searches, run once per
+process.  Neither has a rule yet; for the first, the three closed forms
+tried all overrun, which is evidence, not a proof that none exists:
 
 - Navigation (`emitter.py` `goto`, breadth-first shortest paths). The main
-  line ends at cell 6,013 at n=1 (5,487 at n=16), over 5,089 path cells;
+  line ends at cell 6,532 at n=1 (5,487 at n=16), over 5,089 path cells;
   the code must end below 6,561, where the hubs and stubs start. Closed-form
   navigation -- a forward walk, a `j` through the cell at `d`, or a walk to
   the next unwritten cell with `g = t - 1`, then one more hop -- ends at
@@ -160,6 +161,23 @@ process; no rule reproduces it:
   cells against 609: its `p p` returns to the cell it just wrote 74 times,
   a forward-only pass leaves `A` equal to the cell just written, and no row
   of `crazy` is constant, so it cannot bring the next cell to the same value.
+  Paths stay short because an unwritten cell jumps to `g(a) + 1`, which
+  permutes the pointer region 34..127 (cycles 1, 1, 2, 2, 7, 17, 64); once
+  it is written, a cell past 127 costs a walk up from 127.  Replaying the
+  BFS's memory states, the cheapest navigation with at most 1, 2, 3, 4
+  jumps per `goto` ends at 8,457, 6,876, 6,607, 6,558 at n=1 (6,965,
+  5,776, 5,548, 5,501 at n=16; unlimited reproduces the BFS exactly).
+  A rule must therefore jump about four times per `goto` at n=1, or write
+  the cells in a different order.
+- Short-layout seeds and stubs (`digits.py` `_short_layout`, n <= 15): each
+  label's hub, then stub, takes the lowest address clear of the tables and
+  the picks before it that a chain of at most five ops on a pointer-region
+  `g` reaches (about 0.2 s), by the fewest ops and the nearest walked cell;
+  a hub's chain value must have no 0 trit, or the second pointer cell's
+  re-swap reads 0 (n = 14 failed rows 28, 29 on it).  That puts the source
+  at 13,144 characters to n = 13, 19,683 at 14, 52,480 at 15; the smallest
+  `g` instead ends the main code past the lowest table cell.  n = 16's
+  tables span 6,561..59,039, so it keeps the whole store.
 
 ### Largest input counts
 
@@ -672,7 +690,7 @@ exact range (2026-10-23, counted from the ledger):
   - Codesick scaling past n = 132: the spare ids fit the fixed 20-digit
     pair supply through 132 (ratio 0.5962) and outgrow it at 133.  Reopens
     with a width-class rule.
-  - 1 + i workspace past n = 27: the n = 28 witness, ~1.2G characters, is
+  - 1 + i workspace past n = 27: the n = 28 witness, ~1.7G characters, is
     OOM-killed while generating here.
   - INTERCAL execution past n = 26 (loading the n = 26 witness passes
     6 GB RSS; generating 27 is OOM-killed), workspace past 26 (the closed
@@ -894,21 +912,22 @@ lower bound; three stay out under the scaling rule:
   final-deleted-bit answer. Serialize productions with semicolons, then a comma
   and the initial queue; preserve empty productions and require at least one.
 
-  For T = 2**n, productions i = 0..n-1 append 2**(n-i) zeros; production n
-  appends `1`. The remaining 2T productions alternate table bits with empty
-  productions. Initial data embeds the n ordered bits with uniform `0`/`1` fills,
-  then `1`. For row r, the inputs leave 2r zeros before a new sentinel; those
-  zeros skip 2r productions, and the sentinel appends table[r]. The next empty
-  production consumes the answer and halts.
+  For T = 2**n, productions i = 0..n-1 append 2**(n-1-i) zeros; production n
+  appends `1`. The remaining T productions are empty for a 1 and `0` for a 0.
+  Initial data embeds the n ordered bits with uniform `0`/`1` fills, then `1`.
+  For row r, the inputs leave r zeros before a new sentinel; those zeros skip
+  r productions, and the sentinel meets row r's: empty, so the sentinel is
+  the last bit deleted (1), or `0`, which is deleted last. The queue runs dry.
 
-  A non-constant table's source is exactly 5 * 2^m + 2n + 1 characters for
-  m essential inputs (5T + 2n + 1 when all are) and execution takes
-  n + 3 + 2r steps; a constant table's source is n + 2.
-  Emission writes 2(T-1) padding zeros and 2T table productions without
+  A non-constant table's source is exactly 2 * 2^m + 2n + 2 + z characters for
+  m essential inputs and z zeros in the reduced table (at most 3T + 2n + 1
+  when all are essential) and execution takes at most n + 3 + r steps; a
+  constant table's source is n + 2.
+  Emission writes T-1 padding zeros and T table productions without
   search: O(T) build work. Tests execute 309 tables and 3,352 rows,
   exhaustive through three inputs, then constants, parity and eight seeded
   random tables per arity four through six; probes sampled through n=14
-  reach at most 81,949 characters and 32,783 steps. Published evolution,
+  reach at most 49,181 characters and 16,400 steps. Published evolution,
   zero-no-append, empty-data, empty-rule and nontermination controls passed.
 
 - Emmental (43) is implemented elsewhere and fails the backlink gate;

@@ -37,7 +37,7 @@ evidence = "docs/proofs/circuit-diagram-sharing.md"
 "0110100110010110" = { commands = 9, commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 4128 }
 "01101001100101101001011001101001100101100110100101101001100101101001011001101001011010011001011001101001100101101001011001101001" = { commands = 15, commands_by_row = { "0" = 15, "1" = 15, "64" = 15, "127" = 15 }, source_units = 16812 }
 "0110100110010110100101100110100110010110011010010110100110010110100101100110100101101001100101100110100110010110100101100110100110010110011010010110100110010110011010011001011010010110011010010110100110010110100101100110100110010110011010010110100110010110" = { commands = 17, commands_by_row = { "0" = 17, "1" = 17, "128" = 17, "255" = 17 }, source_units = 22840 }
-"1101001101101101" = { commands = 9, commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 3520 }
+"1101001101101101" = { commands = 9, commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 3536 }
 "11111110" = { commands = 5, commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 452 }
 
 [catalogue]
@@ -55,7 +55,7 @@ audited = "2026-10-18"
 [ablations.column_recycling]
 saving = 79.5
 arity = 8
-verdict = "kept: share grows with arity (71.1% at n=7)"
+verdict = "kept 2026-10-30: area of the default build with column reuse patched out of _FreeColumns (no group ever reused), 20 tables a size from random.Random(1000 + 100n + j).getrandbits(2**n) plus parity, majority, and, or, nand, nor, thr2, thr3: reuse saves 70.4% / 79.4% of area on random tables at n=7 / 8 (still growing; min 66.3% / 77.7%), and on named functions 28.2% parity, 32.1% majority, 28.1% thr2, 37.3% thr3 at n=7 (17.2% mean of the eight at n=8, up to 41.5%; and / or / nand / nor 0.00%, a plain-rail chain reuses nothing). Balanced area is unchanged within 1.5% (the balanced route bands to a square and reclaims columns itself). 112 programs a size run on all 2^n inputs, a wrong table fails"
 
 [ablations.constant_folding]
 saving = 53.1
@@ -75,12 +75,12 @@ verdict = "kept: judged on its class; 0.0% on random tables. Re-priced 2026-10-2
 [ablations.competing_model_race]
 saving = 2.1
 arity = 9
-verdict = "kept: races folds by (area, chars): saves 0.7% / 0.6% of area at n=7 / 8 (200 seeded tables), 3.9% on n=10 parity, 8.1% on n=10 random 1847, at 0.9% more chars"
+verdict = "kept 2026-10-30: the race is the natural and complement folds against the pool / bundled candidates by (area, chars); without it (pool / bundled only) the area grows 31.6% / 41.8% / 84.3% / 61.4% on n=9 parity / majority / and / thr2, 29.0% / 34.0% on n=10 parity / majority, 25.5% / 51.2% on n=11 parity / majority, 20.6% on n=12 parity (parity 82,124 -> 56,153 at n=9, 129,816 -> 103,037 at n=12). At n <= 8 the pool candidate equals the natural fold (12 n=7 tables), so the race there adds only the complement fold (output_polarity) and the transposes (transpose_folds); the earlier 0.7% / 0.6% at n=7 / 8 priced only that remainder. Balanced area is equal at n=9, 10 except nand / nor (28,900 vs 9,604; the balanced route picks its own width). Every program run on all 2^n inputs (n=9, 10 named, default and balanced; n=11, 12 default)"
 
 [ablations.transpose_folds]
 saving = 0.0
 arity = 9
-verdict = "kept: part of the race; 4.3% of area at n=8, 0.0% at n=9 on random tables"
+verdict = "retired 2026-10-30: the two block transposes (last three / four inputs first) saved 9.1% / 4.0% of default area on 20 random tables at n=7 / 8 (random.Random(1000 + 100n + j).getrandbits(2**n); 15 / 13 tables changed, max 28.8% / 17.8%) and 11.3% / 5.3% balanced (declining, below the 10% bar), and 0.00% on parity, majority, and, or, nand, nor, thr2, thr3 at n=7..10 (default and balanced). The constructed Margulis cofactor witness (test_named_orders_avoid_literal_expander_routing_within_existing_bounds) grew 4.9x / 7.9x / 16.1x at n=9 / 12 / 14 (10,114 -> 49,354, 91,312 -> 724,736, 443,276 -> 7,134,540 chars): a constant-factor cost under the pool / bank fallback cap, not a class change; constructed families keep nothing. Dense n=8 / 9 grow 136,120 / 298,272 -> 147,264 / 302,032 chars, the sparse 202-class n=15 table 3,961,697 -> 5,953,673 cells. n=7, 8 programs (56 each, default and balanced) and n=9, 10 named (16 each) run on all 2^n inputs, a wrong table fails"
 
 [ablations.bank_candidates]
 saving = 0.0
@@ -126,4 +126,6 @@ tables = 25
 verdict = "kept 2026-10-20: the competing model (fixed-order folds, prefix H-layouts, shared banks, flat retained) now races from n=4, not n=8, against the claim that it could not beat the direct build below eight. On 25 tables a size (20 seeded random plus zeros, AND, parity, majority, one projection) it is never larger and saves 3.8% / 12.1% / 8.3% / 5.5% of chars at n=4/5/6/7 (13.1% on the random tables at n=5); on 10 tables a size from random.Random(n), 9.8% / 10.8% / 6.2% / 7.2%. It wins no n <= 3 table (0 of 632 corpus programs change), so the floor is 4. Programs stay inside the n <= 7 bounds (2n + 1 commands, 7T/2 + 2n - 5 bits): all n <= 3 tables and 13 a size at n=4..7, every row"
 
 [audits]
-plain_rewrite = 2026-10-22
+blind_reimplementation = 2026-10-30
+docstring_reimplementation = 2026-10-30
+plain_rewrite = 2026-10-30

@@ -14,7 +14,6 @@ import pathlib
 import re
 import shlex
 import textwrap
-import tomllib
 import typing
 
 import esolangs
@@ -113,6 +112,9 @@ _README_HEADINGS = [
 _SAMPLE_BITS = [1, 0, 1]
 
 
+REPO_URL = "https://github.com/bangyen/esolangs"
+
+
 def render_package_count_section() -> str:
     """Render the total and source-shape counts in the README lead."""
     text_count = sum(lang.source_kind is SourceKind.TEXT for lang in LANGUAGES.values())
@@ -124,12 +126,16 @@ def render_package_count_section() -> str:
 
 
 def _source_link(name: str) -> str:
-    """Return the GitHub URL of the language's Python interpreter."""
+    """Return the path of the language's Python interpreter from ``docs/``.
+
+    Relative, since only GitHub renders ``docs/languages.md``; the README is
+    also PyPI's page, so its links stay absolute (:data:`REPO_URL`).
+    """
     canonical = ROOT / "src/esolangs/languages" / LANGUAGES[name].id / "interpreter"
     for source in (canonical.with_suffix(".py"), canonical / "__init__.py"):
         if source.is_file():
             relative = source.relative_to(ROOT).as_posix()
-            return f"https://github.com/bangyen/esolangs/blob/main/{relative}"
+            return f"../{relative}"
     raise FileNotFoundError(f"no canonical interpreter for {name}")
 
 
@@ -138,7 +144,7 @@ def render_languages_section() -> str:
 
     Each language with an in-repo interpreter is grouped by the interpreter's
     category, sorted by display name, and linked to both its esolangs wiki
-    page and the interpreter's source file on GitHub.
+    page and the interpreter's source file.
     """
     out: list[str] = []
     groups: dict[str, list[str]] = {prefix: [] for prefix, _, _ in _README_HEADINGS}
@@ -186,7 +192,7 @@ def render_examples_section() -> str:
             f"Ready-to-run programs for each of the {count}",
             "languages with a boolean generator live in",
             "each language's [directory]"
-            "(https://github.com/bangyen/esolangs/tree/main/src/esolangs/languages).",
+            f"({REPO_URL}/tree/main/src/esolangs/languages).",
         ]
     )
 
@@ -458,50 +464,12 @@ def render_sharing_counts_section() -> str:
     )
 
 
-#: How many unaudited generators the roadmap names as next, ties included.
-_NEXT_AUDITS = 9
-
-
-def _kept_ablations(name: str) -> int:
-    """Count a generator's ``[ablations]`` entries whose verdict is kept."""
-    path = ROOT / "src/esolangs/languages" / LANGUAGES[name].id / "language.toml"
-    table = tomllib.loads(path.read_text(encoding="utf-8")).get("ablations", {})
-    return sum(
-        isinstance(entry, dict) and str(entry.get("verdict", "")).startswith("kept")
-        for entry in table.values()
-    )
-
-
 def _names(names: list[str]) -> str:
     return ", ".join(sorted(names, key=str.casefold))
 
 
-def render_plain_rewrite_section() -> str:
-    """Render the roadmap's plain-rewrite progress from ``[audits]`` dates.
-
-    Next are the unaudited generators with the most kept tricks to price.
-    """
-    audits = _audit_rows()
-    done = [name for name, row in audits.items() if "plain_rewrite" in row]
-    queue = sorted(
-        (
-            (_kept_ablations(name), name)
-            for name, lang in LANGUAGES.items()
-            if lang.boolean is not None and name not in done
-        ),
-        key=lambda pair: (-pair[0], pair[1].casefold()),
-    )
-    cut = queue[_NEXT_AUDITS - 1][0]
-    nxt = [f"{name} {kept}" for kept, name in queue if kept >= cut]
-    return textwrap.fill(
-        f"Audited ({len(done)}): {_names(done)}. "
-        f"Next by kept `[ablations]`: {', '.join(nxt)}.",
-        width=76,
-    )
-
-
 def render_blind_reimplementation_section() -> str:
-    """Render the roadmap's blind-reimplementation progress over first impls."""
+    """Render the roadmap's clean-room progress over the first implementations."""
     first = {
         name
         for name, row in _curation_rows().items()
@@ -518,14 +486,27 @@ def render_blind_reimplementation_section() -> str:
     )
 
 
+def render_trick_prototype_section() -> str:
+    """Render the roadmap's trick-prototype progress over the generators."""
+    done = [
+        name
+        for name, row in _audit_rows().items()
+        if "trick_prototype" in row and name in BOOLEAN
+    ]
+    return textwrap.fill(
+        f"{len(done)} of the {len(BOOLEAN)} generators: {_names(done)}.",
+        width=76,
+    )
+
+
 def update_roadmap(root: pathlib.Path = ROOT) -> bool:
     """Rewrite the roadmap's audit progress between its markers."""
     path = root / "docs" / "roadmap.md"
     text = path.read_text()
-    text = splice(text, "PLAIN-REWRITE-AUDITS", render_plain_rewrite_section())
     text = splice(
         text, "BLIND-REIMPLEMENTATIONS", render_blind_reimplementation_section()
     )
+    text = splice(text, "TRICK-PROTOTYPES", render_trick_prototype_section())
     return _write_if_changed(path, text)
 
 

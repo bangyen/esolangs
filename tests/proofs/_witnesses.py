@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 import pytest
 
-from esolangs.generation.helpers import reflected_table
+from esolangs.generation.helpers import permute_truth_table, reflected_table
 from esolangs.runtime._digits import digit_limit_for
 from tests.proofs._witness_builders import (
     _back_worst,
@@ -87,13 +87,13 @@ def _subleq_packed_worst(n: int) -> str:
 
 
 # language-owners: ["BFStack"]
-#: BFStack's worst 7-input block for execution, a rule: ones at rows 1 and 127.
-#: Its 126 zero rows end at 127 and the last row's input is all ones.
-_BFSTACK_BLOCK = "0" + "1" + "0" * 125 + "1"
+#: BFStack's worst 8-input block for execution, a rule: ones at rows 1 and 255.
+#: Its 253 zero rows end at 254 and the last row's input is all ones.
+_BFSTACK_BLOCK = "0" + "1" + "0" * 253 + "1"
 
 
 def _bfstack_worst(n: int) -> str:
-    """Worst past n = 7, a rule: the block under one arms at every wide level.
+    """Worst from n = 8, a rule: the block under one arms at every wide level.
 
     A one arm costs 60 commands a level against a zero arm's 59, and a
     constant zero half keeps every level from folding as equal halves.
@@ -110,17 +110,17 @@ def _bfstack_ws_worst(n: int) -> str:
     Every loop opens past half of ``L`` and the stack keeps a sentinel per
     one arm.  The root's zero arm is the one-minterm block ``A`` as the upper
     half at every level, under constant lower halves (alternating); its one
-    arm is ``2^(n-8)`` distinct blocks, sized to put the root loop past
+    arm is ``2^(n-9)`` distinct blocks, sized to put the root loop past
     2^(bl(L)-1) with L under 2^bl(L): a single zero among ones, the
     cheapest; at n = 9 a single one, the dearest, which still leaves the
-    root loop at 2016 < 2048 (see ``workspace``).
+    root loop below 2048 (see ``workspace``).
     """
-    table = "0" * 64 + "1" + "0" * 63
-    for level in range(7, n - 1):
+    table = "0" * 128 + "1" + "0" * 127
+    for level in range(8, n - 1):
         table = ("1" if level % 2 else "0") * len(table) + table
-    for j in range(1 << (n - 8)):
+    for j in range(1 << (n - 9)):
         at = 2 + j
-        block = "0" * at + "1" + "0" * (127 - at)
+        block = "0" * at + "1" + "0" * (255 - at)
         table += block if n == 9 else "".join("1" if c == "0" else "0" for c in block)
     return table
 
@@ -130,6 +130,20 @@ def _morse(a: str, b: str, n: int) -> str:
     for _ in range(n - 2):
         a, b = a + b, b + a
     return a
+
+
+# language-owners: ["Caballo"]
+def _caballo_chain(n: int) -> str:
+    """The execution worst: every zero child holds a lone-1 dip chain.
+
+    Row 0...0 skips one chain per level, 3 items a level; the tree is built
+    on the complement, which has the fewer ones.
+    """
+    tree, size = "10", 2
+    while size < 2**n:
+        tree += "0" * (size - 1) + "1"
+        size *= 2
+    return "".join("10"[c == "1"] for c in tree) if n > 2 else tree
 
 
 # language-owners: ["Bitdeque"]
@@ -437,28 +451,35 @@ def _underload_worst(n: int) -> str:
     return reflected_table(tree, n)
 
 
+def _home_row_worst(n: int) -> tuple[str, ...]:
+    """The all-leaf table, and (n >= 3) it with its first pairs set to ``00``."""
+    base = "0110" * ((1 << n) // 4 - 1) + "0111" if n > 1 else "0111"
+    if n < 3:
+        return (base,)
+    head = 2 * min(4, n - 1)
+    return (base, "0" * head + base[head:])
+
+
 def _low_one(n: int) -> str:
     """One-hot at row T - 2: every input essential, no symmetry."""
     return "0" * ((1 << n) - 2) + "10"
 
 
+def _eval_alternating_upper(n: int) -> str:
+    """Parity below, ``1010..`` above in stack order; every input essential."""
+    half = 1 << n - 1
+    stacked = _parity(n - 1) + "10" * (half // 2)
+    return permute_truth_table(stacked, tuple(reversed(range(n))))
+
+
 # language-owners: ["1 + i"]
 def _one_i_swapped(m: int) -> str:
-    """The largest m-input table: halves swapped, then doubled, from ``0010``."""
+    """The largest m-input table, the workspace worst: swap halves, double."""
     table = "0010"
     while len(table) < 1 << m:
         half = len(table) // 2
         table = table[half:] + table[:half] + table
     return table
-
-
-def _one_i_worst(n: int) -> str:
-    """The all-ones path past maximal zero siblings, a constant at its end."""
-    if n <= 13:
-        return _one_i_swapped(n)
-    if n <= 24:
-        return "".join(_one_i_swapped(n - 1 - i) for i in range(4)) + "0" * 2 ** (n - 4)
-    return _one_i_swapped(n - 1) + "0" * 2 ** (n - 1)
 
 
 # language-owners: ["INTERCAL"]
@@ -586,7 +607,8 @@ def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
 #: (language, n) whose witness build alone passes the fast band, to its band:
 #: Interprogck8's scaling test at 8 runs 0.87 s alone, its steps witness included;
 #: Back's n = 15 and 16 builds take 1.8 s and 3.8 s, n = 17 takes 9 s.
-#: Bleh's ten n = 21 tables take 9.4 s to generate between them, its
+#: Bleh's ten n = 18 tables take 1.7 s to generate between them, its
+#: ten n = 21 tables 9.4 s, its
 #: n = 22 tables 18.5 s, its n = 23 scaling test 23.8 s.
 #: Arities past the last one that adds a proof term run weekly: Bleh 21-23
 #: and Quassaunt 20, 21 only re-confirm the n - 4 loss term, ~1 min a run.
@@ -606,6 +628,7 @@ _WITNESS_BAND = {
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "weekly",
+    ("Bleh", 18): "medium",
     ("Bleh", 21): "weekly",
     ("Bleh", 22): "weekly",
     ("Bleh", 23): "weekly",
@@ -844,21 +867,25 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     ),
     # The last input ignored: n - 1 essential inputs can outrun all n.
     "B-tapemark": lambda n: (_parity(n - 1) * 2,) if n >= 3 else (),
-    "1 + i": lambda n: (_morse("1000", "0010", n), _one_i_worst(n)) if n >= 2 else (),
+    "1 + i": lambda n: (_morse("1000", "0010", n), _one_i_swapped(n)) if n >= 2 else (),
     "ArrowQueue": lambda n: (_low_one(n),),
-    # Workspace: a negated setter's -1 bit on a program as long as the worst
-    # (n = 3: a leading run of three zeros, then alternating; from 5, eight).
-    "Home Row": lambda n: (
-        ("00010101",) if n == 3 else ("0" * 8 + _parity(n)[8:],) if n >= 5 else ()
-    ),
-    # Workspace: the mirrored scan is chosen for a constant prefix then
-    # alternating; its line count must still reach the alternating table's
-    # bit length (prefix T/8, and T/4 where T/8 stays forward: n = 4).
+    # The two-stack build's worst: a run of ones per pair in the upper half.
+    "Eval": lambda n: (_eval_alternating_upper(n),) if n >= 4 else (),
+    # Pairs 01, 10 alternating but for a last 11: every input essential, no two
+    # adjacent pairs agree, so each is a leaf (size, steps).  Workspace: the
+    # first pairs 00, so the reversed twin is shorter yet as long as the worst.
+    "Home Row": lambda n: _home_row_worst(n),
+    # Size and steps: the alternating table ignores all but its last input, so
+    # the worst keeps every input and flips the first pair.  Workspace: the
+    # mirrored scan is chosen for a constant prefix then alternating (prefix 2
+    # at n = 6, 7; T/8, and T/4 where T/8 stays forward: n = 4).
     "Ascenic": lambda n: (
-        "01" * (1 << n - 1),
+        ("11" if n % 2 == 0 else "10") + "01" * ((1 << n - 1) - 1),
+        # AND takes the mirror at every n, whose wider Horner value is the bound.
+        "0" * ((1 << n) - 1) + "1",
         *(
             "0" * p + ("01" * (1 << n))[: (1 << n) - p]
-            for p in ((1 << n - 3, 1 << n - 2) if n >= 3 else ())
+            for p in (2, *((1 << n - 3, 1 << n - 2) if n >= 3 else ()))
         ),
     ),
     # An 8-row cluster whose root block hops 15 lines (a 33-character body, held
@@ -891,10 +918,23 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
         "1" * (2 ** (n - 1) + 1) + "0" * (2 ** (n - 1) - 1),
         "1" * (2 ** (n - 1) - 1) + "0" * 2 ** (n - 1) + "1",
     ),
-    # Balanced, row 0 a planted one: the longest prologue, and a mark.
-    "bit~": lambda n: ("1" * (2 ** (n - 1) - 1) + "01" + "0" * (2 ** (n - 1) - 1),),
+    # Every pair differs and half the pairs start with a one: all the planted
+    # cells the minority rule leaves, in a table that is not affine.
+    "bit~": lambda n: (
+        "".join(
+            f"{e}{1 - e}"
+            for e in (
+                [1] * (2 ** (n - 2) - 1) + [0, 1] + [0] * (2 ** (n - 2) - 1)
+                if n >= 2
+                else [1]
+            )
+        ),
+    ),
     "Circlefuck": lambda n: (_row_one(n),),
-    "Caballo": lambda n: ("0010" + _morse("0110", "1001", n)[4:],) if n >= 2 else (),
+    # Parity is the size worst; the chain is the execution worst.
+    "Caballo": lambda n: (
+        (_morse("0110", "1001", n), _caballo_chain(n)) if n >= 2 else ()
+    ),
     "Codesick": lambda n: (
         (_codesick_worst(n), _codesick_chars_worst(n)) if n >= 2 else ()
     ),

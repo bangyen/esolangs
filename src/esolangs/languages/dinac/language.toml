@@ -13,12 +13,11 @@ execution = "linear: worst 15T/2 + 2n - 9 commands past n = 1"
 workspace = "linear: at most 106n + 424 bits: the scope's 2n + 1 slots, 48-bit type tags counted"
 
 [catalogue]
-folding_ignored = "every row is scanned, so an ignored input still doubles the scan"
-folding_constant = "a constant table still scans every row's flag rewrites"
+folding_constant_local = "essential_inputs"  # no kept input: read, then print the constant
 
 [generator_sizes]
 "00000001" = { commands = 36, commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 377 }
-"00001100" = { commands = 43, commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 43, "5" = 43, "6" = 43, "7" = 43 }, source_units = 405 }
+"00001100" = { commands = 20, commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 285 }
 "00110110" = { commands = 57, commands_by_row = { "0" = 57, "1" = 57, "2" = 57, "3" = 57, "4" = 57, "5" = 57, "6" = 57, "7" = 57 }, source_units = 461 }
 "0110" = { commands = 25, commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25 }, source_units = 299 }
 "01101001" = { commands = 57, commands_by_row = { "0" = 57, "1" = 57, "2" = 57, "3" = 57, "4" = 57, "5" = 57, "6" = 57, "7" = 57 }, source_units = 461 }
@@ -34,7 +33,9 @@ saving = 55.9
 arity = 12
 seed = 7
 tables = 20
-verdict = "kept: named functions move. The scan marks the rarer answer's rows and prints the complement when that is the 0-rows; the shorter of the two builds ships. Chars (balanced area = side^2 of the squarest layout) against the 1-row scan, n=7..12: and' and or 53.3% / 54.6% / 55.2% / 55.6% / 55.8% / 55.9% (area 69% / 72% / 73% / 74% / 75% / 75%); the 1/3 threshold 33.6% / 42.4% / 47.8% / 40.4% / 46.1% / 49.8% (area 48% / 59% / 66% / 58% / 65% / 69%) and its complement 0.0%; majority' 18.7% / 17.3% / 16.1% at n=8 / 10 / 12 (area 29% / 28% / 26%) and 0.0% at odd n (a tie), majority 0.0%; parity, parity', and', or' 0.0%. Random tables (20 each): 1.9% chars / 2.9% area at n=7 (4 of 20 change), 1.8% / 2.9% at n=8 (8 of 20). Worst case falls from 51T to 40T + 18n + 120 (parity-like tables). Run: n<=3 exhaustive plus 8 rows of every changed priced table, 2,384 runs, 0 wrong"
+verdict = "kept: named functions move. The scan marks the rarer answer's rows and prints the complement when that is the 0-rows; a count rule picks the rarer side (ties scan the 1-rows) without building both: byte-identical to the former min race on 426 tables (n<=3 exhaustive, named and 20 random per n=4..8) and on the n=2..10 measurement set. Chars (balanced area = side^2 of the squarest layout) against the 1-row scan, n=7..12: and' and or 53.3% / 54.6% / 55.2% / 55.6% / 55.8% / 55.9% (area 69% / 72% / 73% / 74% / 75% / 75%); the 1/3 threshold 33.6% / 42.4% / 47.8% / 40.4% / 46.1% / 49.8% (area 48% / 59% / 66% / 58% / 65% / 69%) and its complement 0.0%; majority' 18.7% / 17.3% / 16.1% at n=8 / 10 / 12 (area 29% / 28% / 26%) and 0.0% at odd n (a tie), majority 0.0%; parity, parity', and', or' 0.0%. Random tables (20 each): 1.9% chars / 2.9% area at n=7 (4 of 20 change), 1.8% / 2.9% at n=8 (8 of 20). Worst case falls from 51T to 40T + 18n + 120 (parity-like tables). Re-measured 2026-10-29 (200 random tables at n=7,8, 20 at n=2..6,9,10), chars vs the 1-row scan: random 10.98% / 8.87% / 5.44% / 7.35% / 2.58% / 2.60% / 1.86% / 0.71% / 1.07% at n=2..10; and' and or 54.56% n=8, 55.24% n=9, 55.60% n=10; 1/3 threshold 42.37% / 47.82% / 40.40%; majority' 18.74% / 17.34% at n=8 / 10. Text language, area = chars. No other bespoke trick: the scan is the plain minterm construction, flag rewrites only on prefix change are the construction itself. Run: n<=3 exhaustive plus 8 rows of every changed priced table, 2,384 runs, 0 wrong"
 
 [audits]
+trick_prototype = 2026-10-30
 blind_reimplementation = 2026-10-29
+plain_rewrite = 2026-10-29

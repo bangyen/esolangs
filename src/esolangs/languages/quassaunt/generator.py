@@ -4,21 +4,24 @@ Every distinct subtable's code is stored once, as a one-string set in a
 global ``[id]``, and a node runs a child by obtaining it and turning the
 set back into its string (the wiki's ``@@ %%Swap @@ %%Swap @@
 %%Concatenateall``, here as ``@@?@@?@@[id]?%%Obtain?@@?%%Concatenateall``).
-A branching node pushes its 1-child's code, the set ``{2, c}`` of the
-character it reads, its 0-child's code and ``{1}``: ``{1}`` is a proper
-subset only when ``c`` is ``1``, so ``%%Ifpropersubset`` runs the right
-child.  A node whose halves agree, and a constant subtable's chain, reads
+A branching node pushes the two children's names as one-word strings,
+the set ``{c}`` of the character it reads, and ``[one]`` (``{1}``):
+``%%Ifdisjoint`` runs the 0-child's name when ``c`` is ``0`` -- the
+chosen name is then obtained, so one ``_code`` dance serves both children.
+A node whose halves agree, and a constant subtable's chain, reads
 its bit into a local and runs its child with ``%%Evaluatereplace``.
 Names are ``subtree_ids`` ids, the chains ``z<depth>``/``o<depth>``.
 
 Size:
     O(T) size and build time: at most T - 1 diagram nodes and 2n chain
-    nodes; n=10 random 1847: 51,591 chars, n=10 parity: 4,296 chars.
+    nodes; n=10 random 1847: 41,645 chars, n=10 parity: 3,502 chars.
 """
 
+from math import isqrt
+
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.token_balance import balanced_token_width
-from esolangs.generation.wrap import balance_score, wrap_space_delimited
+from esolangs.generation.token_balance import CELL_ASPECT, balanced_token_width
+from esolangs.generation.wrap import wrap_space_delimited
 from esolangs.languages.quassaunt.proof_formulas import execution, workspace
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
@@ -40,6 +43,7 @@ def quassaunt(truth_table: str) -> str:
 
     # Reachable nodes; stored code is only looked up when it runs.
     nodes: dict[str, str] = {}
+    branching = False
     frontier = {0}
     for depth in range(n + 1):
         below: set[int] = set()
@@ -58,15 +62,18 @@ def quassaunt(truth_table: str) -> str:
                 below.add(zero)
             else:
                 body = (
-                    f"{_code(name(depth + 1, one))}?@@2?%%Inputchar?%%Empty?"
-                    f"%%Makecontain?%%Makecontain?{_code(name(depth + 1, zero))}?"
-                    "@@1?%%Empty?%%Makecontain?%%Ifpropersubset"
+                    f"@@?@@?@@@@[{name(depth + 1, zero)}]?"
+                    "%%Inputchar?%%Empty?%%Makecontain?"
+                    f"@@@@[{name(depth + 1, one)}]?@@[one]?%%Obtain?"
+                    "%%Ifdisjoint?%%Obtain?@@?%%Concatenateall?%%Evaluatereplace"
                 )
+                branching = True
                 below |= {zero, one}
             nodes[here] = f"@@[{here}] @@{body} %%Empty %%Makecontain %%Store"
         frontier = below
     start = _code(name(0, 0)).replace("?", " ") + " %%Evaluate"
-    return " ".join([*nodes.values(), start])
+    shared = ["@@[one] @@1 %%Empty %%Makecontain %%Store"] * branching
+    return " ".join([*nodes.values(), *shared, start])
 
 
 def _cut(word: str, limit: int) -> list[str]:
@@ -90,28 +97,19 @@ def _cut(word: str, limit: int) -> list[str]:
     return out
 
 
-#: Piece limits tried; a node body cannot wrap, so it bounds the side.  Every
-#: limit from 3 up gives a side 54% smaller on average (76.7% at most) over
-#: 50 tables at n=2..6, at 29x the time.
-_LIMITS = (16, 24, 32, 48, 64, 96)
+#: Piece limit.  A node body cannot wrap, so a compact program is as wide as its
+#: longest word; cutting at 64 saves 35-88% of the balanced area on named
+#: functions n=3..10 and 1.2% on random n=7, so only compact programs are cut
+#: (the old race over six limits saved 13.8% n=7 and 5.3% n=8 on random).
+_CUT = 64
 
 
 def _balance(_table: str, default: str) -> str:
-    """The squarest of the whole-word wrap and the cut-body wraps."""
+    """The squarest wrap, cutting words when the program is narrower than one."""
     words = default.split()
-
-    def laid(tokens: list[str]) -> str:
-        width = balanced_token_width(tokens, " ")
-        return wrap_space_delimited(" ".join(tokens), width)
-
-    best = laid(words)
-    longest = max(map(len, words))
-    for limit in _LIMITS:
-        if limit < longest:
-            candidate = laid([t for w in words for t in _cut(w, limit)])
-            if balance_score(candidate) < balance_score(best):
-                best = candidate
-    return best
+    if isqrt(CELL_ASPECT * len(default)) < max(map(len, words)):
+        words = [t for w in words for t in _cut(w, _CUT)]
+    return wrap_space_delimited(" ".join(words), balanced_token_width(words, " "))
 
 
 LANGUAGE = Language(

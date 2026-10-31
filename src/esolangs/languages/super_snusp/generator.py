@@ -1,18 +1,22 @@
 """Super SNUSP Boolean program generator: a packed-integer lookup.
 
-Horner's rule folds the inputs into a row in cell 0; cell 1 builds the table
-as one binary integer, shifts it by the row and takes the low bit.  The
-random ``=`` opcode is never used.  At n=2 five tables use a fixed short form.
+Horner's rule folds the inputs into a row in cell 0; cell 1 holds the table
+as one decimal literal (a digit run is ``cell * 10 + digit``), shifts it by
+the row and takes the low bit.  The random ``=`` opcode is never used.  At
+n=2 five tables use a fixed short form.
 
 Size:
-    One ``*`` per entry plus one ``)`` per rarer-value entry, so T to 3T/2
+    The table's decimal digits, at most ceil(0.30103(T-1)), plus 19n + 21
     chars;
-    n=2 parity: 16 chars, n=16 and: 65,863 chars, n=16 parity: 98,630 chars.
+    n=2 parity: 16 chars, n=16 and: 20,054 chars, n=16 parity: 20,053 chars.
 
 Decisions:
     A packed integer has no subtrees to fold or share.  A bounded ANF
-    evaluator beat the lookup by only 2.83% at its n=4 cap (all 65,536 tables;
-    0.80% without the polarity pass), under the 10% bar.
+    evaluator beat the former ``*``-per-entry lookup by only 2.83% at its n=4
+    cap (all 65,536 tables; 0.80% without the polarity pass), under the 10%
+    bar, and the decimal literal is smaller still.  The balanced layout writes
+    the literal as Horner chunks (:func:`_chunked`), since a fold cannot split
+    a digit run and one run ~0.3T wide made the balanced area T**2.
 """
 
 import re
@@ -33,8 +37,7 @@ __all__ = ["super_snusp"]
 _TWO_INPUT_SHORT = {
     # These executed forms reuse 48 both to decode each input and to encode
     # the answer, keeping the literal at the bottom of the stack.  n=2 is the
-    # only arity: 723 vs 907 characters over all 16 tables, 72 vs 256
-    # (72%) on these five.
+    # only arity ([ablations.two_input_short_forms]).
     "0000": "48{,-> ,-<}.",
     "0011": "48{,-> ,-<^.",
     "0101": "48{,-> ,-<>^.",
@@ -43,15 +46,45 @@ _TWO_INPUT_SHORT = {
 }
 
 
-def _emit_lookup(truth_table: str) -> str:
+def _decimal(value: int, width: int = 0) -> str:
+    """Return ``value`` in decimal, zero-padded to ``width``.
+
+    Halves by powers of ten: ``str`` refuses integers past 4,300 digits, and
+    a global ``sys.set_int_max_str_digits`` would be process-wide state.
+    """
+    if value.bit_length() <= 12000:
+        return str(value).zfill(width)
+    half = value.bit_length() * 3 // 20
+    high, low = divmod(value, 10**half)
+    return _decimal(high, max(width - half, 0)) + _decimal(low, half)
+
+
+def _chunked(value: int, bits: int) -> str:
+    """Return the Horner code that leaves ``value`` in cell 1, stack as before.
+
+    Cell 2 holds the shift ``bits``; each
+    chunk is cell 1 ``<<= bits`` then ``+= chunk`` (pushed, added, popped).
+    """
+    count = -(-value.bit_length() // bits)
+    mask = (1 << bits) - 1
+    chunks = [
+        _decimal((value >> (bits * (count - 1 - i))) & mask) for i in range(count)
+    ]
+    steps = [f"<[>{chunk}{{<+$" for chunk in chunks[1:]]
+    return f"<{chunks[0]}>{bits}{{" + ">".join(steps) + "$"
+
+
+def _emit_lookup(truth_table: str, chunk_digits: int = 0) -> str:
     """Emit a linear-size integer lookup for ``truth_table``.
 
+    ``chunk_digits`` > 0 writes the literal as Horner chunks of at most that
+    many digits (:func:`_chunked`), for the balanced layout only.
+
     The input row is accumulated by Horner's rule in cell 0.  Cell 1 then
-    builds the reversed table as one binary integer at run time, shifts it by
-    that row, and takes the low bit.  Each table entry emits one ``*`` and a
-    one entry emits one extra ``)``, so generation and output are O(T).  An
-    ignored input is read into cell 1 and left there for the next read, or
-    for ``>0``, to overwrite; the table indexes the rest.
+    holds the reversed table as one decimal integer, shifts it by that row,
+    and takes the low bit; output is O(T) digits.  An ignored input is read
+    into cell 1 and left there for the next read, or for the literal's first
+    digit, to overwrite; the table indexes the rest.
     """
     weights, truth_table = input_weights(
         truth_table, _validate_truth_table(truth_table)
@@ -60,14 +93,22 @@ def _emit_lookup(truth_table: str) -> str:
     for weight in weights:
         # acc *= 2; read and normalize the next ASCII bit; acc += bit.
         out.extend((">2{<*$", ">,>48{<-$", "{<+$") if weight else (">,<",))
-    # Keep 2 on the value stack while cell 1 builds the packed table.  The
-    # reversed source order makes truth_table[row] bit ``row`` of the integer.
-    out.append(">0>2{<")
-    # Each marked entry costs a ``)``: mark the rarer value, and encode the
-    # bit as 49 ^ bit (the complement) or 48 + bit, one character either way.
-    flip = 2 * truth_table.count("1") > len(truth_table)
-    marked = "0" if flip else "1"
-    out.extend("*)" if bit == marked else "*" for bit in reversed(truth_table))
+    # Keep 2 on the value stack, then write the reversed table as one decimal
+    # literal in cell 1: a digit run is ``cell * 10 + digit`` and its first
+    # digit replaces the cell.  The reversed source order makes
+    # truth_table[row] bit ``row`` of the integer.
+    value = int(truth_table[::-1], 2)
+    # Encode the bit as 49 ^ bit (the complement) or 48 + bit, one character
+    # either way, so use whichever integer has fewer digits.
+    plain, other = _decimal(value), _decimal((1 << len(truth_table)) - 1 - value)
+    flip = len(other) < len(plain)
+    literal = (1 << len(truth_table)) - 1 - value if flip else value
+    if chunk_digits and len(other if flip else plain) > chunk_digits:
+        # The largest bit count whose chunk, 2**bits - 1, fits the digits.
+        bits = (10**chunk_digits).bit_length() - 1
+        out.append(f">>2{{{_chunked(literal, bits)}")
+    else:
+        out.append(f">>2{{<{other if flip else plain}")
     # Shift by the row saved in cell 0, reduce modulo 2, encode as ASCII.
     out.append("<{>]$%$>49{<^$." if flip else "<{>]$%$>48{<+$.")
     return "".join(out)
@@ -153,14 +194,21 @@ def super_snusp(truth_table: str, width: int | None = None) -> str:
     return _super_snusp_layout(_super_snusp_flat(truth_table), width)
 
 
+def _fold_floor(flat: str) -> int:
+    """Return the narrowest fold width: two more than the longest token."""
+    return max(len(token) for token in _super_snusp_tokens(flat)) + 2
+
+
 def _super_snusp_layout(flat: str, width: int | None) -> str:
     """Return the natural, vertical, or folded layout of ``flat``."""
     if width is None or len(flat) <= width:
         return flat
-    if 0 < width < 4:
+    if 0 < width < _fold_floor(flat):
         # START may be absent (wiki); the bottom-right rightward entry
         # meets a slash and climbs the complete straight evaluator.  At width
         # 3 this is 53% fewer characters than the fold (356 tables, n<=7).
+        # A fold cannot split the decimal literal, so a width under it
+        # climbs too, in one column.
         return "\n".join(reversed("/" + flat[1:]))
     return _super_snusp_folded(flat, width)
 
@@ -168,28 +216,41 @@ def _super_snusp_layout(flat: str, width: int | None) -> str:
 def balance_super_snusp(flat: str) -> str:
     """Return the best-balanced supported layout of a generated straight line.
 
-    Tokens must have at most two cells. For A=CELL_ASPECT and
-    s=ceil(sqrt(A*L)), the normal fold's W=A*H crossing and its predecessor
-    lie in [s-1, s+(4+A)//2].  Row count decreases with width, so only
-    crossing neighbors can win.
+    For A=CELL_ASPECT and s=ceil(sqrt(A*L)), the normal fold's W=A*H crossing
+    and its predecessor lie in [s-1, s+(4+A)//2] when every token has at most
+    two cells.  Row count decreases with width, so only crossing neighbors can
+    win.  The decimal literal cannot be split, so the narrowest fold that
+    holds it whole is a candidate too.
     """
-    if any(len(token) > 2 for token in _super_snusp_tokens(flat)):
-        raise ValueError("Super SNUSP balancing requires tokens of at most two cells")
     side = isqrt(CELL_ASPECT * len(flat) - 1) + 1
     # H rows hold at most (W-1)+(H-1)(W-2) cells and at least
     # (W-2)+(H-2)(W-3)+1: first-row room is W-1, later room W-2, and each
     # row wastes at most one.  So H >= (L-1)/(W-2) and H <= (L+W-5)/(W-3).
+    floor = _fold_floor(flat)
     folds = [
-        _super_snusp_layout(flat, max(4, width))
-        for width in range(side - 1, side + (4 + CELL_ASPECT) // 2 + 1)
+        _super_snusp_layout(flat, max(floor, width))
+        for width in (*range(side - 1, side + (4 + CELL_ASPECT) // 2 + 1), floor)
     ]
     vertical = _super_snusp_layout(flat, 1)
     return min((flat, *folds, vertical), key=balance_score)
 
 
-def _balance(_table: str, default: str) -> str:
-    """Balance the already-generated straight line."""
-    return balance_super_snusp(default)
+def _balance(table: str, default: str) -> str:
+    """Balance the straight line, or the same lookup with a chunked literal.
+
+    A digit run is one unsplittable token, so every fold of the plain
+    literal is that wide (T**2 area).  The chunked literal's tokens are
+    a fraction of the fold side, so the fold is O(T); chunk widths of 1/2, 1/4
+    and 1/8 of the side are tried against the plain layout.
+    """
+    side = isqrt(CELL_ASPECT * len(default) - 1) + 1
+    layouts = [balance_super_snusp(default)]
+    if max(map(len, _super_snusp_tokens(default))) > 4:
+        layouts += [
+            balance_super_snusp(_emit_lookup(table, max(2, side // divisor)))
+            for divisor in (2, 4, 8)
+        ]
+    return min(layouts, key=balance_score)
 
 
 LANGUAGE = Language(

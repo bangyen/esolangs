@@ -55,49 +55,88 @@ Dead-code leads, unmeasured against the
 A removal must leave the generated corpus byte-identical (tiled, constant and
 ignored-input tables included).
 
-- **Plain-rewrite audits:** write the plain canonical construction, price
-  every bespoke trick against it, and remove the ones whose saving is a
-  fixed amount rather than a genuine percentage (see
-  [CONTRIBUTING](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping)).
-  Eight of the first thirteen lost a trick.  Record a finished audit as
-  `[audits] plain_rewrite = <date>` in the language's `language.toml`.
-- **Malbolge per-arity layout** (parked 2026-10-29): live cells are 10-14% of
-  the 59,049-cell image at n <= 12. Tables sit at 39,367-43,002 because the
-  held top digit is 6; a bit-to-digit bijection putting it at 1, with hubs and
-  stubs re-placed below ~14k, would cut n <= 12 programs about 4-5x. It
-  re-derives the fold's digit math and its 2,464-sequence check.
-
-<!-- PLAIN-REWRITE-AUDITS:START -->
-
-Audited (68): ///, 1 + i, 3x, 6-5, A Painter Ant, ABCDirection, AddSubJump,
-Algebraic Programming Language, Alight, ArrowQueue, Ascenic, B-tapemark,
-Back, Befunge, BFStack, Bitdeque, bit~, Blindfolded Arithmetic, Boolfuck,
-brainfuck, BrainIf, Circlefuck, Circuit Diagram, Clockwise, Collatz
-Multiverse, Container, Crement, CV(N)(C), Decleq, Dig, Dimensional, EGL,
-FALSE, Fargo, Fish, Flowchart, Forbin, Forþ, FRACTRAN, Freestajlo, Home Row,
-Hot, Inject, INTERCAL, Interprogck8, LaserFuck, Line, Malbolge, Minifuck,
-Modulous, Packlang, Painfuck, Piet, Qoibl, RAM0, ROTfuck, S*bleq, SLOW ACV
-MAMMALIAN, Smallfuck, SStack, Streetcode, Subleq, Suffolk, Taglate,
-thisthat, Thue, Underload, Unlambda. Next by kept `[ablations]`: NOR machine
-3, SendStuff 3, Smu 3, Unary 3, Balik 2, Basicfuck 2, Bitwise Cyclic Tag 2,
-Bleh 2, Caballo 2, Codesick 2, Cyclic tag 2, Eval 2, Fackward 2, Minsky Swap
-2, Pointless 2, Quassaunt 2, Sonata 2, Stisp 2, Super SNUSP 2, SwitchCase 2,
-Unsquare 2.
-
-<!-- PLAIN-REWRITE-AUDITS:END -->
-
+- **Malbolge's two searches as rules:** navigation (`emitter.py` `goto`)
+  and the short layout (`digits.py` `_short_layout`) are the repo's only
+  table-independent searches ([limitations](limitations.md#searches-kept)).
+  A closed-form navigation must end the main line below 6,561 at n=1; the
+  three tried end at 13,501, and on the BFS's memory states no navigation
+  with at most three jumps per `goto` fits.  Reordering the label phase
+  (seed chains before the pointer priming, ~1,800 path cells of returns
+  past 127) is the open route.  The layout's cost is where navigation lands
+  each walked cell, so a navigation rule comes first.
 - **Blind reimplementation of first implementations:** a clean-room
   interpreter written from the wiki page alone, diffed over the generated
   corpus.  With no outside interpreter, this is the only independent
-  check a first implementation gets; the first fourteen found one spec
-  contradiction (Tiangou halted on underflow), the rest spec gaps now in
-  the docstrings.  Record one as `[audits] blind_reimplementation = <date>`.
+  check a first implementation gets.  Found: one spec contradiction
+  (Tiangou halted on underflow), five generators emitting forms the page
+  does not license (Collatz Multiverse, Decleq, Minsky Swap, Modulous,
+  SendStuff), the rest spec gaps now in the docstrings.  Record one as
+  `[audits] blind_reimplementation = <date>`.
+  - *Weakly grounded readings the generators rely on:* each record
+    agrees only with the clean room patched to our reading.  Make the
+    generator run under both, or find page evidence.
+    - SLOW ACV MAMMALIAN: LEAPFROG "jump[s] to the ...th instruction"
+      but ours resumes after it.  The cell-256 programs now run under
+      both; the cell-255 chains (`_mammalian_compact`, `_mammalian255`)
+      still need resume-after.
+    - B-tapemark: the swap-marker Decision's only evidence is that the
+      other reading hangs our own generated programs (page re-read
+      2026-10-30, no Talk page; history unread).  In the traced ``01``
+      program, a swap round trip
+      (swap at X heading d0, back at Y heading d1) resumes the program at
+      X+d1 under ours, X+d0 under the other, and leaves the blank grid's
+      mark at Y vs Y+d1, so safe needs d1=d0 and a cancelling second round
+      trip per branch (the mark offset is the answer); the stage's turn
+      gives d1!=d0.  Not built; the extra trip would add about a
+      stage-sized block per input (estimated, unmeasured).
+    - Minifuck: non-commands count as instructions `[` can skip, against
+      "only 3 instructions"; the `[x` filler relies on it.  No drop-in
+      for `[x` works under both: every real command in the slot differs by
+      branch (`<` ends at p vs p+1; `[` and `.` flip, print or read), and no
+      `<`/`[` string of length 1..14 matches `[x` on 300 random tapes.  A
+      both-readings construction would have to restructure the conditional,
+      untried.  The page's sole example has no non-command.
 
 <!-- BLIND-REIMPLEMENTATIONS:START -->
 
-20 of the 91 first implementations: Aprknia, Balik, BASICER, Basicfuck,
-Between, Bleh, DINAC, Freestajlo, Hot, Kiss, lol waht i cant edit talk
-pages, Monotonic Boolfuck, Movesum, Nandypants, Pilas, Qrain, S*bleq,
-Sonata, Stisp, SwitchCase.
+91 of the 91 first implementations: 1 + i, 3x, 6-5, A Painter Ant,
+ABCDirection, AddSubJump, Algebraic Programming Language, Alight, Aprknia,
+ArrowQueue, Ascenic, B-tapemark, Back, Balik, BASICER, Basicfuck, Between,
+BFStack, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, BrainIf, Caballo,
+CARP, Circlefuck, Circuit Diagram, Clockwise, Codesick, Collatz Multiverse,
+Container, CreativeScript v2, Crement, CV(N)(C), Decleq, Dig, Dimensional,
+DINAC, EGL, Eval, Fackward, Fargo, Flowchart, Forbin, Forþ, Freestajlo,
+Grapheme, Home Row, Hot, HQ9+ with headers, IEBEL, Inject, Interprogck8,
+Kiss, LaserFuck, Line, lol waht i cant edit talk pages, Minifuck, Minsky
+Swap, Modulous, Monotonic Boolfuck, Movesum, Nandypants, NOR machine, Object
+disoriented, Packlang, Painfuck, Parenthesys, Pilas, Pointless, Qoibl,
+Qrain, Quassaunt, RAM0, ROTfuck, Rubic, S*bleq, SendStuff, SLOW ACV
+MAMMALIAN, Smu, Sonata, SStack, Stisp, Streetcode, Suffolk, Super SNUSP,
+SwitchCase, Taglate, thisthat, Unsquare, What!?.
 
 <!-- BLIND-REIMPLEMENTATIONS:END -->
+- **Trick prototypes:** one agent a generator searches for one admissible
+  size trick (CONTRIBUTING's bar, a rule, executed with a control) and
+  ships it or records the near miss.  The zero-trick pilot shipped four of
+  nine (Aprknia 53%, lol waht i cant edit talk pages 47.5%, Movesum 17.3%,
+  Monotonic Boolfuck 13.2% at n=8); CARP's best, a jump register sized to
+  the deepest path, reached 8.2%.  Next: the 7 one-trick generators, then
+  the 18 two-trick ones.  Record one as `[audits] trick_prototype = <date>`.
+
+<!-- TRICK-PROTOTYPES:START -->
+
+82 of the 112 generators: ///, 1 + i, A Painter Ant, ABCDirection, Algebraic
+Programming Language, Alight, Aprknia, ArrowQueue, Ascenic, Balik, BASICER,
+Basicfuck, Befunge, Between, BFStack, Bitdeque, Bitwise Cyclic Tag, bit~,
+Bleh, Blindfolded Arithmetic, BrainIf, Caballo, CARP, Chicken, Circlefuck,
+Clockwise, Codesick, CreativeScript v2, Crement, CV(N)(C), Cyclic tag,
+Dimensional, DINAC, EGL, Eval, Fackward, Fish, Flowchart, Forþ, Freestajlo,
+Grapheme, Home Row, Hot, HQ9+ with headers, IEBEL, Interprogck8, Kiss, lol
+waht i cant edit talk pages, Minsky Swap, Modulous, Monotonic Boolfuck,
+Movesum, Nandypants, NOR machine, Object disoriented, Parenthesys, Pilas,
+Pointless, Qoibl, Qrain, Quassaunt, RAM0, ROTfuck, Rubic, SendStuff,
+Shakespeare, SLOW ACV MAMMALIAN, Smu, Sonata, SStack, Stisp, Suffolk, Super
+SNUSP, SwitchCase, Taglate, Thue, Unary, Underload, Unlambda, Unsquare,
+What!?, Whitespace.
+
+<!-- TRICK-PROTOTYPES:END -->

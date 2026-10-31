@@ -13,8 +13,8 @@ from itertools import islice
 
 # language-owners: ["Malbolge"]
 def _malbolge_stub(n: int) -> str:
-    """The all-``1`` label, or from n = 3 the all-``n`` one: the longest stub."""
-    return "1" * (1 << n) if n < 3 else "10" * (1 << (n - 1))
+    """The all-``n`` label: the longest stub (197 commands; 199 past thirteen)."""
+    return "10" * (1 << (n - 1))
 
 
 # language-owners: ["Collatz Multiverse"]
@@ -108,16 +108,19 @@ def _bfstack_block(i: int, e: int) -> str:
     """2^e rows of zeros but one: the worst block, distinct by its row.
 
     The cascade lists every other row and ends at the last; the one sits at row
-    ``1 + i``, never row 0 or the last, whose symmetric tables take the count.
+    ``i`` of 256 rows (row 0 is the dearest start, 1), else at row 1.  A lone
+    one at row 0 or the last of a whole table is symmetric: the count takes it.
     """
     rows = 2**e
-    at = 1 + i if e == 7 else 1
+    at = i if e == 8 else 1
     return "0" * at + "1" + "0" * (rows - at - 1)
 
 
 def _bfs_chars(n: int) -> str:
-    """Distinct worst blocks of up to 128 rows under a tree of blocks."""
-    e = min(n, 7)
+    """Distinct worst blocks of up to 256 rows under a tree of blocks."""
+    e = min(n, 8)
+    if n == 8:
+        return _bfstack_block(1, e)
     return "".join(_bfstack_block(i, e) for i in range(2 ** (n - e)))
 
 
@@ -229,10 +232,9 @@ def _befunge_worst(n: int) -> str:
 
 # language-owners: ["SwitchCase"]
 def _switchcase_worst(n: int) -> str:
-    """A lone one at row T - 2, or T - 3 where row 510 would be an arm of k = 10."""
+    """The top half's rows are ones but the last: most arms, longest indexes."""
     t = 1 << n
-    row = t - 2 if (t - 2) % 100 != 10 else t - 3
-    return "".join("1" if r == row else "0" for r in range(t))
+    return "".join("1" if t // 2 <= r < t - 1 else "0" for r in range(t))
 
 
 # language-owners: ["Circlefuck", "Modulous"]

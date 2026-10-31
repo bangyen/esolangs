@@ -13,14 +13,14 @@ execution = "linear: worst 2T + 6n + 4 commands: a unary index add, then the ~ c
 workspace = "poly n: worst n + 3 + bl(2^(n+1)+6n+5) bits: two registers and cursor"
 
 [generator_sizes]
-"00000001" = { commands = 30, commands_by_row = { "0" = 13, "1" = 18, "2" = 18, "3" = 23, "4" = 18, "5" = 23, "6" = 23, "7" = 30 }, source_units = 92 }
-"00001100" = { commands = 26, commands_by_row = { "0" = 14, "1" = 14, "2" = 19, "3" = 19, "4" = 23, "5" = 23, "6" = 26, "7" = 26 }, source_units = 85 }
-"00110110" = { commands = 36, commands_by_row = { "0" = 13, "1" = 18, "2" = 22, "3" = 27, "4" = 24, "5" = 31, "6" = 33, "7" = 36 }, source_units = 112 }
-"0110" = { commands = 20, commands_by_row = { "0" = 10, "1" = 17, "2" = 17, "3" = 20 }, source_units = 69 }
-"01101001" = { commands = 30, commands_by_row = { "0" = 13, "1" = 20, "2" = 20, "3" = 23, "4" = 20, "5" = 23, "6" = 23, "7" = 30 }, source_units = 92 }
-"0110100110010110" = { commands = 36, commands_by_row = { "0" = 16, "1" = 23, "2" = 23, "3" = 26, "4" = 23, "5" = 26, "6" = 26, "7" = 33, "8" = 23, "9" = 26, "10" = 26, "11" = 33, "12" = 26, "13" = 33, "14" = 33, "15" = 36 }, source_units = 115 }
-"1101001101101101" = { commands = 60, commands_by_row = { "0" = 18, "1" = 23, "2" = 23, "3" = 30, "4" = 27, "5" = 32, "6" = 36, "7" = 41, "8" = 35, "9" = 42, "10" = 44, "11" = 47, "12" = 48, "13" = 53, "14" = 53, "15" = 60 }, source_units = 170 }
-"11111110" = { commands = 28, commands_by_row = { "0" = 15, "1" = 20, "2" = 20, "3" = 25, "4" = 20, "5" = 25, "6" = 25, "7" = 28 }, source_units = 92 }
+"00000001" = { commands = 30, commands_by_row = { "0" = 13, "1" = 18, "2" = 18, "3" = 23, "4" = 18, "5" = 23, "6" = 23, "7" = 30 }, source_units = 65 }
+"00001100" = { commands = 26, commands_by_row = { "0" = 13, "1" = 14, "2" = 18, "3" = 19, "4" = 22, "5" = 23, "6" = 25, "7" = 26 }, source_units = 63 }
+"00110110" = { commands = 36, commands_by_row = { "0" = 13, "1" = 18, "2" = 22, "3" = 27, "4" = 24, "5" = 31, "6" = 33, "7" = 36 }, source_units = 81 }
+"0110" = { commands = 20, commands_by_row = { "0" = 10, "1" = 17, "2" = 17, "3" = 20 }, source_units = 49 }
+"01101001" = { commands = 30, commands_by_row = { "0" = 13, "1" = 20, "2" = 20, "3" = 23, "4" = 20, "5" = 23, "6" = 23, "7" = 30 }, source_units = 65 }
+"0110100110010110" = { commands = 36, commands_by_row = { "0" = 16, "1" = 23, "2" = 23, "3" = 26, "4" = 23, "5" = 26, "6" = 26, "7" = 33, "8" = 23, "9" = 26, "10" = 26, "11" = 33, "12" = 26, "13" = 33, "14" = 33, "15" = 36 }, source_units = 81 }
+"1101001101101101" = { commands = 60, commands_by_row = { "0" = 18, "1" = 23, "2" = 23, "3" = 30, "4" = 27, "5" = 32, "6" = 36, "7" = 41, "8" = 35, "9" = 42, "10" = 44, "11" = 47, "12" = 48, "13" = 53, "14" = 53, "15" = 60 }, source_units = 125 }
+"11111110" = { commands = 28, commands_by_row = { "0" = 15, "1" = 20, "2" = 20, "3" = 25, "4" = 20, "5" = 25, "6" = 25, "7" = 28 }, source_units = 65 }
 
 [catalogue]
 folding_constant_local = "input_weights"  # zero projected index weights
@@ -30,6 +30,12 @@ workspace = [3, 6]
 
 [schemes]
 folds_without_tree = true
+
+[audits]
+trick_prototype = 2026-10-30
+blind_reimplementation = 2026-10-30
+docstring_reimplementation = 2026-10-30
+plain_rewrite = 2026-10-29
 
 [ablations]
 audited = "2026-10-19"
@@ -44,7 +50,12 @@ saving = 85.8
 arity = 8
 seed = "named symmetric tables"
 tables = 7
-verdict = "kept under the named-function rule: a table depending only on how many essential inputs are 1 is indexed by their count, one + per input and n + 1 cascade rows, raced by length against the weighted build. Parity, majority, and, or, at-least-2 and exactly-1 all 32.4% at n=4, 64.2% at n=6, 76.9% at n=7, 85.8% at n=8, 95.3% at n=10, 98.6% at n=12; a symmetric table with an ignored input 75.9% at n=8. Random tables: 0 of 200 change at n=5..8. Exhaustive n<=3: 38 tables change, none grows, every changed program executed; named tables executed through n=10"
+verdict = "kept under the named-function rule: a table depending only on how many essential inputs are 1 is indexed by their count, one + per input and n + 1 cascade rows, a rule (symmetric whenever it applies, never longer than the weighted build: 0 of 38 changed tables grow, none at n<=3), no race; byte-identical to the former min over both builds on 426 programs. Parity, majority, and, or, at-least-2 and exactly-1 all 32.4% at n=4, 64.2% at n=6, 76.9% at n=7, 85.8% at n=8, 95.3% at n=10, 98.6% at n=12; a symmetric table with an ignored input 75.9% at n=8. Random tables: 0 of 200 change at n=5..8. Exhaustive n<=3: 38 tables change, none grows, every changed program executed; named tables executed through n=10"
 
 [balance_growth]
 wall = "code is one command per line (RMSN) or line 1 only (compact; interpreter.py _parse), O(log m) bits per command; T table bits need m >= c*T/log T commands on one line or m lines, so area >= c*T**2/log**2 T (measured T**1.96 from n=10 to 12, 2026-10-29)"
+
+[ablations.balance_route]
+saving = 0.0
+arity = 8
+verdict = "kept: invariant, not a size trick. Native-width generators must carry a balance rule (tests/generators/test_balance_remaining.py; retiring it failed 4 tests). Measured: picks the one-command-per-line RMSN build 0.00% area on 200 random tables at n=4..8 and 20 at n=9..12, 0.0% on every named function at n=3..12; it changes only n<=2 (exhaustive: 4/4 at n=1, 16/16 at n=2, 80-83% of a trivial area), 0 of 256 at n=3. Cost: one min over two renders"

@@ -33,7 +33,7 @@ verdict = "kept: canonical, exempt from the bar; saving on its trailing-ignored 
 [ablations.same_halves_prune]
 saving = 0.0
 arity = 10
-verdict = "removed 2026-10-20 (Bangyen's decision): 0.0% by area on every corpus at n>=8 (0.2-0.9% by chars on random and ignored classes, 5.6-7.5% by chars on mosaic/tiled) -- failed the bar as a separate mechanism. Removal verified on 4,068 corpus records (155,440 executions, 0 mismatches): area identical except two stencil-edge records at +3.4%, shipped chars +0.85% at most per class. A second seeded corpus found one tiled n=9 table at +17.8% area (2,295 -> 2,703) and +20.5% chars over the 256 three-input tables (area unchanged). The width path's streaming tree keeps its own copy, unpriced and untouched"
+verdict = "removed 2026-10-20: 0.0% by area on every corpus at n>=8 (0.2-0.9% by chars on random and ignored classes, 5.6-7.5% by chars on mosaic/tiled) -- failed the bar as a separate mechanism. Removal verified on 4,068 corpus records (155,440 executions, 0 mismatches): area identical except two stencil-edge records at +3.4%, shipped chars +0.85% at most per class. A second seeded corpus found one tiled n=9 table at +17.8% area (2,295 -> 2,703) and +20.5% chars over the 256 three-input tables (area unchanged). The width path's streaming tree keeps its own copy, unpriced and untouched"
 
 [ablations.constant_span_fold]
 saving = 13.7
@@ -71,4 +71,6 @@ tables = "20 random per n=7,8 plus and/or/nand/nor/parity/majority/threshold-3/t
 verdict = "kept, balanced: the balance hook raced the default and the narrowest grid, so an even-arity H-tree stayed a cell square (243 x 241 at n=8, side 486). Halving the vertical pitch (vertical spans 4 * 2^k - 2) makes it 2:1 (123 x 241, side 246): balanced area (score squared) off 74.4% on random tables at n=8, 0.0% at n=7 (odd arities were already 2:1); named at n=8 parity 17.0%, majority and threshold-n/2 50.6%, threshold-3 44.0%, and/or/nand/nor 74.2%; n=9 0.0%; n=10 and/or/nand/nor 74.6%, majority 3.1% (the shared DAG wins the rest). Flat ~74% over even n, not declining. The default is byte-identical on all 72 tables; every balanced program ran on every row (72 tables, n=7..10, 0 bad). Soundness is no cell shared by two wires, checked on all 65,812 tables n<=4, and execution of every n<=3 table plus 1,500 random n=4; halved-everywhere spans fail to produce an answer"
 
 [audits]
+blind_reimplementation = 2026-10-30
+docstring_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-27

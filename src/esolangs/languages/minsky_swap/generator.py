@@ -4,12 +4,12 @@ Each input is a run (``++`` or ``**``) then a stage ``~ ~ * +...+ *`` adding
 ``2**(n-1-i)`` to ``reg[1]``; a ``*`` then points at ``reg[1]`` and ``2**n``
 ``~``s route the index to one of two shared leaves.  A row is one ``~``, so
 no span shrinks; a symmetric table adds 1 an input and routes its n + 1
-counts instead ([ablations.symmetric_count]).  A ``width`` the program
-exceeds switches to RMSN, one command per line.
+counts instead ([ablations.symmetric_count]).  A ``width`` the program exceeds
+switches to RMSN, one command per line.
 
 Size:
-    O(T): one ``~`` per row; n=8 random 1847: 1,460 chars, n=10 random 1847:
-    5,354 chars, n=12 random 1847: 20,766 chars.
+    O(T): one ``~`` per row; n=8 random 1847: 1,151 chars, n=10 random 1847:
+    4,265 chars, n=12 random 1847: 16,593 chars.
 
 Decisions:
     Every leaf target is the digit 2 or 3: a leaf per row was Theta(T log T)
@@ -51,11 +51,9 @@ def minsky_swap(truth_table: str, width: int | None = None) -> str:
     """
     n = _validate_truth_table(truth_table)
     # A symmetric table counts its inputs, one ``+`` each, into n + 1 rows
-    # ([ablations.symmetric_count]).
-    builds = [_cascade(*input_weights(truth_table, n))]
-    if (symmetric := symmetric_weights(truth_table, n)) is not None:
-        builds.append(_cascade(*symmetric))
-    tokens, resolved = min(builds, key=lambda build: len(_render(*build)))
+    # ([ablations.symmetric_count]); never longer, so no race.
+    symmetric = symmetric_weights(truth_table, n)
+    tokens, resolved = _cascade(*(symmetric or input_weights(truth_table, n)))
     program = _render(tokens, resolved)
     if width is None or grid_width(program) <= width:
         return program
@@ -65,8 +63,12 @@ def minsky_swap(truth_table: str, width: int | None = None) -> str:
 
 
 def _render(tokens: list[str], resolved: list[int]) -> str:
-    """Return the compact program: the commands, then the jump targets."""
-    return " ".join(tokens) + "\n" + " ".join(map(str, resolved))
+    """Return the compact program: the commands, then the jump targets.
+
+    The wiki splits the code line into characters, each a command, so no
+    separator; a jump names a command (1-based), so none is 0.
+    """
+    return "".join(tokens) + "\n" + " ".join(map(str, resolved))
 
 
 def _cascade(weights: list[int], table: str) -> tuple[list[str], list[int]]:
@@ -90,11 +92,13 @@ def _cascade(weights: list[int], table: str) -> tuple[list[str], list[int]]:
     run = TEMPLATE_CHAR * len(MINSKY_SWAP_PAIR[0])
     for weight in weights:
         if not weight:
-            # An ignored input's two decrements drain its run, jumping nowhere
-            # (target 0), so ``reg[0]`` is zero either way and nothing is added.
+            # An ignored input's two decrements drain its run, both jumping
+            # to the command after them (a fall-through either way), so
+            # ``reg[0]`` is zero and nothing is added.
+            skip = pos + len(run) + 2 + 1
             tokens += [run, "~", "~"]
-            targets += [0, 0]
-            pos += len(run) + 2
+            targets += [skip, skip]
+            pos = skip - 1
             continue
         # run, 2 tildes, 2 stars, the + block, then +1 for the 1-based line
         skip = pos + len(run) + 2 + 2 + weight + 1
