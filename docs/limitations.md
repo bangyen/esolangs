@@ -146,38 +146,135 @@ Each missed the 10% bar:
   - Circuit Diagram's balance saves 12.4% at n=7 and 15.2% at n=8 but
     searches: 1.3 s at n=10, 24 s at n=12, 524 s at n=14.
 
-### Searches kept
+### Searches
 
-Malbolge's generator keeps two table-independent searches, run once per
-process.  Neither has a rule yet; for the first, the three closed forms
-tried all overrun, which is evidence, not a proof that none exists:
+Malbolge's generator had two table-independent searches.  The short
+layout is a construction now; navigation is a bounded heuristic, and
+its closed-form question is closed under the bounded-read
+definition below; the one signature-relative route past that
+definition was attempted and its preservation form is closed:
 
-- Navigation (`emitter.py` `goto`, breadth-first shortest paths). The main
-  line ends at cell 6,532 at n=1 (5,487 at n=16), over 5,089 path cells;
-  the code must end below 6,561, where the hubs and stubs start. Closed-form
-  navigation -- a forward walk, a `j` through the cell at `d`, or a walk to
-  the next unwritten cell with `g = t - 1`, then one more hop -- ends at
-  13,501 at n=1 (12,816 at n=16). The label priming alone takes 2,653 path
-  cells against 609: its `p p` returns to the cell it just wrote 74 times,
-  a forward-only pass leaves `A` equal to the cell just written, and no row
-  of `crazy` is constant, so it cannot bring the next cell to the same value.
+- Navigation (`emitter.py` `goto`) is a deterministic bounded
+  heuristic, the chain-valued scan-greedy -- not a closed form.  From
+  the current cell it scans the next 32 cells' jump landings and
+  prices each by its walk to the source plus a value built from
+  deterministic pointer-chase chains, `g`-cycle follows and bounded
+  second-jump scans; it jumps via the cheapest when that beats
+  walking, and repeats.  The chains were fitted on the replaced
+  search's traces, not derived from the machine's algebra, and the
+  heuristic still prices candidate landings, so it is a cheaper
+  search in kind, not a formula.  Whole navigations are memoised
+  (438 distinct states serve 5,551 `goto`s).  The main line ends at
+  cell 6,548 at n=1 (5,499 at n=16); the code must end below 6,561,
+  where the hubs and stubs start.  The breadth-first search it
+  replaced ended at 6,532 at n=1 (5,487 at n=16), over 5,571 path
+  cells; against the traced corpus (5,194 programs) the heuristic's
+  behaviour is byte-equivalent to the search's.  The pure closed
+  forms tried first fail outright (a forward walk, a `j` through
+  the cell at `d`, or a walk to the next unwritten cell with
+  `g = t - 1`, then one more hop): the best of the three ends at
+  41,244 at n=1.  The label priming is not where a form could win:
+  its span costs 609 path cells under the search, within 112 of a
+  proved floor of 497 in its frame (its `p p` returns to the cell
+  it just wrote 74 times, a forward-only pass leaves `A` equal to
+  the cell just written, and no row of `crazy` is constant, so it
+  cannot bring the next cell to the same value).
   Paths stay short because an unwritten cell jumps to `g(a) + 1`, which
   permutes the pointer region 34..127 (cycles 1, 1, 2, 2, 7, 17, 64); once
   it is written, a cell past 127 costs a walk up from 127.  Replaying the
-  BFS's memory states, the cheapest navigation with at most 1, 2, 3, 4
-  jumps per `goto` ends at 8,457, 6,876, 6,607, 6,558 at n=1 (6,965,
-  5,776, 5,548, 5,501 at n=16; unlimited reproduces the BFS exactly).
-  A rule must therefore jump about four times per `goto` at n=1, or write
-  the cells in a different order.
-- Short-layout seeds and stubs (`digits.py` `_short_layout`, n <= 15): each
-  label's hub, then stub, takes the lowest address clear of the tables and
-  the picks before it that a chain of at most five ops on a pointer-region
-  `g` reaches (about 0.2 s), by the fewest ops and the nearest walked cell;
-  a hub's chain value must have no 0 trit, or the second pointer cell's
-  re-swap reads 0 (n = 14 failed rows 28, 29 on it).  That puts the source
-  at 13,144 characters to n = 13, 19,683 at 14, 52,480 at 15; the smallest
-  `g` instead ends the main code past the lowest table cell.  n = 16's
-  tables span 6,561..59,039, so it keeps the whole store.
+  search's memory states, the cheapest navigation with at most 1, 2, 3, 4
+  jumps per `goto` ends at 8,534, 6,876, 6,607, 6,558 at n=1 (7,784,
+  5,817, 5,548, 5,501 at n=16; unlimited reproduces the search exactly).
+  So no navigation with at most three jumps per `goto` fits at n=1:
+  a fitting navigation jumps about four times per `goto` there, or
+  writes the cells in a different order (the phase order is in fact
+  legally forced; see below).
+  A closed form, as the term is now used, carries a complexity
+  bound: each `goto`'s path is computed by a formula whose
+  dependence on the state factors through the cycle data (the
+  effective start and the target) and a fixed set of algebraic
+  features of `mem` -- cell values at a fixed probe set, the
+  written pattern on a fixed region, a fixed trit partition at a
+  fixed probe set -- the set fixed before any trace is seen and
+  totalling at most 58 cell reads per decision.  A formula that
+  reads the whole state, or whose term size or reads are
+  unbounded, is outside the term.  Under that definition the
+  question is closed, by a lower bound.  A `goto`'s state is fixed
+  by the emission stream, so the traced states are the build's
+  reachable states; among them are pairs with the same cycle data
+  whose optimal -- and cheapest-at-most-four-jump -- first steps
+  are disjoint, and every such pair's difference contains cell
+  130, so any probe set omitting cell 130 is excluded at any
+  size.  The `{0, 2}`-seedability partition agrees on the minimal
+  pair at all 420 cells while its first steps are disjoint, so
+  that class is excluded at all cells; the other trit partitions
+  and the written-pattern regions are excluded short of their
+  hitting sets (minimum size 2).  On the perturbation domain --
+  the traced states plus their single-cell unwrite variants, in
+  scope because a formula correct only on the traced states is a
+  table in function form -- 345 single-cell flips change the
+  optimal first step (368 for the four-jump qualification),
+  spread over 59 cells (64): a surviving probe set must contain
+  all of them, so a reproducing formula needs at least 59 cell
+  reads, over the bound; one `goto` (392) alone forces 15 reads
+  before its first step, adaptive procedures included, and a
+  single revalue flip (at `goto` 511) excludes even the full
+  written pattern.  Full-state formulas of unbounded size and reads are
+  the remainder, outside the amended definition by construction.
+  The narrowed record behind the bound: cycle-follow schemas hold
+  an optimum for only 32 of 525 `goto`s at n=1, and the best
+  successor-follow schema on the full `mem` functional graph ends
+  at 9,172; reordering is closed (the A-closed blocks are the
+  finest legal granularity, and the one algebra-derived order
+  loses 878 cells of oracle headroom).  Any-size inexpressibility
+  over a signature with equality and conditionals is moreover
+  constructively false: a greedy decision tree interpolates the
+  optimal first-step function in 424 nodes over the 525 reachable
+  states, and 5,667 over the full 30,926-state domain.  The signature-relative route -- inexpressibility of any size
+  for the restricted algebraic signature (reads only at derived
+  indices, per-trit algebra, no equality against arbitrary value
+  constants, no random access), by a preservation argument over
+  the algebra's invariant relations -- was attempted
+  (2026-10-31), and its invariant computation is complete on
+  both factors.  On values, the only equivalences preserved by
+  `crazy`, `rot`, tritwise ops and `+1` are equality and the
+  universal relation: `+1` is a single 59,049-cycle, so its
+  invariant equivalences are exactly the mod-3^k partitions,
+  which `crazy` and the tritwise ops all preserve and `rot`
+  kills at every 1<=k<=9.  On positions, the period-94
+  congruences (mod 94, 188, 282, 376) genuinely survive the
+  successor and walk steps -- but each fails separation at the
+  relation level, and the domain test is empty: among 17,615
+  same-memory state pairs at distinct positions, none is
+  jointly congruent in effective start and target, so no
+  product relation separates the optimal first step, for the
+  optimum or for the cheapest four-jump paths.  The statement
+  itself, that no term of the restricted signature of any size
+  computes the optimal first step, remains open in both
+  directions: a proof would need non-product or non-uniform
+  relations (unpriced), and no such term has been exhibited.
+- Short-layout seeds and stubs (`digits.py` `_short_layout`, n <= 15) are
+  a construction, the canonical-action rule: a chain's action on a
+  pointer-region value is fully determined by `(r, F)` -- `r` its number
+  of `rot` ops and `F` the composition of its `K` ops' per-trit maps
+  (`K0 = [1, 1, 2]`, `K1 = [0, 0, 2]`, `K2 = [0, 2, 1]`) -- so the 1,365
+  chains of at most five ops collapse to 59 actions, and the rule takes
+  one shortest chain per action (the identity action, whose shortest
+  chain is empty, is carried by `K2 K2`, because chains must be
+  non-empty).  Each label's hub, then stub, takes the lowest feasible
+  address over those 59 canonical chains, by the fewest ops, then the
+  nearest walked cell, then the chain string.  The canonical chains'
+  address set equals the full reach of all chains of at most five ops
+  (939 addresses on both sides), and feasibility depends only on the
+  address, so the lowest-feasible-address choice is exact, not a
+  search's pick.  A hub address is feasible when every trit of it lies
+  in {0, 2} -- the seedability condition, restated without a chain: the
+  chain value must have no 0 trit, or the second pointer cell's re-swap
+  reads 0 (n = 14 failed rows 28, 29 on it) -- and its two data cells
+  clear the tables and the picks before it.  Measured source lengths
+  are unchanged: 13,144 characters to n = 13, 19,683 at 14, 52,480 at
+  15; the smallest `g` instead ends the main code past the lowest table
+  cell.  n = 16's tables span 6,561..59,039, so it keeps the whole store.
 
 ### Largest input counts
 
@@ -692,12 +789,34 @@ exact range (2026-10-23, counted from the ledger):
     with a width-class rule.
   - 1 + i workspace past n = 27: the n = 28 witness, ~1.7G characters, is
     OOM-killed while generating here.
-  - INTERCAL execution past n = 26 (loading the n = 26 witness passes
-    6 GB RSS; generating 27 is OOM-killed), workspace past 26 (the closed
-    form matches final snapshots at 21, 22 and 25 and the n = 26 text's
-    DIMENSION statements) and scaling past 19 (the shape needs 2^(n-4)
-    distinct parents against 57,360 ordered pairs, failing from 20).
-    Scaling reopens with a successor shape.
+  - INTERCAL execution past n = 26 (the n = 26 witness's load, with the
+    interned parser, was killed at 5,954 MB RSS with the load unreturned
+    when measured on 2026-10-27 — the intern cache retains a key tuple
+    and a dict entry per distinct node and the 1.1M small statements'
+    ~20M nodes barely share, against the ~2.0–2.2 GB once extrapolated
+    for it; generation re-measured exact the same day at a 3,991 MB
+    peak; generating 27 is OOM-killed), workspace past 27 (exact to
+    27: the closed form matches final snapshots at 21, 22 and 25 and
+    the n = 26 text's DIMENSION statements; at 27 a streamed
+    generation of the 2,164,188-statement text — peak 680 MB,
+    byte-identical machinery checked against the shipped generator
+    to n = 20 and against the preserved n = 26 text — carries 1,448
+    arrays of width 1,449, the last holding 500, and the write set
+    read off the text's assignment targets prices to the closed form
+    exactly, 23,818,646 bits; a snapshot by execution at 27 waits on
+    the same load as execution at 26) and scaling past 23 (exact to
+    23 on the successor shape: the capped shape ends at 19 — at 20
+    its level n - 4 would need 2^16 distinct parents from
+    240 * 239 ordered pairs — and the successor shifts the cap one
+    level down, level n - 4 holding all 65,280 ordered pairs of the
+    256 eight-row ids, the reads spread evenly with the remainder on
+    the longest names, from 22 under a plateau of twice-read named
+    nodes at level n - 5; the closed form matches the generated
+    programs at 20, 21, 22 and 23 — 4,696,098, 8,512,928, 13,586,491
+    and 23,718,841 characters; at 23 the plateau's cap reads run in
+    rounds at the {4, 5} spread, the margin over the shifted shape
+    is 310,847, and a sweep of level n - 5 widths peaks at the
+    plateau width; past 23 the bound V stands).
   - S*bleq scaling past n = 28: one-off builds attain P at 26, 27 and 28
     (105,463,455 characters, 3.30 GB peak), the harness at the scaling
     arities to 25; the route's peak doubles per arity, about 6.5 GB at 29.
