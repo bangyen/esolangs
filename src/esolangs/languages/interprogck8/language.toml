@@ -56,7 +56,13 @@ tables = 20
 verdict = "kept for steps (plain-rewrite audit 2026-10-29): flights fly at the highest column whose body is no longer than the floor _FREE + n - 3 - depth's. Size alone fails the bar: 2.9% / 3.6% off random tables at n = 7 / 8, at most 5.9% on a named function (nor, n = 8); balanced area is the same (no_wrap). But the floor walks every flight down to 40 and nearly doubles the run: retired with the overshoot spelling, the proved n = 11 step bound rose 38,022 -> 68,977 and benchmark rows ran 140 -> 220 and 277 -> 472 commands"
 
 [audits]
-trick_prototype = 2026-10-30
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-29
+
+[ablations.constant_table_audit_20261101]
+arity = 8
+saving = 95.5
+seed = "both constant values"
+tables = "both constants n=1..12; every table and row n<=3; six structured/random witnesses n=4..6"
+verdict = "kept: canonical constants, percentage gate exempt. n u reads followed by nNnN, two @dd, 3+bit @nd, div: 2n+28+4bit chars and exactly n+7+bit commands. At n=7, chars 958/960 -> 42/46; n=8 1022/1024 -> 44/48; n=12 1278/1280 -> 52/56. No slot or frame: workspace bound is 7+bl(R)+bl(2n), measured 16/17 written bits at n=8; generic bounds remain unchanged. Default, width=1 and balanced constants n=1..12 execute; sentinel regressions cover n=1,3,7,8,12. All 270 nonconstant programs through n=3 are byte-identical; n=3 corpus chars 341506 -> 340172."

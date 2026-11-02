@@ -15,11 +15,46 @@ from tests.support.generator_support import assert_an_ignored_input_costs
 from tests.support.witness_tables import witnesses
 
 
-def execute(program: str, bits: str) -> tuple[str, int]:
+def execute(program: str, bits: str, swap_marker: str = "new") -> tuple[str, int]:
     """Run ``program`` with one input line per bit."""
     io = ScriptedIO("".join(f"{bit}" for bit in bits))
-    run(program, io)
+    run(program, io, swap_marker=swap_marker)
     return io.getvalue(), io.reads
+
+
+def test_each_dialect_answers_its_own_programs() -> None:
+    """A dialect's generated programs run under that dialect's semantics."""
+    tables = [table for n in (1, 2, 3) for table in witnesses(n)]
+    tables += ["01101001", "0110100110010110"]
+    for swap_marker in ("new", "old"):
+        settings = esolangs.DialectSettings(swap_marker=swap_marker)
+        for table in tables:
+            n = len(table).bit_length() - 1
+            program = str(esolangs.generate("B-tapemark", table, settings=settings))
+            for row, expected in enumerate(table):
+                assert execute(program, format(row, f"0{n}b"), swap_marker) == (
+                    expected,
+                    n,
+                )
+
+
+def test_a_default_program_is_not_claimed_under_the_old_dialect() -> None:
+    """The readings are not interchangeable: ``0110`` hangs under ``old``."""
+    from esolangs.languages.b_tapemark.interpreter import _Machine
+
+    machine = _Machine(tools.b_tapemark("0110"), ScriptedIO("00"), swap_marker="old")
+    for _ in range(5000):
+        if machine.halted:
+            break
+        machine.step()
+    assert not machine.halted
+
+
+def test_swap_marker_must_be_a_registered_value() -> None:
+    with pytest.raises(esolangs.ArgumentError):
+        esolangs.DialectSettings(swap_marker="sideways")
+    with pytest.raises(ValueError, match="swap_marker"):
+        tools.b_tapemark("01", swap_marker="sideways")
 
 
 @pytest.mark.medium
@@ -37,10 +72,10 @@ def test_every_one_hot_table_is_addressed(ones: tuple[int, ...] | range) -> None
 
 def test_measured_sizes() -> None:
     assert [len(tools.b_tapemark("0" * (2**n))) for n in range(1, 5)] == [
-        5,
-        7,
-        9,
-        11,
+        4,
+        6,
+        8,
+        10,
     ]
 
 
@@ -73,10 +108,12 @@ def test_constant_reads_each_input_and_prints_a_literal(n, bit) -> None:
     from esolangs.languages.b_tapemark.generator import _b_tapemark_program
     from esolangs.languages.b_tapemark.interpreter import _Machine
 
+    if n == 1 and bit == "0":
+        _check_constants()
     table = bit * (1 << n)
     default = tools.b_tapemark(table)
-    assert default == ">" + "-|" * n + bit + "!"
-    assert len(default) == 2 * n + 3
+    assert default == ">" + "-|" * (n - 1) + "-" + bit + "!"
+    assert len(default) == 2 * n + 2
     assert len(default) < len(_b_tapemark_program(table))
     for options in ({}, {"width": 1}, {"width": 8}, {"width": 40}, {"balance": True}):
         program = esolangs.generate("B-tapemark", table, **options)
@@ -93,8 +130,8 @@ def test_constant_reads_each_input_and_prints_a_literal(n, bit) -> None:
             )
             assert balance_score(program) <= balance_score(old)
     for program, expected in (
-        (default, 2 * n + 3),
-        (tools.b_tapemark(table, 1), 2 * n + 4),
+        (default, 2 * n + 2),
+        (tools.b_tapemark(table, 1), 2 * n + 3),
     ):
         io = ScriptedIO("1" * n + "0")
         machine = _Machine(program, io)
@@ -212,7 +249,7 @@ def test_narrow_weighted_arms_and_fitting_layouts() -> None:
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """Its stage, crossing no ``|``."""
-    assert_an_ignored_input_costs("B-tapemark", 5, 235)
+    assert_an_ignored_input_costs("B-tapemark", 5, 201)
 
 
 def test_render_is_the_bounding_box() -> None:
@@ -281,7 +318,7 @@ def test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms() -> Non
         assert grid_area(chosen) == min(map(grid_area, layouts))
         assert chosen == strip or grid_area(chosen) < grid_area(strip)
         assert _evaluate("B-tapemark", chosen, inputs=bits) == table
-    assert tools.b_tapemark("0" * 16) == ">" + "-|" * 4 + "0!"
+    assert tools.b_tapemark("0" * 16) == ">" + "-|" * 3 + "-0!"
 
 
 def test_balance_folds_a_random_table() -> None:
@@ -312,3 +349,39 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
     )
     got = balance_score(_balance(table, tools.b_tapemark(table)))[0]
     assert got <= 1.03 * swept
+
+
+def test_area_oriented_fold_executes_every_five_input_row() -> None:
+    from esolangs.generation.helpers import grid_area
+
+    table = "".join(str(row.bit_count() & 1) for row in range(32))
+    program = tools.b_tapemark(table)
+    assert grid_area(program) == 1750
+    for row in range(32):
+        assert execute(program, format(row, "05b")) == (table[row], 5)
+
+
+def _check_constants() -> None:
+    import esolangs
+    from esolangs.languages.b_tapemark.interpreter import run
+    from esolangs.runtime.io import ScriptedIO
+
+    for n in range(1, 13):
+
+        class ReadFirstIO(ScriptedIO):
+            expected = n
+
+            def _write(self, value: object) -> None:
+                assert self.reads == self.expected
+                super()._write(value)
+
+        for bit in "01":
+            for options in ({}, {"width": 1}, {"balance": True}):
+                program = esolangs.generate("B-tapemark", bit * (1 << n), **options)
+                for row in ("0" * n, "1" * n):
+                    io = ReadFirstIO(row + "7")
+                    run(program, io)
+                    assert io.getvalue() == bit
+                    assert io.reads == n
+                    assert io.past_end == 0
+                    assert io.input_char() == ord("7")

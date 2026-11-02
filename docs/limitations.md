@@ -30,12 +30,21 @@ Unless a language says otherwise:
 Exceptions and per-language notes:
 
 - Unsquare uses Unicode character codes where input framing is unspecified.
-- Minifuck uses Unicode character codes where input framing is unspecified.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
 - Forbin expression calls retain their documented host-recursion limit.
 - Streetcode's four-way junction is an implementation convention: the source
   specifies only a two-road choice.
+
+- NQ ignores input whitespace; `R` reads through EOF. Empty-queue reads
+  and writes fail. The cyclic-tag example switches `>1` to `>0`.
+  The history does not settle ungrouped guard extent or skip wrapping.
+  `guard_binding="opcode"` (default) skips one opcode or whole grouped guard,
+  including across source wrap. `"recursive"` skips a complete guarded
+  instruction whose target must fit its lexical group or source.
+  `+0->1>0+2WH` prints `#` under opcode binding and underflows under recursive
+  binding. Neither choice establishes author intent; generated programs have
+  identical source, execution and state under both.
 
 ### Image-based languages
 
@@ -73,8 +82,8 @@ undeclared or misspelled values. Opaque positions have no source coordinate.
 ### Input order
 
 Every path reads all n inputs in order; an ignored input is read and
-discarded, never left unread. Leaving a trailing ignored input unread would
-make input consumption depend on the table. The measured savings were 9-29%
+discarded, never left unread, and output follows the last read. Leaving a
+trailing ignored input unread would make input consumption depend on the table. The measured savings were 9-29%
 at n=7..8 across these generators:
 
 - Unlambda was included in the trailing-input measurement.
@@ -91,7 +100,6 @@ under a fixed template and fill mapping.
 - Flowchart must read in order.
 - BrainIf must read in order.
 - SLOW ACV MAMMALIAN must read in order.
-- Minifuck has no derived instruction-only wire.
 
 ### Parameterized generators
 
@@ -272,7 +280,7 @@ definition was attempted and its preservation form is closed:
   chain value must have no 0 trit, or the second pointer cell's re-swap
   reads 0 (n = 14 failed rows 28, 29 on it) -- and its two data cells
   clear the tables and the picks before it.  Measured source lengths
-  are unchanged: 13,144 characters to n = 13, 19,683 at 14, 52,480 at
+  are unchanged: 13,340 characters to n = 13, 19,683 at 14, 52,480 at
   15; the smallest `g` instead ends the main code past the lowest table
   cell.  n = 16's tables span 6,561..59,039, so it keeps the whole store.
 
@@ -612,9 +620,9 @@ requires a construction exemption rather than a sub-gate bound.
 
 <!-- SHARING-COUNTS:START -->
 
-A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 45
-of 69 tree-shaped generators build parity or a repeated-block table at most
-0.90x its dense or distinct-block twin (6 by a local helper); 24 are
+A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 46
+of 72 tree-shaped generators build parity or a repeated-block table at most
+0.90x its dense or distinct-block twin (6 by a local helper); 26 are
 exempt with a reason. One shrinking probe does not establish complete sharing.
 
 <!-- SHARING-COUNTS:END -->
@@ -732,8 +740,7 @@ exact range (2026-10-23, counted from the ledger):
   to the tree from n = 6: 883 against 1,076) and workspace, CVNC
   execution, FALSE scaling and execution (reached at n = 4, 5 only; at
   n = 6 diagram 292 against expression 293), Fargo all three, For Thorn
-  execution, Minifuck execution (from n = 13 the stored plan ships, under the
-  mux's worst), Object Disoriented scaling, Piet all three,
+  execution, Object Disoriented scaling, Piet all three,
   Smallfuck execution, Streetcode workspace; scaling for Algebraic Programming
   Language (144 against 182 at n = 4, exhaustive; the reduced
   diagram's 10T + 4n + 6 holds to n = 14), Packlang, Painfuck (232 against 239 at n = 4), 6-5 (105 against 166 at
@@ -789,22 +796,25 @@ exact range (2026-10-23, counted from the ledger):
     with a width-class rule.
   - 1 + i workspace past n = 27: the n = 28 witness, ~1.7G characters, is
     OOM-killed while generating here.
-  - INTERCAL execution past n = 26 (the n = 26 witness's load, with the
-    interned parser, was killed at 5,954 MB RSS with the load unreturned
-    when measured on 2026-10-27 — the intern cache retains a key tuple
-    and a dict entry per distinct node and the 1.1M small statements'
-    ~20M nodes barely share, against the ~2.0–2.2 GB once extrapolated
-    for it; generation re-measured exact the same day at a 3,991 MB
-    peak; generating 27 is OOM-killed), workspace past 27 (exact to
-    27: the closed form matches final snapshots at 21, 22 and 25 and
+  - INTERCAL execution past n = 27 — n = 26 now executes end to end
+    (sampled rows 0, 2^25 and 2^26 − 1 each produce the table's bit,
+    and the priced snapshot equals the workspace bound at 12,091,691
+    bits; the run peaks at 4,461 MB RSS in the in-process harness,
+    under the 4,500 MB watchdog cap). What remains is the n = 27
+    load, unattempted: the 27 snapshot's load has never been tried
+    because generation of the 27 witness in the earlier workspace
+    item hit its own memory wall and the executed side has simply
+    not been run since. The bound now stands on the interpreter
+    retaining less, not on the witness shrinking.
+  - INTERCAL workspace past 27 (exact to 27: the closed form matches
+    final snapshots at 21, 22 and 25 and
     the n = 26 text's DIMENSION statements; at 27 a streamed
     generation of the 2,164,188-statement text — peak 680 MB,
     byte-identical machinery checked against the shipped generator
     to n = 20 and against the preserved n = 26 text — carries 1,448
     arrays of width 1,449, the last holding 500, and the write set
     read off the text's assignment targets prices to the closed form
-    exactly, 23,818,646 bits; a snapshot by execution at 27 waits on
-    the same load as execution at 26) and scaling past 23 (exact to
+    exactly, 23,818,646 bits) and scaling past 23 (exact to
     23 on the successor shape: the capped shape ends at 19 — at 20
     its level n - 4 would need 2^16 distinct parents from
     240 * 239 ordered pairs — and the successor shifts the cap one
@@ -829,7 +839,7 @@ exact range (2026-10-23, counted from the ledger):
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 115 languages.
+The collection has 117 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -963,7 +973,7 @@ Existing fame exceptions must still clear the bar. Whitespace was removed at
 
 The 2026-10-06 census (`snapshot.json`) records each
 language's backlinks and route: 24 clear the fame gate
-and 91 are first implementations.
+and 93 are first implementations.
 
 <!-- CURATION-CENSUS:END -->
 
@@ -981,13 +991,23 @@ admission: Polynomial (LegionMammal978's Mathematica on its Talk page,
 github.com/iannmiui-png/miusoft_paint-98, 2026-08-29; collected
 2026-10-03) and Tiangou (Monochromeninja's Python on TIO, 2021-06-01;
 collected 2026-10-27).
+Minifuck was removed on 2026-10-31 under the spec rule: its generator's
+emission model depends on non-command characters occupying instruction
+positions for `[` skips, which the spec's text does not support (the page
+counts only 3 instructions), and under the spec's natural reading the
+shipped generator diverges on 258 of 258 corpus rows. A rebuild grounded
+the general, two-state, parity, constant, unary and gap routes, but the
+stored route is structurally blocked — no command-only equivalents at
+lengths up to 12 and 15 on exact searches, and its travel crosses
+row-dependent cells — so full grounding is unreachable. The rebuild branch
+stays unlanded as the record.
 
 Every exclusion and its ground:
 
 | Ground | Languages |
 |---|---|
 | route | 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
-| spec | 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Bytemap, Gifunk, BitCode, PicCode, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
+| spec | 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Bytemap, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | token substitution | Trivial brainfuck substitution |
 | scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
@@ -1007,6 +1027,59 @@ lower bound; three stay out under the scaling rule:
 
 ### Notes on individual languages
 
+- B-tapemark (fenced 2026-10-31): the page does not settle which grid's
+  marker moves after a swap.  It says the symbol on the first grid is
+  executed and then "the position marker" is moved, each grid has one, and
+  neither example swaps.  All five page revisions back to the 2013 creation
+  leave the swap and marker wording unchanged, and no example in any
+  revision swaps.  The shipped reading is correct on all 218 corpus rows.
+  Under the other reading
+  (the executing grid's marker moves) 147 of 218 rows hang (step cap at
+  least 50,000 against at most 759 shipped steps); the 71 clean rows are
+  exactly the swap-free executions (constant programs and each stage
+  program's all-ones row, the only row whose every compare misses;
+  witnesses n=1..4 all rows, parity/random n=5..6 sampled, narrow layout
+  included).
+  - Algebra: the traced `0110` round trip (swap at X heading d0, back
+    heading d1) puts the program marker's offset between readings at d0-d1
+    and the data marker's at +d1, so no single trip is invariant; a
+    cancelling second trip per branch needs sum(d1) = 0 with sum(d0-d1) = 0,
+    e.g. each trip beam-safe (d1 = d0) with opposite exit headings.  That
+    is a second copied gadget, entry and exit turning lanes and lane
+    funnels on the match branch of every stage, in all three layouts.
+  - Wide prototype (`0110` stage 0): a parallel walk on stage row 2
+    (weight-1 `|` cells; the beam already executes the stage's own
+    compare-column `|` heading E, the mismatch branch's +1 cell) plus one W
+    `|` on row 3 cancels the +d1 offset exactly (+12 chars for the stage, 5
+    of them the lane's cells; shipped behaviour unchanged).  The program
+    half is blocked in the shipped geometry: the lane crosses the descent
+    column (a `%` there is a no-op under both readings), but the beam
+    travelling W on row 3 meets that row's own `\` and turns N into the
+    copy row, and every other exit from the row-2 corridor is blocked by
+    the copy row, the run cells or the compare turn.  A construction must
+    relocate the run, descent and exit funnel together.
+  - Wide redesign: built the same day (cancelling lane plus an intercept
+    dropping the alt beam to a travel row that re-enters the next stage
+    down its own entry column, exit `|` changed to `*`; witnesses n=1..4
+    all rows and n=5..6 samples clean under both readings) at about +30%
+    size (221 to 281 chars at n=2, 2,489 to 3,311 at n=8); held unlanded on
+    its prototype branch.
+  - Folded is fenced: the fold links at local column 9 sever the lane's
+    east passage (the alt beam turns N at the link; a parity control runs
+    31 of 32 rows alt-bad), and fold 0's run is unrideable with a deficit
+    that cannot be paid.
+  - Narrow is fenced: at weights 1..2 the only candidate intercept column
+    is the shipped descent column itself, and with the lane hand-patched
+    and accounted exactly the template `\` at local 7 turns the beam N.
+  - Both readings were implemented as a registered dialect with a
+    dialect-parameterized generator (222-row corpus correct under each
+    reading's own semantics, the alt dialect's programs no larger than the
+    default's), withdrawn the same day it was built, and landed
+    2026-11-01 at Bangyen's direction to match NQ's registered-dialect
+    pattern: the fence above stands as the record of why the second
+    reading exists, and the port re-applied the parameterization over
+    the area-strip generator (default-dialect output byte-identical,
+    914 size measurements unchanged).
 - Bitwise Cyclic Tag (181) also adds the cyclic-schedule axis.
 - Deadfish (315) is interpreter-only because it has no input vocabulary.
 - Quassaunt (3): the `%%Multithread` extension the wiki lists apart from
@@ -1257,6 +1330,9 @@ one reading. These are those choices.
   export files. The CLI writes gzip by default and `--plain` exports text.
   Decoded Brainfuck uses wrapping bytes, a tape growing in both directions
   and zero at EOF.
+
+  Constant true decrements the last 0/255 read, then loops on the nonzero
+  cell: six reads fit the cap at 230,087,415 zeros.
 
   Nine-input constant false emits 230,087,533 zeros and 223,664 gzip bytes.
   Generation took 0.658 s; all-zero/all-one rows halted after nine reads in

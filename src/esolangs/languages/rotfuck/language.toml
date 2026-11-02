@@ -81,7 +81,13 @@ tables = 7
 verdict = "kept under the named-function rule: a table depending only on how many essential inputs are 1 sums its bits on the carrier and walks a strip of n + 1 entries, raced by length against the Horner-digit lookup. Parity 65.2% at n=7, 68.7% at n=8, 81.2% at n=10, 92.4% at n=12; majority 65.2/68.1/80.6/92.1%; or and at-least-2 70.3-70.4% at n=8; and 58.6%, exactly-1 63.6% at n=8; a symmetric table with an ignored input 64.4% at n=8. Random tables: 0 of 200 change at n=5..8. Exhaustive n<=3: 38 tables change, none grows, every changed program executed, and under the forward rotation; named tables executed through n=8, parity at n=10. Plain-rewrite audit 2026-10-28 (named fns, n=7..12, balanced within 1-5 points): parity 40.6/53.8/67.2/78.5/86.9/92.4%, majority 40.6/52.5/67.2/77.7/86.9/92.1%, or/nand 44.1/57.5/70.6/81.1/88.7/93.5%, and/nor 24.1/27.5/32.8/39.7/48.3/58.2%, thresholds 2 and 3 42.7-57.3% at n=7/8, not-majority 40.6-92.7%, all rising; 0 of 20 random tables change at n=7..10"
 
 [audits]
-trick_prototype = 2026-10-30
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-28
+
+[ablations.constant_table_audit_20261101]
+arity = 8
+saving = 54.3
+seed = 0
+tables = "both constants n=1..12; exhaustive all tables/rows n=1..3; six witnesses/all rows n=4..6"
+verdict = "kept: canonical whole constants. Raw reads share one cell, then a fresh six-count loop builds ASCII 48=6*8 and adds the answer bit. The existing phase builder emits both rotations; four neutral commands in the body repeat six times. Default source L=n+26+b chars and L+80 commands. Workspace 16+bl(L)+bl(L+80)+bl(n) backward, one more forward. Proof bounds also account for wrapped comments: executed steps are raw source length plus five times the open-to-close body span; rotation still counts L+80 commands. n=8 zero/one 75/76 -> 34/35 chars; commands 75/76 -> 114/115, backward workspace stays 33 bits and forward uses 34. n=12 87/88 -> 38/39. n=3 corpus 72302 -> 72240 chars. Every constant row at n=8 remains executed, plus both rotations through n=12 across all layouts. Each language passed 5656 paired old/new row executions; all 270 nonconstant programs through n=3 stay byte-identical. Both constants n=1..12 execute in default, width=1 and balanced layouts. All 24 balanced scores per language improve or match; all eight benchmark size/command pins remain unchanged. Owned regressions check resources, all reads before output and a preserved following record; bit readers also finish the whole last byte without EOF probes. No new collected cases."

@@ -85,6 +85,20 @@ seed = "random.Random(131s + n), s = 0..19"
 tables = "20 random per n=7,8 plus and/or/nand/nor/parity/majority/threshold-3/threshold-(n-1) at n=7..10"
 verdict = "kept: the balanced spelling put a space between every token (n=8: 1,100 -> 2,096 chars, ratio 3.8 on a 23 x 47 fold). A space now stays only between two adjacent word tokens (identifier, keyword, number or underscore on both sides); a row break separates the rest and a row's trailing space is trimmed. Balanced area (score squared) -43.8% / -45.5% on random tables at n=7 / 8, named functions -37.1% to -47.1% at n=7..10 (parity -42.0 / -42.1 / -39.9 / -40.8%, majority -41.3 / -40.2 / -37.1 / -39.0%, and/or 43.8-45.7%, still ~40% at n=10 so not declining). No table got worse; the default is byte-identical on all 72 tables. Every balanced program ran on every row (72 tables, n=7..10, 0 bad) and a wrong table failed on each"
 
+[ablations.parameterized_printer]
+saving = 1.223
+arity = 12
+seed = 1847
+tables = "all tables n=1..3; four random plus one mixed-constant n=4..6; 20 random and parity/majority/and/or/threshold-3 n=7,8,10,12"
+verdict = "rejected: merge the two constant printers into one bit-parameterized printer, changing calls of the one-printer to pass 1. Upside is one fixed definition: 22 emitted characters where both printers occur. Random totals at n=7 / 8 / 10 / 12: 14,420 / 22,000 / 62,220 / 204,480 characters, unchanged. Named functions: parity, and/or and threshold-3 unchanged; majority 0.0% / 0.0% / 1.728% / 1.223% (1,273 -> 1,251 at n=10, 1,799 -> 1,777 at n=12), below 10% and declining. Executed old/new on all 2,680 rows of 291 tables through n=6 (all tables through n=3), plus four rows per measured larger table; no differences, all input bytes consumed with no EOF reads and exactly the expected output. n=3 total 46,748 -> 46,748. Positive control: mixed-constant n=6, 458 -> 436 chars, both printer branches execute correctly; negating the printer parameter produces a wrong answer. No generator change"
+
 [audits]
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-28
+
+[ablations.constant_table_audit_20261101]
+arity = 8
+saving = 6.1
+seed = "both constant values; witnesses(n) at n=4..6"
+tables = "every table and row n=1..3; six witnesses per n=4..6; constants n=1..12"
+verdict = "kept: canonical whole-constant output, inlining a single-use printer. One multi-assignment drains all 8n bits into scratch a, then a literal out. A return expression retains the two-command default bound; narrow/balanced statements fall off in three commands instead of the old five, a 40% command reduction. Default chars 16n+40, workspace 76+2bl(n). At n=8 both bits 179 -> 168 chars; n=12 243 -> 232. The smaller default size gain is canonical; the narrow path independently clears the 25% command gate. n=3 corpus 46748 -> 46726 chars; all eight benchmark pins unchanged. Each language passed 5656 paired before/after row executions. All 270 nonconstant programs per language through n=3 remain byte-identical; Bitdeque and Forbin also retain all 540 nonconstant narrow/balanced programs each. All 24 old balanced constant scores per changed language improve or match. Both constants n=1..12 execute in default, width=1 and balanced layouts; owned regressions cover complete input consumption and resource bounds, with sentinel preservation for stream readers."

@@ -13,7 +13,7 @@ from itertools import islice
 
 # language-owners: ["Malbolge"]
 def _malbolge_stub(n: int) -> str:
-    """The all-``n`` label: the longest stub (197 commands; 199 past thirteen)."""
+    """The all-``n`` label: the longest stub at n = 14 (200 commands)."""
     return "10" * (1 << (n - 1))
 
 
@@ -243,17 +243,6 @@ def _row_one(n: int) -> str:
     return "01" + "0" * ((1 << n) - 2)
 
 
-def _minifuck_worst(n: int) -> str:
-    """Controls 1 but the last row's: the strip's writes cost most (4 a one).
-
-    The control is the table bit xor the zero-control row parity, popcount + n.
-    """
-    return "".join(
-        "0" if row == 2**n - 1 else str(1 ^ ((row.bit_count() + n) & 1))
-        for row in range(2**n)
-    )
-
-
 def _back_worst(n: int) -> tuple[str, ...]:
     """Back's comb-worst tables: Rudin-Shapiro, and from n = 7 the slot witness."""
     width = 1 << n
@@ -264,6 +253,9 @@ def _back_worst(n: int) -> tuple[str, ...]:
             str(bin(i & i >> 1).count("1") % 2 ^ n % 2 ^ (i == 1)) for i in range(width)
         ),
     )
+    if n == 2:
+        # The symmetric loader shrinks; a lone penultimate zero keeps its height.
+        tables += ("1" * (width - 2) + "01",)
     if n >= 7:
         tables += (
             importlib.import_module("esolangs.languages.back.tests.formulas").witness(

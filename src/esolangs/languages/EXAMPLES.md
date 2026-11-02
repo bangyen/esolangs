@@ -29,7 +29,7 @@ don't edit by hand.
 | `arrowqueue/arrowqueue.txt` | ArrowQueue | `0001` | `01` | embedded 01 | (nothing) |
 | `ascenic/ascenic.txt` | Ascenic | `0001` | `01` | 0 1 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
-| `back/back.txt` | Back | `0001` | `01` | embedded 01 | '0 1 0' |
+| `back/back.txt` | Back | `0001` | `01` | embedded 01 | '1 0 0' |
 | `balik/balik.txt` | Balik | `0001` | `01` | 0 1 | '0' |
 | `basicer/basicer.txt` | BASICER | `0001` | `01` | 1 2 | '0\n' |
 | `basicfuck/basicfuck.txt` | Basicfuck | `0001` | `01` | 01 | '0' |
@@ -85,13 +85,13 @@ don't edit by hand.
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
 | `lol_waht_i_cant_edit_talk_pages/lol-waht-i-cant-edit-talk-pages.txt` | lol waht i cant edit talk pages | `0001` | `01` | 0 1 | '0' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
-| `minifuck/minifuck.txt` | Minifuck | `0001` | `01` | embedded 01 | '0' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '1 0' |
 | `modulous/modulous.txt` | Modulous | `0001` | `01` | 0 1 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
 | `movesum/movesum.txt` | Movesum | `0001` | `01` | 0 1 | '0 0' |
 | `nandypants/nandypants.txt` | Nandypants | `0001` | `01` | 01 | '0' |
 | `nor_machine/nor-machine.txt` | NOR machine | `0001` | `01` | 0 1 | '0' |
+| `nq/nq.txt` | NQ | `0001` | `01` | 01 | ' ' |
 | `object_disoriented/object-disoriented.txt` | Object disoriented | `0001` | `01` | 01 | '0' |
 | `one_i/one-i.txt` | 1 + i | `0001` | `01` | 0 1 | '0' |
 | `packlang/packlang.txt` | Packlang | `0001` | `01` | 01 | '0' |
@@ -104,6 +104,8 @@ don't edit by hand.
 | `qrain/qrain.txt` | Qrain | `0001` | `01` | 01 | '0' |
 | `quassaunt/quassaunt.txt` | Quassaunt | `0001` | `01` | 01 | '0' |
 | `ram0/ram0.txt` | RAM0 | `0001` | `01` | embedded 01 | 'z: 0\nn: 0\nram: {\n    1: 0,\n    0: 1\n}' |
+| `refractran/refractran.txt` | REFRACTRAN | `0001` | `01` | embedded 01 | not the answer -- see note |
+| `retrograde/retrograde.txt` | Retrograde | `0001` | `01` | embedded 01 | '0' |
 | `rotfuck/rotfuck.txt` | ROTfuck | `0001` | `01` | 01 | '0' |
 | `rubic/rubic.txt` | Rubic | `0001` | `01` | 01 | '0' |
 | `s_bleq/s-bleq.txt` | S*bleq | `0001` | `01` | 01 | '0' |
@@ -154,13 +156,16 @@ don't edit by hand.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
 - **malbolge** -- the answer is one character and is printed with no newline
 - **minsky-swap** -- Minsky Swap has no output instruction and dumps its registers at halt; the answer is the second one
+- **nq** -- The whole output is a space for false or # for true.
 - **object-disoriented** -- Object disoriented reads input bits most significant first, so a program keeps each input byte's eighth bit and drops the seven before it
 - **piet** -- the committed example is drawn at 80 pixels per codel; generate draws 1 unless --scale says otherwise
 - **ram0** -- RAM0 has no output instruction and dumps its whole state at halt; the answer is the 'z' register
-- **slashes** -- Inputs fill the binary row index before unary selection; constant tables delete the input letters and print their answer.
+- **refractran** -- Inputs are ordered prime exponents in the initial integer; the final binary state ends in the answer bit.
+- **retrograde** -- Inputs are ordered one-instruction setters; the final current tape bit is the whole answer dump.
+- **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
 - **smallfuck** -- Smallfuck defines no I/O; this implementation prints final cell 2
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
 - **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
-- **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in its frame, and the result, printed at halt, is the answer atom
+- **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
 - **unary** -- Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.

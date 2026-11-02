@@ -1,4 +1,8 @@
-"""Executed command and snapshot-bit bounds."""
+"""Executed command and snapshot-bit bounds.
+
+Constant-mux folding keeps every assignment and its one-bit value width,
+so the unfolded naming policy's exact bounds and witnesses still apply.
+"""
 
 from math import isqrt
 
@@ -27,7 +31,7 @@ def _bl_sum(m: int) -> int:
     return (b - 2) * (1 << (b - 1)) + 1 + b * (m - (1 << (b - 1)) + 1)
 
 
-def execution(n: int, _: str) -> int:
+def execution(n: int, program: str) -> int:
     """N + 3 fixed, at most n - 3 named negations, the named shared nodes, and arrays.
 
     Edges into levels 1..l number Q_l - 1 + M_l <= 2Q_{l-1}, so r levels
@@ -39,13 +43,15 @@ def execution(n: int, _: str) -> int:
     far; n <= 4 exhaustive, naming 0, 0, 2, 3 nodes); equal to the bound to
     n = 38, past it the next level's cap makes this an upper bound.
     """
+    if "READ OUT #" in program:
+        return n + 2
     if n <= 4:
         return (4, 5, 8, 11)[n - 1]
     named = _named(n)
     return 2 * n + named + _arrays(n, named)
 
 
-def workspace(n: int, _: str) -> int:
+def workspace(n: int, program: str) -> int:
     """Nine bits and a key per variable; past .65535 the spilled names cost less.
 
     Exact to n = 27: the written snapshot only grows and the statement
@@ -53,13 +59,15 @@ def workspace(n: int, _: str) -> int:
     scalar a key of ``8 + bl(k)`` around a one-bit value, the scalars
     ``.1``..``.m``; past 20 the P spilled names fill A arrays of width
     ``isqrt(P - 1) + 1`` (key ``8 + bl(j)``, elements ``bl(i) + 1``
-    0-based), checked against snapshots at 21, 22, 25 and text at 26
-    and 27 — at 27 the text (2,164,188 statements, streamed at a
+    0-based), checked against snapshots at 21, 22, 25 and 26 and
+    text at 27 — at 27 the text (2,164,188 statements, streamed at a
     680 MB peak) carries 1,448 arrays of width 1,449, the last holding
     500, and the write set read off its assignment targets — every
     scalar, every element of the full arrays — prices to this sum
     exactly, as the 25 and 26 write sets do to theirs.
     """
+    if "READ OUT #" in program:
+        return 10 + (n + 2).bit_length()
     bl = int.bit_length
     s = execution(n, "")
     named = _named(n) if n > 4 else 0

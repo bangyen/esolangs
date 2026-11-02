@@ -61,6 +61,12 @@ arity = 9
 verdict = "kept: the east corridor is built west from its far end, ending the build at the origin; later passes reach the far end with one run of E (it halts at the black cell past the corridor), so the pass-1 return run of W is gone. Reverting costs +13.01 / +13.18 / +13.27% on 20 random tables at n=7 / 8 / 9 (Random(1000n+s).getrandbits(1<<n); balanced area +12.54 / +12.98 / +13.27%), parity +12.99 / +13.14 / +13.22%, majority +13.05 / +12.40 / +13.27%, popcount>=2 +12.95 / +13.49 / +13.83%; and, nand and the flipped corridor unchanged, or / nor 0.2-0.6%; share flat to rising across n, run through the interpreter on every row (all tables n<=3, 3000 at n=4, 20 random plus named at n=7, 8, 20 and 4 at n=9)"
 
 [audits]
-trick_prototype = 2026-10-30
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-28
+
+[ablations.constant_table_audit_20261101]
+arity = 8
+saving = 0.0
+seed = 0
+tables = "both constants, n=1..12"
+verdict = "retained: the native path restores every input to one white origin before leaving it black/white. Chars 2n+2-b; execution 2*chars proves a repeat at the pass boundary, then the dump renders. n=8 18/17 chars, 36/34 commands, workspace at most 10 bits in the measured rows. Removing the final S makes the all-zero input drift north each pass for both answers: positions (0,-1) through (0,-10), rather than reaching a fixed point. Positive controls: 1120 native row runs prove equal states after passes one and two and correct rendered answers. This rejects the missing-reset candidate, not a universal optimum. n=3 corpus 12327 chars unchanged. Executed 1120 candidate/native runs and 5656 paired old/new row runs; 270 nonconstant n<=3 sources identical. Both constants execute default, width=1 and balanced layouts through n=12; all 24 balanced scores match or improve. All eight benchmark size/command records and global resource caps unchanged. Owned tests preserve exact input use; embedded Ant slots execute before the periodic-state dump with no port reads."

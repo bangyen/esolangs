@@ -153,8 +153,6 @@ from esolangs.languages.lol_waht_i_cant_edit_talk_pages.generator import (
 )
 from esolangs.languages.malbolge.generator import LANGUAGE as _MALBOLGE_LANGUAGE
 from esolangs.languages.malbolge.generator import malbolge
-from esolangs.languages.minifuck.generator import LANGUAGE as _MINIFUCK_LANGUAGE
-from esolangs.languages.minifuck.generator import minifuck
 from esolangs.languages.minsky_swap.generator import LANGUAGE as _MINSKY_SWAP_LANGUAGE
 from esolangs.languages.minsky_swap.generator import minsky_swap
 from esolangs.languages.modulous.generator import LANGUAGE as _MODULOUS_LANGUAGE
@@ -169,6 +167,8 @@ from esolangs.languages.nandypants.generator import LANGUAGE as _NANDYPANTS_LANG
 from esolangs.languages.nandypants.generator import nandypants
 from esolangs.languages.nor_machine.generator import LANGUAGE as _NOR_MACHINE_LANGUAGE
 from esolangs.languages.nor_machine.generator import nor_machine
+from esolangs.languages.nq.generator import LANGUAGE as _NQ_LANGUAGE
+from esolangs.languages.nq.generator import nq
 from esolangs.languages.object_disoriented.generator import (
     LANGUAGE as _OBJECT_DISORIENTED_LANGUAGE,
 )
@@ -195,6 +195,10 @@ from esolangs.languages.quassaunt.generator import LANGUAGE as _QUASSAUNT_LANGUA
 from esolangs.languages.quassaunt.generator import quassaunt
 from esolangs.languages.ram0.generator import LANGUAGE as _RAM0_LANGUAGE
 from esolangs.languages.ram0.generator import ram0
+from esolangs.languages.refractran.generator import LANGUAGE as _REFRACTRAN_LANGUAGE
+from esolangs.languages.refractran.generator import refractran
+from esolangs.languages.retrograde.generator import LANGUAGE as _RETROGRADE_LANGUAGE
+from esolangs.languages.retrograde.generator import retrograde
 from esolangs.languages.rotfuck.generator import LANGUAGE as _ROTFUCK_LANGUAGE
 from esolangs.languages.rotfuck.generator import rotfuck
 from esolangs.languages.rubic.generator import LANGUAGE as _RUBIC_LANGUAGE
@@ -320,13 +324,13 @@ _LANGUAGES = (
     _LINE_LANGUAGE,
     _LOL_WAHT_I_CANT_EDIT_TALK_PAGES_LANGUAGE,
     _MALBOLGE_LANGUAGE,
-    _MINIFUCK_LANGUAGE,
     _MINSKY_SWAP_LANGUAGE,
     _MODULOUS_LANGUAGE,
     _MONOTONIC_BOOLFUCK_LANGUAGE,
     _MOVESUM_LANGUAGE,
     _NANDYPANTS_LANGUAGE,
     _NOR_MACHINE_LANGUAGE,
+    _NQ_LANGUAGE,
     _OBJECT_DISORIENTED_LANGUAGE,
     _ONE_I_LANGUAGE,
     _PACKLANG_LANGUAGE,
@@ -339,6 +343,8 @@ _LANGUAGES = (
     _QRAIN_LANGUAGE,
     _QUASSAUNT_LANGUAGE,
     _RAM0_LANGUAGE,
+    _REFRACTRAN_LANGUAGE,
+    _RETROGRADE_LANGUAGE,
     _ROTFUCK_LANGUAGE,
     _RUBIC_LANGUAGE,
     _S_BLEQ_LANGUAGE,
@@ -436,13 +442,13 @@ __all__ = [
     "line",
     "lol_waht_i_cant_edit_talk_pages",
     "malbolge",
-    "minifuck",
     "minsky_swap",
     "modulous",
     "monotonic_boolfuck",
     "movesum",
     "nandypants",
     "nor_machine",
+    "nq",
     "object_disoriented",
     "one_i",
     "packlang",
@@ -455,6 +461,8 @@ __all__ = [
     "qrain",
     "quassaunt",
     "ram0",
+    "refractran",
+    "retrograde",
     "rotfuck",
     "rubic",
     "s_bleq",

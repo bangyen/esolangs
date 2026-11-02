@@ -99,14 +99,50 @@ class TestParameterizedBack:
         assert len(runs(template, TEMPLATE_CHAR, (PAIR,) * 2)) == 2
 
     def test_each_input_is_stored_once(self) -> None:
-        """Each input is embedded once in the tape load, not re-embedded."""
+        """Constant runs clear one scratch cell before the fixed answer cell."""
+        import esolangs
+        from esolangs.languages.back.interpreter import _Machine
+        from esolangs.runtime.io import ScriptedIO
+        from scripts.benchmark import WrittenState
 
-        from esolangs.languages import generators
-
-        for n in (1, 2, 3):
-            table = format(0, f"0{2**n}b")
-            template = generators.back(table)
-            assert template.count(TEMPLATE_CHAR) == n
+        for n in range(1, 13):
+            for bit in "01":
+                for options in ({}, {"width": 1}, {"balance": True}):
+                    template = esolangs.generate("Back", bit * (1 << n), **options)
+                    assert template.count(TEMPLATE_CHAR) == n
+                    if not options:
+                        assert len(template) == 3 * n + 1 + int(bit)
+                    rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
+                    for row in rows:
+                        bits = list(map(int, format(row, f"0{n}b")))
+                        program = esolangs.instantiate("Back", str(template), bits)
+                        assert len(program) == len(template)
+                        io = ScriptedIO()
+                        machine = _Machine(program.splitlines(), io)
+                        written = WrittenState(machine.snapshot())
+                        steps = 0
+                        while not machine.halted and steps < 3 * n + 4:
+                            machine.step()
+                            written.sample(machine.snapshot())
+                            steps += 1
+                        assert machine.halted
+                        assert machine.tape == (0,) * n + (int(bit),)
+                        assert not io.getvalue()
+                        machine.step()
+                        assert io.getvalue().split()[n] == bit
+                        if not options:
+                            assert steps + 1 == 3 * n + 2 + int(bit) - row.bit_count()
+                            assert (
+                                written.bits
+                                == n
+                                + 1
+                                + (3 * n + int(bit)).bit_length()
+                                + n.bit_length()
+                            )
+        assert (
+            sum(len(esolangs.generate("Back", format(v, "08b"))) for v in range(256))
+            == 57123
+        )
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -128,15 +164,17 @@ class TestParameterizedBack:
         assert scattered < parity
         assert aligned < parity
 
-    def test_the_identity_template_is_emitted(self) -> None:
-        """Back no longer contests input orders."""
+    def test_symmetric_tables_reverse_the_loader(self) -> None:
+        """Symmetric tables keep their tree and shorten the loader walk."""
         from esolangs.languages import generators
 
         # Every input matters in each; an ignored one is indexed past.
         for table in ("01101001", "00010111", "01111110", "00011110", "10010110"):
             n = (len(table) - 1).bit_length()
-            identity = _back_ordered(table, tuple(range(n)))
-            assert generators.back(table) == identity, table
+            order = tuple(range(n))
+            if table in ("01101001", "00010111", "01111110", "10010110"):
+                order = tuple(reversed(order))
+            assert generators.back(table) == _back_ordered(table, order), table
 
     def test_reordering_pays_a_walk_and_keeps_name_order(self) -> None:
         """A permuted load spends rows on the walk, and keeps its runs in name order."""
@@ -286,7 +324,7 @@ def test_parity_accumulator_keeps_public_slots_and_provenance(
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """Two load rows on a borrowed cell; each leaf walks one more."""
-    assert_an_ignored_input_costs("Back", 6, 131)
+    assert_an_ignored_input_costs("Back", 6, 121)
 
 
 @pytest.mark.slow  # builds every permuting generator over several tables

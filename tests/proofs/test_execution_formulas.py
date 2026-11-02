@@ -54,7 +54,7 @@ FORMULAS = ledger_formulas(
 def _unary_tables(n: int) -> tuple[str, ...]:
     """Every table a nine-command source admits: constants and single inputs.
 
-    Constant 0 is n commands, constant 1 n + 4, input i alone n + 2 if last
+    Constant 0 is n commands, constant 1 n + 3, input i alone n + 2 if last
     else n + 4, one more negated; two or more essential inputs need 4n - 2 or
     more (AND 5n - 2, n = 2 only).
     """
@@ -63,7 +63,7 @@ def _unary_tables(n: int) -> tuple[str, ...]:
     def single(i: int, flip: int) -> str:
         return "".join(str((r >> (n - 1 - i) & 1) ^ flip) for r in range(width))
 
-    shapes = {"0" * width: n, "1" * width: n + 4}
+    shapes = {"0" * width: n, "1" * width: n + 3}
     for i in range(n):
         for flip in (0, 1):
             shapes[single(i, flip)] = n + (2 if i == n - 1 else 4) + flip
@@ -87,8 +87,8 @@ def _tables(name: str, n: int) -> tuple[str, ...]:
         return ("1" * (width - 1) + "0", _streetcode_worst(n))
     if name == "Malbolge":
         # Straight-line code: all 10 tables tie at every n measured; the
-        # all-ones or alternating label reaches the longest stub.
-        return (_dense(n), _malbolge_stub(n))
+        # all-zeros or alternating label reaches the longest stub.
+        return (_dense(n), _malbolge_stub(n), "0" * width)
     if name == "Befunge":
         # Straight-line code over the inputs that matter; parity has all, and
         # the longest scaling text needs a layout parity misses at n = 11, 12.

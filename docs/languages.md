@@ -60,6 +60,7 @@ Languages whose primary data structure is a queue or deque.
 - [Bitwise Cyclic Tag](https://esolangs.org/wiki/Bitwise_Cyclic_Tag) ([code](../src/esolangs/languages/bitwise_cyclic_tag/interpreter.py))
 - [Cyclic tag](https://esolangs.org/wiki/Cyclic_tag) ([code](../src/esolangs/languages/cyclic_tag/interpreter.py))
 - [NOR machine](https://esolangs.org/wiki/NOR_machine) ([code](../src/esolangs/languages/nor_machine/interpreter.py))
+- [NQ](https://esolangs.org/wiki/NQ) ([code](../src/esolangs/languages/nq/interpreter.py))
 - [Qrain](https://esolangs.org/wiki/Qrain) ([code](../src/esolangs/languages/qrain/interpreter.py))
 - [Taglate](https://esolangs.org/wiki/Taglate) ([code](../src/esolangs/languages/taglate/interpreter.py))
 
@@ -76,13 +77,13 @@ Languages that operate on a tape (similar to Turing machines).
 - [Dimensional](https://esolangs.org/wiki/Dimensional) ([code](../src/esolangs/languages/dimensional/interpreter.py))
 - [Home Row](https://esolangs.org/wiki/Home_Row) ([code](../src/esolangs/languages/home_row/interpreter.py))
 - [Line](https://esolangs.org/wiki/Line) ([code](../src/esolangs/languages/line/interpreter/__init__.py))
-- [Minifuck](https://esolangs.org/wiki/Minifuck) ([code](../src/esolangs/languages/minifuck/interpreter.py))
 - [Monotonic Boolfuck](https://esolangs.org/wiki/Monotonic_Boolfuck) ([code](../src/esolangs/languages/monotonic_boolfuck/interpreter.py))
 - [Movesum](https://esolangs.org/wiki/Movesum) ([code](../src/esolangs/languages/movesum/interpreter.py))
 - [Nandypants](https://esolangs.org/wiki/Nandypants) ([code](../src/esolangs/languages/nandypants/interpreter.py))
 - [Painfuck](https://esolangs.org/wiki/Painfuck) ([code](../src/esolangs/languages/painfuck/interpreter.py))
 - [Pointless](https://esolangs.org/wiki/Pointless) ([code](../src/esolangs/languages/pointless/interpreter.py))
 - [ROTfuck](https://esolangs.org/wiki/ROTfuck) ([code](../src/esolangs/languages/rotfuck/interpreter.py))
+- [Retrograde](https://esolangs.org/wiki/Retrograde) ([code](../src/esolangs/languages/retrograde/interpreter.py))
 - [S*bleq](https://esolangs.org/wiki/S*bleq) ([code](../src/esolangs/languages/s_bleq/interpreter.py))
 - [SLOW ACV MAMMALIAN](https://esolangs.org/wiki/SLOW_ACV_MAMMALIAN) ([code](../src/esolangs/languages/slow_acv_mammalian/interpreter.py))
 - [Smallfuck](https://esolangs.org/wiki/Smallfuck) ([code](../src/esolangs/languages/smallfuck/interpreter.py))
@@ -112,6 +113,7 @@ Languages that use registers to store and manipulate data.
 - [Minsky Swap](https://esolangs.org/wiki/Minsky_Swap) ([code](../src/esolangs/languages/minsky_swap/interpreter.py))
 - [Qoibl](https://esolangs.org/wiki/Qoibl) ([code](../src/esolangs/languages/qoibl/interpreter.py))
 - [RAM0](https://esolangs.org/wiki/RAM0) ([code](../src/esolangs/languages/ram0/interpreter.py))
+- [REFRACTRAN](https://esolangs.org/wiki/REFRACTRAN) ([code](../src/esolangs/languages/refractran/interpreter.py))
 - [Rubic](https://esolangs.org/wiki/Rubic) ([code](../src/esolangs/languages/rubic/interpreter.py))
 
 ### Self-modifying Languages
