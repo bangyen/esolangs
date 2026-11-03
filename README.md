@@ -34,16 +34,18 @@ order. This one is XOR. `generate` wrote a brainfuck program for it, and
 
 | You want | Install |
 |---|---|
-| Everything except the two below | `pip install esolangs` |
+| Text programs and in-memory raster programs | `pip install esolangs` |
 | Load or save PNG programs (image-based languages) | `pip install 'esolangs[image]'` |
 
-Image-based programs built in memory need neither extra.
+Image-based programs built in memory need no extra.
 
 ## Command line
 
 ```bash
 esolangs --help
 esolangs list
+esolangs list --input-shape char_stream --answer-mode output
+esolangs list --inputs 8 --proof-status linear --details
 esolangs generate Suffolk 0110 > program.txt
 printf '01' | esolangs run Suffolk program.txt
 ```

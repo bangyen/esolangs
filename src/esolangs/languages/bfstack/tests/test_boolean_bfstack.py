@@ -57,6 +57,20 @@ class TestBfstack:
             bits = [str((row >> i) & 1) for i in range(8, -1, -1)]
             assert run_bfstack(program, bits) == table[row], row
 
+        rng = random.Random(9)
+        dense = "".join(rng.choice("01") for _ in range(512))
+        # Nine essential inputs exceed one byte block; the tenth is ignored.
+        # Both halves still need branching, reaching the recursive discard.
+        table = dense * 2
+        program = boolean.bfstack(table)
+        assert program.startswith(",<")
+        for row in range(1024):
+            bits = list(f"{row:010b}")
+            stdin = esolangs.encode_inputs("BFStack", list(map(int, bits))) + "7"
+            assert (
+                esolangs.run("BFStack", program + ",.", stdin=stdin) == table[row] + "7"
+            )
+
     @pytest.mark.medium
     def test_the_last_eight_input_row_does_not_wrap_to_zero(self) -> None:
         """Index 256 previously skipped the decoder's outer loop."""
@@ -80,14 +94,30 @@ class TestBfstack:
             bits = [str((row >> i) & 1) for i in range(7, -1, -1)]
             assert run_bfstack(program, bits) == table[row], row
 
-    def test_encode_decode_structure(self) -> None:
-        """The program encodes the inputs, tests the zero rows, and prints."""
+    def test_generated_structure_and_written_payload(self) -> None:
+        """Program shape and the payload used by workspace proofs."""
         program = boolean.bfstack("1101")  # asymmetric: the weighted encoder
         assert program.startswith(">>+,")  # result cell, accumulator, first input
         assert program.count(",") == 2  # one read per input
         assert program.endswith("+" * 48 + ".")  # print 48 + result
         for table in ("10", "0110", "0001", "11111110"):
             assert set(boolean.bfstack(table)) <= set("+,-.<>[]"), table
+
+        from esolangs.languages.bfstack.generator import LANGUAGE
+        from esolangs.languages.bfstack.interpreter import _Machine
+        from esolangs.runtime.io import ScriptedIO
+
+        io = ScriptedIO("A")
+        machine = _Machine(",.", io)
+        machine.step()
+        machine.step()
+        assert machine.halted
+        assert io.getvalue() == "A"
+        state = machine.snapshot()
+        assert state[-1] > 0
+        assert LANGUAGE.payload is not None
+        assert LANGUAGE.payload(state) == (*state[:3], 0)
+        assert LANGUAGE.payload((*state[:-1], 100)) == LANGUAGE.payload(state)
 
 
 @pytest.mark.medium
@@ -102,6 +132,7 @@ def test_constant_leaf_preserves_shape_and_input_consumption(n: int, bit: str) -
     """A constant needs only input discards and the printed literal."""
     if n == 1 and bit == "0":
         _check_constants()
+        _check_identities()
     program = boolean.bfstack(bit * (1 << n))
     assert len(program) == 2 * n + 50 + int(bit)
     for row in range(1 << n):
@@ -111,7 +142,7 @@ def test_constant_leaf_preserves_shape_and_input_consumption(n: int, bit: str) -
 
 
 def test_small_tables_do_not_grow_and_execute() -> None:
-    """The n=3 total is 59,247 characters."""
+    """The n=3 total is 58,899 characters."""
     from esolangs.languages.bfstack.generator import _bfstack_small
 
     total = 0
@@ -124,7 +155,66 @@ def test_small_tables_do_not_grow_and_execute() -> None:
                 total += len(program)
             for row, expected in enumerate(table):
                 assert run_bfstack(program, list(format(row, f"0{n}b"))) == expected
-    assert total == 59_247
+    assert total == 58_899
+
+
+def _check_identities() -> None:
+    from esolangs.languages.bfstack.interpreter import _Machine
+    from esolangs.languages.bfstack.proof_formulas import execution, workspace
+    from esolangs.runtime.io import ScriptedIO
+    from scripts.benchmark import WrittenState
+
+    for n in range(1, 13):
+        for selected in range(n):
+            table = "".join(
+                str((row >> (n - selected - 1)) & 1) for row in range(1 << n)
+            )
+            for options in ({}, {"width": 1}, {"balance": True}):
+                program = esolangs.generate("BFStack", table, **options)
+                assert len(program.replace("\n", "")) == 2 * n
+                for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
+                    bits = f"{row:0{n}b}"
+                    io = ScriptedIO(bits + "Q")
+                    machine = _Machine(program, io)
+                    written = WrittenState(machine.snapshot())
+                    steps = 0
+                    while not machine.halted:
+                        if program[machine.ind] == ".":
+                            assert io.reads == n
+                        machine.step()
+                        written.sample(machine.snapshot())
+                        steps += 1
+                        assert steps < 100
+                    assert io.getvalue() == bits[selected]
+                    assert io.past_end == 0
+                    assert io.input_char() == ord("Q")
+                    if not options:
+                        assert steps == 2 * n
+                        assert (
+                            written.bits
+                            <= 12 + n.bit_length() + len(program).bit_length()
+                        )
+    rng = random.Random(2026110209)
+    identity = "01" * 128
+    dense = "".join(rng.choice("01") for _ in range(256))
+    for table in (identity + dense, dense + identity):
+        program = boolean.bfstack(table)
+        for row in (0, 1, 255, 256, 511):
+            io = ScriptedIO(f"{row:09b}" + "Q")
+            machine = _Machine(program, io)
+            written = WrittenState(machine.snapshot())
+            steps = 0
+            while not machine.halted:
+                if program[machine.ind] == ".":
+                    assert io.reads == 9
+                machine.step()
+                written.sample(machine.snapshot())
+                steps += 1
+                assert steps <= execution(9, program)
+            assert io.getvalue() == table[row]
+            assert io.reads == 9
+            assert io.input_char() == ord("Q")
+            assert written.bits <= workspace(9, program)
 
 
 def _check_constants() -> None:

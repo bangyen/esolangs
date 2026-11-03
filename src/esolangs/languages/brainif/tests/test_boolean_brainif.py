@@ -28,6 +28,7 @@ class TestBrainIf:
 
     def test_one_shared_output_tail(self) -> None:
         """Both answers print from the same two lines."""
+        _check_or_zero_entries()
         program = boolean.brainif("0110")
         assert program.count("output") == 2
 
@@ -118,7 +119,7 @@ class TestBrainIf:
                 unpruned = _brainif_tree(table, None, prune=False)
                 assert len(_brainif_tree(table, None)) <= len(unpruned)
         tables = [format(i, "08b") for i in range(256)]
-        assert sum(len(boolean.brainif(t)) for t in tables) == 270_722
+        assert sum(len(boolean.brainif(t)) for t in tables) == 265_396
         assert sum(len(_brainif_tree(t, None, prune=False)) for t in tables) == 336_716
 
     def test_spatial_lookup_executes_wide_rows(self) -> None:
@@ -194,10 +195,14 @@ def test_linear_lookup_drops_ignored_inputs() -> None:
         assert run_brainif(program, list(format(row, "06b"))) == table[row]
 
 
+@pytest.mark.medium
 def test_linear_lookup_loops_stop_at_a_shared_marker_cell() -> None:
     """Ignored inputs 1-7 put levels 0 and 8 on one marker cell: only level 0 loops."""
     from esolangs import generate
+    from esolangs.generation.helpers import input_weights
     from esolangs.languages.brainif.generator import _Strip
+    from esolangs.languages.brainif.interpreter import run
+    from esolangs.runtime.io import ScriptedIO
 
     n, kept = 12, [0, 8, 9, 10, 11]
     small = "01101001100101101001011001101001"
@@ -206,10 +211,22 @@ def test_linear_lookup_loops_stop_at_a_shared_marker_cell() -> None:
         for r in range(1 << n)
     )
     weights = [16 if i == 0 else 1 << (11 - i) if i in kept else 0 for i in range(n)]
-    assert _Strip("0" * 64, weights).levels == [0]
+    assert input_weights(table, n) == (weights, small)
+    assert _Strip(small + "0" * n, weights).levels == [0]
+    # Contiguous inputs keep both loops; the ignored-input gap causes the collision.
+    assert _Strip(small + "0" * 5, [16, 8, 4, 2, 1]).levels == [0, 1]
     program = generate("BrainIf", table, width=1)
-    for row in (0, 1, 777, 2048, 4095):
-        assert run_brainif(program, list(format(row, f"0{n}b"))) == table[row]
+    for essential in range(32):
+        for ignored in "01":
+            bits = [ignored] * n
+            for i, bit in zip(kept, f"{essential:05b}", strict=True):
+                bits[i] = bit
+            stdin = "".join(bits)
+            io = ScriptedIO(stdin + "Q")
+            run(program.splitlines(), io)
+            assert io.getvalue() == table[int(stdin, 2)]
+            assert io.reads == n
+            assert io.input_char() == ord("Q")
 
 
 @pytest.mark.medium
@@ -274,3 +291,36 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
                 assert io.getvalue() == bit
                 assert io.reads == n
                 assert io.input_char() == ord("Q")
+
+
+def _check_or_zero_entries() -> None:
+    from esolangs.languages.brainif.interpreter import _Machine
+    from esolangs.languages.brainif.proof_formulas import workspace
+    from esolangs.runtime.io import ScriptedIO
+    from scripts.benchmark import WrittenState
+
+    class ReadFirstIO(ScriptedIO):
+        expected: int
+
+        def _write(self, value: object) -> None:
+            assert self.reads == self.expected
+            super()._write(value)
+
+    for n, mask in ((1, 1), (3, 4), (6, 33), (8, 255), (8, 192)):
+        table = "".join(str(int(bool(row & mask))) for row in range(1 << n))
+        program = boolean.brainif(table)
+        for row in (0, 1, (1 << n) // 3, (1 << n) - 1):
+            io = ReadFirstIO(f"{row:0{n}b}Q")
+            io.expected = n
+            machine = _Machine(program.split("\n"), io)
+            written = WrittenState(machine.snapshot())
+            steps = 0
+            while not machine.halted:
+                machine.step()
+                written.sample(machine.snapshot())
+                steps += 1
+                assert steps <= 4 * n + 50
+            assert io.getvalue() == table[row]
+            assert io.past_end == 0
+            assert io.input_char() == ord("Q")
+            assert written.bits <= workspace(n, program)

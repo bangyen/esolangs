@@ -1,137 +1,57 @@
-# Unreached generator code, triaged: see scripts/deadcode.py.
+# Remaining generator gaps are unreachable under the invariants below.
+# Reachable guards have owned witnesses; no coverage exclusions were added.
 
-"bfstack/generator.py" = [
-    "line: data, control, pc, _cursor = state",
-    "line: return data, control, pc, 0",
-]
-
-"boolfuck/generator.py" = [
-    "arm: if kind is None: -> raise ValueError(\"constant cofactor reached a pending gate\")",
-    "line: raise ValueError(\"constant cofactor reached a pending gate\")",
-]
-
-"brainfuck/generator.py" = [
-    "arm: if len(candidate) < len(plain): -> return plain",
-]
-
-"brainif/generator.py" = [
-    "arm: if any((i - j) % (2 * weights[i]) == weights[i] for j in self.levels): -> break",
-    "line: break",
-]
-
-"circuit_diagram/generator/__init__.py" = [
-    "arm: if zero == one: -> return zero",
-    "line: return zero",
-]
-
-"circuit_diagram/generator/banks.py" = [
-    "line: return None",
-    "line: return self._mapping[junction]",
-]
-
+# itertools.count() never exhausts; consumers close the name generator.
 "container/generator.py" = [
     "arm: for index in count(): -> <exit>",
 ]
 
-"crement/generator.py" = [
-    "arm: if grid_width(narrowed) > width: -> return narrowed",
-    "line: return narrowed",
-]
-
-"dig/generator/_layout.py" = [
-    "arm: if key in self.owners and not self._route_entry(point, key, lanes): -> return False",
-    "arm: if lane in self.cells: -> return False",
-    "arm: if sharing and not tree.bridge_entries(): -> return None",
-    "arm: if sharing: -> raise",
-    "arm: if sharing: -> return None",
-    "line: except AssertionError:",
-    "line: if sharing:",
-    "line: raise",
-    "line: return False",
-    "line: return False #2",
-    "line: return None",
-    "line: return None #2",
-]
-
+# _shared assigns only _Fold or _Split to nodes; render matches both variants.
+# The alphabet-limit guard is tested with isolated high-position metadata.
 "false/generator.py" = [
     "arm: case _Split(zero, one): -> <exit>",
-    "arm: if not ess or ess[-1] < len(ascii_lowercase): -> if width is None:",
 ]
 
-"flowchart/generator.py" = [
-    "arm: if index >= count and not run.pad: -> break",
-    "arm: if not run.pad and (col + 1) * slots >= count: -> break",
-    "line: break",
-    "line: break #2",
-]
-
+# itertools.count() never exhausts; consumers close the name generator.
 "forbin/generator.py" = [
     "arm: for candidate in count(): -> <exit>",
 ]
 
-"line/generator/__init__.py" = [
-    "arm: if chosen.score.area > preceding.score.area: -> chosen = preceding",
-    "arm: if node.next is None: -> raise ValueError(\"projected Line tree has no decision body\")",
-    "line: chosen = preceding",
-    "line: raise ValueError(\"projected Line tree has no decision body\")",
-]
-
-"line/generator/forward.py" = [
-    "arm: if steps < 0: -> raise ValueError(\"forward route runs backward\")",
-    "arm: if value is None: -> raise ValueError(\"streaming terminal residual is not constant\")",
-    "line: raise ValueError(\"forward route runs backward\")",
-    "line: raise ValueError(\"streaming terminal residual is not constant\")",
-]
-
-"line/generator/render.py" = [
-    "arm: if factor < 1: -> raise ValueError(f\"scale factor must be at least 1, got {factor}\")",
-    "line: raise ValueError(f\"scale factor must be at least 1, got {factor}\")",
-]
-
-"malbolge/generator/digits.py" = [
-    "arm: if r[0] != 2 or any(x == _DIGIT and u[k] != 1 for k, x in enumerate(r) if k): -> return None",
-    "line: return None",
-]
-
+# count(1) never exhausts. Owned tests exhaust shorter products and skip main.
 "object_disoriented/generator.py" = [
-    "arm: for chars in product(_NAME_CHARS, repeat=size): -> for size in count(1):",
     "arm: for size in count(1): -> <exit>",
-    "arm: if (name := \"\".join(chars)) != \"main\": -> for chars in product(_NAME_CHARS, repeat=size):",
 ]
 
-"quassaunt/generator.py" = [
-    "arm: if limit < longest: -> for limit in _LIMITS:",
-]
-
-"rotfuck/generator.py" = [
-    "arm: if piece is None: -> raise _UnplaceableError(\"no neutral pad is hidden from every open seek\")",
-    "line: raise _UnplaceableError(\"no neutral pad is hidden from every open seek\")",
-]
-
+# repeated_bank caps len(blocks) at n-depth; this caller requires len > 1.
+# On 64-bit Python a string truth table has n <= 62 (len <= sys.maxsize),
+# so 2 <= len(blocks) <= 62. _sstack_shared returns None only outside 1..63.
 "sstack/generator/__init__.py" = [
     "arm: if result is not None: -> for blocks in dict.fromkeys(banks):",
 ]
 
-"sstack/generator/_binary.py" = [
-    "arm: if len(program) != plan.metric.chars: -> raise ValueError(\"emitted SStack bank disagrees with its size price\")",
-    "line: raise ValueError(\"emitted SStack bank disagrees with its size price\")",
+# Euler's sieve visits primes through least[value], then breaks there or at
+# prime*value > bound. The list contains least[value], so it never exhausts.
+"refractran/generator.py" = [
+    "arm: for prime in primes: -> for value in range(2, bound + 1):",
 ]
 
+# bounds yields at least one strip; its final iteration always breaks.
 "streetcode/generator.py" = [
-    "arm: for i, segment in enumerate(segments): -> ymin = min(row for row, _ in canvas)",
+    "arm: for i, segment in enumerate(segments): -> return canvas, origin",
 ]
 
-"subleq/generator.py" = [
-    "line: data, pc, _cursor = state",
-    "line: return data, (), pc, 0",
+# In _preset_template a node's children equal its level default in both
+# slots or in neither: a single-slot match forces the node to be the
+# default itself (threshold needs coincide; parity children are swaps).
+"crement/generator.py" = [
+    "arm: if one != o0: -> if zero != z0:",
+    "arm: if zero != z0: -> body.append(f\"+J {cell} 1\")",
 ]
 
-"thisthat/generator.py" = [
-    "arm: if grid_width(narrow_shared) <= max(width, grid_width(narrow_plain)) and ( -> return narrow_plain",
-    "line: return narrow_plain",
-]
-
-"underload/generator.py" = [
-    "arm: if _underload_layout_tokens(template) == _underload_layout_tokens(narrow): -> return True",
-    "line: return True",
+# backs < 2 iff the subtree id is < 2 (descending induction; rank values
+# are >= 3), so for a node >= 2 low == high < 2 never holds: skip gives
+# low = zb >= 2, and literal/one/branch give low != high or backs >= 2.
+"retrograde/generator.py" = [
+    "arm: if low == high and low < 2: -> backs[depth][k] = low",
+    "line: backs[depth][k] = low",
 ]

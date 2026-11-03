@@ -133,9 +133,9 @@ def _morse(a: str, b: str, n: int) -> str:
 
 # language-owners: ["Caballo"]
 def _caballo_chain(n: int) -> str:
-    """The execution worst: every zero child holds a lone-1 dip chain.
+    """The execution worst: every zero child holds a lone-1 dp chain.
 
-    Row 0...0 skips one chain per level, 3 items a level; the tree is built
+    Row 0...0 skips one chain per level, 2 items a level; the tree is built
     on the complement, which has the fewer ones.
     """
     tree, size = "10", 2
@@ -252,7 +252,7 @@ def _quassaunt_stack(n: int) -> str:
 def _laserfuck_worst(n: int) -> tuple[str, ...]:
     """The tree's: nodes all distinct, the all-ones row ending on a one.
 
-    Past n = 6 the lookup's: T - 1 ones in steps, one-hot in bits.
+    Past six, retain old extremes; last-onehot attains the new tape peak.
     """
     width = 1 << n
     if n < 7:
@@ -261,23 +261,33 @@ def _laserfuck_worst(n: int) -> tuple[str, ...]:
             "".join(str((row.bit_count() + n + 1) & 1) for row in range(width)),
             "".join(str(1 - row.bit_count() % 2) for row in range(width)),
         )
-    return "0" + "1" * (width - 1), "1" + "0" * (width - 1)
+    return (
+        "0" + "1" * (width - 1),
+        "1" + "0" * (width - 1),
+        "0" * (width - 1) + "1",
+    )
 
 
 # language-owners: ["Object disoriented"]
 def _od_worst(n: int) -> str:
-    """Most distinct subtables per level, the slots left at the knee on constants.
+    """Realize the proof's width profile, pairing spare slots with constants.
 
-    Level d holds min(2^d, 2^(2^(n-d)) - 2) distinct nodes: a full tree down
-    to the knee, whose nodes pair the next level's functions (the first two
-    pairs of constants where four slots are spare, else one constant each
-    when two are), then every function.
+    Cheaper nodes change the extremal widths: reconstruct the profile from
+    the independent count proof instead of retaining a stale maximal-width
+    fixture. This is verification, never a table used by the generator.
     """
+    from esolangs.languages.object_disoriented.tests.formulas import _profile
+
+    widths = (
+        _profile(n)[1]
+        if n <= 8
+        else tuple(min(2**d, 2 ** (2 ** (n - d)) - 2) for d in range(n))
+    )
     nodes: list[dict[int, tuple[int, int]]] = [{}] * n
     below: list[int] = []
     fresh = 2
     for d in range(n - 1, -1, -1):
-        width = min(2**d, 2 ** (2 ** (n - d)) - 2)
+        width = widths[d]
         if d == n - 1:
             pairs = [(0, 1), (1, 0)]
         elif width == 2 ** (2 ** (n - d)) - 2:
@@ -285,19 +295,26 @@ def _od_worst(n: int) -> str:
             pairs = [(a, b) for a in both for b in both if not a == b < 2]
         elif len(below) == 2 * width:
             pairs = list(zip(below[::2], below[1::2], strict=True))
-        elif 2 * width - len(below) == 2:
-            line = [0, below[0], below[1], 1, *below[2:]]
+        elif 2 * width - len(below) == 1:
+            line = [1, *below]
             pairs = list(zip(line[::2], line[1::2], strict=True))
         else:
-            size = len(below)
-            pairs = [(0, 1), (1, 0)]
-            pairs += [
-                (below[j], below[(j + t) % size])
-                for t in range(1, size)
-                for j in range(size)
-            ]
-            pairs += [p for x in below for c in (0, 1) for p in ((c, x), (x, c))]
-            pairs = pairs[:width]
+            spare = 2 * width - len(below)
+            pairs = [(0, 1)]
+            if spare >= 4 and (
+                width - 2 >= len(below) or 2 * (width - 2) == len(below)
+            ):
+                pairs.append((1, 0))
+            count = width - len(pairs)
+            if 2 * count == len(below):
+                pairs += list(zip(below[::2], below[1::2], strict=True))
+            else:
+                size = len(below)
+                pairs += [
+                    (below[j], below[(j + t) % size])
+                    for t in range(size)
+                    for j in range(size)
+                ][:count]
         below = list(range(fresh, fresh + width))
         fresh += width
         nodes[d] = dict(zip(below, pairs, strict=True))
@@ -465,7 +482,7 @@ def _low_one(n: int) -> str:
 
 
 def _eval_alternating_upper(n: int) -> str:
-    """Parity below, ``1010..`` above in stack order; every input essential."""
+    """Parity below, ``1010..`` above before Gray carrying; every input essential."""
     half = 1 << n - 1
     stacked = _parity(n - 1) + "10" * (half // 2)
     return permute_truth_table(stacked, tuple(reversed(range(n))))
@@ -499,8 +516,8 @@ _IC_PAIRS = [
 ]
 #: The same pairs, those reading ``10`` (named after ``01``, so never shorter) first.
 _IC_CHAR_PAIRS = [_IC_PAIRS[i] for i in (0, 1, 6, 7, 8, 9, 2, 3, 4, 5, 10, 11)]
-#: Diagram nodes per level of the worst-statement table, n = 3..8; past it a full
-#: tree to level n - 5, then two levels of its width, 12 and 2.
+#: Historical old-policy width profiles retained for coverage, n = 3..8;
+#: then a full tree to level n - 5 and two levels of its width, 12 and 2.
 _IC_WIDTHS = {
     3: (1, 2, 2),
     4: (1, 2, 3, 2),
@@ -533,7 +550,7 @@ def _intercal_levels(level: list[str], widths: tuple[int, ...]) -> str:
 
 
 def _intercal_worst(n: int) -> str:
-    """Diagram with the most named nodes: full unnamed top, lower nodes read twice."""
+    """Historical old-policy naming witness, retained for coverage."""
     if n >= 13:
         # Widest level 2^(n-5) to n = 21, 2^(n-6) from 22, then every ordered
         # pair of the 256 eight-row tables (240 level n - 3 nodes, 16 doubled).
@@ -696,7 +713,14 @@ def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
 #: range, so it runs weekly: Back 17, Stisp 20, INTERCAL 18-24, What!? 22.
 #: INTERCAL's scaling cases at n = 20..23 run 25 s, 47 s, 90 s and
 #: 151 s alone (corpus generations dominate; n = 24 checks the bound).
+#: INTERCAL at n = 14 and 15 measured 9.0 s and 10.8 s on CI (weekly
+#: runs of 2026-11-02) -- over the 3 s fast band, with the formulas
+#: themselves holding in both runs; n = 16 stayed inside the band.
+#: Circuit Diagram at n = 11 measured 7.6 s and 8.9 s on CI in two
+#: consecutive weekly runs (2026-11-02), again with the formula holding;
+#: a repeat overrun at that margin is the band, not a flake.
 _WITNESS_BAND = {
+    ("Circuit Diagram", 11): "medium",
     ("Interprogck8", 8): "medium",
     ("Back", 15): "medium",
     ("Back", 16): "medium",
@@ -709,6 +733,8 @@ _WITNESS_BAND = {
     ("Quassaunt", 21): "weekly",
     ("Stisp", 20): "weekly",
     ("Stisp", 18): "medium",
+    ("INTERCAL", 14): "medium",
+    ("INTERCAL", 15): "medium",
     ("INTERCAL", 17): "medium",
     ("INTERCAL", 18): "weekly",
     ("INTERCAL", 19): "weekly",
@@ -929,6 +955,13 @@ _SPARSE_BAND = {
 
 #: Worst-case witnesses of exact (``worst``) cells the generic corpus misses.
 _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
+    "brainfuck": lambda n: ("0" + "1" * ((1 << n) - 1),) if n >= 3 else (),
+    "///": lambda n: (
+        "10" if n == 1 else "10" * (2 ** (n - 1) - 1) + "11",
+        "10111011" if n == 3 else "0" * (1 << n),
+    ),
+    "Minsky Swap": lambda n: _diagram_witness("minsky_swap", n, bottom=1),
+    "Rubic": lambda n: ("1000",) if n == 2 else _diagram_witness("rubic", n),
     "AddSubJump": lambda n: (_asj_packed_worst(n),) if n >= 6 else (),
     "Dig": lambda n: (_dig_indexed_worst(n),) if 8 <= n <= 12 else (),
     "Back": _back_worst,
@@ -944,7 +977,16 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     ),
     # The last input ignored: n - 1 essential inputs can outrun all n.
     "B-tapemark": lambda n: (_parity(n - 1) * 2,) if n >= 3 else (),
-    "1 + i": lambda n: (_morse("1000", "0010", n), _one_i_swapped(n)) if n >= 2 else (),
+    "1 + i": lambda n: (
+        (
+            _morse("1000", "0010", n),
+            _one_i_swapped(n),
+            *_diagram_witness("one_i", n, top=27, bottom=2),
+            *_diagram_witness("one_i", n, top=27, name="workspace_witness", bottom=2),
+        )
+        if n >= 2
+        else ()
+    ),
     "ArrowQueue": lambda n: (_low_one(n),),
     # The two-stack build's worst: a run of ones per pair in the upper half.
     "Eval": lambda n: (_eval_alternating_upper(n),) if n >= 4 else (),
@@ -970,6 +1012,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Interprogck8": lambda n: (
         (
             "01100000" * (1 << n - 3),
+            "1" + "".join(str(row.bit_count() % 2) for row in range(1, 1 << n)),
             *_diagram_witness("interprogck8", n, 10),
             *_diagram_witness("interprogck8", n, 8, "steps_witness"),
         )
@@ -985,6 +1028,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Bitdeque": lambda n: (_bitdeque_worst(n), _bitdeque_tokens(n)) if n >= 3 else (),
     # Parity with row 0 flipped: a symmetric count table, one flip short.
     "Boolfuck": lambda n: (
+        *(("01101011",) if n == 3 else ()),
         "1" + _parity(n)[1:],
         *(("0000000010010110",) if n == 4 else ()),
         *((_boolfuck_flip(n),) if n >= 3 else ()),
@@ -992,6 +1036,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     # Half the rows set, so table and complement tie: T/2 + 1 ones under a
     # clear top bit (n even), or T/2 ones under a "10" top digit (n odd).
     "Blindfolded Arithmetic": lambda n: (
+        "1" + _parity(n)[1:],
         "1" * (2 ** (n - 1) + 1) + "0" * (2 ** (n - 1) - 1),
         "1" * (2 ** (n - 1) - 1) + "0" * 2 ** (n - 1) + "1",
     ),
@@ -1018,7 +1063,18 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Collatz Multiverse": lambda n: (
         (_collatz_worst(n), _collatz_chars_worst(n)) if n >= 3 else ()
     ),
-    "Crement": lambda n: (_crement_worst(n),) if n >= 3 else (),
+    # A single interior one retains the full positional source maximum.
+    "Cyclic tag": lambda n: ("01" + "0" * ((1 << n) - 2),) if n >= 2 else (),
+    # Implication attains the two-input source maximum; an isolated row1
+    # keeps the full generic halting path after named tester presets.
+    "Crement": lambda n: (
+        (
+            _crement_worst(n) if n >= 3 else "1101",
+            "01" + "0" * ((1 << n) - 2),
+        )
+        if n >= 2
+        else ()
+    ),
     # A one closing each block of 2^k: n - 2 copy jumps in a row.
     "Decleq": lambda n: (
         "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00",
@@ -1047,6 +1103,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Kiss": lambda n: (_parity(n - 1) * 2,) if n >= 2 else (),
     # 1 xor parity, the last input ignored at even n: the longest loop sums.
     "Painfuck": lambda n: (
+        *(("11101001",) if n == 3 else ()),
         "".join(str((1 + (r >> 1 - n % 2).bit_count()) % 2) for r in range(1 << n)),
     ),
     "Pointless": lambda n: (_pointless_worst(n),) if n >= 2 else (),
@@ -1094,10 +1151,10 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
 
 
 def _diagram_witness(
-    stem: str, n: int, top: int = 8, name: str = "witness"
+    stem: str, n: int, top: int = 8, name: str = "witness", *, bottom: int = 3
 ) -> tuple[str, ...]:
-    """The language's dearest-diagram table (its formulas.py), for n = 3..top."""
-    if not 3 <= n <= top:
+    """The language's named table from formulas.py within its supported arities."""
+    if not bottom <= n <= top:
         return ()
     owner = importlib.import_module(f"esolangs.languages.{stem}.tests.formulas")
     return (getattr(owner, name)(n),)

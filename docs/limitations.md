@@ -292,7 +292,7 @@ generators have one.
 - Befunge: thirteen inputs. A six-bit ASCII lookup fills the 80x25 grid,
   and the finite source space excludes some sixteen-input tables
   ([exceptions and walls](proofs/index.md#exceptions-and-walls)).
-- Unary: nine inputs, under its character and gzip budgets; see
+- Unary: at most nine inputs in the current unrolled generator; see
   [Unary](#unary).
 - Malbolge:
   Malbolge's source-embedded generator covers sixteen inputs with one
@@ -596,9 +596,7 @@ requires a construction exemption rather than a sub-gate bound.
   (`_strip_tree`, `_stream_tree`) are gated to at most three essential inputs
   (seven nodes) or two inputs, where a fold cannot pay.
 - Back has 18.3% repeated-node potential at n=5; its admission tests support
-  its construction exemption. It admits one bend: every route crosses
-  column 1, so a second path meets the first's cells. Admission is bounded
-  to 6..12 essential inputs without a width (16 of 96 controls improved).
+  its construction exemption.
 - Dig has 10.9% repeated-node potential at n=5; its admission tests support
   its construction exemption. Its shared pool is 2..10 unique 64-row classes
   indexed by one decimal digit over 1..6 prefix bits; a larger pool needs a
@@ -611,7 +609,7 @@ requires a construction exemption rather than a sub-gate bound.
   recovery would save nothing anyway: at n=12 the indexed leaf decoder
   emits 11-22x less area than every shared layout, which `generate` never
   picks there.
-- Boolfuck has sub-gate repeated-node potential: 2.3% of emitted size at n=5,
+- Boolfuck has sub-gate repeated-node potential: 2.5% of emitted size at n=5,
   pinned in `tests/generators/test_boolean_boolfuck.py`.
 - Home Row is a lookup that names no decision-tree node.
 - ROTfuck is a lookup that names no decision-tree node.
@@ -620,8 +618,8 @@ requires a construction exemption rather than a sub-gate bound.
 
 <!-- SHARING-COUNTS:START -->
 
-A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 46
-of 72 tree-shaped generators build parity or a repeated-block table at most
+A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks that 47
+of 73 tree-shaped generators build parity or a repeated-block table at most
 0.90x its dense or distinct-block twin (6 by a local helper); 26 are
 exempt with a reason. One shrinking probe does not establish complete sharing.
 
@@ -729,8 +727,11 @@ exact range (2026-10-23, counted from the ledger):
 
 - Route race: the shipped program is the shortest of several forms or
   layouts, so the worst table is a maximum over a minimum and switches
-  with the winner. Back execution past n = 9 (the fold ships whenever the comb has 769 rows:
-  26,208 cells against 26,915 at n = 10);
+  with the winner. Back execution past n = 9: at n = 8 the full pair comb
+  takes 3,712 cells against the fold's 3,312. The area comparison limits a
+  selected comb to 114 rows at n = 8 and 218 at n = 9. Geometric subtree
+  cuts attain the exact execution caps 258 and 469; later execution retains
+  the global upper bound;
   ArrowQueue execution (proved 11T + 32n + 92), Polynomial execution (C - 2
   at n = 3, 4 over every table; C minus the doubling levels, 60, 95, 131, 198,
   329, 588 at n = 5-10, witnessed),
@@ -743,7 +744,7 @@ exact range (2026-10-23, counted from the ledger):
   execution, Object Disoriented scaling, Piet all three,
   Smallfuck execution, Streetcode workspace; scaling for Algebraic Programming
   Language (144 against 182 at n = 4, exhaustive; the reduced
-  diagram's 10T + 4n + 6 holds to n = 14), Packlang, Painfuck (232 against 239 at n = 4), 6-5 (105 against 166 at
+  diagram's 10T + 4n + 6 holds to n = 14), Packlang, Painfuck (historical before 2026-11-02: 232 against 239 at n = 4), 6-5 (105 against 166 at
   n = 4, the shorter of two layouts to n = 5),
   SStack (24T - 9 exact to n = 4), Underload (exact at n = 4, 5) and
   Unlambda (to n = 2), and Brainfuck (13-29% loose, n = 5..8), For Thorn,
@@ -763,8 +764,8 @@ exact range (2026-10-23, counted from the ledger):
   positions, which cross powers of two by layout. AddSubJump, Caballo,
   Crement, Pointless, S-BLEQ (1.002x: cell bits plus 6n, packed
   route sampled to n = 10) and Underload workspace;
-  Painfuck workspace (slack 1
-  at n = 3..6, never 0); Decleq scaling (8, 10, 14 short at n = 2..4,
+  Painfuck workspace (historical before 2026-11-02: slack 1
+  at n = 3..6, never 0); Decleq scaling (historical before 2026-11-02 jump threading: 8, 10, 14 short at n = 2..4,
   exhaustive); Bitdeque scaling (GOTO digits by layout; 358 against
   400 at n = 4, exhaustive); 3x workspace (exact key bits; 1.3-1.5x at n = 3..6, 1.8x at n = 9);
   Malbolge workspace (about 470 data-dependent re-encipher widths, the
@@ -774,8 +775,8 @@ exact range (2026-10-23, counted from the ledger):
   a joint optimisation. Algebraic Programming Language execution (a
   random half beside complemented (n-1)-parity runs 296 > 293, the parity
   path, at n = 9: executed definitions K add to the longest path);
-  Circuit Diagram execution (2n + 1 is derived and reached to n = 20, but
-  a bank can beat the fold that reaches it); ABCDirection, Algebraic Programming Language,
+  Circuit Diagram execution (2n + 1 is derived; native mux nodes and
+  competing banks need not attain it); ABCDirection, Algebraic Programming Language,
   FALSE (1.3x past n = 8, per route), For Thorn, Object Disoriented (1.7x,
   per level) and Packlang workspace; Polynomial workspace; SStack execution (exact at n = 5 and 8
   only); Unlambda execution and workspace; RAM0 scaling (a repeat goto
@@ -791,42 +792,14 @@ exact range (2026-10-23, counted from the ledger):
     at 19, XX multiplicity at 20), no rule found; at 21 the exhibited
     family's 98,929 pair slots cannot hold 131,072 places.  Reopens with a
     rule or a successor family.
-  - Codesick scaling past n = 132: the spare ids fit the fixed 20-digit
-    pair supply through 132 (ratio 0.5962) and outgrow it at 133.  Reopens
-    with a width-class rule.
-  - 1 + i workspace past n = 27: the n = 28 witness, ~1.7G characters, is
-    OOM-killed while generating here.
-  - INTERCAL execution past n = 27 — n = 26 now executes end to end
-    (sampled rows 0, 2^25 and 2^26 − 1 each produce the table's bit,
-    and the priced snapshot equals the workspace bound at 12,091,691
-    bits; the run peaks at 4,461 MB RSS in the in-process harness,
-    under the 4,500 MB watchdog cap). What remains is the n = 27
-    load, unattempted: the 27 snapshot's load has never been tried
-    because generation of the 27 witness in the earlier workspace
-    item hit its own memory wall and the executed side has simply
-    not been run since. The bound now stands on the interpreter
-    retaining less, not on the witness shrinking.
-  - INTERCAL workspace past 27 (exact to 27: the closed form matches
-    final snapshots at 21, 22 and 25 and
-    the n = 26 text's DIMENSION statements; at 27 a streamed
-    generation of the 2,164,188-statement text — peak 680 MB,
-    byte-identical machinery checked against the shipped generator
-    to n = 20 and against the preserved n = 26 text — carries 1,448
-    arrays of width 1,449, the last holding 500, and the write set
-    read off the text's assignment targets prices to the closed form
-    exactly, 23,818,646 bits) and scaling past 23 (exact to
-    23 on the successor shape: the capped shape ends at 19 — at 20
-    its level n - 4 would need 2^16 distinct parents from
-    240 * 239 ordered pairs — and the successor shifts the cap one
-    level down, level n - 4 holding all 65,280 ordered pairs of the
-    256 eight-row ids, the reads spread evenly with the remainder on
-    the longest names, from 22 under a plateau of twice-read named
-    nodes at level n - 5; the closed form matches the generated
-    programs at 20, 21, 22 and 23 — 4,696,098, 8,512,928, 13,586,491
-    and 23,718,841 characters; at 23 the plateau's cap reads run in
-    rounds at the {4, 5} spread, the margin over the shifted shape
-    is 310,847, and a sweep of level n - 5 widths peaks at the
-    plateau width; past 23 the bound V stands).
+  - INTERCAL uses exact per-program statement counts and worst-row written
+    workspace; all-one inputs attain every named mask's two-bit peak.
+    Separate n-only formulas are conservative ceilings, not maxima.
+    Historical maxima belong to the old assignment policy: execution was
+    checked through n = 26 (12,091,691 workspace bits; 4,461 MB peak RSS),
+    and workspace through n = 27 (2,164,188 streamed statements; 680 MB
+    generation peak; 23,818,646 bits). Its source witnesses reached n = 23;
+    those maxima do not describe the select compiler.
   - S*bleq scaling past n = 28: one-off builds attain P at 26, 27 and 28
     (105,463,455 characters, 3.30 GB peak), the harness at the scaling
     arities to 25; the route's peak doubles per arity, about 6.5 GB at 29.
@@ -1317,9 +1290,12 @@ one reading. These are those choices.
   constants, projections and conjunctions use direct guards. Encoding m
   commands needs between 8**m and 2*8**m - 1 zeros. Cap raw export at 32 Mi
   characters, expanded generation work at 256 Mi characters, and gzip files
-  at 256 KiB. Nine inputs is an absolute ceiling; most nontrivial tables
-  hit the work cap earlier. Removing the resource screens leaves
-  a finite encoding for every table.
+  at 256 KiB. This unrolled construction accepts at most nine inputs; most
+  nontrivial tables hit the work cap earlier. Removing the resource screens
+  leaves a finite encoding for every table. The language permits counted reads:
+  seven-command `-[>,<-]` encodes 3,082,847 zeros and consumes exactly 255
+  inputs using an independent byte counter; all-zero, all-255 and alternating
+  streams halt after 1,277 commands and preserve the following byte.
 
   The eight-command AND guard `,>,[<[]]` emits 27,452,351 zeros. All four
   rows execute: three halt, 11 cycles, and each consumes two inputs. The

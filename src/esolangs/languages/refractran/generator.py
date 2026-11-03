@@ -2,7 +2,10 @@
 
 A bit is one of two prime rails. Four fractions swap the rails under a product
 of asserted controls, restoring those controls and three shared temporaries.
-Each node computes z XOR (x AND z) XOR (x AND o) in three swaps. Inputs are
+Each node computes z XOR (x AND z) XOR (x AND o) in up to three swaps;
+constant controls disappear and a known-one first swap becomes initial state.
+Parity and its negation share opposite residuals through signed rail references
+([ablations.parity_complement]). Inputs are
 ordered one-digit prime exponents; a final swap puts the answer in parity.
 At depth d there are at most min(2**d, 2**2**(n-d)) distinct nodes, hence
 O(T/log T) nodes. Their O(log T)-digit fractions and a linear sieve through
@@ -14,7 +17,7 @@ rails; constants are at most 2*3**n. Both bound the integer to fewer than
 4L bits. The cursor and flags fit bl(L)+16 more bits.
 
 Size:
-    O(T) characters; n=10 random 1847: 32,137 chars. Constants: 4n + 1 chars.
+    O(T) characters; n=10 random 1847: 30,327 chars. Constants: 4n + 1 chars.
 """
 
 from __future__ import annotations
@@ -50,9 +53,28 @@ def _primes(count: int) -> list[int]:
     raise AssertionError("prime bound exhausted")
 
 
+def _is_parity(table: str) -> bool:
+    """Whether the table is parity or its negation over all inputs."""
+    offset = int(table[0])
+    return all(
+        bit == "01"[(row.bit_count() & 1) ^ offset] for row, bit in enumerate(table)
+    )
+
+
 def _diagram(table: str, n: int) -> tuple[list[tuple[int, int, int]], int]:
-    """Return distinct unequal-halves nodes in dependency order and the root."""
+    """Return dependency-ordered nodes and root; negative references select NOT."""
     nodes: list[tuple[int, int, int]] = []
+    # [ablations.parity_complement]: one XOR chain, with polarity on the root.
+    if _is_parity(table):
+        if not n:
+            return [], int(table[0])
+        nodes.append((n - 1, 0, 1))
+        nodes.extend(
+            (depth, child, -child)
+            for child, depth in enumerate(range(n - 2, -1, -1), 2)
+        )
+        root = n + 1
+        return nodes, -root if table[0] == "1" else root
     seen: dict[tuple[int, int, int], int] = {}
 
     def walk(depth: int, lo: int, hi: int) -> int:
@@ -91,24 +113,35 @@ def refractran(truth_table: str, width: int | None = None) -> str:
         # Ignored exponents may share an odd prime: only parity carries output.
         program = ("1" if root else "2") + f"*3^{TEMPLATE_CHAR}" * n
         return wrap_space_delimited(program, width) if width is not None else program
-    primes = _primes(9 + n + 2 * len(nodes))
-    inputs = primes[9 : 9 + n]
-    initial = ["1" if root == 1 else "2"]
-    initial += [f"{p}^{TEMPLATE_CHAR}" for p in inputs]
+    # Leaf constants no longer need rails. Keep only output and scratch fixed.
+    reserved = {2, 3, 11, 13, 17}
+    free = [p for p in _primes(5 + n + 2 * len(nodes)) if p not in reserved]
+    inputs = free[:n]
+    rails = [(free[n + 2 * i], free[n + 2 * i + 1]) for i in range(len(nodes))]
+
+    def asserted(reference: int) -> int:
+        a, b = rails[abs(reference) - 2]
+        return a if reference < 0 else b
+
+    initial = ["2", *(f"{p}^{TEMPLATE_CHAR}" for p in inputs)]
     fractions: list[str] = []
-    if nodes:
-        # Leaf constants have rails (5,7) and (19,23); output rails are (2,3).
-        rails = [(5, 7), (19, 23)] + [
-            (primes[9 + n + 2 * i], primes[10 + n + 2 * i]) for i in range(len(nodes))
-        ]
-        initial += ["5", "23", *(str(a) for a, _b in rails[2:])]
-        for target, (depth, zero, one) in enumerate(nodes, 2):
-            a, b = rails[target]
-            x, z, o = inputs[depth], rails[zero][1], rails[one][1]
+    for target, (depth, zero, one) in enumerate(nodes):
+        a, b = rails[target]
+        x = inputs[depth]
+        # Constant propagation: the known-one first swap is initial state;
+        # false controls are dead, and true controls need no prime factor.
+        initial.append(str(b if zero == 1 else a))
+        if zero not in (0, 1):
+            z = asserted(zero)
             fractions += _swap(a, b, (z,))
             fractions += _swap(a, b, (x, z))
-            fractions += _swap(a, b, (x, o))
-        fractions += _swap(2, 3, (rails[root][1],))
+        elif zero == 1:
+            fractions += _swap(a, b, (x,))
+        if one not in (0, 1):
+            fractions += _swap(a, b, (x, asserted(one)))
+        elif one == 1:
+            fractions += _swap(a, b, (x,))
+    fractions += _swap(2, 3, (asserted(root),))
     program = " ".join(["*".join(initial), *fractions])
     return wrap_space_delimited(program, width) if width is not None else program
 

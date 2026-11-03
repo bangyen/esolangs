@@ -94,7 +94,7 @@ def _tables(name: str, n: int) -> tuple[str, ...]:
         # the longest scaling text needs a layout parity misses at n = 11, 12.
         return (_parity(n), _befunge_worst(n))
     if name == "LaserFuck" and n >= 5:
-        # Its worsts, all zeros and all ones; a 3T + 1 cell tape is slow.
+        # Retain prior extremes and include the shifted tape's exact witness.
         return (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
     if name == "BFStack" and n >= 10:
         # Lower arities sweep the generic families; this named witness reaches
@@ -204,11 +204,11 @@ def _measure(
 
 
 def test_every_formula_cell_is_checked() -> None:
-    """A ``worst`` or ``at most`` Execution clause has a formula here, and back."""
+    """Every bounded or exact Execution clause has a formula here, and back."""
     stated = {
         row.generator
         for row in load_ledger().rows
-        if row.execution_clause.startswith(("worst ", "at most "))
+        if row.execution_clause.startswith(("worst ", "at most ", "exact "))
     }
     unchecked = sorted(stated - set(FORMULAS))
     assert not unchecked, f"{unchecked} state a bound with no FORMULAS row; {CHECK}"

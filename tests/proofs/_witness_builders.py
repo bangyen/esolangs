@@ -222,17 +222,14 @@ def _codesick_chars_worst(n: int) -> str:
 
 # language-owners: ["Befunge"]
 def _befunge_worst(n: int) -> str:
-    """Parity of the top k inputs; k = 10 at n = 11, 12.
-
-    There an ignored input beats packing.
-    """
-    k = 10 if n in (11, 12) else n
+    """Projection to six, top-ten parity at eleven/twelve, full parity elsewhere."""
+    k = 1 if n <= 6 else 10 if n in (11, 12) else n
     return "".join(str((i >> (n - k)).bit_count() & 1) for i in range(1 << n))
 
 
 # language-owners: ["SwitchCase"]
 def _switchcase_worst(n: int) -> str:
-    """The top half's rows are ones but the last: most arms, longest indexes."""
+    """Top-half ones except the last: a full-depth path reaches answer one."""
     t = 1 << n
     return "".join("1" if t // 2 <= r < t - 1 else "0" for r in range(t))
 
@@ -244,7 +241,7 @@ def _row_one(n: int) -> str:
 
 
 def _back_worst(n: int) -> tuple[str, ...]:
-    """Back's comb-worst tables: Rudin-Shapiro, and from n = 7 the slot witness."""
+    """Retain Back's old fixtures and append derived source/execution witnesses."""
     width = 1 << n
     # Rudin-Shapiro (parity of 11 pairs in the row), complemented at odd n
     # and with row 1 flipped: the most rows its one-edges cannot share.
@@ -256,10 +253,8 @@ def _back_worst(n: int) -> tuple[str, ...]:
     if n == 2:
         # The symmetric loader shrinks; a lone penultimate zero keeps its height.
         tables += ("1" * (width - 2) + "01",)
+    owner = importlib.import_module("esolangs.languages.back.tests.formulas")
     if n >= 7:
-        tables += (
-            importlib.import_module("esolangs.languages.back.tests.formulas").witness(
-                n
-            ),
-        )
+        tables += (owner.legacy_witness(n),)
+    tables += (owner.witness(n), owner.execution_witness(n))
     return tables
