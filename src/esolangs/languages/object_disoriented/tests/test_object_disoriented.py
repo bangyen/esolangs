@@ -173,3 +173,17 @@ class TestContract(EmptyProgramContract, CycleContract):
     halting_program = "dmain.rzzz"
     # Recursion is the only loop, and every call pushes a frame.
     no_cycle_reason = "Object disoriented divergence grows the call frame stack."
+
+
+def test_object_bits_pack_to_the_corresponding_byte() -> None:
+    for byte in range(256):
+        objects = ["nrpzz" if bit == "1" else "z" for bit in f"{byte:08b}"]
+        assert _run(_bits(*objects)) == chr(byte)
+
+    for data in ("\x01\x80", "\xff\x00", "A\xa5Z"):
+        objects = [
+            "nrpzz" if bit == "1" else "z"
+            for char in data
+            for bit in f"{ord(char):08b}"
+        ]
+        assert _run(_bits(*objects)) == data

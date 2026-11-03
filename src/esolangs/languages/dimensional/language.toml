@@ -110,3 +110,17 @@ saving = 0.0
 seed = "random.Random(1000*n+i)"
 tables = "20 random per n7/8; and/or/parity/majority/threshold-third/threshold-two n7/8/10/12/14"
 verdict = "retired: recursive doubling is an alternative arithmetic construction, not omission of redundant syntax or a no-op. Its marginal is0.00% on random and every named family at both fixed n7/8. Positive controls before/after removal: AND n10 356 ->362 chars, n12 481 ->526; OR372 ->388 and492 ->556. The old class reason was false: both builds have a sqrt(T) spelled stride, while unary count also costs sqrt(T) and binary count O(n); binary's limiting saving can approach50%, not zero, but future gains do not change the fixed corpus. Remove _count and _COUNT_DOUBLE; the existing stride loop now receives a direct unary count, no replacement path/state. Maximal zero-run-nine witnesses and all old proof scopes/exactness remain; the global source cap still follows from the unchanged min with bare painting. Source IP remains within that cap, coordinate workspace cannot grow, and unary initialization executes no more steps. Small pins and example unchanged; n10 AND anchor362."
+
+[interpreter_ablations.speedup_prototype_20261103]
+price = 1.2665
+workload = "constructor plus step; no snapshots timed"
+seed = 0
+tables = "pilot: exhaustive n<=2 plus 100 seeded mutations and examples; 400-step cap"
+verdict = "prototype only: slotted immutable dataclasses. 245 programs, 175 halt cleanly; no structural trace differences, control differs on 180. Step throughput at longest 10/20/40 workload breadths: +1.54%/+1.53%/+1.27%. No production change or global performance conclusion; adoption needs broader validation."
+
+[interpreter_ablations.speedup_adoption_20261103]
+price = 2.1177
+workload = "complete run; parsing and final output included"
+seed = 0
+tables = "all generated tables/rows through n=3; 3000 seeded mutations; native complete-run random/parity at n=3/5/7, up to four asymmetric rows, runtime seed 1847+n"
+verdict = "kept: slotted immutable dataclasses; 5193 paired native traces, 3423 clean halts, zero differences; changed-site control detected on 3489. Complete-run wall savings 2.12\u20132.96%, including parsing and final I/O. Snapshot fields and grouping preserved."

@@ -8,6 +8,7 @@ cuts on, exactly as in the parent module.
 """
 
 import importlib
+import random
 from itertools import islice
 
 
@@ -258,3 +259,21 @@ def _back_worst(n: int) -> tuple[str, ...]:
         tables += (owner.legacy_witness(n),)
     tables += (owner.witness(n), owner.execution_witness(n))
     return tables
+
+
+def _diagram_witness(
+    stem: str, n: int, top: int = 8, name: str = "witness", *, bottom: int = 3
+) -> tuple[str, ...]:
+    """The language's named table from formulas.py within its supported arities."""
+    if not bottom <= n <= top:
+        return ()
+    owner = importlib.import_module(f"esolangs.languages.{stem}.tests.formulas")
+    return (getattr(owner, name)(n),)
+
+
+def _false_tiled(n: int) -> str:
+    """Six random (n - 4)-input subtables, each top-input row one of them."""
+    rnd = random.Random(1)
+    width = 1 << (n - 4)
+    subs = ["".join(rnd.choice("01") for _ in range(width)) for _ in range(6)]
+    return "".join(rnd.choice(subs) for _ in range(16))

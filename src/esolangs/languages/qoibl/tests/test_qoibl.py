@@ -96,22 +96,23 @@ class TestQoiblBehaviour:
             run(["tt y tt w"], IO())
 
     def test_one_digit_adder(self) -> None:
-        code: list[str] = [
-            "we e we yyeeee we",  # var[0] = 2
-            "we y we et ry ey ry qe e qe we",  # var[1] = input - 2
-            "we ye we et ry ey ry qe e qe we",  # var[2] = input - 2
-            "we y we qe y qe ry ee ry qe ye qe we",  # var[1] = var[1] + var[2]
-            "we y we qe y qe ry ee ry qe e qe we",  # var[1] = var[1] + 2
-            "tt qe y qe tt",  # print var[1]
-        ]
+        for left in range(10):
+            for right in range(10):
+                code: list[str] = [
+                    "we e we yyeeee we",  # var[0] = 2
+                    "we y we et ry ey ry qe e qe we",  # var[1] = input - 2
+                    "we ye we et ry ey ry qe e qe we",  # var[2] = input - 2
+                    "we y we qe y qe ry ee ry qe ye qe we",  # var[1] = var[1] + var[2]
+                    "we y we qe y qe ry ee ry qe e qe we",  # var[1] = var[1] + 2
+                    "tt qe y qe tt",  # print var[1]
+                ]
 
-        # Test 2 + 3 = 5
-        with (
-            patch("builtins.input", side_effect=["23"]),
-            redirect_stdout(io.StringIO()) as f,
-        ):
-            run(code, IO())
-        assert f.getvalue() == "5"  # Should print 5
+                with (
+                    patch("builtins.input", return_value=f"{left}{right}"),
+                    redirect_stdout(io.StringIO()) as f,
+                ):
+                    run(code, IO())
+                assert f.getvalue() == chr(ord("0") + left + right)
 
     def test_variable_indices_stay_within_the_256_cell_list(self) -> None:
         from esolangs.exceptions import HaltError

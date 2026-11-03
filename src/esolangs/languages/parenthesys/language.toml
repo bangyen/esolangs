@@ -61,3 +61,13 @@ verdict = "kept: decimal abc modulo 8 is 4a+2b+c; ab modulo 8 is 2a+b. Group at 
 arity = 8
 saving = 13.9073
 verdict = "diagnostic only: grouping selector alone saves 13.01%/10.60% at n=7/8; grouping column alone saves 13.01%/13.91%, and declines to 7.07% by n=12. Each misses the 20% declining gate. No alternative race or fallback ships: the admitted single grouped-reader construction is applied uniformly to both indices."
+
+[formula_arities]
+workspace = [4, 5, 7, 8]
+
+[interpreter_ablations.speedup_prototype_20261103]
+price = -0.0816
+workload = "constructor plus step; no snapshots timed"
+seed = 0
+tables = "pilot: exhaustive n<=2 plus 100 seeded mutations and examples; 400-step cap; plus nested-block skip or local-function probe"
+verdict = "prototype only: avoid empty local dictionary allocation. 246 programs, 166 halt cleanly; no structural trace differences, control differs on 1. Step throughput at longest 10/20/40 workload breadths: +1.44%/-0.08%/+1.16%. No production change or global performance conclusion; adoption needs broader validation."

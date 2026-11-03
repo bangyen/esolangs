@@ -162,6 +162,20 @@ its closed-form question is closed under the bounded-read
 definition below; the one signature-relative route past that
 definition was attempted and its preservation form is closed:
 
+- A legal-source bank of `j` glyphs at addresses 34–128 reflects
+  `D` on 34–127. The sequence `joj` decrements on that ring, preserving
+  `A`. Starting at 37 or 84, `*jojj` overwrites `A` and synthesizes a
+  persistent pointer to 19,716 or 39,383. With a chosen legal return glyph,
+  the native out-and-back routes reuse those pointers in 20 or 10
+  instructions, respectively, at all 94 instruction phases. A bank
+  layout that covers the generator's full address range remains open.
+  Rotations and the three existing constant-accumulator operations
+  reach 28 pointer words for destinations 6,561–6,999 from printable
+  seeds. The chain from glyph 35 to pointer 6,560 uses two rotations
+  and three crazy operations. A legal return glyph at cell 70
+  lets a 57-instruction native fragment synthesize and use that
+  pointer with preloaded constants.
+
 - Navigation (`emitter.py` `goto`) is a deterministic bounded
   heuristic, the chain-valued scan-greedy -- not a closed form.  From
   the current cell it scans the next 32 cells' jump landings and
@@ -173,7 +187,7 @@ definition was attempted and its preservation form is closed:
   heuristic still prices candidate landings, so it is a cheaper
   search in kind, not a formula.  Whole navigations are memoised
   (438 distinct states serve 5,551 `goto`s).  The main line ends at
-  cell 6,548 at n=1 (5,499 at n=16); the code must end below 6,561,
+  cell 6,548 at n=1 (5,753 at n=16); the code must end below 6,561,
   where the hubs and stubs start.  The breadth-first search it
   replaced ended at 6,532 at n=1 (5,487 at n=16), over 5,571 path
   cells; against the traced corpus (5,194 programs) the heuristic's
@@ -261,6 +275,13 @@ definition was attempted and its preservation form is closed:
   computes the optimal first step, remains open in both
   directions: a proof would need non-product or non-uniform
   relations (unpriced), and no such term has been exhibited.
+  A fresh, in-place `o`/`p`/`*` startup cannot deposit words 127..419:
+  accumulator trits 4..8 remain equal in `{0, 1}`, and encryption of a
+  printable result stays printable. Separating `C` and `D` or revisiting
+  modified operands falls outside this obstruction.
+  A separated, revisiting 420-cell prefix does deposit 170 at cell 152
+  and restores `A = 0`; its full n=1 build with walk-potential routing still
+  collides with the table at a measured main end of 9,958.
 - Short-layout seeds and stubs (`digits.py` `_short_layout`, n <= 15) are
   a construction, the canonical-action rule: a chain's action on a
   pointer-region value is fully determined by `(r, F)` -- `r` its number
@@ -318,10 +339,21 @@ generators have one.
   a deficit for that construction, not an impossibility bound.
   The shipped cap remains sixteen for general tables.
 
-  Provenance (2026-10-27): `notes/malbolge17-refund/` and `09ab2fad` are
-  in no commit of the repository's history; the `scripts/malbolge17/`
-  archive survives at `b42d79e` (deleted in `0f4b0284`), on the old
-  module layout. Re-derived since: the counting gap (exactly 46,076
+  A scratch arithmetic control (2026-11-03) halves a runtime word with
+  one byte-identical 13,368-character source: 33 native cases pass,
+  including 0 and 59,048; changing the final `p` to `*` fails at 121.
+  Its algebra checks all 59,049 words; native execution is not exhaustive.
+  It reads one word, not seventeen ASCII bits. Character normalization,
+  packed-group addressing, bit selection and the full layout remain unbuilt.
+  A separate shared two-word `crazy` fold uses 4,428 characters and 4,447
+  steps: 17 runtime input pairs pass on byte-identical source, and a
+  source mutation installing the wrong operation fails. Its indirect
+  operand records do not establish a general decoder or table placement.
+
+  Provenance: the `scripts/malbolge17/` archive survives at `09ab2fad`
+  and `b42d79e` (deleted in `0f4b0284`), on the old module layout.
+  Its existence does not verify the historical measurements below.
+  Re-derived since: the counting gap (exactly 46,076
   bits), the window conflict graph (independence number 8, chromatic
   number exactly 12), the phase theorem, the three-cell lockstep ceiling
   (137 of 512 clean triples) and the orbit packing (41,949 cells, 2,401
@@ -405,6 +437,82 @@ generators have one.
   the first also needs three pairwise disjoint 16,384-cell digit maps, and
   any aligned four-trit window of three such maps carries at least 96 of
   its 81 values, so no three are disjoint.
+
+  An address-aware decoder can distinguish all eight loader symbols.
+  For character value `x` at address `a`, the residue
+  `(x - 33 + a) % 47` takes eight distinct values. All 752
+  symbol-phase pairs round-trip through the loader. This packs 131,072
+  bits into 43,691 source characters. Native address selection and
+  residue decoding remain open.
+  The low three trits distinguish seven symbols at every phase.
+  Three consecutive base-seven symbols hold one byte, so 16,384
+  independently indexed blocks use 49,152 payload characters and
+  leave 9,897 cells. All 131,072 bit lookups of a sample table passed
+  in Python after loading the payload. Native lookup remains open.
+  A 302-character native control starts with `ji` to skip its
+  operand glyphs. Two all-ones words six cells apart in the loader
+  tail synthesize zero, and the next tail word seeds a low trit of
+  two. Four `p` operations then compute NAND on the low trits of
+  source operands. All four input pairs halt in 200–229 steps.
+  A 129-character control instead reads two ASCII bits and prints
+  their NAND in 40 instructions for every input pair. It saves both
+  inputs in the low bank and routes around the rotated formatter cell.
+  A 127-character control chains two NAND gates in 53 instructions
+  on all four input pairs. Its second gate jumps over the low bank
+  and leaves AND in the accumulator’s low trit. Scaling the wiring
+  to the decoder remains open.
+
+  A period-47 rule cannot supply seven meanings either
+  (`test_window_classes.py`). Its difference graph has independence 4.
+  A six-point class covering all 47 translates has 48 incidences;
+  deleting one point from the sole doubled translate leaves five
+  independent points, impossible. Each class needs at least seven points,
+  so seven classes need 49 > 47. Period-94 and stateful rules remain open.
+
+  For the parity-conditioned map on even address shifts, the even and odd
+  source offsets project to `{3, 24, 33, 42}` and `{3, 14, 17, 32}`
+  modulo 47. The difference graph of their seven-offset union has
+  independence 4 (`test_window_classes.py`). For a class with `a`
+  equal-label pairs, removing one pair per overlapping incidence leaves
+  at most four disjoint translates. The pairs thus cover at most
+  `6a + 4` shifts. Its `b` unpaired entries cover at most `4b` more.
+  Covering 47 forces `3a + 2b >= 22`. If the sheets disagree at `d`
+  positions, summing over seven classes gives `141 + d >= 154`, so at
+  least thirteen pairs must differ.
+
+  Each meaning in that parity-conditioned map also needs at least
+  thirteen entries. Twelve four-shift blocks could cover 47 shifts only
+  with one overlap. Translate it to zero and choose the two blocks that
+  meet there. None of the twenty choices leaves a region tiled by ten
+  disjoint blocks (`test_window_classes.py`). Seven meanings therefore
+  occupy at least 91 of the 94 entries.
+
+  Seven equally spaced translates of one shape, even with sheet swaps,
+  cannot cover. The shape has thirteen entries, so the translates leave
+  three vacancies. In units of the translation step, the column counts
+  satisfy `m(i) - m(i-7) = vacancy(i-1) - vacancy(i)`. Normalizing one
+  vacancy to zero gives 105 feasible profiles. Each has occupied pairs
+  at distances `d` and `7-d` for some `d` in 1..6. Disjointness requires
+  the swap-bit XOR to be constant at each distance. Along the seven-cycle
+  of stride `d`, these constraints force constant or alternating swaps.
+  Constant swaps would need 49 entries on one sheet. Alternating swaps
+  place the shape on a 94-cycle with thirteen gaps of at least seven.
+  None of the 455 distributions of the three extra gaps covers both
+  orientations at any of the 46 nonzero steps, even after shifting the
+  odd sheet by any residue. That last shift also covers a fixed swap
+  generator with unequal increments: conjugate by a sheet shift to use
+  their average step. A zero average gives order two
+  (`test_window_classes.py`).
+
+  If the odd sheet is a shifted copy of the even sheet with colors
+  permuted, a fixed color must cover the union of the two shifted offset
+  sets. No seven positions cover that union at any shift
+  (`test_window_classes.py`). With `f` fixed colors and `o` other odd
+  cycles, the 13-entry minimum per meaning gives
+  `47 >= 8f + (13(7-f) + o)/2`. There is at most one fixed color.
+  With one fixed color, all other cycles have even length. At shifts 10 and 39
+  the union has six offsets and needs at least nine positions per fixed
+  color, which excludes fixed colors entirely.
 
   Carrying state across groups does not escape it (2026-10-25, audit M5):
   in the one-query architecture the only cross-group state is entry state
@@ -493,18 +601,20 @@ generators have one.
     65,416 classes and is out on the count; D17 counts 32,896 and is
     out on wiring, an invariant digit readout's image holding at most
     10 values against its 32,896 classes.
-  - Marching, data-initialized decoders close in every screened form:
-    operand freedom was solved on exhibit, but placement growth is
-    intrinsic -- at the most generous grouping the bodies plus fixed
-    lines alone total 11,170 cells before any data. Behind that is the
-    phase theorem, generalised: a re-executed cell never repeats an
-    instruction at any two distinct phases, at any stride, so every
-    repeated action in a loop must be carried by a different cell each
-    pass. The theorem binds any looping read path in full; the
-    archived fold, the archived decoder's straight-line read path and
-    the shipped generator's output are not bound.
+  - Marching, data-initialized decoders were recorded at 11,170 cells
+    before data in the screened layouts. This is not a universal loop
+    bound: encryption cycles return, and `i` encrypts its destination,
+    leaving its own instruction unchanged. A native 178-character control
+    (2026-11-03) halts after 105 steps with `p`, no-op, `p` at cell 86.
+    Its layout is `j@30`, `p@86`, `i@91`, `v@93`, source words 85 at
+    165/171 and 92 at 177, all other cells `o`. The `p`-to-`o` mutant
+    makes the same three passes without writing the two payload cells.
+    A paid bootstrap extends this to 27 passes and 14 `p` reads in
+    5,415 characters and 5,470 steps, including the return-pointer setup;
+    a source mutation installing rotation instead of the `p` opcode fails.
+    These establish finite instruction reuse, not a general decoder loop.
 
-  One route is open: a decoder variant whose field-read landing is
+  An open route is a decoder variant whose field-read landing is
   word-mediated -- the continuation address borne by a setup-deposited
   word, not a source character -- exhibited at single-case scale in
   the shipped interpreter at a measured 21 cells per deposited word.

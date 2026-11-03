@@ -140,17 +140,17 @@ SendStuff, SLOW ACV MAMMALIAN, Smu, Sonata, SStack, Stisp, Streetcode,
 Suffolk, Super SNUSP, SwitchCase, Taglate, thisthat, Unsquare, What!?.
 
 <!-- BLIND-REIMPLEMENTATIONS:END -->
-- **Trick prototypes, round 2:** one admissible size rule per generator,
-  executed with a control, shipped or recorded against CONTRIBUTING's gate.
-  Round 1 covered 111/111. Restart by increasing count of kept ablation
-  rules, alphabetically within ties. The zero-trick queue is BASICER,
-  CARP, CreativeScript v2, HQ9+ with headers, Qrain; all five are complete.
-  HQ9+ now folds constants. Next: Piet, Smu, Algebraic Programming Language. Record
-  completion as `[audits] trick_prototype = <date>`; retain earlier evidence.
+- **Trick prototypes, round 2:** complete. All 325 named proposals from 109 raw
+  files have recorded dispositions; five earlier zero-trick generators are
+  also covered. The 2026-11-03 recheck includes both execution gates: six
+  additional rules admitted; Sonata/Minsky variants rejected on measured
+  costs. Proof-test arities are preserved. Line, Quassaunt and Stisp
+  source and Suffolk workspace retain explicit upper bounds; their exact
+  global maxima remain unproved.
 
 <!-- TRICK-PROTOTYPES:START -->
 
-107 of the 114 generators: ///, 1 + i, 3x, A Painter Ant, ABCDirection,
+114 of the 114 generators: ///, 1 + i, 3x, 6-5, A Painter Ant, ABCDirection,
 AddSubJump, Algebraic Programming Language, Alight, Aprknia, ArrowQueue,
 Ascenic, B-tapemark, Back, Balik, BASICER, Basicfuck, Befunge, Between,
 BFStack, Bitdeque, Bitwise Cyclic Tag, bit~, Bleh, Blindfolded Arithmetic,
@@ -163,8 +163,9 @@ INTERCAL, Interprogck8, Kiss, LaserFuck, Line, lol waht i cant edit talk
 pages, Malbolge, Minsky Swap, Modulous, Monotonic Boolfuck, Movesum,
 Nandypants, NOR machine, NQ, Object disoriented, Packlang, Painfuck,
 Parenthesys, Piet, Pilas, Pointless, Qoibl, Qrain, Quassaunt, RAM0,
-REFRACTRAN, Retrograde, ROTfuck, Rubic, S*bleq, Shakespeare, SLOW ACV
-MAMMALIAN, Smu, Sonata, Stisp, Suffolk, Super SNUSP, SwitchCase, Taglate,
-Thue, Unary, Underload, Unlambda, Unsquare, What!?, Whitespace.
+REFRACTRAN, Retrograde, ROTfuck, Rubic, S*bleq, SendStuff, Shakespeare, SLOW
+ACV MAMMALIAN, Smallfuck, Smu, Sonata, SStack, Stisp, Streetcode, Subleq,
+Suffolk, Super SNUSP, SwitchCase, Taglate, thisthat, Thue, Unary, Underload,
+Unlambda, Unsquare, What!?, Whitespace.
 
 <!-- TRICK-PROTOTYPES:END -->

@@ -609,3 +609,15 @@ class TestPureTransition:
             if out is not None:
                 printed.append(out)
         assert printed == ["2\n"]
+
+
+def test_rounding_matches_integer_bounds() -> None:
+    for numerator in [-31, -8, -1, 0, 1, 2, 7, 16, 31]:
+        for denominator in [1, 2, 3, 8]:
+            fraction = f"{numerator} / {denominator}"
+            lower, residue = divmod(numerator, denominator)
+            assert run_and_capture(f"{FLOOR}\nFLOOR({fraction})") == f"{lower}\n"
+            assert (
+                run_and_capture(f"{CEIL}\nCEIL({fraction})")
+                == f"{lower + bool(residue)}\n"
+            )

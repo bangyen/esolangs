@@ -158,6 +158,13 @@ class TestWikiExamples:
             run(DICE, io, Seeded(seed))
             assert 1 <= _pips(io.getvalue()) <= 6
 
+    def test_each_dice_face_prints_its_pips(self) -> None:
+        for source in (DICE, "[::: .]\n$ay"):
+            for face in range(1, 7):
+                io = ScriptedIO("")
+                run(source, io, FirstDraw(face - 1))
+                assert io.getvalue() == ":" * (face // 2) + "." * (face % 2)
+
 
 class TestDiceLiterals:
     @pytest.mark.parametrize(

@@ -23,6 +23,8 @@ from tests.proofs._witness_builders import (
     _brainif_worst,
     _codesick_chars_worst,
     _collatz_chars_worst,
+    _diagram_witness,
+    _false_tiled,
     _forbin_worst,
     _malbolge_stub,  # noqa: F401 -- re-exported for the formula suites
     _row_one,
@@ -960,7 +962,10 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
         "10" if n == 1 else "10" * (2 ** (n - 1) - 1) + "11",
         "10111011" if n == 3 else "0" * (1 << n),
     ),
-    "Minsky Swap": lambda n: _diagram_witness("minsky_swap", n, bottom=1),
+    "Minsky Swap": lambda n: (
+        *_diagram_witness("minsky_swap", n, bottom=1),
+        *_diagram_witness("minsky_swap", n, 5, "source_witness", bottom=1),
+    ),
     "Rubic": lambda n: ("1000",) if n == 2 else _diagram_witness("rubic", n),
     "AddSubJump": lambda n: (_asj_packed_worst(n),) if n >= 6 else (),
     "Dig": lambda n: (_dig_indexed_worst(n),) if 8 <= n <= 12 else (),
@@ -1093,6 +1098,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "Fish": lambda n: (_low_one(n),),
     "Freestajlo": lambda n: (_freestajlo_worst(n), _low_one(n)),
     "Grapheme": lambda n: _grapheme_worst(n) if n >= 2 else (),
+    "Balik": lambda n: _diagram_witness("balik", n, 8, "execution_witness", bottom=1),
     "Hot": lambda n: (_morse("1000", "1011", n),) if n >= 2 else (),
     "INTERCAL": lambda n: (
         (_intercal_worst(n), *((_intercal_chars_worst(n),) if n <= 23 else ()))
@@ -1107,7 +1113,13 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
         "".join(str((1 + (r >> 1 - n % 2).bit_count()) % 2) for r in range(1 << n)),
     ),
     "Pointless": lambda n: (_pointless_worst(n),) if n >= 2 else (),
-    "Bleh": lambda n: _diagram_witness("bleh", n, 23),
+    "Bleh": lambda n: (
+        *_diagram_witness("bleh", n, 23),
+        *_diagram_witness("bleh", n, 7, "workspace_witness", bottom=1),
+    ),
+    "Taglate": lambda n: _diagram_witness(
+        "taglate", n, 5, "resource_witness", bottom=3
+    ),
     "Quassaunt": lambda n: (
         _quassaunt_worst(n),
         *((_quassaunt_stack(n),) if n >= 3 else ()),
@@ -1117,7 +1129,8 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     "SendStuff": lambda n: (_sendstuff_worst(n),) if n >= 3 else (),
     "Sonata": lambda n: (_low_one(n),),
     "Stisp": lambda n: (
-        (_unequal_first(n), *_diagram_witness("stisp", n, 20)) if n >= 2 else ()
+        *((_unequal_first(n), *_diagram_witness("stisp", n, 20)) if n >= 2 else ()),
+        *_diagram_witness("stisp", n, 7, "workspace_witness", bottom=1),
     ),
     # From n = 7 the sweep's worst shares; swapped, it ships one shorter.
     "Suffolk": lambda n: (
@@ -1127,9 +1140,15 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
         if n >= 3
         else ()
     ),
-    "SwitchCase": lambda n: (_switchcase_worst(n),),
+    "SwitchCase": lambda n: (
+        _switchcase_worst(n),
+        *_diagram_witness("switchcase", n, 5, "workspace_witness", bottom=1),
+    ),
     "Smu": lambda n: (_smu_worst(n),),
-    "Modulous": lambda n: (_row_one(n),),
+    "Modulous": lambda n: (
+        _row_one(n),
+        *_diagram_witness("modulous", n, 8, "resource_witness", bottom=2),
+    ),
     "Piet": lambda n: (
         tuple(
             dict.fromkeys(
@@ -1150,33 +1169,12 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
 }
 
 
-def _diagram_witness(
-    stem: str, n: int, top: int = 8, name: str = "witness", *, bottom: int = 3
-) -> tuple[str, ...]:
-    """The language's named table from formulas.py within its supported arities."""
-    if not bottom <= n <= top:
-        return ()
-    owner = importlib.import_module(f"esolangs.languages.{stem}.tests.formulas")
-    return (getattr(owner, name)(n),)
-
-
 # language-owners: ["Piet"]
 def _piet_worst(n: int, kind: str) -> str:
-    """Piet's largest shipped area, step count or written bits: the peak z.
+    """Keep Piet's named witnesses in its owned module."""
+    from esolangs.languages.piet.tests.formulas import resource_witness
 
-    T - z ones spread (the complement past half zeros): at both ends (every
-    input essential) and then mid-weight rows, so neither half is constant and
-    nothing but the entry count matters.  At n = 7 area peaks at z = 76,
-    steps at 65, bits at 101.
-    """
-    from esolangs.languages.piet.tests.formulas import bit_zeros, walk_zeros, zeros
-
-    width = 1 << n
-    middle = [r for r in range(width) if 2 <= r.bit_count() <= n - 2]
-    rest = [r for r in range(1, width - 1) if r not in middle]
-    z = {"area": zeros, "steps": walk_zeros, "bits": bit_zeros}[kind](n)
-    ones = {0, width - 1, *[*middle, *rest][: width - z - 2]}
-    return "".join("1" if r in ones else "0" for r in range(width))
+    return resource_witness(n, kind)
 
 
 def _streetcode_worst(n: int) -> str:
@@ -1188,11 +1186,3 @@ def _streetcode_worst(n: int) -> str:
     if n < 5:
         return _parity(n)
     return "1" + _parity(n)[1:]
-
-
-def _false_tiled(n: int) -> str:
-    """Six random (n - 4)-input subtables, each top-input row one of them."""
-    rnd = random.Random(1)
-    width = 1 << (n - 4)
-    subs = ["".join(rnd.choice("01") for _ in range(width)) for _ in range(6)]
-    return "".join(rnd.choice(subs) for _ in range(16))
