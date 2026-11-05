@@ -10,6 +10,7 @@ import esolangs
 from esolangs.generation.wrap import balance_score
 from esolangs.languages import generators as boolean
 from esolangs.languages.circuit_diagram.generator.hlayout import _LATTICE, _h_size
+from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import witnesses
 
 
@@ -79,7 +80,7 @@ class TestCircuitDiagramLayoutGuards:
         layout = self._layout()
         layout.glyphs[(1, 1)] = "&"
         with pytest.raises(AssertionError) as caught:
-            layout._check_free(1, 1)  # noqa: SLF001
+            layout._check_free(1, 1)
         assert str(caught.value) == "two glyphs at (1, 1)"
 
     @pytest.mark.parametrize("axis", ["horizontal", "vertical"])
@@ -91,11 +92,11 @@ class TestCircuitDiagramLayoutGuards:
         else:
             layout.run_vertical(1, 0, 2, 1)
         with pytest.raises(AssertionError) as caught:
-            layout._check_free(1, 1)  # noqa: SLF001
+            layout._check_free(1, 1)
         assert str(caught.value) == "glyph at (1, 1) lands on a wire"
 
     def test_a_free_cell_takes_a_glyph(self) -> None:
-        self._layout()._check_free(1, 1)  # noqa: SLF001
+        self._layout()._check_free(1, 1)
 
     def test_a_run_between_touching_junctions_records_nothing(self) -> None:
         """The span is exclusive, so neighbours leave no cell to claim."""
@@ -112,11 +113,9 @@ class TestCircuitDiagramLayoutGuards:
         """The reported cell is the earliest, not the first one found."""
         from esolangs.languages.circuit_diagram.generator import _Layout
 
-        late_is_earlier = _Layout._clash(  # noqa: SLF001
-            [(6, 9, 1), (2, 4, 2)], None, 0, 10, 9
-        )
+        late_is_earlier = _Layout._clash([(6, 9, 1), (2, 4, 2)], None, 0, 10, 9)
         assert late_is_earlier == (2, True)
-        early_stays = _Layout._clash([(2, 4, 1), (6, 9, 2)], None, 0, 10, 9)  # noqa: SLF001
+        early_stays = _Layout._clash([(2, 4, 1), (6, 9, 2)], None, 0, 10, 9)
         assert early_stays == (2, True)
 
     def test_interval_primitives_keep_order_and_the_earliest_clash(self) -> None:
@@ -124,9 +123,9 @@ class TestCircuitDiagramLayoutGuards:
         from esolangs.languages.circuit_diagram.generator import _Layout
 
         runs = [(6, 9, 2)]
-        _Layout._record(runs, (2, 4, 1))  # noqa: SLF001
+        _Layout._record(runs, (2, 4, 1))
         assert runs == [(2, 4, 1), (6, 9, 2)]
-        assert _Layout._clash(runs, [7], 0, 10, 9) == (2, True)  # noqa: SLF001
+        assert _Layout._clash(runs, [7], 0, 10, 9) == (2, True)
 
     @pytest.mark.parametrize(
         ("dx", "dy"),
@@ -140,7 +139,7 @@ class TestCircuitDiagramLayoutGuards:
         layout.junctions[(5, 5)] = 1
         layout.junctions[(5 + dx, 5 + dy)] = 2
         with pytest.raises(AssertionError) as caught:
-            layout._check_junction_spacing()  # noqa: SLF001
+            layout._check_junction_spacing()
         assert str(caught.value) in (
             f"junctions of different signals touch at (5, 5) and ({5 + dx}, {5 + dy})",
             f"junctions of different signals touch at ({5 + dx}, {5 + dy}) and (5, 5)",
@@ -151,20 +150,20 @@ class TestCircuitDiagramLayoutGuards:
         layout = self._layout()
         layout.junctions[(5, 5)] = 1
         layout.junctions[(6, 6)] = 1
-        layout._check_junction_spacing()  # noqa: SLF001
+        layout._check_junction_spacing()
 
     def test_junctions_one_clear_of_each_other_are_accepted(self) -> None:
         """Distance 2 is what every real layout keeps, and it is legal."""
         layout = self._layout()
         layout.junctions[(5, 5)] = 1
         layout.junctions[(7, 5)] = 2
-        layout._check_junction_spacing()  # noqa: SLF001
+        layout._check_junction_spacing()
 
     def test_the_online_fold_keeps_the_width_logarithmic(self) -> None:
         """Each extra input doubles the cofactors and costs a bounded step."""
         widths = {}
         for n in (3, 4, 5, 6):
-            table = "".join(str(bin(i).count("1") % 2) for i in range(2**n))
+            table = "".join(str((i).bit_count() % 2) for i in range(2**n))
             drawing = boolean.circuit_diagram(table)
             widths[n] = max(len(row) for row in drawing.splitlines())
         assert widths == dict.fromkeys((3, 4, 5, 6), 4)
@@ -195,7 +194,7 @@ class TestCircuitDiagramLayoutGuards:
             code = boolean.circuit_diagram(table)
             fallback = _h_term_layout(table)
             assert len(code) <= layout_source_size(fallback)
-            assert pool._execute(table, code, range(len(table))) <= 2 * n + 2  # noqa: SLF001
+            assert pool._execute(table, code, range(len(table))) <= 2 * n + 2
 
     def test_h_layout_reserves_linear_area(self) -> None:
         """Two input levels quarter recursively without overlapping leaves."""
@@ -234,9 +233,7 @@ class TestCircuitDiagramLayoutGuards:
 
         for n in (3, 5, 7):
             table = dense(n)
-            pool._execute(  # noqa: SLF001
-                table, _h_term_layout(table).render(), (0, 1, len(table) - 1)
-            )
+            pool._execute(table, _h_term_layout(table).render(), (0, 1, len(table) - 1))
 
     def test_h_depth_buckets_bound_literal_anchor_visits(self) -> None:
         from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_plan
@@ -275,12 +272,7 @@ class TestCircuitDiagramLayoutGuards:
         """The interval guard stops once later wires and glyphs are reached."""
         from esolangs.languages.circuit_diagram.generator import _Layout
 
-        assert (
-            _Layout._clash(  # noqa: SLF001 - exercise the interval primitive
-                [(10, 12, 1)], [10], 0, 5, 0
-            )
-            is None
-        )
+        assert _Layout._clash([(10, 12, 1)], [10], 0, 5, 0) is None
 
     def test_invert_can_start_a_new_band(self) -> None:
         """A complement honors a width already exhausted by its input."""
@@ -301,7 +293,7 @@ class TestCircuitDiagramLayoutGuards:
         )
 
         closest = []
-        original = _Layout._check_junction_spacing  # noqa: SLF001
+        original = _Layout._check_junction_spacing
 
         def record(layout: object) -> None:
             items = list(layout.junctions.items())
@@ -437,7 +429,7 @@ class TestCircuitDiagramLayoutGuards:
         from tests.support.witness_tables import dense
 
         module = importlib.import_module("esolangs.languages.circuit_diagram.generator")
-        original = getattr(_Builder, "_band")  # noqa: B009 - SLF001 otherwise
+        original = _Builder._band
 
         def forgetful(self: _Builder) -> None:
             original(self)
@@ -569,8 +561,8 @@ class TestCircuitDiagram:
         assert joins
         # Both left-side inputs of every future result OR must be protected.
         for x, y in joins:
-            assert held._reserved[x - 1, y - 1] == _HOLD  # noqa: SLF001
-            assert held._reserved[x - 1, y + 1] == _HOLD  # noqa: SLF001
+            assert held._reserved[x - 1, y - 1] == _HOLD
+            assert held._reserved[x - 1, y + 1] == _HOLD
 
         layout = _RoutingLayout()
         layout.reserve((1, 10), _HOLD)  # beside the ``down`` corner
@@ -582,7 +574,7 @@ class TestCircuitDiagram:
         assert (0, 24) in layout.junctions
         assert (20, 24) in layout.junctions
         layout.release(_HOLD)
-        assert not layout._reserved  # noqa: SLF001
+        assert not layout._reserved
 
     @pytest.mark.parametrize("collision", ["endpoint", "neighbour", "interior"])
     def test_a_route_refuses_each_kind_of_claimed_cell(self, collision: str) -> None:
@@ -596,7 +588,7 @@ class TestCircuitDiagram:
             layout.junctions[(1, 1)] = 2
         else:
             layout.run_horizontal(0, 2, 0, 2)  # another signal covers (1, 0)
-        assert not layout._route_is_free([(0, 0), (2, 0)], 1)  # noqa: SLF001
+        assert not layout._route_is_free([(0, 0), (2, 0)], 1)
 
     @pytest.mark.slow  # ~6s: three n=4 builds, sixteen interpreted rows each
     def test_h_layout_lanes_execute_at_four_inputs(self) -> None:
@@ -621,7 +613,7 @@ class TestCircuitDiagram:
 
 def test_a_repeated_subtree_is_drawn_once_and_still_computes() -> None:
     from esolangs.languages.circuit_diagram.generator import circuit_diagram
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     def gates(t):
         return sum(map(str(circuit_diagram(t)).rsplit("\n}\n", 1)[-1].count, "aoxM"))
@@ -672,7 +664,7 @@ def test_circuit_gate_column_and_band_fit_transitions(inputs, affine) -> None:
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_wide_constant_uses_native_sources_after_all_ports(bit) -> None:
     from esolangs.languages.circuit_diagram.generator import _circuit_diagram_at
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = bit * 256
     program = boolean.circuit_diagram(table)
@@ -684,7 +676,7 @@ def test_wide_constant_uses_native_sources_after_all_ports(bit) -> None:
 @pytest.mark.medium
 def test_wide_constant_balance_keeps_the_old_square_candidate() -> None:
     from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = "1" * 256
     legacy = _h_term_layout(table).render()
@@ -699,7 +691,7 @@ def test_wide_constant_balance_keeps_the_old_square_candidate() -> None:
 def test_wide_repeated_cofactors_use_the_bounded_shared_circuit(inputs) -> None:
     from esolangs.languages.circuit_diagram.generator import _linear_shared_layout
     from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = "".join(str(row.bit_count() % 2) for row in range(1 << inputs))
     models: list = []
@@ -720,7 +712,7 @@ def test_wide_repeated_cofactors_use_the_bounded_shared_circuit(inputs) -> None:
 def test_complete_wide_projection_retains_nonadjacent_ports() -> None:
     from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
     from esolangs.languages.circuit_diagram.generator.hpool import _large_pool_layout
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     rng = random.Random(841)
     residual = "".join(rng.choice("01") for _ in range(128))
@@ -808,7 +800,7 @@ def test_a_single_input_table_past_the_competing_floor_builds(
     inputs: int, column: int, negated: int
 ) -> None:
     """One essential input has no H term to wire; the pool draws it."""
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = "".join(
         str((row >> (inputs - 1 - column) & 1) ^ negated) for row in range(1 << inputs)
@@ -820,12 +812,6 @@ def test_a_single_input_table_past_the_competing_floor_builds(
 @pytest.mark.parametrize("n", [1, 3, 4, 6, 7, 8, 12])
 def test_constants_read_first_and_leave_the_next_record(n) -> None:
     from esolangs.languages.circuit_diagram.interpreter import run
-    from esolangs.runtime.io import ScriptedIO
-
-    class ReadFirstIO(ScriptedIO):
-        def _write(self, value):
-            assert self.reads == n
-            super()._write(value)
 
     rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
     for bit in "01":
@@ -834,7 +820,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
             if not options:
                 assert len(program) == 2 * n + 3
             for row in rows:
-                io = ReadFirstIO(format(row, f"0{n}b") + "Q")
+                io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
                 run(program.splitlines(), io)
                 assert io.getvalue() == bit
                 assert io.reads == n
@@ -858,4 +844,4 @@ def _check_complemented_projection_inverts_a_bare_input_rail() -> None:
     )
 
     model = _circuit_diagram_model("01", None, invert=True)
-    pool._execute("10", model.render(), (0, 1))  # noqa: SLF001
+    pool._execute("10", model.render(), (0, 1))

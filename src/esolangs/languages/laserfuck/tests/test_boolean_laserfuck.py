@@ -10,6 +10,7 @@ import esolangs
 from esolangs.languages import generators as boolean
 from esolangs.languages.laserfuck.generator import MARGIN
 from esolangs.languages.laserfuck.tests.runners import run_laserfuck
+from tests.support.generator_support import measure_run
 from tests.support.witness_tables import row_bits, witnesses
 
 
@@ -32,7 +33,7 @@ class TestLaserFuck:
                 "".join(str((i * 73 + i // 3) & 1) for i in range(size)),
             )
             for table in tables:
-                program = module._laserfuck_weighted(table)  # noqa: SLF001
+                program = module._laserfuck_weighted(table)
                 for combo in range(size):
                     bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
                     for heading in range(4):
@@ -46,7 +47,6 @@ class TestLaserFuck:
         )
         from esolangs.runtime.io import ScriptedIO
         from esolangs.runtime.randomness import FirstDraw
-        from scripts.benchmark import WrittenState
 
         for n in (7, 8):
             table = "0" * ((1 << n) - 1) + "1"
@@ -54,12 +54,7 @@ class TestLaserFuck:
             for heading in range(4):
                 stream = ScriptedIO("1" * n + "Q")
                 machine = _Machine(program.splitlines(), stream, FirstDraw(heading))
-                written = WrittenState(machine.snapshot())
-                commands = 0
-                while not machine.halted:
-                    machine.step()
-                    written.sample(machine.snapshot())
-                    commands += 1
+                commands, written = measure_run(machine)
                 assert commands == execution(n, program) + 2 * (heading in (1, 2))
                 assert commands <= all_heading_execution(n, program)
                 assert written.bits == workspace(n, program)
@@ -97,7 +92,7 @@ class TestLaserFuck:
         # The package re-exports the generator under the submodule's own
         # name, so import the module explicitly rather than by attribute.
         module = importlib.import_module("esolangs.languages.laserfuck.generator")
-        real = module._laserfuck_build  # noqa: SLF001
+        real = module._laserfuck_build
 
         for n, table, orders in ((3, "01011010", 1),):
             built = 0
@@ -483,7 +478,7 @@ def test_balance_races_the_turned_tree(n: int, side: int) -> None:
     """The tree stood on end is the balanced square (upright: 166-172 / 322+)."""
     import esolangs
     from esolangs.generation.wrap import balance_score
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("LaserFuck", table, balance=True)
@@ -498,7 +493,7 @@ def test_balance_tiles_subtrees_at_n9() -> None:
     """The tree cut at depth 2, subtrees side by side: (side, length, width)."""
     import esolangs
     from esolangs.generation.wrap import balance_score
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = format(random.Random(9).getrandbits(1 << 9), f"0{1 << 9}b")
     balanced = esolangs.generate("LaserFuck", table, balance=True)

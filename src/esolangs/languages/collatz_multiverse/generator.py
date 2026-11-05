@@ -36,7 +36,10 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.collatz_multiverse.proof_formulas import execution, workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["balance_collatz_multiverse", "collatz_multiverse"]
 
@@ -245,8 +248,7 @@ def _cm_emit_address(
     before ``high`` are weighted into ``s``, the rest select within the
     decoded cell.  The output lines follow the cells phase's arrays.
     """
-    for i in range(n):
-        lines.append(f"w{i}=z x+input,NOT PRINT.")
+    lines.extend(f"w{i}=z x+input,NOT PRINT." for i in range(n))
     # ``s`` sits one below the first cell, so the address wants the missing
     # one -- folded into the only odd weight, which has to be added last:
     # ``d = A x + B`` is ``d := B + d*A`` for a destination holding zero and
@@ -512,11 +514,14 @@ def _cm_constants(
 
 LANGUAGE = Language(
     "Collatz Multiverse",
-    "collatz_multiverse",
-    category="register_based",
-    boolean=collatz_multiverse,
-    balance=balance_collatz_multiverse,
-    no_wrap="each line is one complete register assignment",
-    proof_execution=(execution, False, (3, 5, 6, 8)),
-    proof_workspace=(workspace, False, (3, 4, 5, 6, 7, 9)),
+    RuntimeSpec("collatz_multiverse", category="register_based"),
+    backend=BooleanBackend(
+        generate=collatz_multiverse,
+        balance=balance_collatz_multiverse,
+        no_wrap="each line is one complete register assignment",
+    ),
+    certification=CertificationSpec(
+        proof_execution=(execution, False, (3, 5, 6, 8)),
+        proof_workspace=(workspace, False, (3, 4, 5, 6, 7, 9)),
+    ),
 )

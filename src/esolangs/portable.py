@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from os import PathLike
 from pathlib import Path
@@ -14,9 +15,15 @@ from esolangs.compressed import CompressedText, TextLimits
 from esolangs.exceptions import ArgumentError, ProgramError
 from esolangs.raster import Raster
 from esolangs.registry import LANGUAGES, resolve, template_char
+from esolangs.runtime._artifacts import (
+    Artifact,
+    ProgramArtifact,
+    TemplateArtifact,
+    TemplateBindings,
+)
 from esolangs.runtime._program import Program
 from esolangs.settings import DialectSettings, dialect_options, effective_settings
-from esolangs.tagged import _Tagged, _Template
+from esolangs.tagged import _Tagged, source_adapter
 
 _FORMAT = "esolangs.program"
 
@@ -88,25 +95,31 @@ def dump_program(
         "language": name,
         "settings": encoded,
     }
-    if isinstance(source, Raster):
-        document.update(
-            kind="png", source=base64.b64encode(source.to_png()).decode("ascii")
-        )
-    elif isinstance(source, CompressedText):
-        document.update(
-            kind="gzip",
-            source=base64.b64encode(source.to_gzip()).decode("ascii"),
-            limits=asdict(source.limits) if source.limits is not None else None,
-        )
-    elif isinstance(source, _Template):
+    artifact = (
+        source._artifact  # noqa: SLF001 - source compatibility adapter
+        if isinstance(source, _Tagged)
+        else ProgramArtifact(source, name, settings)
+    )
+    body = artifact.source
+    if isinstance(artifact, TemplateArtifact):
         document.update(
             kind="template",
-            source=str(source),
-            char=source.char,
-            setters=source.setters,
+            source=artifact.source,
+            char=artifact.bindings.char,
+            setters=artifact.bindings.setters,
+        )
+    elif isinstance(body, Raster):
+        document.update(
+            kind="png", source=base64.b64encode(body.to_png()).decode("ascii")
+        )
+    elif isinstance(body, CompressedText):
+        document.update(
+            kind="gzip",
+            source=base64.b64encode(body.to_gzip()).decode("ascii"),
+            limits=asdict(body.limits) if body.limits is not None else None,
         )
     else:
-        document.update(kind="text", source=str(source))
+        document.update(kind="text", source=str(body))
     try:
         # The check ``load_program`` makes: a lone surrogate dumped as a
         # ``\ud800`` escape, which it then refused.
@@ -143,7 +156,8 @@ def decode_settings(value: Any) -> DialectSettings | None:
     if not isinstance(value, dict):
         raise ValueError("settings must be an object or null")
     choices: dict[str, Any] = {}
-    for key, item in value.items():
+    for key, saved in value.items():
+        item = saved
         if isinstance(item, dict):
             if set(item) != {"integer"} or not isinstance(item["integer"], str):
                 raise ValueError("integer settings need a hexadecimal string")
@@ -157,16 +171,15 @@ def decode_settings(value: Any) -> DialectSettings | None:
 
 def _load_png(
     value: dict[str, Any], name: str, settings: DialectSettings | None
-) -> Program:
+) -> ProgramArtifact[Raster]:
     """Restore a ``png`` document's raster."""
-    return Raster.from_png(base64.b64decode(value["source"], validate=True)).tagged(
-        name, settings=settings
-    )
+    raster = Raster.from_png(base64.b64decode(value["source"], validate=True))
+    return ProgramArtifact(raster, name, settings, raster.scale)
 
 
 def _load_gzip(
     value: dict[str, Any], name: str, settings: DialectSettings | None
-) -> Program:
+) -> ProgramArtifact[CompressedText]:
     """Restore a ``gzip`` document's compressed text."""
     limits = value.get("limits")
     if limits is not None:
@@ -177,21 +190,23 @@ def _load_gzip(
         }:
             raise ValueError("invalid compressed text limits")
         limits = TextLimits(**limits)
-    return CompressedText(
-        base64.b64decode(value["source"], validate=True), limits=limits
-    ).tagged(name, settings=settings)
+    return ProgramArtifact(
+        CompressedText(base64.b64decode(value["source"], validate=True), limits=limits),
+        name,
+        settings,
+    )
 
 
 def _load_text(
     value: dict[str, Any], name: str, settings: DialectSettings | None
-) -> Program:
+) -> ProgramArtifact[str]:
     """Restore a ``text`` document's source."""
-    return _Tagged(value["source"], name, settings)
+    return ProgramArtifact(value["source"], name, settings)
 
 
 def _load_template(
     value: dict[str, Any], name: str, settings: DialectSettings | None
-) -> Program:
+) -> TemplateArtifact:
     """Restore a ``template`` document's template and setters."""
     if not isinstance(value["char"], str) or len(value["char"]) != 1:
         raise ValueError("template char must be one character")
@@ -205,11 +220,15 @@ def _load_template(
         for pair in pairs
     ):
         raise ValueError("setters must be pairs of strings")
-    return _Template(value["source"], name, value["char"], pairs, settings)
+    return TemplateArtifact(
+        value["source"], name, TemplateBindings(value["char"], tuple(pairs)), settings
+    )
 
 
 #: Source-kind dispatch for :func:`load_program`.
-_LOADERS = {
+_LOADERS: dict[
+    str, Callable[[dict[str, Any], str, DialectSettings | None], Artifact]
+] = {
     "png": _load_png,
     "gzip": _load_gzip,
     "text": _load_text,
@@ -260,7 +279,7 @@ def load_program(language: str, document: str) -> Program:
         settings = _settings(value["settings"], name)
         if not isinstance(kind, str) or kind not in _LOADERS:
             raise ValueError("unknown source kind")
-        source = _LOADERS[kind](value, name, settings)
+        source = source_adapter(_LOADERS[kind](value, name, settings))
         return _read_source(name, source)
     except (ValueError, TypeError) as error:
         raise ProgramError(f"invalid portable program: {error}") from error

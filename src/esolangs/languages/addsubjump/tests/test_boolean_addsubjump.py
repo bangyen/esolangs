@@ -16,6 +16,7 @@ from esolangs.languages.addsubjump.generator import (
     addsubjump,
 )
 from tests.generators.boolean_runners import _run_from, _runner
+from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_parity_at_most_doubles
 from tests.support.witness_tables import row_bits, witnesses
 
@@ -35,7 +36,7 @@ def run_addsubjump_from(program: str, feed: Iterator[str]) -> str:
 @pytest.mark.medium
 def test_packed_projection_executes_every_three_input_table() -> None:
     from esolangs.languages.addsubjump.generator import _addsubjump_packed
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     for value in range(256):
         table = f"{value:08b}"
@@ -49,9 +50,9 @@ def test_packed_projection_executes_every_three_input_table() -> None:
 @pytest.mark.parametrize("kind", ["zero", "one", "first", "last", "ends"])
 def test_wide_packed_projection_keeps_reads(kind) -> None:
     from esolangs.languages.addsubjump.interpreter import _Machine
-    from esolangs.runtime._evaluate import _evaluate
     from esolangs.runtime.io import ScriptedIO
     from esolangs.vm import run_until_halt_or_cycle
+    from tests.support.evaluation import _evaluate
 
     table = (
         str(int(kind == "one")) * 256
@@ -88,7 +89,7 @@ def test_wide_packed_projection_keeps_reads(kind) -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("essential", range(1, 8))
 def test_packed_projection_indexes_nonadjacent_coordinates(essential) -> None:
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     used = [*range(essential - 1), 7]
     table = "".join(
@@ -257,7 +258,7 @@ def test_packed_program_prints_then_halts_on_the_special_address() -> None:
     Any negative target halts the machine, so execution cannot tell -8
     from -9; the shipped spelling is pinned as exact text.
     """
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = "0111111010111101111010100000001100101100101110001110010110111110"
     program = boolean.addsubjump(table)
@@ -288,18 +289,9 @@ def test_five_input_all_essential_table_pins_its_balanced_size() -> None:
 def _check_native_constants() -> None:
     from esolangs.languages.addsubjump.interpreter import _Machine
     from esolangs.languages.addsubjump.proof_formulas import workspace
-    from esolangs.runtime.io import ScriptedIO
     from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
-
-        class ReadFirstIO(ScriptedIO):
-            expected = n
-
-            def _write(self, value):
-                assert self.reads == self.expected
-                super()._write(value)
-
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("AddSubJump", bit * (1 << n), **options)
@@ -307,7 +299,7 @@ def _check_native_constants() -> None:
                     stdin = esolangs.encode_inputs(
                         "AddSubJump", list(map(int, f"{row:0{n}b}"))
                     )
-                    io = ReadFirstIO(stdin + "Q")
+                    io = ReadFirstIO(stdin + "Q", expected=n)
                     machine = _Machine(program, io)
                     written = WrittenState(machine.snapshot())
                     steps = 0
@@ -326,12 +318,6 @@ def _check_packed_reader() -> None:
     """Raw Horner reads preserve projection, stream order and low data words."""
     from esolangs.languages.addsubjump.generator import _addsubjump_packed
     from esolangs.languages.addsubjump.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-
-    class ReadFirstIO(ScriptedIO):
-        def _write(self, value):
-            assert self.reads == 6
-            super()._write(value)
 
     for position in range(6):
         table = "".join(str((row >> (5 - position)) & 1) for row in range(64))
@@ -341,7 +327,7 @@ def _check_packed_reader() -> None:
             esolangs.generate("AddSubJump", table, balance=True),
         ):
             for row in (0, 21, 42, 63):
-                io = ReadFirstIO(f"{row:06b}" + "Q")
+                io = ReadFirstIO(f"{row:06b}" + "Q", expected=6)
                 machine = _Machine(program, io)
                 for _ in range(100_000):
                     if machine.halted:

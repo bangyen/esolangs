@@ -24,8 +24,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.wrap import wrap_chars
 from esolangs.languages.suffolk.proof_formulas import execution, workspace
+from esolangs.registry._backend import BooleanBackend, Shape
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language, Shape
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 #: The cell plan.  Cost here is a cell's *index* -- every read spends one
 #: ``>`` per cell crossed -- so the countdown, which every sweep op reads,
@@ -112,8 +115,10 @@ def _suffolk_lookup(truth_table: str) -> str:
 
         out.append(_one(_TWO) + _write(_TWO))  # cell 1 <- 2
         out.append(_read(_TWO) + _write(falls0))  # and the read cell <- 0
-        for cell in (rises0, falls1, rises1):
-            out.append(_read(cell) + _read(_TWO) + _write(cell))
+        out.extend(
+            _read(cell) + _read(_TWO) + _write(cell)
+            for cell in (rises0, falls1, rises1)
+        )
 
     else:
         # [ablations.inputs_first_20261102]: cheap scratch reads precede countdown.
@@ -259,19 +264,25 @@ def shared_dag(table: str, inputs: int) -> str | None:
 
 LANGUAGE = Language(
     "Suffolk",
-    "suffolk",
-    category="tape_based",
-    boolean=suffolk,
-    # Both routes project to the essential inputs.
-    shape=Shape.REDUCING,
+    RuntimeSpec(
+        "suffolk",
+        category="tape_based",
+        # Reads until the input runs out and treats that as its stop, which is
+        # how its generated programs terminate at all.
+        eof="reads to exhaustion, so EOF is the halt",
+        empty_program="Suffolk program cannot be empty",
+    ),
+    backend=BooleanBackend(
+        generate=suffolk,
+        # Both routes project to the essential inputs.
+        shape=Shape.REDUCING,
+        wrap=wrap_chars,
+    ),
     contract=BooleanContract(
         input_shape="char_stream",
     ),
-    wrap=wrap_chars,
-    # Reads until the input runs out and treats that as its stop, which is
-    # how its generated programs terminate at all.
-    eof="reads to exhaustion, so EOF is the halt",
-    empty_program="Suffolk program cannot be empty",
-    proof_execution=(execution, True, (3, 6)),
-    proof_workspace=(workspace, False, (3, 5, 6)),
+    certification=CertificationSpec(
+        proof_execution=(execution, True, (3, 6)),
+        proof_workspace=(workspace, False, (3, 5, 6)),
+    ),
 )

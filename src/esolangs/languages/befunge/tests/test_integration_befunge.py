@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 
 import esolangs
-from tests.interpreters.test_input_convention import assert_reads_tokens_on_one_line
 from tests.proofs._ledger import load
 from tests.support.cli_support import _failure
+from tests.support.input_convention import assert_reads_tokens_on_one_line
 
 
 def test_generator_cap_hint_reaches_cli(capsys) -> None:
@@ -56,7 +56,7 @@ def test_random_snapshot_cannot_prove_a_cycle(wrapped) -> None:
     machine = (
         vm
         if wrapped == "vm"
-        else (vm._machine if wrapped == "machine" else make_debugger("Befunge", source))  # noqa: SLF001
+        else (vm._machine if wrapped == "machine" else make_debugger("Befunge", source))
     )
     with pytest.raises(TypeError, match="random machines"):
         run_until_halt_or_cycle(machine, limit=1000)

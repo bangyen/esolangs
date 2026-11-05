@@ -3,9 +3,7 @@
 import dataclasses
 import importlib
 import inspect
-import io
 import subprocess
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -43,14 +41,9 @@ def test_a_misspelled_name_is_refused_with_a_suggestion(
 
 
 def test_a_name_resolves_like_the_api_and_a_new_one_passes() -> None:
-    registered = new_language._registered_name  # noqa: SLF001
+    registered = new_language._registered_name
     assert registered(_LONGEST.swapcase()) == _LONGEST
     assert registered("Not A Language") == "Not A Language"
-
-
-class _Terminal(io.StringIO):
-    def isatty(self) -> bool:
-        return True
 
 
 def _scaffolded(monkeypatch: pytest.MonkeyPatch) -> list[str]:
@@ -61,28 +54,16 @@ def _scaffolded(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return made
 
 
-def test_start_without_a_category_lists_them(
+def test_start_requires_a_category(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     made = _scaffolded(monkeypatch)
     with pytest.raises(SystemExit):
         new_language.main(["start", "Not A Language"])
     err = capsys.readouterr().err
-    assert all(category in err for category in new_language.CATEGORIES)
+    assert "--category" in err
+    assert "required" in err
     assert not made
-
-
-def test_an_unassessed_language_does_not_break_the_census(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """``start`` scaffolds ``unassessed``; the docs step raised KeyError on it."""
-    generate = importlib.import_module("docs.generate")  # beside new_language
-    rows = {"A": {"backlinks": 60}, "B": {"backlinks": 3}, "C": {"unassessed": True}}
-    monkeypatch.setattr(generate, "_curation_rows", lambda: rows)
-    text = generate.render_curation_census_section()
-    assert "1 clear the fame gate" in text
-    assert "1 are first implementations" in text
-    assert "1 more await" in text
 
 
 def test_a_failed_regeneration_ends_check_in_one_line(
@@ -100,82 +81,23 @@ def test_a_failed_regeneration_ends_check_in_one_line(
     assert "rerun: python scripts/docs/generate.py examples" in out
 
 
-def test_start_on_a_terminal_asks_for_the_category(
-    monkeypatch: pytest.MonkeyPatch,
+def test_bounds_reports_measurements_and_witnesses(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    made = _scaffolded(monkeypatch)
-    monkeypatch.setattr("sys.stdin", _Terminal("tape_based\n"))
-    assert new_language.main(["start", "Not A Language"]) == 0
-    assert made == ["tape_based"]
-
-
-_FILL = (
-    "FILL: at most <formula in n, T, L> commands"
-    "  # more points (--max-n) fit more terms"
-)
-
-
-@pytest.mark.parametrize(
-    ("values", "cell"),
-    [
-        ([15, 20, 25], "poly n: worst 5n commands"),
-        ([4, 5, 6], "poly n: worst n + 1 commands"),
-        ([7, 7, 7], "poly n: worst 7 commands"),
-        ([1, 4, 7], "poly n: worst 3n - 8 commands"),
-        # The walkthrough's hand-derived workspace: bl(n) is 2, 3, 3, 3 over
-        # 3..6, a free value at n = 3, so it takes n = 8 to confirm.
-        ([4, 5, 5, 5], _FILL),
-        ([4, 5, 5, 5, 5, 6], "poly n: worst bl(n) + 2 commands"),
-        (
-            [4 * 2**n + 79 * n + 22 for n in range(3, 7)],
-            "linear: worst 4T + 79n + 22 commands",
-        ),
-        ([n * n - n for n in range(3, 7)], "poly n: worst n^2 - n commands"),
-        # Two unknowns fit any two points; three need a fourth to confirm.
-        ([10, 15], _FILL),
-        ([10, 15, 21], _FILL),
-        ([3, 1, 4, 1], _FILL),
-    ],
-)
-def test_bounds_fits_the_simplest_exact_formula(values: list[int], cell: str) -> None:
-    # n = 1 and 2 sit off the fit: the formula tests start at n = 3.
-    rows = [(1, 999), (2, 0), *zip(range(3, 9), values, strict=False)]
-    assert new_language._fit(rows, "commands") == cell  # noqa: SLF001
-
-
-def _measured(monkeypatch: pytest.MonkeyPatch, *, ledger: bool) -> None:
-    rows, other = new_language._proof_status_load()  # noqa: SLF001
-    if not ledger:
-        rows = [row for row in rows if row.generator != _LONGEST]
-    monkeypatch.setattr(new_language, "_proof_status_load", lambda: (rows, other))
     monkeypatch.setattr(
         new_language,
         "bounds",
         lambda _, ns: [(n, 5 * n + 28, 3**n, 2, "01", "10") for n in ns],
     )
+    monkeypatch.setattr(new_language, "size_anchors", lambda _: ["anchor control"])
     assert new_language.main(["bounds", _LONGEST]) == 0
-
-
-def test_bounds_drafts_a_section_that_parses(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _measured(monkeypatch, ledger=False)
     out = capsys.readouterr().out
-    section = tomllib.loads(out[out.index("[proof_status]") :])["proof_status"]
-    assert section["execution"] == "poly n: worst 5n + 28 commands"
-    # 3**n fits no combination of the terms: left for the author.
-    assert section["workspace"].startswith("FILL")
-    assert "tree" in section["labels"][0]
-
-
-def test_bounds_on_a_ledger_row_prints_only_what_it_fits(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _measured(monkeypatch, ledger=True)
-    out = capsys.readouterr().out
+    assert "witness tables (steps, bits)" in out
+    for n in range(1, 7):
+        assert f"{n:<2} {5 * n + 28:>9}  {3**n:>9}  {2:>9}  01 10" in out
+    assert "anchor control" in out
     assert "[proof_status]" not in out
-    assert "FILL" not in out
-    assert 'execution = "poly n: worst 5n + 28 commands"' in out
+    assert "execution =" not in out
 
 
 def test_bounds_on_a_stub_says_to_implement_it(
@@ -192,14 +114,14 @@ def test_bounds_on_a_stub_says_to_implement_it(
 def test_a_pasted_section_with_fill_left_is_a_gap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    rows, other = new_language._proof_status_load()  # noqa: SLF001
+    rows, other = new_language._proof_status_load()
     row = next(row for row in rows if row.generator == _LONGEST)
     rows = [
         dataclasses.replace(row, scaling="FILL: linear") if r is row else r
         for r in rows
     ]
     monkeypatch.setattr(new_language, "_proof_status_load", lambda: (rows, other))
-    (gap,) = new_language._ledger_gaps(_LONGEST)  # noqa: SLF001
+    (gap,) = new_language._ledger_gaps(_LONGEST)
     assert gap.fix == "replace each FILL in [proof_status]"
 
 
@@ -214,7 +136,7 @@ def test_quick_tests_spell_ids_as_pytest_does() -> None:
 def test_bounds_flags_a_stale_size_anchor(monkeypatch: pytest.MonkeyPatch) -> None:
     """Positive control: an anchor one char off is named with the real size."""
     name = first(boolean_generator=True, parameterized=False, answer_mode="output")
-    module = importlib.import_module(LANGUAGES[name].boolean.__module__)
+    module = importlib.import_module(LANGUAGES[name].backend.generate.__module__)
     size = len(str(esolangs.generate(name, "0110")))
     monkeypatch.setattr(module, "__doc__", f"Size:\n    n=2 parity: {size + 1} chars.")
     assert new_language.size_anchors(name) == [
@@ -228,19 +150,19 @@ def test_a_generator_language_needs_no_hand_sample() -> None:
     # was charged to this 1 s fast-band test, which then failed once per
     # new worktree.
     name = first(boolean_generator=True, parameterized=False, answer_mode="output")
-    program, stdin = samples._generated(name)  # noqa: SLF001
+    program, stdin = samples._generated(name)
     assert esolangs.read_answer(name, esolangs.run(name, program, stdin=stdin)) == "1"
 
 
 def test_sources_names_the_interpreter_and_generator() -> None:
     for name, lang in LANGUAGES.items():
-        if lang.interpreter is None or lang.boolean is None:
+        if lang.runtime.interpreter is None or lang.backend is None:
             continue
         found = new_language.sources(name)
         interpreter = f"src/esolangs/languages/{lang.id}/interpreter"
         # A package interpreter is its directory.
         assert found[0] in {f"{interpreter}.py", interpreter}, name
-        generator = Path(inspect.getfile(lang.boolean))
+        generator = Path(inspect.getfile(lang.backend.generate))
         if generator.name == "__init__.py":
             generator = generator.parent
         assert found[1] == generator.relative_to(new_language.ROOT).as_posix(), name

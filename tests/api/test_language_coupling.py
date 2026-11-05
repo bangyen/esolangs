@@ -3,7 +3,7 @@
 A language should be removable by deleting its files.  Each mention of it
 elsewhere -- a string equal to its name or id, an import of its modules, an
 attribute named after them, a docstring or comment that cites it as an
-example -- is coupling that ``remove`` has to chase.  None is left, so none may
+example -- is coupling that manual removal has to chase.  None is left, so none may
 come back: a per-language fact belongs on the language's ``LANGUAGE`` or in
 its own test file.
 """
@@ -25,15 +25,15 @@ from tests.support.reference import REFERENCE
 ROOT = Path(__file__).resolve().parents[2]
 #: The language shared tests use as their example: naming it is not coupling.
 TREES = ("src/", "tests/", "scripts/")
-#: Files ``new_language.py remove`` edits, or its own test, which names
-#: languages as examples.  The coupling guard does not count them.
+#: Existing shared fixtures and integration tests that name languages.
+#: The coupling guard does not count them.
 MANAGED = frozenset(
     {
         "src/esolangs/registry/_table.py",
         "src/esolangs/languages/generators.py",
         "tests/support/samples.py",
         "tests/generators/test_wrap.py",
-        "tests/proofs/test_execution_formulas.py",
+        "tests/proofs/execution.py",
         "tests/proofs/_witnesses.py",
         "tests/proofs/test_workspace_formulas.py",
         "tests/api/test_language_coupling.py",
@@ -180,9 +180,11 @@ def _citations() -> list[str]:
         text = path.read_text(encoding="utf-8")
         if not name.search(text):
             continue
-        for line in _prose(path, text):
-            if _cites(line, name, phrase):
-                found.append(f"{relative}: {line.strip()[:100]}")
+        found.extend(
+            f"{relative}: {line.strip()[:100]}"
+            for line in _prose(path, text)
+            if _cites(line, name, phrase)
+        )
     return sorted(set(found))
 
 
@@ -209,13 +211,17 @@ def test_citation_matching_covers_a_compound() -> None:
 
 def _own(lang: Language) -> tuple[set[str], tuple[str, ...]]:
     """Return a language's spellings and the path prefixes it owns."""
-    modules = [f"esolangs.languages.{lang.id}.interpreter"] if lang.interpreter else []
-    if lang.boolean is not None:
-        modules.append(lang.boolean.__module__.removesuffix(".__init__"))
+    modules = (
+        [f"esolangs.languages.{lang.id}.interpreter"]
+        if lang.runtime.interpreter
+        else []
+    )
+    if lang.backend is not None:
+        modules.append(lang.backend.generate.__module__.removesuffix(".__init__"))
     canonical = [m for m in modules if m.startswith("esolangs.languages.")]
     stems = {lang.id}
-    if lang.boolean is not None:
-        stems.add(lang.boolean.__name__)
+    if lang.backend is not None:
+        stems.add(lang.backend.generate.__name__)
     prefixes = [f"src/{m.replace('.', '/')}" for m in modules]
     prefixes.append(f"src/esolangs/languages/{lang.id}/")
     prefixes += [f"src/{m.split('.generator')[0].replace('.', '/')}" for m in canonical]

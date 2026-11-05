@@ -13,6 +13,7 @@ from esolangs import vm as vm_module
 from esolangs.debugger import complete_vm
 from esolangs.exceptions import InterpreterLimitError, ProgramError
 from esolangs.registry import INTERPRETERS
+from esolangs.runtime._lifecycle import Completion
 from esolangs.vm import VM, _climbs_forever, make_vm, run_until_halt
 from tests.support.generator_support import CHECK
 from tests.support.pick import languages
@@ -206,63 +207,6 @@ class TestEveryLanguageImplementsTheSameInterface:
 # through the two helpers below.
 
 
-def assert_one_row_moves_along_it(name: str) -> None:
-    """``name`` lays its generated program on one row and moves along it.
-
-    Each such language calls this from its own test file.
-    """
-    program, stdin = _row_for(name)
-    assert program.count("\n") == 0, name  # one row
-    assert _first_move(name, program, stdin)[0] == 0, name
-
-
-def assert_starts_downward(name: str, width: int | None = None) -> None:
-    """``name``'s generated program first moves in the row component.
-
-    Each language that begins vertically calls this from its own test file.
-    """
-    program, stdin = _row_for(name, width)
-    before, after = _first_move_pair(name, program, stdin)
-    assert before[0] != after[0], name
-    assert before[1] == after[1], name
-
-
-def _row_for(name: str, width: int | None = None) -> tuple[str, str]:
-    """A runnable program and its stdin for a two-input table."""
-    table = "0110"
-    program = (
-        esolangs.generate(name, table)
-        if width is None
-        else esolangs.generate(name, table, width=width)
-    )
-    if esolangs.describe(name)["parameterized"]:
-        return esolangs.instantiate(name, program, [0, 0]), ""
-    return program, esolangs.encode_inputs(name, [0, 0], truth_table=table)
-
-
-def _first_move_pair(
-    name: str, program: str, stdin: str
-) -> tuple[tuple[int, ...], tuple[int, ...]]:
-    """The coordinate before and after the first move that changes it."""
-    vm = debugger_api.make_vm(name, program, stdin=stdin)
-    start = vm.ip
-    assert isinstance(start, tuple)
-    for _ in range(400):
-        if vm.halted:
-            break
-        vm.step()
-        here = vm.ip
-        if isinstance(here, tuple) and len(here) >= 2 and here[:2] != start[:2]:
-            return start[:2], here[:2]
-    raise AssertionError(f"{name} never moved")
-
-
-def _first_move(name: str, program: str, stdin: str) -> tuple[int, int]:
-    """Which components changed on the first move, as a (row, col) pair."""
-    before, after = _first_move_pair(name, program, stdin)
-    return (before[0] != after[0], before[1] != after[1])
-
-
 def _sampled(**facts: object) -> str:
     """The first language with these facts that has a sample program."""
     return next(name for name in languages(**facts) if name in SAMPLES)
@@ -311,6 +255,13 @@ def test_completion_rejects_invalid_budgets(budget) -> None:
 @pytest.mark.medium
 def test_completion_can_opt_out_of_the_step_budget() -> None:
     assert complete_vm(make_vm(REFERENCE, "+."), max_steps=None) == "\x01"
+
+
+@pytest.mark.parametrize("metadata", ["caller metadata", Completion.PERIODIC])
+def test_completion_uses_the_public_vm_trait(metadata) -> None:
+    vm = make_vm(REFERENCE, "+.")
+    vm.completion = metadata
+    assert complete_vm(vm) == "\x01"
 
 
 # Three visits, ten steps apart, whose values climb by a constant 1 with
@@ -383,7 +334,7 @@ class TestTheArmsThatTranslateWhatAnInterpreterRaises:
             raise planted
 
         with (
-            patch.object(machine._machine, "step", boom),  # noqa: SLF001 - the arm
+            patch.object(machine._machine, "step", boom),
             pytest.raises(ProgramError) as exc,
         ):
             machine.step()
@@ -416,7 +367,7 @@ def test_step_keeps_shared_failure_translation(fault, error_type) -> None:
         raise fault
 
     with (
-        patch.object(machine._machine, "step", boom),  # noqa: SLF001 - planted failure
+        patch.object(machine._machine, "step", boom),
         pytest.raises(error_type) as actual,
     ):
         machine.step()

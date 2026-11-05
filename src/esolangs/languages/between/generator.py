@@ -27,7 +27,9 @@ from esolangs.generation.helpers import (
     short_name,
     subtree_ids,
 )
+from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 
 def _diagram(ids: list[list[int]]) -> tuple[int, dict[int, tuple[int, int, int]]]:
@@ -134,8 +136,8 @@ def between(truth_table: str) -> str:
 
 LANGUAGE = Language(
     "Between",
-    "between",
-    category="register_based",
-    boolean=between,
-    no_wrap="each line is one instruction and a break splits it",
+    RuntimeSpec("between", category="register_based"),
+    backend=BooleanBackend(
+        generate=between, no_wrap="each line is one instruction and a break splits it"
+    ),
 )

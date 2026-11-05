@@ -10,9 +10,7 @@ from esolangs.runtime import _isolated
 from esolangs.runtime._isolated import _decode, _worker
 from tests.support.cli_support import call_both
 from tests.support.reference import REFERENCE
-
-_LINUX = sys.platform == "linux"
-_BUDGET = 96 * 1024 * 1024
+from tests.support.vm_support import _BUDGET, _LINUX
 
 
 @pytest.mark.medium
@@ -132,4 +130,4 @@ def test_successful_worker_budget_retains_output_protocol(monkeypatch, capsys) -
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
     _worker()
     assert calls == [_BUDGET]
-    assert _decode(capsys.readouterr().out, expired=False) == "\x01"
+    assert _decode(capsys.readouterr().out, expired=False).output == "\x01"

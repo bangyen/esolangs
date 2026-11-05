@@ -474,17 +474,17 @@ def _targeted(code: str, at: int) -> bool:
 
 def _statements(code: str) -> list[str]:
     """Assemble statements at identifiers, retaining bare core fixtures."""
-    starts = []
-    for match in _START.finditer(code):
-        starts.append(
-            match.start("id") if _targeted(code, match.start()) else match.start()
-        )
+    starts: list[int] = []
+    starts.extend(
+        match.start("id") if _targeted(code, match.start()) else match.start()
+        for match in _START.finditer(code)
+    )
     bounds = [0, *starts, len(code)]
     statements: list[str] = []
     for left, right in pairwise(bounds):
         fragments: list[str] = []
-        for line in code[left:right].splitlines():
-            line = line.strip()
+        for raw_line in code[left:right].splitlines():
+            line = raw_line.strip()
             if not line:
                 continue
             # Bare complete commands remain physical-line statements; a

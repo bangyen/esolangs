@@ -13,20 +13,12 @@ import inspect
 import pathlib
 import re
 import shlex
-import textwrap
 import typing
 
 import esolangs
-from docs.audits import rows as _audit_rows
-from docs.catalogue import load as _catalogue_load
-from docs.curation import FAME_BACKLINKS
-from docs.curation import dates as _curation_dates
-from docs.curation import rows as _curation_rows
 from docs.proof_status import splice, update_catalogue, update_docs
 from docs.writing import write_if_changed as _write_if_changed
-from esolangs.languages.generators import BOOLEAN
 from esolangs.registry import LANGUAGES, SourceKind, wiki_url
-from esolangs.registry._language import Shape
 
 
 def main() -> int:
@@ -117,7 +109,9 @@ REPO_URL = "https://github.com/bangyen/esolangs"
 
 def render_package_count_section() -> str:
     """Render the total and source-shape counts in the README lead."""
-    text_count = sum(lang.source_kind is SourceKind.TEXT for lang in LANGUAGES.values())
+    text_count = sum(
+        lang.runtime.source_kind is SourceKind.TEXT for lang in LANGUAGES.values()
+    )
     return (
         f"Interpreters and Boolean generators for {len(LANGUAGES)} esoteric "
         f"languages: {text_count} text and "
@@ -149,9 +143,9 @@ def render_languages_section() -> str:
     out: list[str] = []
     groups: dict[str, list[str]] = {prefix: [] for prefix, _, _ in _README_HEADINGS}
     for name, lang in LANGUAGES.items():
-        if lang.interpreter is None:
+        if lang.runtime.interpreter is None:
             continue
-        category = lang.category
+        category = lang.runtime.category
         if category not in groups:
             raise ValueError(
                 f"{name}'s interpreter category {category!r} has no README "
@@ -168,7 +162,7 @@ def render_languages_section() -> str:
         # bug; use the registry's URL builder for both.
         for name in sorted(groups[prefix]):
             tier = (
-                "" if LANGUAGES[name].boolean is not None else " *(interpreter-only)*"
+                "" if LANGUAGES[name].backend is not None else " *(interpreter-only)*"
             )
             out.append(
                 f"- [{name}]({wiki_url(name)}) ([code]({_source_link(name)})){tier}"
@@ -204,28 +198,12 @@ def render_boolean_count_section() -> str:
             "The truth table is a binary string of length `2**n`,"
             " most-significant input",
             f"first; its length implies `n`, so it isn't passed separately."
-            f"  {len(BOOLEAN)} of the",
+            f"  {sum(lang.backend is not None for lang in LANGUAGES.values())} of the",
             "languages have such a generator, some covering only a"
             " documented subset of",
             "tables.",
         ]
     )
-
-
-def render_contributor_tools_section() -> str:
-    """Render the generator directory after checking it against the registry."""
-    root = ROOT / "src" / "esolangs"
-    for language in LANGUAGES.values():
-        if language.boolean is None:
-            continue
-        source = pathlib.Path(language.boolean.__code__.co_filename).resolve()
-        colocated = root / "languages" / language.id / "generator"
-        if not (
-            source.is_relative_to(colocated.resolve())
-            or source == colocated.with_suffix(".py").resolve()
-        ):
-            raise ValueError(f"{language.name}'s generator is outside {colocated}")
-    return "| `src/esolangs/generation/` | shared generator helpers |"
 
 
 def _reads_stdin() -> list[str]:
@@ -346,28 +324,15 @@ def render_api_section() -> str:
     )
 
 
-def xor_language() -> str:
-    """Return the language whose XOR program the README shows first.
-
-    The shortest XOR among the languages reading their inputs as adjacent
-    characters, so it is short enough to read and never a removed language.
-    """
-    readers = [
-        name
-        for name in LANGUAGES
-        if (facts := esolangs.describe(name))["boolean_generator"]
-        and not facts["parameterized"]
-        and not facts["random"]
-        and facts["answer_mode"] == "output"
-        and facts["input_shape"] == "char_stream"
-        and facts["source_kind"] == "text"
-    ]
-    return min(readers, key=lambda name: len(str(esolangs.generate(name, "0110"))))
-
-
 def render_xor_section() -> str:
     """Render the README's first example: a generated XOR, and its length."""
-    language = xor_language()
+    match = re.search(
+        r"`esolangs generate (.+?) 0110` emits",
+        (ROOT / "README.md").read_text(encoding="utf-8"),
+    )
+    if match is None:
+        raise ValueError("README XOR example must name its language")
+    (language,) = shlex.split(match.group(1))
     program = str(esolangs.generate(language, "0110"))
     return "\n".join(
         [
@@ -395,7 +360,7 @@ def render_raster_section() -> str:
     raster = [
         name
         for name, lang in LANGUAGES.items()
-        if lang.source_kind is SourceKind.RASTER
+        if lang.runtime.source_kind is SourceKind.RASTER
     ]
     verb = "carries" if len(raster) == 1 else "carry"
     return "\n".join(
@@ -410,104 +375,6 @@ def render_raster_section() -> str:
 def render_collection_size_section() -> str:
     """Render docs/limitations.md's collection size from the registry."""
     return f"The collection has {len(LANGUAGES)} languages."
-
-
-def render_curation_census_section() -> str:
-    """Render docs/limitations.md's census counts from the curation fixture.
-
-    The fixture records backlinks per registry language, and the route
-    follows: fame at ``FAME_BACKLINKS``, else first implementation;
-    ``tests/api/test_interpreter_only_admissions.py`` holds its keys to the
-    registry, so the counts here are the registry's too.
-    """
-    census = _curation_rows()
-    # A new language is scaffolded ``unassessed`` (finish flags it); counting
-    # it here raised KeyError inside check-language's docs step instead.
-    fame = [
-        e["backlinks"] >= FAME_BACKLINKS for e in census.values() if "backlinks" in e
-    ]
-    pending = len(census) - len(fame)
-    checked = _curation_dates()["checked"]
-    lines = [
-        f"The {checked} census (`snapshot.json`) records each",
-        f"language's backlinks and route: {fame.count(True)} clear the fame gate",
-        f"and {fame.count(False)} are first implementations.",
-    ]
-    if pending:
-        lines.append(f"{pending} more await their backlink count.")
-    return "\n".join(lines)
-
-
-def render_sharing_counts_section() -> str:
-    """Render docs/limitations.md's sharing counts from the catalogue.
-
-    ``test_boolean_sharing_catalogue.py`` measures every tree generator outside
-    ``[sharing.exempt]``, so the remainder is that count.
-    """
-    sharing = _catalogue_load()["sharing"]
-    tree = sum(
-        lang.boolean is not None and lang.shape is Shape.TREE
-        for lang in LANGUAGES.values()
-    )
-    local, exempt = len(sharing["local"]), len(sharing["exempt"])
-    return "\n".join(
-        [
-            "A test (`tests/generators/test_boolean_sharing_catalogue.py`) checks"
-            f" that {tree - exempt}",
-            f"of {tree} tree-shaped generators build parity or a repeated-block"
-            " table at most",
-            f"0.90x its dense or distinct-block twin ({local} by a local helper);"
-            f" {exempt} are",
-            "exempt with a reason. One shrinking probe does not establish"
-            " complete sharing.",
-        ]
-    )
-
-
-def _names(names: list[str]) -> str:
-    return ", ".join(sorted(names, key=str.casefold))
-
-
-def render_blind_reimplementation_section() -> str:
-    """Render the roadmap's clean-room progress over the first implementations."""
-    first = {
-        name
-        for name, row in _curation_rows().items()
-        if row.get("backlinks", 0) < FAME_BACKLINKS
-    }
-    done = [
-        name
-        for name, row in _audit_rows().items()
-        if "blind_reimplementation" in row and name in first
-    ]
-    return textwrap.fill(
-        f"{len(done)} of the {len(first)} first implementations: {_names(done)}.",
-        width=76,
-    )
-
-
-def render_trick_prototype_section() -> str:
-    """Render the roadmap's trick-prototype progress over the generators."""
-    done = [
-        name
-        for name, row in _audit_rows().items()
-        if "trick_prototype" in row and name in BOOLEAN
-    ]
-    return textwrap.fill(
-        f"{len(done)} of the {len(BOOLEAN)} generators: {_names(done)}.",
-        width=76,
-    )
-
-
-def update_roadmap(root: pathlib.Path = ROOT) -> bool:
-    """Rewrite the roadmap's audit progress between its markers."""
-    path = root / "docs" / "roadmap.md"
-    text = path.read_text()
-    text = splice(
-        text, "BLIND-REIMPLEMENTATIONS", render_blind_reimplementation_section()
-    )
-    text = splice(text, "TRICK-PROTOTYPES", render_trick_prototype_section())
-    return _write_if_changed(path, text)
 
 
 def update_usage(root: pathlib.Path = ROOT) -> bool:
@@ -526,30 +393,8 @@ def update_limitations(root: pathlib.Path = ROOT) -> bool:
     for name, render in (
         ("RASTER-SOURCES", render_raster_section),
         ("COLLECTION-SIZE", render_collection_size_section),
-        ("CURATION-CENSUS", render_curation_census_section),
-        ("SHARING-COUNTS", render_sharing_counts_section),
     ):
         text = splice(text, name, render())
-    return _write_if_changed(path, text)
-
-
-def update_contributing(root: pathlib.Path = ROOT) -> None:
-    """Validate the registry-derived generator location in contributor docs."""
-    path = root / "docs" / "CONTRIBUTING.md"
-    if render_contributor_tools_section() not in path.read_text():
-        raise ValueError(f"{path} does not name the registry's generator directory")
-
-
-def update_language_request(root: pathlib.Path = ROOT) -> bool:
-    """Rewrite the issue template's registry language count."""
-    path = root / ".github" / "ISSUE_TEMPLATE" / "language_request.yml"
-    text, replacements = re.subn(
-        r"(What it adds that the current )\d+( do not —)",
-        rf"\g<1>{len(LANGUAGES)}\g<2>",
-        path.read_text(),
-    )
-    if replacements != 1:
-        raise ValueError(f"expected one language count in {path}, found {replacements}")
     return _write_if_changed(path, text)
 
 
@@ -607,16 +452,6 @@ def docs_main(*, output_root: pathlib.Path = ROOT) -> int:
         "updated the generated paragraphs of docs/limitations.md",
         changed=update_limitations(output_root),
     )
-    report(
-        "updated the audit progress of docs/roadmap.md",
-        changed=update_roadmap(output_root),
-    )
-    update_contributing(output_root)
-    print("validated the registry facts in docs/CONTRIBUTING.md")
-    report(
-        "updated the generated facts of the language request template",
-        changed=update_language_request(output_root),
-    )
     if unchanged:
         print(f"{unchanged} generated artifacts already up to date")
     return 0
@@ -649,10 +484,15 @@ def declared(root: pathlib.Path = ROOT) -> list[tuple[str, str]]:
                 and isinstance(statement.value, ast.Call)
             ):
                 continue
+            backend = next(
+                kw.value
+                for kw in statement.value.keywords
+                if kw.arg == "backend" and isinstance(kw.value, ast.Call)
+            )
             generator = next(
                 kw.value.id
-                for kw in statement.value.keywords
-                if kw.arg == "boolean" and isinstance(kw.value, ast.Name)
+                for kw in backend.keywords
+                if kw.arg == "generate" and isinstance(kw.value, ast.Name)
             )
             parts = path.relative_to(root / "src").with_suffix("").parts
             module = ".".join(parts[:-1] if path.name == "__init__.py" else parts)
@@ -679,7 +519,7 @@ def render(root: pathlib.Path = ROOT) -> str:
             else:
                 lines.append(line + comment)
     imports = "\n".join(lines)
-    names = sorted(["BOOLEAN", *(g for _, g in pairs)])
+    names = sorted(g for _, g in pairs)
     listed = "\n".join(f'    "{name}",' for name in names)
     declarations = "\n".join(f"    _{g.upper()}_LANGUAGE," for _, g in pairs)
     return f"{imports}\n\n_LANGUAGES = (\n{declarations}\n)\n\n__all__ = [\n{listed}\n]"

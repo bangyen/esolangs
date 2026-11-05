@@ -32,8 +32,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.thisthat.proof_formulas import execution, workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 _STEP = {"E": (1, 0), "W": (-1, 0), "N": (0, -1), "S": (0, 1)}
 _OPPOSITE = {"E": "W", "W": "E", "N": "S", "S": "N"}
@@ -843,21 +846,27 @@ def shared_tree(table: str) -> tuple[str, int] | None:
 
 LANGUAGE = Language(
     "thisthat",
-    "thisthat",
-    category="grid_based",
-    random=True,
-    boolean=thisthat,
-    split=True,
+    RuntimeSpec(
+        "thisthat",
+        category="grid_based",
+        random=True,
+        split=True,
+        eof="an exhausted '◇' sends the spec's empty transfer",
+        empty_program="thisthat needs at least one start node",
+    ),
+    backend=BooleanBackend(
+        generate=thisthat,
+        balance=_balance,
+        no_wrap="the H-tree's nodes and wires occupy fixed grid coordinates",
+        grid=True,
+    ),
     contract=BooleanContract(
         input_shape="char_stream",
         ignores_whitespace=True,
         input_sets=True,
     ),
-    balance=_balance,
-    no_wrap="the H-tree's nodes and wires occupy fixed grid coordinates",
-    eof="an exhausted '◇' sends the spec's empty transfer",
-    empty_program="thisthat needs at least one start node",
-    proof_execution=(execution, False, (3, 4)),
-    proof_workspace=(workspace, False, (3, 5)),
-    grid=True,
+    certification=CertificationSpec(
+        proof_execution=(execution, False, (3, 4)),
+        proof_workspace=(workspace, False, (3, 5)),
+    ),
 )

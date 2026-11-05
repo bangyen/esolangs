@@ -27,9 +27,7 @@ from esolangs.registry import LANGUAGES
 from tests.support.generator_support import CHECK, evaluate_generated
 from tests.support.pick import languages
 from tests.support.reference import REFERENCE
-
-XOR = "0110"
-ROOT = pathlib.Path(__file__).parents[2]
+from tests.support.witness_tables import XOR
 
 
 class TestNameResolution:
@@ -154,7 +152,7 @@ class TestDescribe:
         signature = {
             name
             for name, lang in LANGUAGES.items()
-            if (generator := lang.boolean) is not None and takes_width(generator)
+            if lang.backend is not None and takes_width(lang.backend.generate)
         }
         assert aware == signature
         assert aware, "no generator lays itself out; the flag guards nothing"
@@ -162,99 +160,10 @@ class TestDescribe:
 
 #: ``inspect.signature`` of every public callable; identical on 3.12 and 3.14.
 #: Required arguments positional, optional ones keyword-only (docs/usage.md).
-SIGNATURES = {
-    "esolangs.describe": "(language: str) -> esolangs.registry._describe.LanguageInfo",
-    "esolangs.dump_program": "(language: 'str', program: 'Program', *, settings: 'DialectSettings | None' = None) -> 'str'",  # noqa: E501
-    "esolangs.encode_inputs": "(language: str, bits: list[int] | tuple[int, ...], *, truth_table: str | None = None) -> str",  # noqa: E501
-    "esolangs.generate": "(language: str, truth_table: str, *, width: int | None = None, balance: bool = False, scale: int = 1, settings: esolangs.settings.DialectSettings | None = None) -> Program",  # noqa: E501
-    "esolangs.instantiate": "(language: str, template: Program, bits: list[int] | tuple[int, ...], *, width: int | None = None, truth_table: str | None = None, settings: esolangs.settings.DialectSettings | None = None) -> str",  # noqa: E501
-    "esolangs.list_languages": "() -> list[str]",
-    "esolangs.load_program": "(language: 'str', document: 'str') -> 'Program'",
-    "esolangs.read_answer": "(language: str, output: str) -> str",
-    "esolangs.run": "(language: str, program: ProgramSource, *, stdin: InputSource = '', timeout: float | None = None, seed: int | None = None, isolated: bool = False, max_steps: int | None = None, scale: int | None = None, max_output: int | None = None, max_memory: int | None = None, settings: esolangs.settings.DialectSettings | None = None) -> str",  # noqa: E501
-    "esolangs.save_program": "(program: 'Program', path: 'str | PathLike[str]') -> 'None'",  # noqa: E501
-    "esolangs.debugger.make_debugger": "(language: 'str', program: 'ProgramSource', *, stdin: 'InputSource' = '', scale: 'int | None' = None, settings: 'DialectSettings | None' = None) -> 'Debugger'",  # noqa: E501
-    "esolangs.debugger.make_vm": "(language: 'str', program: 'ProgramSource', *, stdin: 'InputSource' = '', scale: 'int | None' = None, settings: 'DialectSettings | None' = None) -> 'VM'",  # noqa: E501
-    "Language.__init__": "(self, name: str) -> None",
-    "Language.describe": "(self) -> esolangs.registry._describe.LanguageInfo",
-    "Language.dump_program": "(self, program: Program, *, settings: esolangs.settings.DialectSettings | None = None) -> str",  # noqa: E501
-    "Language.encode_inputs": "(self, bits: list[int] | tuple[int, ...], *, truth_table: str | None = None) -> str",  # noqa: E501
-    "Language.generate": "(self, truth_table: str, *, width: int | None = None, balance: bool = False, scale: int = 1, settings: esolangs.settings.DialectSettings | None = None) -> Program",  # noqa: E501
-    "Language.instantiate": "(self, template: Program, bits: list[int] | tuple[int, ...], *, width: int | None = None, truth_table: str | None = None, settings: esolangs.settings.DialectSettings | None = None) -> str",  # noqa: E501
-    "Language.load_program": "(self, document: str) -> Program",
-    "Language.read_answer": "(self, output: str) -> str",
-    "Language.run": "(self, program: ProgramSource, *, stdin: InputSource = '', timeout: float | None = None, seed: int | None = None, isolated: bool = False, max_steps: int | None = None, max_output: int | None = None, max_memory: int | None = None, settings: esolangs.settings.DialectSettings | None = None, scale: int | None = None) -> str",  # noqa: E501
-    "Raster.__init__": "(self, rows: 'Rows', *, language: 'str | None' = None, settings: 'DialectSettings | None' = None, scale: 'int | None' = None) -> 'None'",  # noqa: E501
-    "Raster.from_png": "(cls, data: 'bytes') -> 'Raster'",
-    "Raster.tagged": "(self, language: 'str', *, settings: 'DialectSettings | None' = None, scale: 'int | None' = None) -> 'Raster'",  # noqa: E501
-    "Raster.to_png": "(self) -> 'bytes'",
-    "Raster.upscaled": "(self, scale: 'int') -> 'Raster'",
-    "DialectSettings.__init__": "(self, **choices: int | str) -> None",
-    "DialectSettings.options": "(self, language: str) -> dict[str, typing.Any]",
-    "Debugger.__init__": "(self, vm: 'VM') -> 'None'",
-    "Debugger.break_at": "(self, ip: 'int | tuple[int, ...]') -> 'None'",
-    "Debugger.break_on_cell": "(self, index: 'int', value: 'int') -> 'None'",
-    "Debugger.break_on_output": "(self, text: 'str') -> 'None'",
-    "Debugger.break_on_stack": "(self, slot: 'int', value: 'object') -> 'None'",
-    "Debugger.break_when": "(self, predicate: 'Callable[[VM], bool]') -> 'None'",
-    "Debugger.clear_breakpoints": "(self) -> 'None'",
-    "Debugger.run": "(self, *, max_steps: 'int | None' = None, timeout: 'float | None' = None) -> 'StopReason'",  # noqa: E501
-    "Debugger.snapshot": "(self) -> 'Hashable'",
-    "Debugger.step": "(self) -> 'None'",
-    "Debugger.watch_cell": "(self, index: 'int') -> 'list[int | None]'",
-    "Debugger.watch_stack": "(self, slot: 'int') -> 'list[object]'",
-}
+#: The table itself is data, not code -- signatures.json beside this file,
+#: so its lines are not subject to the line-length rule.
 
 #: Public (non-underscore) attributes of the public classes, methods included.
-PUBLIC_MEMBERS = {
-    esolangs.Language: {
-        "describe",
-        "dump_program",
-        "encode_inputs",
-        "generate",
-        "instantiate",
-        "load_program",
-        "name",
-        "read_answer",
-        "run",
-    },
-    esolangs.Raster: {
-        "from_png",
-        "language",
-        "rows",
-        "scale",
-        "settings",
-        "tagged",
-        "to_png",
-        "upscaled",
-    },
-    esolangs.DialectSettings: {"options"},
-    debugger_api.Debugger: {
-        "break_at",
-        "break_on_cell",
-        "break_on_output",
-        "break_on_stack",
-        "break_when",
-        "clear_breakpoints",
-        "dumps_on_the_post_halt_step",
-        "eof_is_a_value",
-        "halted",
-        "ip",
-        "ip_shape",
-        "memory",
-        "output",
-        "ptr",
-        "run",
-        "self_halts",
-        "snapshot",
-        "stack",
-        "step",
-        "steppable_to_answer",
-        "views",
-        "watch_cell",
-        "watch_stack",
-    },
-}
 
 
 class TestConventionsAreDiscoverable:
@@ -516,7 +425,7 @@ class TestThePathGuardKnowsMoreThanTxt:
     @pytest.mark.parametrize("program", ["~~", "-", "a/b/c", "/", "./", "1.5"])
     def test_a_hand_written_program_is_not_mistaken(self, program: str) -> None:
         """Adjacent commands ``~~`` were refused, and Befunge's ``/``."""
-        assert not esolangs._looks_like_a_path(program), program  # noqa: SLF001
+        assert not esolangs._looks_like_a_path(program), program
 
 
 class TestTheArgumentBoundaryRefusesCleanly:
@@ -586,13 +495,14 @@ def test_the_closed_string_sets_match_their_sources() -> None:
     from typing import get_args
 
     from esolangs.registry import _contracts, _describe
-    from esolangs.registry._language import Shape, SourceKind
+    from esolangs.registry._backend import Shape
+    from esolangs.runtime._definition import SourceKind
     from esolangs.vm import IpShape
 
     def labels(alias: object) -> set[str]:
         return set(get_args(alias.__value__))  # type: ignore[attr-defined]
 
-    assert labels(_contracts.StateModel) == set(_describe._STATE_MODELS.values())  # noqa: SLF001
+    assert labels(_contracts.StateModel) == set(_describe._STATE_MODELS.values())
     assert labels(_contracts.SourceForm) == {kind.value for kind in SourceKind}
     assert labels(_contracts.GeneratorShape) == {shape.value for shape in Shape}
     # Static: an interpreter declares its shape as a class attribute.

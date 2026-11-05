@@ -7,12 +7,11 @@ import pytest
 
 import esolangs
 from esolangs.runtime.io import IO, ScriptedIO
+from tests.support.input_convention import (
+    assert_echoes_a_newline,
+)
+from tests.support.input_convention import reading_languages as _reading_languages
 from tests.support.reference import REFERENCE
-
-
-def assert_echoes_a_newline(language: str, program: str) -> None:
-    """``program`` echoes one character; a newline must come back as one."""
-    assert esolangs.run(language, program, stdin="\n") == "\n"
 
 
 def test_character_input_preserves_newline() -> None:
@@ -35,35 +34,10 @@ def test_interactive_empty_line_is_a_newline_character() -> None:
         assert IO().input_char() == 10
 
 
-def assert_reads_tokens_on_one_line(language: str) -> None:
-    """A numeric reader takes ``0 1`` on one line as two inputs.
-
-    Each numeric reader calls this from its own test file.
-    """
-    program = esolangs.generate(language, "0110")
-    assert (
-        esolangs.read_answer(language, esolangs.run(language, program, stdin="0 1"))
-        == "1"
-    )
-
-
 # What a language does when a *reading* program is handed no input at all.
 # The default is that the ``EOFError`` escapes, so the caller sees a real end
 # of input.  A language that answers differently says why in its
 # ``LANGUAGE``'s ``eof=``: a statement about it, not an exception to ignore.
-def _reading_languages() -> list[str]:
-    """The examples whose programs read their inputs from the stream."""
-    from esolangs.generation.examples import BOOLEAN_EXAMPLES
-    from esolangs.registry import LANGUAGES
-
-    eof = {lang.interpreter for lang in LANGUAGES.values() if lang.eof}
-    return sorted(
-        name
-        for name, example in BOOLEAN_EXAMPLES.items()
-        # A ``fill`` means the bits are embedded in the program text, so
-        # the language has no input command to run out of.
-        if example.fill is None and example.interpreter not in eof
-    )
 
 
 @pytest.mark.parametrize("name", _reading_languages())

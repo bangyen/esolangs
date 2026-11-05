@@ -9,14 +9,14 @@ import esolangs
 from esolangs import _check_program
 from esolangs.raster import Raster, lazy_raster
 from esolangs.registry import LANGUAGES, SourceKind
-from esolangs.runtime._evaluate import _evaluate
 from tests.support.dialect_support import integer_setting
+from tests.support.evaluation import _evaluate
 from tests.support.reference import REFERENCE
 
 RASTER_LANGUAGES = [
     name
     for name, language in LANGUAGES.items()
-    if language.source_kind is SourceKind.RASTER
+    if language.runtime.source_kind is SourceKind.RASTER
 ]
 
 
@@ -237,7 +237,7 @@ def test_png_metadata_round_trip_executes(language, scale) -> None:
     assert restored.language == language
     assert restored.settings == settings
     assert restored.scale == scale
-    assert restored._payload is None  # noqa: SLF001 - PNG execution must read pixels
+    assert restored._payload is None
     assert _evaluate(language, restored, inputs=2) == "0110"
     assert _evaluate(language, restored, inputs=2, isolated=True) == "0110"
 
@@ -260,9 +260,9 @@ def test_png_settings_retain_integer_choices() -> None:
     """Integers travel as hex; a settings tag needs its language (1.0 audit)."""
     key = integer_setting()
     owner, choices = next(
-        (n, lang.dialect_values[key])
+        (n, lang.runtime.dialect_values[key])
         for n, lang in LANGUAGES.items()
-        if key in (lang.dialect_values or {})
+        if key in (lang.runtime.dialect_values or {})
     )
     settings = esolangs.DialectSettings(**{key: choices[-1]})
     source = Raster((((1, 2, 3),),), language=owner, settings=settings)
@@ -286,7 +286,7 @@ def test_tagging_unknown_pixels_preserves_automatic_scale_detection() -> None:
     rows = (((255, 0, 0),) * 4,) * 4
     source = Raster(rows).tagged(RASTER_LANGUAGES[0])
     assert source.scale is None
-    assert source._normalized() == (((255, 0, 0),),)  # noqa: SLF001
+    assert source._normalized() == (((255, 0, 0),),)
 
 
 @pytest.mark.parametrize("scale", [0, True, -1])

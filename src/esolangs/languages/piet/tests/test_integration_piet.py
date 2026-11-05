@@ -9,10 +9,10 @@ import esolangs
 from esolangs import Raster
 from esolangs.exceptions import TemplateError
 from esolangs.registry import LANGUAGES, SourceKind
-from esolangs.runtime._evaluate import _evaluate
-from tests.api.test_api_contracts import XOR
-from tests.interpreters.test_input_convention import assert_reads_tokens_on_one_line
+from tests.support.evaluation import _evaluate
+from tests.support.input_convention import assert_reads_tokens_on_one_line
 from tests.support.pick import languages
+from tests.support.witness_tables import XOR
 
 
 def first_other_raster() -> str:
@@ -35,7 +35,7 @@ def test_bound_raster_language_loads_and_evaluates_png(tmp_path) -> None:
 def test_a_raster_is_not_a_path() -> None:
     """``_looks_like_a_path`` is typed for text; a Raster must answer False."""
     program = esolangs.generate("Piet", "01")
-    assert not esolangs._looks_like_a_path(program)  # noqa: SLF001
+    assert not esolangs._looks_like_a_path(program)
 
 
 def test_raster_interpreter_owns_loading_and_scale_support(
@@ -45,7 +45,11 @@ def test_raster_interpreter_owns_loading_and_scale_support(
     monkeypatch.setitem(
         LANGUAGES,
         "Piet",
-        replace(LANGUAGES["Piet"], source_kind=SourceKind.TEXT, boolean=None),
+        replace(
+            LANGUAGES["Piet"],
+            runtime=replace(LANGUAGES["Piet"].runtime, source_kind=SourceKind.TEXT),
+            backend=None,
+        ),
     )
     assert esolangs.run("Piet", program.to_png(), stdin="1", scale=2) == "1"
     assert esolangs.run("Piet", program, stdin="1", scale=2, max_steps=100) == "1"

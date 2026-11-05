@@ -31,9 +31,9 @@ BASE_DIR = Path(__file__).parents[2]
 # examples are keyed by their filesystem stem.  The interpreter module is
 # shared metadata and uniquely identifies the registered display name.
 VM_LANGUAGE = {
-    lang.interpreter: lang.name
+    lang.runtime.interpreter: lang.name
     for lang in LANGUAGES.values()
-    if lang.interpreter is not None
+    if lang.runtime.interpreter is not None
 }
 
 
@@ -159,7 +159,7 @@ def _halts(name: str, program: str, _inputs: list[str]) -> bool:
 
 def test_every_boolean_generator_has_an_example() -> None:
     """Every registered boolean generator has a committed example."""
-    registered = {lang.id for lang in LANGUAGES.values() if lang.boolean}
+    registered = {lang.id for lang in LANGUAGES.values() if lang.backend}
     covered = {canonical_id(stem.replace("-", " ")) for stem in BOOLEAN_GENERATED}
     missing = sorted(registered - covered)
     assert not missing, f"no committed example for {missing}; {CHECK}"
@@ -220,7 +220,7 @@ def test_boolean_example(name: str) -> None:
         assert not run_until_halt_or_cycle(vm)
         while vm.ip != 0:
             vm.step()
-        got = vm._machine.render()  # noqa: SLF001
+        got = vm._machine.render()
     elif isinstance(program, str):
         # language-owners: ["Suffolk"]
         # Suffolk used to need a branch here: its reading programs stopped

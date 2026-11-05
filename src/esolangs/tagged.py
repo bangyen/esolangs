@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Self
 
-from esolangs.generation.helpers import (
-    TEMPLATE_CHAR,
-    Setters,
-    check_setters,
-    fill_runs,
-    runs,
+from esolangs.generation.helpers import TEMPLATE_CHAR, Setters
+from esolangs.raster import Raster
+from esolangs.runtime._artifacts import (
+    Artifact,
+    ProgramArtifact,
+    TemplateArtifact,
+    TemplateBindings,
 )
+from esolangs.runtime._program import Program
 
 if TYPE_CHECKING:
     from esolangs.settings import DialectSettings
@@ -42,6 +44,11 @@ class _Tagged(str):
         object.__setattr__(program, "settings", settings)
         return program
 
+    @property
+    def _artifact(self) -> ProgramArtifact[str] | TemplateArtifact:
+        """Convert at the boundary; retaining a record doubles stored text."""
+        return ProgramArtifact(str(self), self.language, self.settings)
+
     def __setattr__(self, name: str, value: object) -> None:
         """Refuse: a retag (``p.language = "Brainfuck"``) changed what ran."""
         raise AttributeError(f"{type(self).__name__} is immutable")
@@ -71,8 +78,8 @@ class _Template(_Tagged):
     every run kept whole.
     """
 
-    char: str
-    setters: Setters
+    _bindings: TemplateBindings
+    _spans: tuple[tuple[int, int], ...]
 
     def __new__(
         cls,
@@ -83,30 +90,44 @@ class _Template(_Tagged):
         settings: DialectSettings | None = None,
     ) -> Self:
         """Return ``text`` tagged as ``language``'s template."""
-        template = super().__new__(cls, text, language, settings)
-        object.__setattr__(template, "char", char)
-        object.__setattr__(template, "setters", check_setters(setters))
-        runs(text, char, template.setters)
+        artifact = TemplateArtifact(
+            str(text), language, TemplateBindings(char, tuple(setters)), settings
+        )
+        return cls._from_artifact(artifact)
+
+    @classmethod
+    def _from_artifact(cls, artifact: TemplateArtifact) -> Self:
+        """Adapt an already validated template without retaining its source copy."""
+        template = super().__new__(
+            cls, artifact.source, artifact.language, artifact.settings
+        )
+        object.__setattr__(template, "_bindings", artifact.bindings)
+        object.__setattr__(template, "_spans", artifact._spans)  # noqa: SLF001
         return template
+
+    @property
+    def char(self) -> str:
+        """The character marking input runs."""
+        return self._bindings.char
+
+    @property
+    def setters(self) -> Setters:
+        """Ordered zero/one bindings."""
+        return self._bindings.setters
+
+    @property
+    def _artifact(self) -> TemplateArtifact:
+        """Recover the explicit record from the legacy source adapter."""
+        return TemplateArtifact.from_adapter(self)
 
     @property
     def inputs(self) -> int:
         """How many inputs the template embeds."""
-        return len(self.setters)
+        return self._bindings.inputs
 
     def fill(self, bits: Sequence[int]) -> str:
         """Return the program for ``bits``; the wrong count is a TemplateError."""
-        from esolangs.exceptions import TemplateError
-        from esolangs.runtime._validate import check_bits
-
-        # ``fill([0])`` on a two-input template raised a bare ValueError.
-        bits = check_bits(bits, "bits")
-        if len(bits) != self.inputs:
-            raise TemplateError(
-                f"this template has {self.inputs} inputs, but {len(bits)} "
-                f"bits were given"
-            )
-        return fill_runs(str(self), self.char, self.setters, bits)
+        return self._bindings.fill(str(self), bits, spans=self._spans)
 
     def __reduce__(self) -> tuple[object, ...]:
         """Pickle with the character and the setters."""
@@ -114,3 +135,17 @@ class _Template(_Tagged):
             type(self),
             (str(self), self.language, self.char, self.setters, self.settings),
         )
+
+
+def source_adapter(artifact: Artifact) -> Program:
+    """Export a record to the public source representation."""
+    if isinstance(artifact, TemplateArtifact):
+        return _Template._from_artifact(artifact)  # noqa: SLF001 - compatibility boundary
+    source = artifact.source
+    if isinstance(source, str):
+        return _Tagged(source, artifact.language, artifact.settings)
+    if isinstance(source, Raster):
+        return source.tagged(
+            artifact.language, settings=artifact.settings, scale=artifact.scale
+        )
+    return source.tagged(artifact.language, settings=artifact.settings)

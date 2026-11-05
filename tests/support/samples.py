@@ -87,10 +87,8 @@ def bits_of(value: int) -> str:
 # no-op step is the second one past the halt, not the first.
 #
 # This is a fact about the language, so a caller does not have to come here
-# to learn it: each of the seven declares
-# ``dumps_on_the_post_halt_step = True`` on its ``_Machine``, and
-# :attr:`esolangs.vm.VM.dumps_on_the_post_halt_step` reports it -- the same
-# mechanism ``reproducible_seed`` uses, for the same reason.
+# to learn it: each declares its completion behavior on ``_Machine``, and
+# :attr:`esolangs.vm.VM.dumps_on_the_post_halt_step` reports it.
 #
 # **Do not derive this set from that flag.**  Importing every ``_Machine``
 # and reading the attribute reproduces these names exactly, which is the
@@ -253,7 +251,7 @@ def _generated(name: str) -> tuple[Program, str]:
 
 # A generator language needs no hand sample: its generated program is one.
 for _name, _lang in LANGUAGES.items():
-    if _lang.boolean is not None and _name not in SAMPLES:
+    if _lang.backend is not None and _name not in SAMPLES:
         try:
             SAMPLES[_name] = _generated(_name)
         except NotImplementedError:  # a scaffolded stub, not yet written

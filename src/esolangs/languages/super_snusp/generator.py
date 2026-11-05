@@ -29,8 +29,11 @@ from esolangs.generation.helpers import (
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.super_snusp.proof_formulas import commands
+from esolangs.registry._backend import BooleanBackend, Shape
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language, Shape
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["super_snusp"]
 
@@ -141,7 +144,7 @@ def _super_snusp_tokens(program: str) -> list[str]:
     the mirrors of a fold between ``4`` and ``8`` would leave 4 and 8
     instead of 48.
     """
-    return re.findall(r"\d+|.", program, re.S)
+    return re.findall(r"\d+|.", program, re.DOTALL)
 
 
 def _super_snusp_folded(program: str, width: int) -> str:
@@ -261,19 +264,23 @@ def _balance(table: str, default: str) -> str:
 
 LANGUAGE = Language(
     "Super SNUSP",
-    "super_snusp",
-    category="grid_based",
-    random=True,
-    boolean=super_snusp,
-    # A sum, not a tree: a lookup over the essential inputs only.
-    shape=Shape.REDUCING,
-    split=True,
+    RuntimeSpec(
+        "super_snusp",
+        category="grid_based",
+        random=True,
+        split=True,
+        empty_program="Super SNUSP program cannot be empty",
+    ),
+    backend=BooleanBackend(
+        generate=super_snusp,
+        # A sum, not a tree: a lookup over the essential inputs only.
+        shape=Shape.REDUCING,
+        balance=_balance,
+        no_wrap="a row is a grid row; a break moves code, it does not reflow",
+        grid=True,
+    ),
     contract=BooleanContract(
         input_shape="char_stream",
     ),
-    balance=_balance,
-    no_wrap="a row is a grid row; a break moves code, it does not reflow",
-    empty_program="Super SNUSP program cannot be empty",
-    grid=True,
-    proof_execution=(commands, True, (1, 2, 3, 5, 6)),
+    certification=CertificationSpec(proof_execution=(commands, True, (1, 2, 3, 5, 6))),
 )

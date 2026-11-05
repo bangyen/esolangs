@@ -35,7 +35,10 @@ from esolangs.generation.wrap import (
     wrap_space_delimited,
 )
 from esolangs.languages.modulous.proof_formulas import execution, workspace
-from esolangs.registry._language import Language, Shape
+from esolangs.registry._backend import BooleanBackend, Shape
+from esolangs.registry._certification import CertificationSpec
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 # Characters around the table in its literal push: ``[PSH STR "`` opens it
 # (10 chars) and ``"]`` closes the literal (2 chars).
@@ -127,13 +130,12 @@ def _lookup(weights: list[int], truth_table: str, width: int | None) -> str:
             reads.append(f"[INP INT][JMP F 4 IF 0][POP][ADD {weight}][JMP F 2][POP]")
         else:
             reads.append("[INP INT][POP]")
-    tail = []
-    for weight in weights[split:]:
-        tail.append(
-            f"[INP INT][JMP F {weight + 1} IF 0]" + "[POP]" * (weight + 1)
-            if weight
-            else "[INP INT][POP]"
-        )
+    tail = [
+        f"[INP INT][JMP F {weight + 1} IF 0]" + "[POP]" * (weight + 1)
+        if weight
+        else "[INP INT][POP]"
+        for weight in weights[split:]
+    ]
     # With no prefix the counter is identically zero: omit it and its walk.
     walk = "[JMP F 5 IF 0][SUB 1][SWP][POP][JMP B 4][POP]" if split else ""
     walk += "".join(tail) + "[PRT STR][END]"
@@ -198,13 +200,15 @@ def _balance(table: str, default: str) -> str:
 
 LANGUAGE = Language(
     "Modulous",
-    "modulous",
-    category="stack_based",
-    random=True,
-    boolean=modulous,
-    proof_execution=(execution, True, (1, 2, 3, 5)),
-    proof_workspace=(workspace, True, (2, 3, 4, 6)),
-    # Not a tree: pops a ``PSH STR`` table down to the indexed character.
-    shape=Shape.LOOKUP,
-    balance=_balance,
+    RuntimeSpec("modulous", category="stack_based", random=True),
+    backend=BooleanBackend(
+        generate=modulous,
+        # Not a tree: pops a ``PSH STR`` table down to the indexed character.
+        shape=Shape.LOOKUP,
+        balance=_balance,
+    ),
+    certification=CertificationSpec(
+        proof_execution=(execution, True, (1, 2, 3, 5)),
+        proof_workspace=(workspace, True, (2, 3, 4, 6)),
+    ),
 )

@@ -5,8 +5,7 @@ from pathlib import Path
 import pytest
 
 import esolangs
-from tests.cli.test_cli import _program, call_main
-from tests.support.cli_support import call_both
+from tests.support.cli_support import _program, call_both, call_main
 from tests.support.generator_support import evaluate_generated
 from tests.support.screen_support import _worst
 
@@ -74,3 +73,44 @@ def test_run_read_answer_prints_the_bit_for_a_dump(
 def test_unsupported_stepping_candidate_is_bounded() -> None:
     assert _worst("a_painter_ant", "nn$", "00", [0], 0.02) == (1, 0)
     assert _worst("a_painter_ant", "N$", "00", [1], 0.5) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"), [("", "o"), ("P", "@"), ("ns", ".\no")]
+)
+def test_periodic_completion_renders_at_the_repeated_pass_boundary(source, expected):
+    from esolangs.languages.a_painter_ant.interpreter import _Machine
+    from esolangs.runtime._drive import drive_periodic
+    from esolangs.runtime.io import ScriptedIO
+
+    io = ScriptedIO()
+    machine = _Machine(source, io)
+    cycle = drive_periodic(machine, len(machine.prog))
+    assert cycle.state == machine.snapshot()
+    assert machine.ip == 0
+    assert io.getvalue() == expected
+    assert not machine.halted
+    machine.step()
+    assert io.getvalue() == expected
+
+
+def test_native_completion_preserves_the_periodic_evidence():
+    from esolangs.languages.a_painter_ant.interpreter import _execute, run
+    from esolangs.runtime._lifecycle import Completion
+    from esolangs.runtime.io import ScriptedIO
+
+    io = ScriptedIO()
+    report = _execute("P", io)
+    assert report.kind is Completion.PERIODIC
+    assert report.cycle is not None
+    assert report.cycle.commands_per_pass == 1
+    assert report.cycle.repeat_pass > report.cycle.first_pass
+    assert io.getvalue() == "@"
+    assert run("P", ScriptedIO()) is None
+
+
+def test_a_step_bound_does_not_claim_periodic_completion():
+    with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
+        esolangs._run_bounded_result("A Painter Ant", "P", max_steps=3)
+    assert caught.value.bound == "max_steps"
+    assert caught.value.partial_output == ""

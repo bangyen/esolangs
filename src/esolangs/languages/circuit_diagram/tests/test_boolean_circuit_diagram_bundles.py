@@ -177,7 +177,7 @@ def _check_outer_bank_area_floor_rejects_before_final_assembly(monkeypatch) -> N
     module = importlib.import_module(
         "esolangs.languages.circuit_diagram.generator.bundled_banks"
     )
-    original = module._online_bank_area_floor  # noqa: SLF001
+    original = module._online_bank_area_floor
     floors = []
 
     def measured(dimensions, n, prefix, groups, gates):
@@ -201,7 +201,7 @@ def _check_outer_gate_budget(monkeypatch) -> None:
     module = importlib.import_module(
         "esolangs.languages.circuit_diagram.generator.bundled_banks"
     )
-    count = module._gate_count  # noqa: SLF001
+    count = module._gate_count
     values = []
 
     def measured(model):
@@ -213,7 +213,7 @@ def _check_outer_gate_budget(monkeypatch) -> None:
     table = dense(11)
     model = bundled_class_bank_candidate(table)
     assert model is not None
-    _execute(table, model.render(), (0, len(table) - 1))
+    # test_bundled_roots_execute_original_ports runs these rows at n=11.
     # Include every outer carry OR when testing the T+n gate ceiling.
     extra = len(table) + 11 - count(model) + 1
     assert extra > 0

@@ -34,8 +34,11 @@ from esolangs.generation.helpers import (
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.container.proof_formulas import execution, workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 #: The names Container gives its own meaning, which a generated container
 #: may not take.  The names draw from a mixed-case alphabet and so reach
@@ -309,8 +312,9 @@ class _TreeEmitter:
             lines.append(f"-{value} {child}>=1")
             return lines
         # A relay is alive a tick late, so it feeds one less than a parent.
-        for relay in self.fed.get(i, []):
-            lines.append(f"{value - 1} {self.names[relay]}>=1")
+        lines.extend(
+            f"{value - 1} {self.names[relay]}>=1" for relay in self.fed.get(i, [])
+        )
         # Only a node that tests must decay, to be 1 when its bit is in
         # IN.  A leaf keeps its birth value, below the output gate's rest.
         if tests < self.n:
@@ -325,8 +329,10 @@ class _TreeEmitter:
         lines = [f"{self.output_gate}={rest}:", f"-{rest - 1} T>={2 * n - 1}"]
         # The gate alone keeps OUT at its base until the printing tick.
         lines.append(f"OUT={_ASCII_ZERO}:")
-        for i in sorted(self.answers, key=self._row_of):
-            lines.append(f"1 {self.names[i]}>={self.output_gate}")
+        lines.extend(
+            f"1 {self.names[i]}>={self.output_gate}"
+            for i in sorted(self.answers, key=self._row_of)
+        )
         lines.append("PRINT:")
         lines.append(f"1 T>={2 * n}")
         lines.append("EXIT=1:")
@@ -645,18 +651,24 @@ def balance_container(table: str, default: str) -> str:
 
 LANGUAGE = Language(
     "Container",
-    "container",
-    category="variable_based",
-    boolean=container,
-    split=True,
+    RuntimeSpec(
+        "container",
+        category="variable_based",
+        split=True,
+        # Wiki: the empty container sets IN "with EOF returning 0".
+        eof="an exhausted read sets IN to the spec's 0",
+    ),
+    backend=BooleanBackend(
+        generate=container,
+        balance=balance_container,
+        no_wrap="each line declares a container or one of its rules",
+    ),
     contract=BooleanContract(
         note="Container prints the answer; module.run returns the EXIT code.",
         input_shape="char_stream",
     ),
-    balance=balance_container,
-    no_wrap="each line declares a container or one of its rules",
-    # Wiki: the empty container sets IN "with EOF returning 0".
-    eof="an exhausted read sets IN to the spec's 0",
-    proof_execution=(execution, True, (3, 7)),
-    proof_workspace=(workspace, False, (3, 7)),
+    certification=CertificationSpec(
+        proof_execution=(execution, True, (3, 7)),
+        proof_workspace=(workspace, False, (3, 7)),
+    ),
 )

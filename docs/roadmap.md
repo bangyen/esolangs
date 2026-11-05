@@ -62,6 +62,50 @@ Keep the registry-wide scaling regressions in `tests/proofs/deep/linearity.py`.
 An unresolved bound stays open; it does not authorize removing its regression
 check or weakening a contract.
 
+## Architecture migrations
+
+Remaining work; start each migration with a bounded pilot and price it within
+the standing budget. Preserve public behavior through adapters; incompatible
+API changes need a major release. Follow the refactor and optimization gates
+in [Contributing](CONTRIBUTING.md).
+
+1. **Execution results across routes.** Extend native `ExecutionResult` to
+   bounded execution, then isolated workers. Preserve output, input counters,
+   completion reason and divergence evidence across native, VM, debugger and
+   worker routes. Exercise seeded runs and combined budgets before removing
+   old dispatch. Completion: routes agree on output, state, input cursor,
+   errors and command counts; timeout never proves divergence. Extend declared
+   native completion beyond the current pilot without inferring halt from a
+   callback return.
+2. **Artifact adapter retirement.** Audit remaining internal string-tag and
+   setter-recovery paths against the explicit artifact records. Retire a path
+   only when its consumers use retained settings and bindings. Preserve native
+   exports, portable round trips and wrong-language/unfilled-template refusals;
+   keep legacy plain-source filling behind its compatibility adapter until
+   API cutover.
+3. **Explicit Boolean representations.** Inventory existing subtree, affine
+   and lookup analysis; extract representations only where multiple backends
+   need them. Pilot one family at a time with ordered input reads, constant
+   folding and residual sharing. Keep emission and layout language-owned.
+   Completion: byte-identical programs, unchanged input consumption, proved
+   O(T) construction and emitted size, and timings at three arities without
+   growth-rate regression. Retire replaced helpers; size changes qualify
+   separately.
+4. **Structured evidence.** Pilot validated `language.toml` schemas for
+   witnesses, seeds, units, bounds, exactness and construction paths. Validate
+   source anchors, resource formulas and ablations against execution before
+   generating their documentation. Completion: claims retain their witnesses
+   and gates, figures match measurements, and prose parsing can be removed
+   without losing checks. Preserve open and upper-bound verdicts.
+5. **Independent semantic checks.** Extend the Engineering oracles below into
+   language admission. Derive each bounded oracle from the spec independently
+   of production helpers and generator structure; record ambiguities first.
+   Check raw programs, errors, input consumption, state and termination with
+   positive controls and mutants. Completion per language: known faults are
+   detected and discrepancies have spec-backed resolutions or explicit open
+   decisions. Replace source-shape guards only with checks covering their
+   invariant; retain purity and snapshot guarantees.
+
 ## Engineering
 
 Next experiments; budgets are wall time, not permission for an unpriced search.
@@ -122,24 +166,6 @@ history at `f35aa4023`.
       obstructions, or a real consumer for the other reading (the dialect
       branch is ready).
 
-<!-- BLIND-REIMPLEMENTATIONS:START -->
-
-93 of the 93 first implementations: 1 + i, 3x, 6-5, A Painter Ant,
-ABCDirection, AddSubJump, Algebraic Programming Language, Alight, Aprknia,
-ArrowQueue, Ascenic, B-tapemark, Back, Balik, BASICER, Basicfuck, Between,
-BFStack, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, BrainIf, Caballo,
-CARP, Circlefuck, Circuit Diagram, Clockwise, Codesick, Collatz Multiverse,
-Container, CreativeScript v2, Crement, CV(N)(C), Decleq, Dig, Dimensional,
-DINAC, EGL, Eval, Fackward, Fargo, Flowchart, Forbin, Forþ, Freestajlo,
-Grapheme, Home Row, Hot, HQ9+ with headers, IEBEL, Inject, Interprogck8,
-Kiss, LaserFuck, Line, lol waht i cant edit talk pages, Minsky Swap,
-Modulous, Monotonic Boolfuck, Movesum, Nandypants, NOR machine, NQ, Object
-disoriented, Packlang, Painfuck, Parenthesys, Pilas, Pointless, Qoibl,
-Qrain, Quassaunt, RAM0, REFRACTRAN, Retrograde, ROTfuck, Rubic, S*bleq,
-SendStuff, SLOW ACV MAMMALIAN, Smu, Sonata, SStack, Stisp, Streetcode,
-Suffolk, Super SNUSP, SwitchCase, Taglate, thisthat, Unsquare, What!?.
-
-<!-- BLIND-REIMPLEMENTATIONS:END -->
 - **Trick prototypes, round 2:** complete. All 325 named proposals from 109 raw
   files have recorded dispositions; five earlier zero-trick generators are
   also covered. The 2026-11-03 recheck includes both execution gates: six
@@ -147,25 +173,3 @@ Suffolk, Super SNUSP, SwitchCase, Taglate, thisthat, Unsquare, What!?.
   costs. Proof-test arities are preserved. Line, Quassaunt and Stisp
   source and Suffolk workspace retain explicit upper bounds; their exact
   global maxima remain unproved.
-
-<!-- TRICK-PROTOTYPES:START -->
-
-114 of the 114 generators: ///, 1 + i, 3x, 6-5, A Painter Ant, ABCDirection,
-AddSubJump, Algebraic Programming Language, Alight, Aprknia, ArrowQueue,
-Ascenic, B-tapemark, Back, Balik, BASICER, Basicfuck, Befunge, Between,
-BFStack, Bitdeque, Bitwise Cyclic Tag, bit~, Bleh, Blindfolded Arithmetic,
-Boolfuck, brainfuck, BrainIf, Caballo, CARP, Chicken, Circlefuck, Circuit
-Diagram, Clockwise, Codesick, Collatz Multiverse, Container, CreativeScript
-v2, Crement, CV(N)(C), Cyclic tag, Decleq, Dig, Dimensional, DINAC, EGL,
-Eval, Fackward, FALSE, Fargo, Fish, Flowchart, Forbin, Forþ, FRACTRAN,
-Freestajlo, Grapheme, Home Row, Hot, HQ9+ with headers, IEBEL, Inject,
-INTERCAL, Interprogck8, Kiss, LaserFuck, Line, lol waht i cant edit talk
-pages, Malbolge, Minsky Swap, Modulous, Monotonic Boolfuck, Movesum,
-Nandypants, NOR machine, NQ, Object disoriented, Packlang, Painfuck,
-Parenthesys, Piet, Pilas, Pointless, Qoibl, Qrain, Quassaunt, RAM0,
-REFRACTRAN, Retrograde, ROTfuck, Rubic, S*bleq, SendStuff, Shakespeare, SLOW
-ACV MAMMALIAN, Smallfuck, Smu, Sonata, SStack, Stisp, Streetcode, Subleq,
-Suffolk, Super SNUSP, SwitchCase, Taglate, thisthat, Thue, Unary, Underload,
-Unlambda, Unsquare, What!?, Whitespace.
-
-<!-- TRICK-PROTOTYPES:END -->

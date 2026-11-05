@@ -12,24 +12,29 @@ from tests.support.pick import languages
 
 
 def _parameterized_generators():
-    """Return every registered generator whose examples carry a fill recipe."""
+    """Return every registered backend declaring embedded inputs."""
     from esolangs.registry import LANGUAGES, parameterized_ids
 
     ids = parameterized_ids()
     return [
-        (language.id, language.boolean)
+        (language.id, language.backend.generate)
         for language in LANGUAGES.values()
-        if language.id in ids and language.boolean is not None
+        if language.id in ids and language.backend is not None
     ]
 
 
 def _embedded_inputs(gen: object, template: str, n: int) -> list[int]:
     """The inputs ``template`` embeds, in the order it embeds them."""
-    from esolangs.generation.examples import BOOLEAN_EXAMPLES
     from esolangs.generation.helpers import runs
 
-    example = next(e for e in BOOLEAN_EXAMPLES.values() if e.generator is gen)
-    spans = runs(template, example.char, example.setters(template, n))
+    language = next(
+        lang
+        for lang in LANGUAGES.values()
+        if lang.backend is not None and lang.backend.generate is gen
+    )
+    spec = language.backend.template
+    assert spec is not None
+    spans = runs(template, spec.char, spec.bindings(template, n))
     return list(range(len(spans)))
 
 
@@ -100,11 +105,6 @@ def test_slots_run_in_name_order() -> None:
     assert checked >= len(_parameterized_generators()), checked
 
 
-def _drawing(template: str) -> str:
-    """The template as the drawing the reorder bar compares."""
-    return template
-
-
 @pytest.mark.slow  # 2.6s: every fill of every parameterized generator
 def test_fills_embed_a_zero_and_a_one_at_equal_width() -> None:
     """No fill may spell a 0 shorter than a 1, or the length leaks the input."""
@@ -140,7 +140,7 @@ class TestGeneratorEdgePaths:
     @pytest.mark.parametrize("name", languages(parameterized=True)[:2])
     def test_parameterized_validation(self, name: str) -> None:
         """A template generator rejects malformed truth tables."""
-        generate = LANGUAGES[name].boolean
+        generate = LANGUAGES[name].backend.generate
         assert generate is not None
         with pytest.raises(ValueError, match="power-of-two"):
             generate("011")

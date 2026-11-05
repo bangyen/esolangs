@@ -26,7 +26,10 @@ Decisions:
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.wrap import TokenWrapper
 from esolangs.languages.what.proof_formulas import workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 #: Row literals stay below 2^15, at most 5 digits.
 _LOW_INPUTS = 15
@@ -41,9 +44,11 @@ def what(truth_table: str) -> str:
         return "?? " * (n - 1) + f"??{truth_table[0]}!!"
     if n <= _LOW_INPUTS:
         parts = ["??" + ".2*.??+" * (n - 1) + f".{48 + int(truth_table[-1])},"]
-        for row in range(len(truth_table) - 1, 0, -1):
-            if truth_table[row] != truth_table[row - 1]:
-                parts.append(f"[{row}>.{48 + int(truth_table[row - 1])},]")
+        parts.extend(
+            f"[{row}>.{48 + int(truth_table[row - 1])},]"
+            for row in range(len(truth_table) - 1, 0, -1)
+            if truth_table[row] != truth_table[row - 1]
+        )
         return "".join(parts) + ".!"
     low = min(n, _LOW_INPUTS)
     high = n - low
@@ -72,11 +77,11 @@ _wrap = TokenWrapper(r'\[(?:\d+>|"[01]+":)|\d+|[?!]+|[\s\S]')
 
 LANGUAGE = Language(
     "What!?",
-    "what",
-    category="tape_based",
-    boolean=what,
-    eof="a read at EOF yields 0",
-    # Whitespace only separates tokens, so a newline between two is harmless.
-    wrap=_wrap,
-    proof_workspace=(workspace, True, (3, 4, 5, 6)),
+    RuntimeSpec("what", category="tape_based", eof="a read at EOF yields 0"),
+    backend=BooleanBackend(
+        generate=what,
+        # Whitespace only separates tokens, so a newline between two is harmless.
+        wrap=_wrap,
+    ),
+    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 4, 5, 6))),
 )

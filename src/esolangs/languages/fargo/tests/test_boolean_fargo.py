@@ -7,6 +7,8 @@ import pytest
 
 from esolangs.languages import generators as boolean
 from tests.interpreters.runner import run_program
+from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import assert_constant_output
 
 
 def run_fargo(program: str, inputs: list[str]) -> str:
@@ -64,7 +66,7 @@ class TestFargo:
     def test_parity_grows_linearly_not_exponentially(self) -> None:
         """The size tracks algebraic complexity, so parity is O(n log n)."""
         sizes = [
-            len(boolean.fargo("".join(str(bin(r).count("1") % 2) for r in range(2**n))))
+            len(boolean.fargo("".join(str((r).bit_count() % 2) for r in range(2**n))))
             for n in (2, 4, 6, 8)
         ]
         gaps = [b - a for a, b in itertools.pairwise(sizes)]
@@ -139,7 +141,7 @@ def test_default_names_only_the_nodes_sharing_shortens() -> None:
 @pytest.mark.parametrize("width", [1, 12, 40, 10**6])
 def test_packed_lines_name_shared_or_overlong_nodes(width: int) -> None:
     from esolangs.languages.fargo.generator import _expression, _packed_program
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = format(random.Random(1847).getrandbits(64), "064b")
     program = _packed_program(_expression(table, 6), 6, width)
@@ -161,7 +163,7 @@ def test_a_width_request_keeps_the_exact_fit_and_counts_every_use(
 ) -> None:
     """Both programs fit their width exactly or inline shared uses; sizes are exact."""
     import esolangs
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     program = esolangs.generate("fargo", table, width=width)
     assert len(str(program)) == size
@@ -178,7 +180,7 @@ def test_balanced_layout_scores_are_exact(
     """The squarest packing the width walk finds, as side, length and width."""
     import esolangs
     from esolangs.generation.wrap import balance_score
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     program = esolangs.generate("fargo", table, balance=True)
     assert balance_score(str(program)) == score
@@ -219,26 +221,15 @@ def test_a_wide_definition_keeps_its_pinned_silhouette() -> None:
 def _check_constants() -> None:
     import esolangs
     from esolangs.languages.fargo.interpreter import run
-    from esolangs.runtime.io import ScriptedIO
 
     for n in range(1, 13):
-
-        class ReadFirstIO(ScriptedIO):
-            expected = 1
-
-            def _write(self, value: object) -> None:
-                assert self.reads == self.expected
-                super()._write(value)
-
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("Fargo", bit * (1 << n), **options)
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(
-                        esolangs.encode_inputs("Fargo", [int(b) for b in row]) + "7\n"
+                        esolangs.encode_inputs("Fargo", [int(b) for b in row]) + "7\n",
+                        expected=1,
                     )
-                    run(program, io)
-                    assert io.getvalue() == bit
-                    assert io.reads == 1
-                    assert io.past_end == 0
+                    assert_constant_output(run, program, io, bit, 1)
                     assert io.input_num() == 7

@@ -44,8 +44,10 @@ from esolangs.generation.shared_block import (
 )
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _RUN, balance_score, wrap_chars, wrap_program
+from esolangs.registry._backend import BooleanBackend, TemplateSpec
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 # Each input cell is fresh; zero needs no clear and one needs one flip.
 PAIR = ("x>>>", "*>>>")
@@ -842,14 +844,15 @@ def _same_layout(template: str, plain: str, layout: Callable[[int], Any]) -> boo
 
 LANGUAGE = Language(
     "Smallfuck",
-    "smallfuck",
-    category="tape_based",
-    boolean=smallfuck,
-    same_layout=_same_layout,
+    RuntimeSpec("smallfuck", category="tape_based"),
+    backend=BooleanBackend(
+        generate=smallfuck,
+        same_layout=_same_layout,
+        wrap=wrap_chars,
+        balance=_balance,
+        template=TemplateSpec(setters=smallfuck_setters),
+    ),
     contract=BooleanContract(
         note="Smallfuck defines no I/O; this implementation prints final cell 2",
     ),
-    wrap=wrap_chars,
-    balance=_balance,
-    example=Example(setters=smallfuck_setters),
 )

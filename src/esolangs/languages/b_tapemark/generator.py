@@ -39,8 +39,10 @@ from esolangs.languages.b_tapemark.interpreter import (
     SWAP_MARKERS,
     validate_swap_marker,
 )
+from esolangs.registry._backend import BooleanBackend, Shape
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language, Shape
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 #: The stage, row by row, with its run of ``|`` left out.  The two ``*``
 #: copy a ``\`` and a ``%`` onto the blank grid beside the pointer, ``-``
@@ -440,7 +442,7 @@ def _b_tapemark_folded(
 
 def _closed_forms(table: str, swap_marker: str = "new") -> list[str]:
     """Return the formula's folded strips (not constant)."""
-    candidates = []
+    candidates: list[str] = []
     depth = len(table).bit_length() - 1
     # A run row as wide as a copy row (3 per entry, less the stage's 12
     # columns west of it) won at n=7..10 in a full grid; below that the
@@ -454,10 +456,10 @@ def _closed_forms(table: str, swap_marker: str = "new") -> list[str]:
     # Its practical win is an explicit exception to the sustained-share bar
     # ([ablations.area_strip_width_prototype]); the side-fit forms still balance.
     area_copy = max(5, isqrt(104 * len(table) // (63 * depth)))
-    for copy in {best, best * 17 // 20, area_copy}:
-        candidates.append(
-            _b_tapemark_folded(table, max(1, copy), max(1, 3 * copy - 12), swap_marker)
-        )
+    candidates.extend(
+        _b_tapemark_folded(table, max(1, copy), max(1, 3 * copy - 12), swap_marker)
+        for copy in {best, best * 17 // 20, area_copy}
+    )
     return candidates
 
 
@@ -478,17 +480,21 @@ def _balance(table: str, default: str, *, swap_marker: str = "new") -> str:
 
 LANGUAGE = Language(
     "B-tapemark",
-    "b_tapemark",
-    category="grid_based",
-    boolean=b_tapemark,
-    dialect=_dialect,
-    dialect_values={"swap_marker": SWAP_MARKERS},
-    # Not a tree: the table copied onto the grid, one mark per row.
-    shape=Shape.LOOKUP,
+    RuntimeSpec(
+        "b_tapemark",
+        category="grid_based",
+        dialect=_dialect,
+        dialect_values={"swap_marker": SWAP_MARKERS},
+        empty_program="B-tapemark program needs exactly one start marker",
+    ),
+    backend=BooleanBackend(
+        generate=b_tapemark,
+        # Not a tree: the table copied onto the grid, one mark per row.
+        shape=Shape.LOOKUP,
+        balance=_balance,
+        grid=True,
+    ),
     contract=BooleanContract(
         input_shape="char_stream",
     ),
-    balance=_balance,
-    empty_program="B-tapemark program needs exactly one start marker",
-    grid=True,
 )

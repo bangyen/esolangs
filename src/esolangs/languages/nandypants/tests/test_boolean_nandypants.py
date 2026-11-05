@@ -3,6 +3,8 @@
 import pytest
 
 import esolangs
+from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import assert_every_row
 
 #: Every one- and two-input table; a tree's folding bugs show here first.
 TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
@@ -14,31 +16,15 @@ def test_every_row_prints_its_answer(table: str) -> None:
     if table == "00":
         _check_constants()
         _check_forward()
-    n = len(table).bit_length() - 1
-    program = esolangs.generate("Nandypants", table)
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("Nandypants", bits)
-        got = esolangs.run("Nandypants", program, stdin=stdin, timeout=5)
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("Nandypants", got) == table[row], (table, row)
+    assert_every_row("Nandypants", table)
 
 
 def _check_constants() -> None:
     from esolangs.languages.nandypants.interpreter import _Machine
     from esolangs.languages.nandypants.proof_formulas import workspace
-    from esolangs.runtime.io import ScriptedIO
     from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
-
-        class ReadFirstIO(ScriptedIO):
-            expected = n
-
-            def _write(self, value):
-                assert self.reads == self.expected
-                super()._write(value)
-
         for bit in "01":
             commands = 8 * n + 11 + 2 * int(bit)
             for options in ({}, {"width": 1}, {"balance": True}):
@@ -48,7 +34,7 @@ def _check_constants() -> None:
                     stdin = esolangs.encode_inputs(
                         "Nandypants", list(map(int, f"{row:0{n}b}"))
                     )
-                    io = ReadFirstIO(stdin + "Q")
+                    io = ReadFirstIO(stdin + "Q", expected=n)
                     machine = _Machine(program, io)
                     written = WrittenState(machine.snapshot())
                     steps = 0

@@ -38,14 +38,14 @@ jobs:
     timeout-minutes: 5
     steps:
     - uses: actions/checkout@v7
-
-    - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      with:
+        persist-credentials: false
 
     - name: Set up Python
-      uses: actions/setup-python@v7
+      uses: ./.github/actions/setup
       with:
         python-version: "3.12"
+        sync: "false"
 
     # A manual dispatch from a branch has no tag to compare, so the check is
     # tag-only; branch dispatches still build and verify, but cannot publish.
@@ -72,12 +72,12 @@ jobs:
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@v7
-    - uses: astral-sh/setup-uv@v7
-    - uses: actions/setup-python@v7
+      with:
+        persist-credentials: false
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: "3.14"
-    - name: Install verification dependencies
-      run: uv sync --group dev --python 3.14
     - name: Verify the release commit
       env:
         PYTEST_ADDOPTS: "-n auto"
@@ -101,6 +101,8 @@ jobs:
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
     - name: Install uv
       uses: astral-sh/setup-uv@v7
@@ -194,6 +196,8 @@ jobs:
       contents: write  # create the release; the workflow default stays read
     steps:
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
     - name: Create the GitHub release
       env:

@@ -30,7 +30,6 @@ _SAMPLE_BITS = [1, 0, 1]
 TEMPLATED, OTHER_TEMPLATED = languages(parameterized=True)[-2:]
 
 
-@pytest.mark.filterwarnings("ignore::UserWarning")
 class TestTheProseMatchesTheData:
     """Three documents named the shapes; one of the four names was wrong."""
 
@@ -139,11 +138,9 @@ class TestATemplateCarriesItsSetters:
 
     def test_the_template_is_the_shape_of_every_program(self) -> None:
         """Every run is as long as its setter, so filling moves no character."""
-        from esolangs.registry import template_body
-
         for name in languages(parameterized=True):
             template = esolangs.generate(name, "0110")
-            shape = len(template_body(esolangs.describe(name)["id"], template))
+            shape = len(template)
             for bits in ([0, 0], [0, 1], [1, 0], [1, 1]):
                 assert len(esolangs.instantiate(name, template, bits)) == shape
 
@@ -231,7 +228,6 @@ class TestExamplePathsWorkFromAnywhere:
         assert esolangs.run(REFERENCE, example, stdin="1\n0\n", timeout=20)
 
 
-@pytest.mark.filterwarnings("ignore::UserWarning")
 class TestWhatHappensWhenAProgramIsUnderfed:
     """``run`` promised an exception for every language.  Most give it."""
 

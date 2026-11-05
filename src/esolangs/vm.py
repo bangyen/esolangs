@@ -90,13 +90,18 @@ from esolangs._cycles import (
 )
 from esolangs.exceptions import ArgumentError, InterpreterLimitError
 from esolangs.registry import resolve
+from esolangs.runtime._context import ExecutionContext
+from esolangs.runtime._drive import finalize
 from esolangs.runtime._execution import (
     interpreter_errors,
     interpreter_module,
     prepare_call,
 )
+from esolangs.runtime._input import InputSource
+from esolangs.runtime._lifecycle import Completion, CompletionReport
 from esolangs.runtime._program import Program
-from esolangs.runtime._source import InputSource, ProgramSource, check_scale_for
+from esolangs.runtime._result import ExecutionResult
+from esolangs.runtime._source import ProgramSource, check_scale_for
 from esolangs.runtime._traits import trait, traits
 from esolangs.runtime._validate import check_whole
 from esolangs.runtime._vm_views import machine_views
@@ -116,8 +121,13 @@ def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
         raise ArgumentError("completion requires a machine that self-halts")
     if not run_until_halt(vm, max_steps):
         raise InterpreterLimitError("VM completion exhausted max_steps")
-    if vm.dumps_on_the_post_halt_step:
-        vm.step()
+    # Public VMs declare the boolean trait; other attributes are caller-owned.
+    finalize(
+        vm,
+        policy=Completion.POST_HALT
+        if vm.dumps_on_the_post_halt_step
+        else Completion.HALTED,
+    )
     return vm.output
 
 
@@ -257,9 +267,10 @@ class _DelegatingVM:
         self._io = ScriptedIO(stdin)
         state = interpreter_module(language)._Machine  # noqa: SLF001 - interpreter adapter
         code, options = prepare_call(
-            language, program, state, scale=scale, reproducible=True
+            language,
+            program,
+            ExecutionContext(scale=scale, reproducible=True, settings=settings),
         )
-        options.update(dialect_options(language, settings))
         # A machine with a cached ``_for_run`` (static topology compiled once
         # per source) skips re-validating the program on every VM.
         build = getattr(state, "_for_run", None)
@@ -272,6 +283,16 @@ class _DelegatingVM:
     @property
     def output(self) -> str:
         return self._io.getvalue()
+
+    def _result(self, report: CompletionReport) -> ExecutionResult:
+        """Capture public output with this VM's owned input counters."""
+        return ExecutionResult(
+            self.output,
+            self._io.position(),
+            self._io.reads,
+            self._io.past_end,
+            report,
+        )
 
     @property
     def halted(self) -> bool:
@@ -333,10 +354,8 @@ class _DelegatingVM:
         """The stack, or empty where the language has none."""
         return list(getattr(self._machine, "stack", ()))
 
-    # The traits come off the machine by ``getattr``, the way
-    # ``reproducible_seed`` does: they are facts about the language, so the
-    # interpreter declares them and the fifty-odd following the common shape
-    # say nothing.  The defaults are that common case.
+    # Traits come off the machine by ``getattr``; the interpreter declares
+    # exceptions to the common shape, which supplies the defaults.
 
     @property
     def self_halts(self) -> bool:
@@ -361,6 +380,19 @@ class _DelegatingVM:
     @property
     def eof_is_a_value(self) -> bool:
         return trait(self._machine, "eof_is_a_value")
+
+
+def _capture_result(vm: VM) -> ExecutionResult:
+    """Capture a finalized, halted VM without taking another step."""
+    if not vm.halted:
+        raise ArgumentError("execution result requires a halted VM")
+    report = CompletionReport(
+        Completion.POST_HALT if vm.dumps_on_the_post_halt_step else Completion.HALTED
+    )
+    if isinstance(vm, _DelegatingVM):
+        # Use owned code; unrelated instance attributes remain caller-owned.
+        return _DelegatingVM._result(vm, report)  # noqa: SLF001
+    return ExecutionResult(vm.output, None, None, None, report)
 
 
 @cache

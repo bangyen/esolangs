@@ -1,23 +1,17 @@
 """Grapheme through the shared API, CLI and machinery."""
 
-import warnings
-
 import pytest
 
 import esolangs
 import esolangs.debugger as debugger_api
 from esolangs import DialectSettings
 from esolangs.debugger import make_debugger
-from esolangs.runtime._evaluate import _evaluate
-from tests.api.test_api_contracts import XOR
-from tests.cli.test_cli import call_main
-from tests.support.cli_support import call_both
+from tests.support.cli_support import call_both, call_main
+from tests.support.evaluation import _evaluate
 from tests.support.reference import REFERENCE
-from tests.support.stdin_check import _check_stdin
-from tests.support.witness_tables import witnesses
+from tests.support.witness_tables import XOR, witnesses
 
 
-@pytest.mark.filterwarnings("ignore::UserWarning")
 class TestGraphemeReadsWhatTheDocsNowSay:
     """The stated mechanism was wrong, and so was its stated direction."""
 
@@ -150,7 +144,7 @@ class TestGrapheme:
         assert vm.stack == [1, 1]
 
 
-class TestStdinIsCheckedAgainstTheDeclaredAlphabet:
+class TestInputUsesTheDeclaredAlphabet:
     """`encode` refused these bytes all along; `run` answered them."""
 
     def test_a_correct_encoding_is_silent_and_right(
@@ -165,28 +159,23 @@ class TestStdinIsCheckedAgainstTheDeclaredAlphabet:
 
     def test_the_alphabet_check_reads_the_declared_alphabet(self) -> None:
         """Grapheme's own bits are %/A, so 0/1 is what is wrong there."""
-        _check_stdin("Grapheme", "%\nA\n")
-        # 0/1 is wrong *here*, and the specific message is the one that
-        # fires: the general stray-line rule runs last so a language with
-        # something better to say keeps saying it.
-        with pytest.raises(esolangs.ArgumentError, match="spells its bits"):
-            _check_stdin("Grapheme", "0\n1\n")
+        assert esolangs.encode_inputs("Grapheme", [0, 1]) == "%\nA\n"
+        source = esolangs.generate("Grapheme", "0101")
+        assert esolangs.run("Grapheme", source, stdin="%\nA\n") == "1"
+        assert esolangs.run("Grapheme", source, stdin="0\n1\n") == "0"
 
 
-class TestTheShapeWarningFiresOnlyWhenItShould:
-    """The last silent-wrong path: stdin in the shape a reader expects."""
-
-    def test_the_warning_does_not_change_the_answer(
+class TestRawInputKeepsItsNativeMeaning:
+    def test_the_cli_reads_the_supplied_alphabet(
         self, tmp_path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """It is advice; the run is exactly what it was."""
         path = tmp_path / "g.txt"
         path.write_text(esolangs.generate("Grapheme", "0110"))
-        warned = call_main(["run", "Grapheme", str(path)], capsys, stdin="1\n0\n")
+        raw = call_main(["run", "Grapheme", str(path)], capsys, stdin="1\n0\n")
         capsys.readouterr()
         stdin = esolangs.encode_inputs("Grapheme", [1, 0])
         right = call_main(["run", "Grapheme", str(path)], capsys, stdin=stdin)
-        assert warned == "0"
+        assert raw == "0"
         assert right == "1"
 
 
@@ -208,12 +197,9 @@ def test_the_named_alphabet_is_the_one_that_works() -> None:
     assert got == XOR
 
 
-def test_the_wrong_alphabet_is_warned_about() -> None:
-    """The same judgement `check_stdin` raises, rendered as advice."""
+def test_digit_lines_are_read_as_zero() -> None:
     program = esolangs.generate("Grapheme", "0110")
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        esolangs.run("Grapheme", program, stdin="0\n1\n", timeout=10)
+    assert esolangs.run("Grapheme", program, stdin="0\n1\n", timeout=10) == "0"
 
 
 def test_a_zero_line_reads_as_true_so_zero_is_percent() -> None:

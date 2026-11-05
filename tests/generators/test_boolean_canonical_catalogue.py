@@ -23,9 +23,9 @@ import pytest
 import esolangs
 from esolangs.registry import LANGUAGES
 from scripts.docs.catalogue import load as _catalogue_load
+from scripts.source_units import source_units
 from tests.generators.source_support import generator_symbols as _source
 from tests.support.generator_support import assert_proved_resource_cap
-from tests.support.source_support import source_units
 from tests.support.witness_tables import dense
 
 RESIDUALS = ("subtree_ids", "_residual_ids", "SubtreeDiagram")
@@ -44,7 +44,7 @@ def _native() -> tuple[dict[str, str], dict[str, str]]:
 
 
 def _generators() -> set[str]:
-    return {name for name, lang in LANGUAGES.items() if lang.boolean is not None}
+    return {name for name, lang in LANGUAGES.items() if lang.backend is not None}
 
 
 def _lacking(helpers: tuple[str, ...]) -> set[str]:
@@ -101,7 +101,7 @@ def _lift(inner: str, at: int, n: int) -> str:
 
 
 def _size(name: str, table: str) -> int:
-    build = LANGUAGES[name].boolean
+    build = LANGUAGES[name].backend.generate
     assert build is not None
     try:
         return source_units(build(table))

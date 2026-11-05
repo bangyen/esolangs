@@ -1,7 +1,7 @@
 """Worst-case witness tables for the execution/workspace formula tests.
 
 ``_WITNESSES`` maps a generator to the named tables its exact cells need;
-``test_execution_formulas._tables`` appends them to the generic corpus.
+``execution.tables`` appends them to the generic corpus.
 ``_SPARSE_ROWS`` maps a generator to the named rows of one witness table
 that ``test_sparse_rows`` steps where the all-row suites cannot afford to,
 and ``_SPARSE_BAND`` carries those cases' duration bands.
@@ -26,13 +26,15 @@ from tests.proofs._witness_builders import (
     _diagram_witness,
     _false_tiled,
     _forbin_worst,
-    _malbolge_stub,  # noqa: F401 -- re-exported for the formula suites
     _row_one,
     _sbleq_worst,
     _smu_worst,
     _suffolk_deep,
     _suffolk_worst,
     _switchcase_worst,
+)
+from tests.proofs._witness_builders import (
+    _malbolge_stub as _malbolge_stub,  # re-exported for the formula suites
 )
 from tests.support.witness_tables import parity as _parity
 
@@ -444,7 +446,7 @@ def _subleq_worst(n: int) -> str:
     return "".join(
         "1"
         if r == 0 or chunk * n <= r < chunk * n + n
-        else str(bin(r * r).count("1") & 1)
+        else str((r * r).bit_count() & 1)
         for r in range(1 << n)
     )
 
@@ -998,7 +1000,7 @@ _WITNESSES: dict[str, Callable[[int], tuple[str, ...]]] = {
     # Pairs 01, 10 alternating but for a last 11: every input essential, no two
     # adjacent pairs agree, so each is a leaf (size, steps).  Workspace: the
     # first pairs 00, so the reversed twin is shorter yet as long as the worst.
-    "Home Row": lambda n: _home_row_worst(n),
+    "Home Row": _home_row_worst,
     # Size and steps: the alternating table ignores all but its last input, so
     # the worst keeps every input and flips the first pair.  Workspace: the
     # mirrored scan is chosen for a constant prefix then alternating (prefix 2

@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import re
 import signal
-import warnings
 
 import pytest
 
@@ -15,7 +14,6 @@ from esolangs import _check_program, _run
 from tests.support.generator_support import evaluate_generated, verify_generated
 from tests.support.pick import first, languages, one
 from tests.support.reference import REFERENCE
-from tests.support.stdin_check import _check_stdin
 
 
 class TestTheNewChecksRefuseTheirOwnBadInput:
@@ -154,11 +152,10 @@ class TestABadStdinIsAnArgumentFault:
             lambda: _check_program(REFERENCE, ",.", ["0"]),
             lambda: debugger_api.make_vm(REFERENCE, ",.", stdin=["0"]),
             lambda: debugger_api.make_debugger(REFERENCE, ",.", stdin=["0"]),
-            lambda: _check_stdin(REFERENCE, ["0"]),
         ],
     )
     def test_every_entry_point_agrees(self, call: object) -> None:
-        """One fault, one class -- ``except ArgumentError`` has to cover all five."""
+        """One fault, one class -- ``except ArgumentError`` has to cover all four."""
         with pytest.raises(esolangs.ArgumentError, match="stdin must be a string"):
             call()
 
@@ -177,15 +174,13 @@ class TestBoolsAreRefusedForAStatedReason:
             esolangs.encode_inputs(REFERENCE, [True, False])
 
 
-class TestTheWarningHasItsOwnClass:
-    """So a sweep can escalate exactly these to errors."""
-
-    def test_run_raises_it_by_class(self) -> None:
-        """Which is what makes ``filterwarnings("error", ...)`` targeted."""
+class TestRawInputKeepsItsNativeMeaning:
+    def test_extra_input_does_not_change_the_row(self) -> None:
         program = esolangs.generate(REFERENCE, "00011011")
-        with warnings.catch_warnings():
-            warnings.simplefilter("error")
+        assert (
             esolangs.run(REFERENCE, program, stdin="1\n1\n0\n0\n1\n1\n", timeout=10)
+            == "0"
+        )
 
 
 class TestReadAnswerExplainsInWords:

@@ -12,6 +12,9 @@ on:
         description: Runner label for every job
         default: ubuntu-latest
 
+permissions:
+  contents: read
+
 # A newer commit supersedes the previous run for the same branch or PR.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -33,21 +36,13 @@ jobs:
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@v7
-
-    - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      with:
+        persist-credentials: false
 
     - name: Set up Python
-      uses: actions/setup-python@v7
+      uses: ./.github/actions/setup
       with:
         python-version: "3.12"
-
-    # `--python` explicitly, though this job also sets up 3.12 above: the
-    # repo now commits a `.python-version` pin, and a bare `uv sync` prefers
-    # it -- which would quietly move this job to whatever dev is on.  The
-    # lint job holds the floor `requires-python` promises, so it says so.
-    - name: Install dependencies
-      run: uv sync --group dev --python 3.12
 
     - name: Run pre-commit
       run: uv run pre-commit run --all-files
@@ -104,7 +99,7 @@ jobs:
     # Measured in run 37334678602, the plain legs set the wall clock
     # (3.12: 496s of pytest) while the 3.14 coverage leg
     # below took 297s. Coverage now shards too, combining its branch data
-    # before the changed-line gate. The `slow`
+    # before the coverage floor. The `slow`
     # job's sharder partitions the band; with no recorded durations
     # for this band it balances by test count, which the band limits
     # keep honest (fast <= 1s, medium <= 5s on a local machine).
@@ -118,24 +113,13 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
-
-    - name: Install uv
-      uses: astral-sh/setup-uv@v7
       with:
-        version: "0.13.0"
+        persist-credentials: false
 
-    - name: Set up Python ${{ matrix.python-version }}
-      if: matrix.python-version != '3.15'
-      uses: actions/setup-python@v7
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: ${{ matrix.python-version }}
-    # GitHub's runtime catalog lacks 3.15.0; uv 0.13.0 provides the final release.
-    - name: Set up Python 3.15 with uv
-      if: matrix.python-version == '3.15'
-      run: uv python install 3.15.0
-
-    - name: Install dependencies
-      run: uv sync --group dev --python ${{ matrix.python-version }}
 
     - name: Test with pytest (shard ${{ matrix.shard }} of 2)
       run: uv run python scripts/ci/shard.py shard --marker "not slow and not weekly" --shard ${{ matrix.shard }} --shards 2 --manifest notes/ci/test.shard.json -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
@@ -175,12 +159,12 @@ jobs:
       COVERAGE_FILE: .coverage.shard-${{ matrix.shard }}
     steps:
     - uses: actions/checkout@v7
-    - uses: astral-sh/setup-uv@v7
-    - uses: actions/setup-python@v7
+      with:
+        persist-credentials: false
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: "3.14"
-    - name: Install dependencies
-      run: uv sync --group dev --python 3.14
     # Run 37966422522 spent 226s in coverage pytest. Partition the same band;
     # retain branch data from both shards before applying either coverage gate.
     - name: Test one coverage shard
@@ -230,13 +214,12 @@ jobs:
       run: test "$SHARD_RESULT" = success
     - uses: actions/checkout@v7
       with:
+        persist-credentials: false
         fetch-depth: 0
-    - uses: astral-sh/setup-uv@v7
-    - uses: actions/setup-python@v7
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: "3.14"
-    - name: Install dependencies
-      run: uv sync --group dev --python 3.14
     - uses: actions/download-artifact@v8
       with:
         pattern: coverage-*
@@ -248,7 +231,6 @@ jobs:
         test -f .coverage.shard-1
         uv run coverage combine .coverage.shard-0 .coverage.shard-1
         uv run coverage report --fail-under=98
-        uv run coverage xml
 
 
   slow:
@@ -274,19 +256,13 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
-    - name: Install uv
-      uses: astral-sh/setup-uv@v7
-
-    - name: Set up Python 3.14
-      uses: actions/setup-python@v7
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: "3.14"
-
-    # Explicit, like every other sync here: with `.python-version`
-    # committed, a bare `uv sync` would follow the pin.
-    - name: Install dependencies
-      run: uv sync --group dev --python 3.14
 
     - name: Test one slow shard
       run: uv run python scripts/ci/shard.py shard --marker "slow and not weekly" --durations snapshot.json --shard ${{ matrix.shard }} --shards 4 --manifest notes/ci/slow.shard.json -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
@@ -328,17 +304,13 @@ jobs:
         shell: bash
     steps:
     - uses: actions/checkout@v7
-    - uses: astral-sh/setup-uv@v7
       with:
-        version: "0.13.0"
-    - uses: actions/setup-python@v7
-      if: matrix.python-version != '3.15'
+        persist-credentials: false
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: ${{ matrix.python-version }}
-    # GitHub's runtime catalog lacks 3.15.0; uv 0.13.0 provides the final release.
-    - name: Set up Python 3.15 with uv
-      if: matrix.python-version == '3.15'
-      run: uv python install 3.15.0
+        sync: "false"
     - name: Build and install the wheel without extras
       run: |
         uv build --python ${{ matrix.python-version }}
@@ -369,19 +341,12 @@ jobs:
       PYTHONUTF8: "1"
     steps:
     - uses: actions/checkout@v7
-    - uses: astral-sh/setup-uv@v7
       with:
-        version: "0.13.0"
-    - uses: actions/setup-python@v7
-      if: matrix.python-version != '3.15'
+        persist-credentials: false
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: ${{ matrix.python-version }}
-    # GitHub's runtime catalog lacks 3.15.0; uv 0.13.0 provides the final release.
-    - name: Set up Python 3.15 with uv
-      if: matrix.python-version == '3.15'
-      run: uv python install 3.15.0
-    - name: Install test dependencies
-      run: uv sync --group dev --python ${{ matrix.python-version }}
     - name: Exercise paths, deadlines, output limits and worker cleanup
       run: >
         uv run pytest -q -o addopts=""
@@ -424,18 +389,12 @@ jobs:
         RESULT: ${{ needs[matrix.source].result }}
       run: test "$RESULT" = success
     - uses: actions/checkout@v7
-    - uses: astral-sh/setup-uv@v7
       with:
-        version: "0.13.0"
-    - uses: actions/setup-python@v7
-      if: matrix.python != '3.15'
+        persist-credentials: false
+    - name: Set up Python
+      uses: ./.github/actions/setup
       with:
         python-version: ${{ matrix.python }}
-    - name: Set up Python 3.15 with uv
-      if: matrix.python == '3.15'
-      run: uv python install 3.15.0
-    - name: Install dependencies
-      run: uv sync --group dev --python ${{ matrix.python }}
     - uses: actions/download-artifact@v8
       with:
         pattern: ${{ matrix.pattern }}

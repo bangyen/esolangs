@@ -10,7 +10,9 @@ import pytest
 import esolangs
 from esolangs.cli import HELP, USAGE
 from esolangs.registry import wiki_url
-from tests.cli.test_cli import call_main
+from esolangs.registry._backend import BooleanBackend
+from esolangs.runtime._definition import RuntimeSpec
+from tests.support.cli_support import call_main
 from tests.support.pick import first
 
 
@@ -19,7 +21,7 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch) -> None:
 
     from esolangs.cli import help as help_module
     from esolangs.registry import Language
-    from esolangs.registry._language import Example
+    from esolangs.registry._backend import TemplateSpec
 
     def build(table):
         return table
@@ -27,41 +29,44 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch) -> None:
     languages = {
         "Template Choice": Language(
             "Template Choice",
-            "template_choice",
-            boolean=build,
-            example=Example(pair=("0", "1")),
+            RuntimeSpec("template_choice"),
+            backend=BooleanBackend(
+                generate=build, template=TemplateSpec(pair=("0", "1"))
+            ),
         ),
         "Dialect Choice": Language(
             "Dialect Choice",
-            "dialect_choice",
-            boolean=build,
-            dialect_values={"mode": ("plain", "with spaces")},
+            RuntimeSpec(
+                "dialect_choice", dialect_values={"mode": ("plain", "with spaces")}
+            ),
+            backend=BooleanBackend(generate=build),
         ),
     }
     monkeypatch.setattr(help_module, "LANGUAGES", languages)
-    template, dialect = help_module._capability_examples()  # noqa: SLF001
+    template, dialect = help_module._capability_examples()
     assert shlex.split(template)[-2:] == ["Template Choice", "0110"]
     commands = dialect.replace("\\\n", "").splitlines()  # Shell-joined.
     assert shlex.split(commands[1])[3] == "mode=with spaces"
     del languages["Template Choice"]
-    assert help_module._capability_examples()[0] == ""  # noqa: SLF001
+    assert help_module._capability_examples()[0] == ""
     # A cap below two inputs is not a runnable example, and a dialect with no
     # values has nothing to name: both are skipped rather than quoted.
     languages.clear()
     languages["Capped"] = Language(
-        "Capped", "capped", boolean=build, generator_max_inputs=1
+        "Capped",
+        RuntimeSpec("capped"),
+        backend=BooleanBackend(generate=build, max_inputs=1),
     )
-    assert help_module._capability_examples() == ("", "")  # noqa: SLF001
+    assert help_module._capability_examples() == ("", "")
     languages.clear()
     languages["Empty Dialect"] = Language(
         "Empty Dialect",
-        "empty_dialect",
-        boolean=build,
-        dialect_values={"mode": ()},
+        RuntimeSpec("empty_dialect", dialect_values={"mode": ()}),
+        backend=BooleanBackend(generate=build),
     )
-    assert help_module._capability_examples() == ("", "")  # noqa: SLF001
+    assert help_module._capability_examples() == ("", "")
     languages.clear()
-    assert help_module._capability_examples() == ("", "")  # noqa: SLF001
+    assert help_module._capability_examples() == ("", "")
 
 
 class TestExamplesShipWithThePackage:
@@ -90,7 +95,7 @@ class TestExamplesShipWithThePackage:
     def test_the_packaging_declares_them(self) -> None:
         """The other half: inside the package *and* listed as data."""
         config = (pathlib.Path(__file__).parents[2] / "pyproject.toml").read_text()
-        declared = re.search(r"^esolangs = \[(.+?)\]", config, re.M)
+        declared = re.search(r"^esolangs = \[(.+?)\]", config, re.MULTILINE)
         assert declared, "no package-data entry for esolangs"
         patterns = declared.group(1)
         directory = pathlib.Path(esolangs.__file__).resolve().parent / "languages"

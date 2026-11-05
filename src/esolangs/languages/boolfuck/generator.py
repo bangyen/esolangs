@@ -50,8 +50,11 @@ from esolangs.generation.shared_block import ContinuationCost as _Cost
 from esolangs.generation.shared_flag import flag_tree_body
 from esolangs.generation.wrap import wrap_chars
 from esolangs.languages.boolfuck.proof_formulas import workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 type _Kind = Literal["and", "xor"]
 type _Normal = tuple[_Kind | None, int, bool, bool, int | None]
@@ -71,8 +74,10 @@ def affine_stream(table: str) -> str | None:
     # Cells -1/0/1 use at most four address bits; machine/cursor state
     # needs bl(L)+12+bl(n), below the existing workspace formula for n>=2.
     parts = [">+<" if bias else ""]
-    for coefficient in coefficients:
-        parts.append("," + ("[+>+<]" if coefficient else "") + "<,,,,,,,>")
+    parts.extend(
+        "," + ("[+>+<]" if coefficient else "") + "<,,,,,,,>"
+        for coefficient in coefficients
+    )
     # Ignored reads can leave cell 0 set; clear it before the ASCII high bits.
     parts.append("[+]>;<;;;+;;+;;")
     return "".join(parts)
@@ -395,13 +400,15 @@ def boolfuck(truth_table: str) -> str:
         flip = "+" if truth_table[0] == "1" else ""
         return reads + flip + ";" + flip + ";;;+;;+;;"
     programs = [_boolfuck_tree(truth_table)]
-    for candidate in (
-        affine_stream(truth_table),
-        normal_gates(truth_table),
-        popcount_stream(truth_table),
-    ):
-        if candidate is not None:
-            programs.append(candidate)
+    programs.extend(
+        candidate
+        for candidate in (
+            affine_stream(truth_table),
+            normal_gates(truth_table),
+            popcount_stream(truth_table),
+        )
+        if candidate is not None
+    )
     return min(programs, key=len)
 
 
@@ -436,14 +443,13 @@ def _boolfuck_tree(truth_table: str) -> str:
 
 LANGUAGE = Language(
     "Boolfuck",
-    "boolfuck",
-    category="tape_based",
-    boolean=boolfuck,
+    RuntimeSpec("boolfuck", category="tape_based", eof="EOF supplies zero bits"),
+    backend=BooleanBackend(generate=boolfuck, wrap=wrap_chars),
     contract=BooleanContract(
         input_shape="char_stream",
     ),
-    wrap=wrap_chars,
-    eof="EOF supplies zero bits",
-    # Four to eight reach the AND/XOR gates (docs/proofs/boolfuck-gates.md).
-    proof_workspace=(workspace, False, (3, 4, 6, 7, 8)),
+    certification=CertificationSpec(
+        # Four to eight reach the AND/XOR gates (docs/proofs/boolfuck-gates.md).
+        proof_workspace=(workspace, False, (3, 4, 6, 7, 8))
+    ),
 )

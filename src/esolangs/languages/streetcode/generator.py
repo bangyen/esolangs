@@ -67,8 +67,11 @@ from esolangs.generation.helpers import (
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.streetcode.proof_formulas import execution, workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["streetcode"]
 
@@ -983,18 +986,20 @@ def _balance(table: str, default: str) -> str:
 
 LANGUAGE = Language(
     "Streetcode",
-    "streetcode",
-    category="grid_based",
-    layout_switch=(4, 5),
-    slow_scaling=True,
-    boolean=streetcode,
-    split=True,
+    RuntimeSpec(
+        "streetcode",
+        category="grid_based",
+        split=True,
+        empty_program="Streetcode program cannot be empty",
+    ),
+    certification=CertificationSpec(
+        layout_switch=(4, 5),
+        slow_scaling=True,
+        proof_execution=(execution, True, (6, 8)),
+        proof_workspace=(workspace, False, (6, 7)),
+    ),
+    backend=BooleanBackend(generate=streetcode, balance=_balance, grid=True),
     contract=BooleanContract(
         input_shape="char_stream",
     ),
-    balance=_balance,
-    empty_program="Streetcode program cannot be empty",
-    proof_execution=(execution, True, (6, 8)),
-    proof_workspace=(workspace, False, (6, 7)),
-    grid=True,
 )

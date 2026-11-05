@@ -6,10 +6,23 @@ from math import isqrt
 
 import esolangs
 from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs
-from esolangs.runtime._evaluate import _DEFAULT, _Default, _evaluate
 from esolangs.runtime.io import ScriptedIO
-from tests.support.stdin_check import _validate_shape_for_evaluate
+from tests.support.evaluation import _DEFAULT, _Default, _evaluate
 from tests.support.witness_tables import parity, row_bits
+
+
+def assert_every_row(
+    language: str, table: str, *, program: esolangs.Program | None = None
+) -> None:
+    """Check every row through the public I/O contract, generating when omitted."""
+    n = len(table).bit_length() - 1
+    if program is None:
+        program = esolangs.generate(language, table)
+    for row in range(len(table)):
+        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
+        stdin = esolangs.encode_inputs(language, bits)
+        got = esolangs.run(language, program, stdin=stdin, timeout=5)
+        assert esolangs.read_answer(language, got) == table[row], (table, row)
 
 
 def assert_proved_resource_cap(name: str) -> None:
@@ -22,7 +35,7 @@ def assert_proved_resource_cap(name: str) -> None:
     assert row is not None
     assert row.totality == "Cap"
     assert row.output_size == "Language lower bound"
-    assert lang.generator_restrictions
+    assert lang.backend.restrictions
 
 
 def probe_table(name: str, default: str = "0110") -> str:
@@ -30,10 +43,12 @@ def probe_table(name: str, default: str = "0110") -> str:
     from esolangs.registry import LANGUAGES
 
     lang = LANGUAGES[esolangs.resolve(name)]
-    if lang.benchmark_tables:
+    if lang.certification.benchmark_tables:
         assert_proved_resource_cap(name)
         return next(
-            table for table in lang.benchmark_tables if "0" in table and "1" in table
+            table
+            for table in lang.certification.benchmark_tables
+            if "0" in table and "1" in table
         )
     return default
 
@@ -68,8 +83,8 @@ def evaluate_generated(
     isolated: bool = False,
 ) -> str:
     """Generate a table's program, then evaluate its observed answers."""
-    inputs = _validate_shape_for_evaluate(table)
     program = esolangs.generate(language, table, width=width)
+    inputs = len(table).bit_length() - 1
     return _evaluate(language, program, timeout, inputs=inputs, isolated=isolated)
 
 
@@ -102,7 +117,7 @@ def assert_an_ignored_input_costs(name: str, n: int, cost: int) -> None:
     from esolangs.registry import LANGUAGES
 
     inner = "".join(str(int(row.bit_count() == 1)) for row in range(2**n))
-    build = LANGUAGES[name].boolean
+    build = LANGUAGES[name].backend.generate
     assert build is not None
     for at in (0, n // 2, n):
         low = n - at
@@ -150,7 +165,6 @@ def assert_shared_program(
 ):
     """Execute shared-program rows and check commands and written state."""
     from esolangs.debugger import make_vm
-    from scripts.benchmark import WrittenState
 
     n = len(table).bit_length() - 1
     program = esolangs.generate(language, table)
@@ -168,12 +182,7 @@ def assert_shared_program(
             else esolangs.encode_inputs(language, bits, truth_table=table)
         )
         machine = make_vm(language, source, stdin=stdin)
-        written = WrittenState(machine.snapshot())
-        commands = 0
-        while not machine.halted and commands <= command_bound:
-            machine.step()
-            written.sample(machine.snapshot())
-            commands += 1
+        commands, written = measure_run(machine, limit=command_bound)
         assert machine.halted
         if machine.dumps_on_the_post_halt_step:
             machine.step()
@@ -193,3 +202,24 @@ def near_even_counts(size: int) -> set[int]:
     for divisor in range(1, isqrt(size - 1) + 1):
         counts.update((divisor + 1, (size - 1) // divisor + 1))
     return counts
+
+
+def assert_constant_output(run, code, io, expected, reads, **run_kwargs):
+    """Run a constant program; check output and reads without touching its sentinel."""
+    run(code, io, **run_kwargs)
+    assert io.getvalue() == expected
+    assert io.reads == reads
+    assert io.past_end == 0
+
+
+def measure_run(machine, *, limit=None):
+    """Return step count and sampled written state, stopping past ``limit``."""
+    from scripts.benchmark import WrittenState
+
+    written = WrittenState(machine.snapshot())
+    commands = 0
+    while not machine.halted and (limit is None or commands <= limit):
+        machine.step()
+        written.sample(machine.snapshot())
+        commands += 1
+    return commands, written

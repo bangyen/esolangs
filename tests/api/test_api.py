@@ -8,7 +8,8 @@ import esolangs
 from esolangs import _check_program, debugger
 from esolangs.exceptions import EsolangError, UnknownLanguageError
 from esolangs.registry import LANGUAGES
-from esolangs.runtime._evaluate import _evaluate
+from esolangs.runtime._context import ExecutionContext
+from esolangs.runtime._definition import RuntimeSpec
 from esolangs.runtime._validate import (
     check_bits,
     check_scale,
@@ -17,8 +18,8 @@ from esolangs.runtime._validate import (
 )
 from esolangs.runtime.source_hints import error_text
 from esolangs.vm import machine_traits
+from tests.support.evaluation import _evaluate
 from tests.support.reference import REFERENCE
-from tests.support.stdin_check import _check_stdin
 
 
 def test_list_languages() -> None:
@@ -33,17 +34,23 @@ def test_seed_hint_tracks_registered_random_languages(monkeypatch) -> None:
 
     registered = {
         REFERENCE: LANGUAGES[REFERENCE],
-        "Draws": Language("Draws", "draws", random=True),
-        "Quiet": Language("Quiet", "quiet"),
+        "Draws": Language(
+            "Draws",
+            RuntimeSpec("draws", random=True),
+        ),
+        "Quiet": Language(
+            "Quiet",
+            RuntimeSpec("quiet"),
+        ),
     }
     monkeypatch.setattr(_execution, "LANGUAGES", registered)
     with pytest.raises(
         esolangs.ArgumentError, match="the languages that draw are Draws"
     ):
-        _execution.prepare_call(REFERENCE, "", lambda code: code, seed=1)
+        _execution.prepare_call(REFERENCE, "", ExecutionContext(seed=1))
     del registered["Draws"]
     with pytest.raises(esolangs.ArgumentError, match="no registered language draws"):
-        _execution.prepare_call(REFERENCE, "", lambda code: code, seed=1)
+        _execution.prepare_call(REFERENCE, "", ExecutionContext(seed=1))
 
 
 @pytest.mark.parametrize(
@@ -250,13 +257,15 @@ def test_unsupported_execution_options_are_refused(options) -> None:
 
 
 def test_isolated_seed_is_forwarded(monkeypatch) -> None:
+    from esolangs.runtime._result import ExecutionResult
+
     seen = []
 
     def execute(language, program, stdin, timeout, **kwargs):
         seen.append((language, program, stdin, timeout, kwargs))
-        return "result"
+        return ExecutionResult("result", 0, 0, 0)
 
-    monkeypatch.setattr(esolangs, "_run_isolated", execute)
+    monkeypatch.setattr(esolangs, "_run_isolated_result", execute)
     assert esolangs.run(REFERENCE, "+.", isolated=True, seed=7) == "result"
     ((language, program, stdin, timeout, kwargs),) = seen
     assert (language, program, stdin, timeout) == (REFERENCE, "+.", "", 30.0)
@@ -278,7 +287,7 @@ def test_isolated_worker_requires_a_deadline() -> None:
     from esolangs.runtime import _isolated
 
     with pytest.raises(esolangs.ArgumentError, match="finite timeout"):
-        _isolated.run_isolated(REFERENCE, "+.", timeout=None)
+        _isolated.run_isolated_result(REFERENCE, "+.", timeout=None)
 
 
 def test_bound_language_runs_a_boolean_workflow() -> None:
@@ -287,7 +296,6 @@ def test_bound_language_runs_a_boolean_workflow() -> None:
     assert language.describe()["name"] == language.name
     program = language.generate("0110", balance=True)
     stdin = language.encode_inputs([0, 1], truth_table="0110")
-    _check_stdin(language.name, stdin, "0110")
     assert _check_program(language.name, program, stdin) == program
     assert language.read_answer(language.run(program, stdin=stdin)) == "1"
     assert _evaluate(language.name, program, inputs=2) == "0110"

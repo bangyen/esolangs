@@ -30,8 +30,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.minsky_swap.proof_formulas import execution, workspace
+from esolangs.registry._backend import BooleanBackend, Shape, TemplateSpec
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language, Shape
+from esolangs.registry._language import Example, Language
+from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["MINSKY_SWAP_PAIR", "minsky_swap", "minsky_swap_setters"]
 
@@ -192,10 +195,10 @@ def _rmsn_expand(tokens: list[str], jumps: list[int]) -> str:
             # Both fills still execute two commands, preserving every target.
             lines.extend(("inc();", TEMPLATE_CHAR * len(_MINSKY_SHORT_RMSN_PAIR[0])))
         else:
-            for command in token:
-                lines.append(
-                    f"decnz({next(targets)});" if command == "~" else _RMSN[command]
-                )
+            lines.extend(
+                f"decnz({next(targets)});" if command == "~" else _RMSN[command]
+                for command in token
+            )
     return "\n".join(lines)
 
 
@@ -223,20 +226,24 @@ def _same_layout(template: str, plain: str, layout: Callable[[int], Any]) -> boo
 
 LANGUAGE = Language(
     "Minsky Swap",
-    "minsky_swap",
-    category="register_based",
-    boolean=minsky_swap,
-    same_layout=_same_layout,
-    # Not a tree: each input adds its weight; a ``~`` cascade picks one of two leaves.
-    shape=Shape.LOOKUP,
+    RuntimeSpec("minsky_swap", category="register_based"),
+    backend=BooleanBackend(
+        generate=minsky_swap,
+        same_layout=_same_layout,
+        # Each input adds its weight; a ``~`` cascade picks one of two leaves.
+        shape=Shape.LOOKUP,
+        balance=_balance,
+        no_wrap="only line 1 is code; line 2 gives its numeric jump distances",
+        template=TemplateSpec(setters=minsky_swap_setters),
+    ),
     contract=BooleanContract(
         answer_mode="dump",
         note="Minsky Swap has no output instruction and dumps its "
         "registers at halt; the answer is the second one",
     ),
-    balance=_balance,
-    no_wrap="only line 1 is code; line 2 gives its numeric jump distances",
-    example=Example(setters=minsky_swap_setters, expected="1 0"),
-    proof_execution=(execution, True, (3, 5)),
-    proof_workspace=(workspace, False, (3, 6)),
+    example=Example(expected="1 0"),
+    certification=CertificationSpec(
+        proof_execution=(execution, True, (3, 5)),
+        proof_workspace=(workspace, False, (3, 6)),
+    ),
 )

@@ -64,7 +64,9 @@ def _dump(src: Path, name: str, max_n: int) -> tuple[Outputs, float]:
     """Run :func:`outputs` against the tree at ``src``; return it and its time."""
     env = dict(os.environ, PYTHONPATH=str(src))
     command = [sys.executable, __file__, "--dump", name, "--max-n", str(max_n)]
-    result = subprocess.run(command, env=env, capture_output=True, text=True)
+    result = subprocess.run(
+        command, env=env, capture_output=True, text=True, check=False
+    )
     if result.returncode:
         raise SystemExit(f"generating from {src} failed:\n{result.stderr[-2000:]}")
     dumped = json.loads(result.stdout)
@@ -86,7 +88,10 @@ def _mutated(mutant: Path, name: str, scratch: Path) -> Path:
     """Copy the working ``src`` with the generator's module replaced by ``mutant``."""
     import esolangs.registry
 
-    module = esolangs.registry.LANGUAGES[name].boolean.__module__
+    backend = esolangs.registry.LANGUAGES[name].backend
+    if backend is None:
+        raise SystemExit(f"{name} has no Boolean generator")
+    module = backend.generate.__module__
     target = Path(importlib.import_module(module).__file__ or "")
     src = scratch / "src"
     shutil.copytree(ROOT / "src", src, ignore=shutil.ignore_patterns("__pycache__"))

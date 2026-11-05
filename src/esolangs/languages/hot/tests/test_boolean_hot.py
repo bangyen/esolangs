@@ -3,6 +3,8 @@
 import pytest
 
 import esolangs
+from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import assert_every_row
 
 #: Every one- and two-input table; a tree's folding bugs show here first.
 TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
@@ -11,14 +13,7 @@ TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
 def test_every_row_prints_its_answer(table: str) -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
-    n = len(table).bit_length() - 1
-    program = esolangs.generate("Hot", table)
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("Hot", bits)
-        got = esolangs.run("Hot", program, stdin=stdin, timeout=5)
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("Hot", got) == table[row], (table, row)
+    assert_every_row("Hot", table)
 
 
 def test_the_bits_are_one_unseparated_string() -> None:
@@ -34,12 +29,6 @@ def test_an_ignored_input_folds_its_subtree() -> None:
 @pytest.mark.parametrize("n", [1, 3, 4, 6, 7, 8, 12])
 def test_constants_read_first_and_leave_the_next_record(n) -> None:
     from esolangs.languages.hot.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-
-    class ReadFirstIO(ScriptedIO):
-        def _write(self, value):
-            assert self.reads == n
-            super()._write(value)
 
     rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
     for bit in "01":
@@ -48,7 +37,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
             if not options:
                 assert len(program) == 4 * n + 3
             for row in rows:
-                io = ReadFirstIO(format(row, f"0{n}b") + "Q")
+                io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
                 machine = _Machine(program, io)
                 steps = 0
                 while not machine.halted and steps <= 4 * n + 3:

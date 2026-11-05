@@ -1,4 +1,4 @@
-"""The ``[audits]`` dates the roadmap's progress lines are generated from."""
+"""The per-language ``[audits]`` dates and their evidence."""
 
 import datetime
 from pathlib import Path
@@ -17,7 +17,7 @@ def test_a_plain_rewrite_audit_names_a_generator() -> None:
     stray = [
         name
         for name, row in rows().items()
-        if "plain_rewrite" in row and LANGUAGES[name].boolean is None
+        if "plain_rewrite" in row and LANGUAGES[name].backend is None
     ]
     assert stray == []
 

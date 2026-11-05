@@ -27,8 +27,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.wrap import wrap_grid
 from esolangs.languages.decleq.proof_formulas import workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["decleq"]
 
@@ -209,7 +212,8 @@ class _OwnerBuilder(_CodeBuilder):
         fixups: list[tuple[int, _Node]] = []
         # Decrementing the required count is injective: each nonconstant
         # one-child has one parent, so these chains are disjoint.
-        for key in (key for key in order if key not in one_children):
+        for chain_start in (key for key in order if key not in one_children):
+            key = chain_start
             while True:
                 addresses[key] = self.pc()
                 zero, one = graph[key]
@@ -228,12 +232,10 @@ class _OwnerBuilder(_CodeBuilder):
 
 LANGUAGE = Language(
     "Decleq",
-    "decleq",
-    category="register_based",
-    boolean=decleq,
+    RuntimeSpec("decleq", category="register_based"),
+    backend=BooleanBackend(generate=decleq, wrap=wrap_grid),
     contract=BooleanContract(
         input_shape="char_stream",
     ),
-    wrap=wrap_grid,
-    proof_workspace=(workspace, True, (1, 2, 3, 4)),
+    certification=CertificationSpec(proof_workspace=(workspace, True, (1, 2, 3, 4))),
 )

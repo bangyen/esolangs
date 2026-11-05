@@ -19,8 +19,11 @@ from esolangs.generation.wrap import balance_score, wrap_program
 from esolangs.languages.taglate.interpreter import _PREFIX, _SUFFIX, percent_encode
 from esolangs.languages.taglate.proof_formulas import execution, workspace
 from esolangs.languages.taglate.wrapping import _taglate, same_layout
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 
 def _half_select(pairs: int, ahead: int, n: int) -> str:
@@ -212,17 +215,19 @@ def balance_taglate(_table: str, default: str) -> str:
 
 LANGUAGE = Language(
     "Taglate",
-    "taglate",
-    proof_execution=(execution, True, (3, 4, 5)),
-    proof_workspace=(workspace, True, (3, 4, 5)),
-    category="queue_based",
-    boolean=taglate,
-    split=True,
+    RuntimeSpec("taglate", category="queue_based", split=True),
+    certification=CertificationSpec(
+        proof_execution=(execution, True, (3, 4, 5)),
+        proof_workspace=(workspace, True, (3, 4, 5)),
+    ),
+    backend=BooleanBackend(
+        generate=taglate,
+        # Both concatenate before tokenizing (Taglate after the queue seed; A
+        # Painter Ant drops whitespace), so no break can land inside a command.
+        wrap=_taglate,
+        wrap_multiline=True,
+        same_layout=same_layout,
+        balance=balance_taglate,
+    ),
     contract=BooleanContract(input_shape="char_stream"),
-    # Both concatenate before tokenizing (Taglate after the queue seed; A
-    # Painter Ant drops whitespace), so no break can land inside a command.
-    wrap=_taglate,
-    wrap_multiline=True,
-    same_layout=same_layout,
-    balance=balance_taglate,
 )

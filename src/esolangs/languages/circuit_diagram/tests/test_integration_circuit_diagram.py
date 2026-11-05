@@ -6,10 +6,10 @@ import pytest
 
 import esolangs
 import esolangs.debugger as debugger_api
-from tests.runtime.test_vm import _run_all
 from tests.support.generator_support import evaluate_generated
 from tests.support.reference import REFERENCE
 from tests.support.samples import CIRCUIT_PRIME_TESTER, bits_of
+from tests.support.vm_support import _run_all
 
 
 class TestBreakAtWhereThereIsNoShape:
@@ -91,7 +91,7 @@ class TestAFailedRowSaysWhichRow:
         # A warm compile cache (another test, same worker) beats 5 ms a row.
         # A fresh cache, not cache_clear(): freeing the worker's cached
         # circuits took a 1 ms Circuit Diagram test to 3.19 s on CI.
-        cold = functools.lru_cache(maxsize=16)(circuit_diagram._compile.__wrapped__)  # noqa: SLF001
+        cold = functools.lru_cache(maxsize=16)(circuit_diagram._compile.__wrapped__)
         monkeypatch.setattr(circuit_diagram, "_compile", cold)
         with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
             evaluate_generated("Circuit Diagram", table, timeout=0.005)

@@ -12,7 +12,7 @@ from esolangs.languages.boolfuck.generator import (
 )
 from esolangs.languages.boolfuck.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
+from tests.support.generator_support import measure_run
 
 
 def _execute(table: str, program: str, rows: range | list[int]) -> int:
@@ -32,12 +32,7 @@ def _execute(table: str, program: str, rows: range | list[int]) -> int:
     for row in rows:
         io = ScriptedIO(f"{row:0{n}b}")
         machine = _Machine(program, io)
-        written = WrittenState(machine.snapshot())
-        commands = 0
-        while not machine.halted and commands <= command_bound:
-            machine.step()
-            written.sample(machine.snapshot())
-            commands += 1
+        commands, written = measure_run(machine, limit=command_bound)
         assert machine.halted
         assert io.getvalue() == table[row]
         assert commands <= command_bound
@@ -221,7 +216,7 @@ def test_four_input_table_keeps_its_gate_size() -> None:
 
     # The gates race starts at n = 4, where the workspace first holds;
     # this table's winner is the gates program, not the shared tree.
-    from esolangs.runtime._evaluate import _evaluate
+    from tests.support.evaluation import _evaluate
 
     table = "0001110100101101"
     program = boolfuck(table)

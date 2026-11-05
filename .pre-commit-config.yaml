@@ -40,12 +40,16 @@ repos:
         language: system
         types_or: [python, pyi]
         require_serial: true
-
-  # No mypy hook.  The mirror runs in an isolated env, so it could only ever
-  # reach ``src/`` -- ``scripts/`` imports esolangs and urllib3, which are
-  # not there -- while ``uv run mypy`` covers ``src`` and ``scripts`` under
-  # the same strict pyproject config in the project env.  Keeping both
-  # type-checked ``src/`` twice and pinned mypy in two places.
+      # actionlint runs from the project env too (the actionlint-py pin in
+      # uv.lock): it parses workflows strictly -- a duplicate key, which
+      # PyYAML tolerates and GitHub rejects, failed a CI run on 2026-11-04
+      # before this hook existed.
+      - id: actionlint
+        name: actionlint
+        entry: uv run --frozen actionlint
+        language: system
+        files: ^\.github/(workflows/[^/]+\.ya?ml|actions/[^/]+/action\.ya?ml)$
+        pass_filenames: false
 
   - repo: local
     hooks:

@@ -8,6 +8,7 @@ import pytest
 from esolangs.languages import generators as boolean
 from tests.generators.boolean_runners import _runner
 from tests.interpreters.runner import run_program
+from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import row_bits
 
 
@@ -27,7 +28,7 @@ class TestRotfuck:
     @pytest.mark.parametrize("n", [6, 7, 8])
     def test_a_second_index_digit_still_selects_the_right_entry(self, n: int) -> None:
         """The arity where the index stops fitting in one walk."""
-        table = "".join(str(bin(row).count("1") & 1) for row in range(2**n))
+        table = "".join(str((row).bit_count() & 1) for row in range(2**n))
         program = boolean.rotfuck(table)
         for combo in (0, 1, 2**n - 1, 2**n - 2, 2 ** (n - 1), 2 ** (n - 1) - 1):
             bits = row_bits(combo, n)
@@ -113,21 +114,21 @@ class TestRotfuck:
             for stack in stacks:
                 for rot in range(8):
                     for done in _targets(stack, cycle):
-                        ruled = gen._Builder(cycle)  # noqa: SLF001
-                        ruled._seeks, ruled.rot = list(stack), rot  # noqa: SLF001
+                        ruled = gen._Builder(cycle)
+                        ruled._seeks, ruled.rot = list(stack), rot
                         found = _search_pad_until(ruled, done)
                         try:
-                            ruled._pad_until(done)  # noqa: SLF001
-                        except gen._UnplaceableError:  # noqa: SLF001
+                            ruled._pad_until(done)
+                        except gen._UnplaceableError:
                             assert found is None
                             continue
                         assert found == len(ruled.src)
                         word = [
-                            gen._rotfuck_rot(char, rot + at, cycle)  # noqa: SLF001
+                            gen._rotfuck_rot(char, rot + at, cycle)
                             for at, char in enumerate(ruled.src)
                         ]
                         assert not any(
-                            gen._shows(cmd, seek, rot + at, cycle)  # noqa: SLF001
+                            gen._shows(cmd, seek, rot + at, cycle)
                             for at, cmd in enumerate(word)
                             for seek in stack
                         )
@@ -181,7 +182,7 @@ class TestRotfuck:
     @pytest.mark.parametrize("n", [6, 7, 8])
     def test_forward_reaches_a_second_index_digit(self, n: int) -> None:
         """Forward emits its own walks through the arity where the index splits."""
-        table = "".join(str(bin(row).count("1") & 1) for row in range(2**n))
+        table = "".join(str((row).bit_count() & 1) for row in range(2**n))
         program = boolean.rotfuck(table, rotation="forward")
         for combo in (0, 1, 2**n - 1, 2 ** (n - 1)):
             bits = row_bits(combo, n)
@@ -191,7 +192,7 @@ class TestRotfuck:
         """Raw parity and zero-carrier multipliers keep native input/output."""
         _check_symmetric_multipliers()
         _check_raw_five_digits()
-        table = "".join(str(bin(row).count("1") & 1) for row in range(128))
+        table = "".join(str((row).bit_count() & 1) for row in range(128))
         program = boolean.rotfuck(table)
         assert len(program) == 227
         for combo in range(0, 128, 5):
@@ -234,7 +235,7 @@ class TestRotfuck:
 
     def test_a_zero_upper_half_runs(self) -> None:
         """A zero upper half is 2 * 128 plain steps, and still correct."""
-        half = "".join(str(bin(row * 37 % 256).count("1") & 1) for row in range(128))
+        half = "".join(str((row * 37 % 256).bit_count() & 1) for row in range(128))
         table = half + "0" * 128
         program = boolean.rotfuck(table)
         for combo in (0, 1, 127, 128, 200, 255):
@@ -329,7 +330,7 @@ def _search_pad_until(builder: object, done: Callable[[int], bool]) -> int | Non
         seen.add(rot)
         for run in pads:
             if all(
-                builder._hidden(c, rot + i)  # type: ignore[attr-defined]  # noqa: SLF001
+                builder._hidden(c, rot + i)  # type: ignore[attr-defined]
                 for i, c in enumerate(run)
             ):
                 heapq.heappush(
@@ -342,18 +343,9 @@ def _check_native_constants(bit: str) -> None:
     import esolangs
     from esolangs.languages.rotfuck.interpreter import _Machine
     from esolangs.languages.rotfuck.proof_formulas import execution, workspace
-    from esolangs.runtime.io import ScriptedIO
     from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
-
-        class ReadFirstIO(ScriptedIO):
-            expected = n
-
-            def _write(self, value):
-                assert self.reads == self.expected
-                super()._write(value)
-
         for rotation in ("backward", "forward"):
             settings = esolangs.DialectSettings(rotation=rotation)
             for options in ({}, {"width": 1}, {"balance": True}):
@@ -363,7 +355,7 @@ def _check_native_constants(bit: str) -> None:
                 assert len("".join(program.split())) == n + 26 + int(bit)
                 commands = execution(n, program)
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
-                    io = ReadFirstIO(f"{row:0{n}b}" + "Q")
+                    io = ReadFirstIO(f"{row:0{n}b}" + "Q", expected=n)
                     machine = _Machine(program, io, rotation=rotation)
                     written = WrittenState(machine.snapshot())
                     steps = 0

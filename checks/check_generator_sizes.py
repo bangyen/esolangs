@@ -69,7 +69,9 @@ SCHEMA = 4
 
 # Dense parity reaches each language's layout switch without folding inputs.
 BOUNDARIES = {
-    name: lang.layout_switch for name, lang in LANGUAGES.items() if lang.layout_switch
+    name: lang.certification.layout_switch
+    for name, lang in LANGUAGES.items()
+    if lang.certification.layout_switch
 }
 
 
@@ -83,7 +85,7 @@ def boundary_tables(name: str) -> tuple[str, ...]:
 
 def control_tables(name: str) -> tuple[str, ...]:
     """Return smaller controls only for a proved language resource cap."""
-    custom = LANGUAGES[name].benchmark_tables
+    custom = LANGUAGES[name].certification.benchmark_tables
     if custom:
         from docs.proof_status import load
 
@@ -185,11 +187,6 @@ def baseline(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def collect() -> dict[str, Any]:
-    """Return the baseline as measured now."""
-    return baseline(sweep())
-
-
 def recorded_baseline() -> dict[str, Any]:
     """Return the committed baseline, aggregated from the package fragments."""
     return {
@@ -231,12 +228,11 @@ def differences(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
             # incomplete sweep says nothing about the sweep it did finish.
             before = was[name].get(table, {})
             after = is_[name].get(table, {})
-            for field in sorted(set(before) | set(after)):
-                if before.get(field) != after.get(field):
-                    lines.append(
-                        f"{name} [{table}] {field}: "
-                        f"{before.get(field)} -> {after.get(field)}"
-                    )
+            lines.extend(
+                f"{name} [{table}] {field}: {before.get(field)} -> {after.get(field)}"
+                for field in sorted(set(before) | set(after))
+                if before.get(field) != after.get(field)
+            )
     return lines
 
 

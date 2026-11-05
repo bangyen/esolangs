@@ -16,7 +16,9 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.registry._language import Language, Shape
+from esolangs.registry._backend import BooleanBackend, Shape
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 #: Rows a packed character holds are ``2**_BITS``; the offset is a multiple of that.
 _BITS = 3
@@ -58,10 +60,11 @@ def parenthesys(truth_table: str) -> str:
 
 LANGUAGE = Language(
     "Parenthesys",
-    "parenthesys",
-    category="other",
-    boolean=parenthesys,
-    # Not a tree: one string literal the row indexes.
-    shape=Shape.LOOKUP,
-    no_wrap="a line break is a literal: inside the table it shifts every row",
+    RuntimeSpec("parenthesys", category="other"),
+    backend=BooleanBackend(
+        generate=parenthesys,
+        # Not a tree: one string literal the row indexes.
+        shape=Shape.LOOKUP,
+        no_wrap="a line break is a literal: inside the table it shifts every row",
+    ),
 )

@@ -109,8 +109,6 @@ class _Machine:
     asks and writes what it returns.
     """
 
-    reproducible_seed = 0
-
     def __init__(self, code: str, io: IO, rng: Randomness | None = None) -> None:
         self.io = io
         self._rng = rng
@@ -248,8 +246,7 @@ class _Machine:
                     raise fault.error from None
                 break
             filled = tuple(draws)
-            for at in range(base, len(filled)):
-                pending.append((*filled[:at], 99))
+            pending.extend((*filled[:at], 99) for at in range(base, len(filled)))
             successors.append((*_snapshot(new_state), current[-1]))
         return tuple(successors)
 

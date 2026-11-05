@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib
-import inspect
 import re
 import shlex
 import signal
@@ -22,10 +21,14 @@ from esolangs.exceptions import (
     ProgramError,
 )
 from esolangs.registry import INTERPRETERS, LANGUAGES
+from esolangs.runtime._context import ExecutionContext
+from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._program import Program, RunnerProgram
+from esolangs.runtime._result import ExecutionResult
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import Seeded
 from esolangs.runtime.source_hints import with_hint
+from esolangs.settings import dialect_options
 
 
 def check_signal_timeout(timeout: float | None, message: str) -> None:
@@ -37,13 +40,13 @@ def check_signal_timeout(timeout: float | None, message: str) -> None:
         raise ArgumentError(message)
 
 
-def run_under_alarm(
-    run_fn: Callable[..., Any],
+def run_under_alarm[T](
+    run_fn: Callable[..., T],
     program: RunnerProgram,
     io_obj: ScriptedIO,
     timeout: float,
-) -> None:
-    """Run ``run_fn`` under a ``SIGALRM`` wall-clock guard (main thread only)."""
+) -> T:
+    """Return the call's result under a ``SIGALRM`` guard (main thread only)."""
     # The handler fires between any two bytecodes, including the cleanup's;
     # raising into its own teardown left the timer armed and the default
     # SIGALRM disposition killed one run in three.  Clearing this is one store.
@@ -95,7 +98,7 @@ def run_under_alarm(
         signal.setitimer(
             signal.ITIMER_REAL, min(timeout, pending) if pending else timeout
         )
-        run_fn(program, io_obj)
+        return run_fn(program, io_obj)
     finally:
         armed = False
         # Ignore first, then disarm, then restore: an alarm in flight after
@@ -117,6 +120,41 @@ def run_under_alarm(
 def interpreter_module(name: str) -> ModuleType:
     """Return the canonical language's interpreter module."""
     return importlib.import_module(INTERPRETERS[name])
+
+
+def run_prepared(
+    name: str,
+    run_fn: Callable[..., Any],
+    program: RunnerProgram,
+    io_obj: ScriptedIO,
+    timeout: float | None,
+    *,
+    report_required: bool,
+) -> ExecutionResult:
+    """Execute prepared source and retain output, input usage and declared reports."""
+    import esolangs
+
+    with interpreter_errors(
+        f"the {name} interpreter recursed deeper than CPython's stack "
+        "limit allows on this program; the program is well formed, and "
+        "sys.setrecursionlimit can raise the limit if this interpreter's "
+        "depth grows with program size",
+        io_obj,
+        language=name,
+    ):
+        value = esolangs._run(run_fn, program, io_obj, timeout)  # noqa: SLF001
+        if report_required and not isinstance(value, CompletionReport):
+            raise InterpreterLimitError(
+                "completion runner returned no completion report",
+                hint="check the declared completion entry point",
+            )
+    return ExecutionResult(
+        io_obj.getvalue(),
+        io_obj.position(),
+        io_obj.reads,
+        io_obj.past_end,
+        value if report_required else None,
+    )
 
 
 #: CPython's int/str digit-cap ValueError, an implementation limit.  Matched
@@ -176,7 +214,7 @@ def _value_error_hint(message: str, language: str | None) -> str:
 
 def _seed_refusal(name: str) -> ArgumentError:
     random_languages = ", ".join(
-        language for language, lang in sorted(LANGUAGES.items()) if lang.random
+        language for language, lang in sorted(LANGUAGES.items()) if lang.runtime.random
     )
     alternatives = (
         f"the languages that draw are {random_languages}"
@@ -194,41 +232,38 @@ def _seed_refusal(name: str) -> ArgumentError:
 
 def check_seed_for(name: str, seed: int | None) -> None:
     """Refuse a seed for a language that draws nothing, before any input."""
-    if seed is not None and not LANGUAGES[name].random:
+    if seed is not None and not LANGUAGES[name].runtime.random:
         raise _seed_refusal(name)
 
 
 def prepare_call(
     name: str,
     program: Program,
-    target: Callable[..., Any],
-    *,
-    scale: int | None = None,
-    seed: int | None = None,
-    reproducible: bool = False,
+    context: ExecutionContext,
 ) -> tuple[RunnerProgram, dict[str, Any]]:
     """Prepare source shape and options for a runner or machine constructor."""
     code = (
         program.splitlines()
-        if LANGUAGES[name].split and isinstance(program, str)
+        if LANGUAGES[name].runtime.split and isinstance(program, str)
         else program
     )
     options: dict[str, Any] = {}
-    if scale is not None:
-        options["scale"] = scale
-    draws = "rng" in inspect.signature(target).parameters
-    if seed is not None and not draws:
+    if context.scale is not None:
+        options["scale"] = context.scale
+    runtime = LANGUAGES[name].runtime
+    if context.seed is not None and not runtime.random:
         raise _seed_refusal(name)
-    if draws and (seed is not None or reproducible):
+    if runtime.random and (context.seed is not None or context.reproducible):
         try:
             options["rng"] = Seeded(
-                seed if seed is not None else getattr(target, "reproducible_seed", 0)
+                context.seed if context.seed is not None else runtime.reproducible_seed
             )
         except (TypeError, ValueError) as exc:
             raise with_hint(
                 ArgumentError(str(exc)),
                 ("use a supported seed value, for example the integer seed=0"),
             ) from exc
+    options.update(dialect_options(name, context.settings))
     return code, options
 
 

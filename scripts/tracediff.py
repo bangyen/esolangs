@@ -44,6 +44,7 @@ sys.path.insert(0, str(ROOT))
 import esolangs  # noqa: E402
 from esolangs.exceptions import GeneratorCapError  # noqa: E402
 from esolangs.registry import INTERPRETERS, LANGUAGES, resolve  # noqa: E402
+from esolangs.runtime._lifecycle import Completion, completion  # noqa: E402
 from esolangs.runtime.io import ScriptedIO  # noqa: E402
 from esolangs.runtime.randomness import Seeded  # noqa: E402
 
@@ -129,8 +130,8 @@ def _error(error: BaseException) -> Event:
 def _views(machine: object, ignored: frozenset[str]) -> Event:
     names = sorted(
         name
-        for name, attribute in vars(type(machine)).items()
-        if isinstance(attribute, property)
+        for name in dir(type(machine))
+        if isinstance(getattr(type(machine), name), property)
         and not name.startswith("_")
         and name not in ignored
     )
@@ -233,7 +234,10 @@ def trace(
         for _ in range(LIMIT):
             events.append((_views(machine, ignored), machine.snapshot(), io.getvalue()))
             if machine.halted:
-                if getattr(machine, "dumps_on_the_post_halt_step", False):
+                # Historical revisions still declare the old class flag.
+                if completion(machine) is Completion.POST_HALT or getattr(
+                    machine, "dumps_on_the_post_halt_step", False
+                ):
                     machine.step()
                     machine.step()  # idempotent by the VM contract
                     events.append(("dumped", io.getvalue()))
@@ -311,14 +315,14 @@ def corpus(name: str, count: int = RANDOM_PROGRAMS, max_n: int = 3) -> list[Prog
     tests = ROOT / "src/esolangs/languages" / language.id / "tests"
     path = tests / "cases.toml"
     if path.is_file():
-        for example in tomllib.loads(path.read_text()).get("examples", []):
-            programs.append(
-                (
-                    _example_text(path, example, "source"),
-                    _example_text(path, example, "input"),
-                )
+        programs.extend(
+            (
+                _example_text(path, example, "source"),
+                _example_text(path, example, "input"),
             )
-    if language.boolean is not None:
+            for example in tomllib.loads(path.read_text()).get("examples", [])
+        )
+    if language.backend is not None:
         parameterized = esolangs.describe(name)["parameterized"]
         for n in range(1, max_n + 1):
             for table in map("".join, itertools.product("01", repeat=1 << n)):
@@ -339,7 +343,9 @@ def corpus(name: str, count: int = RANDOM_PROGRAMS, max_n: int = 3) -> list[Prog
                                 name, bits, truth_table=table
                             )
                             programs.append((program, str(stdin)))
-    return programs + _random_programs(programs, count, language.fuzz_max_digits)
+    return programs + _random_programs(
+        programs, count, language.certification.fuzz_max_digits
+    )
 
 
 def differences(
@@ -429,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
     ignored = frozenset(filter(None, args.ignore_views.split(",")))
-    split = LANGUAGES[name].split
+    split = LANGUAGES[name].runtime.split
     new = importlib.import_module(INTERPRETERS[name])
     programs = corpus(name, args.random)
     path, prefix = _source_path(INTERPRETERS[name], args.old)

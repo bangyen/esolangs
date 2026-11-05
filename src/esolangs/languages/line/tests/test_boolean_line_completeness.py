@@ -67,7 +67,8 @@ def _walk_states(head: Node, table: str) -> dict[tuple[int, str], int]:
         is_fork = sub[:half] != sub[half:]
         assert sel.op == ("?" if is_fork else "")
         arms = [(0, sel.zero), (1, sel.nonzero)] if is_fork else [(0, sel.next)]
-        for bit, child in arms:
+        for bit, raw_child in arms:
+            child = raw_child
             if child is not None and child.op == "" and child.goto is not None:
                 child = child.goto
             assert child is not None
@@ -185,7 +186,7 @@ def test_complete_fold_wins_fallback_tie(monkeypatch) -> None:
     _generate.cache_clear()
     try:
         image = generator.line(table)
-        assert image._payload is graph  # noqa: SLF001 - check canonical selection
+        assert image._payload is graph
         assert limits == [plan.area + 1]
         _execute(table, image, range(4))
     finally:

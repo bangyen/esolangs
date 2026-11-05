@@ -3,7 +3,6 @@
     python scripts/new_language.py start "Name" --category tape_based
     python scripts/new_language.py check "Name"     # what is still missing
     python scripts/new_language.py finish "Name"    # regenerate, then verify
-    python scripts/new_language.py remove "Name"    # the inverse of all three
     python scripts/new_language.py bounds "Name"    # worst steps/bits per n
 
 ``start`` writes the interpreter, generator and test stubs.  ``check`` lists
@@ -11,24 +10,21 @@ every integration point the language still lacks, with the file and entry
 to add; ``tests/tooling/test_new_language.py`` runs it over the registry,
 so the list cannot drift from what the suite enforces.  Once the list is
 empty it runs the seconds-long tests ``finish`` would otherwise fail late.
-``bounds`` measures what the proof ledger's cells state and drafts them.
+``bounds`` measures resource maxima and their witnesses.
 ``finish`` regenerates every committed artifact and runs the full
 ``verify/gate.py`` gate.
-``remove`` deletes what ``check`` asks for, regenerates, and lists the
-mentions left in prose for a hand edit.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib
 import keyword
 import os
 import shlex
 import subprocess
 import sys
-from collections.abc import Callable, Container
 from dataclasses import dataclass
-from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -36,14 +32,14 @@ if TYPE_CHECKING:
     from esolangs.registry import Language
 
 ROOT = Path(__file__).parents[1]
-# ``remove``'s half lives beside this file, imported as a sibling whether
-# this runs as a script or is imported as ``scripts.new_language``.
+# Support direct execution and imports of the development tools.
+sys.path.insert(0, str(ROOT))
 if str(Path(__file__).parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).parent))
+from docs.catalogue import load as _catalogue_load  # noqa: E402
 from docs.curation import FAME_BACKLINKS  # noqa: E402
 from docs.curation import fragment_row as _curation_fragment  # noqa: E402
 from docs.proof_status import load as _proof_status_load  # noqa: E402
-from removal import language as removal  # noqa: E402
 
 CATEGORIES = (
     "grid_based",
@@ -55,29 +51,6 @@ CATEGORIES = (
     "variable_based",
     "other",
 )
-
-
-def _category_menu() -> str:
-    """Return one line per category with its two best-known members."""
-    from esolangs.registry import LANGUAGES
-
-    lines = []
-    for category in CATEGORIES:
-        members = sorted(
-            (n for n, lang in LANGUAGES.items() if lang.category == category),
-            key=lambda n: -_curation(n).get("backlinks", 0),
-        )
-        lines.append(f"  {category:<15} e.g. {', '.join(members[:2]) or '-'}")
-    return "\n".join(lines)
-
-
-def _ask_category() -> str | None:
-    """Prompt for a category on a terminal; None when there is none to ask."""
-    if not sys.stdin.isatty():
-        return None
-    print(f"category? (pass --category to skip this)\n{_category_menu()}")
-    answer = input("> ").strip()
-    return answer if answer in CATEGORIES else None
 
 
 def _slug(name: str) -> str:
@@ -118,6 +91,8 @@ Decisions:
 """
 
 from esolangs.registry._language import Language
+from esolangs.registry._backend import BooleanBackend
+from esolangs.runtime._definition import RuntimeSpec
 from esolangs.generation.helpers import _validate_truth_table
 
 
@@ -127,18 +102,20 @@ def {slug}(truth_table: str) -> str:
     raise NotImplementedError("{name} generator")
 
 
-# The registry entry.  Add split=True if run() takes one string per source
-# line, contract=BooleanContract(...) if the programs do not read one 0/1
-# line per input (docs/CONTRIBUTING.md#the-boolean-io-contract), and
-# wrap=wrap_chars (esolangs.generation.wrap) if a newline anywhere is harmless,
-# else no_wrap="<why a break changes the program>"; eof="..." if an
-# exhausted read has a spec value, empty_program="..." if "" is rejected,
-# random=True if an instruction draws at random (run(seed=...) fixes it);
+# RuntimeSpec owns split=True if run() takes source lines, eof="..." for an
+# EOF value, empty_program="..." for an empty-source error, and random=True
+# for random instructions. Language owns contract=BooleanContract(...) for
+# input other than one 0/1 line per input (CONTRIBUTING's Boolean I/O contract).
+# BooleanBackend owns wrap=wrap_chars if a newline anywhere is harmless,
+# else no_wrap="<why a break changes the program>";
 # a generator taking a width needs balance=, picking its squarest regime;
-# example=Example(pair=PAIR, expected=...) for a template, or
-# Example(expected=...) when the 0,1 row's output is not a bare "0" (a
+# template=TemplateSpec(pair=PAIR) for embedded inputs, and
+# Language owns example=Example(expected=...) when the output is not "0" (a
 # trailing newline, a dump).
-LANGUAGE = Language("{name}", "{slug}", category="{category}", boolean={slug})
+LANGUAGE = Language(
+    "{name}", RuntimeSpec("{slug}", category="{category}"),
+    backend=BooleanBackend(generate={slug}),
+)
 '''
 
 _GENERATOR_TEST = '''"""Tests for the {name} Boolean generator."""
@@ -235,11 +212,6 @@ class Gap:
     fix: str
 
 
-def _tests_module(module: str, attr: str) -> Container[str]:
-    value: Container[str] = removal.tests_attr(module, attr)
-    return value
-
-
 def _source_file(base: Path) -> Path | None:
     """Return ``base.py``, else ``base/__init__.py``, whichever exists."""
     return next(
@@ -259,16 +231,19 @@ def _unregistered(name: str, slug: str) -> list[Gap]:
         return [
             Gap(
                 "src/esolangs/registry/_table.py",
-                f'add Language("{name}", "{slug}") to _INTERPRETER_ONLY; add '
-                "split=True only if run() takes list[str], one string per line, "
-                "and random=True if an instruction draws at random",
+                f'add Language("{name}", RuntimeSpec("{slug}")) '
+                "to _INTERPRETER_ONLY; add "
+                "split=True inside RuntimeSpec only if run() takes list[str], "
+                "one string per line, and random=True for random instructions",
             )
         ]
     return [
         Gap(
             str(generator.relative_to(ROOT)),
-            f'end it with LANGUAGE = Language("{name}", "{slug}", '
-            f"boolean={slug}); add split=True only if run() takes list[str], "
+            f'end it with LANGUAGE = Language("{name}", RuntimeSpec("{slug}"), '
+            f"backend=BooleanBackend(generate={slug})); "
+            "add split=True inside RuntimeSpec only if "
+            "run() takes list[str], "
             "one string per source line, and contract=BooleanContract(...) if "
             "its programs do not read one 0/1 line per input "
             "(docs/CONTRIBUTING.md#the-boolean-io-contract)",
@@ -281,7 +256,7 @@ def _registered_generator(name: str) -> bool:
     from esolangs.registry import LANGUAGES
 
     lang = LANGUAGES.get(name)
-    return lang is not None and lang.boolean is not None
+    return lang is not None and lang.backend is not None
 
 
 def _common_gaps(name: str, module: str) -> list[Gap]:
@@ -315,8 +290,9 @@ def _common_gaps(name: str, module: str) -> list[Gap]:
         if "def test_placeholder_" in path.read_text(encoding="utf-8")
     )
     # tests/support/samples.py derives a generator language's sample itself.
-    if not _registered_generator(name) and name not in _tests_module(
-        "support.samples", "SAMPLES"
+    if (
+        not _registered_generator(name)
+        and name not in importlib.import_module("tests.support.samples").SAMPLES
     ):
         gaps.append(
             Gap(
@@ -356,9 +332,9 @@ def _generator_gaps(lang: Language) -> list[Gap]:
     from esolangs.generation.wrap import takes_width
     from esolangs.languages import generators
 
-    assert lang.boolean is not None
-    gen = lang.boolean.__name__
-    module_rel = lang.boolean.__module__.replace(".", "/")
+    assert lang.backend is not None
+    gen = lang.backend.generate.__name__
+    module_rel = lang.backend.generate.__module__.replace(".", "/")
     base = ROOT / f"src/{module_rel}"
     source = _source_file(base) or base / "__init__.py"
     source_rel = str(source.relative_to(ROOT))
@@ -383,8 +359,8 @@ def _generator_gaps(lang: Language) -> list[Gap]:
                 "`python scripts/docs/generate.py docs` to regenerate the exports",
             )
         )
-    width = takes_width(lang.boolean)
-    if not width and lang.wrap is None and not lang.no_wrap:
+    width = takes_width(lang.backend.generate)
+    if not width and lang.backend.wrap is None and not lang.backend.no_wrap:
         gaps.append(
             Gap(
                 source_rel,
@@ -394,7 +370,7 @@ def _generator_gaps(lang: Language) -> list[Gap]:
                 'would change the program as no_wrap="..."',
             )
         )
-    if width and lang.balance is None:
+    if width and lang.backend.balance is None:
         gaps.append(
             Gap(
                 source_rel,
@@ -430,7 +406,7 @@ def _ledger_gaps(name: str) -> list[Gap]:
         table = f"test_{cell}_formulas"
         if cell == "workspace" and "bits" not in stated:
             continue
-        if name not in _tests_module(f"proofs.{table}", "FORMULAS"):
+        if name not in importlib.import_module(f"tests.proofs.{cell}").FORMULAS:
             gaps.append(
                 Gap(
                     f"tests/proofs/{table}.py",
@@ -453,8 +429,8 @@ def check(name: str) -> list[Gap]:
     lang = LANGUAGES.get(name)
     if lang is None:
         return _unregistered(name, canonical_id(name))
-    gaps = _common_gaps(name, lang.interpreter or "")
-    if lang.boolean is not None:
+    gaps = _common_gaps(name, lang.runtime.interpreter or "")
+    if lang.backend is not None:
         gaps += _generator_gaps(lang)
     return gaps
 
@@ -474,7 +450,7 @@ def quick_tests(name: str) -> list[str]:
     its formula rows at their smallest arity, and the docstring conventions.
     """
     from esolangs.registry import LANGUAGES, example_stems
-    from esolangs.registry._language import Shape
+    from esolangs.registry._backend import Shape
 
     lang = LANGUAGES[name]
     nodes = [
@@ -496,7 +472,7 @@ def quick_tests(name: str) -> list[str]:
         "tests/interpreters/test_transition_purity.py"
         f"::test_interpreter_core_is_pure_for_its_sample[{name}]",
     ]
-    if lang.boolean is None:
+    if lang.backend is None:
         return _escaped(nodes)
     nodes += [
         "tests/proofs/test_ledger.py",
@@ -511,17 +487,15 @@ def quick_tests(name: str) -> list[str]:
         "tests/runtime/test_answer_plumbing.py::TestWhatHappensWhenAProgramIsUnderfed",
     ]
     catalogue = "tests/generators/test_boolean_canonical_catalogue.py::"
-    folding = removal.tests_attr(
-        "generators.test_boolean_canonical_catalogue", "_folding"
-    )
+    folding = _catalogue_load()["folding"]
     nodes.append(catalogue + "test_the_catalogue_covers_exactly_the_exceptions")
-    if name not in folding("constant"):
+    if name not in set(folding["constant"]):
         nodes.append(catalogue + f"test_a_constant_table_folds[{name}]")
-    if name not in folding("ignored") | folding("ignored_read"):
+    if name not in set(folding["ignored"]) | set(folding["ignored_read"]):
         nodes.append(
             catalogue + f"test_an_ignored_input_costs_under_half_a_real_one[{name}]"
         )
-    if lang.shape is not Shape.LOOKUP:
+    if lang.backend.shape is not Shape.LOOKUP:
         # A tree generator must fold an input the table ignores.
         nodes.append(
             "tests/generators/test_boolean_contract.py"
@@ -532,9 +506,7 @@ def quick_tests(name: str) -> list[str]:
         nodes.append(f"tests/tooling/test_examples.py::test_boolean_example[{stem}]")
     if (
         stem
-        in removal.tests_attr(
-            "interpreters.test_input_convention", "_reading_languages"
-        )()
+        in importlib.import_module("tests.support.input_convention").reading_languages()
     ):
         nodes.append(
             "tests/interpreters/test_input_convention.py"
@@ -542,7 +514,7 @@ def quick_tests(name: str) -> list[str]:
         )
     arities = []
     for table in ("execution", "workspace"):
-        formulas = removal.tests_attr(f"proofs.test_{table}_formulas", "FORMULAS")
+        formulas = importlib.import_module(f"tests.proofs.{table}").FORMULAS
         if name in formulas:
             arities.append(min(formulas[name][2]))
     if arities:
@@ -570,9 +542,13 @@ def sources(name: str) -> list[str]:
     from esolangs.registry import LANGUAGES
 
     lang = LANGUAGES[name]
-    modules = [f"esolangs.languages.{lang.id}.interpreter"] if lang.interpreter else []
-    if lang.boolean is not None:
-        modules.append(lang.boolean.__module__)
+    modules = (
+        [f"esolangs.languages.{lang.id}.interpreter"]
+        if lang.runtime.interpreter
+        else []
+    )
+    if lang.backend is not None:
+        modules.append(lang.backend.generate.__module__)
     found = []
     for module in dict.fromkeys(modules):
         base = ROOT / "src" / module.replace(".", "/")
@@ -595,8 +571,8 @@ def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str
     """
     import esolangs
 
-    tables = removal.tests_attr("proofs.test_execution_formulas", "_tables")
-    measure = removal.tests_attr("proofs.test_execution_formulas", "_measure")
+    execution = importlib.import_module("tests.proofs.execution")
+    tables, measure = execution.tables, execution.measure
     rows = []
     for n in arities:
         worst = {t: measure(name, t, written=True) for t in tables(name, n)}
@@ -608,118 +584,26 @@ def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str
     return rows
 
 
-#: Terms a fitted cell may combine, as the ledger's notation spells them.
-_TERMS: dict[str, Callable[[int], int]] = {
-    "T": lambda n: 2**n,
-    "n^2": lambda n: n * n,
-    "n": lambda n: n,
-    "bl(n)": int.bit_length,
-}
-#: Fewest terms first, so the simplest exact formula wins.
-_BASES = (
-    ("n",),
-    ("bl(n)",),
-    ("T",),
-    ("T", "n"),
-    ("n", "bl(n)"),
-    ("T", "bl(n)"),
-    ("n^2", "n"),
-    ("T", "n", "bl(n)"),
-)
-
-
-def _solve(rows: list[list[Fraction]], *, spare: bool = True) -> list[Fraction] | None:
-    """Return the unique exact solution of the augmented ``rows``, or None.
-
-    With ``spare``, None too when no row is left over to confirm it: k + 1
-    unknowns fit any k + 1 points, so an exact fit is evidence only past that.
-    """
-    unknowns = len(rows[0]) - 1
-    rows = [row[:] for row in rows]
-    for col in range(unknowns):
-        pivot = next((r for r in range(col, len(rows)) if rows[r][col]), None)
-        if pivot is None:
-            return None
-        rows[col], rows[pivot] = rows[pivot], rows[col]
-        rows[col] = [x / rows[col][col] for x in rows[col]]
-        for r, row in enumerate(rows):
-            if r != col and row[col]:
-                rows[r] = [
-                    x - row[col] * y for x, y in zip(row, rows[col], strict=True)
-                ]
-    if (spare and len(rows) == unknowns) or any(row[-1] for row in rows[unknowns:]):
-        return None
-    return [row[-1] for row in rows[:unknowns]]
-
-
-def _spelled(terms: tuple[str, ...], coefficients: list[int]) -> str:
-    """Return ``3T + n - 2`` for ``(T, n)`` and ``[3, 1, -2]``."""
-    parts: list[str] = []
-    for term, c in zip((*terms, ""), coefficients, strict=True):
-        if not c:
-            continue
-        magnitude = f"{'' if abs(c) == 1 and term else abs(c)}{term}"
-        sign = "-" if c < 0 else "+"
-        parts.append(f"{sign} {magnitude}" if parts else f"{'-' * (c < 0)}{magnitude}")
-    return " ".join(parts) or "0"
-
-
-def _fit(values: list[tuple[int, int]], unit: str) -> str:
-    """Return the simplest exact ``worst`` cell through ``values``, else FILL.
-
-    Integer combinations of ``_TERMS`` plus a constant, from n = 3 (where
-    the formula tests start), each confirmed by a point it was not solved
-    from and re-read through the tests' own parser.
-    """
-    parse = removal.tests_attr("proofs._formula", "parse")
-    values = [(n, v) for n, v in values if n >= 3]
-    for terms in _BASES:
-        rows = [
-            [Fraction(_TERMS[t](n)) for t in terms] + [Fraction(1), Fraction(v)]
-            for n, v in values
-        ]
-        solution = _solve(rows)
-        # Determined without n = 3 too: over 3..6 bl(n) is 2, 3, 3, 3, a
-        # free value at n = 3, and its 5 such fits on the ledger all missed
-        # n = 7; the 47 that survive this held.
-        if (
-            solution is None
-            or _solve(rows[1:], spare=False) is None
-            or any(c.denominator != 1 for c in solution)
-        ):
-            continue
-        coefficients = [int(c) for c in solution]
-        clause = f"worst {_spelled(terms, coefficients)} {unit}"
-        formula = parse(clause)[0]
-        if all(formula(n, "") == v for n, v in values):
-            grows = "T" in terms and coefficients[terms.index("T")]
-            return f"{'linear' if grows else 'poly n'}: {clause}"
-    return (
-        f"FILL: at most <formula in n, T, L> {unit}"
-        "  # more points (--max-n) fit more terms"
-    )
-
-
 def size_anchors(name: str) -> list[str]:
     """Return one line per ``Size:`` anchor in the generator's docstring.
 
     Each is re-measured as ``test_the_size_anchor_is_what_generate_emits``
     does; Sonata's and SwitchCase's went stale twice while being built.
     """
-    import importlib
     import inspect
 
     import esolangs
     from esolangs.registry import LANGUAGES
 
-    boolean = LANGUAGES[name].boolean
-    if boolean is None:
+    backend = LANGUAGES[name].backend
+    if backend is None:
         return []
+    boolean = backend.generate
     doc = inspect.cleandoc(importlib.import_module(boolean.__module__).__doc__ or "")
-    sections = "generators.generator_sections"
-    named_table = removal.tests_attr(sections, "named_table")
+    sections = importlib.import_module("tests.generators.generator_sections")
+    named_table = sections.named_table
     lines = []
-    for n, table, size, unit in removal.tests_attr(sections, "anchors")(doc):
+    for n, table, size, unit in sections.anchors(doc):
         program = esolangs.generate(name, named_table(n, table))
         got = (
             len(program)
@@ -732,7 +616,7 @@ def size_anchors(name: str) -> list[str]:
 
 
 def _print_bounds(name: str, max_n: int) -> None:
-    """Print the worst cases per arity and the ledger cells they support."""
+    """Print measured resource maxima, witnesses and size anchors."""
     # Steps feed the ledger's Execution cell, bits its Workspace cell
     # (peak written state); chars/row stays flat for an O(T) generator.
     rows = bounds(name, range(1, max_n + 1))
@@ -747,30 +631,6 @@ def _print_bounds(name: str, max_n: int) -> None:
     )
     if anchors := size_anchors(name):
         print("docstring Size: anchors", *anchors, sep="\n")
-    cells = [
-        f'execution = "{_fit([(r[0], r[1]) for r in rows], "commands")}"'
-        "  # or steps, rewrites: the interpreter's unit",
-        f'workspace = "{_fit([(r[0], r[2]) for r in rows], "bits")}"',
-    ]
-    rows_, _ = _proof_status_load()
-    if any(row.generator == name for row in rows_):
-        print("\n".join(cell for cell in cells if "FILL" not in cell))
-        return
-    ledger = "proofs._ledger"
-    labels = sorted(removal.tests_attr(ledger, "SCHEME_LABELS").values())
-    scaling = sorted(removal.tests_attr(ledger, "SCALING_CLASSES"))
-    print(
-        f"\n# append to src/esolangs/languages/{_slug(name)}/language.toml and "
-        "replace each FILL;\n# docs/proofs/index.md defines the labels under "
-        '"Proof schemes" and the ledger rows show the style',
-        "[proof_status]",
-        f'labels = ["FILL: {", ".join(labels)}"]  # plus "cap" or "exception"',
-        'qualification = "FILL: how the program computes the table, one sentence"',
-        f'scaling = "FILL: {" | ".join(scaling)}: in at most '
-        f'{removal.tests_attr(ledger, "LINEAR_CLAUSE_WORDS")} words"',
-        *cells,
-        sep="\n",
-    )
 
 
 def finish(name: str) -> int:
@@ -817,7 +677,7 @@ def _ci_only() -> int:
 
 
 def _gate() -> int:
-    """Regenerate, run the gate and CI's checks, and rerun failures alone."""
+    """Regenerate, then run the full gate and CI-only checks."""
     python = [sys.executable]
     for cmd in (
         [*python, "scripts/docs/generate.py", "examples"],
@@ -827,37 +687,11 @@ def _gate() -> int:
         print("+", " ".join(cmd[1:]), flush=True)
         if subprocess.run(cmd, cwd=ROOT, check=False).returncode:
             return 1
-    print("+ scripts/verify/gate.py --full --quiet", flush=True)
-    failed = []
-    with subprocess.Popen(
-        [*python, "scripts/verify/gate.py", "--full", "--quiet"],
-        cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    ) as gate:
-        assert gate.stdout is not None
-        for line in gate.stdout:
-            print(line, end="", flush=True)
-            if line.startswith("FAILED "):
-                failed.append(line[7:].split(" - ")[0].strip())
-    if not gate.returncode:
-        return _ci_only()
-    if not failed:
-        return 1  # not a pytest failure
-    # A loaded machine pushes borderline tests past their duration band.
-    # Rerunning only the failures, serially, separates those from real ones.
-    # The ids come from this run's output: pytest's own --lf record can
-    # hold tests since deleted, and then reruns the whole suite.
-    print("+ rerunning the failed tests alone", flush=True)
-    rerun = [*python, "-m", "pytest", "-q", "-n", "0", "-m", "", *failed]
-    if subprocess.run(rerun, cwd=ROOT, check=False).returncode:
+    cmd = [*python, "scripts/verify/gate.py", "--full", "--quiet"]
+    print("+", " ".join(cmd[1:]), flush=True)
+    if subprocess.run(cmd, cwd=ROOT, check=False).returncode:
         return 1
-    print(
-        "every failed test passed alone: the failures were load, not the "
-        "language; rerun the gate on a quiet machine before pushing"
-    )
-    return 0
+    return _ci_only()
 
 
 def _registered_name(name: str) -> str:
@@ -906,7 +740,7 @@ def _regenerate() -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Dispatch ``start``, ``check``, ``finish`` or ``remove``."""
+    """Dispatch ``start``, ``check``, ``finish`` or ``bounds``."""
     argv = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -914,24 +748,23 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     start = sub.add_parser("start", help="write the stubs")
     start.add_argument("name")
-    start.add_argument("--category", choices=CATEGORIES, help="asked if omitted")
+    start.add_argument("--category", choices=CATEGORIES, required=True)
     start.add_argument(
         "--interpreter-only",
         action="store_true",
         help="no generator: only for a famous language whose spec precludes one",
     )
-    for command in ("check", "finish", "remove"):
+    for command in ("check", "finish"):
         sub.add_parser(command).add_argument("name")
     measure = sub.add_parser("bounds", help="worst steps and bits per arity")
     measure.add_argument("name")
     measure.add_argument("--max-n", type=int, default=6)
     args = parser.parse_args(argv)
-    if args.command in {"check", "finish", "bounds", "remove"}:
+    if args.command in {"check", "finish", "bounds"}:
         # A new LANGUAGE is registered by the export this writes, but
         # docs.generate imports the package first, so its registry predates
         # the export: rerun on the new one.  The first check after `start`
-        # otherwise asked for the LANGUAGE the stub already had, and `remove`
-        # of a stub never checked raised KeyError.
+        # otherwise asked for the LANGUAGE the stub already had.
         sys.path.insert(0, str(ROOT / "scripts"))
         from docs.generate import update_exports
 
@@ -940,8 +773,6 @@ def main(argv: list[str] | None = None) -> int:
         try:
             args.name = _registered_name(args.name)
         except ValueError as exc:
-            if args.command == "remove":
-                parser.error(str(exc))
             parser.error(f"{exc}; a new one starts with: just new-language")
     if args.command == "bounds":
         try:
@@ -961,7 +792,7 @@ def main(argv: list[str] | None = None) -> int:
         quick = [sys.executable, "-m", "pytest", "-q", "-n", "0", "-m", ""]
         tests = quick_tests(args.name)
         print("+ pytest", " ".join(tests), flush=True)
-        failed = subprocess.run([*quick, *tests], cwd=ROOT)
+        failed = subprocess.run([*quick, *tests], cwd=ROOT, check=False)
         if failed.returncode:
             print(f"{args.name}: integrated, but fix the failures above first")
             return 1
@@ -972,19 +803,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "finish":
         return finish(args.name)
-    if args.command == "remove":
-        try:
-            leftover = removal.remove(args.name)
-        except ValueError as exc:
-            parser.error(str(exc))
-        except KeyError:
-            parser.error(f"{args.name} is not registered; nothing to remove")
-        print(f"removed {args.name}; {len(leftover)} mention(s) to review")
-        print("\n".join(leftover))
-        return 0
-    args.category = args.category or _ask_category()
-    if args.category is None:
-        parser.error(f"--category is one of:\n{_category_menu()}")
     try:
         paths = scaffold(args.name, args.category, generator=not args.interpreter_only)
     except (ValueError, FileExistsError) as exc:

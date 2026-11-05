@@ -1,4 +1,4 @@
-"""Measure one generated artifact's size, time, steps, and actual answers."""
+"""Emit JSON measuring one generated artifact's size, time, steps and answers."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from typing import Any, BinaryIO, cast
 # but required when imported as `scripts.benchmark`, e.g. by tests.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from source_units import source_units
 from verify.process import (
     EXCERPT_BYTES,
     MAX_LOG_BYTES,
@@ -135,12 +136,6 @@ def evidence_session() -> Iterator[None]:
 
 def _bits(row: int, inputs: int) -> list[int]:
     return [(row >> shift) & 1 for shift in range(inputs - 1, -1, -1)]
-
-
-def _source_size(program: esolangs.Program) -> int:
-    if isinstance(program, (str, esolangs.CompressedText)):
-        return len(program)
-    return sum(len(row) for row in program.rows)
 
 
 def _utf8_bits(program: esolangs.Program) -> int | None:
@@ -332,9 +327,9 @@ def _payload_profile(language: str, vm: VM) -> dict[str, int] | None:
     """Count logical data and control integers where the language splits them.
 
     Excludes Python overhead, static parser indexes and I/O state; what a
-    machine's state holds is its ``LANGUAGE.payload``'s to say.
+    machine's state holds is its ``LANGUAGE.certification.payload``'s to say.
     """
-    split = LANGUAGES[language].payload
+    split = LANGUAGES[language].certification.payload
     if split is None:
         return None
     data, control, pc, flags = split(cast(SnapshotVM, vm).snapshot())
@@ -501,7 +496,7 @@ def _measure(
     for _ in range(repeat):
         started = time.perf_counter_ns()
         program = esolangs.generate(language, table)
-        _source_size(program)
+        source_units(program)
         timings.append(time.perf_counter_ns() - started)
     assert program is not None
     facts = esolangs.describe(language)
@@ -542,7 +537,7 @@ def _measure(
         "truth_table": table,
         "inputs": len(table).bit_length() - 1,
         "source_kind": facts["source_kind"],
-        "source_units": _source_size(program),
+        "source_units": source_units(program),
         "source_utf8_bits": _utf8_bits(program),
         "generation_ns_best": min(timings),
         "generation_ns_median": int(statistics.median(timings)),
@@ -624,11 +619,6 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="sample stores; languages with a payload split report integers too",
     )
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="the full record; the default when stdout is not a terminal",
-    )
     args = parser.parse_args(argv)
     if args.repeat < 1 or args.step_cap < 1:
         parser.error("--repeat and --step-cap must be positive")
@@ -652,42 +642,8 @@ def main(argv: list[str] | None = None) -> int:
         generation_timeout=args.generation_timeout,
         track_store=args.track_store,
     )
-    if args.json or not sys.stdout.isatty():
-        print(json.dumps(result, indent=2, sort_keys=True))
-    else:
-        print(summary(result))
+    print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if all(item["matches"] is True for item in result["executions"]) else 1
-
-
-def summary(result: dict[str, Any]) -> str:
-    """Return the fields a size comparison reads, and every wrong row."""
-    rows = result["executions"]
-    right = sum(item["matches"] is True for item in rows)
-    commands = (
-        f"worst {result['worst_row_commands']} commands"
-        if result["all_rows"]
-        else f"{result['commands']} commands on row {result['row']}"
-    )
-    lines = [
-        f"{result['language']} {result['truth_table']}: {right}/{len(rows)} "
-        f"rows correct, {result['source_units']} source units "
-        f"({result['source_kind']}), {commands}"
-    ]
-    lines += [
-        f"  row {item['row']}: answered {item['actual_answer']!r}, expected "
-        f"{item['expected_answer']!r}, {item['execution_status']}"
-        for item in rows
-        if item["matches"] is not True
-    ]
-    peaks = [
-        f"{key.removeprefix('peak_').replace('_', ' ')} {value}"
-        for key, value in sorted(result.items())
-        if key.startswith("peak_") and value is not None
-    ]
-    if peaks:
-        lines.append("  peak " + ", ".join(peaks))
-    lines.append("--json for the full record")
-    return "\n".join(lines)
 
 
 def _post(

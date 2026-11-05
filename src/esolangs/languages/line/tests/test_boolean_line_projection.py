@@ -8,7 +8,7 @@ from esolangs.languages.line.generator import balance, line, projected_boolean
 from esolangs.languages.line.interpreter import _Machine
 from esolangs.raster import Raster
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
+from tests.support.generator_support import measure_run
 
 
 def _lift(core, n, kept):
@@ -34,12 +34,7 @@ def _execute(table, image, rows, trace=None):
     for row in rows:
         vm.state = (0, 0, 0, ())
         vm.io = ScriptedIO(" ".join(f"{row:0{n}b}"))
-        written = WrittenState(vm.snapshot())
-        commands = 0
-        while not vm.halted and commands <= 5 * n:
-            vm.step()
-            written.sample(vm.snapshot())
-            commands += 1
+        commands, written = measure_run(vm, limit=5 * n)
         assert vm.halted
         assert vm.io.getvalue() == table[row]
         if trace is not None:
@@ -109,7 +104,7 @@ def test_compact_loader_admits_a_shared_return_within_the_original_input_budget(
     core = residual * 3 + "0" * 64
     table = _lift(core, 16, tuple(range(8, 16)))
     image = line(table)
-    assert _has_goto(image._payload)  # noqa: SLF001 - physical sharing control
+    assert _has_goto(image._payload)
     _execute(table, image, [row | fill for row in range(256) for fill in (0, 255 << 8)])
 
 
@@ -133,7 +128,7 @@ def test_public_multiple_returns_reduce_mixed_residual_area() -> None:
             return returns(node.zero) + returns(node.nonzero)
         return returns(node.next)
 
-    assert returns(image._payload) == 35  # noqa: SLF001 - generator-owned graph
+    assert returns(image._payload) == 35
     assert len(image.rows) * len(image.rows[0]) == 23496000 < 47454400 < 4031899200
     rows = [row | fill for row in range(512) for fill in (0, 127 << 9)]
     assert _execute(table, image, rows) == 32

@@ -1,8 +1,8 @@
 """The scoping rule narrows a check without ever narrowing what it proves."""
 
 import subprocess
+from functools import partial
 from pathlib import Path
-from typing import Any
 from unittest import mock
 
 import pytest
@@ -13,8 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "verify" / "scope.py"
 
 
-def load_script() -> Any:
-    return load(SCRIPT)
+load_script = partial(load, SCRIPT)
 
 
 # 2.9s over 6 tests: shells out to git.
@@ -71,6 +70,7 @@ class TestWidensToEverything:
             "scripts/verify/gate.py",
             "scripts/verify/scope.py",
             "scripts/verify/process.py",
+            ".github/actions/setup/action.yml",
             "scripts/verify/failures.py",
             "checks/new_check.py",
             "uv.lock",
@@ -80,23 +80,23 @@ class TestWidensToEverything:
             monkeypatch.setattr(
                 scope, "_scope_changed_files", lambda name=name: (name,)
             )
-            skip, reason = scope._scope_plan(full=False)  # noqa: SLF001
-            assert skip is None, (name, reason)
+            whole, reason = scope._scope_plan(full=False)
+            assert whole, (name, reason)
 
     def test_ordinary_interpreter_does_not_widen(self, monkeypatch) -> None:
         """A single interpreter is the case scoping exists to narrow."""
         scope = load_script()
         changed = ["src/esolangs/languages/brainfuck/interpreter.py"]
         assert scope.widens_to_everything(changed) is None
-        selected = scope._pytest_scope(changed)  # noqa: SLF001
+        selected = scope._pytest_scope(changed)
         assert isinstance(selected, list)
         assert "src/esolangs/languages/brainfuck/tests/test_brainfuck.py" in selected
         assert set(scope.INTERPRETER_CONTRACT_TESTS) <= set(selected)
         monkeypatch.delenv("VERIFY_FULL", raising=False)
         monkeypatch.setattr(scope, "_scope_changed_files", lambda: ("docs/usage.md",))
-        skip, _ = scope._scope_plan(full=False)  # noqa: SLF001
-        assert skip == set(scope.STEP_SCOPE)
-        assert scope._scoped_cmd("pytest", ["pytest"], ["docs/usage.md"]) is None  # noqa: SLF001
+        whole, _ = scope._scope_plan(full=False)
+        assert not whole
+        assert scope._scoped_cmd("pytest", ["pytest"], ["docs/usage.md"]) is None
 
 
 def test_empty_branch_diff_does_not_fall_back_to_previous_commit() -> None:
@@ -184,17 +184,9 @@ def test_nul_paths_and_rename_sources_are_preserved(bad) -> None:
 def test_shared_proof_dependencies_keep_their_checks(monkeypatch):
     scope = load_script()
     monkeypatch.delenv("VERIFY_FULL", raising=False)
-    cases = {
-        "src/esolangs/generation/shared_flag.py": {
-            "deep proofs (verify band)",
-            "generator size baseline",
-            "exception leaks",
-        },
-        "src/esolangs/vm.py": {"deep proofs (verify band)", "generator size baseline"},
-        "tests/proofs/formulas.py": {"deep proofs (verify band)"},
-    }
-    for path, required in cases.items():
-        monkeypatch.setattr(scope, "_scope_changed_files", lambda path=path: (path,))
-        skip, _ = scope._scope_plan(full=False)  # noqa: SLF001
-        assert skip is None or required.isdisjoint(skip), path
-        assert scope._pytest_scope([path]) == scope.WHOLE_SUITE, path  # noqa: SLF001
+    for path in (
+        "src/esolangs/generation/shared_flag.py",
+        "src/esolangs/vm.py",
+        "tests/proofs/formulas.py",
+    ):
+        assert scope._pytest_scope([path]) == scope.WHOLE_SUITE, path

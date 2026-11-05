@@ -3,7 +3,7 @@
 import pytest
 
 import esolangs
-from tests.support.stdin_check import _check_stdin
+from tests.support.generator_support import assert_every_row, measure_run
 
 #: Every one- and two-input table; a tree's folding bugs show here first.
 TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
@@ -12,17 +12,7 @@ TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
 def test_every_row_prints_its_answer(table: str) -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
-    n = len(table).bit_length() - 1
-    program = esolangs.generate("Blindfolded Arithmetic", table)
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("Blindfolded Arithmetic", bits)
-        got = esolangs.run("Blindfolded Arithmetic", program, stdin=stdin, timeout=5)
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("Blindfolded Arithmetic", got) == table[row], (
-            table,
-            row,
-        )
+    assert_every_row("Blindfolded Arithmetic", table)
 
 
 def test_the_input_is_the_row_number() -> None:
@@ -32,7 +22,6 @@ def test_the_input_is_the_row_number() -> None:
     assert esolangs.encode_inputs("Blindfolded Arithmetic", [1, 0]) == "3\n"
     _check_alternating_rounds()
     from esolangs.vm import make_vm
-    from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
         for bit in "01":
@@ -43,21 +32,10 @@ def test_the_input_is_the_row_number() -> None:
                 assert len(source.replace("\n", "")) == 11
                 for row in (0, 1, (1 << n) - 1):
                     vm = make_vm("Blindfolded Arithmetic", source, stdin=f"{row + 1}\n")
-                    state = WrittenState(vm.snapshot())
-                    steps = 0
-                    while not vm.halted:
-                        vm.step()
-                        state.sample(vm.snapshot())
-                        steps += 1
+                    steps, state = measure_run(vm)
                     assert vm.output == bit
                     assert steps == 2
                     assert state.bits <= n + 8
-
-
-@pytest.mark.parametrize("stdin", ["0\n", "5\n"])
-def test_a_row_number_outside_one_to_t_is_refused(stdin: str) -> None:
-    with pytest.raises(esolangs.ArgumentError, match=r"out of range.*\(1\.\.4\)"):
-        _check_stdin("Blindfolded Arithmetic", stdin, "0110")
 
 
 def _check_alternating_rounds() -> None:

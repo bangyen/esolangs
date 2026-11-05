@@ -39,8 +39,11 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.languages.laserfuck.proof_formulas import execution, workspace
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Example, Language
+from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["laserfuck"]
 
@@ -834,7 +837,7 @@ def _laserfuck_tiled(table: str) -> str:
             grid.put_run(exit_row + offset, base + col, text)
     floor = exit_row + len(top.rows)
     # Wires run from the cut rows to columns past the whole top part.
-    column = max(max(len(line) for line in grid.cells), base + 1)
+    column = max(base + 1, *(len(line) for line in grid.cells))
     for row, _, first, skipped in top.cuts:
         sub = _TreeEmitter(table, n)
         sub.emit(cut, first, 0, 0, skipped)
@@ -881,20 +884,24 @@ def balance_laserfuck(table: str, default: str) -> str:
 
 LANGUAGE = Language(
     "LaserFuck",
-    "laserfuck",
-    category="grid_based",
-    random=True,
-    boolean=laserfuck,
-    split=True,
+    RuntimeSpec(
+        "laserfuck",
+        category="grid_based",
+        random=True,
+        split=True,
+        # Seed 2 draws heading 0 (up), matching this language's examples.
+        reproducible_seed=2,
+    ),
+    backend=BooleanBackend(generate=laserfuck, balance=balance_laserfuck, grid=True),
     contract=BooleanContract(
         answer_mode="dump",
         note="the initial heading is random by spec, so the example pins "
         "the source it is drawn from: seed 0 draws heading 3",
         input_shape="char_stream",
     ),
-    balance=balance_laserfuck,
-    proof_execution=(execution, True, (5, 6, 7)),
-    proof_workspace=(workspace, True, (5, 6, 7)),
+    certification=CertificationSpec(
+        proof_execution=(execution, True, (5, 6, 7)),
+        proof_workspace=(workspace, True, (5, 6, 7)),
+    ),
     example=Example(expected="0", kwargs=(("seed", 0),)),
-    grid=True,
 )

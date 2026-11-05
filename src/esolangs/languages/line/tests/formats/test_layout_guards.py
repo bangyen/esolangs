@@ -4,6 +4,7 @@ import pytest
 
 from esolangs.languages.line.generator import layout, render
 from esolangs.languages.line.interpreter import extract
+from esolangs.languages.line.interpreter.lattice import Vertex
 from esolangs.languages.line.interpreter.mask import Mask
 from esolangs.languages.line.tests.formats.bf_to_line import bf_to_line
 
@@ -31,10 +32,10 @@ def test_stray_specks_outside_the_cursor_are_not_a_path() -> None:
 
 def test_trailing_noise_does_not_complete_a_kink() -> None:
     vertices = [
-        extract.Vertex(0, 0, 0),
-        extract.Vertex(-20, 0, 1),
-        extract.Vertex(-40, 20, 2),
-        extract.Vertex(-40, 21, None),
+        Vertex(0, 0, 0),
+        Vertex(-20, 0, 1),
+        Vertex(-40, 20, 2),
+        Vertex(-40, 21, None),
     ]
     assert extract.classify_ops(vertices, unit=20) == []
 
@@ -47,9 +48,9 @@ def test_return_bay_clearance_and_body_axis(spacing, x, possible, monkeypatch) -
     target = layout.Node("?", nonzero=layout.Node("o"))
     monkeypatch.setattr(layout, "_subtree_extent", lambda _node, _plan: (0, 10, -2, 2))
     monkeypatch.setattr(layout, "_arm_spacing", lambda _node, _plan: spacing)
-    plan = layout._Plan()  # noqa: SLF001
+    plan = layout._Plan()
     # In the body's frame this is the near edge (y=0), strictly between its sides.
-    legs = layout._loop_return_legs(  # noqa: SLF001 - routing premises under test
+    legs = layout._loop_return_legs(
         (-x, spacing), target, {id(target): ((0, 0), (1, 0))}, plan
     )
     assert (legs is not None) is possible

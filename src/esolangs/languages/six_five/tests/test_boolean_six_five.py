@@ -25,6 +25,8 @@ from esolangs.languages.six_five.generator import (
 )
 from tests.generators.boolean_runners import _run_from, _runner
 from tests.generators.sample_tables import five_input_sample
+from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import assert_constant_output
 from tests.support.witness_tables import dense as _dense
 from tests.support.witness_tables import row_bits, witnesses
 
@@ -134,7 +136,7 @@ class TestSixFive:
 
     def test_folding_is_still_per_order_even_though_sharing_is_not(self) -> None:
         """Parity resists folding under every order, and is built anyway."""
-        parity = "".join(str(bin(row).count("1") % 2) for row in range(64))
+        parity = "".join(str((row).bit_count() % 2) for row in range(64))
         for perm in permutations(range(6)):
             assert _six_five_markers(permute_truth_table(parity, perm)) == 63
         assert _markers(boolean.six_five(parity)) <= 35
@@ -178,12 +180,12 @@ class TestSixFive:
 
     def test_parity_is_the_easy_case_once_subtrees_are_shared(self) -> None:
         """Sharing inverts which table is the worst case."""
-        parity6 = "".join(str(bin(row).count("1") % 2) for row in range(64))
+        parity6 = "".join(str((row).bit_count() % 2) for row in range(64))
         assert _six_five_markers(parity6) == 63 > 35
         assert _markers(boolean.six_five(parity6)) <= 35
         assert boolean.six_five(parity6)
 
-        parity10 = "".join(str(bin(row).count("1") % 2) for row in range(1024))
+        parity10 = "".join(str((row).bit_count() % 2) for row in range(1024))
         assert _markers(boolean.six_five(parity10)) <= 35
         assert boolean.six_five(parity10)
 
@@ -458,26 +460,14 @@ def test_internal_route_budget_is_not_a_generator_restriction() -> None:
 def _check_constants() -> None:
     import esolangs
     from esolangs.languages.six_five.interpreter import run
-    from esolangs.runtime.io import ScriptedIO
 
     for n in range(1, 13):
-
-        class ReadFirstIO(ScriptedIO):
-            expected = n
-
-            def _write(self, value: object) -> None:
-                assert self.reads == self.expected
-                super()._write(value)
-
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("6-5", bit * (1 << n), **options)
                 for row in ("0" * n, "1" * n):
-                    io = ReadFirstIO(row + "7")
-                    run(program, io)
-                    assert io.getvalue() == bit
-                    assert io.reads == n
-                    assert io.past_end == 0
+                    io = ReadFirstIO(row + "7", expected=n)
+                    assert_constant_output(run, program, io, bit, n)
                     assert io.input_char() == ord("7")
 
 

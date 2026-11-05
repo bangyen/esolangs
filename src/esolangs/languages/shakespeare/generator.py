@@ -31,7 +31,9 @@ from esolangs.generation.helpers import (
     read_at,
 )
 from esolangs.generation.wrap import wrap_space_delimited
-from esolangs.registry._language import Language, Shape
+from esolangs.registry._backend import BooleanBackend, Shape
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
 
 #: Bits packed by one sentence; bounds the parser's nesting.
 _CHUNK = 64
@@ -161,10 +163,12 @@ def shakespeare(truth_table: str) -> str:
 
 LANGUAGE = Language(
     "Shakespeare",
-    "shakespeare",
-    category="stack_based",
-    boolean=shakespeare,
-    shape=Shape.LOOKUP,
-    wrap=wrap_space_delimited,
-    empty_program="Shakespeare line 1: empty play",
+    RuntimeSpec(
+        "shakespeare",
+        category="stack_based",
+        empty_program="Shakespeare line 1: empty play",
+    ),
+    backend=BooleanBackend(
+        generate=shakespeare, shape=Shape.LOOKUP, wrap=wrap_space_delimited
+    ),
 )

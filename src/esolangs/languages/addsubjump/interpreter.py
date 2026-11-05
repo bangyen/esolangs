@@ -85,11 +85,11 @@ def _source_lines(code: str) -> list[list[str]]:
         r"/\*.*?\*/",
         lambda match: "\n" * match.group().count("\n"),
         code,
-        flags=re.S,
+        flags=re.DOTALL,
     )
     lines = []
-    for raw in code.splitlines():
-        raw = raw.split("//", 1)[0].split("#", 1)[0]
+    for raw_line in code.splitlines():
+        raw = raw_line.split("//", 1)[0].split("#", 1)[0]
         tokens = re.findall(r"\{|\}|[^\s{}]+", raw)
         if tokens:
             lines.append(tokens)
