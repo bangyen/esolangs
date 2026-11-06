@@ -18,11 +18,18 @@ Errors:
 
 from __future__ import annotations
 
-from typing import NamedTuple
+from collections.abc import Mapping
+from functools import partial
+from typing import Any, NamedTuple
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.bfstack.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -105,6 +112,11 @@ def _advance(
     return _State(ind + 1, stk, lst)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "bfstack-v1", ("data_stack", "loop_stack", "instruction", "input_cursor")
+)
+
+
 class _Machine:
     """A BFStack run: one immutable ``_State``, rebound per step."""
 
@@ -155,6 +167,15 @@ class _Machine:
         # into a running machine -- the state's own tuple is unreachable.
         return list(self.state.stk)
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            data_stack=self.state.stk,
+            loop_stack=self.state.lst,
+            instruction=self.state.ind,
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         # Both stacks are already tuples, so they go in as they stand.
@@ -196,10 +217,26 @@ class _Machine:
         self.state = _advance(self.state, self.code, self._jumps, byte)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines; bfstack has no runtime options."""
+    if not isinstance(source, str):
+        raise TypeError("bfstack machines require text source")
+    if options:
+        raise TypeError("bfstack machines accept no runtime options")
+    return partial(_Machine, source)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run a BFStack program, halting on an invalid empty-stack operation."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run a BFStack program, halting on an invalid empty-stack operation."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -36,14 +36,8 @@ from esolangs.generation.helpers import (
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import (
     _DIMENSIONAL_COMMAND,
-    _dimensional,
     wrap_program,
 )
-from esolangs.languages.dimensional.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["dimensional"]
 
@@ -163,7 +157,7 @@ def _paint(truth_table: str) -> str:
 
 
 def _advance(length: int) -> str:
-    """Move along dimension 1 using unary, counted, or balanced-stride commands."""
+    """Move along dimension 1 using bare steps or a square-root-stride counted loop."""
     bare = f">{_INDEX}" * length
     # The loop is the build on long-run classes, inert on random tables
     # ([ablations.zero_run_loops]).  Nine is the first zero run that a counted
@@ -230,17 +224,3 @@ def _balance(table: str, default: str) -> str:
     tokens = re.findall(_DIMENSIONAL_COMMAND, default)
     width = balanced_token_width(tokens, minimum=2)
     return _program(table, width)
-
-
-LANGUAGE = Language(
-    "Dimensional",
-    RuntimeSpec("dimensional", category="tape_based"),
-    backend=BooleanBackend(
-        generate=dimensional,
-        # Not a tree: one painted cell per entry along dimension 1.
-        shape=Shape.LOOKUP,
-        wrap=_dimensional,
-        balance=_balance,
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 4))),
-)

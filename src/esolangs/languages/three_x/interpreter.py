@@ -25,11 +25,18 @@ Decisions:
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from fractions import Fraction
+from typing import Any
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.three_x.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -107,6 +114,12 @@ def _loaded(
 _RATIONAL = re.compile(r"^[+-]?\d+(?:/\d+)?$")
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "three-x-v1",
+    ("instruction", "operands", "loop_returns", "variables", "input_cursor"),
+)
+
+
 class _Machine:
     """Per-run 3x state: the code, stack, jump stack, variables, and cursor."""
 
@@ -153,6 +166,16 @@ class _Machine:
     def ip(self) -> int:
         """The code cursor."""
         return self.state[0]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.state[0],
+            operands=self.state[1],
+            loop_returns=self.state[2],
+            variables=frozenset(self.state[3]),
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -275,10 +298,30 @@ def _advance(
     return (ind + 1, stack, jumps, variables)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("three_x machines require text source")
+    if options:
+        raise TypeError("three_x machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run a 3x program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run a 3x program."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

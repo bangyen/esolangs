@@ -8,7 +8,7 @@ import pytest
 import esolangs
 from esolangs.generation.branch_decoder import hoisted_tree
 from esolangs.generation.packed_decoder import packed_decoder
-from esolangs.languages import generators as boolean
+from esolangs.languages.s_bleq import generator as boolean
 from esolangs.languages.s_bleq.generator import _compact_tree, _tree_min_chars
 from esolangs.languages.s_bleq.interpreter import _Machine
 from esolangs.languages.s_bleq.tests.formulas import below_eleven, tree_chars
@@ -44,7 +44,7 @@ def test_constant_reads_once_and_falls_off_after_output(n: int, bit: str) -> Non
 @pytest.mark.parametrize("n", [3, 8])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_balanced_constants_read_every_input(n: int, bit: str) -> None:
-    program = esolangs.generate("S*bleq", bit * (1 << n), balance=True)
+    program = esolangs.generate("S*bleq", bit * (1 << n), balance=True).source
     for row in range(1 << n):
         io = ScriptedIO(f"{row:0{n}b}" + "extra")
         machine = _Machine(str(program), io)
@@ -127,7 +127,7 @@ def test_size_below_eleven_inputs_is_at_most_the_shorter_route(n: int) -> None:
     """The ledger's ``worst P`` starts at n = 11; below, min(tree, P) bounds it."""
     bound = below_eleven(n) if n >= 5 else tree_chars(n)
     for table in _tables("S*bleq", n):
-        assert len(esolangs.generate("S*bleq", table)) <= bound, table
+        assert len(esolangs.generate("S*bleq", table).source) <= bound, table
 
 
 def test_flipped_tree_ends_the_and_relay_jumps() -> None:
@@ -146,7 +146,7 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("S*bleq", bit * (1 << n), **options)
+                program = esolangs.generate("S*bleq", bit * (1 << n), **options).source
                 if not options:
                     assert len(program) == 7 * n + 7
                 peak = 0
@@ -156,11 +156,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "7", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 1000
                     assert io.getvalue().strip() == bit
@@ -197,3 +197,30 @@ def _check_compacted_trees() -> None:
                 assert io.getvalue() == table[row]
                 assert io.past_end == 0
                 assert io.input_char() == ord("!")
+
+
+def test_packed_execution_bound_recognizes_the_emitted_cells() -> None:
+    for n in (5, 6, 10):
+        from esolangs.languages.s_bleq.proof_formulas import _packed_steps, execution
+
+        table = format(random.Random(1847).getrandbits(1 << n), f"0{1 << n}b")
+        program = packed_decoder(table)
+        bound = _packed_steps(n, list(map(int, program.split())))
+        assert bound is not None
+        assert execution(n, program) == bound
+        peak = 0
+        rows = range(1 << n) if n <= 6 else (0, 1, 511, 512, 1023)
+        for row in rows:
+            io = ScriptedIO(f"{row:0{n}b}" + "Q")
+            machine = _Machine(program, io)
+            steps = 0
+            while not machine.halted:
+                machine.step()
+                steps += 1
+                assert steps <= bound
+            assert io.getvalue() == table[row]
+            assert io.reads == n
+            assert io.input_char() == ord("Q")
+            peak = max(peak, steps)
+        if n <= 6:
+            assert peak == bound

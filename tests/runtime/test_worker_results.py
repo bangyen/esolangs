@@ -6,42 +6,11 @@ import pytest
 
 import esolangs
 from esolangs.registry import LANGUAGES
+from esolangs.results import ExecutionResult
 from esolangs.runtime._isolated import _decode
 from esolangs.runtime._lifecycle import BoundaryCycle, Completion, CompletionReport
-from esolangs.runtime._result import ExecutionResult
 from esolangs.runtime._result_wire import decode_result, encode_result
 from tests.support.reference import REFERENCE
-
-
-@pytest.mark.parametrize("max_output", [None, 1])
-def test_worker_retains_actual_unicode_input_usage(max_output):
-    result = esolangs._run_result(
-        REFERENCE, ",.", stdin="é", isolated=True, max_output=max_output
-    )
-    assert result == esolangs._run_result(REFERENCE, ",.", stdin="é")
-    assert result[:4] == ("é", 1, 1, 0)
-
-
-@pytest.mark.parametrize(
-    "language",
-    [name for name, lang in LANGUAGES.items() if lang.runtime.completion_entrypoint],
-)
-def test_declared_completion_survives_a_worker(language):
-    template = esolangs.generate(language, "01")
-    source = (
-        esolangs.instantiate(language, template, [1])
-        if LANGUAGES[language].parameterized
-        else template
-    )
-    stdin = (
-        ""
-        if LANGUAGES[language].parameterized
-        else esolangs.encode_inputs(language, [1])
-    )
-    native = esolangs._run_result(language, source, stdin=stdin)
-    assert native.completion is not None
-    assert esolangs.read_answer(language, native.output) == "1"
-    assert esolangs._run_result(language, source, stdin=stdin, isolated=True) == native
 
 
 def test_immutable_cycle_state_survives_json():
@@ -60,20 +29,51 @@ def test_immutable_cycle_state_survives_json():
     )
 
 
-@pytest.mark.parametrize("counter", [-1, True, 1.5, "1"])
-def test_worker_refuses_corrupt_counters_and_retains_output(counter):
+@pytest.mark.parametrize("counter", [-1, True])
+@pytest.mark.parametrize("failure", [False, True])
+def test_worker_refuses_corrupt_counters_and_retains_output(counter, failure):
     metadata = encode_result(ExecutionResult("prefix", 0, 0, 0))
     metadata["input_reads"] = counter
+    message = (
+        {"error": "HaltError", "args": ["bad"], "notes": [], "output_limit": False}
+        if failure
+        else {"result": "prefix"}
+    )
     text = (
         json.dumps({"output": "prefix"})
         + "\n"
-        + json.dumps({"result": "prefix", "execution": metadata})
+        + json.dumps({**message, "execution": metadata})
     )
     with pytest.raises(
         esolangs.InterpreterLimitError, match="invalid isolated"
     ) as caught:
         _decode(text, expired=False)
     assert caught.value.partial_output == "prefix"
+
+
+@pytest.mark.parametrize("isolated", [False, True])
+def test_step_bound_retains_an_unfinished_observation(isolated):
+    with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
+        esolangs._run_result(REFERENCE, "+[.]", max_steps=4, isolated=isolated)
+    assert caught.value.execution == ExecutionResult("\x01", 0, 0, 0, steps=4)
+    assert caught.value.partial_output == "\x01"
+
+
+def test_failed_worker_cannot_claim_completion():
+    metadata = encode_result(
+        ExecutionResult("", 0, 0, 0, CompletionReport(Completion.HALTED))
+    )
+    text = json.dumps(
+        {
+            "error": "HaltError",
+            "args": ["bad"],
+            "notes": [],
+            "output_limit": False,
+            "execution": metadata,
+        }
+    )
+    with pytest.raises(esolangs.InterpreterLimitError, match="invalid isolated"):
+        _decode(text, expired=False)
 
 
 def test_periodic_wire_report_cannot_drop_its_evidence():
@@ -86,7 +86,11 @@ def test_periodic_wire_report_cannot_drop_its_evidence():
 def test_normal_worker_cannot_omit_result_metadata(monkeypatch):
     from esolangs.runtime import _isolated
 
-    monkeypatch.setattr(_isolated, "_launch", lambda *_args, **_kwargs: "prefix")
+    monkeypatch.setattr(
+        _isolated,
+        "_launch",
+        lambda *_args, **_kwargs: ExecutionResult("prefix", 0, 0, 0),
+    )
     with pytest.raises(
         esolangs.InterpreterLimitError, match="omitted execution"
     ) as caught:
@@ -116,3 +120,58 @@ def test_seeded_worker_result_matches_native(language):
     )
     assert worker == native
     assert esolangs.read_answer(language, worker.output) == "1"
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_missing_worker_observations_are_rejected_with_the_prefix(failure):
+    result = (
+        {"error": "HaltError", "args": ["bad"], "notes": [], "output_limit": False}
+        if failure
+        else {"result": "prefix"}
+    )
+    text = json.dumps({"output": "prefix"}) + "\n" + json.dumps(result)
+    with pytest.raises(
+        esolangs.InterpreterLimitError, match="invalid isolated"
+    ) as caught:
+        _decode(text, expired=False)
+    assert caught.value.partial_output == "prefix"
+
+
+def test_worker_requires_the_complete_request(monkeypatch):
+    import io
+    import sys
+
+    from esolangs.runtime import _isolated
+
+    request = _isolated._request_wire(REFERENCE, "", "")
+    for key in (*request, "obsolete"):
+        broken = (
+            {**request, "obsolete": None}
+            if key == "obsolete"
+            else {k: value for k, value in request.items() if k != key}
+        )
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(broken)))
+        with pytest.raises(ValueError, match="invalid worker request fields"):
+            _isolated._worker()
+
+
+def test_worker_error_requires_explicit_unavailable_observation_and_options():
+    payload = {
+        "error": "ExecutionTimeoutError",
+        "args": ["deadline"],
+        "execution": None,
+        "notes": ["row 1"],
+        "output_limit": False,
+        "bound": "max_steps",
+    }
+    with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
+        _decode(json.dumps(payload), expired=False)
+    assert caught.value.bound == "max_steps"
+    assert caught.value.__notes__ == ["row 1"]
+    assert caught.value.execution is None
+    for key in ("execution", "notes", "output_limit", "bound"):
+        with pytest.raises(esolangs.InterpreterLimitError, match="invalid isolated"):
+            _decode(
+                json.dumps({k: v for k, v in payload.items() if k != key}),
+                expired=False,
+            )

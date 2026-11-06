@@ -4,10 +4,12 @@ import pytest
 
 import esolangs
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_constant_output, measure_run
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.generator_support import (
+    assert_constant_output,
+    assert_native_rows,
+    measure_run,
+)
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -18,30 +20,19 @@ def test_every_row_prints_its_answer(table: str) -> None:
         _check_quotient_guard()
     from esolangs.languages.aprknia.interpreter import run
 
-    n = len(table).bit_length() - 1
-
-    program = esolangs.generate("Aprknia", table)
+    program = esolangs.generate("Aprknia", table).source
     assert isinstance(program, str)
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("Aprknia", bits)
-        io = ReadFirstIO(stdin + "7", expected=n)
-        run(program, io)
-        got = io.getvalue()
-        assert io.past_end == 0
-        assert io.input_char() == ord("7")
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("Aprknia", got) == table[row], (table, row)
+
+    assert_native_rows("Aprknia", table, program, run)
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.aprknia.interpreter import run
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Aprknia", bit * (1 << n), **options)
+                program = esolangs.generate("Aprknia", bit * (1 << n), **options).source
                 assert isinstance(program, str)
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(row + "7", expected=n)

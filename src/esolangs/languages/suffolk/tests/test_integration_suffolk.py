@@ -6,6 +6,7 @@ import pytest
 
 import esolangs
 import esolangs.debugger as debugger_api
+from esolangs import run
 from esolangs.debugger import complete_vm
 from esolangs.vm import (
     make_vm,
@@ -58,7 +59,7 @@ def test_a_non_self_halting_machine_can_already_be_finished() -> None:
     vm = make_vm("Suffolk", ",", stdin="1")
     assert not vm.self_halts
     assert run_until_halt(vm, 2)
-    assert complete_vm(vm, max_steps=0) == esolangs.run("Suffolk", ",", stdin="1")
+    assert complete_vm(vm, max_steps=0) == run("Suffolk", ",", stdin="1").output
 
 
 def test_the_value_growth_detector_proves_a_climb_and_declines_a_repeat() -> None:
@@ -83,7 +84,7 @@ def test_documented_eof_halts_with_the_answer() -> None:
 
     program = esolangs.generate("Suffolk", "0110")
     stdin = esolangs.encode_inputs("Suffolk", [1, 0], truth_table="0110")
-    assert esolangs.run("Suffolk", program, stdin=stdin, timeout=20) == "1"
+    assert run("Suffolk", program, stdin=stdin, timeout=20).output == "1"
 
 
 def test_suffolk_no_longer_disagrees_with_itself() -> None:
@@ -91,7 +92,7 @@ def test_suffolk_no_longer_disagrees_with_itself() -> None:
     table = "0110"
     for bits, want in (([0, 0], "0"), ([0, 1], "1"), ([1, 0], "1"), ([1, 1], "0")):
         program, stdin = _row("Suffolk", table, bits)
-        assert esolangs.run("Suffolk", program, stdin=stdin, timeout=20) == want
+        assert run("Suffolk", program, stdin=stdin, timeout=20).output == want
         debugger = debugger_api.make_debugger("Suffolk", program, stdin=stdin)
         assert debugger.run(max_steps=_STEP_BUDGET) == "halted"
         assert debugger.output == want
@@ -114,3 +115,55 @@ def test_the_readme_suffolk_flow_completes(tmp_path: Path) -> None:
         for b in (0, 1)
     )
     assert got == "0110"
+
+
+def test_native_completion_distinguishes_eof_from_an_actual_repeat(monkeypatch):
+    from esolangs.languages.suffolk.interpreter import _Machine
+    from esolangs.runtime._lifecycle import Completion
+    from esolangs.runtime.io import ScriptedIO
+
+    machine = _Machine("<", ScriptedIO())
+    state = machine.snapshot()
+    machine.step()
+    assert machine.snapshot() == state
+    assert not machine.halted
+    result = esolangs._run_result("Suffolk", "<")
+    assert result.completion.kind is Completion.PERIODIC
+    assert result.completion.cycle.state == state
+    assert (
+        result.completion.cycle.first_pass,
+        result.completion.cycle.repeat_pass,
+        result.completion.cycle.commands_per_pass,
+    ) == (0, 1, 1)
+    assert esolangs._run_result("Suffolk", "<", isolated=True) == result
+
+    ended = esolangs._run_result("Suffolk", ",")
+    assert ended.completion.kind is Completion.HALTED
+    assert ended.completion.cycle is None
+    assert (ended.input_position, ended.input_reads, ended.input_past_end) == (0, 0, 1)
+
+    from types import SimpleNamespace
+
+    from esolangs import vm
+    from esolangs.languages.suffolk import interpreter
+    from esolangs.runtime._lifecycle import POST_HALT_REPORT
+
+    assert esolangs.run("Suffolk", "<", isolated=True) == result
+    assert esolangs.run("Suffolk", ",", isolated=True) == ended
+    monkeypatch.setattr(
+        vm,
+        "interpreter_module",
+        lambda _name: SimpleNamespace(prepare_machine=interpreter.prepare_machine),
+    )
+    debug = debugger_api.make_debugger("Suffolk", "<")
+    assert not debug.self_halts
+    assert debug.steppable_to_answer
+    assert debug.run(max_steps=3) == "max_steps"
+    assert debug.result.completion is None
+    assert debug.result.steps == 3
+    eof = debugger_api.make_debugger("Suffolk", ",")
+    assert eof.run(max_steps=1) == "halted"
+    assert eof.result == ended._replace(steps=1)
+    monkeypatch.setattr(interpreter, "_execute", lambda *_args: POST_HALT_REPORT)
+    with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
+        esolangs.run("Suffolk", "<")

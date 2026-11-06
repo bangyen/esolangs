@@ -6,6 +6,7 @@ import itertools
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
+import esolangs
 from tests.support.witness_tables import dense as _dense
 from tests.support.witness_tables import parity as _parity
 
@@ -165,18 +166,16 @@ def check_ladder(
 
 def _language_of(fn: Builder) -> str | None:
     """The registry name of the generator ``fn`` is, if it is one."""
-    import esolangs.languages.generators as boolean
     from esolangs.registry import BY_BOOLEAN
 
-    for key, lang in BY_BOOLEAN.items():
-        if getattr(boolean, key, None) is fn:
+    for lang in BY_BOOLEAN.values():
+        if lang.backend.generate is fn:
             return lang.name
     return None
 
 
 def check_embedding(fn: Builder, max_n: int = 4) -> str:
     """Each input embeds exactly once, at a width independent of the bit."""
-    import esolangs
     from esolangs.generation.helpers import runs
     from esolangs.registry import LANGUAGES, parameterized_ids
 
@@ -192,9 +191,9 @@ def check_embedding(fn: Builder, max_n: int = 4) -> str:
         if build(fn, _dense(n)) is None:
             continue
         template = esolangs.generate(name, _dense(n))
-        assert "{X" not in template, f"n={n}: marks left in the public template"
-        setters = template.setters
-        spans = runs(str(template), template.char, setters)
+        assert "{X" not in template.source, f"n={n}: marks left in the public template"
+        setters = template.bindings.setters
+        spans = runs(template.source, template.bindings.char, setters)
         assert len(spans) == n, f"n={n}: {len(spans)} runs for {n} inputs"
         checked += 1
     if not checked:

@@ -8,8 +8,9 @@ from math import gcd
 import pytest
 
 import esolangs
+from esolangs import run as execute
 from esolangs.generation.wrap import balance_score
-from esolangs.languages import generators as boolean
+from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
 from esolangs.languages.slow_acv_mammalian.generator import (
     _merge_address,
@@ -56,12 +57,12 @@ def test_mod255_projected_chain_runs_nonadjacent_input_coordinates(
     settings = esolangs.DialectSettings(cell_modulus=255, io_modulus=io_modulus)
     for row in (0, 1, 85, 128, 170, 255):
         bits = [int(bit) for bit in f"{row:08b}"]
-        output = esolangs.run(
+        output = execute(
             "SLOW ACV MAMMALIAN",
             program,
             stdin=esolangs.encode_inputs("SLOW ACV MAMMALIAN", bits),
             settings=settings,
-        )
+        ).output
         assert esolangs.read_answer("SLOW ACV MAMMALIAN", output) == table[row]
 
 
@@ -84,7 +85,7 @@ def test_mod255_ignored_inputs_keep_reads_and_the_smaller_candidate(
     )
     settings = esolangs.DialectSettings(cell_modulus=255, io_modulus=io_modulus)
     legacy = _unprojected_255(table, inputs, io_modulus)
-    program = esolangs.generate("SLOW ACV MAMMALIAN", table, settings=settings)
+    program = esolangs.generate("SLOW ACV MAMMALIAN", table, settings=settings).source
     assert len(program) <= len(legacy)
     if inputs >= 3 or io_modulus == 256:
         assert program.split().count("ACCEPT") == inputs
@@ -92,7 +93,7 @@ def test_mod255_ignored_inputs_keep_reads_and_the_smaller_candidate(
         assert len(program) < len(legacy)  # positive control for projection
     balanced = esolangs.generate(
         "SLOW ACV MAMMALIAN", table, settings=settings, balance=True
-    )
+    ).source
     assert balance_score(balanced) <= balance_score(
         balance_program(legacy, "slow_acv_mammalian")
     )
@@ -334,6 +335,34 @@ class TestSlowAcvMammalian:
                     machine.step()
                 answers.append(io.getvalue())
             assert answers == [table[row]] * 2
+
+        if table == "0110" and io_modulus == 255:
+            # Full groups used to overlap: row 128 landed on the prior leaf's
+            # LEAPFROG and repeated it forever under the at-target reading.
+            monkeypatch.setattr(interpreter, "_advance", advance)
+            table = format(random.Random(1847).getrandbits(256), "0256b")
+            program = boolean.slow_acv_mammalian(
+                table, cell_modulus=255, io_modulus=255
+            )
+            limit = 2 * len(program.split())
+            for resume in ("after", "at"):
+                for row in (16, 32, 64, 128, 240, 255):
+                    io = ScriptedIO(f"{row:08b}Q")
+                    machine = _Machine(
+                        program,
+                        io,
+                        cell_modulus=255,
+                        io_modulus=255,
+                        leapfrog_resume=resume,
+                    )
+                    for _ in range(limit):
+                        if machine.halted:
+                            break
+                        machine.step()
+                    assert machine.halted
+                    assert io.getvalue() == table[row]
+                    assert io.reads == 8
+                    assert io.input_char() == ord("Q")
 
     def test_a_slot_is_the_same_width_for_either_digit(self) -> None:
         """The table's stride is a leaf, and a leaf does not read the sum."""
@@ -928,7 +957,7 @@ def test_constant_print_array_is_independent_of_every_input(cell, io, bit) -> No
 
     table = bit * 256
     settings = esolangs.DialectSettings(cell_modulus=cell, io_modulus=io)
-    program = esolangs.generate("SLOW ACV MAMMALIAN", table, settings=settings)
+    program = esolangs.generate("SLOW ACV MAMMALIAN", table, settings=settings).source
     assert program.split().count("ACCEPT") == 8
     assert "LEAPFROG" not in program
     assert (
@@ -947,7 +976,7 @@ def test_constant_print_array_still_consumes_the_whole_stream(cell, io, bit) -> 
         for options in ({}, {"width": 1}, {"balance": True}):
             program = esolangs.generate(
                 "SLOW ACV MAMMALIAN", bit * (1 << n), settings=settings, **options
-            )
+            ).source
             if not options:
                 assert len(program) == 7 * n + 63 - 5 * int(bit)
             for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):

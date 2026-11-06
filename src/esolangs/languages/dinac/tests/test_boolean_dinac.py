@@ -3,10 +3,10 @@
 import pytest
 
 import esolangs
+from esolangs import run as execute
 from tests.support.event_io import ReadFirstIO
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.generator_support import assert_native_rows
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -16,19 +16,8 @@ def test_every_row_prints_its_answer(table: str) -> None:
         _check_constants()
     from esolangs.languages.dinac.interpreter import run
 
-    n = len(table).bit_length() - 1
-
-    program = esolangs.generate("DINAC", table)
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("DINAC", bits)
-        io = ReadFirstIO(stdin + "Q", expected=n)
-        run(program, io)
-        got = io.getvalue()
-        assert io.past_end == 0
-        assert io.input_char() == ord("Q")
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("DINAC", got) == table[row], (table, row)
+    program = esolangs.generate("DINAC", table).source
+    assert_native_rows("DINAC", table, program, run, sentinel="Q")
 
 
 @pytest.mark.parametrize(
@@ -36,11 +25,11 @@ def test_every_row_prints_its_answer(table: str) -> None:
 )
 def test_larger_and_constant_tables(table: str) -> None:
     n = len(table).bit_length() - 1
-    program = esolangs.generate("DINAC", table)
+    program = esolangs.generate("DINAC", table).source
     for row in range(0, len(table), 3):
         bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
         stdin = esolangs.encode_inputs("DINAC", bits)
-        got = esolangs.run("DINAC", program, stdin=stdin, timeout=5)
+        got = execute("DINAC", program, stdin=stdin, timeout=5).output
         assert esolangs.read_answer("DINAC", got) == table[row], (table, row)
 
 
@@ -48,7 +37,8 @@ def test_larger_and_constant_tables(table: str) -> None:
 def test_size_is_linear_in_the_table(n: int) -> None:
     """A balanced table stays within the stated bound, names included."""
     assert (
-        len(esolangs.generate("DINAC", "01" * 2 ** (n - 1))) <= 40 * 2**n + 18 * n + 120
+        len(esolangs.generate("DINAC", "01" * 2 ** (n - 1)).source)
+        <= 40 * 2**n + 18 * n + 120
     )
 
 
@@ -59,7 +49,7 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("DINAC", bit * (1 << n), **options)
+                program = esolangs.generate("DINAC", bit * (1 << n), **options).source
                 if not options:
                     assert len(program) == 5 * n + 15
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
@@ -68,11 +58,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "7", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 2000
                     assert io.getvalue() == bit
@@ -84,4 +74,7 @@ def _check_constants() -> None:
                             written.bits <= 56 + (n + 2).bit_length() + n.bit_length()
                         )
 
-    assert sum(len(esolangs.generate("DINAC", f"{v:08b}")) for v in range(256)) == 77660
+    assert (
+        sum(len(esolangs.generate("DINAC", f"{v:08b}").source) for v in range(256))
+        == 77660
+    )

@@ -124,6 +124,62 @@ def _repair_coverage_lock() -> Generator[None, None, None]:
             lock.release()
 
 
+@pytest.fixture(autouse=True)
+def _owned_template_boundaries(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep migrated execution cases off legacy source/template adaptation."""
+    if not request.node.nodeid.startswith(("src/esolangs/languages/", "tests/")):
+        return
+    import esolangs
+
+    def forbidden(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError(
+            "canonical tests reached legacy source/template adaptation"
+        )
+
+    for module, names in (
+        (esolangs, ("_recover_template",)),
+        (
+            getattr(esolangs, "compat", None),
+            ("generate", "instantiate", "load_program", "source_adapter"),
+        ),
+    ):
+        for name in names:
+            if hasattr(module, name):
+                monkeypatch.setattr(module, name, forbidden)
+
+
+@pytest.fixture
+def retired_source_adapters(monkeypatch):
+    """Keep retired module imports poisoned, with a live control."""
+    import importlib
+    import sys
+
+    class Block:
+        def find_spec(self, fullname, _path=None, _target=None):
+            if fullname in {"esolangs.compat", "esolangs.tagged"}:
+                raise AssertionError("retired source adapter imported")
+            return
+
+    monkeypatch.setattr(sys, "meta_path", [Block(), *sys.meta_path])
+    with pytest.raises(AssertionError, match="retired source adapter"):
+        importlib.import_module("esolangs.compat")
+
+
+@pytest.fixture
+def native_png(tmp_path: Path):
+    """Encode a raster record through the native persistence boundary."""
+    import esolangs
+
+    def encode(program):
+        path = tmp_path / "source.png"
+        esolangs.save_program(program, path)
+        return path.read_bytes()
+
+    return encode
+
+
 @pytest.fixture
 def spawned(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     """Every worker process the isolated runner starts, in order."""

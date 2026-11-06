@@ -24,7 +24,7 @@ def test_every_registered_language_passes_check() -> None:
 
 def test_an_unregistered_language_is_told_to_register() -> None:
     (gap,) = new_language.check("Not A Language")
-    assert gap.where == "src/esolangs/registry/_table.py"
+    assert gap.where == "src/esolangs/languages/not_a_language/descriptor.py"
     assert 'Language("Not A Language"' in gap.fix
 
 
@@ -117,8 +117,7 @@ def test_a_pasted_section_with_fill_left_is_a_gap(
     rows, other = new_language._proof_status_load()
     row = next(row for row in rows if row.generator == _LONGEST)
     rows = [
-        dataclasses.replace(row, scaling="FILL: linear") if r is row else r
-        for r in rows
+        dataclasses.replace(row, qualification="FILL") if r is row else r for r in rows
     ]
     monkeypatch.setattr(new_language, "_proof_status_load", lambda: (rows, other))
     (gap,) = new_language._ledger_gaps(_LONGEST)
@@ -133,15 +132,37 @@ def test_quick_tests_spell_ids_as_pytest_does() -> None:
     assert any(name.encode("unicode_escape").decode() in node for node in ids)
 
 
+@pytest.mark.usefixtures("retired_source_adapters")
 def test_bounds_flags_a_stale_size_anchor(monkeypatch: pytest.MonkeyPatch) -> None:
     """Positive control: an anchor one char off is named with the real size."""
     name = first(boolean_generator=True, parameterized=False, answer_mode="output")
-    module = importlib.import_module(LANGUAGES[name].backend.generate.__module__)
-    size = len(str(esolangs.generate(name, "0110")))
-    monkeypatch.setattr(module, "__doc__", f"Size:\n    n=2 parity: {size + 1} chars.")
+    from docs import evidence
+
+    size = len(esolangs.generate(name, "0110").source)
+    anchor = dataclasses.replace(
+        evidence.source_anchors(name)[0],
+        witness=evidence.TableWitness(2, "parity"),
+        size=size + 1,
+        unit="chars",
+    )
+    monkeypatch.setattr(evidence, "source_anchors", lambda _: (anchor,))
     assert new_language.size_anchors(name) == [
         f"  n=2 parity: {size + 1:,} chars  STALE: emits {size:,}"
     ]
+    load_module = importlib.import_module
+
+    def without_formula_records(module, *args, **kwargs):
+        assert module != "tests.proofs.execution", "measurement loaded its own claims"
+        return load_module(module, *args, **kwargs)
+
+    monkeypatch.setattr(importlib, "import_module", without_formula_records)
+    assert len(new_language.bounds(name, range(1, 2))) == 1
+
+    def absent(_name):
+        raise KeyError("evidence")
+
+    monkeypatch.setattr(evidence, "source_anchors", absent)
+    assert new_language.size_anchors(name) == []
 
 
 def test_a_generator_language_needs_no_hand_sample() -> None:
@@ -151,7 +172,10 @@ def test_a_generator_language_needs_no_hand_sample() -> None:
     # new worktree.
     name = first(boolean_generator=True, parameterized=False, answer_mode="output")
     program, stdin = samples._generated(name)
-    assert esolangs.read_answer(name, esolangs.run(name, program, stdin=stdin)) == "1"
+    assert (
+        esolangs.read_answer(name, esolangs.run(name, program, stdin=stdin).output)
+        == "1"
+    )
 
 
 def test_sources_names_the_interpreter_and_generator() -> None:

@@ -14,7 +14,22 @@ SIGNATURES: dict[str, str] = json.loads(
 
 
 PUBLIC_MEMBERS = {
+    esolangs.ExecutionResult: {
+        "output",
+        "steps",
+        "input_position",
+        "input_reads",
+        "input_past_end",
+        "completion",
+        "count",
+        "index",
+    },
+    esolangs.ProgramArtifact: {"source", "language", "settings", "scale"},
+    esolangs.TemplateArtifact: {"source", "language", "bindings", "settings", "fill"},
+    esolangs.TemplateBindings: {"char", "setters", "inputs", "fill"},
     esolangs.Language: {
+        "from_source",
+        "from_file",
         "describe",
         "dump_program",
         "encode_inputs",
@@ -51,6 +66,7 @@ PUBLIC_MEMBERS = {
         "memory",
         "output",
         "ptr",
+        "result",
         "run",
         "self_halts",
         "snapshot",

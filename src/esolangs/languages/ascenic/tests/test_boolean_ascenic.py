@@ -4,9 +4,8 @@ import pytest
 
 import esolangs
 from tests.support.event_io import ReadFirstIO
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.generator_support import assert_native_rows
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize(
@@ -15,26 +14,16 @@ TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
 )
 def test_every_row_prints_its_answer(table: str) -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
-    n = len(table).bit_length() - 1
-    program = esolangs.generate("Ascenic", table)
+    program = esolangs.generate("Ascenic", table).source
     from esolangs.languages.ascenic.interpreter import run
 
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("Ascenic", bits)
-        io = ReadFirstIO(stdin + "\nQ\n", expected=n)
-        run(program, io)
-        got = io.getvalue()
-        assert io.past_end == 0
-        assert io.input_token() == "Q"
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("Ascenic", got) == table[row], (table, row)
+    assert_native_rows("Ascenic", table, program, run, sentinel="\nQ\n", token=True)
 
 
 def test_ignored_inputs_are_popped_not_scanned() -> None:
     """Two ignored inputs of six leave a four-row scan, not a 64-row one."""
     table = "0110" * 16
-    assert len(esolangs.generate("Ascenic", table)) < 1000
+    assert len(esolangs.generate("Ascenic", table).source) < 1000
 
 
 @pytest.mark.parametrize("n", [1, 3, 4, 6, 7, 8, 12])
@@ -44,7 +33,7 @@ def test_named_tables_read_first_and_leave_the_next_record(n) -> None:
     rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
     for bit in "01":
         for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("Ascenic", bit * (1 << n), **options)
+            program = esolangs.generate("Ascenic", bit * (1 << n), **options).source
             if not options:
                 assert len(program) == 2 * n * n + 17 * n - 1 + 6 * int(bit)
             for row in rows:
@@ -56,7 +45,7 @@ def test_named_tables_read_first_and_leave_the_next_record(n) -> None:
 
     for invert in (False, True):
         table = "".join(str((row.bit_count() % 2) ^ invert) for row in range(1 << n))
-        program = esolangs.generate("Ascenic", table)
+        program = esolangs.generate("Ascenic", table).source
         for row in rows:
             io = ReadFirstIO("\n".join(format(row, f"0{n}b")) + "\nQ\n", expected=n)
             run(program, io)
@@ -69,7 +58,7 @@ def test_named_tables_read_first_and_leave_the_next_record(n) -> None:
 def test_three_input_corpus_size() -> None:
     assert (
         sum(
-            len(esolangs.generate("Ascenic", format(value, "08b")))
+            len(esolangs.generate("Ascenic", format(value, "08b")).source)
             for value in range(256)
         )
         == 264468

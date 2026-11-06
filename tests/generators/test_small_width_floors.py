@@ -1,4 +1,4 @@
-"""Execute the narrowest layouts, and fill narrow templates like plain ones."""
+"""Execute narrow layouts and retain their bindings across persistence."""
 
 import pytest
 
@@ -27,12 +27,13 @@ def test_width_one_layouts_compute_the_table(language: str, n: int) -> None:
 
 
 @pytest.mark.parametrize("name", languages(parameterized=True))
-def test_narrow_templates_fill_like_their_text(name: str) -> None:
+def test_narrow_templates_keep_their_bindings(name: str) -> None:
     template = esolangs.generate(name, "0110", width=1)
+    restored = esolangs.load_program(name, esolangs.dump_program(name, template))
     for row in range(4):
         bits = [int(char) for char in format(row, "02b")]
         code = esolangs.instantiate(name, template, bits, truth_table="0110")
-        plain = esolangs.instantiate(name, str(template), bits, truth_table="0110")
-        assert code == plain
+        loaded = esolangs.instantiate(name, restored, bits, truth_table="0110")
+        assert code == loaded
         with pytest.raises(TemplateError, match="template"):
-            esolangs.instantiate(name, str(template), bits, truth_table="0001")
+            esolangs.instantiate(name, restored, bits, truth_table="0001")

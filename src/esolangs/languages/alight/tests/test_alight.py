@@ -26,6 +26,7 @@ from tests.interpreters.contract import (
     SnapshotContract,
 )
 from tests.interpreters.cursorless_io import PositionlessIO
+from tests.interpreters.oracle_support import observed, stable_halt
 from tests.interpreters.runner import run_program
 from tests.support.fixtures import grid
 from tests.support.raises import assert_halts_with_hint, assert_rejected_with_hint
@@ -80,25 +81,31 @@ class TestWikiExamples:
 class TestExpressions:
     """The expression language, pinned where the examples do not reach."""
 
-    def _value(self, expr: str, stdin: str = "") -> str:
-        return _run([f"begin;var v;set v {expr};out v;end;"], stdin)
+    def _value(self, expr: str, stdin: str = "", expected: int | None = None) -> str:
+        code = [f"begin;var v;set v {expr};out v;end;"]
+        if expected is not None:
+            error, trace = observed(
+                _Machine, code, stdin, stable_halt(lambda m: dict(m.vars)), cap=12
+            )
+            assert error is None
+            assert trace[-1] == ({"v": expected}, True, chr(expected), 0, 0)
+        return _run(code, stdin)
 
     def test_evaluation_is_left_to_right_without_precedence(self) -> None:
-        """``2+3*10`` is ``(2+3)*10``, not ``2+(3*10)``."""
-        assert self._value("2+3*10") == "2"
-        assert self._value("1*2+3*10") == "2"
-
+        """Independent bounded arithmetic model; variables, IO and halt included."""
         operations = {"+": add, "-": sub, "*": mul}
         for left, middle, right, first, second in product(
             (1, 4, 8), (1, 3), (2, 5), operations, operations
         ):
             result = operations[second](operations[first](left, middle), right)
             expression = f"{left}{first}{middle}{second}{right}+64"
-            assert self._value(expression) == chr(result + 64)
+            assert self._value(expression, expected=result + 64) == chr(result + 64)
 
         for numerator, divisor in product((1, 3, 7), (2, 3, 5)):
             expression = f"{numerator}/{divisor}*{divisor}+64"
-            assert self._value(expression) == chr(numerator + 64)
+            assert self._value(expression, expected=numerator + 64) == chr(
+                numerator + 64
+            )
 
     def test_character_and_string_literals(self) -> None:
         """``'c`` is a character's code and ``"str"`` a list of them."""
@@ -334,7 +341,7 @@ class TestSnapshot(SnapshotContract):
         positions = {snap[-1] for snap in seen}
         assert len(positions) > 1
 
-    def test_a_banked_snapshot_survives_list_mutation(self) -> None:
+    def test_a_banked_snapshot_survives_list_mutation(self, monkeypatch) -> None:
         """An in-place ``at`` must not alter a banked snapshot."""
         machine = _Machine(
             ['begin;var l;set l "A";set l at{l,0.5,66};end;'], ScriptedIO()
@@ -352,6 +359,54 @@ class TestSnapshot(SnapshotContract):
         assert banked is not None, "the run never held a non-empty list"
         assert banked == copy
         assert banked != machine.snapshot()
+
+        from fractions import Fraction
+
+        from esolangs.languages.alight.interpreter import _machine as owned
+        from esolangs.languages.alight.interpreter._parse import _Not
+        from esolangs.languages.alight.interpreter._workspace import _Graph
+        from esolangs.runtime._state import WorkspaceVariant
+        from scripts.benchmark import state_bits
+
+        def forbidden(*_args):
+            raise AssertionError("cycle serializer reached accounting")
+
+        first = _Machine(["begin;end;"], ScriptedIO("x"))
+        cyclic = []
+        cyclic.append(cyclic)
+        first.vars.update(a=cyclic, b=cyclic, r=Fraction(1))
+        first.walker.pending = _Val("val", cyclic)
+        saved = first.workspace_snapshot()
+        retained = {saved}
+        monkeypatch.setattr(owned, "_freeze", forbidden)
+        monkeypatch.setattr(owned._Walker, "key", forbidden)
+        monkeypatch.setattr(owned._Machine, "snapshot", forbidden)
+        assert first.workspace_snapshot() == saved
+        second = _Machine(["begin;end;"], ScriptedIO("x"))
+        other = []
+        other.append(other)
+        second.vars.update(r=1, b=other, a=other)
+        second.walker.pending = _Val("val", other)
+        assert second.workspace_snapshot() == saved
+        split = []
+        split.append(split)
+        second.vars["b"] = split
+        assert second.workspace_snapshot() != saved
+        cyclic.append(Fraction(2))
+        assert first.workspace_snapshot() != saved
+        assert saved in retained
+        before_read = first.workspace_snapshot()
+        assert first.io.input_char() == ord("x")
+        assert first.workspace_snapshot() != before_read
+        term = _Num("num", 1)
+        expected = WorkspaceVariant("num", (WorkspaceVariant("number", (1, 1)),))
+        for _ in range(5000):
+            term = _Not("not", term)
+            expected = WorkspaceVariant("not", (expected,))
+        observed = _Graph().expression(term)
+        assert observed == expected
+        assert hash(observed) == hash(expected)
+        assert state_bits(observed, {}) == 2
 
 
 class TestCycles(CycleContract):
@@ -611,6 +666,38 @@ def test_at_list_update_and_aliases(
     )
     assert _run([program], "", list_update) == expected
 
+    from esolangs.languages.alight.interpreter import prepare_machine
+
+    source = [program]
+    options = {"list_update": list_update}
+    factory = prepare_machine(source, options)
+    first, second = factory(ScriptedIO()), factory(ScriptedIO())
+    source.clear()
+    options["list_update"] = "invalid"
+    before = second.snapshot()
+    assert first.walkers is not second.walkers
+    while not first.halted:
+        first.step()
+    assert first.io.getvalue() == expected
+    from esolangs import DialectSettings
+    from esolangs import run as run_api
+    from esolangs.debugger import make_debugger
+
+    settings = DialectSettings(list_update=list_update)
+    native = run_api("Alight", program, settings=settings)
+    assert native.output == expected
+    debug = make_debugger("Alight", program, settings=settings)
+    assert debug.run(max_steps=100) == "halted"
+    assert debug.result == native._replace(steps=debug.result.steps)
+    assert run_api("Alight", program, settings=settings, isolated=True) == native
+    assert second.snapshot() == before
+    assert second.vars == {}
+    assert factory(ScriptedIO()).snapshot() == before
+    with pytest.raises(TypeError, match="text or split text"):
+        prepare_machine(None, {})
+    with pytest.raises(TypeError, match="only expression_syntax"):
+        prepare_machine([], {"unexpected": True})
+
 
 @pytest.mark.medium
 def test_bad_programs_carry_a_repair_hint() -> None:
@@ -636,6 +723,18 @@ def test_alight_notation(source, syntax) -> None:
     else:
         run(f"begin;var a;set a {source};out a;end;", io, expression_syntax=syntax)
         assert io.getvalue() == "B"
+
+    if syntax != "bad":
+        from esolangs.languages.alight.interpreter import prepare_machine
+
+        factory = prepare_machine(
+            f"begin;var a;set a {source};out a;end;",
+            {"expression_syntax": syntax},
+        )
+        machine = factory(ScriptedIO())
+        while not machine.halted:
+            machine.step()
+        assert machine.io.getvalue() == "B"
 
 
 @pytest.mark.medium

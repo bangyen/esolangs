@@ -77,7 +77,7 @@ class TestSteppingReachesTheSameAnswer:
         for name in languages:
             for row, bits in enumerate(([0, 0], [0, 1], [1, 0], [1, 1])):
                 program, stdin = _row(name, table, bits)
-                want = esolangs.run(name, program, stdin=stdin, timeout=30)
+                want = esolangs.run(name, program, stdin=stdin, timeout=30).output
                 try:
                     got = _drive(debugger_api.make_vm(name, program, stdin=stdin))
                 except esolangs.EsolangError as exc:

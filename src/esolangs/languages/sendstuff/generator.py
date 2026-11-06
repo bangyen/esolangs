@@ -19,13 +19,6 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.wrap import TokenWrapper
-from esolangs.languages.sendstuff.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 _MACROS = "@o(>(Subtract 49>%))@z(>(Divide 48>(Subtract 1>%)))@y(Input!o %)"
 
@@ -78,20 +71,3 @@ def sendstuff(truth_table: str) -> str:
 
 
 #: Break between words: a newline inside ``>17``, ``>%`` or ``!o`` splits a name.
-_wrap = TokenWrapper(r"[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]")
-
-
-LANGUAGE = Language(
-    "SendStuff",
-    RuntimeSpec(
-        "sendstuff",
-        category="other",
-        eof="an exhausted Input or InputNumber sends nothing, as the spec says",
-    ),
-    backend=BooleanBackend(generate=sendstuff, wrap=_wrap),
-    contract=BooleanContract(input_shape="char_stream"),
-    certification=CertificationSpec(
-        proof_workspace=(workspace, True, (3, 4, 5, 6, 7)),
-        proof_execution=(execution, True, (1, 2, 3, 6)),
-    ),
-)

@@ -11,25 +11,30 @@ alone handles I/O and random draws, then rebinds the returned state.
 Input/output:
     ``,`` reads a character; ``@`` ("Input decimal number") reads a
     whitespace-delimited token and refuses one that is not an integer.  EOF
-    propagates.
+    propagates. ``.`` emits the low byte without changing the cell.
 
 Errors:
     ProgramError: Empty program.
     InputExhaustedError: ``,`` or ``@`` at EOF.
     ArgumentError: An ``@`` token that is not an integer.
     HaltError: Invalid stack/arithmetic operations (an empty stack read,
-        zero divisor, negative shift, bad root, ``.`` on a non-code-point).
+        zero divisor, negative shift, bad root).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from operator import add, and_, mul, or_, sub, xor
-from typing import NamedTuple, cast
+from typing import Any, NamedTuple, cast
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.super_snusp.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.randomness import Randomness, draw
 from esolangs.runtime.source_hints import syntax_error, with_hint
@@ -210,13 +215,7 @@ def _read_char(ctx: _Context) -> _Outcome:
 
 
 def _emit_char(ctx: _Context) -> _Outcome:
-    try:
-        chr(ctx.value)
-    except ValueError:
-        raise HaltError(
-            hint="keep character output values between 0 and 1114111"
-        ) from None
-    return _Outcome(effect=("char", ctx.value))
+    return _Outcome(effect=("char", ctx.value & 0xFF))
 
 
 def _reflect_ruld(ctx: _Context) -> _Outcome:
@@ -387,6 +386,22 @@ def _advance(
     ), outcome.effect
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "super-snusp-v1",
+    (
+        "row",
+        "column",
+        "heading",
+        "pointer",
+        "cells",
+        "values",
+        "digit",
+        "stopped",
+        "input_cursor",
+    ),
+)
+
+
 class _Machine:
     """Protocol shell holding one immutable Super SNUSP state value."""
 
@@ -433,6 +448,20 @@ class _Machine:
     @property
     def stack(self) -> list[object]:
         return list(self.state.values)
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            row=self.state.cursor[0],
+            column=self.state.cursor[1],
+            heading=self.state.cursor[2],
+            pointer=self.state.tape[0],
+            cells=frozenset(self.state.tape[1]),
+            values=tuple(self.state.values),
+            digit=self.state.digit,
+            stopped=self.state.done,
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         state = self.state
@@ -530,10 +559,34 @@ class _Machine:
                 self.io.print_num(value)
 
 
-def run(code: list[str], io: IO, rng: Randomness | None = None) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source and caller-owned RNG without drawing from it."""
+    if not isinstance(source, list):
+        raise TypeError("super_snusp machines require split text source")
+    if options.keys() - {"rng"}:
+        raise TypeError("super_snusp machines accept only the rng runtime option")
+    code = tuple(source)
+    rng = options.get("rng")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(list(code), io, rng)
+
+    return build
+
+
+def _execute(
+    code: list[str], io: IO, rng: Randomness | None = None
+) -> CompletionReport:
     """Execute a Super SNUSP grid."""
     machine = _Machine(code, io, rng)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: list[str], io: IO, rng: Randomness | None = None) -> None:
+    """Execute a Super SNUSP grid."""
+    _execute(code, io, rng)
 
 
 if __name__ == "__main__":

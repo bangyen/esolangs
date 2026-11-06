@@ -7,43 +7,38 @@ above the last input, reads its input as a statement and goes on
 (``{2();...}``), so every input is read once and in order; a leaf
 prints its bit.  Functions are named by id in letters (``b`` ... ``Z``,
 ``aa`` ...: the low ids, the most called, take the shortest), and ``io`` is
-imported as ``a``; the nullary ``2`` aliases ``a::next``. For AND:
+imported as ``a``; the nullary ``2`` reads through a Boolean validator, so
+skipped inputs also reject EOF. For AND:
 
-    ^:std::io=a;2:=a::next();main:=c 2();c:"0"=z1():"1"=b 2();
+    ^:std::io=a;2:=3 a::next();3:"0"="0":"1"="1";
+    main:=c 2();c:"0"=z1():"1"=b 2();
     z1:={2();a::print"0"};b:"0"=a::print"0":"1"=a::print"1";
 
 Size:
     O(T) text: one function a shared node, one a constant a level;
-    n=8 constant zero: 77 chars; n=4 parity: 215 chars, n=10 random 1847: 5,545 chars.
+    n=8 constant zero: 97 chars; n=4 parity: 235 chars, n=10 random 1847: 5,565 chars.
 """
 
-from itertools import pairwise
 from string import ascii_letters
 
-from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.wrap import TokenWrapper
-from esolangs.languages.bleh.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.generation.decision import decision_layers
+from esolangs.generation.helpers import _validate_truth_table
 
 #: a name or ``::``.
 #: a name.
-_TOKEN = r'"[^"]*"|::|\w+|[\s\S]'
 
 #: ``io``'s import name: the first letter name, which no function takes.
 _IO = "a"
 #: A legal non-bit word, disjoint from letter and level-qualified function names.
 _NEXT = "2"
-_HEADER = f"^:std::io={_IO};{_NEXT}:={_IO}::next();"
+# Matching before a read returns also protects statement reads at skipped nodes.
+_HEADER = f'^:std::io={_IO};{_NEXT}:=3 {_IO}::next();3:"0"="0":"1"="1";'
 
 
 def _constant(n: int, bit: str) -> str:
     """Force all inputs in one short-call block, then print the fixed bit."""
-    # The short-call AST costs 16n+256+max(1,bl(n-1))+bl(n) written bits,
-    # below the generic envelope; full io::next calls previously required chunks.
+    # The flat block avoids retaining a continuation per remaining read;
+    # its smaller heap pays for its O(n) statement AST within the generic cap.
     reads = f"{_NEXT}();" * n
     return f'{_HEADER}main:={{{reads}{_IO}::print"{bit}"}};'
 
@@ -53,12 +48,8 @@ def bleh(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
         return _constant(n, truth_table[0])
-    ids = subtree_ids(truth_table)
-    # Each level's nodes with their halves, in first-occurrence order.
-    kids = [
-        {node: (below[2 * k], below[2 * k + 1]) for k, node in enumerate(above)}
-        for above, below in pairwise(ids)
-    ]
+    diagram = decision_layers(truth_table)
+    kids = diagram.children
 
     def ref(node: int, level: int) -> str:
         """Return the expression that reads on from ``level`` at ``node``."""
@@ -76,7 +67,7 @@ def bleh(truth_table: str) -> str:
             else:
                 zero, one = ref(lo, level + 1), ref(hi, level + 1)
                 defs.append(f'{name}:"0"={zero}:"1"={one};')
-    return f"{_HEADER}main:={ref(ids[0][0], 0)};" + "".join(defs)
+    return f"{_HEADER}main:={ref(diagram.root, 0)};" + "".join(defs)
 
 
 def _name(node: int, level: int) -> str:
@@ -92,22 +83,5 @@ def _name(node: int, level: int) -> str:
     while index:
         index, digit = divmod(index - 1, len(ascii_letters))
         letters.append(ascii_letters[digit])
-    return "".join(reversed(letters))
-
-
-LANGUAGE = Language(
-    "Bleh",
-    RuntimeSpec(
-        "bleh",
-        category="other",
-        eof="an exhausted io::next() is the empty bitstring",
-        underfed_raises=True,
-        empty_program="a Bleh program needs a main function",
-    ),
-    backend=BooleanBackend(generate=bleh, wrap=TokenWrapper(_TOKEN)),
-    contract=BooleanContract(input_shape="char_stream"),
-    certification=CertificationSpec(
-        proof_workspace=(workspace, False, (3, 4, 5, 6, 7)),
-        proof_execution=(execution, True, (1, 2, 3, 6)),
-    ),
-)
+    name = "".join(reversed(letters))
+    return "mai0" if name == "main" else name

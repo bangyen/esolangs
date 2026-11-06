@@ -8,7 +8,7 @@ import pytest
 
 import esolangs
 import tests.support.evaluation as evaluator
-from tests.support.evaluation import _evaluate, _iter_evaluate
+from tests.support.evaluation import _evaluate, _iter_evaluate, _row_answerer
 from tests.support.generator_support import probe_table
 from tests.support.pick import first, languages
 from tests.support.reference import REFERENCE
@@ -30,13 +30,28 @@ def test_evaluate_files(name: str, tmp_path: Path) -> None:
     table = probe_table(name)
     program = esolangs.generate(name, table)
     path = tmp_path / "source"
-    if isinstance(program, esolangs.Raster):
-        path.write_bytes(program.to_png())
-    elif isinstance(program, esolangs.CompressedText):
-        path.write_bytes(program.to_gzip())
-    else:
-        path.write_text(program + "\n")
-    assert _evaluate(name, path, inputs=len(table).bit_length() - 1) == table
+    inputs = len(table).bit_length() - 1
+    if isinstance(program, esolangs.TemplateArtifact):
+        path.write_text(esolangs.dump_program(name, program))
+        restored = esolangs.load_program(name, path.read_text())
+        assert _evaluate(name, restored, inputs=inputs) == table
+        answer = _row_answerer(
+            name,
+            terminating=esolangs.describe(name)["answer_mode"] == "termination",
+            isolated=False,
+            settings=program.settings,
+            scale=None,
+            max_output=None,
+            max_memory=None,
+        )
+        for row, expected in enumerate(table):
+            bits = [row >> shift & 1 for shift in reversed(range(inputs))]
+            esolangs.save_program(esolangs.instantiate(name, restored, bits), path)
+            loaded = esolangs.Language(name).from_file(path, settings=program.settings)
+            assert answer(loaded, "", 30) == expected
+        return
+    esolangs.save_program(program, path)
+    assert _evaluate(name, path, inputs=inputs) == table
 
 
 @pytest.mark.parametrize("inputs", [True, 0, 65, 2.5, "2"])
@@ -55,7 +70,7 @@ def test_api_refuses_bad_source() -> None:
     [first(source_kind="text", answer_mode=m) for m in ("output", "termination")],
 )
 def test_api_refuses_raster_for_text_answer(name: str) -> None:
-    raster = esolangs.generate(first(source_kind="raster"), "0110")
+    raster = esolangs.generate(first(source_kind="raster"), "0110").source
     with pytest.raises(esolangs.ProgramError, match="string of source"):
         _evaluate(name, raster, inputs=2)
 
@@ -201,7 +216,7 @@ def test_deadline_clamps_each_row_and_expires_after_work(monkeypatch) -> None:
     def run(_name, _source, stdin, timeout, **_options):
         bounds.append(timeout)
         clock[0] += 3
-        return stdin
+        return esolangs.ExecutionResult(stdin, None, None, None)
 
     monkeypatch.setattr(esolangs, "run", run)
     with pytest.raises(esolangs.ExecutionTimeoutError):
@@ -256,7 +271,7 @@ def test_execution_failure_never_becomes_an_answer(
         raise error
 
     monkeypatch.setattr(esolangs, "run", fail)
-    monkeypatch.setattr("esolangs.runtime._termination.run_until_halt_or_cycle", fail)
+    monkeypatch.setattr("esolangs.runtime._termination._halt_or_cycle_result", fail)
     with pytest.raises(error_type) as caught:
         _evaluate(name, program, inputs=1)
     assert caught.value is error

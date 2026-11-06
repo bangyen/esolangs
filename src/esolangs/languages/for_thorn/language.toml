@@ -6,11 +6,9 @@ backlinks = 4
 admitted = 2026-10-16T20:51:56-04:00
 
 [proof_status]
+definitions = ["S = _chars in the language-owned tests/formulas.py: scope counts, distance literals and input reads"]
 labels = ["tree"]
 qualification = "the tree tests the essential inputs; an ignored one is read and dropped as `,0*+`"
-scaling = "linear: at most S characters: scope counts per level, twins called"
-execution = "linear: at most 6T + 12n - 3 commands: define each scope once; dispatch ends in literals or bit arithmetic"
-workspace = "T log T: at most (2n+364)T + 43n + 2bl(n) bits: frame text and the scope dictionary"
 
 [generator_sizes]
 "00000001" = { commands = 44, commands_by_row = { "0" = 37, "1" = 44, "2" = 37, "3" = 44, "4" = 37, "5" = 44, "6" = 37, "7" = 44 }, source_units = 57 }
@@ -22,31 +20,19 @@ workspace = "T log T: at most (2n+364)T + 43n + 2bl(n) bits: frame text and the 
 "1101001101101101" = { commands = 86, commands_by_row = { "0" = 87, "1" = 86, "2" = 90, "3" = 95, "4" = 86, "5" = 94, "6" = 91, "7" = 86, "8" = 87, "9" = 86, "10" = 90, "11" = 95, "12" = 86, "13" = 94, "14" = 91, "15" = 86 }, source_units = 159 }
 "11111110" = { commands = 45, commands_by_row = { "0" = 37, "1" = 44, "2" = 37, "3" = 45, "4" = 37, "5" = 44, "6" = 37, "7" = 45 }, source_units = 58 }
 
-[formula_arities]
-execution = [3, 7]
 
 [ablations]
-audited = "2026-10-19"
-
-[ablations.input_projection]
-saving = 0.0
-arity = 12
-verdict = "kept: canonical, exempt. Near-inert in this spelling: an ignored input's drop read (,0*+) costs the same 5 chars as a real read, so deleting the projection costs +0.00% on random tables at every arity and at most +0.34 / +0.12 / +0.04% on two-ignored tables at n=8/10/12. Its real effect rides on the constant fold"
-
-[ablations.subtree_sharing]
-saving = 255.9
-arity = 12
-verdict = "kept: canonical, exempt. A repeated subtree is emitted once; a later scope subtracts its distance back and calls the twin. Deleting every twin call costs +132.46% at n=8, +187.82% at n=10 and +255.92% at n=12 on random tables, +14,911.36% on parity and +3,310.39% on majority at n=12"
-
-[ablations.constant_fold]
-saving = 39.3
-arity = 12
-verdict = "kept: canonical, exempt, and load-bearing for the sharing. A constant span carries subtree id 0/1 at every depth, so with the fold off a constant span twin-calls a dispatching scope emitted for a different depth (976 wrong of 2,048 gate executions). Priced in the share-off context where removal is defined: +39.29 / +39.18 / +39.30% on random tables at n=8/10/12 over the no-share build, +135.62% on majority and +99,853.66% on constant tables at n=12"
-
-[ablations.input_order]
-saving = 0.0
-arity = 12
-verdict = "recorded: the tree tests the last bit first because each scope is entered with its bit below its index; the order is a property of the construction, not a choice. Dropping the permutation computes wrong functions (623 wrong of 2,048 gate executions). Correctness machinery; no price"
+archive_refs = [
+    "input_projection",
+    "subtree_sharing",
+    "constant_fold",
+    "input_order",
+    "constant_table_audit_20261101",
+    "bit_arith_bottom",
+]
+version = 1
+archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
+archive_context = { audited = "2026-10-19" }
 
 [audits]
 trick_prototype = 2026-11-02
@@ -54,30 +40,81 @@ blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-29
 
-[ablations.constant_table_audit_20261101]
-arity = 8
-saving = 67.7
-seed = 0
-tables = "both constants n=1..12; exhaustive all tables/rows n=1..3; six witnesses/all rows n=4..6"
-verdict = "kept: a fixed-output path with empty-scope input discards. No scopes are defined, so each comma reads one input byte and semicolon consumes its key by calling the defined empty fallback; test_an_unstored_key_calls_an_empty_scope covers that language rule. Push 48 as 68* or 49 as 77*, then print. L=2n+4 chars, E=2n+5 steps, W=8L+10-b+2bl(2n)+bl(n) written bits: mutable frame/code, at most seven stack bits, input progress and read count. n=7 57 -> 18 chars (68.4%); n=8 62 -> 20 chars (67.7%), 56 -> 21 steps, 661 -> 184/183 written bits; n=12 82 -> 28 chars. Both evaluation arities exceed the declining-savings gate. n=3 corpus 24418 -> 24364 chars; the scaling bound now charges the native constant route. Final stack and scope table are empty, with no abort. Each language passed 5656 paired old/new row executions; 270 nonconstant default programs through n=3 stay byte-identical. Both constants n=1..12 execute in default, width=1 and balanced layouts. Separate 1120-run native probes per language include every row through n=8. All 24 balanced scores per language match or improve; all 24 benchmark size/command pins across the batch remain unchanged. Owned regressions check reads before output, no EOF probe and a preserved following record, without adding collected cases."
+[interpreter_ablations]
+archive_refs = [
+    "speedup_prototype_20261103",
+    "speedup_adoption_20261103",
+]
+version = 1
+archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
+archive_context = {  }
 
-[ablations.bit_arith_bottom]
-arity = 8
-saving = 2.7
-seed = 1854
-tables = "200 seeded random tables per n=7,8; exhaustive all tables/rows n=1..3; ten tables/all rows n=4..6; two random tables/all rows n=7,8; parity/and/majority four rows n=3,7,8,10,12"
-verdict = "kept for execution: n=3 all 256 tables/2048 rows use 118848 -> 94704 commands (20.3% fewer), no row slower and no table larger; source 24364 -> 17344 chars. At the last essential bit, v68*+ or v77*v- replaces dispatch plus children; existing twins still share it. Random n=7/8 source 183832 -> 175660 / 319403 -> 310779 chars (4.45/2.70%), below the size gate. The old scaling, execution and workspace envelopes remain upper bounds: the body costs at most six commands versus seven for dispatch, defines no children, and uses no larger operands. Native checks preserve all input reads and a following record; reversed polarity is detected. No regression on sampled later arities or named families. shortest_constant fails size (5.11/5.11%) and execution (3.42% n=3) and proposes prohibited production search; cheapest_twin alone is byte-identical because base-15 spelling length is monotone in positive distance. Their joint n=7/8 saving is 5.13/5.22%; all three save 8.60/7.33%, below gate. DP prototype is scratch only."
+[evidence]
+version = 1
 
-[interpreter_ablations.speedup_prototype_20261103]
-price = 0.9995
-workload = "constructor plus step; no snapshots timed"
-seed = 0
-tables = "pilot: exhaustive n<=2 plus 100 seeded mutations and examples; 400-step cap"
-verdict = "prototype only: slotted immutable dataclasses. 247 programs, 175 halt cleanly; no structural trace differences, control differs on 247. Step throughput at longest 10/20/40 workload breadths: +1.47%/+1.00%/+1.26%. No production change or global performance conclusion; adoption needs broader validation."
+[[evidence.anchors]]
+arity = 10
+rule = "parity"
+size = 397
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.for_thorn.generator:for_thorn"
 
-[interpreter_ablations.speedup_adoption_20261103]
-price = 0.8931
-workload = "complete run; parsing and final output included"
-seed = 0
-tables = "all generated tables/rows through n=3; 3000 seeded mutations; native complete-run random/parity at n=3/5/7, up to four asymmetric rows, runtime seed 1847+n"
-verdict = "kept: slotted immutable dataclasses; 5195 paired native traces, 3235 clean halts, zero differences; changed-site control detected on 5195. Complete-run wall savings 0.89\u20131.21%, including parsing and final I/O. Snapshot fields and grouping preserved."
+[[evidence.anchors]]
+arity = 10
+rule = "and"
+size = 264
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.for_thorn.generator:for_thorn"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 5094
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.for_thorn.generator:for_thorn"
+
+[resource_evidence]
+version = 1
+
+[resource_evidence.execution]
+expression = "6T + 12n - 3"
+exact = false
+arities = [3, 7]
+first = 1
+unit = "commands"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.for_thorn.generator:for_thorn"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: define each scope once; dispatch ends in literals or bit arithmetic" }
+
+[resource_evidence.workspace]
+expression = "(2n+364)T + 43n + 2bl(n)"
+exact = false
+arities = [1, 2, 3, 5]
+first = 1
+unit = "bits"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.for_thorn.generator:for_thorn"
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}: frame text and the scope dictionary" }
+
+[resource_evidence.scaling]
+provider = "esolangs.languages.for_thorn.tests.formulas:_chars"
+exact = false
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
+unit = "characters"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.for_thorn.generator:for_thorn"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: scope counts per level, twins called", formula = "S" }
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/for_thorn/tests/oracle_checks.py::check_raw_for_thorn",
+    "src/esolangs/languages/for_thorn/tests/test_for_thorn.py::TestStepMachine",
+]

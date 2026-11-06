@@ -23,45 +23,75 @@ Commands:
 
 Input/output:
     A read pops a heap address and stores the character code or the
-    whitespace-delimited decimal integer read there.  A print pops a value;
-    a character prints its low byte.  A read at EOF propagates.
+    signed ASCII decimal integer on one whole line. A print pops a value;
+    a character prints its Unicode code point (0..0x10FFFF). EOF propagates.
 
 Errors:
     ProgramError: an empty program; one that ends inside a command; an
     unassigned subcommand.
     InputExhaustedError: a read at EOF.
-    ArgumentError: a number read given a non-integer token.
+    ArgumentError: a number read given a blank or non-integer line.
     HaltError: a pop from an empty stack; division or modulo by zero; a
-    ``copy`` or ``slide`` past the stack; a ``return`` with no call; a jump
-    to a label that is never marked.
+    ``copy`` past the stack; a ``slide`` on an empty stack; a ``return``
+    with no call; a jump to a label that is never marked; character output
+    outside 0..0x10FFFF.
 
 Decisions:
-    * Division truncates toward zero and the remainder takes the dividend's
-      sign, as the reference implementation does; the wiki says only
-      "integer division".
+    * Division rounds down and the remainder takes the divisor's sign,
+      matching canonical VM.hs (Integer div/mod).
+    * ``slide`` keeps the top and drops at most the available items below
+      it; negative counts drop none, matching canonical VM.hs (Slide/drop).
+      The former error claim for sliding past the stack was false.
     * ``copy`` counts from 0 at the top, as the reference implementation does.
-    * Duplicate marks of one label: the last wins.
+    * Duplicate marks use the first occurrence, matching VM.hs findLabel.
+    * Conditional branches resolve labels only when taken, as VM.hs does.
+      Falling off code halts in this adapter.
     * The wiki's Cat, Hello and Truth-machine pages show a line break after
       each rendered line that is not a line feed: breaks are dropped and each
       glyph read as its character.
+    * Canonical reference: https://github.com/wspace/whitespace-haskell,
+      VM.hs. Character output uses its Char range, including surrogate code
+      points in buffered output; encoding belongs to the output sink. Values
+      outside that range halt instead of reproducing host Int narrowing.
+      Numeric reads consume a line, matching getLine; signed ASCII decimal
+      syntax is retained rather than Haskell's full Read Integer grammar.
+    * The heap deliberately accepts all integer addresses: absent cells read
+      as zero, and zero stores erase sparse entries. VM.hs uses a finite list;
+      its out-of-range read errors, host index narrowing and negative-store
+      divergence are not reproduced. Workspace counts the sparse pairs.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
+from functools import partial
+from operator import floordiv, mod
 from typing import Any
 
-from esolangs.exceptions import HaltError, ProgramError
+from esolangs.exceptions import ArgumentError, HaltError, ProgramError
+from esolangs.languages.whitespace.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._source import ProgramSource, _read_container, text_source
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
-from esolangs.runtime.memory import trunc_div, trunc_mod
+from esolangs.runtime.memory import parse_integer
+from esolangs.runtime.source_hints import syntax_error
 
 _SPACE, _TAB, _LINE = " ", "\t", "\n"
 type _Instruction = tuple[str, int | str]
 type _Heap = tuple[tuple[int, int], ...]
 type _State = tuple[int, tuple[int, ...], _Heap, tuple[int, ...], bool]
 type _Effect = tuple[str, int] | None
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "whitespace-v1",
+    ("instruction", "stack", "heap", "return_stack", "ended", "input_cursor"),
+)
 
 _IO_KINDS = {
     (_SPACE, _SPACE): "out_char",
@@ -85,8 +115,8 @@ _OPERATIONS: dict[str, Callable[[int, int], int]] = {
     "add": lambda left, right: left + right,
     "sub": lambda left, right: left - right,
     "mul": lambda left, right: left * right,
-    "div": trunc_div,
-    "mod": trunc_mod,
+    "div": floordiv,
+    "mod": mod,
 }
 
 
@@ -216,16 +246,16 @@ def _flow(
 ) -> tuple[tuple[int, ...], tuple[int, ...], int]:
     """Return the stack, call stack and next pc after a labelled jump."""
     pc, stack, calls = frame
+    if kind in {"jz", "jn"}:
+        value, stack = _pop(stack)
+        if not ((value == 0) if kind == "jz" else (value < 0)):
+            return stack, calls, pc + 1
     target = labels.get(label)
     if target is None:
         raise HaltError(f"'{kind}' names the undefined label {label!r}")
     if kind == "call":
         return stack, (*calls, pc + 1), target
-    if kind == "jump":
-        return stack, calls, target
-    value, stack = _pop(stack)
-    taken = (value == 0) if kind == "jz" else (value < 0)
-    return stack, calls, target if taken else pc + 1
+    return stack, calls, target
 
 
 def _advance(
@@ -262,7 +292,9 @@ def _advance(
         stack = (*stack, _read_heap(heap, address))
     elif kind in {"out_char", "out_num"}:
         value, stack = _pop(stack)
-        effect = ("char", value & 0xFF) if kind == "out_char" else ("num", value)
+        if kind == "out_char" and not 0 <= value <= 0x10FFFF:
+            raise HaltError("character output is outside 0..0x10FFFF")
+        effect = ("char" if kind == "out_char" else "num", value)
     elif kind == "read_char":
         address, stack = _pop(stack)
         if char_input is None:
@@ -286,6 +318,20 @@ def _advance(
     return (jump, stack, heap, calls, done), effect
 
 
+def _parse_number(line: str) -> int:
+    """Parse one complete signed ASCII decimal line."""
+    # VM.hs ReadNum calls getLine: input_num would accept "2 3" and leave
+    # its separator for a following character read.
+    line = line.strip()
+    if not re.fullmatch(r"[+-]?[0-9]+", line):
+        raise syntax_error(
+            f"input must be an integer line, got {line!r}",
+            "supply one signed decimal integer per line, for example 42",
+            error_type=ArgumentError,
+        )
+    return parse_integer(line)
+
+
 class _Machine:
     """Protocol shell holding one immutable Whitespace state value."""
 
@@ -294,11 +340,10 @@ class _Machine:
         if not self.instructions:
             raise ProgramError("Whitespace program is empty")
         self.io = io
-        self.labels = {
-            str(argument): index
-            for index, (kind, argument) in enumerate(self.instructions)
-            if kind == "mark"
-        }
+        self.labels: dict[str, int] = {}
+        for index, (kind, argument) in enumerate(self.instructions):
+            if kind == "mark":
+                self.labels.setdefault(str(argument), index)
         self.state: _State = (0, (), (), (), False)
 
     @property
@@ -321,12 +366,26 @@ class _Machine:
     def snapshot(self) -> tuple[object, ...]:
         return (*self.state, self.io.progress())
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Count logical fields; ended records END, not falling off the code."""
+        pc, stack, heap, calls, ended = self.state
+        return _WORKSPACE_MODEL.capture(
+            instruction=pc,
+            stack=tuple(stack),
+            heap=tuple(heap),
+            return_stack=tuple(calls),
+            ended=ended,
+            input_cursor=self.io.progress(),
+        )
+
     def step(self) -> None:
         if self.halted:
             return
         kind = self.instructions[self.state[0]][0]
         char_input = self.io.input_char() if kind == "read_char" else None
-        number_input = self.io.input_num() if kind == "read_num" else None
+        number_input = (
+            _parse_number(self.io.input_str()) if kind == "read_num" else None
+        )
         self.state, effect = _advance(
             self.state, self.instructions, self.labels, char_input, number_input
         )
@@ -338,11 +397,33 @@ class _Machine:
                 self.io.print_num(value)
 
 
-def run(code: str, io: IO) -> None:
+def load_source(source: ProgramSource) -> str:
+    """Preserve command line feeds, including the last byte of a file."""
+    value, _path = _read_container(source)
+    return text_source(value)
+
+
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh source-step machines; Whitespace has no runtime options."""
+    if not isinstance(source, str):
+        raise TypeError("Whitespace machines require text source")
+    if options:
+        raise TypeError("Whitespace machines accept no runtime options")
+    return partial(_Machine, source)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Execute a Whitespace program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Execute a Whitespace program."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":
-    script_main(run)
+    script_main(run, loader=load_source)

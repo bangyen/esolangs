@@ -6,7 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 import esolangs
-from esolangs.runtime._isolated import _decode, _worker
+from esolangs.results import ExecutionResult
+from esolangs.runtime._isolated import _decode, _request_wire, _worker
+from esolangs.runtime._lifecycle import HALTED_REPORT
+from esolangs.runtime._result_wire import encode_result
 from tests.support.generator_support import evaluate_generated, verify_generated
 from tests.support.pick import one
 from tests.support.reference import REFERENCE
@@ -29,7 +32,8 @@ def test_timeout_retains_streamed_output() -> None:
     with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
         esolangs.run(REFERENCE, "+.[]", timeout=1, isolated=True)
     assert caught.value.partial_output == "\x01"
-    assert esolangs.run(REFERENCE, "++.", isolated=True) == "\x02"
+    assert esolangs.run(REFERENCE, "++.", isolated=True).output == "\x02"
+    assert caught.value.execution is None
 
 
 @pytest.mark.medium
@@ -39,6 +43,7 @@ def test_input_error_retains_counts_and_output() -> None:
     assert caught.value.reads == 0
     assert caught.value.supplied == 0
     assert caught.value.partial_output == "\x01"
+    assert caught.value.execution == ExecutionResult("\x01", 0, 0, 1)
 
 
 @pytest.mark.parametrize("timeout", [0, float("inf")])
@@ -51,16 +56,24 @@ def test_decode_missing_result_and_notes() -> None:
     with pytest.raises(esolangs.InterpreterLimitError) as caught:
         _decode('{"output": "abc"}\n', expired=False)
     assert caught.value.partial_output == "abc"
-    payload = {"error": "ProgramError", "args": ["bad"], "notes": ["row 1"]}
+    payload = {
+        "error": "ProgramError",
+        "args": ["bad"],
+        "notes": ["row 1"],
+        "execution": None,
+        "output_limit": False,
+    }
     with pytest.raises(esolangs.ProgramError) as caught:
         _decode(json.dumps(payload), expired=False)
     assert caught.value.__notes__ == ["row 1"]
+    assert caught.value.execution is None
 
 
 def test_decode_truncated_write_on_timeout() -> None:
     with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
         _decode('{"output": "done"}\n{"output": "unfinished', expired=True)
     assert caught.value.partial_output == "done"
+    assert caught.value.execution is None
 
 
 def test_cancellation_kills_and_reaps_child(monkeypatch) -> None:
@@ -93,7 +106,13 @@ def test_cancellation_kills_and_reaps_child(monkeypatch) -> None:
 
 
 def test_unknown_error_reconstructs_suggestions() -> None:
-    payload = {"error": "UnknownLanguageError", "args": ["brainfuk", [REFERENCE]]}
+    payload = {
+        "error": "UnknownLanguageError",
+        "args": ["brainfuk", [REFERENCE]],
+        "execution": None,
+        "notes": [],
+        "output_limit": False,
+    }
     with pytest.raises(esolangs.UnknownLanguageError) as caught:
         _decode(json.dumps(payload), expired=False)
     assert caught.value.language == "brainfuk"
@@ -112,7 +131,10 @@ def test_output_limit_stops_an_infinite_writer_and_reaps(limit, spawned) -> None
 
 @pytest.mark.medium
 def test_output_limit_beyond_the_decimal_rendering_limit_accepts_small_output() -> None:
-    assert esolangs.run(REFERENCE, "++.", isolated=True, max_output=10**5000) == "\x02"
+    assert (
+        esolangs.run(REFERENCE, "++.", isolated=True, max_output=10**5000).output
+        == "\x02"
+    )
 
 
 @pytest.mark.medium
@@ -145,14 +167,7 @@ def test_capped_worker_splits_and_truncates_a_single_large_write(
         output.print_str("λ" * 10_000)
         return output.getvalue()
 
-    payload = {
-        "language": REFERENCE,
-        "program": "",
-        "raster": False,
-        "stdin": "",
-        "seed": None,
-        "max_output": 8193,
-    }
+    payload = _request_wire(REFERENCE, "", "", max_output=8193)
     monkeypatch.setattr(esolangs, "ScriptedIO", esolangs.ScriptedIO)
     monkeypatch.setattr(esolangs, "_run_result", dump)
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -236,7 +251,7 @@ def test_isolated_row_timeout_stays_undecided(language, monkeypatch) -> None:
         raise error
 
     monkeypatch.setattr(esolangs, "run", expire)
-    monkeypatch.setattr(_isolated, "termination_isolated", expire)
+    monkeypatch.setattr(_isolated, "termination_result_isolated", expire)
     with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
         evaluate_generated(language, "0110", isolated=True)
     assert caught.value.partial_output == "prefix"
@@ -266,7 +281,14 @@ def test_process_creation_consumes_the_worker_deadline(
 
         def communicate(self, *_args, **kwargs):
             calls.append(kwargs.get("timeout"))
-            return '{"result":""}', ""
+            return json.dumps(
+                {
+                    "result": "",
+                    "execution": encode_result(
+                        ExecutionResult("", 0, 0, 0, HALTED_REPORT)
+                    ),
+                }
+            ), ""
 
     def spawn(*_args, **_kwargs):
         clock[0] += startup
@@ -274,7 +296,7 @@ def test_process_creation_consumes_the_worker_deadline(
 
     def bounded(_child, _request, timeout):
         calls.append(timeout)
-        return ""
+        return ExecutionResult("", 0, 0, 0, HALTED_REPORT)
 
     monkeypatch.setattr(_isolated, "monotonic", lambda: clock[0])
     monkeypatch.setattr(_isolated.subprocess, "Popen", spawn)
@@ -284,7 +306,7 @@ def test_process_creation_consumes_the_worker_deadline(
             _launch("{}", 1, max_output=max_output)
         assert calls == ["kill", None]
     else:
-        assert _launch("{}", 1, max_output=max_output) == ""
+        assert _launch("{}", 1, max_output=max_output).output == ""
         assert calls == [pytest.approx(0.6)]
 
 
@@ -303,7 +325,6 @@ def test_process_creation_consumes_the_worker_deadline(
 def test_raster_transport_preserves_every_pixel(rows, monkeypatch) -> None:
     from esolangs.runtime import _isolated
     from esolangs.runtime._isolated import _raster_rows, _raster_transport
-    from esolangs.runtime._result import ExecutionResult
 
     image = esolangs.Raster(rows)
     runs = _raster_transport(image)
@@ -312,11 +333,11 @@ def test_raster_transport_preserves_every_pixel(rows, monkeypatch) -> None:
         _isolated,
         "_launch",
         lambda request, *_args, **_kwargs: ExecutionResult(
-            json.dumps(json.loads(request)["program"]), None, None, None
+            json.dumps(json.loads(request)["program"]), None, None, None, HALTED_REPORT
         ),
     )
     language = one(source_kind="raster", boolean_generator=True)[0]
-    wire = esolangs.run(language, image, isolated=True)
+    wire = esolangs.run(language, image, isolated=True).output
     assert _raster_rows(json.loads(wire)) == rows
 
 
@@ -325,17 +346,15 @@ def test_worker_executes_compact_raster_pixels(monkeypatch, capsys) -> None:
     import io
     import sys
 
-    from esolangs.runtime._isolated import _raster_runs
-
     language = one(source_kind="raster", boolean_generator=True)[0]
     image = esolangs.generate(language, "0110")
-    payload = {
-        "language": language,
-        "program": _raster_runs(image.rows),
-        "raster": True,
-        "stdin": esolangs.encode_inputs(language, [0, 1]),
-        "seed": None,
-    }
+    payload = _request_wire(
+        language,
+        image.source,
+        esolangs.encode_inputs(language, [0, 1]),
+        settings=image.settings,
+        scale=image.scale,
+    )
     monkeypatch.setattr(esolangs, "ScriptedIO", esolangs.ScriptedIO)
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     _worker()
@@ -378,7 +397,6 @@ def test_worker_returns_a_termination_verdict(monkeypatch, capsys) -> None:
     import sys
 
     from esolangs import vm
-    from esolangs.runtime._isolated import _source_transport
     from tests.support.pick import first
 
     language = first(
@@ -387,15 +405,17 @@ def test_worker_returns_a_termination_verdict(monkeypatch, capsys) -> None:
 
     monkeypatch.setattr(vm, "ScriptedIO", vm.ScriptedIO)
     monkeypatch.setattr(esolangs, "ScriptedIO", esolangs.ScriptedIO)
-    request = {
-        "language": language,
-        **_source_transport(esolangs.generate(language, "00")),
-        "stdin": esolangs.encode_inputs(language, [0]),
-        "seed": None,
-        "termination": ["0", "1"],
-        "max_output": "0x64",
-        "integer_max_output": True,
-    }
+    program = esolangs.generate(language, "00")
+    request = _request_wire(
+        language,
+        program.source,
+        esolangs.encode_inputs(language, [0]),
+        settings=program.settings,
+        max_output=100,
+        termination=True,
+    )
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
+    original_io = esolangs.ScriptedIO, vm.ScriptedIO
     _worker()
-    assert _decode(capsys.readouterr().out, expired=False) == "0"
+    assert (esolangs.ScriptedIO, vm.ScriptedIO) == original_io
+    assert _decode(capsys.readouterr().out, expired=False).decision.halts is True

@@ -17,20 +17,13 @@ at each call (:func:`_inlined`).
 Size:
     O(T) size and build time, 26n + 309 steps at most; n=10 parity: 1,060
     chars, n=8 constant zero: 156 chars; n=10 random 1847: 6,253 chars
-    (8,558 declaring every function;
-    26% less over five random tables at n=10, 11% at n=3, no added steps).
+    (8,423 declaring every current function; historical five-table savings
+    26% at n=10, 11% at n=3, no added steps).
 """
 
 import re
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.wrap import TokenWrapper
-from esolangs.languages.pointless.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 _OUT = 50  # cell 50 holds "0", cell 51 holds "1"
 _X = 52  # level d's character and bit cell is 52 + 2d, its flag 53 + 2d
@@ -55,7 +48,6 @@ def _setup(n: int) -> str:
 
 
 #: Break anywhere but inside a quoted name, which a newline would rename.
-_wrap = TokenWrapper(r'"[^"]*"|[\s\S]')
 
 
 class _Functions:
@@ -178,19 +170,3 @@ def _expand(functions: dict[str, str], declared: set[str], key: str) -> str:
 
 #: A call in a body, ``"name"``; names hold no quote.
 _CALL = re.compile(r'"([^"]*)"')
-
-
-LANGUAGE = Language(
-    "Pointless",
-    RuntimeSpec("pointless", category="tape_based"),
-    backend=BooleanBackend(
-        generate=pointless,
-        # Whitespace is a comment, so a newline anywhere outside a name is harmless.
-        wrap=_wrap,
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (3, 6)),
-        proof_workspace=(workspace, False, (1, 2, 3, 6)),
-    ),
-    contract=BooleanContract(input_shape="char_stream"),
-)

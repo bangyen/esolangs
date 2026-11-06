@@ -5,6 +5,8 @@ from collections.abc import Iterator
 
 import pytest
 
+import esolangs
+
 
 @contextlib.contextmanager
 def raises_message(
@@ -30,7 +32,6 @@ def assert_rejected_with_hint(
 ) -> None:
     """Running ``source`` raises ``error`` (a ``ProgramError`` by default)
     with a repair ``hint`` attached."""
-    import esolangs  # the installed package: a mutation bundle copies this file
 
     with pytest.raises(error or esolangs.ProgramError, match=r".+") as caught:
         # Rejection is at load or within a few steps (ms); the bound only

@@ -41,6 +41,8 @@ from dataclasses import dataclass
 
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -129,6 +131,9 @@ def _advance(rules: tuple[_Rule, ...], text: str) -> str | None:
     return None
 
 
+_WORKSPACE_MODEL = WorkspaceModel("sonata-v1", ("text", "stopped", "rendered"))
+
+
 class _Machine:
     """The rules, the string, and whether the run is over."""
 
@@ -148,6 +153,12 @@ class _Machine:
         """The string's length."""
         return (len(self.text),)
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            text=self.text, stopped=self.halted, rendered=self.rendered
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (self.text, self.halted, self.rendered)
@@ -165,9 +176,14 @@ class _Machine:
             self.rendered = True
 
 
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Sonata program on its input and print the final string."""
+    return drive(_Machine(code, io))
+
+
 def run(code: str, io: IO) -> None:
     """Run a Sonata program on its input and print the final string."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

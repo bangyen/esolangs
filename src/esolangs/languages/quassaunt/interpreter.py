@@ -43,11 +43,17 @@ Decisions:
 from __future__ import annotations
 
 import re
-from typing import TypeGuard
+from collections.abc import Mapping
+from typing import Any, TypeGuard
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.quassaunt.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 _COMMANDS = frozenset(
@@ -282,6 +288,11 @@ def _advance(
     return (run.stack, frames), tuple(effects), run.output
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "quassaunt-v1", ("stack", "frames", "globals", "locals", "input_cursor")
+)
+
+
 class _Machine:
     """The shell around :func:`_advance`: variables, input and output."""
 
@@ -318,6 +329,29 @@ class _Machine:
             values.append(node[0])
             node = node[1]
         return values[::-1]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        stack = []
+        rest = self.state[0]
+        while rest is not None:
+            value, rest = rest
+            stack.append(value)
+        frames = []
+        pending = self.state[1]
+        while pending is not None:
+            frame, pending = pending
+            words, pc, depth = frame
+            frames.append((tuple(words), pc, depth))
+        return _WORKSPACE_MODEL.capture(
+            stack=tuple(stack),
+            frames=tuple(frames),
+            globals=frozenset(self.globals.items()),
+            locals=frozenset(
+                (d, frozenset(v.items())) for d, v in self.locals.items() if v
+            ),
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -376,9 +410,29 @@ class _Machine:
             self.io.print_str(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("quassaunt machines require text source")
+    if options:
+        raise TypeError("quassaunt machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Quassaunt program."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Quassaunt program."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -6,10 +6,15 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.super_snusp.generator import super_snusp
-from esolangs.languages.super_snusp.interpreter import _advance, _floor_root, run
+from esolangs.languages.super_snusp.interpreter import (
+    _advance,
+    _floor_root,
+    prepare_machine,
+    run,
+)
 from esolangs.languages.super_snusp.interpreter import _Machine as SuperSnusp
 from esolangs.runtime.io import IO, ScriptedIO
-from esolangs.runtime.randomness import FirstDraw
+from esolangs.runtime.randomness import Seeded
 from esolangs.vm import run_until_halt_or_all_branches_cycle, run_until_halt_or_cycle
 from tests.interpreters.runner import run_program
 from tests.support.raises import assert_halts_with_hint
@@ -102,27 +107,16 @@ def test_wiki_hello_world_reflects_at_both_mirrors() -> None:
     assert run_program(run, hello) == "Hello, World!"
 
 
-@pytest.mark.parametrize(
-    ("program", "expected"),
-    [
-        ('"?65.', chr(5)),  # zero skips the 6 and emits the literal 5.
-        ('"1?65.', "A"),  # nonzero falls through and builds 65.
-        ('"1{2+.', chr(3)),  # ADD reads the stack top without consuming it.
-        ('"5{1=.', chr(3)),  # RAND alone consumes its stack argument.
-    ],
-)
-def test_core_linear_opcodes(program: str, expected: str) -> None:
-    if "=" in program:
-        io = ScriptedIO()
-        run(program.splitlines(), io, rng=FirstDraw(2))
-        assert io.getvalue() == expected
-    else:
-        assert run_super(program) == expected
-
-
 @pytest.mark.parametrize("character", ["\u0661", "²", "\U0001d7da", "é", "中"])
 def test_non_ascii_digits_and_letters_are_not_literals(character: str) -> None:
     assert run_super('"' + character + "#'") == "0"
+
+
+@pytest.mark.parametrize(
+    "value", [-257, -256, -1, 0, 255, 256, 257, 0xD800, 0x110000, 2**80]
+)
+def test_byte_output_preserves_the_cell(value: int) -> None:
+    assert run_super('"@.#', str(value)) == chr(value % 256) + str(value)
 
 
 def test_decimal_io_and_output() -> None:
@@ -141,7 +135,6 @@ def test_decimal_io_and_output() -> None:
         '"1_{1].',  # SHR by a negative amount.
         '"0{4;.',  # ROOT of degree zero.
         '"2{65_;#',  # an even root of a negative value.
-        '"1_.',  # chr() of a negative cell.
     ],
 )
 def test_invalid_stack_and_arithmetic_operations_raise_halt_error(program: str) -> None:
@@ -261,6 +254,30 @@ def test_super_snusp_forks_every_value_equals_could_store() -> None:
     assert at_equals is not None
     stored = sorted(_read_cell(nxt) for nxt in at_equals)
     assert stored == [2, 3], "both ends of the span are reachable"
+
+    source = ['"3{(=']
+    rng = Seeded(7)
+    before = rng._random.getstate()
+    options = {"rng": rng}
+    factory = prepare_machine(source, options)
+    source[0] = " "
+    options.clear()
+    first, second = factory(ScriptedIO()), factory(ScriptedIO())
+    assert first is not second
+    assert first._rng is second._rng is rng
+    assert rng._random.getstate() == before
+    initial = second.snapshot()
+    for _ in range(4):
+        first.step()
+    assert rng._random.getstate() == before
+    first.step()
+    assert rng._random.getstate() != before
+    assert second.snapshot() == initial
+    assert second.memory == second.stack == []
+    with pytest.raises(TypeError, match="split text"):
+        prepare_machine("invalid", {})
+    with pytest.raises(TypeError, match="only the rng"):
+        prepare_machine(['"'], {"unknown": True})
 
 
 def test_super_snusp_declines_input_and_caps_a_wide_span() -> None:

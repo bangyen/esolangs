@@ -2,9 +2,10 @@
 
 Public operations split by who supplies the program:
 
-* Generator-made: ``generate`` builds source from a truth table and
-  ``instantiate`` fills a generator-made template.
-* Caller-supplied: ``run`` executes source the caller supplies.
+* Generator-made: ``generate`` returns a program artifact or template;
+  ``instantiate`` fills a template into a runnable artifact.
+* Caller-supplied: ``run`` returns output, input consumption and completion
+  evidence in an immutable execution result.
   Stepping and debugging live in :mod:`esolangs.debugger`.
 * Contract adapters: ``encode_inputs`` spells input bits as stdin,
   ``read_answer`` extracts an answer bit from output,
@@ -18,7 +19,6 @@ Names resolve case-insensitively; deliberate errors derive from EsolangError.
 """
 
 import importlib
-import inspect
 import re
 from collections.abc import Callable
 from functools import cache, partial
@@ -26,6 +26,12 @@ from math import isqrt
 from typing import TYPE_CHECKING, Any, cast
 
 from esolangs._language import Language
+from esolangs.artifacts import (
+    Artifact,
+    ProgramArtifact,
+    TemplateArtifact,
+    TemplateBindings,
+)
 from esolangs.compressed import CompressedText, TextLimits
 from esolangs.debugger import make_debugger
 from esolangs.exceptions import (
@@ -50,38 +56,27 @@ from esolangs.generation.helpers import (
     unmark,
 )
 from esolangs.generation.token_balance import CELL_ASPECT
-
-# Imported private: it takes a *generator function*, not a language name, so
-# a caller reaching for ``esolangs.takes_width(language)`` got False for
-# every language in the registry, contradicting both its own docstring and
-# ``describe(...)["width_effect"] == "layout"`` -- the question they asked.
 from esolangs.generation.wrap import (
     balance_program,
     wrap_program,
 )
-from esolangs.generation.wrap import takes_width as _takes_width
 from esolangs.portable import dump_program, load_program, save_program
 from esolangs.raster import Raster
 from esolangs.registry import (
     LANGUAGES,
     SourceKind,
-    recover_setters,
     render_template,
     resolve,
     template_char,
+    template_setters,
 )
 from esolangs.registry._describe import (
     LanguageInfo,
     describe,
     list_languages,
 )
+from esolangs.results import ExecutionResult
 from esolangs.runtime._answers import encode_inputs, read_answer
-from esolangs.runtime._artifacts import (
-    Artifact,
-    ProgramArtifact,
-    TemplateArtifact,
-    TemplateBindings,
-)
 from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._execution import (
     check_signal_timeout,
@@ -94,11 +89,11 @@ from esolangs.runtime._input import InputSource, check_input
 from esolangs.runtime._isolated import check_limits
 from esolangs.runtime._isolated import run_isolated_result as _run_isolated_result
 from esolangs.runtime._program import Program, RunnerProgram
-from esolangs.runtime._result import ExecutionResult
 from esolangs.runtime._source import (
     ProgramSource,
     _FileSource,
     check_scale_for,
+    effective_scale,
     text_source,
 )
 from esolangs.runtime._validate import (
@@ -113,9 +108,7 @@ from esolangs.runtime._validate import (
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.source_hints import with_hint
 from esolangs.settings import DialectSettings, dialect_options, effective_settings
-from esolangs.tagged import _Tagged, _Template
-from esolangs.tagged import source_adapter as _source_adapter
-from esolangs.vm import _capture_result
+from esolangs.vm import _capture_observation, _capture_result
 
 #: From the installed distribution (a hand-kept copy said 0.1.0 at 0.2.0);
 #: the fallback covers an uninstalled tree.  Read on first access, not
@@ -144,15 +137,19 @@ else:
 def _bind_annotation_names() -> None:
     """Let ``typing.get_type_hints`` resolve the public classes' annotations.
 
-    ``compressed``, ``raster`` and ``tagged`` name ``DialectSettings`` only
+    ``artifacts``, ``compressed`` and ``raster`` name ``DialectSettings`` only
     under ``TYPE_CHECKING`` (``settings`` imports the registry, which imports
     them), so ``get_type_hints(Raster)`` raised NameError on 3.12 to 3.14.
     """
+    import esolangs.artifacts
     import esolangs.compressed
     import esolangs.raster
-    import esolangs.tagged
 
-    for module in (esolangs.compressed, esolangs.raster, esolangs.tagged):
+    for module in (
+        esolangs.artifacts,
+        esolangs.compressed,
+        esolangs.raster,
+    ):
         module.DialectSettings = DialectSettings  # type: ignore[attr-defined]
 
 
@@ -165,9 +162,11 @@ _bind_annotation_names()
 #: from the outside which was which.
 __all__ = [
     "ArgumentError",
+    "Artifact",
     "CompressedText",
     "DialectSettings",
     "EsolangError",
+    "ExecutionResult",
     "ExecutionTimeoutError",
     "GeneratorCapError",
     "HaltError",
@@ -178,10 +177,13 @@ __all__ = [
     "LanguageInfo",
     "MissingDependencyError",
     "Program",
+    "ProgramArtifact",
     "ProgramError",
     "ProgramNotFoundError",
     "ProgramSource",
     "Raster",
+    "TemplateArtifact",
+    "TemplateBindings",
     "TemplateError",
     "TextLimits",
     "TruthTableError",
@@ -212,14 +214,14 @@ def generate(
     balance: bool = False,
     scale: int = 1,
     settings: DialectSettings | None = None,
-) -> Program:
-    """Return a program in ``language`` computing ``truth_table``.
+) -> Artifact:
+    """Return an immutable program or template computing ``truth_table``.
 
     Languages that embed inputs in the program text return a *template*: one
     run of one character per input (``$`` unless the language declares
     another), as long as the code :func:`instantiate` fills it with.
-    ``describe(language)["parameterized"]`` says which you have; :func:`run`
-    refuses a template.  Tagged results retain ``settings`` for execution.
+    A TemplateArtifact exposes fill(bits); run refuses an unfilled template.
+    Records retain source, language, settings and raster scale explicitly.
 
     Args:
         truth_table: Binary string of length ``2**n``, MSB first.
@@ -247,28 +249,6 @@ def generate(
             (``describe(language)["generator_max_inputs"]`` and
             ``["generator_restrictions"]``).
     """
-    return _source_adapter(
-        _generate_artifact(
-            language,
-            truth_table,
-            width=width,
-            balance=balance,
-            scale=scale,
-            settings=settings,
-        )
-    )
-
-
-def _generate_artifact(
-    language: str,
-    truth_table: str,
-    *,
-    width: int | None = None,
-    balance: bool = False,
-    scale: int = 1,
-    settings: DialectSettings | None = None,
-) -> Artifact:
-    """Build and lay out source before creating a public compatibility adapter."""
     options = dialect_options(language, settings)
     check_scale(scale)
     check_flag(balance, "balance")
@@ -280,7 +260,7 @@ def _generate_artifact(
             )
         artifact = cast(
             ProgramArtifact[Raster],
-            _generate_artifact(
+            generate(
                 language, truth_table, width=width, balance=balance, settings=settings
             ),
         )
@@ -309,7 +289,7 @@ def _generate_artifact(
     fn = backend.generate
     check_table_text(truth_table)
     check_width(width)
-    laid_out = width is not None and _takes_width(fn)
+    laid_out = width is not None and backend.layout_width
     try:
         generated = (
             fn(truth_table, width, **options)
@@ -323,9 +303,6 @@ def _generate_artifact(
     if lang.runtime.source_kind is SourceKind.RASTER:
         if not isinstance(generated, Raster):  # pragma: no cover - registry invariant
             raise ProgramError(f"{resolved}'s generator did not return a Raster")
-        # Tagged the way a text program is ``_Tagged``: a raster fed to a
-        # text interpreter otherwise passed ``_check_program`` and answered '', a
-        # confident garbage result rather than a refusal.
         return ProgramArtifact(generated, resolved, settings, scale=1)
     if isinstance(generated, CompressedText):
         return ProgramArtifact(generated.wrapped(width), resolved, settings)
@@ -348,7 +325,7 @@ def _generate_balanced(
     settings: DialectSettings | None,
 ) -> Artifact:
     """Return ``generate(..., balance=True)``: the default, rebuilt squarest."""
-    default = _generate_artifact(language, truth_table, settings=settings)
+    default = generate(language, truth_table, settings=settings)
     source = default.source
     name = resolve(language)
     lang = LANGUAGES[name]
@@ -368,7 +345,7 @@ def _generate_balanced(
         )
     if balancer is not None:
         # A dialect setting the balancer names changes what it rebuilds.
-        accepted = inspect.signature(balancer).parameters
+        accepted = backend.balance_parameters
         balance_options = {
             key: value for key, value in options.items() if key in accepted
         }
@@ -388,130 +365,70 @@ def _generate_balanced(
 
 
 def _is_template_for(
-    template: str, name: str, truth_table: str, settings: DialectSettings | None = None
+    template: TemplateArtifact,
+    name: str,
+    truth_table: str,
+    settings: DialectSettings | None = None,
 ) -> bool:
     """Return whether ``template`` is what ``name`` generates for the table.
 
     Compare wrapping using the language's whitespace rules.
     """
-    plain = generate(name, truth_table, settings=settings)
-    if not isinstance(plain, str):
+    canonical = generate(name, truth_table, settings=settings)
+    if not isinstance(canonical, TemplateArtifact):
         return False
-    if template == plain:
+    bindings = canonical.bindings
+    expected = TemplateBindings(
+        bindings.char,
+        template_setters(LANGUAGES[name].id, template.source, bindings.inputs),
+    )
+    if template.bindings != expected:
+        return False
+    text = template.source
+    plain = canonical.source
+    if text == plain:
         return True
     backend = LANGUAGES[name].backend
     assert backend is not None  # generate above refuses absent backends
-    width_aware = _takes_width(backend.generate)
+    width_aware = backend.layout_width
 
     @cache
     def layout(width: int) -> Program:
-        return generate(name, truth_table, width=width, settings=settings)
+        return generate(name, truth_table, width=width, settings=settings).source
 
     # Layouts may switch representations; their floor is a named candidate,
     # unlike whitespace wrapping, so compare that template exactly too.
-    if width_aware and template == layout(1):
+    if width_aware and text == layout(1):
         return True
     # A layout built for its own widest line: ArrowQueue's ``width=5`` shifts
     # the setter column, matching neither the default nor ``layout(1)``.
-    widest = max(map(len, template.splitlines()), default=0)
-    if width_aware and widest and template == layout(widest):
+    widest = max(map(len, text.splitlines()), default=0)
+    if width_aware and widest and text == layout(widest):
         return True
     same_layout = backend.same_layout or (
         lambda template, plain, _layout: same_up_to_wrapping(template, plain)
     )
-    return same_layout(template, plain, layout)
-
-
-def _check_template_source(
-    name: str,
-    template: Program,
-    truth_table: str | None,
-    settings: DialectSettings | None,
-) -> str:
-    """Return the setter character for ``template``, or refuse an unfillable one."""
-    if isinstance(template, Raster):
-        # Accepted by the annotation so ``instantiate(lang, generate(lang,
-        # table), bits)`` type-checks; no raster generator emits a template.
-        raise with_hint(
-            TemplateError(
-                f"{name} source is a Raster, and raster programs read their "
-                f"inputs rather than embedding them, so there is nothing to "
-                f"instantiate"
-            ),
-            "run the raster with stdin=encode_inputs(language, bits)",
-        )
-    if not isinstance(template, str):
-        # Before the provenance check, which calls ``template.replace`` and
-        # so leaked an ``AttributeError`` for a non-string.
-        raise with_hint(
-            TemplateError(
-                f"template must be the string generate() returned, got "
-                f"{type(template).__name__}"
-            ),
-            (
-                "pass the template returned by generate(), "
-                "then supply integer bits to instantiate()"
-            ),
-        )
-    if truth_table is not None and not _is_template_for(
-        template, name, truth_table, settings
-    ):
-        # The provenance check a tag cannot make: a hand-written string is
-        # untagged by design (a tag cannot survive a file), and
-        # `instantiate(language, "hello $$", [1])` filled it happily.
-        # Given the table it should have come from, that is decidable.
-        raise with_hint(
-            TemplateError(
-                f"this is not the template generate({name!r}, {truth_table!r}) "
-                f"returns, so filling it would produce a program that does not "
-                f"compute that table"
-            ),
-            (
-                "regenerate the template from the intended "
-                "language and truth table before instantiating "
-                "it"
-            ),
-        )
-    char = template_char(LANGUAGES[name].id)
-    if char is None:
-        raise with_hint(
-            TemplateError(
-                f"{name} reads its inputs rather than embedding them, so there "
-                f"is nothing to instantiate; pass them in as stdin instead"
-            ),
-            "run the generated program with stdin=encode_inputs(language, bits)",
-        )
-    origin = getattr(template, "language", None)
-    if origin is not None and origin != name:
-        raise with_hint(
-            TemplateError(
-                f"this template came from generate({origin!r}, ...), so filling "
-                f"it as {name} would substitute {name}'s setter code into a "
-                f"{origin} program -- which runs, and answers the wrong row"
-            ),
-            "instantiate the template using the language that generated it",
-        )
-    return char
+    return same_layout(text, plain, layout)
 
 
 def instantiate(
     language: str,
-    template: Program,
+    template: Artifact,
     bits: list[int] | tuple[int, ...],
     *,
     width: int | None = None,
     truth_table: str | None = None,
     settings: DialectSettings | None = None,
-) -> str:
+) -> ProgramArtifact[str]:
     """Fill a parameterized generator's template with ``bits``.
 
     Hand substitution fails: each language spells a set-input its own way.  A
-    template from :func:`generate` carries its setters; a plain string has them
-    recovered from the language's own.  Retained dialect choices follow the
+    TemplateArtifact from :func:`generate` retains explicit bindings.
+    Retained dialect choices follow the
     filled program; explicit ``settings`` override individual ones.
 
     Args:
-        template: :func:`generate`'s result, or the same text as a plain string.
+        template: The TemplateArtifact returned by :func:`generate` or portable loading.
         bits: One integer 0 or 1 per input.
         width: As for :func:`generate`.
         truth_table: The table ``template`` was generated from; when given,
@@ -525,18 +442,54 @@ def instantiate(
         ArgumentError: A bit is not an integer 0 or 1, or an option is
             invalid.
     """
-    settings = effective_settings(language, template, settings)
-    dialect_options(language, settings)
-    check_width(width)
     name = resolve(language)
-    char = _check_template_source(name, template, truth_table, settings)
-    assert isinstance(template, str)  # the check refuses a Raster
-    bits = check_bits(bits, "bits")
-    artifact = (
-        template._artifact  # noqa: SLF001 - public source compatibility boundary
-        if isinstance(template, _Template)
-        else _recover_template(name, template, char, settings)
+    settings = effective_settings(name, template, settings)
+    dialect_options(name, settings)
+    check_width(width)
+    body = (
+        template.source
+        if isinstance(template, (ProgramArtifact, TemplateArtifact))
+        else template
     )
+    if isinstance(body, Raster):
+        raise with_hint(
+            TemplateError(
+                f"{name} source is a Raster, and raster programs read their "
+                "inputs rather than embedding them, so there is nothing to instantiate"
+            ),
+            "run the raster with stdin=encode_inputs(language, bits)",
+        )
+    if not LANGUAGES[name].parameterized:
+        raise with_hint(
+            TemplateError(
+                f"{name} reads its inputs rather than embedding them, "
+                "so there is nothing to instantiate"
+            ),
+            "run the generated program with stdin=encode_inputs(language, bits)",
+        )
+    if not isinstance(template, TemplateArtifact):
+        raise with_hint(
+            TemplateError(
+                "template must be the TemplateArtifact generate() returned, "
+                f"got {type(template).__name__}"
+            ),
+            "retain generate()'s template or restore it with load_program()",
+        )
+    if template.language != name:
+        raise TemplateError(f"template belongs to {template.language}, not {name}")
+    if truth_table is not None and not _is_template_for(
+        template, name, truth_table, settings
+    ):
+        raise with_hint(
+            TemplateError(
+                f"this is not the template generate({name!r}, {truth_table!r}) "
+                "returns, so filling it would produce a program that "
+                "does not compute that table"
+            ),
+            "regenerate the template from the intended language and truth table",
+        )
+    bits = check_bits(bits, "bits")
+    artifact = template
     inputs = artifact.bindings.inputs
     if len(bits) != inputs:
         given = (
@@ -555,41 +508,7 @@ def instantiate(
     program = wrap_program(filled.source, LANGUAGES[name].id, width)
     if program is not filled.source or settings is not filled.settings:
         filled = ProgramArtifact(program, name, settings)
-    return cast(str, _source_adapter(filled))
-
-
-def _recover_template(
-    name: str, template: str, char: str, settings: DialectSettings | None
-) -> TemplateArtifact:
-    """Recover a plain-string template's bindings at the compatibility boundary."""
-    if char not in template:
-        # An ordinary program and an already-filled template look the
-        # same from here, so the message names both.
-        raise with_hint(
-            TemplateError(
-                f"this {name} text has no run of {char!r} to fill: it is either "
-                f"an ordinary program or a template instantiate() has already "
-                f"been applied to, and generate({name!r}, table) returns the "
-                f"template to fill"
-            ),
-            (
-                "keep the original unfilled generate() result "
-                "and instantiate it separately for each row"
-            ),
-        )
-    try:
-        pairs = recover_setters(LANGUAGES[name].id, template)
-    except ValueError as exc:
-        raise with_hint(
-            TemplateError(f"not a {name} template: {exc}"),
-            (
-                "recreate the template with generate(); avoid "
-                "manually editing its placeholder runs"
-            ),
-        ) from exc
-    return TemplateArtifact(
-        str(template), name, TemplateBindings(char, pairs), settings
-    )
+    return filled
 
 
 #: ``run(..., isolated=True)``'s deadline when ``timeout`` is None: the
@@ -653,11 +572,7 @@ def _check_runnable(language: str, program: Program) -> None:
         spec = backend.template
         assert spec is not None  # template_char uses the same declaration
         unfilled = spec.unfilled
-        if (
-            unfilled is not None
-            and not isinstance(program, _Template)
-            and not unfilled(program)
-        ):
+        if unfilled is not None and not unfilled(program):
             return
         raise TemplateError(
             f"{name}'s generator returns a template, and this one still has "
@@ -669,18 +584,27 @@ def _check_runnable(language: str, program: Program) -> None:
 def _read_source(language: str, program: ProgramSource | _FileSource) -> Program:
     """Load source and check its kind and origin, allowing unfilled templates."""
     name = resolve(language)
+
+    def check_origin(source: object) -> None:
+        if isinstance(
+            source, (ProgramArtifact, TemplateArtifact, Raster, CompressedText)
+        ):
+            origin = source.language
+            if origin is not None and origin != name:
+                raise ProgramError(
+                    f"this program was generated for {origin}, so running it as "
+                    f"{name} would read it as {name} source -- which may well run, "
+                    "and answer nonsense"
+                )
+
+    check_origin(program)
+    if isinstance(program, (ProgramArtifact, TemplateArtifact)):
+        program = program.source
+    check_origin(program)
     module = interpreter_module(name)
     loader = getattr(module, "load_source", text_source)
     program = loader(program)
-    origin = getattr(program, "language", None)
-    if origin is not None and origin != name:
-        # The program says where it came from; a plain string does not and
-        # is taken at its word (see :class:`_Tagged`).
-        raise ProgramError(
-            f"this program was generated for {origin}, so running it as "
-            f"{name} would read it as {name} source -- which may well run, "
-            f"and answer nonsense"
-        )
+    check_origin(program)
     return program
 
 
@@ -706,9 +630,13 @@ def _check_program(
     being consumed; execution snapshots their remaining text.
     """
     name = resolve(language)
+    if isinstance(program, TemplateArtifact):
+        raise TemplateError("fill the template before execution")
+    explicit = isinstance(program, ProgramArtifact)
     program = _read_source(name, program)
     check_input(stdin)
-    _check_runnable(name, program)
+    if not explicit:
+        _check_runnable(name, program)
     return program
 
 
@@ -721,6 +649,7 @@ def _run_bounded_result(
     settings: DialectSettings | None = None,
     timeout: float | None = None,
     scale: int | None = None,
+    seed: int | None = None,
 ) -> ExecutionResult:
     """Execute cooperatively, returning a result only after completed halt.
 
@@ -731,12 +660,14 @@ def _run_bounded_result(
     check_whole(max_steps, "max_steps")
     check_timeout(timeout)
     debugger = make_debugger(
-        language, program, stdin=stdin, scale=scale, settings=settings
+        language, program, stdin=stdin, scale=scale, settings=settings, seed=seed
     )
     try:
         reason = debugger.run(max_steps=max_steps, timeout=timeout)
     except EsolangError as exc:
         exc.partial_output = debugger.output
+        observation = exc.execution or _capture_observation(debugger.vm)
+        exc.execution = observation._replace(steps=debugger._steps)  # noqa: SLF001
         raise
     if reason != "halted":
         # One wording per bound: a timeout reads as it does unstepped.
@@ -747,8 +678,11 @@ def _run_bounded_result(
         )
         error.partial_output = debugger.output
         error.bound = "timeout" if reason == "timeout" else "max_steps"
+        error.execution = _capture_observation(debugger.vm)._replace(
+            steps=debugger._steps  # noqa: SLF001
+        )
         raise error
-    return _capture_result(debugger.vm)
+    return _capture_result(debugger.vm)._replace(steps=debugger._steps)  # noqa: SLF001
 
 
 def run(
@@ -764,8 +698,8 @@ def run(
     max_output: int | None = None,
     max_memory: int | None = None,
     settings: DialectSettings | None = None,
-) -> str:
-    """Execute ``program`` and return its output.
+) -> ExecutionResult:
+    """Execute ``program`` and return output, input usage and completion evidence.
 
     Args:
         program: Source or a :class:`~pathlib.Path`; a string shaped like a
@@ -784,10 +718,11 @@ def run(
             (``describe(language)["random"]``); the rest refuse it.
         isolated: Run in a subprocess whose deadline covers startup and
             loading (``timeout``, or 30 seconds when None); works on Windows
-            and in worker threads.  Excludes ``max_steps``.
+            and in worker threads. Can combine with ``max_steps``.
         max_steps: Cooperative stepping bound, for text and raster programs;
             ``timeout`` then excludes loading and cannot interrupt a single
-            step.  Excludes ``seed``.
+            step. With isolation, the worker also enforces its wall-clock
+            deadline.
         scale: Raster scale factor; detected when None.
         max_output: Isolated output cap in Unicode characters (zero allowed);
             the prefix is kept.
@@ -799,9 +734,8 @@ def run(
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
-        ArgumentError: An option is invalid or combined with one it excludes
-            (``isolated`` with ``max_steps``, ``seed`` for a deterministic
-            language).
+        ArgumentError: An option is invalid or inapplicable
+            (for example, ``seed`` for a deterministic language).
         ProgramNotFoundError: ``program`` is a Path that does not exist.
         ProgramError: The program does not load (base of the above).
         TemplateError: ``program`` is an unfilled template; see
@@ -831,7 +765,7 @@ def run(
         max_output=max_output,
         max_memory=max_memory,
         settings=settings,
-    ).output
+    )
 
 
 def _run_result(
@@ -849,19 +783,18 @@ def _run_result(
     settings: DialectSettings | None = None,
 ) -> ExecutionResult:
     """Execute through one route, retaining its result metadata."""
+    record = isinstance(program, ProgramArtifact)
     settings = effective_settings(language, program, settings)
+    scale = effective_scale(language, program, scale)
     dialect_options(language, settings)  # validate before any route
     check_scale_for(language, scale)
     check_seed(seed)
     check_timeout(timeout)
     check_flag(isolated, "isolated")
     check_limits(max_output, max_memory, isolated=isolated)
+    if max_steps is not None:
+        check_whole(max_steps, "max_steps")
     if isolated:
-        if max_steps is not None:
-            raise with_hint(
-                ArgumentError("isolated and max_steps are mutually exclusive"),
-                "use isolation with timeout, or use max_steps without isolation",
-            )
         deadline = _ISOLATED_TIMEOUT if timeout is None else timeout
         # Every option defaults to None, so passing them unconditionally
         # matches the old per-combination cascade exactly.
@@ -875,16 +808,9 @@ def _run_result(
             max_output=max_output,
             max_memory=max_memory,
             settings=settings,
+            max_steps=max_steps,
         )
     if max_steps is not None:
-        if seed is not None:
-            raise with_hint(
-                ArgumentError("seed is unsupported with max_steps"),
-                (
-                    "omit max_steps for seeded execution and use "
-                    "timeout to bound the run"
-                ),
-            )
         return _run_bounded_result(
             language,
             program,
@@ -893,6 +819,7 @@ def _run_result(
             timeout=timeout,
             scale=scale,
             settings=settings,
+            seed=seed,
         )
     # Before ``_run``, so every ValueError from the run is the
     # interpreter's.  The message names both routes out for a worker
@@ -909,9 +836,11 @@ def _run_result(
     )
     name = resolve(language)
     program = _check_program(name, program, stdin)
-    settings = effective_settings(name, program, settings)
+    if not record:
+        settings = effective_settings(name, program, settings)
+    scale = effective_scale(language, program, scale)
     entrypoint = LANGUAGES[name].runtime.completion_entrypoint
-    run_fn = getattr(interpreter_module(name), entrypoint or "run")
+    run_fn = getattr(interpreter_module(name), entrypoint)
     program_args, options = prepare_call(
         name, program, ExecutionContext(scale=scale, seed=seed, settings=settings)
     )
@@ -924,7 +853,6 @@ def _run_result(
         program_args,
         io_obj,
         timeout,
-        report_required=entrypoint is not None,
     )
 
 

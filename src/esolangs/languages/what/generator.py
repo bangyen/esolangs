@@ -9,7 +9,8 @@ Past 15 inputs, blocks of ``2^15`` rows reload ``W`` behind a sentinel
 
 Size:
     Through 15 inputs, 7n + 1 chars plus 7 and the row's digits per change
-    point; constants use 3n+2 chars, n+2 commands and
+    point; past 15 inputs, B high-block labels add B(n-15) chars,
+    B=2**(n-15). Constants use 3n+2 chars, n+2 commands and
     256+bl(n+2)+bl(2n-1) written bits at most.
     5T + 6n - 5 steps at most through n=15; n=10 parity: 6,835 chars,
     n=10 random 1847: 5,276 chars.
@@ -24,12 +25,6 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.wrap import TokenWrapper
-from esolangs.languages.what.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: Row literals stay below 2^15, at most 5 digits.
 _LOW_INPUTS = 15
@@ -50,11 +45,11 @@ def what(truth_table: str) -> str:
             if truth_table[row] != truth_table[row - 1]
         )
         return "".join(parts) + ".!"
-    low = min(n, _LOW_INPUTS)
+    low = _LOW_INPUTS
     high = n - low
     block = 1 << low
     w = 2 * low
-    parts = ["." * w + "???" * high + "," * w if high else ""]
+    parts = ["." * w + "???" * high + "," * w]
     parts.append("??" + ".2*.??+" * (low - 1) + "..")
     for start in range(0, len(truth_table), block):
         rows = truth_table[start : start + block]
@@ -72,16 +67,3 @@ def what(truth_table: str) -> str:
 
 
 #: Break between tokens, never inside a literal, a ``?`` run or a test.
-_wrap = TokenWrapper(r'\[(?:\d+>|"[01]+":)|\d+|[?!]+|[\s\S]')
-
-
-LANGUAGE = Language(
-    "What!?",
-    RuntimeSpec("what", category="tape_based", eof="a read at EOF yields 0"),
-    backend=BooleanBackend(
-        generate=what,
-        # Whitespace only separates tokens, so a newline between two is harmless.
-        wrap=_wrap,
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 4, 5, 6))),
-)

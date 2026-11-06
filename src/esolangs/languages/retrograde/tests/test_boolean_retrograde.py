@@ -4,6 +4,7 @@ from itertools import product
 from random import Random
 
 import esolangs
+from esolangs import run as execute
 from tests.support.generator_support import evaluate_generated
 
 
@@ -49,7 +50,7 @@ def check_boolean_tables() -> None:
             table = format(value, f"0{1 << n}b")
             assert evaluate_generated("Retrograde", table) == table
             if n == 3:
-                n3_source += len(esolangs.generate("Retrograde", table))
+                n3_source += len(esolangs.generate("Retrograde", table).source)
     assert n3_source == 12399
     for n in (4, 5, 6):
         rng = Random(1000 * n)
@@ -57,17 +58,17 @@ def check_boolean_tables() -> None:
         template = esolangs.generate("Retrograde", table)
         for row, bits in enumerate(product((0, 1), repeat=n)):
             source = esolangs.instantiate("Retrograde", template, bits)
-            pointer, direction, tape = _reference(source)
+            pointer, direction, tape = _reference(source.source)
             assert (pointer, direction) == (n, 1)
             assert tuple(int(i in tape) for i in range(n)) == bits
             expected = str(int(pointer in tape))
-            assert esolangs.run("Retrograde", source) == expected == table[row]
+            assert execute("Retrograde", source).output == expected == table[row]
     source = esolangs.instantiate(
         "Retrograde", esolangs.generate("Retrograde", "01"), (0,)
     )
-    at = source.index("/")
-    broken = source[:at] + "\\" + source[at + 1 :]
-    assert esolangs.run("Retrograde", broken, max_steps=1000) != "0"
+    at = source.source.index("/")
+    broken = source.source[:at] + "\\" + source.source[at + 1 :]
+    assert execute("Retrograde", broken, max_steps=1000).output != "0"
 
 
 def _check_constants() -> None:
@@ -78,14 +79,16 @@ def _check_constants() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("Retrograde", bit * (1 << n), **options)
-                assert template.count("$") == n
+                assert template.source.count("$") == n
                 for bits in ([0] * n, [1] * n):
                     source = esolangs.instantiate("Retrograde", template, bits)
-                    pointer, direction, tape = _reference(source.replace("\n", ""))
+                    pointer, direction, tape = _reference(
+                        source.source.replace("\n", "")
+                    )
                     assert (pointer, direction) == (n, 1)
                     assert [int(i in tape) for i in range(n)] == bits
                     io = ScriptedIO("7")
-                    run(source, io)
+                    run(source.source, io)
                     assert io.getvalue() == bit
                     assert io.reads == 0
                     assert io.input_char() == ord("7")

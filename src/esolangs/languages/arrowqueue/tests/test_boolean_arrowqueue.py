@@ -4,12 +4,17 @@ import random
 
 import pytest
 
+import esolangs
 from esolangs.generation.helpers import TEMPLATE_CHAR, runs
-from esolangs.languages.arrowqueue.generator import PAIR
-from tests.generators.fills import fill
+from esolangs.languages.arrowqueue.descriptor import PAIR
 from tests.support.witness_tables import row_bits
 
-_instantiate_arrowqueue = fill("ArrowQueue")
+
+def _instantiate_arrowqueue(template: str, bits: list[int]) -> str:
+    """Bind native source with explicitly declared setters."""
+    bindings = esolangs.TemplateBindings(setters=(PAIR,) * len(bits))
+    artifact = esolangs.TemplateArtifact(template, "ArrowQueue", bindings)
+    return esolangs.instantiate("ArrowQueue", artifact, bits).source
 
 
 class TestParameterizedArrowQueue:
@@ -26,7 +31,7 @@ class TestParameterizedArrowQueue:
 
     def test_random_tables(self) -> None:
         """Seeded random tables through five inputs produce the right result."""
-        from esolangs.languages import generators
+        from esolangs.languages.arrowqueue import generator as generators
 
         random.seed(13)
         for n in (1, 2, 3, 4, 5):
@@ -46,7 +51,7 @@ class TestParameterizedArrowQueue:
         The cascade reaches it; past n=3 the default folds the witness
         into fewer, wider rows.
         """
-        from esolangs.languages import generators
+        from esolangs.languages.arrowqueue import generator as generators
         from esolangs.languages.arrowqueue.generator import _program
 
         width = 2**n
@@ -66,7 +71,7 @@ class TestParameterizedArrowQueue:
     @pytest.mark.parametrize("table", ["0110", "0110100110010110" * 2])
     def test_every_input_is_the_same_one_cell(self, table: str) -> None:
         """Both routes spell every input as one cell, ``.`` against ``~``."""
-        from esolangs.languages import generators
+        from esolangs.languages.arrowqueue import generator as generators
 
         n = len(table).bit_length() - 1
         template = generators.arrowqueue(table)
@@ -91,7 +96,7 @@ class TestParameterizedArrowQueue:
     )
     def test_folded_tables_past_three_inputs(self, table: str, n: int) -> None:
         """Folded leaves stay correct deeper than the exhaustive n <= 3 sweep."""
-        from esolangs.languages import generators
+        from esolangs.languages.arrowqueue import generator as generators
 
         template = generators.arrowqueue(table)
         for combo in range(2**n):
@@ -104,7 +109,6 @@ class TestParameterizedArrowQueue:
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_balance_and_setters_off_path(bit: str) -> None:
     """Constant roots keep their setters off the halt/ring path, balanced."""
-    import esolangs
     from tests.support.evaluation import _evaluate
 
     if bit == "0":
@@ -112,7 +116,7 @@ def test_constant_balance_and_setters_off_path(bit: str) -> None:
     n = 8
     table = bit * (1 << n)
     template = esolangs.generate("ArrowQueue", table)
-    assert template.count(TEMPLATE_CHAR) == n
+    assert template.source.count(TEMPLATE_CHAR) == n
     for options in ({}, {"width": 1}, {"width": 5}, {"width": 6}, {"balance": True}):
         program = esolangs.generate("ArrowQueue", table, **options)
         assert _evaluate("ArrowQueue", program, inputs=n) == table
@@ -166,7 +170,6 @@ def test_ring_pops_rdlu_then_sustains() -> None:
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.arrowqueue.interpreter import _Machine
     from esolangs.runtime.io import ScriptedIO
 
@@ -174,7 +177,7 @@ def _check_constants() -> None:
         for bit in "01":
             table = bit * (1 << n)
             default = esolangs.generate("ArrowQueue", table)
-            span = max(map(len, default.splitlines()))
+            span = max(map(len, default.source.splitlines()))
             assert esolangs.generate("ArrowQueue", table, width=span) == default
             for options in (
                 {},
@@ -184,7 +187,7 @@ def _check_constants() -> None:
                 {"balance": True},
             ):
                 template = esolangs.generate("ArrowQueue", table, **options)
-                rows = template.splitlines()
+                rows = template.source.splitlines()
                 slots = {
                     (r, c)
                     for r, row in enumerate(rows)
@@ -197,7 +200,7 @@ def _check_constants() -> None:
                 for bits in ([0] * n, [1] * n):
                     io = ScriptedIO("7")
                     program = esolangs.instantiate("ArrowQueue", template, bits)
-                    machine = _Machine(program.splitlines(), io)
+                    machine = _Machine(program.source.splitlines(), io)
                     seen = set()
                     for _ in range(32):
                         if machine.halted or machine.snapshot() in seen:

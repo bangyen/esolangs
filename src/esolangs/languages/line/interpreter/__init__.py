@@ -25,11 +25,16 @@ Decisions:
 
 from __future__ import annotations
 
-from functools import lru_cache
-from typing import TYPE_CHECKING, cast
+from collections.abc import Mapping
+from functools import lru_cache, partial
+from typing import TYPE_CHECKING, Any, cast
 
 from esolangs.raster import Pixel, Raster, Rows
+from esolangs.runtime._lifecycle import HALTED_REPORT, CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._source import raster_source as load_source
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 from .extract import extract_mask
@@ -113,6 +118,11 @@ def _compiled(program: Raster, scale: int | None = None) -> _Compiled:
     )
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "line-v1", ("node", "instruction", "pointer", "cells", "input_cursor")
+)
+
+
 class _Machine:
     """A Line run: immutable code and state with I/O handled by the shell."""
 
@@ -150,6 +160,17 @@ class _Machine:
             for i in range(min(tape, default=0), max(tape, default=0) + 1)
         )
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        node, instruction, pointer, tape = self.state
+        return _WORKSPACE_MODEL.capture(
+            node=node,
+            instruction=instruction,
+            pointer=pointer,
+            cells=frozenset((cell, value) for cell, value in tape if value),
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         node, at, pointer, tape = self.state
         cells = tuple((cell, value) for cell, value in tape if value)
@@ -164,12 +185,29 @@ class _Machine:
             self.io.print_num(output)
 
 
-def run(program: Raster, io: IO, *, scale: int | None = None) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh state over cached raster geometry and the requested scale."""
+    if not isinstance(source, Raster):
+        raise TypeError("line machines require raster source")
+    if options.keys() - {"scale"}:
+        raise TypeError("line machines accept only the scale runtime option")
+    return partial(_Machine, source, scale=options.get("scale"))
+
+
+def _execute(program: Raster, io: IO, *, scale: int | None = None) -> CompletionReport:
     """Execute a Line raster, writing decimal outputs through ``io``."""
     if program._payload is not None and scale is None:  # noqa: SLF001 - language-owned payload
         _Machine.run_node(cast("Node", program._payload), io)  # noqa: SLF001
-        return
+        return HALTED_REPORT
     _run_compiled(
         _compiled(program, scale if scale is not None else program.scale),
         _LINE_IO(read=io.input_num, write=io.print_num),
     )
+    return HALTED_REPORT
+
+
+def run(program: Raster, io: IO, *, scale: int | None = None) -> None:
+    """Execute a Line raster, writing decimal outputs through ``io``."""
+    _execute(program, io, scale=scale)

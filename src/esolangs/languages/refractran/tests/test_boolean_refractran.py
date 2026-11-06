@@ -5,6 +5,7 @@ from itertools import product
 from random import Random
 
 import esolangs
+from esolangs import run
 from esolangs.languages.refractran.generator import _swap
 from esolangs.languages.refractran.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -58,13 +59,13 @@ def test_tables_and_reference() -> None:
         template = esolangs.generate("REFRACTRAN", table)
         for row, bits in enumerate(product((0, 1), repeat=n)):
             program = esolangs.instantiate("REFRACTRAN", template, bits)
-            initial, *fractions = program.split()
+            initial, *fractions = program.source.split()
             value = 1
             for term in initial.split("*"):
                 base, _, exponent = term.partition("^")
                 value *= int(base) ** int(exponent or "1")
             answer = _rational_run(value, fractions)
-            output = esolangs.run("REFRACTRAN", program)
+            output = run("REFRACTRAN", program).output
             assert int(output, 2) == answer
             assert esolangs.read_answer("REFRACTRAN", output) == table[row]
 
@@ -74,11 +75,11 @@ def _check_constants() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("REFRACTRAN", bit * (1 << n), **options)
-                assert template.count("$") == n
+                assert template.source.count("$") == n
                 for bits in ([0] * n, [1] * n):
                     source = esolangs.instantiate("REFRACTRAN", template, bits)
                     io = ScriptedIO("7")
-                    machine = _Machine(source, io)
+                    machine = _Machine(source.source, io)
                     assert machine.state.value == (1 if bit == "1" else 2) * 3 ** sum(
                         bits
                     )
@@ -98,11 +99,11 @@ def _check_pruned_children_and_polarity() -> None:
         n = len(table).bit_length() - 1
         for options in ({}, {"width": 1}, {"balance": True}):
             template = esolangs.generate("REFRACTRAN", table, **options)
-            assert template.count("$") == n
+            assert template.source.count("$") == n
             for row, bits in enumerate(product((0, 1), repeat=n)):
                 source = esolangs.instantiate("REFRACTRAN", template, bits)
                 io = ScriptedIO("Q")
-                machine = _Machine(source, io)
+                machine = _Machine(source.source, io)
                 initial = machine.state.value
                 assert initial % 2 == 0
                 assert initial % 3 != 0
@@ -111,13 +112,16 @@ def _check_pruned_children_and_polarity() -> None:
                 assert io.getvalue()[-1] == table[row]
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")
-                assert steps <= 2 * len(source) + 1
-                assert measured.bits <= 8 * len(source) + len(source).bit_length() + 16
+                assert steps <= 2 * len(source.source) + 1
+                assert (
+                    measured.bits
+                    <= 8 * len(source.source) + len(source.source).bit_length() + 16
+                )
     # A complemented root still needs the output rail: odd 1 is not true rail 3.
     source = esolangs.instantiate(
         "REFRACTRAN", esolangs.generate("REFRACTRAN", "10"), [1]
     )
-    invalid = source.replace("2*", "1*", 1)
+    invalid = source.source.replace("2*", "1*", 1)
     io = ScriptedIO()
     machine = _Machine(invalid, io)
     while not machine.halted:

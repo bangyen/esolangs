@@ -1,13 +1,14 @@
 """Tests for the Whitespace Boolean generator."""
 
+from pathlib import Path
+
 import pytest
 
 import esolangs
+from esolangs import run
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_every_row
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -27,7 +28,9 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Whitespace", bit * (1 << n), **options)
+                program = esolangs.generate(
+                    "Whitespace", bit * (1 << n), **options
+                ).source
                 assert len(program) == 7 * n + 11 + int(bit)
                 assert program.endswith(_END)
                 peak = 0
@@ -37,25 +40,25 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "\n7\n", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= 2 * n + 3
                     assert steps == 2 * n + 3
                     peak = max(peak, written.bits)
                     assert (
                         written.bits
-                        <= 5 + (2 * n + 3).bit_length() + (2 * n - 1).bit_length()
+                        <= 5 + (2 * n + 3).bit_length() + (2 * n).bit_length()
                     )
                     assert io.getvalue() == bit
                     assert io.past_end == 0
                     assert io.input_num() == 7
-                assert peak == 5 + (2 * n + 3).bit_length() + (2 * n - 1).bit_length()
+                assert peak == 5 + (2 * n + 3).bit_length() + (2 * n).bit_length()
     assert (
-        sum(len(esolangs.generate("Whitespace", f"{v:08b}")) for v in range(256))
+        sum(len(esolangs.generate("Whitespace", f"{v:08b}").source) for v in range(256))
         == 22640
     )
 
@@ -78,7 +81,7 @@ def _check_power_steps() -> None:
         peak = 0
         for table in tables:
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Whitespace", table, **options)
+                program = esolangs.generate("Whitespace", table, **options).source
                 assert program == whitespace(table)
                 # Exact saved bytes execute; stripping command terminators is invalid.
                 assert program.endswith("\n")
@@ -86,11 +89,11 @@ def _check_power_steps() -> None:
                     stdin = "\n".join(f"{row:0{n}b}") + "\n7\n"
                     io = ScriptedIO(stdin)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= execution(n, program)
                     peak = max(peak, written.bits)
@@ -103,5 +106,30 @@ def _check_power_steps() -> None:
     from pathlib import Path
 
     saved = Path(__file__).parents[1] / "whitespace.txt"
-    for source in (saved, saved.read_text().removesuffix("\n")):
-        assert esolangs.run("Whitespace", source, stdin="0\n1\n") == "0"
+    for source in (saved, saved.read_text()):
+        assert run("Whitespace", source, stdin="0\n1\n").output == "0"
+
+
+@pytest.mark.parametrize("table", ["01", "0101", "0011", "0000", "0110"])
+def test_exact_saved_commands_preserve_the_final_line_feed(
+    tmp_path: Path, table: str
+) -> None:
+    from esolangs.languages.whitespace.generator import whitespace
+
+    source = whitespace(table)
+    path = tmp_path / "program.ws"
+    path.write_bytes(source.encode())
+    assert_every_row("Whitespace", table, program=path)
+
+
+def test_cli_exports_exact_command_bytes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from esolangs.languages.whitespace.generator import whitespace
+    from tests.support.cli_support import call_main
+
+    output = call_main(["generate", "Whitespace", "0110"], capsys)
+    assert output == whitespace("0110")
+    path = tmp_path / "generated.ws"
+    path.write_bytes(output.encode())
+    assert run("Whitespace", path, stdin="0\n1\n").output == "1"

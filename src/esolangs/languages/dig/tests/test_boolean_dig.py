@@ -7,7 +7,8 @@ from collections.abc import Iterable
 import pytest
 
 import esolangs
-from esolangs.languages import generators as boolean
+from esolangs import run as execute
+from esolangs.languages.dig import generator as boolean
 from esolangs.languages.dig.generator import _DIG_BRANCH, _DIG_STRIDE
 from esolangs.languages.dig.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -62,11 +63,11 @@ class TestDig:
                 for row, expected in enumerate(table):
                     io = ScriptedIO(" ".join(format(row, f"0{n}b")) + " Q")
                     machine = _Machine(program.splitlines(), io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted and steps <= execution(n, program):
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                     assert machine.halted
                     assert steps == execution(n, program)
@@ -199,7 +200,7 @@ class TestDig:
         table = "1" * 128  # n == 7, constant
         program = boolean.dig(table)
         assert program.count("$") > 1  # more than one window
-        assert esolangs.run("Dig", program, stdin="\n".join(["1"] * 7)).strip() == "1"
+        assert execute("Dig", program, stdin="\n".join(["1"] * 7)).output.strip() == "1"
 
     def test_a_width_turns_the_tree_round_and_it_still_computes(self) -> None:
         """A narrower grid is the same walk, folded back over its own columns."""
@@ -233,7 +234,7 @@ class TestDig:
         from esolangs.languages.dig.interpreter import run
 
         # Every width up to 7 builds this same program.
-        program = esolangs.generate("Dig", "0110", width=1)
+        program = esolangs.generate("Dig", "0110", width=1).source
         assert max(map(len, program.splitlines())) == 4
         for row, expected in enumerate("0110"):
             io = ScriptedIO("\n".join(f"{row:02b}") + "\n")
@@ -384,7 +385,7 @@ def test_a_width_tree_reads_an_ignored_input_in_the_next_block(width: int) -> No
 @pytest.mark.parametrize("table", ["00", "0000"])
 def test_narrow_balance_regime_edge_executes(table) -> None:
     """The smallest tables reaching an otherwise-untaken balance arm."""
-    balanced = esolangs.generate("Dig", table, balance=True)
+    balanced = esolangs.generate("Dig", table, balance=True).source
     assert _evaluate("Dig", balanced, inputs=len(table).bit_length() - 1) == table
 
 
@@ -586,7 +587,7 @@ def test_balance_considers_the_discard_wrapper() -> None:
     table = "0000011100000111"
     wrapped = _dig_discarded(table, 4, essential_inputs(table, 4))
     assert wrapped is not None
-    program = esolangs.generate("Dig", table, balance=True)
+    program = esolangs.generate("Dig", table, balance=True).source
     assert balance_score(program) <= balance_score(wrapped)
     for candidate in (wrapped, program):
         for row, expected in enumerate(table):
@@ -696,6 +697,23 @@ def test_indexed_six_bit_decoder_runs_four_classes() -> None:
     worst = _check_rows(rows, table, 417)
     assert worst == 417
 
+    from esolangs.languages.dig.proof_formulas import execution
+
+    # Six prefix bits, one ignored input, then the six-input AND/OR body.
+    table = "".join(
+        str(int((row & 63) != 0 if (row >> 7).bit_count() % 2 else (row & 63) == 63))
+        for row in range(8192)
+    )
+    program = _dig_indexed_shared(table, 13)
+    assert program is not None
+    assert boolean.dig(table) == program
+    _check_rows(
+        program.splitlines(),
+        table,
+        execution(13, program),
+        (0, 1, 63, 64, 127, 128, 8190, 8191),
+    )
+
 
 @pytest.mark.medium
 def test_indexed_sharing_builds_seven_and_eight_classes_at_twelve_inputs() -> None:
@@ -768,13 +786,12 @@ def test_shared_leaves_around_constant_spans_keep_the_execution_bound() -> None:
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.dig.interpreter import run
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Dig", bit * (1 << n), **options)
+                program = esolangs.generate("Dig", bit * (1 << n), **options).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(
                         esolangs.encode_inputs("Dig", [int(b) for b in row]) + "7\n",

@@ -5,6 +5,7 @@ import random
 import pytest
 
 import esolangs
+from esolangs import run
 from esolangs.languages.algebraic_programming_language.generator import (
     _apl_reduced_ordered,
     _apl_repeated_expressions,
@@ -56,15 +57,19 @@ def test_shared_expressions_obey_bounds_for_every_small_table(
             bits = [row >> shift & 1 for shift in range(n - 1, -1, -1)]
             machine = _Machine(source, ScriptedIO(esolangs.encode_inputs(NAME, bits)))
             calls.clear()
-            state = WrittenState(machine.snapshot())
+            # Keep the native cycle-serial capacity control live.
+            machine.snapshot()
+            state = WrittenState(machine.workspace_snapshot())
             steps = 0
             while not machine.halted:
                 machine.step()
                 steps += 1
-                state.sample(machine.snapshot())
+                machine.snapshot()
+                state.sample(machine.workspace_snapshot())
                 assert len(machine.frames) <= 4 * n + 3
                 assert sum(len(frame.work) for frame in machine.frames) <= 6 * n + 5
                 assert len(machine._serials) <= 2 * len(source) + 2
+            assert machine._serials
             assert read_answer(NAME, machine.io.getvalue()) == expected
             assert len(calls) == len(set(calls))
             assert len(calls) <= 3 * n + 1
@@ -79,7 +84,7 @@ def test_shared_expressions_obey_bounds_for_every_small_table(
 @pytest.mark.parametrize("n", [4, 5, 6])
 def test_public_parity_uses_arithmetic_twins(n) -> None:
     table = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-    source = esolangs.generate(NAME, table)
+    source = esolangs.generate(NAME, table).source
     assert "%2" in source
     assert "()=" not in source
 
@@ -93,5 +98,5 @@ def test_named_groups_keep_large_input_bindings(n) -> None:
     assert definitions > (26 if n == 10 else 0)
     for row in (0, (1 << n) // 2, (1 << n) - 1):
         bits = [int(bit) for bit in format(row, f"0{n}b")]
-        actual = esolangs.run(NAME, source, stdin=esolangs.encode_inputs(NAME, bits))
+        actual = run(NAME, source, stdin=esolangs.encode_inputs(NAME, bits)).output
         assert read_answer(NAME, actual) == table[row]

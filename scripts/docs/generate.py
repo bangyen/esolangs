@@ -1,4 +1,4 @@
-"""Regenerate the committed documentation and the tools export block."""
+"""Regenerate the committed documentation."""
 
 import sys
 from pathlib import Path
@@ -7,8 +7,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import argparse
-import ast
-import builtins
 import inspect
 import pathlib
 import re
@@ -333,7 +331,7 @@ def render_xor_section() -> str:
     if match is None:
         raise ValueError("README XOR example must name its language")
     (language,) = shlex.split(match.group(1))
-    program = str(esolangs.generate(language, "0110"))
+    program = str(esolangs.generate(language, "0110").source)
     return "\n".join(
         [
             f"`esolangs generate {shlex.quote(language)} 0110` emits"
@@ -429,10 +427,6 @@ def docs_main(*, output_root: pathlib.Path = ROOT) -> int:
             unchanged += 1
 
     report(
-        "updated the generated exports of esolangs.languages",
-        changed=update_exports(output_root),
-    )
-    report(
         "updated the generated tables of docs/proofs/index.md",
         changed=update_docs(output_root),
     )
@@ -455,87 +449,6 @@ def docs_main(*, output_root: pathlib.Path = ROOT) -> int:
     if unchanged:
         print(f"{unchanged} generated artifacts already up to date")
     return 0
-
-
-INIT = "src/esolangs/languages/generators.py"
-START = "# BEGIN GENERATED EXPORTS: python scripts/docs/generate.py docs"
-END = "# END GENERATED EXPORTS"
-#: Ruff's line limit, which the generated import block must respect.
-LINE_LIMIT = 88
-
-
-def declared(root: pathlib.Path = ROOT) -> list[tuple[str, str]]:
-    """Return canonical module and function names for declared generators."""
-    found = []
-    languages = root / "src/esolangs/languages"
-    paths = (
-        *languages.glob("*/generator.py"),
-        *languages.glob("*/generator/__init__.py"),
-    )
-    for path in sorted(paths):
-        text = path.read_text(encoding="utf-8")
-        for statement in ast.parse(text).body:
-            if not (
-                isinstance(statement, ast.Assign)
-                and any(
-                    isinstance(target, ast.Name) and target.id == "LANGUAGE"
-                    for target in statement.targets
-                )
-                and isinstance(statement.value, ast.Call)
-            ):
-                continue
-            backend = next(
-                kw.value
-                for kw in statement.value.keywords
-                if kw.arg == "backend" and isinstance(kw.value, ast.Call)
-            )
-            generator = next(
-                kw.value.id
-                for kw in backend.keywords
-                if kw.arg == "generate" and isinstance(kw.value, ast.Name)
-            )
-            parts = path.relative_to(root / "src").with_suffix("").parts
-            module = ".".join(parts[:-1] if path.name == "__init__.py" else parts)
-            found.append((module, generator))
-    return sorted(found)
-
-
-def render(root: pathlib.Path = ROOT) -> str:
-    """Return the import block and ``__all__`` for :data:`declared`."""
-    pairs = declared(root)
-    lines = []
-    for m, g in pairs:
-        # language-owners: ["Eval"]
-        for name, alias in (("LANGUAGE", f"_{g.upper()}_LANGUAGE"), (g, "")):
-            comment = (
-                "  # noqa: A004 - the language's name"
-                if hasattr(builtins, name)
-                else ""
-            )
-            item = f"{name} as {alias}" if alias else name
-            line = f"from {m} import {item}"
-            if len(line + comment) > LINE_LIMIT:
-                lines.append(f"from {m} import (\n    {item},{comment}\n)")
-            else:
-                lines.append(line + comment)
-    imports = "\n".join(lines)
-    names = sorted(g for _, g in pairs)
-    listed = "\n".join(f'    "{name}",' for name in names)
-    declarations = "\n".join(f"    _{g.upper()}_LANGUAGE," for _, g in pairs)
-    return f"{imports}\n\n_LANGUAGES = (\n{declarations}\n)\n\n__all__ = [\n{listed}\n]"
-
-
-def update_exports(
-    output_root: pathlib.Path = ROOT, source_root: pathlib.Path = ROOT
-) -> bool:
-    """Rewrite the marked language export block under ``output_root``."""
-    path = output_root / INIT
-    text = path.read_text(encoding="utf-8")
-    block = START + "\n" + render(source_root) + "\n" + END
-    head, rest = text.split(START, 1)
-    return _write_if_changed(
-        path, head + block + rest.split(END, 1)[1], encoding="utf-8"
-    )
 
 
 if __name__ == "__main__":

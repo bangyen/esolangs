@@ -1,11 +1,13 @@
 """decleq generator tests."""
 
 import random
+from itertools import product
 
 import pytest
 
+import esolangs
 from esolangs.generation.wrap import balance_program, balance_score, wrap_program
-from esolangs.languages import generators as boolean
+from esolangs.languages.decleq import generator as boolean
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import parity as _parity
@@ -127,7 +129,6 @@ def test_multiline_source_is_untouched() -> None:
 
 @pytest.mark.medium
 def test_constants_reuse_scratch_and_print_after_every_read() -> None:
-    import esolangs
     from esolangs.languages.decleq.interpreter import _Machine
     from esolangs.languages.decleq.proof_formulas import workspace
     from scripts.benchmark import WrittenState
@@ -135,7 +136,7 @@ def test_constants_reuse_scratch_and_print_after_every_read() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Decleq", bit * (1 << n), **options)
+                program = esolangs.generate("Decleq", bit * (1 << n), **options).source
                 cells = list(map(int, program.split()))
                 assert len(cells) == 3 * n + 9
                 assert all(
@@ -147,11 +148,11 @@ def test_constants_reuse_scratch_and_print_after_every_read() -> None:
                     stdin = esolangs.encode_inputs("Decleq", row_bits(row, n))
                     io = ReadFirstIO(stdin + "Q", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= n + 2
                     assert steps == n + 2
@@ -162,17 +163,37 @@ def test_constants_reuse_scratch_and_print_after_every_read() -> None:
 
 
 def _check_gadgets_and_owner_families() -> None:
-    from esolangs.languages.decleq.generator import _owner_family
+    from esolangs.languages.decleq.generator import (
+        _CodeBuilder,
+        _owner_family,
+        _OwnerBuilder,
+    )
     from esolangs.languages.decleq.interpreter import _Machine
     from esolangs.languages.decleq.proof_formulas import workspace
     from esolangs.runtime.io import ScriptedIO
     from scripts.benchmark import WrittenState
 
+    for n in range(1, 7):
+        table = "0" * ((1 << n) - 1) + "1"
+        for case in (table, table.translate(str.maketrans("01", "10"))):
+            assert (
+                _CodeBuilder(case, n, list(range(n))).build()
+                == _OwnerBuilder(case, n, list(range(n))).build()
+            )
+
     cells = list(map(int, boolean.decleq("01").split()))
     tree = cells[2] + 12  # one read, one normalization and its two controls
     assert cells[tree : tree + 3] == [17, 17, 3]
     cases = ["00010100"]
-    for n, threshold, admitted in ((7, 4, True), (8, 6, True), (8, 7, False)):
+    for n, threshold, admitted in (
+        (1, 1, True),
+        (4, 2, False),
+        (7, 4, True),
+        (7, 7, False),
+        (8, 6, True),
+        (8, 7, False),
+        (12, 7, True),
+    ):
         table = "".join(str(int(row.bit_count() >= threshold)) for row in range(1 << n))
         assert _owner_family(table, n) == admitted
         cases.extend((table, table.translate(str.maketrans("01", "10"))))
@@ -185,7 +206,7 @@ def _check_gadgets_and_owner_families() -> None:
         for row in (0, (1 << n) // 3, (1 << n) - 1):
             io = ScriptedIO(f"{row:0{n}b}Q")
             machine = _Machine(program, io)
-            written = WrittenState(machine.snapshot())
+            written = WrittenState(machine.workspace_snapshot())
             while not machine.halted:
                 if machine.pc in (3, 9):
                     memory = machine.state[1]
@@ -193,8 +214,27 @@ def _check_gadgets_and_owner_families() -> None:
                     assert memory[15:17] == (48, 49)
                     assert io.reads == n
                 machine.step()
-                written.sample(machine.snapshot())
+                written.sample(machine.workspace_snapshot())
             assert written.bits == workspace(n, program)
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", range(1, 9))
+def test_owner_family_accepts_only_the_named_thresholds(n):
+    from esolangs.languages.decleq.generator import _owner_family
+
+    admitted = set()
+    for threshold in {3, 4, 5, 6, n // 2 + 1}:
+        if threshold <= n:
+            profile = "0" * threshold + "1" * (n + 1 - threshold)
+            admitted.update((profile, profile.translate(str.maketrans("01", "10"))))
+    for bits in product("01", repeat=n + 1):
+        profile = "".join(bits)
+        table = "".join(profile[row.bit_count()] for row in range(1 << n))
+        assert _owner_family(table, n) == (profile in admitted)
+    if n >= 2:
+        table = "01" * (1 << (n - 1))
+        assert not _owner_family(table, n)

@@ -19,11 +19,17 @@ Errors:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from esolangs.exceptions import InputExhaustedError
+from esolangs.languages.clockwise.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -99,6 +105,20 @@ def _advance(state: _State, code: Sequence[str]) -> tuple[_State, int | None]:
         byte = int("".join(out), 2)
         out = ()
     return (row, col, r, acc, out, inp), byte
+
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "clockwise-v1",
+    (
+        "row",
+        "column",
+        "direction",
+        "accumulator",
+        "output_bits",
+        "input_bits",
+        "input_cursor",
+    ),
+)
 
 
 class _Machine:
@@ -180,6 +200,18 @@ class _Machine:
         """The addressable cells."""
         return [self.state[3]]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            row=self.state[0],
+            column=self.state[1],
+            direction=self.state[2],
+            accumulator=self.state[3],
+            output_bits=self.state[4],
+            input_bits=self.state[5],
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (*self.state, self.io.progress())
@@ -206,10 +238,31 @@ class _Machine:
             self.io.print_char(chr(byte))
 
 
-def run(code: list[str], io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, list):
+        raise TypeError("clockwise machines require split text source")
+    if options:
+        raise TypeError("clockwise machines accept no runtime options")
+    code = tuple(source)
+
+    def build(io: IO) -> _Machine:
+        return _Machine(list(code), io)
+
+    return build
+
+
+def _execute(code: list[str], io: IO) -> CompletionReport:
     """Run a Clockwise program, reading input bits when the ring reads ``.``."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: list[str], io: IO) -> None:
+    """Run a Clockwise program, reading input bits when the ring reads ``.``."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

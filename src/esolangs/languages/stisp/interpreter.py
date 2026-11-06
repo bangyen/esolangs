@@ -43,12 +43,19 @@ Decisions:
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
+from typing import Any
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.stisp.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import Completion
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -370,10 +377,13 @@ def _advance(
     return _substitute(eq.rhs, bound), rest
 
 
+_WORKSPACE_MODEL = WorkspaceModel("stisp-v1", ("expression", "frames", "rendered"))
+
+
 class _Machine:
     """The equations, the head, and the frames left."""
 
-    completion = Completion.POST_HALT
+    completion = CAPABILITIES.completion
     #: The state is an expression and a frame stack; ``ip`` is the depth.
     ip_shape = "opaque"
 
@@ -409,6 +419,17 @@ class _Machine:
         """The head, then each frame's block name, first frame first."""
         return [_render(self.head), *self._blocks()]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        frames = []
+        rest = self.frames
+        while rest is not None:
+            frame, rest = rest
+            frames.append(frame)
+        return _WORKSPACE_MODEL.capture(
+            expression=self.head, frames=tuple(frames), rendered=self.rendered
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (self.head, self.frames, self.rendered)
@@ -422,9 +443,25 @@ class _Machine:
             self.rendered = True
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines after shared source and option preparation."""
+    if not isinstance(source, str):
+        raise TypeError("stisp machines require text source")
+    if options:
+        raise TypeError("stisp machines accept no runtime options")
+    return partial(_Machine, source, **options)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Stisp program and print its result."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Stisp program and print its result."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

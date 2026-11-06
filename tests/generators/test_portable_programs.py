@@ -5,8 +5,7 @@ import json
 import pytest
 
 import esolangs
-from esolangs import DialectSettings
-from esolangs.tagged import _Tagged
+from esolangs import DialectSettings, ProgramArtifact
 from tests.support.dialect_support import CASES
 from tests.support.evaluation import _evaluate
 from tests.support.reference import REFERENCE
@@ -15,18 +14,22 @@ from tests.support.reference import REFERENCE
 @pytest.mark.medium
 @pytest.mark.parametrize("language", [name for name, _ in CASES])
 def test_restored_isolated_execution(language) -> None:
-    source = esolangs.generate(language, "01", settings=dict(CASES)[language])
+    choices = dict(CASES)[language]
+    source = esolangs.generate(language, "01", settings=choices)
     restored = esolangs.load_program(language, esolangs.dump_program(language, source))
+    assert restored.settings == source.settings == choices
     assert _evaluate(language, restored, inputs=1, isolated=True) == "01"
 
 
 @pytest.mark.medium
 @pytest.mark.parametrize("choices", [None, DialectSettings()])
 def test_default_settings_distinction(choices) -> None:
-    document = esolangs.dump_program("Brainfuck", _Tagged("+.", REFERENCE, choices))
+    document = esolangs.dump_program(
+        REFERENCE, ProgramArtifact("+.", REFERENCE, choices)
+    )
     restored = esolangs.load_program(REFERENCE, document)
     assert restored.settings == choices
-    assert esolangs.run("Brainfuck", restored) == "\x01"
+    assert esolangs.run("Brainfuck", restored).output == "\x01"
 
 
 @pytest.mark.parametrize(

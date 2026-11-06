@@ -41,11 +41,17 @@ Decisions:
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
+from collections.abc import Mapping
 from itertools import accumulate
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
+from esolangs.languages.thue.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.randomness import Randomness, draw
 from esolangs.runtime.source_hints import syntax_error
@@ -335,6 +341,9 @@ def _starts(text: str, lhs: str, low: int, high: int) -> list[int]:
     return out
 
 
+_WORKSPACE_MODEL = WorkspaceModel("thue-v1", ("text", "input_cursor"))
+
+
 class _Machine:
     """The run state: the rewritten string, against fixed rules."""
 
@@ -367,6 +376,13 @@ class _Machine:
         """
         found = self._text.first()
         return found if found is not None else ()
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            text=self.state,
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -410,10 +426,31 @@ class _Machine:
             self.io.print_str(out)
 
 
-def run(code: str, io: IO, rng: Randomness | None = None) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind text and caller-owned RNG; construct state only when IO is supplied."""
+    if not isinstance(source, str):
+        raise TypeError("thue machines require text source")
+    if options.keys() - {"rng"}:
+        raise TypeError("thue machines accept only the rng runtime option")
+    rng = options.get("rng")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io, rng)
+
+    return build
+
+
+def _execute(code: str, io: IO, rng: Randomness | None = None) -> CompletionReport:
     """Run a Thue program."""
     machine = _Machine(code, io, rng)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO, rng: Randomness | None = None) -> None:
+    """Run a Thue program."""
+    _execute(code, io, rng)
 
 
 if __name__ == "__main__":

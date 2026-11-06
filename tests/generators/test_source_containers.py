@@ -17,39 +17,61 @@ from tests.support.reference import REFERENCE
 _RASTERS = languages(source_kind="raster", boolean_generator=True)
 
 
-@pytest.mark.parametrize("language", [REFERENCE, *_RASTERS])
+def _native_bytes(program, tmp_path: Path) -> bytes:
+    if isinstance(program.source, esolangs.Raster):
+        path = tmp_path / "source.png"
+        esolangs.save_program(program, path)
+        restored = esolangs.Language(program.language).from_file(path)
+        assert (restored.language, restored.settings, restored.scale) == (
+            program.language,
+            program.settings,
+            program.scale,
+        )
+        for other in _RASTERS:
+            if other != program.language:
+                with pytest.raises(esolangs.ProgramError, match="generated for"):
+                    esolangs.Language(other).from_file(path)
+        return path.read_bytes()
+    return program.source.encode()
+
+
 # Isolation forwards whatever the container held, so one container covers it;
-# each isolated case spawns a worker.
+# each isolated case spawns a worker. Raster text streams are binary streams;
+# exercise that container once.
 @pytest.mark.parametrize(
-    ("holder", "mode"),
+    ("language", "holder", "mode"),
     [
-        ("bytes", "normal"),
-        ("text_stream", "normal"),
-        ("binary_stream", "normal"),
-        pytest.param("bytes", "isolated", marks=pytest.mark.medium),
+        pytest.param(
+            language,
+            holder,
+            mode,
+            marks=(pytest.mark.medium,) if mode == "isolated" else (),
+        )
+        for language in [REFERENCE, *_RASTERS]
+        for holder, mode in (
+            ("bytes", "normal"),
+            ("text_stream", "normal"),
+            ("binary_stream", "normal"),
+            ("bytes", "isolated"),
+        )
+        if holder != "text_stream" or language == REFERENCE
     ],
 )
-def test_execution_container_parity(language: str, holder: str, mode: str) -> None:
+def test_execution_container_parity(
+    language: str, holder: str, mode: str, tmp_path: Path
+) -> None:
     program = esolangs.generate(language, "01")
-    data = (
-        program.to_png() if isinstance(program, esolangs.Raster) else program.encode()
-    )
+    data = _native_bytes(program, tmp_path)
     source: Any = data
     if holder == "text_stream":
-        source = (
-            io.BytesIO(data)
-            if isinstance(program, esolangs.Raster)
-            else io.StringIO(program)
-        )
+        source = io.StringIO(program.source)
     elif holder == "binary_stream":
         source = io.BytesIO(data)
     stdin = io.BytesIO(b"1")
     bounds: dict[str, Any] = {}
-    if mode == "steps":
-        bounds["max_steps"] = 10000
-    elif mode == "isolated":
+    if mode == "isolated":
         bounds["isolated"] = True
-    assert esolangs.run(language, source, stdin=stdin, **bounds) == "1"
+    assert esolangs.run(language, source, stdin=stdin, **bounds).output == "1"
     assert stdin.tell() == 1
     assert not stdin.closed
     if hasattr(source, "closed"):
@@ -57,12 +79,12 @@ def test_execution_container_parity(language: str, holder: str, mode: str) -> No
 
 
 @pytest.mark.parametrize("language", [REFERENCE, *_RASTERS])
-def test_streams_work_with_bound_api_debugging_and_evaluation(language: str) -> None:
+def test_streams_work_with_bound_api_debugging_and_evaluation(
+    language: str, tmp_path: Path
+) -> None:
     api = esolangs.Language(language)
     program = api.generate("01")
-    data = (
-        program.to_png() if isinstance(program, esolangs.Raster) else program.encode()
-    )
+    data = _native_bytes(program, tmp_path)
     assert _evaluate(api.name, io.BytesIO(data), inputs=1) == "01"
     debugger = make_debugger(language, io.BytesIO(data), stdin=io.StringIO("1"))
     assert debugger.run(max_steps=10000) == "halted"
@@ -83,25 +105,25 @@ def test_nonseekable_streams_are_read_once_from_the_current_position() -> None:
     program, stdin = Stream(b",.,."), Stream("\n\x00")
     assert _check_program(REFERENCE, program, stdin) == ",.,."
     assert stdin.reads == 0
-    assert esolangs.run(REFERENCE, ",.,.", stdin=stdin) == "\n\x00"
+    assert esolangs.run(REFERENCE, ",.,.", stdin=stdin).output == "\n\x00"
     assert (program.reads, stdin.reads) == (1, 1)
     source = io.StringIO("ignored,.")
     source.seek(7)
-    assert esolangs.run(REFERENCE, source, stdin="Z") == "Z"
+    assert esolangs.run(REFERENCE, source, stdin="Z").output == "Z"
 
 
 @pytest.mark.parametrize(
     "stdin", ["é", "é".encode(), io.StringIO("é"), io.BytesIO("é".encode())]
 )
 def test_binary_stdin_uses_the_same_unicode_character_stream(stdin: Any) -> None:
-    assert esolangs.run(REFERENCE, ",.", stdin=stdin) == "é"
+    assert esolangs.run(REFERENCE, ",.", stdin=stdin).output == "é"
 
 
 def test_path_loading_retains_existing_newline_normalization(tmp_path: Path) -> None:
     path = tmp_path / "source.txt"
     path.write_bytes(b"+,\r\n.\r\n")
     assert _check_program(REFERENCE, path) == "+,\n."
-    assert esolangs.run(REFERENCE, path, stdin="Q") == "Q"
+    assert esolangs.run(REFERENCE, path, stdin="Q").output == "Q"
 
 
 @pytest.mark.parametrize("mode", ["normal", "steps", "isolated"])

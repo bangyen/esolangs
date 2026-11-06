@@ -5,8 +5,8 @@ rather than branched.  Inputs above the block index are read into a block
 number; each block paints the array inside the ``If`` that selects it; the
 answer prints ``48 ^ t`` at the counted index.  A row costs one ``INCR t(k);``
 (writes count, so nothing is shorter) with ``k`` an offset inside the block,
-so digits stop growing past one block.  A block holding more ones than zeros
-is filled by a loop and its zeros punched out; an all-zero block paints
+so digits stop growing past one block. Filling and punching out zeros is
+a candidate when the surplus of ones pays the fixed loop cost; an all-zero block paints
 nothing; a block equal to an earlier one is aliased to it (:func:`_blocks`
 shrinks the block until repeats align).  Each input doubles the register read
 so far into its partner two counts at a time and adds its bit, so the two
@@ -35,7 +35,6 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
     grid_width,
     input_weights,
-    same_ignoring_whitespace,
     subtree_ids,
 )
 from esolangs.generation.token_balance import balanced_token_width, run_widths
@@ -45,19 +44,12 @@ from esolangs.generation.wrap import (
     wrap_program,
 )
 from esolangs.languages.packlang.interpreter._literals import (
-    LITERAL_POLICIES,
     PacklangLiterals,
 )
-from esolangs.languages.packlang.proof_formulas import execution, workspace
 from esolangs.languages.packlang.wrapping import (
     _PACKLANG_LEXEME,
     _packlang,
 )
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["packlang"]
 
@@ -142,8 +134,8 @@ def _blocks(table: str) -> list[int]:
 
     :data:`_BLOCK`, plus each smaller one where two blocks are equal and can
     alias; a single block cannot, so repeats shorter than it were never
-    shared.  Tiled tables: -16..-18% at n=7, -22..-35% at n=8 (12 seeded
-    tables); random tables never offer one, so they cost nothing.
+    shared. Earlier tiled-table figures were not reproduced
+    ([ablations.smaller_block_offers]); random tables offer none.
     """
     n = len(table).bit_length() - 1
     top = min(n, _BLOCK)
@@ -330,8 +322,8 @@ def _writes(rows: str, *, runs: bool) -> tuple[list[str], bool]:
 
     Candidates: single writes, a fill with the zeros punched out, and (with
     ``runs``) a loop per run of ones.  ``q`` costs a declaration, so the
-    caller builds both.  Run loops pay on constant-leaf
-    tables, not random ones ([ablations.run_loops]).
+    caller builds both. Run loops pay most on constant-leaf tables and
+    sometimes on random ones ([ablations.run_loops]).
     """
     ones = rows.count("1")
     singles = [f"INCR t({row});" for row, bit in enumerate(rows) if bit == "1"]
@@ -373,40 +365,3 @@ def _folded(statements: list[str]) -> list[str]:
         else:
             lines.append(statement)
     return lines
-
-
-def _dialect(literal_policy: str = "decimal") -> None:
-    """Validate how Packlang reads a literal of only 0s and 1s."""
-    PacklangLiterals(policy=literal_policy)
-
-
-LANGUAGE = Language(
-    "Packlang",
-    RuntimeSpec(
-        "packlang",
-        category="variable_based",
-        dialect=_dialect,
-        dialect_values={"literal_policy": LITERAL_POLICIES},
-        eof="an exhausted charGet is newline byte 10",
-        empty_program="empty program",
-    ),
-    backend=BooleanBackend(
-        generate=packlang,
-        # Not a tree: one painted array cell per differing row, read by index.
-        shape=Shape.LOOKUP,
-        # One statement a line; each folds on its own.
-        # Generators emit indented blocks; fold only an over-wide line.
-        # Packlang punctuation separates tokens even without a space.
-        wrap=_packlang,
-        wrap_multiline=True,
-        same_layout=same_ignoring_whitespace,
-        balance=balance_packlang,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, False, (3, 7)),
-        proof_workspace=(workspace, False, (3, 5)),
-    ),
-)

@@ -26,13 +26,6 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.hot.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: ``R_i`` with ``{}`` for ``R_(i+1)``.
 _READ = "S(KK)(S(K(S(0K)))(S(KK)(S(KK)(S(K(S(0K)))(S(K(S(0K)))(S(KK)(S(K({})))))))))"
@@ -95,20 +88,3 @@ def hot(truth_table: str) -> str:
         (bit == "1") == (2 * row.bit_count() > n) for row, bit in enumerate(truth_table)
     )
     return f"{program}({_tree(truth_table, majority=majority)})"
-
-
-LANGUAGE = Language(
-    "Hot",
-    RuntimeSpec(
-        "hot",
-        category="other",
-        eof="the stream past the input string is 0 bits",
-        empty_program="a Hot program needs at least one combinator",
-    ),
-    backend=BooleanBackend(generate=hot, wrap=wrap_chars),
-    contract=BooleanContract(input_shape="char_stream"),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (1, 2, 3, 6)),
-        proof_workspace=(workspace, True, (2, 3, 6)),
-    ),
-)

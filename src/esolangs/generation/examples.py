@@ -14,20 +14,20 @@ bytes are a placeholder (``expected_compared`` is false).
 Template bindings come from the backend declaration, shared with runtime.
 """
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any, cast
 
+from esolangs.artifacts import ProgramArtifact, TemplateArtifact
 from esolangs.compressed import CompressedText
 from esolangs.generation.helpers import (
     TEMPLATE_CHAR,
     Setters,
     fill_runs,
 )
-from esolangs.generation.wrap import DEFAULT_WIDTH, takes_width, wrap_program
+from esolangs.generation.wrap import DEFAULT_WIDTH, wrap_program
 from esolangs.raster import Raster
-from esolangs.registry import LANGUAGES, Language, canonical_id, resolve
+from esolangs.registry import LANGUAGES, Language, canonical_id, example_stems, resolve
 from esolangs.registry._contracts import (
     CHAR_STREAMS,
     AnswerMode,
@@ -126,36 +126,42 @@ class BooleanExample:
 
     def build(
         self, width: int | None = DEFAULT_WIDTH, *, balance: bool = False
-    ) -> Program:
-        """Return the source this example commits.
+    ) -> ProgramArtifact[Program]:
+        """Return the runnable artifact this example commits.
 
         Wrapped to ``width`` by the token-aware wrapper ``stem`` selects
         (``None`` returns raw output; a language with no wrapper is unwrapped).
         A generator that takes a width lays itself out, as :func:`esolangs.generate`.
-        ``balance`` uses the public balanced generator instead of ``width``.
+        ``balance`` uses the balanced artifact pipeline instead of ``width``.
         """
         if balance:
-            import esolangs
+            from esolangs import generate
 
-            program = esolangs.generate(
+            artifact = generate(
                 self.language, self.table, balance=True, scale=self.scale
             )
             if self.fill is not None:
-                program = esolangs.instantiate(
-                    self.language, cast(str, program), self.bits
-                )
-            return program
-        if width is not None and takes_width(self.generator):
+                assert isinstance(artifact, TemplateArtifact)
+                artifact = artifact.fill(self.bits)
+            assert isinstance(artifact, ProgramArtifact)
+            return artifact
+        backend = LANGUAGES[resolve(self.language)].backend
+        assert backend is not None
+        if width is not None and backend.layout_width:
             program = self.generator(self.table, width)
         else:
             program = self.generator(self.table)
         if isinstance(program, CompressedText):
-            return program.wrapped(width)
+            return ProgramArtifact(program.wrapped(width), self.language)
         if isinstance(program, Raster):
-            return program.upscaled(self.scale)
+            return ProgramArtifact(
+                program.upscaled(self.scale), self.language, scale=self.scale
+            )
         if self.fill is not None:
             program = self.fill(program, list(self.bits))
-        return wrap_program(program, self.language, width)
+        return ProgramArtifact(
+            wrap_program(program, self.language, width), self.language
+        )
 
     @property
     def stdin(self) -> str:
@@ -260,13 +266,8 @@ BOOLEAN_EXAMPLES: dict[str, BooleanExample] = {}
 
 
 def _stem(lang: Language) -> str:
-    """Return the language's example stem: its dashed lowercase name.
-
-    A name a filename would garble uses its id, as does one Windows refuses:
-    ``what!?.txt`` failed every Windows checkout.
-    """
-    stem = lang.name.lower().replace(" ", "-")
-    return lang.id.replace("_", "-") if re.search(r'[/*()+<>:"\\|?]', stem) else stem
+    """Return the stem shared with catalog metadata."""
+    return example_stems()[lang.id]
 
 
 def _register() -> None:
@@ -280,7 +281,7 @@ def _register() -> None:
         spec = lang.example
         if lang.backend.template is not None:
             example = _embedded(
-                cast(Callable[[str], str], lang.backend.generate),
+                cast(Callable[[str], str], lang.backend.entrypoint),
                 lang.runtime.interpreter,
                 table=spec.table,
                 bits=spec.bits,
@@ -293,7 +294,7 @@ def _register() -> None:
         else:
             stdin = encode_inputs(lang.name, spec.bits, truth_table=spec.table)
             example = _reader(
-                lang.backend.generate,
+                lang.backend.entrypoint,
                 lang.runtime.interpreter,
                 table=spec.table,
                 inputs=(stdin,)

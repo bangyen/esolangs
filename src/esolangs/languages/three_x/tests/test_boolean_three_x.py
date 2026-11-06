@@ -6,7 +6,7 @@ from fractions import Fraction
 import pytest
 
 import esolangs
-from esolangs.languages import generators as boolean
+from esolangs.languages.three_x import generator as boolean
 from esolangs.languages.three_x.generator import _constant, _gain
 from esolangs.languages.three_x.tests.formulas import _key
 from scripts.benchmark import state_bits
@@ -232,17 +232,16 @@ def test_three_x_keys_fit_their_bound() -> None:
     ],
 )
 def test_block_sharing_sizes(table: str, size: int) -> None:
-    assert len(esolangs.generate("three_x", table)) == size
+    assert len(esolangs.generate("three_x", table).source) == size
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.three_x.interpreter import run
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("3x", bit * (1 << n), **options)
+                program = esolangs.generate("3x", bit * (1 << n), **options).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(
                         esolangs.encode_inputs("3x", [int(b) for b in row]) + " 7",
@@ -250,3 +249,27 @@ def _check_constants() -> None:
                     )
                     assert_constant_output(run, program, io, bit, n)
                     assert io.input_num() == 7
+
+
+def test_initial_shared_block_and_ignored_inputs_execute() -> None:
+    from esolangs.languages.three_x.generator import _shared_blocks, _three_x_emit
+    from esolangs.languages.three_x.interpreter import run
+
+    core = "01101001" * 3 + "00000000"
+    shares = _shared_blocks(core, 5)
+    assert shares == (core[:8],)
+    for n, used in ((5, list(range(5))), (6, list(range(5))), (8, list(range(3, 8)))):
+        perm = tuple(range(n))
+        plain = _three_x_emit(core, perm, used, n, ())
+        shared = _three_x_emit(core, perm, used, n, shares)
+        assert len(shared) == 310 + n - 5 < len(plain)
+        table = "".join(
+            core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)]
+            for row in range(1 << n)
+        )
+        for program in (plain, shared, boolean.three_x(table)):
+            for row, expected in enumerate(table):
+                bits = [int(bit) for bit in f"{row:0{n}b}"]
+                io = ReadFirstIO(esolangs.encode_inputs("3x", bits) + "7\n", expected=n)
+                run(program, io)
+                assert (io.getvalue(), io.reads, io.input_num()) == (expected, n, 7)

@@ -23,21 +23,16 @@ from dataclasses import dataclass
 from math import isqrt
 from typing import Any, NamedTuple
 
+from esolangs.generation.decision import DecisionNode as _Node
+from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.helpers import (
     _validate_truth_table,
     in_input_order,
 )
 from esolangs.generation.wrap import _join_tokens, balance_score
-from esolangs.languages.intercal.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, TemplateSpec
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.languages.intercal.descriptor import TEMPLATE_CHAR as TEMPLATE_CHAR
 
-TEMPLATE_CHAR = "@"
 _VARIABLE_MAX = 65535  # the largest INTERCAL variable number
-PAIR = ("#0", "#1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,7 +181,7 @@ def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> str:
     duplicate their children. Both alias and node passes take O(T) work.
     """
     n = _validate_truth_table(truth_table)
-    nodes, root = _diagram(truth_table, n)
+    nodes, root = reduced_diagram(truth_table, n)
     selectors = [_Expr("input", n - 1 - perm[level]) for level in range(n)]
     negated, mask_names = _aliases(nodes, selectors)
     masks = [
@@ -250,47 +245,9 @@ def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> str:
     return _program(n, assigned, exprs[root], width)
 
 
-class _Node(NamedTuple):
-    """A diagram node: a selector level and the ids of its two halves."""
-
-    level: int
-    zero: int
-    one: int
-
-
 def _interior(nodes: list[_Node]) -> list[_Node]:
     """Return the nodes after the two constants (ids 0 and 1)."""
     return nodes[2:]
-
-
-def _diagram(truth_table: str, n: int) -> tuple[list[_Node], int]:
-    """Return the table's reduced Shannon diagram and its root's id.
-
-    Subtables are interned level by level, bottom-up, by the ids of their
-    two halves: ``O(T)`` dictionary lookups and no search.  Ids 0 and 1 are
-    the constants; every later id is a ``(level, zero, one)`` node, listed
-    after both its halves.  A subtable whose halves are the same id is that
-    id -- a constant span, or a node whose
-    selector cannot change its value.
-    """
-    nodes = [_Node(n, 0, 0), _Node(n, 1, 1)]
-    # Plain tuples key the index: a NamedTuple per row pair was most of the
-    # build at 21 inputs, and the two hash and compare alike.
-    index: dict[tuple[int, int, int], int] = {}
-    ids = [int(bit) for bit in truth_table]
-    for level in range(n - 1, -1, -1):
-        halves, ids = ids, []
-        for zero, one in zip(halves[::2], halves[1::2], strict=True):
-            if zero == one:
-                ids.append(zero)
-                continue
-            key = (level, zero, one)
-            found = index.get(key)
-            if found is None:
-                found = index[key] = len(nodes)
-                nodes.append(_Node(*key))
-            ids.append(found)
-    return nodes, ids[0]
 
 
 def _mux_chars(
@@ -465,30 +422,3 @@ def _same_layout(template: str, _plain: str, layout: Callable[[int], Any]) -> bo
     return isinstance(narrow, str) and _intercal_tokens(template) == _intercal_tokens(
         narrow
     )
-
-
-LANGUAGE = Language(
-    "INTERCAL",
-    RuntimeSpec(
-        "intercal",
-        category="variable_based",
-        random=True,
-        empty_program="INTERCAL program is insufficiently or excessively polite (E099)",
-    ),
-    backend=BooleanBackend(
-        generate=intercal,
-        same_layout=_same_layout,
-        balance=balance_intercal,
-        template=TemplateSpec(pair=PAIR, char=TEMPLATE_CHAR),
-    ),
-    contract=BooleanContract(
-        answer_pattern=r"(?s)^(_\n|I)\n$",
-        answer_values=("_\n", "I"),
-        note="INTERCAL READ OUT prints a lone overbar for zero and I for one",
-    ),
-    example=Example(expected="_\n\n"),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (3, 4, 5, 6, 7, 8)),
-        proof_workspace=(workspace, True, (1, 2, 3, 4, 5, 6, 7, 8)),
-    ),
-)

@@ -27,12 +27,6 @@ from esolangs.generation.helpers import (
     essential_inputs,
     read_at,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.nor_machine.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 
 class _Queue:
@@ -123,7 +117,7 @@ def nor_machine(truth_table: str) -> str:
     c = q.dup("x0")
     c_b = q.dup(c)
     zero = q.nor(q.dup(c), q.nor(c, c_b))
-    # With every input essential no 1 is needed until the mux, so none rides
+    # With every input essential the mux never materializes 1, so none rides
     # the queue through the T Horner shifts and the smear passes.
     lean = len(essential) == n
     one = ""
@@ -135,7 +129,7 @@ def nor_machine(truth_table: str) -> str:
         for i in range(n):
             if i not in essential:
                 one = q.nor(q.nor(f"x{i}", one), q.dup(zero))
-    packed = f"x{essential[-1]}" if essential else ""
+    packed = f"x{essential[-1]}"
     for i in reversed(essential[:-1]):
         q.shift("L", packed, 1)
         packed = q.or_(packed, f"x{i}")
@@ -194,24 +188,3 @@ def _low_from_singleton(q: _Queue, value: str) -> str:
     low = q.inv(zero)
     q.unary("L", low, low)
     return low
-
-
-LANGUAGE = Language(
-    "NOR machine",
-    RuntimeSpec(
-        "nor_machine",
-        category="queue_based",
-        eof="every input is enqueued first, so a short input is a shorter queue",
-        empty_program="a program with no command loops forever",
-    ),
-    backend=BooleanBackend(
-        generate=nor_machine,
-        # Not a tree: Horner's rule packs every row of the essential-input table.
-        shape=Shape.LOOKUP,
-        wrap=wrap_chars,
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, False, (1, 2, 3, 5)),
-        proof_workspace=(workspace, False, (1, 2, 3, 5)),
-    ),
-)

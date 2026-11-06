@@ -3,6 +3,7 @@
 import ast
 import inspect
 import re
+from dataclasses import FrozenInstanceError
 from importlib.resources import files
 
 import pytest
@@ -18,15 +19,15 @@ TEMPLATE_LANGUAGE = first(parameterized=True, source_kind="text")
 
 
 class TestPackageSurface:
-    """What ``dir(esolangs)`` advertises is what the package supports."""
-
     def test_all_is_exactly_the_public_surface(self) -> None:
         """Adding or removing a public name is a deliberate edit here."""
         assert sorted(esolangs.__all__) == [
             "ArgumentError",
+            "Artifact",
             "CompressedText",
             "DialectSettings",
             "EsolangError",
+            "ExecutionResult",
             "ExecutionTimeoutError",
             "GeneratorCapError",
             "HaltError",
@@ -37,10 +38,13 @@ class TestPackageSurface:
             "LanguageInfo",
             "MissingDependencyError",
             "Program",
+            "ProgramArtifact",
             "ProgramError",
             "ProgramNotFoundError",
             "ProgramSource",
             "Raster",
+            "TemplateArtifact",
+            "TemplateBindings",
             "TemplateError",
             "TextLimits",
             "TruthTableError",
@@ -189,8 +193,6 @@ class TestPackageSurface:
 
 
 class TestTheSignaturesAgreeWithThemselves:
-    """Two functions taking the same argument should describe it the same."""
-
     def test_bits_is_annotated_the_same_in_both_places(self) -> None:
         """``encode_inputs`` promised more than it accepts."""
         annotations = {
@@ -204,7 +206,9 @@ class TestTheSignaturesAgreeWithThemselves:
         [
             lambda bits: esolangs.encode_inputs(REFERENCE, bits),
             lambda bits: esolangs.instantiate(
-                TEMPLATE_LANGUAGE, esolangs.generate(TEMPLATE_LANGUAGE, "0110"), bits
+                TEMPLATE_LANGUAGE,
+                esolangs.generate(TEMPLATE_LANGUAGE, "0110"),
+                bits,
             ),
         ],
     )
@@ -256,9 +260,9 @@ class TestProgramObjectsRefuseMisuse:
         with pytest.raises(esolangs.TemplateError):
             template.fill([0])  # type: ignore[union-attr]
 
-    def test_a_generated_programs_tag_is_read_only(self) -> None:
+    def test_a_generated_programs_language_is_read_only(self) -> None:
         program = esolangs.generate(REFERENCE, "0110")
-        with pytest.raises(AttributeError, match="immutable"):
+        with pytest.raises(FrozenInstanceError):
             program.language = TEMPLATE_LANGUAGE  # type: ignore[union-attr]
 
     @pytest.mark.parametrize("language", ["nonesuch", 5])
@@ -278,15 +282,29 @@ class TestProgramObjectsRefuseMisuse:
             REFERENCE.upper()
         )
         assert tagged.language == REFERENCE
-        assert esolangs.run(REFERENCE, tagged) == "\x01"
+        assert esolangs.run(REFERENCE, tagged).output == "\x01"
 
     def test_public_annotations_resolve_at_runtime(self) -> None:
         """``DialectSettings`` was a TYPE_CHECKING-only name: NameError."""
         import typing
 
-        for cls in (esolangs.Raster, esolangs.CompressedText):
+        for cls in (
+            esolangs.Raster,
+            esolangs.CompressedText,
+            esolangs.ProgramArtifact,
+            esolangs.TemplateArtifact,
+            esolangs.TemplateBindings,
+        ):
             typing.get_type_hints(cls)
-            typing.get_type_hints(cls.tagged)
+            for member in vars(cls).values():
+                if inspect.isfunction(member):
+                    typing.get_type_hints(
+                        member,
+                        localns={
+                            param.__name__: param
+                            for param in getattr(cls, "__type_params__", ())
+                        },
+                    )
 
     def test_a_scaled_raster_pickles(self) -> None:
         """Its renderer was a local closure: PicklingError."""

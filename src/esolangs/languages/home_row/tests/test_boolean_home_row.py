@@ -5,7 +5,6 @@ import random
 import pytest
 
 import esolangs
-from tests.generators.fills import _run_form
 from tests.support.witness_tables import row_bits
 
 
@@ -21,11 +20,13 @@ def test_constant_setters_leave_scratch_zero(n: int, bit: str) -> None:
     programs = [esolangs.generate("Home Row", table, width=w) for w in (None, 1, 20)]
     programs.append(esolangs.generate("Home Row", table, balance=True))
     for program in programs:
-        assert str(program).count("$") == n
+        assert program.source.count("$") == n
         for row in range(1 << n):
             bits = [int(value) for value in f"{row:0{n}b}"]
             io = ScriptedIO("")
-            machine = _Machine(str(esolangs.instantiate("Home Row", program, bits)), io)
+            machine = _Machine(
+                esolangs.instantiate("Home Row", program, bits).source, io
+            )
             for _ in range(1000):
                 if machine.halted:
                     break
@@ -46,34 +47,31 @@ class TestParameterizedHomeRow:
         return io_.getvalue()
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
-        """Fill the template the way the example harness does."""
-        from tests.generators.fills import fill
+        """Bind native source with explicitly declared setters."""
+        from esolangs.languages.home_row.descriptor import HOME_ROW_PAIR
 
-        _fill_home_row = fill("Home Row")
-
-        return _fill_home_row(tpl, bits)
+        bindings = esolangs.TemplateBindings(setters=(HOME_ROW_PAIR,) * len(bits))
+        template = esolangs.TemplateArtifact(tpl, "Home Row", bindings)
+        return esolangs.instantiate("Home Row", template, bits).source
 
     def test_both_bits_embed_at_the_same_width(self) -> None:
         """The setter is two characters whichever bit it carries."""
-        from esolangs.languages.home_row.generator import HOME_ROW_PAIR
-        from tests.generators.fills import fill
-
-        _fill_home_row = fill("Home Row")
+        from esolangs.languages.home_row.descriptor import HOME_ROW_PAIR
 
         for n in (1, 2, 3):
-            template = _run_form(HOME_ROW_PAIR, n)
+            template = "$" * len(HOME_ROW_PAIR[0]) * n
             for i in range(n):
                 zeros = [0] * n
                 ones = list(zeros)
                 ones[i] = 1
-                assert len(_fill_home_row(template, zeros)) == len(
-                    _fill_home_row(template, ones)
+                assert len(self.instantiate(template, zeros)) == len(
+                    self.instantiate(template, ones)
                 ), f"n={n} input {i}"
 
     def test_five_inputs_sample(self) -> None:
         """A sample of dense five-input tables, past the removed n <= 2 cap."""
 
-        from esolangs.languages import generators
+        from esolangs.languages.home_row import generator as generators
 
         n = 5
         rng = random.Random(0)
@@ -88,8 +86,8 @@ class TestParameterizedHomeRow:
     def test_template_is_input_independent(self) -> None:
         """The template has input runs, not hardcoded bits."""
         from esolangs.generation.helpers import runs
-        from esolangs.languages import generators
-        from esolangs.languages.home_row.generator import HOME_ROW_PAIR
+        from esolangs.languages.home_row import generator as generators
+        from esolangs.languages.home_row.descriptor import HOME_ROW_PAIR
 
         template = generators.home_row("0110")
         assert "{X" not in template
@@ -102,7 +100,7 @@ class TestParameterizedHomeRow:
 
     def test_pairs_that_agree_with_the_last_share_its_leaf(self) -> None:
         """Only the pairs before the table's trailing run get a guarded leaf."""
-        from esolangs.languages import generators
+        from esolangs.languages.home_row import generator as generators
         from esolangs.languages.home_row.generator import _SETUP
 
         gates = "a$lsfffaffla$lsfafffsfl"
@@ -117,7 +115,7 @@ class TestParameterizedHomeRow:
 
     def test_the_constructed_lengths_are_stable_over_three_inputs(self) -> None:
         """Total emitted bytes over every three-input table."""
-        from esolangs.languages import generators
+        from esolangs.languages.home_row import generator as generators
 
         tables = (format(v, "08b") for v in range(256))
         assert sum(len(generators.home_row(t)) for t in tables) == 32776
@@ -131,13 +129,13 @@ def _check_constants() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("Home Row", bit * (1 << n), **options)
-                template = "".join(program.split())
+                template = "".join(program.source.split())
                 slots = {i for i, char in enumerate(template) if char == "$"}
                 assert len(slots) == n
                 for bits in ([0] * n, [1] * n):
                     io = ScriptedIO("7")
                     machine = _Machine(
-                        str(esolangs.instantiate("Home Row", program, bits)), io
+                        esolangs.instantiate("Home Row", program, bits).source, io
                     )
                     visited = set()
                     steps = 0

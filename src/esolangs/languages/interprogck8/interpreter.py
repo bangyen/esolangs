@@ -53,17 +53,26 @@ Decisions:
     * ``[a b]`` and ``~`` draw through :mod:`esolangs.runtime.randomness`, so
       a caller can pin them; ``developer`` prints a fixed string rather than
       this file.
+    * Accumulator writes wrap modulo 256 (Memory, wiki rev 72769), including
+      input and random results. Nested comparison and range arguments keep
+      their full values: those expressions do not write the accumulator.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from functools import cache, lru_cache
-from typing import cast
+from functools import cache, lru_cache, partial
+from typing import Any, cast
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.interprogck8.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.randomness import Randomness, draw
 
@@ -131,10 +140,13 @@ def _advance_cursor(state: _State, acc: int | None = None) -> _State:
 
     Popping eagerly keeps a tail-recursive function at constant stack
     depth; otherwise no state repeats and a loop cannot be proved.  ``acc``
-    replaces the accumulator in the same step.
+    replaces the accumulator modulo 256 in the same step; argument values
+    are left untouched.
     """
     if acc is None:
         acc = state.acc
+    else:
+        acc %= 256
     if state.frames:
         body, index = state.frames[-1]
         frames = (*state.frames[:-1], (body, index + 1))
@@ -526,8 +538,8 @@ def _branch_state(state: object) -> _State:
 def _draw_range(line: str) -> int:
     """How many distinct outcomes ``line`` has: 1 unless it draws.
 
-    ``~`` has ten (it prints on one of them).  ``[a b]`` spans at most the
-    accumulator's 256 values, which is the widest a bound can be.
+    ``~`` has ten (it prints on one). A range stores at most 256 byte values;
+    its first 256 pinned offsets cover every wrapped result.
     """
     if line == "~":
         return 10
@@ -553,6 +565,19 @@ def _load_program(code: str) -> tuple[tuple[str, ...], tuple[_Instr, ...]]:
     """
     lines = tuple(code.splitlines())
     return lines, tuple(map(_compile, lines))
+
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "interprogck8-v1",
+    (
+        "program",
+        "instruction",
+        "accumulator",
+        "captured_body",
+        "call_frames",
+        "input_cursor",
+    ),
+)
 
 
 class _Machine:
@@ -603,6 +628,17 @@ class _Machine:
     def stack(self) -> list[object]:
         """The call stack, one entry per open ``EXE``."""
         return [index for _body, index in self.state.frames]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            program=self.state.lines,
+            instruction=self.state.ip,
+            accumulator=self.state.acc,
+            captured_body=self.state.slot,
+            call_frames=self.state.frames,
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete state, hashable, with the input cursor."""
@@ -670,9 +706,28 @@ class _Machine:
             self.io.print_str(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh program state and the caller's random source without drawing."""
+    if not isinstance(source, (str, list)):
+        raise TypeError("interprogck8 machines require text or split text source")
+    if options.keys() - {"rng"}:
+        raise TypeError("interprogck8 machines accept only the rng runtime option")
+    code = source if isinstance(source, str) else list(source)
+    return partial(_Machine, code, rng=options.get("rng"))
+
+
+def _execute_program(
+    code: str | list[str], io: IO, rng: Randomness | None = None
+) -> CompletionReport:
+    """Run ``code`` to its halt; ``rng`` pins ``[a b]`` and ``~``."""
+    return drive(_Machine(code, io, rng), policy=CAPABILITIES.completion)
+
+
 def run(code: str | list[str], io: IO, rng: Randomness | None = None) -> None:
     """Run ``code`` to its halt; ``rng`` pins ``[a b]`` and ``~``."""
-    drive(_Machine(code, io, rng))
+    _execute_program(code, io, rng)
 
 
 if __name__ == "__main__":

@@ -20,8 +20,8 @@ reach is a macro of its own when that is shorter: defined once, named at
 each use.
 
 Size:
-    O(T) worst case, never longer than the plain tree; O(n) steps, one run
-    per input bit.  n=10 parity: 224 chars, n=10 and: 182 chars, n=10
+    O(T) worst case, at most 6T+86 chars; O(n) steps, one run per input
+    bit.  n=10 parity: 224 chars, n=10 and: 182 chars, n=10
     random 1847: 1,190 chars. Constants: n=8: 75 chars; 55n+5 commands.
 
 Decisions:
@@ -39,13 +39,6 @@ from collections import Counter
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.smu.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: ``k`` drops a run's bit and outputs nothing; ``n`` is a node less its
 #: halves, ``m`` a pad; ``z``/``o`` print ``'0'`` (0x30), ``'1'`` (0x31) low bit first.
@@ -61,7 +54,7 @@ _MACROS = _SKIP + _NODE + _PAD + "".join(_LEAVES)
 _DELIMS = {"X": "X)(X", "Y": "Y)nY", "W": "W)mW"}
 
 
-#: Macro names end in a letter, any but the five above; digits extend them.
+#: Macro names end in one of 44 unreserved letters; digits extend them.
 _LETTERS = "".join(c for c in ascii_letters if c not in "knmzoXYW")
 
 
@@ -123,21 +116,3 @@ def smu(truth_table: str) -> str:
 
     used = render("XYW")[len(_MACROS) + 12 :]
     return render("".join(c for c in "XYW" if used.count(c) > 4))
-
-
-LANGUAGE = Language(
-    "Smu",
-    RuntimeSpec(
-        "smu",
-        category="stack_based",
-        # Every run pushes its input bit, and the spec's EOF bit is ``=``.
-        eof="an exhausted read pushes the spec's '=' bit",
-    ),
-    backend=BooleanBackend(generate=smu, wrap=wrap_chars),
-    contract=BooleanContract(
-        input_shape="char_stream",
-        note="Smu reads one bit a run, low bit of each byte first, and "
-        "packs its output bits into bytes the same way",
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (2, 4))),
-)

@@ -12,7 +12,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_every_row, measure_run
 
 #: Every one- and two-input table; a diagram's sharing bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -59,7 +59,7 @@ def _check_store_loop() -> None:
     table = "00110110"
     baseline_steps = {}
     for options in ({}, {"width": 1}, {"balance": True}):
-        program = esolangs.generate("Quassaunt", table, **options)
+        program = esolangs.generate("Quassaunt", table, **options).source
         for row in (0, 1, 7):
             io = ReadFirstIO(f"{row:03b}Q", expected=3)
             machine = _Machine(program, io)

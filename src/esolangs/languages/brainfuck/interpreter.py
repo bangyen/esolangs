@@ -18,10 +18,15 @@ Decisions:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from functools import lru_cache
+from collections.abc import Mapping, Sequence
+from functools import lru_cache, partial
+from typing import Any
 
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import HALTED_REPORT, CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.brackets import match_brackets as matches
 from esolangs.runtime.io import IO
 
@@ -40,6 +45,11 @@ from esolangs.runtime.io import IO
 #: Order starts ``ind, ptr, tape`` because ``snapshot`` returns those three.
 type _State = tuple[int, int, tuple[int, ...]]
 type _Op = tuple[int, int]
+
+# Keep the proof's grouping even if state storage or cycle snapshots change.
+_WORKSPACE_MODEL = WorkspaceModel(
+    "brainfuck-v1", ("instruction", "pointer", "tape", "input_cursor")
+)
 
 _ADD = 0
 _RIGHT = 1
@@ -167,6 +177,15 @@ class _Machine:
             state = (ind, ptr, _written(tape, ptr, self.io.input_char() % 256))
         self.state = _advance(state, self.code, self.brackets)
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Project control, the whole allocated tape and consumed input for proofs."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.ind,
+            pointer=self.ptr,
+            tape=self.tape,
+            input_cursor=self.io.progress(),
+        )
+
 
 def _net_change(code: str, start: int) -> tuple[int, int]:
     """Return the net ``+``/``-`` count of the run at ``start``, and its end."""
@@ -269,7 +288,18 @@ def _advance_compiled(
     return (ind + 1, ptr), (prefix, suffix, writes), output, False
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Validate Brainfuck source shape and bind fresh source-step machines."""
+    if not isinstance(source, str):
+        raise TypeError("Brainfuck machines require text source")
+    if options:
+        raise TypeError("Brainfuck machines accept no runtime options")
+    return partial(_Machine, source)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run compact operations, applying the pure core's tape and IO effects."""
     ops = _compile(code)
     tape = bytearray(1)
@@ -290,6 +320,12 @@ def run(code: str, io: IO) -> None:
         state = moved
         if output is not None:
             io.print_char(output)
+    return HALTED_REPORT
+
+
+def run(code: str, io: IO) -> None:
+    """Run compact operations, applying the pure core's tape and IO effects."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

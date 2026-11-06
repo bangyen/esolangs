@@ -25,20 +25,15 @@ from esolangs.generation.helpers import (
     read_at,
     subtree_ids,
 )
-from esolangs.generation.wrap import wrap_grid
-from esolangs.languages.decleq.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.generation.lookup import symmetric_outputs
 
 __all__ = ["decleq"]
 
 
 # Fixed low-memory layout. Cells 0-2 hold the entry instruction ``0 0 code``;
-# every unconditional decrement targets cell 0, whose value never triggers a
-# branch. Cells 3-14 hold two print gadgets, each a ``-2 K next`` decrement pair
+# every unconditional decrement targets cell 0, whose negative value makes
+# every such branch unconditional. Cells 3-14 hold two print gadgets, each
+# a ``-2 K next`` decrement pair
 # followed by a ``0 0 END`` terminator; a constant subtree reaches a gadget by
 # jumping to its address (11110000 needs one branch).
 # Cells 15-16 hold the print constants; cells 17 onward hold the per-input
@@ -71,12 +66,9 @@ def decleq(truth_table: str) -> str:
 
 def _owner_family(table: str, n: int) -> bool:
     """Recognize strict majority and fixed thresholds 3..6, or their negations."""
-    profile: list[str | None] = [None] * (n + 1)
-    for row, bit in enumerate(table):
-        weight = row.bit_count()
-        if profile[weight] not in (None, bit):
-            return False
-        profile[weight] = bit
+    profile = symmetric_outputs(table, n)
+    if profile is None:
+        return False
     threshold = next((i for i, bit in enumerate(profile) if bit != profile[0]), n + 1)
     return (
         threshold <= n
@@ -137,8 +129,8 @@ class _CodeBuilder:
         return len(self.mem)
 
     def _emit_preamble(self) -> None:
-        # These decrements never reach 0: target 0.  I/O targets the next
-        # instruction, so SUBBIG's jump-to-c reading runs the same program.
+        # Read every input first. I/O targets the next instruction, so
+        # SUBBIG's jump-to-c reading runs the same program.
         for rc in self.read_cells:
             self.emit(-1, rc, self.pc() + 3)
         if not self.routes:
@@ -228,14 +220,3 @@ class _OwnerBuilder(_CodeBuilder):
                 key = one
         for address, key in fixups:
             self.mem[address] = addresses[key]
-
-
-LANGUAGE = Language(
-    "Decleq",
-    RuntimeSpec("decleq", category="register_based"),
-    backend=BooleanBackend(generate=decleq, wrap=wrap_grid),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (1, 2, 3, 4))),
-)

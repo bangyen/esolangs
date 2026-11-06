@@ -7,7 +7,7 @@ Each variable is factored as ``p = p0 ^ (x & p1)``, so every coefficient
 appears at most once, in identity order (no reads, so order only renames the
 ``@`` literals).  A node keeps its 0-arm (Davio0) unless the 1-arm is the
 constant one (``f0 | x``).  The program is
-``% 0 <expression>`` then ``$``; a constant table emits the literal.  Input
+``% 0 <expression>`` then ``$``; zero emits ``$``, one sets bit zero first.  Input
 ``i`` (most-significant-first) is bit ``n - 1 - i`` of the one line read
 before execution -- the only place the mapping appears.  A repeated node gets a
 shared definition where that is shorter (:func:`_packed_program`); the inline
@@ -47,12 +47,6 @@ from esolangs.generation.helpers import (
     short_name,
 )
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.fargo.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["fargo"]
 
@@ -206,14 +200,18 @@ def _arm_expression(
 
 def _expression(truth_table: str, n: int) -> str:
     """Return the shorter of the arm expression and the complement's, negated."""
+    return _expression_program(truth_table, n)[0]
+
+
+def _expression_program(truth_table: str, n: int) -> tuple[str, str]:
+    """Return the chosen expression and the packed program used to price it."""
     at = tuple(range(n))
     plain = _arm_expression(truth_table, anf_coefficients(truth_table), n, at)
     flip = truth_table.translate(str.maketrans("01", "10"))
     negated = "^ 1 " + _arm_expression(flip, anf_coefficients(flip), n, at)
     return min(
-        plain,
-        negated,
-        key=lambda e: len(_packed_program(e, n, len(f"% 0 {e}\n$\n"))),
+        ((e, _packed_program(e, n, len(f"% 0 {e}\n$\n"))) for e in (plain, negated)),
+        key=lambda pair: len(pair[1]),
     )
 
 
@@ -305,7 +303,7 @@ def _definition_program(expression: str, n: int) -> str:
 
 
 def _packed_program(expression: str, n: int, width: int, *, share: bool = True) -> str:
-    """Return definitions that inline unshared nodes up to ``width`` columns.
+    """Return definitions with width-guided inlining of unshared nodes.
 
     Children first, a node is named when sharing it is shorter or when
     inlining it would widen its parent's line past ``width``; the widest
@@ -379,12 +377,11 @@ def fargo(truth_table: str, width: int | None = None) -> str:
     if truth_table.count(truth_table[0]) == len(truth_table):
         # Loading still reads input; the output number starts at zero.
         return "$" if truth_table[0] == "0" else "% 0 1\n$"
-    expression = _expression(truth_table, n)
+    expression, packed = _expression_program(truth_table, n)
     compact = f"% 0 {expression}\n$\n"
     # Naming only the nodes sharing shortens (``[ablations.profitability_packing]``);
     # it is never longer than the inline or the one-node-per-line form, so
     # without a width it is the whole race (``[ablations.default_race]``).
-    packed = _packed_program(expression, n, len(compact))
     if width is None:
         return packed
     shared = _definition_program(expression, n)
@@ -450,30 +447,3 @@ def anf_coefficients(truth_table: str) -> list[int]:
                 words[offset + stride] ^= words[offset]
         stride *= 2
     return [(value >> bit) & 1 for value in words for bit in range(width)]
-
-
-LANGUAGE = Language(
-    "Fargo",
-    RuntimeSpec(
-        "fargo", category="other", eof="the interpreter reads before the program starts"
-    ),
-    backend=BooleanBackend(
-        generate=fargo,
-        balance=_balance,
-        no_wrap="each physical line is one command; expressions have no continuation",
-    ),
-    contract=BooleanContract(
-        input_shape="row_index",
-        note="Fargo reads one number whose bits are the inputs, so the "
-        "committed input is the row index rather than a bit per line",
-    ),
-    certification=CertificationSpec(
-        # Fargo reads one *number* before the program starts, not a bit per
-        # line, and ``@ k`` indexes that number's bits.  The boolean
-        # convention is therefore to feed the row index: the inputs
-        # most-significant-first are its binary digits, so the 0,1 row of a
-        # two-input table is the single line "1".
-        proof_execution=(execution, False, (3, 7)),
-        proof_workspace=(workspace, False, (6,)),
-    ),
-)

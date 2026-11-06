@@ -4,7 +4,8 @@ import itertools
 
 import pytest
 
-from esolangs.languages import generators as tools
+import esolangs
+from esolangs.languages.egl import generator as tools
 from esolangs.languages.egl.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
@@ -73,13 +74,12 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.egl.interpreter import run
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("EGL", bit * (1 << n), **options)
+                program = esolangs.generate("EGL", bit * (1 << n), **options).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(row + "7", expected=n)
                     assert_constant_output(run, program, io, bit, n)
@@ -105,12 +105,12 @@ def _check_folded() -> None:
             for row in (0, (1 << n) - 1):
                 io = ScriptedIO(f"{row:0{n}b}7")
                 machine = _Machine(text, io)
-                written = WrittenState(machine.snapshot())
+                written = WrittenState(machine.workspace_snapshot())
                 steps = 0
                 while not machine.halted:
                     assert not io.getvalue()
                     machine.step()
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                     steps += 1
                 assert io.getvalue() == table[row]
                 assert io.reads == n

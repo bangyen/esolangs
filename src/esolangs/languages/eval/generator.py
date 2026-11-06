@@ -24,11 +24,6 @@ from esolangs.generation.helpers import (
     permute_truth_table,
     read_at,
 )
-from esolangs.generation.wrap import _quote_literal
-from esolangs.registry._backend import BooleanBackend, TemplateSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 # ``~`` swaps the active stack, ``*`` reverses it, ``=`` pops it onto the
 # other.  Moving values across reverses them (tests/eval_support.py).
@@ -63,7 +58,7 @@ def eval(truth_table: str) -> str:  # noqa: A001 - the language is named "Eval"
     # At most R/4 one-runs makes R>=8n+4 sufficient, without a program race.
     if 0 in used and 2 ** len(used) >= 8 * n + 4:
         return _eval_dual(table, used, n)
-    return _eval_ordered(table, "")
+    return _ordered(table, "", n, used)
 
 
 def eval_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
@@ -110,10 +105,8 @@ def _eval_dual(table: str, used: list[int], n: int) -> str:
     return "".join(out)
 
 
-def _eval_ordered(truth_table: str, ops: str) -> str:
-    """Emit one input order's linear lookup; see :func:`eval`."""
-    n = _validate_truth_table(truth_table)
-    used = essential_inputs(truth_table, n)
+def _ordered(truth_table: str, ops: str, n: int, used: list[int]) -> str:
+    """Render a validated table with its already known essential inputs."""
     reduced = read_at(truth_table, used, n)
     bits = _EVAL_INPUT * n
     values = "".join("`" if bit == "1" else "0" for bit in _gray_order(reduced))
@@ -134,16 +127,3 @@ def _eval_ordered(truth_table: str, ops: str) -> str:
         out.extend(("~=~?*", ";" * remaining))
     out.append(".")
     return "".join(out)
-
-
-LANGUAGE = Language(
-    "Eval",
-    RuntimeSpec("eval", category="stack_based"),
-    backend=BooleanBackend(
-        generate=eval,
-        # Print through a literal that must not be broken.
-        wrap=_quote_literal,
-        template=TemplateSpec(setters=eval_setters),
-    ),
-    contract=BooleanContract(),
-)

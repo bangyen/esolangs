@@ -29,14 +29,22 @@ Decisions:
     * ``;`` copies the mole into its cell and keeps it ("the ``;`` is given
       the Moles current value"), so the truth machine prints ``2111...`` on
       1, as drawn; zeroing the mole would print ``111...``.
+    * The initial heading is right; the page requires an initial arrow.
+      Integer input accepts Python's decimal spellings (``1_0``, ``٣``
+      included); division rounds down. The page leaves both details open.
 """
 
-from collections.abc import Callable
-from typing import NamedTuple
+from collections.abc import Callable, Mapping
+from typing import Any, NamedTuple
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.dig.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
@@ -290,6 +298,21 @@ def _advance(
     return _move_on(code, row, col, move, mole, num, size, done=done)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "dig-v1",
+    (
+        "row",
+        "column",
+        "direction",
+        "mole",
+        "number",
+        "grid",
+        "input_cursor",
+        "input_reads",
+    ),
+)
+
+
 class _Machine:
     """Per-run Dig state: the mole, its heading, and the underground counter.
 
@@ -343,6 +366,19 @@ class _Machine:
     def memory(self) -> list[int]:
         """The value the mole is carrying."""
         return [self.mole]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            row=self.row,
+            column=self.col,
+            direction=self.move,
+            mole=self.mole,
+            number=self.num,
+            grid=tuple(tuple(row) for row in self.code),
+            input_cursor=self.io.progress(),
+            input_reads=self._input_reads,
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection.
@@ -430,13 +466,37 @@ class _Machine:
         self._restore(_advance(self._state, self.size, value))
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source while giving each grid run private state."""
+    if not isinstance(source, list):
+        raise TypeError("dig machines require split text source")
+    if options:
+        raise TypeError("dig machines accept no runtime options")
+    code = tuple(source)
+
+    def build(io: IO) -> _Machine:
+        return _Machine(list(code), io)
+
+    return build
+
+
+def _execute(
+    code: list[str],
+    io: IO,
+) -> CompletionReport:
+    """Execute a Dig program with mole movement and underground work commands."""
+    machine = _Machine(code, io)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
 def run(
     code: list[str],
     io: IO,
 ) -> None:
     """Execute a Dig program with mole movement and underground work commands."""
-    machine = _Machine(code, io)
-    drive(machine)
+    _execute(code, io)
 
 
 if __name__ == "__main__":

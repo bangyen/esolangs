@@ -36,9 +36,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from esolangs.exceptions import HaltError
+from esolangs.languages.pointless.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 _COMMANDS = frozenset('<>:!=+-[].,"{}')
@@ -169,6 +177,11 @@ def _advance(
     return frames, pointer, write, out, banged
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "pointless-v1", ("frames", "pointer", "tape", "banged", "input_cursor")
+)
+
+
 class _Machine:
     """The shell around :func:`_advance`: the tape, input and output."""
 
@@ -197,6 +210,21 @@ class _Machine:
     def memory(self) -> list[int]:
         """The tape cells written so far."""
         return list(self.tape)
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        frames = []
+        rest = self.frames
+        while rest is not None:
+            frame, rest = rest
+            frames.append(frame)
+        return _WORKSPACE_MODEL.capture(
+            frames=tuple(frames),
+            pointer=self.pointer,
+            tape=bytes(self.tape).rstrip(b"\0"),
+            banged=self.banged,
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -238,9 +266,29 @@ class _Machine:
             self.io.print_str(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("pointless machines require text source")
+    if options:
+        raise TypeError("pointless machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Pointless program."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Pointless program."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

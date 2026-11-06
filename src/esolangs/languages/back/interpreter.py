@@ -43,11 +43,17 @@ Decisions:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from functools import partial
+from typing import Any
 
+from esolangs.languages.back.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import Completion
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -96,6 +102,20 @@ def _advance(state: _State, code: Sequence[str], size: int) -> _State:
     return ((row + a) % len(code), (col + b) % size, a, b, tape, cell, False)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "back-v1",
+    (
+        "row",
+        "column",
+        "direction_row",
+        "direction_column",
+        "tape",
+        "cell",
+        "input_cursor",
+    ),
+)
+
+
 class _Machine:
     """Per-run Back state: the beam, the bit tape, and the tape pointer.
 
@@ -106,7 +126,7 @@ class _Machine:
 
     #: The tape is dumped on the step *after* the halt; a caller who stops
     #: at ``halted`` holds no output.
-    completion = Completion.POST_HALT
+    completion = CAPABILITIES.completion
 
     def __init__(self, code: list[str], io: IO) -> None:
         """Pad ``code`` to a rectangle and start the beam at the top-left."""
@@ -191,6 +211,18 @@ class _Machine:
         """The addressable cells."""
         return list(self.state[4])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            row=self.state[0],
+            column=self.state[1],
+            direction_row=self.state[2],
+            direction_column=self.state[3],
+            tape=self.state[4],
+            cell=self.state[5],
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         # Six live fields plus input cursor; ``done`` stays out.
@@ -217,10 +249,26 @@ class _Machine:
         self.state = _advance(self.state, self.code, self.size)
 
 
-def run(code: list[str], io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines after shared source and option preparation."""
+    if not isinstance(source, list):
+        raise TypeError("back machines require source lines")
+    if options:
+        raise TypeError("back machines accept no runtime options")
+    return partial(_Machine, source, **options)
+
+
+def _execute(code: list[str], io: IO) -> CompletionReport:
     """Run a Back program, printing the tape when it halts."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: list[str], io: IO) -> None:
+    """Run a Back program, printing the tape when it halts."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ def test_newline_is_distinct_from_eof() -> None:
 
 
 def test_stream_echo_preserves_characters_on_the_same_line() -> None:
-    assert esolangs.run(REFERENCE, ",.,.,.", stdin="ab\n") == "ab\n"
+    assert esolangs.run(REFERENCE, ",.,.,.", stdin="ab\n").output == "ab\n"
 
 
 def test_interactive_empty_line_is_a_newline_character() -> None:

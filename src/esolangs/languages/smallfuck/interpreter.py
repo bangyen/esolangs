@@ -13,9 +13,17 @@ Errors:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from functools import partial
+from typing import Any
+
+from esolangs.languages.smallfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import Completion
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.brackets import match_brackets
 from esolangs.runtime.io import IO
 
@@ -48,10 +56,13 @@ def _advance(
     return (ind + (ind < len(code)), ptr, tape, dumped), None
 
 
+_WORKSPACE_MODEL = WorkspaceModel("smallfuck-v1", ("instruction", "pointer", "tape"))
+
+
 class _Machine:
     """A fixed binary tape and instruction pointer."""
 
-    completion = Completion.POST_HALT
+    completion = CAPABILITIES.completion
 
     def __init__(self, code: str, io: IO) -> None:
         self.code = code
@@ -80,6 +91,12 @@ class _Machine:
     def memory(self) -> list[int]:
         return list(self.state[2])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.state[0], pointer=self.state[1], tape=self.state[2]
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         ind, ptr, tape, _dumped = self.state
         return (ind, ptr, tape)
@@ -90,10 +107,26 @@ class _Machine:
             self.io.print_str(output)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines after shared source and option preparation."""
+    if not isinstance(source, str):
+        raise TypeError("smallfuck machines require text source")
+    if options:
+        raise TypeError("smallfuck machines accept no runtime options")
+    return partial(_Machine, source, **options)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Execute ``code`` and print final cell 2."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Execute ``code`` and print final cell 2."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

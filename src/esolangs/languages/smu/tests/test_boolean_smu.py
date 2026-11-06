@@ -2,7 +2,10 @@
 
 import random
 
-from esolangs.languages import generators as tools
+import pytest
+
+import esolangs
+from esolangs.languages.smu import generator as tools
 from esolangs.languages.smu.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.generators.sample_tables import five_input_sample
@@ -24,6 +27,7 @@ def test_every_three_input_table_runs_every_row() -> None:
             assert execute(program, row, 3) == (table[row], 3), (table, row)
 
 
+@pytest.mark.medium  # constants through n=12 plus terminal witnesses: 1.02s alone
 def test_sharing_totals() -> None:
     """A macro is kept only where it is shorter; the totals pin the rule."""
     _check_constants()
@@ -31,7 +35,7 @@ def test_sharing_totals() -> None:
     three = [format(value, "08b") for value in range(256)]
     assert sum(len(tools.smu(table)) for table in three) == 31076
     assert sum(len(tools.smu(table)) for table in five_input_sample()) == 35887
-    # Past 47 macros names take a digit, so which ones earn the short names
+    # Past 44 macros names take a digit, so which ones earn the short names
     # and whether a long name still pays both show in the length.
     wide = format(random.Random(3).getrandbits(1 << 11), f"0{1 << 11}b")
     assert len(tools.smu(wide)) == 2124
@@ -79,7 +83,6 @@ def test_an_ignored_input_is_one_pad() -> None:
 
 
 def _check_terminal_leaves() -> None:
-    import esolangs
     from esolangs.languages.smu.interpreter import _Machine
     from esolangs.languages.smu.proof_formulas import workspace
     from scripts.benchmark import WrittenState
@@ -94,16 +97,16 @@ def _check_terminal_leaves() -> None:
         n = len(table).bit_length() - 1
 
         for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("Smu", table, **options)
+            program = esolangs.generate("Smu", table, **options).source
             for row in (0, (1 << n) // 3, (1 << n) - 1):
                 io = ReadFirstIO(f"{row:0{n}b}", expected=n)
                 machine = _Machine(program, io)
-                written = WrittenState(machine.snapshot())
+                written = WrittenState(machine.workspace_snapshot())
                 steps = runs = 0
                 while not machine.halted:
                     runs += machine.fresh
                     machine.step()
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                     if "" in machine.values:
                         # A terminal dead store must never precede another run.
                         assert not machine.fresh
@@ -131,7 +134,6 @@ def _check_terminal_leaves() -> None:
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.smu.interpreter import _Machine
     from esolangs.languages.smu.proof_formulas import workspace
     from scripts.benchmark import WrittenState
@@ -139,15 +141,15 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Smu", bit * (1 << n), **options)
+                program = esolangs.generate("Smu", bit * (1 << n), **options).source
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     io = ReadFirstIO(f"{row:0{n}b}", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= 55 * n + 5
                     assert steps == 55 * n + 5

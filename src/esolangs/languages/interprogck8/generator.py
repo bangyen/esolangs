@@ -1,6 +1,6 @@
 """Interprogck8 Boolean program generator: short hops under flights that share rungs.
 
-``DownAccLines`` skips ``1 + acc`` lines.  The program is cut into windows of
+``DownAccLines`` advances ``1 + acc`` lines.  The program is cut into windows of
 126 lines: 40 for code, then a zone of blank lines ending in a rung that every
 flight in the air shares. Parity uses 52 code lines (138 total) at n=3..31.
 
@@ -31,7 +31,7 @@ constants use n reads and a fixed arithmetic tail, without windows.
 Size:
     O(T) at every arity: a window is at most 138 lines and the cursor walk is a
     recursion over (height, entry offset), so the worst table takes about
-    193.1 T characters at n = 10 (tests/formulas.py, exact at n = 3..12; 24,874
+    193.1 T characters at n = 10 (tests/formulas.py, exact at n = 3..10; 24,874
     at n = 7).  n=10 random 1847: 160,984 chars, n=10 parity: 143,940 chars,
     n=10 and: 8,160 chars. Constants use 2n+28+4bit chars and n+7+bit commands;
     n=8 zero: 44 chars.
@@ -47,11 +47,7 @@ Decisions:
 
 from esolangs.exceptions import GeneratorCapError
 from esolangs.generation.helpers import _parity_bias, _validate_truth_table, subtree_ids
-from esolangs.languages.interprogck8.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.languages.interprogck8.descriptor import _MAX_INPUTS as _MAX_INPUTS
 from esolangs.runtime.source_hints import with_hint
 
 #: The rung.  ``DownAccLines`` jumps to ``ip + 1 + acc``.
@@ -70,7 +66,6 @@ _SLOT = ["<", "NnNn", ">"]
 #: column is under the Q walker's landing at 82.
 _FREE = 40
 _ZONE = 86
-_MAX_INPUTS = 40
 #: Smallest band holding three parity levels; floor52+n-3 must stay <=80.
 _PARITY_FREE = 52
 _CEILING = 80
@@ -107,6 +102,8 @@ def _columns(n: int, free: int = _FREE) -> list[int]:
     high column is cheap; 80 is the ceiling, a stop at 81 under the Q walker's
     landing at 82.
     """
+    if free + n - 3 > _CEILING:
+        raise AssertionError("flight floor exceeds column ceiling")
     columns, above = [], _CEILING + 1
     for depth in range(n):
         column = above - 1
@@ -238,17 +235,3 @@ def interprogck8(truth_table: str) -> str:
     plan = _Plan(truth_table, n, free)
     plan.lay(0, 0)
     return plan.text()
-
-
-LANGUAGE = Language(
-    "Interprogck8",
-    RuntimeSpec("interprogck8", category="register_based", split=True, random=True),
-    backend=BooleanBackend(
-        restrictions=(
-            f"at most {_MAX_INPUTS} inputs, past any table that fits in memory"
-        ),
-        generate=interprogck8,
-        no_wrap="a newline adds a line and moves every DownAccLines landing",
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 4, 5, 6))),
-)

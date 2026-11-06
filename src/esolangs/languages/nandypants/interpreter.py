@@ -34,10 +34,16 @@ Decisions:
 """
 
 import re
-from typing import NamedTuple
+from collections.abc import Mapping
+from typing import Any, NamedTuple
 
+from esolangs.languages.nandypants.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.bits import flush_byte, put_bit, take_bit
 from esolangs.runtime.io import IO
 
@@ -140,6 +146,11 @@ def _set(tape: set[int], ptr: int, bit: int) -> None:
         tape.discard(ptr)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "nandypants-v1", ("control", "first_tape", "second_tape", "input_cursor")
+)
+
+
 class _Machine:
     """Two sparse bit tapes and buffered byte streams."""
 
@@ -169,6 +180,24 @@ class _Machine:
     def memory(self) -> list[int]:
         ones = self.a_ones | {self.state.a_ptr, 0}
         return [int(i in self.a_ones) for i in range(min(ones), max(ones) + 1)]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        s = self.state
+        return _WORKSPACE_MODEL.capture(
+            control=(
+                s.pc,
+                s.a_ptr,
+                s.b_ptr,
+                s.incoming,
+                s.remaining,
+                s.outgoing,
+                s.used,
+            ),
+            first_tape=frozenset(self.a_ones),
+            second_tape=frozenset(self.b_ones),
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         return (
@@ -234,9 +263,29 @@ class _Machine:
             )
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("nandypants machines require text source")
+    if options:
+        raise TypeError("nandypants machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Execute Nandypants and flush its final partial byte."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Execute Nandypants and flush its final partial byte."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

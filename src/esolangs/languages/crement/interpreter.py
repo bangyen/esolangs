@@ -33,6 +33,8 @@ from dataclasses import dataclass
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -57,6 +59,10 @@ class _State:
 
     ip: int
     program: tuple[_Instruction, ...]
+
+
+# Exact types a worker may reconstruct from this interpreter's snapshots.
+SNAPSHOT_RECORDS = (_State, _Instruction)
 
 
 def _decimal(source: str) -> int:
@@ -223,6 +229,9 @@ def _advance(state: _State) -> _State:
     return _State(state.ip + 1, program)
 
 
+_WORKSPACE_MODEL = WorkspaceModel("crement-v1", ("configuration", "input_cursor"))
+
+
 class _Machine:
     """Mutable VM shell around Crement's pure transition."""
 
@@ -245,6 +254,19 @@ class _Machine:
         """Return the self-modifying instruction store."""
         return list(self.state.program)
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            configuration=(
+                self.state.ip,
+                tuple(
+                    (i.opcode, i.polarity, i.address, i.data)
+                    for i in self.state.program
+                ),
+            ),
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> _State:
         """Return the complete immutable execution state."""
         return self.state
@@ -254,10 +276,15 @@ class _Machine:
         self.state = _advance(self.state)
 
 
-def run(code: str, io: IO) -> None:
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run a Crement program until it executes past its final instruction."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine)
+
+
+def run(code: str, io: IO) -> None:
+    """Run a Crement program until it executes past its final instruction."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

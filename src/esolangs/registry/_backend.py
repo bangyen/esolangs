@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Any
 
 from esolangs.generation.helpers import TEMPLATE_CHAR, Setters, check_setters
+from esolangs.registry._functions import FunctionRef
 from esolangs.runtime._program import Program
 
 # The width-aware generators also take ``width``, hence ``...``.
@@ -56,7 +57,8 @@ class TemplateSpec:
 class BooleanBackend:
     """Generator, accepted tables, input binding and source layout rules."""
 
-    generate: Generator
+    #: Bare callables accept the table alone; FunctionRef declares options.
+    entrypoint: Generator
     template: TemplateSpec | None = None
     max_inputs: int | None = None
     restrictions: str = ""
@@ -76,9 +78,33 @@ class BooleanBackend:
     #: ``balance(table, default)``: the squarest layout a reflow cannot find.
     balance: Callable[..., Any] | None = None
 
+    @property
+    def layout_width(self) -> bool:
+        """Whether the declared generator lays its source out to a width."""
+        return (
+            isinstance(self.entrypoint, FunctionRef)
+            and "width" in self.entrypoint.parameters
+        )
+
+    @property
+    def balance_parameters(self) -> tuple[str, ...]:
+        """Declared balancer parameters; bare callables take table and source."""
+        return self.balance.parameters if isinstance(self.balance, FunctionRef) else ()
+
+    @property
+    def generator_name(self) -> str:
+        """Return the declared export name without loading its implementation."""
+        return self.entrypoint.__name__
+
+    @property
+    def generate(self) -> Generator:
+        """Load only the selected generator; ordinary callables remain unchanged."""
+        entrypoint = self.entrypoint
+        return entrypoint.load() if isinstance(entrypoint, FunctionRef) else entrypoint
+
     def __post_init__(self) -> None:
         """Require a generator and consistent wrapping declarations."""
-        if not callable(self.generate):
+        if not callable(self.entrypoint):
             raise ValueError("a Boolean backend requires a callable generator")
         if self.wrap is not None and self.no_wrap:
             raise ValueError("wrap and no_wrap exclude each other")

@@ -24,7 +24,21 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from functools import partial
+from typing import Any
+
+from esolangs.languages.suffolk.lifecycle import CAPABILITIES
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import (
+    HALTED_REPORT,
+    BoundaryCycle,
+    Completion,
+    CompletionReport,
+)
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -60,11 +74,18 @@ def _advance(state: _State, code: str, byte: int | None = None) -> _State:
     return (0 if ind == len(code) else ind, ptr, acc, tape)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "suffolk-v1",
+    ("instruction", "pointer", "accumulator", "tape", "input_cursor", "exhausted"),
+)
+
+
 class _Machine:
     """Per-run Suffolk state: the code, tape, and accumulator."""
 
     #: Non-reading execution needs a repeat certificate; EOF ends scripted input.
     self_halts = False
+    completion = CAPABILITIES.completion
 
     def __init__(self, code: str, io: IO) -> None:
         """Store ``code`` and start the tape and accumulator at zero.
@@ -151,6 +172,18 @@ class _Machine:
         """The addressable cells."""
         return list(self.state[3])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        instruction, pointer, accumulator, tape = self.state
+        return _WORKSPACE_MODEL.capture(
+            instruction=instruction,
+            pointer=pointer,
+            accumulator=accumulator,
+            tape=tape,
+            input_cursor=self.io.progress(),
+            exhausted=self._exhausted,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection.
 
@@ -183,16 +216,39 @@ class _Machine:
         self.state = _advance(self.state, self.code, byte)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines; suffolk has no runtime options."""
+    if not isinstance(source, str):
+        raise TypeError("suffolk machines require text source")
+    if options:
+        raise TypeError("suffolk machines accept no runtime options")
+    return partial(_Machine, source)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run until EOF zeroes the accumulator or a state repeats."""
     machine = _Machine(code, io)
     seen: set[tuple[object, ...]] = set()
+    history: list[tuple[object, ...]] = []
     while not machine.halted:
         state = machine.snapshot()
         if state in seen:
-            return
+            return CompletionReport(
+                Completion.PERIODIC,
+                BoundaryCycle(state, history.index(state), len(history), 1),
+            )
+        # Ordinary EOF runs keep set lookups; index only on an actual repeat.
         seen.add(state)
+        history.append(state)
         machine.step()
+    return HALTED_REPORT
+
+
+def run(code: str, io: IO) -> None:
+    """Run until EOF zeroes the accumulator or a state repeats."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,9 @@ import random
 import pytest
 
 import esolangs
-from esolangs.languages import generators as boolean
+from esolangs import run
+from esolangs.languages.bfstack import generator as boolean
+from esolangs.registry._certification import load as load_certification
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_an_ignored_input_costs
@@ -42,7 +44,7 @@ class TestBfstack:
             assert run_bfstack(program, bits) == table[row]
         constant = boolean.bfstack(bit * 4096)
         stdin = esolangs.encode_inputs("BFStack", [1] * 12) + "0\n"
-        assert esolangs.run("BFStack", constant + ",.", stdin=stdin) == bit + "0"
+        assert run("BFStack", constant + ",.", stdin=stdin).output == bit + "0"
 
     @pytest.mark.medium
     def test_a_block_ignoring_an_input_reads_it_once(self) -> None:
@@ -69,7 +71,7 @@ class TestBfstack:
             bits = list(f"{row:010b}")
             stdin = esolangs.encode_inputs("BFStack", list(map(int, bits))) + "7"
             assert (
-                esolangs.run("BFStack", program + ",.", stdin=stdin) == table[row] + "7"
+                run("BFStack", program + ",.", stdin=stdin).output == table[row] + "7"
             )
 
     @pytest.mark.medium
@@ -104,7 +106,7 @@ class TestBfstack:
         for table in ("10", "0110", "0001", "11111110"):
             assert set(boolean.bfstack(table)) <= set("+,-.<>[]"), table
 
-        from esolangs.languages.bfstack.generator import LANGUAGE
+        from esolangs.languages.bfstack.descriptor import LANGUAGE
         from esolangs.languages.bfstack.interpreter import _Machine
         from esolangs.runtime.io import ScriptedIO
 
@@ -116,11 +118,11 @@ class TestBfstack:
         assert io.getvalue() == "A"
         state = machine.snapshot()
         assert state[-1] > 0
-        assert LANGUAGE.certification.payload is not None
-        assert LANGUAGE.certification.payload(state) == (*state[:3], 0)
-        assert LANGUAGE.certification.payload(
+        assert load_certification(LANGUAGE).payload is not None
+        assert load_certification(LANGUAGE).payload(state) == (*state[:3], 0)
+        assert load_certification(LANGUAGE).payload(
             (*state[:-1], 100)
-        ) == LANGUAGE.certification.payload(state)
+        ) == load_certification(LANGUAGE).payload(state)
 
 
 @pytest.mark.medium
@@ -141,7 +143,7 @@ def test_constant_leaf_preserves_shape_and_input_consumption(n: int, bit: str) -
     for row in range(1 << n):
         assert run_bfstack(program, list(format(row, f"0{n}b"))) == bit
     stdin = esolangs.encode_inputs("BFStack", [1] * n) + "0"
-    assert esolangs.run("BFStack", program + ",.", stdin=stdin) == bit + "0"
+    assert run("BFStack", program + ",.", stdin=stdin).output == bit + "0"
 
 
 def test_small_tables_do_not_grow_and_execute() -> None:
@@ -173,19 +175,19 @@ def _check_identities() -> None:
                 str((row >> (n - selected - 1)) & 1) for row in range(1 << n)
             )
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("BFStack", table, **options)
+                program = esolangs.generate("BFStack", table, **options).source
                 assert len(program.replace("\n", "")) == 2 * n
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     bits = f"{row:0{n}b}"
                     io = ScriptedIO(bits + "Q")
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         if program[machine.ind] == ".":
                             assert io.reads == n
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 100
                     assert io.getvalue() == bits[selected]
@@ -205,13 +207,13 @@ def _check_identities() -> None:
         for row in (0, 1, 255, 256, 511):
             io = ScriptedIO(f"{row:09b}" + "Q")
             machine = _Machine(program, io)
-            written = WrittenState(machine.snapshot())
+            written = WrittenState(machine.workspace_snapshot())
             steps = 0
             while not machine.halted:
                 if program[machine.ind] == ".":
                     assert io.reads == 9
                 machine.step()
-                written.sample(machine.snapshot())
+                written.sample(machine.workspace_snapshot())
                 steps += 1
                 assert steps <= execution(9, program)
             assert io.getvalue() == table[row]
@@ -227,7 +229,7 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("BFStack", bit * (1 << n), **options)
+                program = esolangs.generate("BFStack", bit * (1 << n), **options).source
                 if not options:
                     assert len(program.replace("\n", "")) == 2 * n + 50 + int(bit)
                 peak = 0
@@ -237,11 +239,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "7", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 1000
                     assert io.getvalue() == bit

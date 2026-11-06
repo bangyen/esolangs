@@ -5,9 +5,7 @@ import pytest
 import esolangs
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_every_row
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -43,7 +41,9 @@ def test_constant_audit_read_first_and_sentinel() -> None:
         rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Pointless", bit * (1 << n), **options)
+                program = esolangs.generate(
+                    "Pointless", bit * (1 << n), **options
+                ).source
                 if not options:
                     assert len(program) == n + 148 + int(bit)
                 for row in rows:
@@ -67,6 +67,9 @@ def test_constant_audit_read_first_and_sentinel() -> None:
 
 def test_constant_audit_three_input_corpus_size() -> None:
     assert (
-        sum(len(esolangs.generate("Pointless", format(v, "08b"))) for v in range(256))
+        sum(
+            len(esolangs.generate("Pointless", format(v, "08b")).source)
+            for v in range(256)
+        )
         == 121551
     )

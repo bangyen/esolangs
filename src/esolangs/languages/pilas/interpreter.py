@@ -40,11 +40,17 @@ Decisions:
 
 from __future__ import annotations
 
-from typing import NamedTuple
+from collections.abc import Mapping
+from typing import Any, NamedTuple
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.pilas.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -118,6 +124,11 @@ def _advance(
     return tuple.__new__(_State, (new_ips, new_stks, 1 - me)), out
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "pilas-v1", ("instruction_pointers", "stacks", "turn", "input_cursor")
+)
+
+
 class _Machine:
     """A Pilas run: both lines, rebound to a new ``_State`` per step."""
 
@@ -148,6 +159,15 @@ class _Machine:
             ip >= len(line) for ip, line in zip(self.state.ips, self.lines, strict=True)
         )
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            instruction_pointers=self.state.ips,
+            stacks=self.state.stks,
+            turn=self.state.turn,
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (*self.state, self.io.progress())
@@ -175,9 +195,29 @@ class _Machine:
             self.io.print_char(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("pilas machines require text source")
+    if options:
+        raise TypeError("pilas machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Pilas program until either line's pointer runs off its end."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Pilas program until either line's pointer runs off its end."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

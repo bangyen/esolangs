@@ -17,7 +17,7 @@ read and pop all but the last bit, then force zero by division or one by LT.
 Size:
     Two lines per change point, whose arguments climb to about 2T; a
     straight line's arguments sum to at least half its line count squared,
-    so O(T^2) characters; at most 6n+2R+6 steps for R change points; n=10
+    so O(T^2) characters; at most 6n+2R+7 steps for R change points; n=10
     parity: 616 chars, n=10 random 1847: 1,176,242 chars.
     Constants use 2n^2+17n-1+6bit chars and 2n+1 steps; n=8 zero: 263 chars.
 
@@ -42,11 +42,6 @@ from esolangs.generation.helpers import (
     essential_inputs,
     read_at,
 )
-from esolangs.languages.ascenic.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 _PRINT, _INPUT, _PUSH, _ADD, _SUB, _MUL, _DIV, _MOD = 1, 2, 3, 4, 5, 6, 7, 8
 _POP = 10
@@ -184,13 +179,3 @@ def ascenic(truth_table: str) -> str:
     # changes sit at the end is cheaper read from the other end.
     mirrored = _scan(table[::-1], n, used, mirror=True)
     return min(forward, mirrored, key=len)
-
-
-LANGUAGE = Language(
-    "Ascenic",
-    RuntimeSpec("ascenic", category="stack_based", random=True),
-    backend=BooleanBackend(
-        generate=ascenic, no_wrap="a line's length is its opcode and argument"
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 4, 5, 6, 7))),
-)

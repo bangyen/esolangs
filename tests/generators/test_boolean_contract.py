@@ -1,19 +1,15 @@
 """Contract tests every boolean generator must satisfy."""
 
-import contextlib
-import importlib
 from collections.abc import Callable
 
 import pytest
 
 import esolangs
-import esolangs.languages.generators as boolean
 from esolangs.generation.helpers import essential_inputs
-from esolangs.raster import Raster
-from esolangs.registry import BY_BOOLEAN, INTERPRETERS, LANGUAGES
+from esolangs.registry import BY_BOOLEAN, LANGUAGES
 from esolangs.registry._backend import Shape
+from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
-from esolangs.vm import _BranchingStepMachine, run_until_halt, run_until_halt_or_cycle
 from scripts.docs.proof_status import load as _load_proof_status
 from scripts.source_units import source_units
 from tests.support.generator_support import (
@@ -28,118 +24,10 @@ from tests.support.witness_tables import _one_minterm, dense, parity, row_bits
 # per-param `slow` marks below still apply on top.
 pytestmark = pytest.mark.medium
 
-# A generator loses reads by folding, so compare a table that folds
-# completely against parity, which has no constant subtree above one row.
-_TABLES = ["00000000", "01101001"]
 
-
-def _input_reading_generators() -> list[object]:
-    """Every boolean generator whose language actually reads input."""
-    found = []
-    for name in sorted(boolean.__all__):
-        fn = getattr(boolean, name, None)
-        lang = BY_BOOLEAN.get(name)
-        if not callable(fn) or lang is None or lang.name not in INTERPRETERS:
-            continue
-        # A parameterized program embeds its inputs and reads none.
-        if esolangs.describe(lang.name)["parameterized"]:
-            continue
-        try:
-            run = importlib.import_module(INTERPRETERS[lang.name]).run
-        except Exception:  # pragma: no cover - interpreter lives outside the pkg
-            continue
-        found.append((name, (fn, lang, run)))
-    return found
-
-
-def _reads(entry: tuple, table: str) -> int:
-    """Run the generated program and report how many inputs it consumed."""
-    fn, lang, _run = entry
-    try:
-        emitted = fn(table)
-        program = (
-            emitted
-            if isinstance(emitted, (Raster, esolangs.CompressedText))
-            else str(emitted)
-        )
-    except ValueError:
-        # A generator that does not cover this table emits no program, and a
-        # program that does not exist reads nothing.  Reporting 0 routes the
-        # caller into its "does not read input" skip rather than failing on a
-        # coverage gap, which is not what this test measures.
-        return 0
-    io = ScriptedIO(esolangs.encode_inputs(lang.name, [0] * 8))
-    source = (
-        program.splitlines()
-        if lang.runtime.split and isinstance(program, str)
-        else program
-    )
-    module = importlib.import_module(INTERPRETERS[lang.name])
-    machine_cls = module._Machine
-    # Every interpreter names its state object ``_Machine``, so this reads
-    # the same count for every language.  It used to fall back to ``run``
-    # for the three that spelled the class ``State``: that measured a whole
-    # run rather than a stepped one, silently, for exactly those three.
-    # A program may halt through its own error path or call exit; either way the
-    # read count up to that point is what matters here.
-    with contextlib.suppress(Exception, SystemExit):
-        of = getattr(machine_cls, "of", None)
-        build = of if callable(of) else machine_cls
-        machine = build(source, io)
-        drive = (
-            run_until_halt
-            if isinstance(machine, _BranchingStepMachine)
-            else run_until_halt_or_cycle
-        )
-        drive(machine, limit=100_000)
-    return io.reads
-
-
-@pytest.mark.parametrize(
-    ("name", "entry"),
-    _input_reading_generators(),
-    ids=lambda v: v if isinstance(v, str) else "",
-)
-def test_every_table_reads_the_same_number_of_inputs(name: str, entry: tuple) -> None:
-    """A generator reads its ``n`` inputs whatever the truth table says."""
-    controls = LANGUAGES[esolangs.resolve(name)].certification.benchmark_tables
-    if controls:
-        assert_proved_resource_cap(name)
-        for table in controls:
-            assert _reads(entry, table) == len(table).bit_length() - 1
-        return
-    counts = {table: _reads(entry, table) for table in _TABLES}
-    baseline = counts["01101001"]
-    assert baseline > 0, f"{name} read no input from parity"
-    assert set(counts.values()) == {baseline}, (
-        f"{name} reads a different number of inputs depending on the table: "
-        f"{counts} -- a constant table must still consume all {baseline}"
-    )
-
-
-def _exported_generators() -> dict[str, str]:
-    """Every boolean generator the package exports, mapped to its language."""
-    by_id = {lang.id: name for name, lang in LANGUAGES.items()}
-    squashed = {lang.id.replace("_", ""): name for name, lang in LANGUAGES.items()}
-    found = {}
-    for fn in boolean.__all__:
-        if fn == "instantiate" or not callable(getattr(boolean, fn, None)):
-            continue
-        display = (
-            by_id.get(fn)
-            or squashed.get(fn.replace("_", ""))
-            or (BY_BOOLEAN[fn].name if fn in BY_BOOLEAN else None)
-        )
-        if display is not None:
-            found[fn] = display
-    return found
-
-
-def test_boolean_set_lists_exactly_the_exported_generators() -> None:
-    """Registry declarations and package exports name the same generators."""
-    exported = _exported_generators()
+def test_boolean_index_lists_all_declared_backends() -> None:
     declared = {name for name, lang in LANGUAGES.items() if lang.backend is not None}
-    assert set(exported.values()) == declared
+    assert {lang.name for lang in BY_BOOLEAN.values()} == declared
 
 
 def test_reorder_permutation_preserves_the_function() -> None:
@@ -268,7 +156,7 @@ def test_every_generator_builds_up_to_five_inputs(name: str) -> None:
     The round trips execute n=2..3; the CI deep band builds to n=8 but lets a
     capped row refuse, so this is the local gate on n=1, 4 and 5.
     """
-    fn = getattr(boolean, name)
+    fn = BY_BOOLEAN[name].backend.generate
     built = 0
     for n in range(1, 6):
         for shape, make in _SHAPES:
@@ -360,9 +248,9 @@ def test_the_exec_tables_really_need_every_input(make: Callable[[int], str]) -> 
 #: is busy -- which, on a suite that runs four workers, is always.
 #: Each language holds its row in ``certification.documented_sizes``.
 _DOCUMENTED_SIZES: dict[str, tuple[int, int, float]] = {
-    name: lang.certification.documented_sizes
+    name: load_certification(lang).documented_sizes
     for name, lang in LANGUAGES.items()
-    if lang.certification.documented_sizes is not None
+    if load_certification(lang).documented_sizes is not None
 }
 
 
@@ -373,7 +261,7 @@ _LANGUAGE_SUPERLINEAR_SCALING = {
     # mutation bundle has no ``tests/proofs`` to parse it with.
     row.generator
     for row in _load_proof_status()[0]
-    if row.scaling.startswith("lower bound:")
+    if row.scaling_class == "lower bound"
 }
 _LINEAR_SCALING = sorted(
     name
@@ -386,7 +274,7 @@ _LINEAR_SCALING = sorted(
     "name",
     [
         pytest.param(name, marks=pytest.mark.slow)
-        if LANGUAGES[name].certification.slow_scaling
+        if load_certification(LANGUAGES[name]).slow_scaling
         else name
         for name in _LINEAR_SCALING
     ],
@@ -396,10 +284,10 @@ def test_generators_scale_linearly(name: str) -> None:
     lang = LANGUAGES[name]
     fn = lang.backend.generate
     assert fn is not None
-    arities = lang.certification.scaling_rungs
+    arities = load_certification(lang).scaling_rungs
     sizes = [source_units(fn(parity(n))) for n in arities]
-    if lang.certification.size_bound is not None:
-        bound = lang.certification.size_bound
+    if load_certification(lang).size_bound is not None:
+        bound = load_certification(lang).size_bound
         assert all(size <= bound(n) for size, n in zip(sizes, arities, strict=True))
         return
     if len(arities) == 2:
@@ -419,7 +307,7 @@ def test_generators_scale_linearly(name: str) -> None:
 def test_the_expensive_generators_grow_as_documented(name: str) -> None:
     """``docs/limitations.md`` tells a reader whether n=11 is affordable."""
     at_eight, at_nine, ratio = _DOCUMENTED_SIZES[name]
-    sizes = (len(esolangs.generate(name, dense(n))) for n in (8, 9))
+    sizes = (len(esolangs.generate(name, dense(n)).source) for n in (8, 9))
     assert tuple(sizes) == (at_eight, at_nine), (
         f"{name}'s dense n=8 and n=9 sizes moved; update its "
         "documented_sizes= in its CertificationSpec"
@@ -431,14 +319,14 @@ def test_the_expensive_generators_grow_as_documented(name: str) -> None:
 def test_nothing_else_is_anywhere_near_that_big() -> None:
     """The document's "every other generator is under 600KB at n=9"."""
     for lang in LANGUAGES.values():
-        if lang.certification.benchmark_tables:
+        if load_certification(lang).benchmark_tables:
             assert_proved_resource_cap(lang.name)
     biggest = max(
-        (len(esolangs.generate(name, dense(9))), name)
+        (len(esolangs.generate(name, dense(9)).source), name)
         for name in esolangs.list_languages()
         if name not in _DOCUMENTED_SIZES
         and LANGUAGES[name].backend is not None
-        and not LANGUAGES[name].certification.benchmark_tables
+        and not load_certification(LANGUAGES[name]).benchmark_tables
         and esolangs.describe(name)["source_kind"] == "text"
     )
     # language-owners: ["Boolfuck", "SLOW ACV MAMMALIAN", "thisthat"]

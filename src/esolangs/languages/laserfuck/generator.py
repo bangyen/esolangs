@@ -15,7 +15,7 @@ Size:
     n=16 and: 984,713 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
-    Balanced (tiled subtrees from n=9): about 110 cells of area a row at
+    Balanced (tiled subtrees from n=7): about 110 cells of area a row at
     n=10..12 (random 4242).
 
 Decisions:
@@ -38,12 +38,6 @@ from esolangs.generation.helpers import (
     narrowest_grid,
     subtree_ids,
 )
-from esolangs.languages.laserfuck.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["laserfuck"]
 
@@ -457,9 +451,9 @@ class _LaserGrid:
 class _TreeEmitter:
     r"""Lays the decision tree as ``(column, text)`` runs, one row per *one* edge.
 
-    The tree is built as its own block, mirrored, and hung under the reader:
-    the beam turns down at the reader's end and a ``/`` faces it left, so no
-    return row is needed to reach a rightward tree.  A node is ``>#v)``: ``#``
+    The tree is built as its own block, then placed straight, rotated, or
+    mirrored beneath the reader by :func:`_laserfuck_attach_tree`.
+    A node is ``>#v)``: ``#``
     skips the ``v`` going in, ``)`` tests the cell; a zero continues on the
     row, a one turns back onto ``v`` and drops to a ``\`` on a fresh row.
     Rows are blank-free runs (``><-+``, ``x``, ``>#v)``, ``\``) filled left to
@@ -880,28 +874,3 @@ def balance_laserfuck(table: str, default: str) -> str:
         *(laserfuck(table, width) for width in sorted(widths)),
         key=balance_score,
     )
-
-
-LANGUAGE = Language(
-    "LaserFuck",
-    RuntimeSpec(
-        "laserfuck",
-        category="grid_based",
-        random=True,
-        split=True,
-        # Seed 2 draws heading 0 (up), matching this language's examples.
-        reproducible_seed=2,
-    ),
-    backend=BooleanBackend(generate=laserfuck, balance=balance_laserfuck, grid=True),
-    contract=BooleanContract(
-        answer_mode="dump",
-        note="the initial heading is random by spec, so the example pins "
-        "the source it is drawn from: seed 0 draws heading 3",
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (5, 6, 7)),
-        proof_workspace=(workspace, True, (5, 6, 7)),
-    ),
-    example=Example(expected="0", kwargs=(("seed", 0),)),
-)

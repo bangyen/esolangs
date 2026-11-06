@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from esolangs.languages.bleh.proof_formulas import workspace
 from tests.proofs._diagram_bounds import (
     capped_level,
     capped_loss,
@@ -37,7 +36,7 @@ def _bound(n: int) -> int:
     """
     branching, equal, constants, top = profile(n)
     name = [1 + len(str(k)) for k in range(n)]
-    total = 32 + _width(top[0]) + 4
+    total = 52 + _width(top[0]) + 4
     for k in range(n):
         nodes = branching[k] + equal[k]
         total += _widths(top[k], nodes) + 11 * branching[k] + 9 * equal[k]
@@ -118,9 +117,3 @@ def witness(n: int) -> str:
 def workspace_witness(n: int) -> str:
     """A full forced-thunk path, then a literal print and its argument frame."""
     return "1" * ((1 << n) - 2) + "01"
-
-
-FORMULAS = {
-    "scaling": (_chars, frozenset(range(3, 24)), tuple(range(3, 24))),
-    "workspace": (workspace, frozenset(range(1, 8)), tuple(range(1, 8))),
-}

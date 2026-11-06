@@ -3,7 +3,7 @@
 Horner's rule folds the essential bits into base-128 index cells that delete
 the entries before the named one; ``.`` prints the rest, or a constant's tail.
 One character an entry; a symmetric table counts its bits into one digit
-over n + 1 entries ([ablations.symmetric_count]).
+over m + 1 entries for m essential inputs ([ablations.symmetric_count]).
 
 Size:
     O(T) chars; n=10 random 1847: 1,541 chars, n=10 parity: 423 chars,
@@ -22,13 +22,6 @@ from esolangs.generation.helpers import (
     read_at,
     symmetric_weights,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.circlefuck.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: Bits an index digit carries: seven is the widest power of two a byte can
 #: also count out (:func:`_deleter` plants that many in the digit below).
@@ -105,7 +98,7 @@ def _program(truth_table: str) -> str:
     prog.append("0" * cells)
     plain = "".join(prog)
     symmetric = symmetric_weights(truth_table, n)
-    if symmetric is None or len(symmetric[1]) > 1 << _DIGIT_BITS:
+    if symmetric is None or len(symmetric.table) > 1 << _DIGIT_BITS:
         return plain
     return min(plain, _counted(n, *symmetric), key=len)
 
@@ -113,8 +106,8 @@ def _program(truth_table: str) -> str:
 def _counted(n: int, weights: list[int], table: str) -> str:
     """Count the essential bits into one digit and delete that many entries.
 
-    A symmetric table's entries are indexed by the count, n + 1 of them
-    ([ablations.symmetric_count]); each bit walks home to cell 0.
+    A symmetric table has m + 1 count entries for m essential inputs
+    ([ablations.symmetric_count]); each bit walks to the trailing cell -1.
     """
     prog = ["<[-]>", _reads(n)]
     prog.extend(
@@ -134,27 +127,3 @@ def _deleter(digit: int) -> str:
     if digit == 0:
         return "[-<}]"
     return f"[-<{'+' * (1 << _DIGIT_BITS)}{_deleter(digit - 1)}>]"
-
-
-LANGUAGE = Language(
-    "Circlefuck",
-    RuntimeSpec(
-        "circlefuck",
-        category="tape_based",
-        eof="its input command is a no-op at EOF, as the spec says",
-        empty_program="Circlefuck program cannot be empty",
-    ),
-    backend=BooleanBackend(
-        generate=circlefuck,
-        # A sum, not a tree: a lookup over the essential inputs only.
-        shape=Shape.REDUCING,
-        wrap=wrap_chars,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (3, 5)),
-        proof_workspace=(workspace, True, (3, 5)),
-    ),
-)

@@ -4,9 +4,7 @@ import pytest
 
 import esolangs
 from tests.support.generator_support import assert_every_row, measure_run
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -28,7 +26,7 @@ def test_the_input_is_the_row_number() -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 source = esolangs.generate(
                     "Blindfolded Arithmetic", bit * (1 << n), **options
-                )
+                ).source
                 assert len(source.replace("\n", "")) == 11
                 for row in (0, 1, (1 << n) - 1):
                     vm = make_vm("Blindfolded Arithmetic", source, stdin=f"{row + 1}\n")
@@ -39,7 +37,6 @@ def test_the_input_is_the_row_number() -> None:
 
 
 def _check_alternating_rounds() -> None:
-    from esolangs.languages.blindfolded_arithmetic.generator import _lookup
     from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine
     from esolangs.runtime.io import ScriptedIO
 
@@ -53,7 +50,7 @@ def _check_alternating_rounds() -> None:
         "0110100110010110",
         "1001011001101001",
     ):
-        program = esolangs.generate("Blindfolded Arithmetic", table)
+        program = esolangs.generate("Blindfolded Arithmetic", table).source
         for row, bit in enumerate(table):
             io = ScriptedIO(f"{row + 1} 99")
             machine = _Machine(program, io)
@@ -64,4 +61,3 @@ def _check_alternating_rounds() -> None:
             assert io.getvalue() == bit
             assert io.reads == 1
             assert io.input_num() == 99
-    assert _lookup(3, [0, 2]).count("c=a+a") == 1

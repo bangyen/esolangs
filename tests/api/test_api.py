@@ -57,7 +57,7 @@ def test_seed_hint_tracks_registered_random_languages(monkeypatch) -> None:
     "call",
     [
         lambda name: esolangs.generate(name, "x"),
-        lambda name: esolangs.run(name, "x"),
+        lambda name: esolangs.run(name, "x").output,
         lambda name: debugger.make_debugger(name, "+"),
         # Naming the language it refused is the whole use of the message to
         # a caller who passed it by mistake.
@@ -205,7 +205,7 @@ def test_truth_table_examples_execute(table: str) -> None:
         bits = [(row >> shift) & 1 for shift in reversed(range(inputs))]
         output = esolangs.run(
             REFERENCE, program, stdin=esolangs.encode_inputs(REFERENCE, bits)
-        )
+        ).output
         assert esolangs.read_answer(REFERENCE, output) == expected
 
 
@@ -241,23 +241,11 @@ def test_isolated_execution_loads_a_path_in_worker_thread(tmp_path) -> None:
     path.write_text("++.")
     with ThreadPoolExecutor(max_workers=1) as pool:
         result = pool.submit(esolangs.run, REFERENCE, path, isolated=True)
-        assert result.result(timeout=5) == "\x02"
-
-
-@pytest.mark.parametrize(
-    "options",
-    [
-        {"isolated": True, "max_steps": 2},
-        {"max_steps": 2, "seed": 1},
-    ],
-)
-def test_unsupported_execution_options_are_refused(options) -> None:
-    with pytest.raises(esolangs.ArgumentError):
-        esolangs.run(REFERENCE, "+.", **options)
+        assert result.result(timeout=5).output == "\x02"
 
 
 def test_isolated_seed_is_forwarded(monkeypatch) -> None:
-    from esolangs.runtime._result import ExecutionResult
+    from esolangs.results import ExecutionResult
 
     seen = []
 
@@ -266,7 +254,7 @@ def test_isolated_seed_is_forwarded(monkeypatch) -> None:
         return ExecutionResult("result", 0, 0, 0)
 
     monkeypatch.setattr(esolangs, "_run_isolated_result", execute)
-    assert esolangs.run(REFERENCE, "+.", isolated=True, seed=7) == "result"
+    assert esolangs.run(REFERENCE, "+.", isolated=True, seed=7).output == "result"
     ((language, program, stdin, timeout, kwargs),) = seen
     assert (language, program, stdin, timeout) == (REFERENCE, "+.", "", 30.0)
     assert kwargs["seed"] == 7
@@ -296,8 +284,8 @@ def test_bound_language_runs_a_boolean_workflow() -> None:
     assert language.describe()["name"] == language.name
     program = language.generate("0110", balance=True)
     stdin = language.encode_inputs([0, 1], truth_table="0110")
-    assert _check_program(language.name, program, stdin) == program
-    assert language.read_answer(language.run(program, stdin=stdin)) == "1"
+    assert _check_program(language.name, program, stdin) == program.source
+    assert language.read_answer(language.run(program, stdin=stdin).output) == "1"
     assert _evaluate(language.name, program, inputs=2) == "0110"
 
 
@@ -308,12 +296,12 @@ def test_bound_language_preserves_subprocess_defaults_on_a_worker(tmp_path) -> N
     path.write_text("++.")
     with ThreadPoolExecutor(max_workers=1) as pool:
         output = pool.submit(language.run, path, isolated=True)
-        assert output.result(timeout=5) == "\x02"
+        assert output.result(timeout=5).output == "\x02"
         table = pool.submit(_evaluate, language.name, ",.", inputs=1, isolated=True)
         assert table.result(timeout=5) == "01"
     # None is the public default, so under isolation it is the 30-second
     # deadline rather than a refusal.
-    assert language.run(path, isolated=True, timeout=None) == "\x02"
+    assert language.run(path, isolated=True, timeout=None).output == "\x02"
 
 
 def test_bound_execution_keeps_partial_output_on_step_exhaustion() -> None:

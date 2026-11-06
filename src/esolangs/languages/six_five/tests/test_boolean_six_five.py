@@ -7,13 +7,13 @@ from itertools import permutations
 import pytest
 
 import esolangs
-from esolangs import run
+from esolangs import run as execute
 from esolangs.generation.examples import BOOLEAN_EXAMPLES
 from esolangs.generation.helpers import permute_truth_table
 from esolangs.generation.wrap import (
     _six_five,
 )
-from esolangs.languages import generators as boolean
+from esolangs.languages.six_five import generator as boolean
 from esolangs.languages.six_five.generator import (
     _SIX_FIVE_TEST,
     _SIX_FIVE_TREE_NORMALIZE,
@@ -447,9 +447,11 @@ def test_six_five_keeps_a_guard_with_the_instruction_it_skips() -> None:
     """``7n`` skips the next *token*, and a newline is one."""
     program = "70621A"
     stdin = BOOLEAN_EXAMPLES["6-5"].stdin
-    unwrapped = run("6-5", program, stdin=stdin)
+    unwrapped = execute("6-5", program, stdin=stdin).output
     for width in range(2, 12):
-        assert run("6-5", _six_five(program, width), stdin=stdin) == unwrapped
+        assert (
+            execute("6-5", _six_five(program, width), stdin=stdin).output == unwrapped
+        )
 
 
 def test_internal_route_budget_is_not_a_generator_restriction() -> None:
@@ -458,13 +460,12 @@ def test_internal_route_budget_is_not_a_generator_restriction() -> None:
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.six_five.interpreter import run
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("6-5", bit * (1 << n), **options)
+                program = esolangs.generate("6-5", bit * (1 << n), **options).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(row + "7", expected=n)
                     assert_constant_output(run, program, io, bit, n)
@@ -479,3 +480,12 @@ def _check_one_input_walk_returns_without_a_home_loop() -> None:
         program = _six_five_walk(table)
         for row in range(2):
             assert run(program, [str(row)]) == table[row]
+
+
+def test_plain_layout_cannot_silently_clamp_an_invalid_label() -> None:
+    from esolangs.languages.six_five.generator import _Layout
+
+    with pytest.raises(AssertionError, match="plain tree exceeds label budget"):
+        _Layout()._label(36)
+    assert _Layout(share=True, probe=True)._label(36) == "Z"
+    assert _Layout(share=True)._label(36) == "Z"

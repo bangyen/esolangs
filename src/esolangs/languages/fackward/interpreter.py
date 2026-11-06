@@ -47,12 +47,18 @@ Decisions:
 from __future__ import annotations
 
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.fackward.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 _FUNCTIONS = frozenset("+-*/%:~!$(<)H")
@@ -233,6 +239,12 @@ def _advance(state: _State, value: int | None = None) -> tuple[_State, str | Non
     return (rest, (top, backward), active, swapped, False), None
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "fackward-v1",
+    ("forward", "backward", "active", "swapped", "stopped", "input_cursor"),
+)
+
+
 class _Machine:
     """The run state: both stacks and the quiet-swap bookkeeping."""
 
@@ -250,6 +262,30 @@ class _Machine:
     def ip(self) -> tuple[int, int]:
         """The forward and backward stack depths."""
         return (_depth(self.state[0]), _depth(self.state[1]))
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+
+        def value(item: _Value) -> object:
+            if isinstance(item, Block):
+                return tuple(reversed(stack(item.rest)))
+            return item
+
+        def stack(rest: _Stack) -> tuple[object, ...]:
+            out = []
+            while rest is not None:
+                item, rest = rest
+                out.append(value(item))
+            return tuple(out)
+
+        return _WORKSPACE_MODEL.capture(
+            forward=stack(self.state[0]),
+            backward=stack(self.state[1]),
+            active=self.state[2],
+            swapped=self.state[3],
+            stopped=self.state[4],
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection.
@@ -284,9 +320,29 @@ def _depth(stack: _Stack) -> int:
     return depth
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("fackward machines require text source")
+    if options:
+        raise TypeError("fackward machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Fackward program."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Fackward program."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -17,17 +17,12 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.wrap import TokenWrapper
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 
 def _node(zero: str, one: str) -> str:
     """A level choosing ``zero``'s or ``one``'s contents by the bit read.
 
-    The dispatch padding is ``[!~)]``, not ``[!))[]]``: 2 of 34 template
+    The dispatch padding is ``[!~)]``, not ``[!))[]]``: 2 of the former 34 template
     chars, 4.2-4.4% at n=4..8 on random tables, parity 4.6%, and/or 3.0% at
     n=8; executed through the interpreter on 322 full programs.
     """
@@ -66,16 +61,3 @@ def fackward(truth_table: str) -> str:
 
 
 #: Break anywhere but inside a number, which a newline would split.
-_wrap = TokenWrapper(r"\d+|[\s\S]")
-
-
-LANGUAGE = Language(
-    "Fackward",
-    RuntimeSpec("fackward", category="stack_based", eof="a read at EOF halts the run"),
-    backend=BooleanBackend(
-        generate=fackward,
-        # Whitespace only separates tokens, so a newline between two is harmless.
-        wrap=_wrap,
-    ),
-    contract=BooleanContract(input_shape="char_stream"),
-)

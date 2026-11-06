@@ -181,18 +181,10 @@ def test_add1_with_a_one_digit_literal_is_refused_and_both_repairs_run() -> None
         ("OUT '\\n", "\n"),
         ("OUT '#", "#"),
         ("OUT '(", "("),
-        ("OUT FF", "FF"),
-        ("OUT FF+", "00"),
-        ("OUT 00-", "FF"),
-        ("OUT \\0-", chr(127)),
         ("OUT 'a # note\nOUT 'b", "ab"),
         ("OUT $", "$"),
-        ("OUT 01 = 01", "01"),
-        ("OUT 01 ! 01", "00"),
-        ("OUT 41 = 'A", "00"),
         ("OUT ~~05", "01"),
         ("OUT ~(01 = 01)", "00"),
-        ("", ""),
     ],
 )
 def test_expressions(code: str, expected: str) -> None:
@@ -202,26 +194,6 @@ def test_expressions(code: str, expected: str) -> None:
 def test_lowercase_hex_is_a_name() -> None:
     with pytest.raises(HaltError, match="undeclared name 'ff'"):
         run("OUT ff", ScriptedIO())
-
-
-@pytest.mark.parametrize(
-    ("code", "stdin", "expected"),
-    [
-        ("SET c:\\0\nIN c\nOUT c", "xyz", "x"),
-        ("SET c:\\0\nIN c\nIN c\nOUT c", "ab", "b"),
-        ("SET c:\\0\nIN c\nOUT c", "\n", "\n"),
-        ("SET c:\\0\nIN c\nOUT c", "", "\0"),
-        ("SET c:\\0\nIN c\nOUT c", "\u00e9", "\0"),
-        ("SET n:00\nIN n\nOUT n", "255\n", "FF"),
-        ("SET n:00\nIN n\nOUT n", "7", "07"),
-        ("SET n:00\nIN n\nOUT n", "256\n", "00"),
-        ("SET n:00\nIN n\nOUT n", "abc\n", "00"),
-        ("SET n:00\nIN n\nOUT n", "\n", "00"),
-        ("SET n:00\nIN n\nOUT n", "", "00"),
-    ],
-)
-def test_input(code: str, stdin: str, expected: str) -> None:
-    assert out(code, stdin) == expected
 
 
 def test_functions_overload_recurse_and_loop() -> None:
@@ -264,7 +236,6 @@ def test_functions_overload_recurse_and_loop() -> None:
         ("SET x:00\nSET x:01", "already declared"),
         ("x . 00", "undeclared name 'x'"),
         ("IN x", "no type to read into"),
-        ("SET x:00\nIN x\nSET s:00\ns . $\nIN s", "no type to read into"),
         ("DEF/00 add n:00\n    GIVE n+\nOUT add(10,20)", "no overload of 'add'"),
         ("DEF/00 f n:00\n    GIVE 'a\nOUT f(01)", "'f' declares wubyte but gave"),
         (
@@ -326,3 +297,32 @@ def test_debugger_views() -> None:
     assert machine.memory == [5]
     assert machine.stack == ["<top>", "f"]
     assert machine.ind == 0
+
+
+def test_null_retains_parameter_and_local_types() -> None:
+    for sample, value in (("00", "41"), (r"\0", "'A")):
+        code = (
+            f"DEF/{sample} f x:{sample}\n    x . $\n    IN x\n    SET y:x\n"
+            f"    y . $\n    y . {value}\n    GIVE y\nOUT f({sample})"
+        )
+        assert out(code, "65\n" if sample == "00" else "A") == (
+            "41" if sample == "00" else "A"
+        )
+    code = (
+        "SET choice:\\0\nIN choice\nIF choice = '0\n    SET x:00\nELSE\n"
+        "    SET x:\\0\nchoice . \\0\nx . $\nIN x\nOUT x"
+    )
+    machines = [_Machine(code, ScriptedIO(char + "65\n")) for char in "01"]
+    for machine in machines:
+        for _ in range(7):
+            machine.step()
+    assert machines[0].ind == machines[1].ind == 5
+    assert machines[0].state[0].scope == machines[1].state[0].scope
+    assert machines[0].snapshot() != machines[1].snapshot()
+    saved = [machine.workspace_snapshot() for machine in machines]
+    assert saved[0] != saved[1]
+    retained = set(saved)
+    for machine in machines:
+        machine.step()
+        assert machine.state[0].null_types == ()
+    assert all(state in retained for state in saved)

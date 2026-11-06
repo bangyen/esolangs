@@ -20,8 +20,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from functools import partial
+from typing import Any
+
+from esolangs.languages.home_row.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.brackets import unmatched
 from esolangs.runtime.io import IO
 
@@ -30,6 +39,8 @@ from esolangs.runtime.io import IO
 #: pairing never change, so they are transition parameters, not constant data
 #: in every state the cycle detector stores.
 type _State = tuple[int, int, tuple[int, ...]]
+
+_WORKSPACE_MODEL = WorkspaceModel("home-row-v1", ("instruction", "pointer", "grid"))
 
 
 def _matches(code: str) -> dict[int, int]:
@@ -148,6 +159,12 @@ class _Machine:
         # this returned before the split, and it is already hashable.
         return self.state
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.ind, pointer=self.ptr, grid=self.grid
+        )
+
     def step(self) -> None:
         """Execute one command, advancing the cursor.
 
@@ -161,10 +178,26 @@ class _Machine:
         self.state = _advance(self.state, self.code, self.match)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines; home_row has no runtime options."""
+    if not isinstance(source, str):
+        raise TypeError("home_row machines require text source")
+    if options:
+        raise TypeError("home_row machines accept no runtime options")
+    return partial(_Machine, source)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run a Home Row program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run a Home Row program."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

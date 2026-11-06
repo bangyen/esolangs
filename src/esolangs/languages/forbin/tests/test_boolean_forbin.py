@@ -10,7 +10,9 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import HaltError
-from esolangs.languages import generators as boolean
+from esolangs.languages.forbin import generator as boolean
+from esolangs.languages.forbin.generator import _BLOCK_WIDTHS, _Names
+from esolangs.languages.forbin.tests.forbin_support import _build
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import witnesses
@@ -24,7 +26,7 @@ class TestForbinBoolean:
         """The witness tables execute with a four-column grammar floor."""
         for n in range(1, 4):
             for table in witnesses(n):
-                program = esolangs.generate("Forbin", table, width=width)
+                program = esolangs.generate("Forbin", table, width=width).source
                 assert isinstance(program, str)
                 assert max(map(len, program.splitlines())) <= max(width, 4)
                 for row in range(2**n):
@@ -42,7 +44,7 @@ class TestForbinBoolean:
                 "".join(rng.choice("01") for _ in range(2**n)),
             ]
             for table in tables:
-                program = esolangs.generate("Forbin", table, width=width)
+                program = esolangs.generate("Forbin", table, width=width).source
                 assert isinstance(program, str)
                 assert max(map(len, program.splitlines())) <= max(width, 4)
                 for row in [0, 2**n - 1, *rng.sample(range(2**n), 16)]:
@@ -84,8 +86,6 @@ class TestForbinBoolean:
 
     def test_constant_spans_fold_above_the_block(self) -> None:
         """A constant span of blocks calls a printer instead of painting."""
-        from esolangs.languages.forbin.generator import _BLOCK_WIDTHS, _build, _Names
-
         block_bits = max(_BLOCK_WIDTHS)
         arity = block_bits + 2
         wide = 2**arity
@@ -101,8 +101,6 @@ class TestForbinBoolean:
 
     def test_block_width_is_raced_and_never_grows(self) -> None:
         """Parity at n=8 takes a narrower block than seven; no width is longer."""
-        from esolangs.languages.forbin.generator import _BLOCK_WIDTHS, _build
-
         parity = "".join(str(i.bit_count() & 1) for i in range(256))
         program = boolean.forbin(parity)
         sizes = {b: len(_build(parity, None, b)) for b in _BLOCK_WIDTHS}
@@ -120,8 +118,6 @@ class TestForbinBoolean:
 
     def test_a_repeated_block_is_painted_once(self) -> None:
         """Blocks a b b a share one function per distinct block."""
-        from esolangs.languages.forbin.generator import _BLOCK_WIDTHS, _build
-
         block_bits = max(_BLOCK_WIDTHS)
         rng = random.Random(7)
         a, b = (
@@ -139,8 +135,6 @@ class TestForbinBoolean:
     )
     def test_nested_repeats_share_once(self, layout: str, size: int) -> None:
         """A repeated subtree costs one function; its insides are not repeats."""
-        from esolangs.languages.forbin.generator import _BLOCK_WIDTHS, _build
-
         block_bits = max(_BLOCK_WIDTHS)
         rng = random.Random(3)
         blocks = {
@@ -217,10 +211,10 @@ def test_host_recursion_fits_the_claimed_scaling_range() -> None:
             table = "".join(format(j + 1, "0128b") for j in range(1 << (n - 7)))
             if kind == "generate":
                 frames[n] = _frames_needed(
-                    lambda t=table: esolangs.generate("Forbin", t) and 1, 1
+                    lambda t=table: esolangs.generate("Forbin", t).source and 1, 1
                 )
             else:
-                program = esolangs.generate("Forbin", table)
+                program = esolangs.generate("Forbin", table).source
                 bits = ["1"] * n
                 frames[n] = _frames_needed(
                     lambda p=program, b=bits: run_forbin_boolean(p, b), table[-1]
@@ -240,7 +234,7 @@ def test_balanced_spaces_only_separate_word_tokens(n: int, side: int) -> None:
     from tests.support.evaluation import _evaluate
 
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
-    balanced = str(esolangs.generate("forbin", table, balance=True))
+    balanced = str(esolangs.generate("forbin", table, balance=True).source)
     assert balance_score(balanced)[0] == side
     assert not re.search(r"[^\w\n] | [^\w\n]", balanced)
     assert _evaluate("forbin", balanced, inputs=n) == table
@@ -248,7 +242,6 @@ def test_balanced_spaces_only_separate_word_tokens(n: int, side: int) -> None:
 
 @pytest.mark.medium
 def test_constants_read_whole_bytes_then_print_inline() -> None:
-    import esolangs
     from esolangs.languages.forbin.interpreter import _Machine
     from esolangs.languages.forbin.proof_formulas import workspace
     from scripts.benchmark import WrittenState
@@ -256,18 +249,18 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Forbin", bit * (1 << n), **options)
+                program = esolangs.generate("Forbin", bit * (1 << n), **options).source
                 if not options:
                     assert len(program) == (16 * n + 40 if n == 1 else 2 * n + 64)
                 rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
                 for row in rows:
                     io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted and steps < 4:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                     assert machine.halted
                     assert machine.state.reads == 8 * n
@@ -277,6 +270,9 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
                     if not options:
                         assert written.bits == workspace(n, program)
     assert (
-        sum(len(esolangs.generate("Forbin", format(v, "08b"))) for v in range(256))
+        sum(
+            len(esolangs.generate("Forbin", format(v, "08b")).source)
+            for v in range(256)
+        )
         == 46690
     )

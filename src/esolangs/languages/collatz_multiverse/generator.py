@@ -26,20 +26,15 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 
+from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
-    affine_form,
     essential_inputs,
     grid_width,
     read_at,
 )
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.collatz_multiverse.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["balance_collatz_multiverse", "collatz_multiverse"]
 
@@ -373,9 +368,9 @@ def _cm_chunk(table: str) -> int:
 def _cm_affine_program(table: str, n: int) -> str | None:
     """Stream XOR through two registers, using only positive coefficients."""
     form = affine_form(table, n)
-    if form is None or not any(form[1]):
+    if form is None or not any(form.coefficients):
         return None
-    bias, coefficients = form
+    bias, coefficients = form.bias, form.coefficients
     lines = _cm_constants({_ASCII_ZERO})
     if bias:
         lines.append("a=z x+k1,NOT PRINT.")
@@ -510,18 +505,3 @@ def _cm_constants(
     if pending is not None:
         pending.difference_update(plan)
     return lines
-
-
-LANGUAGE = Language(
-    "Collatz Multiverse",
-    RuntimeSpec("collatz_multiverse", category="register_based"),
-    backend=BooleanBackend(
-        generate=collatz_multiverse,
-        balance=balance_collatz_multiverse,
-        no_wrap="each line is one complete register assignment",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, False, (3, 5, 6, 8)),
-        proof_workspace=(workspace, False, (3, 4, 5, 6, 7, 9)),
-    ),
-)

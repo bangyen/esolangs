@@ -2,12 +2,13 @@
 
 import pytest
 
+import esolangs
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.languages import generators as boolean
+from esolangs.languages.unlambda import generator as boolean
 from esolangs.languages.unlambda.generator import unlambda
 from tests.generators.plain_oracles import separated_tree_text
 from tests.generators.reader_support import (
-    _read_answer,
+    _read_answers,
     assert_emissions_grow_by_a_line,
 )
 from tests.generators.sample_tables import five_input_sample
@@ -35,8 +36,10 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves() -> None:
         assert (sum(plain), sum(shared)) == (before, after)
         assert all(s <= p for s, p in zip(shared, plain, strict=True))
     for table in five_input_sample()[::10]:
-        for row in range(32):
-            assert _read_answer("unlambda", table, row) == (table[row], 5)
+        for expected, answer in zip(
+            table, _read_answers("unlambda", table), strict=True
+        ):
+            assert answer == (expected, 5)
     for n in (4, 6):
         for value in (0x6996, 0x1234ABCD5678EF01):
             table = format(value % 2**2**n, f"0{2**n}b")
@@ -70,7 +73,6 @@ def unlambda_plain(truth_table: str) -> str:
 
 
 def _check_constants(arities: range) -> None:
-    import esolangs
     from esolangs.languages.unlambda.interpreter import _Machine
     from esolangs.languages.unlambda.tests.formulas import _workspace
     from scripts.benchmark import WrittenState
@@ -78,7 +80,9 @@ def _check_constants(arities: range) -> None:
     for n in arities:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Unlambda", bit * (1 << n), **options)
+                program = esolangs.generate(
+                    "Unlambda", bit * (1 << n), **options
+                ).source
                 if not options:
                     assert len(program) == 4 * n + 2
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
@@ -87,11 +91,11 @@ def _check_constants(arities: range) -> None:
                     )
                     io = ReadFirstIO(stdin + "7", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 1000
                     assert io.getvalue() == bit

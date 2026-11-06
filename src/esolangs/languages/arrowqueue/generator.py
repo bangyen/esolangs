@@ -40,13 +40,8 @@ from esolangs.generation.helpers import (
     read_at,
 )
 from esolangs.generation.wrap import balance_score
-from esolangs.registry._backend import BooleanBackend, TemplateSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: Each input's cell: ``~`` pushes a down heading, ``.`` nothing.
-PAIR = (".", "~")
 
 _MIDDLE = ["*~* ", "*  *", "*  *", "~ ~ ", "*~* ", "**  ", "*  *"]
 
@@ -288,7 +283,7 @@ def _render_strips(strips: list[list[_Block]]) -> str:
 
 
 def _folds(table: str) -> list[str]:
-    """Folds at four heights around where the strips' width meets twice the height.
+    """Folds at distinct heights around where the strips' width meets twice the height.
 
     A fold is ``F`` lines (``6n + 7 +`` one a table entry) cut into strips of
     ``h - 3`` rows, each about 6 columns wide: ``2h = 6F / (h - 3)``, so
@@ -298,9 +293,8 @@ def _folds(table: str) -> list[str]:
     n = _validate_truth_table(table)
     lines = 6 * n + 7 + len(table)
     centre = (3 + isqrt(9 + 12 * lines)) // 2
-    folds = (
-        _folded(table, max(10, height)) for height in range(centre - 1, centre + 3)
-    )
+    heights = dict.fromkeys(max(10, height) for height in range(centre - 1, centre + 3))
+    folds = (_folded(table, height) for height in heights)
     return [fold for fold in folds if fold is not None]
 
 
@@ -309,26 +303,3 @@ def _balance(table: str, default: str) -> str:
     if len(set(table)) == 1:
         return default
     return min([default, *_folds(table)], key=balance_score)
-
-
-LANGUAGE = Language(
-    "ArrowQueue",
-    RuntimeSpec("arrowqueue", category="grid_based", split=True),
-    backend=BooleanBackend(
-        generate=arrowqueue,
-        balance=_balance,
-        no_wrap="the queue and decision tree occupy fixed grid coordinates",
-        template=TemplateSpec(pair=PAIR),
-        grid=True,
-    ),
-    contract=BooleanContract(
-        answer_mode="termination",
-        answer_values=("halts", "diverges"),
-        note="ArrowQueue answers by termination -- it halts for a 0 result "
-        "and loops forever for a 1, so only the halting branch is "
-        "committed.  The headings printed are its interpreter-only "
-        "queue dump, which the verdict does not read: the answer is "
-        "that the program halted at all",
-    ),
-    example=Example(expected=""),
-)

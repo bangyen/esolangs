@@ -148,7 +148,7 @@ class TestABadStdinIsAnArgumentFault:
     @pytest.mark.parametrize(
         "call",
         [
-            lambda: esolangs.run(REFERENCE, ",.", stdin=["0"]),
+            lambda: esolangs.run(REFERENCE, ",.", stdin=["0"]).output,
             lambda: _check_program(REFERENCE, ",.", ["0"]),
             lambda: debugger_api.make_vm(REFERENCE, ",.", stdin=["0"]),
             lambda: debugger_api.make_debugger(REFERENCE, ",.", stdin=["0"]),
@@ -178,7 +178,9 @@ class TestRawInputKeepsItsNativeMeaning:
     def test_extra_input_does_not_change_the_row(self) -> None:
         program = esolangs.generate(REFERENCE, "00011011")
         assert (
-            esolangs.run(REFERENCE, program, stdin="1\n1\n0\n0\n1\n1\n", timeout=10)
+            esolangs.run(
+                REFERENCE, program, stdin="1\n1\n0\n0\n1\n1\n", timeout=10
+            ).output
             == "0"
         )
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-import esolangs.languages.generators as boolean
 from esolangs.generation.helpers import runs
 from esolangs.registry import BY_BOOLEAN
 from scripts.source_units import source_units
@@ -54,7 +53,7 @@ def _generator(row: Row) -> object:
     """The callable behind a ledger row."""
     for key, lang in BY_BOOLEAN.items():
         if lang.name == row.generator:
-            return getattr(boolean, key)
+            return BY_BOOLEAN[key].backend.generate
     raise AssertionError(f"{row.generator} is not in BY_BOOLEAN")
 
 
@@ -78,7 +77,7 @@ def test_parameterized_rows_embed_each_input_exactly_once() -> None:
     """A ``parameterized`` row's proof rests on the per-input embedding."""
     rows = _parameterized_rows(load())
     assert rows, "the ledger lists no parameterized rows"
-    from esolangs.registry import LANGUAGES, recover_setters, template_char
+    from esolangs.registry import LANGUAGES, template_char, template_setters
 
     for row in rows:
         # The generator spells its inputs as runs of its declared character;
@@ -89,7 +88,7 @@ def test_parameterized_rows_embed_each_input_exactly_once() -> None:
         language = LANGUAGES[row.generator].id
         char = template_char(language)
         assert char is not None
-        spans = runs(program, char, recover_setters(language, program))
+        spans = runs(program, char, template_setters(language, program, 3))
         assert len(spans) == 3, (
             f"{row.generator} is a {' '.join(row.labels)} row but embeds "
             f"{len(spans)} inputs at n=3 -- the scheme's argument needs "

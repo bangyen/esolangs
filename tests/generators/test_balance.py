@@ -68,9 +68,9 @@ CELLED = list(
 def test_balance_executes(name: str, table: str) -> None:
     default = esolangs.generate(name, table)
     program = esolangs.generate(name, table, balance=True)
-    assert isinstance(default, str)
-    assert isinstance(program, str)
-    assert balance_score(program) <= balance_score(default)
+    assert isinstance(default.source, str)
+    assert isinstance(program.source, str)
+    assert balance_score(program.source) <= balance_score(default.source)
     inputs = len(table).bit_length() - 1
     for row, expected in enumerate(table):
         bits = row_bits(row, inputs)
@@ -80,7 +80,7 @@ def test_balance_executes(name: str, table: str) -> None:
             source, stdin = program, esolangs.encode_inputs(name, bits)
         assert (
             esolangs.read_answer(
-                name, esolangs.run(name, source, stdin=stdin, timeout=10)
+                name, esolangs.run(name, source, stdin=stdin, timeout=10).output
             )
             == expected
         )
@@ -103,7 +103,10 @@ def test_character_balance() -> None:
 
 def test_cli_balance(capsys: pytest.CaptureFixture[str]) -> None:
     output = call_main(["generate", "--balance", "Brainfuck", "0110"], capsys)
-    assert output.rstrip("\n") == esolangs.generate("Brainfuck", "0110", balance=True)
+    assert (
+        output.rstrip("\n")
+        == esolangs.generate("Brainfuck", "0110", balance=True).source
+    )
     with pytest.raises(SystemExit):
         call_main(["generate", "--balance", "--width", "Brainfuck", "0110"], capsys)
 

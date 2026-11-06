@@ -42,7 +42,6 @@ from esolangs.languages.sstack.generator._binary import _PROLOGUE, best_binary_b
 from esolangs.languages.sstack.generator._walk import _Hooks, _TreeWalk
 from esolangs.languages.sstack.proof_formulas import workspace
 from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Language
 from esolangs.runtime._definition import RuntimeSpec
@@ -60,7 +59,6 @@ def sstack(truth_table: str) -> str:
     if shared is None:
         return plain
     candidate, commands = _sstack_tree(truth_table, shared)
-    n = _validate_truth_table(truth_table)
     forms = [(plain, 0), (candidate, commands)]
     # Only the two same-level banks race ([ablations.multi_block_deferral]).
     banks = (repeated_bank(truth_table, ranked=False)[0], repeated_bank(truth_table)[0])
@@ -89,7 +87,7 @@ def _sstack_shared(
     if any(depth < 0 or depth > n - 2 for depth in depths) or any(
         left > right for left, right in pairwise(depths)
     ):
-        raise ValueError("definitions need increasing depths and two unread inputs")
+        raise ValueError("definitions need nondecreasing depths and two unread inputs")
     if any(
         row < 0 or row % (1 << (n - depth)) or row + (1 << (n - depth)) > len(table)
         for depth, row in blocks
@@ -198,18 +196,3 @@ def _sstack_tree(table: str, shared: tuple[int, int] | None = None) -> tuple[str
         out.append("]")
         cost = dispatch_cost(cost, normal_cost(body) + 4, 1)
     return "".join(out), normal_cost(cost) + 2
-
-
-LANGUAGE = Language(
-    "SStack",
-    RuntimeSpec("sstack", category="stack_based"),
-    backend=BooleanBackend(
-        generate=sstack,
-        # Whitespace is discarded anywhere, inside a token too.
-        wrap=wrap_chars,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 6))),
-)

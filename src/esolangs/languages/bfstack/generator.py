@@ -24,7 +24,6 @@ Decisions:
     it must be a zero row ([ablations.eighth_input]).
 """
 
-from functools import cache
 from typing import Any
 
 from esolangs.generation.helpers import (
@@ -35,13 +34,7 @@ from esolangs.generation.helpers import (
     input_weights,
     symmetric_weights,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.bfstack.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec, Payload
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.registry._certification import Payload
 
 
 def _bfstack_encoder(weights: list[int], start: int = 1) -> str:
@@ -148,7 +141,7 @@ def bfstack(truth_table: str) -> str:
     if len(set(truth_table)) == 1:
         return _constant_leaf(n, truth_table[0])[:-1]
     symmetric = symmetric_weights(truth_table, n)
-    if symmetric is None or len(symmetric[1]) > 255:
+    if symmetric is None or len(symmetric.table) > 255:
         return _bfstack_plain(truth_table)
     return _bfstack_small(truth_table, n, symmetric)
 
@@ -169,7 +162,6 @@ def _bfstack_plain(truth_table: str) -> str:
         return _bfstack_small(truth_table, n)
     constant = constant_span_test(truth_table)
 
-    @cache
     def build(level: int, lo: int, hi: int) -> str:
         remaining = n - level
         if constant(lo, hi):
@@ -192,23 +184,3 @@ def _payload(state: Any) -> Payload:
     """Split out the data stack, loop stack and pc; the cursor is I/O state."""
     data, control, pc, _cursor = state
     return data, control, pc, 0
-
-
-LANGUAGE = Language(
-    "BFStack",
-    RuntimeSpec("bfstack", category="stack_based"),
-    certification=CertificationSpec(
-        payload=_payload,
-        proof_execution=(execution, True, (8, 9, 10)),
-        proof_workspace=(workspace, False, (3, 6)),
-    ),
-    backend=BooleanBackend(
-        generate=bfstack,
-        # A sum, not a tree: a lookup over the essential inputs only.
-        shape=Shape.REDUCING,
-        wrap=wrap_chars,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-)

@@ -1,12 +1,26 @@
 """Completion preserves halt boundaries and requires periodic evidence."""
 
+import json
+import subprocess
+import sys
+from types import SimpleNamespace
+
 import pytest
 
+import esolangs
+from esolangs import vm
+from esolangs.debugger import make_debugger
 from esolangs.exceptions import ExecutionTimeoutError
 from esolangs.registry import LANGUAGES
 from esolangs.runtime._drive import drive, drive_periodic, finalize
 from esolangs.runtime._execution import interpreter_module
-from esolangs.runtime._lifecycle import BoundaryCycle, Completion, completion
+from esolangs.runtime._lifecycle import (
+    HALTED_REPORT,
+    BoundaryCycle,
+    Completion,
+    completion,
+)
+from tests.support.samples import SAMPLES
 
 
 class _Periodic:
@@ -123,3 +137,258 @@ def test_interpreter_completion_has_one_declaration(name):
     assert isinstance(completion(machine), Completion)
     assert "dumps_on_the_post_halt_step" not in vars(machine)
     assert "steppable_to_answer" not in vars(machine)
+
+
+@pytest.mark.medium
+def test_declared_post_halt_factories_and_routes(monkeypatch):
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+from esolangs.registry import LANGUAGES
+from esolangs.runtime._lifecycle import Completion
+from esolangs.vm import machine_traits, make_vm
+selected = [lang for lang in LANGUAGES.values()
+            if lang.runtime.capabilities is not None
+            and lang.runtime.capabilities.completion is Completion.POST_HALT]
+modules = {f'esolangs.languages.{lang.id}.interpreter' for lang in selected}
+assert selected and not modules.intersection(sys.modules)
+for lang in selected:
+    assert machine_traits(lang.name)['dumps_on_the_post_halt_step']
+assert not modules.intersection(sys.modules)
+import json
+samples = json.loads(sys.argv[1])
+for lang in selected:
+    code, stdin = samples[lang.name]
+    make_vm(lang.name, code, stdin=stdin)
+assert modules <= sys.modules.keys(), 'loading control did not fire'
+""",
+            json.dumps(
+                {
+                    name: SAMPLES[name]
+                    for name, lang in LANGUAGES.items()
+                    if lang.runtime.capabilities is not None
+                    and lang.runtime.capabilities.completion is Completion.POST_HALT
+                }
+            ),
+        ],
+        check=True,
+        timeout=10,
+    )
+    for name, language in LANGUAGES.items():
+        caps = language.runtime.capabilities
+        if caps is None or caps.completion is not Completion.POST_HALT:
+            continue
+        source, stdin = SAMPLES[name]
+        seed = language.runtime.reproducible_seed if language.runtime.random else None
+        native = esolangs.run(name, source, stdin=stdin, seed=seed)
+        assert (
+            esolangs.run(name, source, stdin=stdin, seed=seed, isolated=True) == native
+        )
+        module = interpreter_module(name)
+        with monkeypatch.context() as control:
+            control.setattr(module._Machine, "completion", Completion.HALTED)
+            control.setattr(
+                module._Machine,
+                "incidental_view",
+                property(lambda _self: 99),
+                raising=False,
+            )
+            preparation = language.runtime.machine_preparation
+            declared = SimpleNamespace(**{preparation: getattr(module, preparation)})
+            control.setattr(
+                vm, "interpreter_module", lambda _name, proxy=declared: proxy
+            )
+            debug = make_debugger(name, source, stdin=stdin, seed=seed)
+            for _ in range(1000):
+                if debug.halted:
+                    break
+                debug.step()
+            else:
+                raise AssertionError(f"{name}: sample exceeded the source-step budget")
+            assert debug.output == ""
+            assert debug.result.completion is None
+            steps = debug.result.steps
+            assert "incidental_view" not in dict(debug.views)
+            debug.step()
+            result, snapshot = debug.result, debug.snapshot()
+            assert result == native._replace(steps=steps)
+            debug.step()
+            assert debug.result == result
+            assert debug.snapshot() == snapshot
+            assert debug.run(max_steps=0) == "halted"
+            assert debug.result == result
+            assert esolangs.run(name, source, stdin=stdin, seed=seed) == native
+            control.setattr(
+                module,
+                language.runtime.completion_entrypoint,
+                lambda *_args, **_options: HALTED_REPORT,
+            )
+            with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
+                esolangs.run(name, source, stdin=stdin, seed=seed)
+
+
+def test_native_completion_sets_preserve_the_stepped_policy():
+    from esolangs.runtime._capabilities import MachineCapabilities
+    from esolangs.runtime._traits import traits
+
+    for policy in Completion:
+        fixed = MachineCapabilities(completion=policy)
+        for kind in Completion:
+            assert fixed.accepts_native(kind) == (kind is policy)
+    dynamic = MachineCapabilities(
+        native_completions=frozenset((Completion.HALTED, Completion.PERIODIC))
+    )
+    assert dynamic.accepts_native(Completion.HALTED)
+    assert dynamic.accepts_native(Completion.PERIODIC)
+    assert not dynamic.accepts_native(Completion.POST_HALT)
+    assert dynamic.completion is Completion.HALTED
+    assert traits(None, dynamic)["steppable_to_answer"]
+
+
+@pytest.mark.medium
+def test_declared_ordinary_factories_and_routes(monkeypatch):
+    import base64
+
+    from esolangs.runtime._lifecycle import POST_HALT_REPORT
+
+    selected = {
+        name: lang
+        for name, lang in LANGUAGES.items()
+        if lang.runtime.capabilities is not None
+        and lang.runtime.capabilities.completion is Completion.HALTED
+        and lang.runtime.capabilities.self_halts
+    }
+    assert selected
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import base64, json, sys
+from esolangs.raster import Raster
+from esolangs.registry import LANGUAGES
+from esolangs.vm import machine_traits, make_vm
+samples = json.loads(sys.argv[1])
+modules = {f'esolangs.languages.{LANGUAGES[name].id}.interpreter' for name in samples}
+assert not modules.intersection(sys.modules)
+for name in samples:
+    traits = machine_traits(name)
+    assert traits['self_halts'] and traits['steppable_to_answer']
+    assert not traits['dumps_on_the_post_halt_step']
+assert not modules.intersection(sys.modules)
+for name, (source, stdin) in samples.items():
+    if LANGUAGES[name].runtime.source_kind.value == 'raster':
+        source = Raster.from_png(base64.b64decode(source))
+    make_vm(name, source, stdin=stdin)
+assert modules <= sys.modules.keys(), 'loading control did not fire'
+""",
+            json.dumps(
+                {
+                    name: (
+                        base64.b64encode(SAMPLES[name][0].to_png()).decode("ascii")
+                        if isinstance(SAMPLES[name][0], esolangs.Raster)
+                        else SAMPLES[name][0],
+                        SAMPLES[name][1],
+                    )
+                    for name in selected
+                }
+            ),
+        ],
+        check=True,
+        timeout=10,
+    )
+    for name, language in selected.items():
+        caps = language.runtime.capabilities
+        source, stdin = SAMPLES[name]
+        seed = language.runtime.reproducible_seed if language.runtime.random else None
+        native = esolangs.run(name, source, stdin=stdin, seed=seed)
+        assert native.completion.kind is Completion.HALTED
+        assert (
+            esolangs.run(name, source, stdin=stdin, seed=seed, isolated=True) == native
+        )
+        module = interpreter_module(name)
+        with monkeypatch.context() as control:
+            control.setattr(
+                module._Machine, "completion", Completion.POST_HALT, raising=False
+            )
+            control.setattr(module._Machine, "ip_shape", "opaque", raising=False)
+            control.setattr(
+                module._Machine,
+                "incidental_view",
+                property(lambda _self: 99),
+                raising=False,
+            )
+            control.setattr(
+                module._Machine,
+                "eof_is_a_value",
+                not caps.eof_is_a_value,
+                raising=False,
+            )
+            preparation = language.runtime.machine_preparation
+            prepared = []
+
+            actual_prepare = getattr(module, preparation)
+
+            def bind(source, options, prepare=actual_prepare, saved=prepared):
+                copied = dict(options)
+                factory = prepare(source, copied)
+                copied.clear()
+                saved.append(factory)
+                return factory
+
+            declared = SimpleNamespace(**{preparation: bind})
+            control.setattr(
+                vm, "interpreter_module", lambda _name, proxy=declared: proxy
+            )
+            make_debugger(name, source, stdin=stdin, seed=seed)
+            from esolangs.runtime.io import ScriptedIO
+
+            left = prepared[-1](ScriptedIO(stdin))
+            right = prepared[-1](ScriptedIO(stdin))
+            assert left is not right
+            retained = right.snapshot()
+            left.step()
+            assert right.snapshot() == retained
+            debug = make_debugger(name, source, stdin=stdin, seed=seed)
+            assert debug.ip_shape == caps.debug.ip_shape
+            assert debug.eof_is_a_value == caps.eof_is_a_value
+            assert "incidental_view" not in dict(debug.views)
+            assert debug.run(max_steps=1000) == "halted"
+            result, snapshot = debug.result, debug.snapshot()
+            assert result == native._replace(steps=result.steps)
+            debug.step()
+            assert debug.result == result
+            assert debug.snapshot() == snapshot
+            assert debug.run(max_steps=0) == "halted"
+            assert debug.result == result
+            assert esolangs.run(name, source, stdin=stdin, seed=seed) == native
+            control.setattr(
+                module,
+                language.runtime.completion_entrypoint,
+                lambda *_args, **_options: POST_HALT_REPORT,
+            )
+            with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
+                esolangs.run(name, source, stdin=stdin, seed=seed)
+
+
+def test_legacy_vm_does_not_discover_cached_constructors(monkeypatch):
+    name = next(
+        name
+        for name, lang in LANGUAGES.items()
+        if lang.runtime.capabilities is None and name in SAMPLES
+    )
+    machine = interpreter_module(name)._Machine
+
+    def rejected(*_args, **_kwargs):
+        raise AssertionError("legacy cached constructor discovered")
+
+    monkeypatch.setattr(machine, "_for_run", rejected, raising=False)
+    monkeypatch.setattr(
+        vm, "interpreter_module", lambda _name: SimpleNamespace(_Machine=machine)
+    )
+    source, stdin = SAMPLES[name]
+    runner = vm.make_vm(name, source, stdin=stdin)
+    assert isinstance(runner._machine, machine)

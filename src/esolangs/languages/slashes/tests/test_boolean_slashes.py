@@ -3,6 +3,7 @@
 import pytest
 
 import esolangs
+from esolangs import run
 from esolangs.debugger import make_vm
 from esolangs.exceptions import TemplateError
 from esolangs.generation.wrap import wrap_program
@@ -13,6 +14,7 @@ from esolangs.languages.slashes.generator import (
     _UNARY,
     _is_unfilled_template,
 )
+from esolangs.vm import _capture_workspace
 from scripts.benchmark import WrittenState
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import witnesses
@@ -26,11 +28,11 @@ def test_source_length_is_the_documented_formula(n: int) -> None:
     if n == 1:
         _check_run_macros()
     for table in witnesses(n):
-        assert len(str(esolangs.generate("///", table))) <= _scaling(n, ""), table
+        assert len(esolangs.generate("///", table).source) <= _scaling(n, ""), table
     table = (
         "10" if n == 1 else "10111011" if n == 3 else "10" * (2 ** (n - 1) - 1) + "11"
     )
-    assert len(str(esolangs.generate("///", table))) == _scaling(n, "")
+    assert len(esolangs.generate("///", table).source) == _scaling(n, "")
 
 
 @pytest.mark.medium
@@ -41,22 +43,22 @@ def test_constant_root_parses_inputs_without_selecting_a_table(inputs, bit) -> N
         _check_constants()
     table = bit * (1 << inputs)
     template = esolangs.generate("///", table)
-    assert len(template) == inputs + 4
-    assert template.count("$") == inputs
+    assert len(template.source) == inputs + 4
+    assert template.source.count("$") == inputs
     assert _evaluate("///", template, inputs=inputs) == table
-    assert _is_unfilled_template(str(template))
+    assert _is_unfilled_template(template.source)
     with pytest.raises(TemplateError, match="unfilled"):
-        esolangs.run("///", str(template))
+        run("///", template.source)
     for row in (0, (1 << inputs) - 1):
         bits = [int(c) for c in format(row, f"0{inputs}b")]
         program = esolangs.instantiate("///", template, bits)
-        assert not _is_unfilled_template(str(program))
+        assert not _is_unfilled_template(program.source)
         vm = make_vm("///", program)
-        state = WrittenState(vm.snapshot())
+        state = WrittenState(_capture_workspace(vm))
         commands = 0
         while not vm.halted and commands < inputs + 5:
             vm.step()
-            state.sample(vm.snapshot())
+            state.sample(_capture_workspace(vm))
             commands += 1
         assert vm.halted
         assert vm.output == bit
@@ -86,21 +88,21 @@ def test_more_ignored_slots_than_slots_is_a_program_not_a_template() -> None:
     # Two X in a three-character slot list once shifted by -1 and raised.
     program = _UNARY + _DECODE + "$XX>qAqB"
     assert not _is_unfilled_template(program)
-    assert isinstance(esolangs.run("///", program), str)
+    assert isinstance(run("///", program).output, str)
 
 
 def test_ignored_input_template_is_recognized_only_while_canonical() -> None:
     template = esolangs.generate("///", "0011")  # slots "$X$": one ignored
-    assert template.endswith("$X$>qAqB")
-    assert _is_unfilled_template(template)
-    body = template.removesuffix("$X$>qAqB")
+    assert template.source.endswith("$X$>qAqB")
+    assert _is_unfilled_template(template.source)
+    body = template.source.removesuffix("$X$>qAqB")
     assert not _is_unfilled_template(body + "$X1>qAqB")  # a filled slot
     assert not _is_unfilled_template(body + "$X$>qAXB")  # a foreign cell
 
 
 def test_partly_filled_constant_still_requires_its_remaining_input() -> None:
     assert _is_unfilled_template("/a///b//a$b1")
-    assert esolangs.run("///", "$0") == "$0"
+    assert run("///", "$0").output == "$0"
 
 
 def test_unwrappable_source_is_untouched() -> None:
@@ -115,9 +117,9 @@ def test_balanced_program_folds_behind_the_newline_rule(table: str) -> None:
     from esolangs.generation.wrap import balance_score
 
     n = len(table).bit_length() - 1
-    plain = str(esolangs.generate("///", table))
-    balanced = str(esolangs.generate("///", table, balance=True))
-    assert balance_score(balanced) <= balance_score(plain)
+    plain = esolangs.generate("///", table)
+    balanced = esolangs.generate("///", table, balance=True)
+    assert balance_score(balanced.source) <= balance_score(plain.source)
     assert _evaluate("///", balanced, inputs=n) == table
     assert _evaluate("///", balanced, inputs=n) != table[:-1] + str(1 - int(table[-1]))
 
@@ -129,9 +131,9 @@ def test_balanced_side_is_square_at_n8() -> None:
     from esolangs.generation.wrap import balance_score
 
     table = format(random.Random(8).getrandbits(256), "0256b")
-    balanced = str(esolangs.generate("///", table, balance=True))
-    assert balance_score(balanced)[0] == 38
-    assert balanced.startswith("/\n//")
+    balanced = esolangs.generate("///", table, balance=True)
+    assert balance_score(balanced.source)[0] == 38
+    assert balanced.source.startswith("/\n//")
 
 
 def _check_run_macros() -> None:
@@ -149,24 +151,24 @@ def _check_run_macros() -> None:
         n = len(table).bit_length() - 1
         for balanced in (False, True):
             template = esolangs.generate("///", table, balance=balanced)
-            assert balanced or _is_unfilled_template(str(template))
+            assert balanced or _is_unfilled_template(template.source)
             for row in range(1 << n):
                 program = esolangs.instantiate(
                     "///", template, [int(c) for c in f"{row:0{n}b}"]
                 )
                 io = ScriptedIO("Q")
-                machine = _Machine(str(program), io)
-                written = WrittenState(machine.snapshot())
+                machine = _Machine(program.source, io)
+                written = WrittenState(machine.workspace_snapshot())
                 while not machine.halted:
                     machine.step()
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                 assert io.getvalue() == table[row]
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")
                 if not balanced:
-                    assert written.bits <= workspace(n, str(template))
+                    assert written.bits <= workspace(n, template.source)
                     if row == (1 << n) - 1:
-                        assert written.bits == workspace(n, str(template))
+                        assert written.bits == workspace(n, template.source)
 
 
 def _check_constants() -> None:
@@ -180,7 +182,7 @@ def _check_constants() -> None:
                 for bits in ([0] * n, [1] * n):
                     program = esolangs.instantiate("///", template, bits)
                     io = ScriptedIO("7")
-                    machine = _Machine(program, io)
+                    machine = _Machine(program.source, io)
                     pattern = "".join("ab"[b] for b in bits)
                     parsed = False
                     for _ in range(20):
@@ -196,3 +198,9 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert io.reads == 0
                     assert io.input_char() == ord("7")
+
+
+def test_ignored_markers_must_prefix_their_own_slot() -> None:
+    for slots in ("XX$$", "$XX$", "X$$X", "$$XX"):
+        program = _IGNORE + _UNARY + _DECODE + slots + ">qA"
+        assert not _is_unfilled_template(program)

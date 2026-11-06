@@ -6,7 +6,7 @@ from dataclasses import replace
 import pytest
 
 import esolangs
-from esolangs import Raster
+from esolangs import Raster, run
 from esolangs.exceptions import TemplateError
 from esolangs.registry import LANGUAGES, SourceKind
 from tests.support.evaluation import _evaluate
@@ -25,7 +25,7 @@ def first_other_raster() -> str:
 
 def test_bound_raster_language_loads_and_evaluates_png(tmp_path) -> None:
     language = esolangs.Language("Piet")
-    program = language.generate("0110")
+    program = language.generate("0110").source
     assert isinstance(program, esolangs.Raster)
     path = tmp_path / "program.png"
     path.write_bytes(program.to_png())
@@ -35,7 +35,7 @@ def test_bound_raster_language_loads_and_evaluates_png(tmp_path) -> None:
 def test_a_raster_is_not_a_path() -> None:
     """``_looks_like_a_path`` is typed for text; a Raster must answer False."""
     program = esolangs.generate("Piet", "01")
-    assert not esolangs._looks_like_a_path(program)
+    assert not esolangs._looks_like_a_path(program.source)
 
 
 def test_raster_interpreter_owns_loading_and_scale_support(
@@ -51,8 +51,8 @@ def test_raster_interpreter_owns_loading_and_scale_support(
             backend=None,
         ),
     )
-    assert esolangs.run("Piet", program.to_png(), stdin="1", scale=2) == "1"
-    assert esolangs.run("Piet", program, stdin="1", scale=2, max_steps=100) == "1"
+    assert run("Piet", program.source.to_png(), stdin="1", scale=2).output == "1"
+    assert run("Piet", program, stdin="1", scale=2, max_steps=100).output == "1"
 
 
 class TestSpecAbortsRatherThanReturningNothing:
@@ -72,7 +72,7 @@ class TestSpecAbortsRatherThanReturningNothing:
 def test_raster_interpreter_retains_geometry_hint() -> None:
     image = Raster((((255, 255, 255),),))
     with pytest.raises(esolangs.ProgramError, match=r".+") as caught:
-        esolangs.run("Piet", image, scale=2, timeout=1)
+        run("Piet", image, scale=2, timeout=1)
     assert "dividing both image dimensions" in caught.value.__notes__[0]
 
 
@@ -89,23 +89,23 @@ def test_piet_explicit_scale_resolves_ambiguous_image() -> None:
         ((light, black, terminal), (light, red, terminal), (black, black, terminal))
     )
     image = Raster.from_png(logical.upscaled(2).to_png())
-    assert esolangs.run("Piet", image) == "2"
-    assert esolangs.run("Piet", image, scale=1) == "8"
-    assert esolangs.run("Piet", image, scale=2, isolated=True) == "2"
+    assert run("Piet", image).output == "2"
+    assert run("Piet", image, scale=1).output == "8"
+    assert run("Piet", image, scale=2, isolated=True).output == "2"
 
 
 def test_empty_piet_operation_path_halts() -> None:
     from esolangs.generation.raster_lookup.balance import _emit, _plan
 
     image = _emit([], _plan([], 13, 14))
-    assert esolangs.run("Piet", image) == ""
+    assert run("Piet", image).output == ""
 
 
 @pytest.mark.medium
 @pytest.mark.parametrize("scale", [2, 17])
 def test_piet_detects_its_scale(scale: int) -> None:
     image = esolangs.generate("Piet", "0001", scale=scale)
-    assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=2) == "0001"
+    assert _evaluate("Piet", Raster.from_png(image.source.to_png()), inputs=2) == "0001"
 
 
 def test_it_reads_numeric_tokens_on_the_same_line() -> None:

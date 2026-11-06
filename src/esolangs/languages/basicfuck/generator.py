@@ -11,31 +11,32 @@ answer cell starts at 0 and each marked leaf adds 1; a closing ``+= 48`` and
 ``write`` print it.  A table with more ones than zeros builds its
 complement's tree instead (marking the zero rows, counting down, closing
 with ``+= 49``); ``o=wrap`` makes the -1 come out as 255 and the sum land
-on 48 or 49.
+on 48 or 49. Parity over essential inputs and its complement add the selected
+bytes in the two-value range 48..49: modular addition XORs their low bits.
+Ignored inputs are still read. One read cell and an accumulator need no flags.
 
 Size:
-    O(T) at most 14T + 16n + 43 chars, O(n) for parity; n=4 parity: 284
-    chars, n=10 parity: 789, n=10 and: 293. Constants: 8n+48 chars,
+    O(T) at most 14T + 16n + 43 chars; parity over m essential inputs uses
+    8n+5m+59 chars and n+m+2 commands; n=4 parity: 111 chars,
+    n=10 parity: 189 chars, n=10 and: 293 chars.
+    Constants: 8n+48 chars,
     n+2 commands, 12+bl(n+2)+bl(n) written bits.
 
 Decisions:
     A subtree is shared only when ``m * body > body + 5m + 9`` for its ``m``
-    callers, and at most the 52 - n largest savings get a flag: names
+    callers, and at most the 52 - n largest estimated savings get a flag: names
     stay one character.  Blocks follow the tree in depth order, so each
     flag is set before its block is tested.  Sharing never lost to the
     plain tree on 253 tables, n=2..12.
 """
 
+from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
     short_name,
     subtree_ids,
 )
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: Single-character names: no reserved word is one, and 53 cover every table
 #: a string can hold (n + 1 <= 53 up to 2**52 rows).
@@ -51,6 +52,18 @@ def basicfuck(truth_table: str) -> str:
             + "read->a;" * n
             + f"b+={48 + int(truth_table[0])};write<-b;"
         )
+    if (form := affine_form(truth_table, n)) is not None:
+        bias, coefficients = form
+        # With both cells in 48..49, wrapped addition is XOR of their low bits.
+        # Initialize explicitly before accumulating; variable addition needs t=3.
+        return (
+            "#basicfuck t=3 r=48~49 o=wrap\n#allocate a,b\n"
+            + f"b+={48 + bias};"
+            + "".join(
+                "read->a;" + ("b+=a;" if selected else "") for selected in coefficients
+            )
+            + "write<-b;"
+        )
     if truth_table.count("1") <= len(truth_table) // 2:
         return _program(truth_table, n, "+", _ASCII_ZERO)
     flipped = truth_table.translate(str.maketrans("01", "10"))
@@ -60,7 +73,7 @@ def basicfuck(truth_table: str) -> str:
 type _Key = tuple[int, int]  # (depth, subtree id): a node that tests an input
 type _Ref = _Key | int  # a node, or a constant leaf (0 or 1)
 
-#: Flag names left after the inputs and the answer.
+#: One-character name pool for inputs, the answer and flags.
 _NAMES = len(_LETTERS)
 #: Characters of ``f+=1;``, the call; of ``if(f){`` and ``}``, the block; and
 #: of ``,f`` in ``#allocate``, so a node is shared only when
@@ -122,7 +135,7 @@ def _program(truth_table: str, n: int, mark: str, base: int) -> str:
             if m > 1 and gain > 0:
                 saving.append((gain, key))
                 shared.add(key)
-    # Names run out at 53; keep the largest savings.
+    # Keep the largest estimated gains within the one-character flag budget.
     room = max(0, _NAMES - n - 1)
     shared = {key for _, key in sorted(saving, key=lambda s: (-s[0], s[1]))[:room]}
 
@@ -156,19 +169,3 @@ def _program(truth_table: str, n: int, mark: str, base: int) -> str:
     blocks = "".join(f"if({flags[key]}){{{text(key)}}}" for key in flags)
     head = f"#basicfuck t={len(names)} r=0~255 o=wrap\n#allocate {','.join(names)}\n"
     return f"{head}{reads}{arm(root)}{blocks}{answer}+={base};write<-{answer};"
-
-
-LANGUAGE = Language(
-    "Basicfuck",
-    RuntimeSpec(
-        "basicfuck",
-        category="tape_based",
-        empty_program="missing directive or #allocate",
-        eof="`read` at EOF raises: the page's cat covers three EOF conventions",
-    ),
-    backend=BooleanBackend(
-        generate=basicfuck, no_wrap="the directive and #allocate are lines one and two"
-    ),
-    contract=BooleanContract(input_shape="char_stream"),
-    example=Example(expected="0"),
-)

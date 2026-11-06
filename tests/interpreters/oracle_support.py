@@ -4,6 +4,27 @@ from esolangs.exceptions import ArgumentError, HaltError, InterpreterLimitError
 from esolangs.runtime.io import ScriptedIO
 
 
+def stalled(factory):
+    """Return a fault that never steps."""
+
+    class Fault(factory):
+        def step(self):
+            pass
+
+    return Fault
+
+
+def overread(factory):
+    """Return a fault that consumes an extra character before every step."""
+
+    class Fault(factory):
+        def step(self):
+            self.io.input_char()
+            super().step()
+
+    return Fault
+
+
 def _error(error):
     if isinstance(error, ArgumentError):
         return "argument"
@@ -14,6 +35,19 @@ def _error(error):
     if isinstance(error, HaltError):
         return "halt"
     return "syntax"
+
+
+def stable_halt(view):
+    """Wrap a view with the machine's post-halt snapshot-stability contract."""
+    snapshots = []
+
+    def state(machine):
+        if machine.halted:
+            snapshots.append(machine.snapshot())
+            assert snapshots[-1] == snapshots[0]
+        return view(machine)
+
+    return state
 
 
 def observed(factory, code, stdin, state, *, cap=64, post_halt=3):
@@ -57,3 +91,10 @@ def observed(factory, code, stdin, state, *, cap=64, post_halt=3):
             if failure:
                 break
     return failure, trace
+
+
+def check_terminal(factory, code, stdin, view, expected, *, cap=64):
+    """Compare a bounded run's terminal state/IO, with stable post-halt steps."""
+    error, trace = observed(factory, code, stdin, stable_halt(view), cap=cap)
+    assert error is None
+    assert trace[-1] == expected

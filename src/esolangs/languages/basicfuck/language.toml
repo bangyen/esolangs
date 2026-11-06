@@ -8,72 +8,102 @@ admitted = 2026-08-13T14:31:11-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "each node tests its variable with if and if!, equal halves skip the test, a repeated subtree is a block entered through a flag, and marked leaves count in one cell"
-scaling = "linear: at most 14T + 16n + 43 characters: the plain tree"
-execution = "poly n: at most 5n + 55 commands: reads, two tests and a call a level, block tests"
-workspace = "poly n: at most 6n + 60 + bl(L) + bl(n) bits: digit cells, the answer, flags, counter"
 
 [generator_sizes]
 "00000001" = { commands = 12, commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 11, "7" = 12 }, source_units = 131 }
 "00001100" = { commands = 9, commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 10, "5" = 10, "6" = 9, "7" = 9 }, source_units = 119 }
 "00110110" = { commands = 13, commands_by_row = { "0" = 11, "1" = 11, "2" = 12, "3" = 12, "4" = 13, "5" = 14, "6" = 14, "7" = 13 }, source_units = 172 }
-"0110" = { commands = 9, commands_by_row = { "0" = 9, "1" = 10, "2" = 10, "3" = 9 }, source_units = 129 }
-"01101001" = { commands = 14, commands_by_row = { "0" = 13, "1" = 14, "2" = 14, "3" = 13, "4" = 14, "5" = 13, "6" = 13, "7" = 14 }, source_units = 200 }
-"0110100110010110" = { commands = 20, commands_by_row = { "0" = 20, "1" = 21, "2" = 21, "3" = 20, "4" = 21, "5" = 20, "6" = 20, "7" = 21, "8" = 21, "9" = 20, "10" = 20, "11" = 21, "12" = 20, "13" = 21, "14" = 21, "15" = 20 }, source_units = 284 }
+"0110" = { commands = 6, commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 85 }
+"01101001" = { commands = 8, commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 98 }
+"0110100110010110" = { commands = 10, commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 111 }
 "1101001101101101" = { commands = 18, commands_by_row = { "0" = 17, "1" = 17, "2" = 19, "3" = 18, "4" = 17, "5" = 17, "6" = 16, "7" = 16, "8" = 19, "9" = 18, "10" = 18, "11" = 19, "12" = 17, "13" = 17, "14" = 19, "15" = 18 }, source_units = 258 }
 "11111110" = { commands = 12, commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 11, "7" = 12 }, source_units = 131 }
 
 [ablations]
-audited = "2026-10-29"
-
-[ablations.subtree_sharing]
-saving = 49.5
-arity = 12
-seed = "random.Random(184900 + n)"
-tables = 30
-verdict = "kept: canonical, exempt. A repeated subtree is a block entered through a flag when m * body > body + 5m + 9. 43.3% at n=10 and 49.5% at n=12 on random tables; parity 94.5% / 98.3% (789 chars against 14,283 at n=10); majority 83.6% / 93.7%; AND, OR, NAND and NOR 0.0% (no repeated subtree). Never larger than the plain tree on 253 tables, n=2..12"
-
-[ablations.complement_race]
-saving = 28.0
-arity = 10
-seed = "random.Random(184900 + n)"
-tables = "30 random at n<=8, 20 at n=9..10; parity, majority, and, or, thr3 with complements"
-verdict = "replaced by a rule, 2026-10-30: the race (min of the plain tree and the complement's, counting down and closing with += 49) saved 0.72% on 200 random tables at n=8, 0.46% at n=10, but 26-29% on OR and NAND at n=10 (410 -> 303, 411 -> 293). Per the bar's named-function clause the race goes and a rule for that family stays: build the complement when ones outnumber zeros. The rule keeps every named gain (OR, NAND, thr2 662 -> 563, thr3 853 -> 779) except !majority at n=9 (859 vs 852), and saves 0.48% at n=8, 0.36% at n=10 on random; it builds one tree instead of two"
+archive_refs = [
+    "subtree_sharing",
+    "complement_race",
+    "constant_table_audit_20261101",
+    "trick_prototype_20261101_arithmetic_arms",
+    "two_char_flag_names_20261103",
+    "leaf_only_arithmetic_20261103",
+]
+version = 1
+archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
+archive_context = { audited = "2026-10-29" }
 
 [audits]
 trick_prototype = 2026-11-03
 blind_reimplementation = 2026-10-29
 plain_rewrite = 2026-10-29
 
-[ablations.constant_table_audit_20261101]
-arity = 8
-saving = 18.2
-seed = 0
-tables = "both constants n=1..12; exhaustive all tables/rows n=1..3; six witnesses/all rows n=4..6"
-verdict = "kept: canonical whole-constant folding. Reuse read cell a and leave answer b untouched until its literal add and write. Two cells suffice; an unbounded range needs neither wrap mode nor overflow handling. Exactly 8n+48 chars, n+2 commands, and 12+bl(n+2)+bl(n) written bits. n=8 137 -> 112 chars; n=12 178 -> 144. The n=3 corpus is 39357 -> 39327 chars; rendered area stays 81207. Each language passed 5656 paired before/after row executions; all 270 nonconstant programs through n=3 stay byte-identical. Both constants n=1..12 execute in default, width=1 and balanced layouts. All 24 balanced constant scores per language improve or match; all eight benchmark size/command pins remain unchanged. Owned regressions verify exact resources, every read before output and an unread sentinel."
+[interpreter_ablations]
+archive_refs = [
+    "speedup_prototype_20261103",
+]
+version = 1
+archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
+archive_context = {  }
 
-[ablations.trick_prototype_20261101_arithmetic_arms]
-arity = 8
-saving = 18.246665
-verdict = "rejected: straight-line bit arithmetic for leaf/flag arms, with revised sharing costs and one reserved compiler cell, passes 76800 paired all-row executions on 100 random tables per n=7,8 (one Random(7) stream), without table growth. Characters 101364->85378 (15.77%) and 169209->138334 (18.25%); n=3 total 39327->36597. A larger-arity probe disproves sustained savings: ten tables per n=9..14 give 19.14,19.22,20.48,20.90,21.05,21.10%; three per n=15..18 give 24.04,18.87,10.95,7.96%. Each larger table ran old/new rows 0,1,floor(T/3),T-1; Random(184900) streams for each sweep. The fixed n=7,8 corpus misses the 20% declining gate. No arbitrary arity cap or candidate fallback; shipped generator, bounds and pins unchanged."
+[evidence]
+version = 1
 
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 111
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.basicfuck.generator:basicfuck"
 
-[ablations.two_char_flag_names_20261103]
-arity = 8
-saving = 0.0
-seed = "Random(1000*n+i), i=0..19"
-tables = "20 generic per n7/8; exhaustive n<=3; 20 samples/all rows n4..6; firing controls n11/12"
-verdict = "rejected, completing raw2: give one-character names to the highest-saving flags; surplus flags require (m-1)*body >6m+11 before receiving two-character names. Preserve depth-ordered block emission, no whole-program min. Fixed7/8 actualchars20411/33939 unchanged, no cap fires; allsmall source/commands unchanged. Positive controls n11/n12 really allocate26/105 two-character flags and execute native endpoint rows; deleting those calls is rejected on9 sampled n11 rows. Named and/or/parity/strict-majority/threshold3 sources also remain unchanged at7/8. No production paths/state added, no searched name table. Existing bounds, arities, pins and example unchanged."
+[resource_evidence]
+version = 1
 
-[ablations.leaf_only_arithmetic_20261103]
-arity = 8
-saving = 4.744
-seed = "Random(1000*n+i), i=0..19"
-tables = "20 generic per n7/8; all276 tables/2120 rows n<=3; 20 samples/all rows n4..6"
-verdict = "rejected, completing raw3 independently of the broader arithmetic-arms prototype: only literal-one leaf arms use variable addition/subtraction; shared flag calls keep guards and the compiler still reserves its required variable-operand cell. Actual chars20411->19135 /33939->32329 (6.252/4.744%, declining), below the20% bar. n3 chars39327->36597, commands23128 unchanged,348 rows slow; n1/n2 also have1/10 slower rows. Named and/or/parity/strict-majority/threshold3 also fail: the largest savings are majority7.651/5.294%. All native outputs pass. Smaller programs prove the phase fires; failure of the larger arithmetic proposal was not used as evidence for this subset. No production paths/state added; all old proof scopes, pins and example unchanged."
+[resource_evidence.execution]
+expression = "5n + 55"
+exact = false
+arities = [1, 2, 3, 6]
+first = 1
+unit = "commands"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.basicfuck.generator:basicfuck"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: reads, two tests and a call a level, block tests" }
 
-[interpreter_ablations.speedup_prototype_20261103]
-price = -0.6159
-workload = "constructor plus step; no snapshots timed"
-seed = 0
-tables = "pilot: exhaustive n<=2 plus 100 seeded mutations and examples; 400-step cap"
-verdict = "prototype only: reuse tape after unchanged arithmetic write. 245 programs, 145 halt cleanly; no structural trace differences, control differs on 145. Step throughput at longest 10/20/40 workload breadths: -0.09%/-0.62%/-0.02%. No production change or global performance conclusion; adoption needs broader validation."
+[resource_evidence.workspace]
+expression = "6n + 60 + bl(L) + bl(n)"
+exact = false
+arities = [1, 2, 3, 6]
+first = 1
+unit = "bits"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.basicfuck.generator:basicfuck"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: digit cells, the answer, flags, counter" }
+
+[resource_evidence.scaling]
+expression = "14T + 16n + 43"
+exact = false
+arities = [1, 2, 3, 6]
+first = 1
+unit = "characters"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.basicfuck.generator:basicfuck"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: the plain tree" }
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/basicfuck/tests/oracle_checks.py::check_raw_basicfuck",
+]
+
+[ablations.parity_modular_sum_20261104]
+kind = "measurement"
+audited = 2026-11-05
+witness = { arity = 3, rule = "parity" }
+source = { unit = "chars", value = 98 }
+scale = 1
+budget = 10
+band = "fast"
+construction = "esolangs.languages.basicfuck.generator:basicfuck"
+notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: kept for parity and its complement, with canonical ignored-input reduction. Add ASCII48/49 in the explicit two-value range48..49, initializing the accumulator before the reads. Modular addition XORs the low bits; one reused input cell, one accumulator and the compiler's required variable-operand scratch replace the flag tree. Ignored inputs are read but not added; source8n+5m+59 and stepsn+m+2 for m essential inputs, so projections still fold. No loop, old-program race or table of cases. n7 537->150 chars (72.067%); n8 621->163 (73.752%); full parity has size13n+59 and commands2n+2. Savings keep growing: the old53-name budget loses linear parity sharing, reaching2725 chars at22 versus1797 from its earlier linear prices; the new rule remains linear, so there is no finite global saving peak. All-small old/new native runs4240, with254 unchanged programs and22 changed parity programs; n3 source39327->38742, commands23128->22800. Sampled native rows at4..6 and every row at7/8 pass; larger controls through22 execute. A modulo-three mutant fails on11. EOF still raises before output and sentinels remain unread. Global source/execution/workspace ceilings and exact arity scopes remain unchanged; eight pins remeasured, three changed; parity Size anchors updated, AND anchor and example unchanged."

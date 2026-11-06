@@ -14,11 +14,17 @@ Decisions:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from functools import partial
+from typing import Any
 
+from esolangs.languages.arrowqueue.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import Completion
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 # (d_row, d_col) per heading, in the clockwise order right, down, left, up.
@@ -64,6 +70,11 @@ def _advance(state: _State, grid: Sequence[str], width: int) -> _State:
     return (row, col, d, queue, _outside(row, col, grid, width))
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "arrowqueue-v1", ("row", "column", "direction", "queue", "input_cursor")
+)
+
+
 class _Machine:
     """An ArrowQueue run: one immutable ``_State``, rebound per step.
 
@@ -73,7 +84,7 @@ class _Machine:
 
     #: The queue is dumped on the step *after* the halt; a caller who stops
     #: at ``halted`` holds no output.
-    completion = Completion.POST_HALT
+    completion = CAPABILITIES.completion
 
     def __init__(self, code: list[str], io: IO | None = None) -> None:
         """Pad ``code`` to a rectangle and reset the machine to the corner.
@@ -141,6 +152,16 @@ class _Machine:
         """The stack."""
         return list(self.state[3])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            row=self.state[0],
+            column=self.state[1],
+            direction=self.state[2],
+            queue=self.state[3],
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         # Four live fields; ``done`` stays out.
@@ -160,7 +181,18 @@ class _Machine:
         self.state = _advance(self.state, self.grid, self.width)
 
 
-def run(code: list[str], io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines after shared source and option preparation."""
+    if not isinstance(source, list):
+        raise TypeError("arrowqueue machines require source lines")
+    if options:
+        raise TypeError("arrowqueue machines accept no runtime options")
+    return partial(_Machine, source, **options)
+
+
+def _execute(code: list[str], io: IO) -> CompletionReport:
     """Run an ArrowQueue program and print the queue when it halts.
 
     The dump follows the interpreter-only convention: the queued headings as
@@ -170,7 +202,19 @@ def run(code: list[str], io: IO) -> None:
     The dump is :meth:`_Machine.step`'s post-halt step.
     """
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: list[str], io: IO) -> None:
+    """Run an ArrowQueue program and print the queue when it halts.
+
+    The dump follows the interpreter-only convention: the queued headings as
+    :data:`DELTA` indices (0 right, 1 down, 2 left, 3 up), space-separated,
+    no trailing newline -- the repo's spelling, not the spec's.  An
+    empty-pop halt dumps nothing; a walk off the grid dumps what is loaded.
+    The dump is :meth:`_Machine.step`'s post-halt step.
+    """
+    _execute(code, io)
 
 
 if __name__ == "__main__":

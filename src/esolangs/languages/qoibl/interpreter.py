@@ -21,17 +21,27 @@ Decisions:
       programs do not depend on it: each chain is a pure product or a
       plus-first ``+``/``-``, equal under either association.
     * "``rr x rr y rr``" is read literally, a loop body being one statement.
+    * Division deliberately floors the exact integer quotient: -7/3 is -3,
+      7/-3 is -3, and -7/-3 is 2. The wiki names ``/`` without a rounding
+      rule; its implementation link points to this repository, not an
+      independent reference. Zero divisors halt.
 """
 
 import functools
 import re
 from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType
+from typing import Any
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.qoibl.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._fault import _Fault
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.memory import format_integer
 from esolangs.runtime.source_hints import syntax_error
@@ -462,6 +472,11 @@ def _advance(
     return new_state, tuple(out)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "qoibl-v1", ("instruction", "variables", "input_cursor")
+)
+
+
 class _Machine:
     """Per-run state for a Qoibl interpreter: variables and the code cursor."""
 
@@ -506,6 +521,14 @@ class _Machine:
     def memory(self) -> list[int]:
         """The 256 variables, unset ones reading as zero."""
         return [self.var.get(k, 0) for k in range(_VARIABLES)]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.ind,
+            variables=frozenset(self.var.items()),
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -555,12 +578,32 @@ class _Machine:
         self._flush(effects, flushed)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh variables and statements over the shared parser cache."""
+    if not isinstance(source, (str, list)):
+        raise TypeError("qoibl machines require text or split text source")
+    if options:
+        raise TypeError("qoibl machines accept no runtime options")
+    code = source if isinstance(source, str) else list(source)
+    return functools.partial(_Machine, code)
+
+
+def _execute(code: list[str] | str, io: IO) -> CompletionReport:
+    """Execute Qoibl program code.
+
+    Lines or one string; the program is one character stream.
+    """
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: list[str] | str, io: IO) -> None:
     """Execute Qoibl program code.
 
     Lines or one string; the program is one character stream.
     """
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

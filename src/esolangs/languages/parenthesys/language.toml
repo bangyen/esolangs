@@ -8,9 +8,6 @@ admitted = 2026-10-15T18:27:40-04:00
 [proof_status]
 labels = ["linear lookup"]
 qualification = "constants read n inputs unprinted, then print the bit in n + 3 commands and characters; otherwise the table is one string literal; from n = 4 a character packs eight rows and `ind` indexes it with decimal groups of at most three reads modulo 8, joined in radix 8 (below, one row a character)"
-scaling = "linear: worst T/8 + 54 + G characters past n = 3"
-execution = "poly n: worst 25 + H commands past n = 3: grouped reads (G chars, H ops), lookup, bit test"
-workspace = "linear: at most T + 8⌊(n-1)/3⌋ + 113 + bl(n) + bl(6n+8) bits past n = 3: the final call's stack"
 definitions = ["G = 20q+r+6[r>1], H = 12q+r+4[r>1]; q=floor((n-4)/3), r=n-3-3q"]
 
 [catalogue]
@@ -28,46 +25,93 @@ folding_ignored = "the string holds every row; an ignored input is still read in
 "11111110" = { commands = 20, commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 49 }
 
 [ablations]
-audited = "2026-10-29"
-
-[ablations.string_guard]
-saving = 0.0
-arity = 12
-verdict = "recorded: the `x` before the table keeps an all-digit table a string whatever a number's text would become; 1 char of a 2^n + 12n + 5 program, and without it `ind` reads a number. Correctness machinery"
-
-[ablations.packed_codes]
-saving = 57.7
-arity = 8
-seed = "77+n"
-tables = 200
-verdict = "kept: from n=5 each table character holds eight rows as U+4E00 + v and a bit test (`ord`, `*` by 2^s, `% 256`, `gt 127`) reads one, against one character a row. Total characters on 200 seeded random tables fall 10.3% at n=5, 27.0% at n=6, 43.3% at n=7, 57.7% at n=8; parity, and, or, majority and threshold-3 the same, since the size depends only on n. Below n=5 it is larger (n=4: 72 against 69 on average, and 36 against 19 at n=1), so the plain string stays there. Every row of 200 random tables at n=5..7, 50 at n=8 and the five named functions at n=5..8 executed, exhaustive n<=3; a one-bit wrong table fails. a row count per character is a power of two (the bit position is a Horner read); 16 rows (plane 1, 20 tables) saves 61.1% at n=8 but needs all 65,536 codes, which include NFC-unstable and unassigned characters, while 8 fits U+4E00..4EFF"
+archive_refs = [
+    "string_guard",
+    "packed_codes",
+    "constant_table_fold",
+    "trick_prototype_20261101_decimal_group_reads",
+    "trick_prototype_20261101_grouped_read_ablation",
+]
+version = 1
+archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
+archive_context = { audited = "2026-10-29" }
 
 [audits]
 trick_prototype = 2026-11-01
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-29
 
-[ablations.constant_table_fold]
-arity = 12
-tables = "both constants at n=1..12; every row through n=4, four rows thereafter"
-verdict = "kept: canonical constant fold, percentage gate exempt. Constants shrink 151 -> 11 characters at n=8 and 679 -> 15 at n=12; commands 56 -> 11 and 80 -> 15, sampled written-state peaks 395 -> 90 and 4244 -> 126 bits. Unprinted reads precede the literal output, retaining all inputs without constructing an index or table string. Both generators together passed 496 old/new executions; all nonconstant programs through n=3 are byte-identical. Sentinel tests cover both bits and three input patterns at every n=1..12. Existing generic worst-case bounds and eight size pins remain unchanged."
+[interpreter_ablations]
+archive_refs = [
+    "speedup_prototype_20261103",
+]
+version = 1
+archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
+archive_context = {  }
 
-[ablations.trick_prototype_20261101_decimal_group_reads]
-arity = 8
-saving = 24.5033
-verdict = "kept: decimal abc modulo 8 is 4a+2b+c; ab modulo 8 is 2a+b. Group at most three input-order reads, joining full groups in radix eight, for both bit selector and column. Standalone programs check all eight three-bit groups, including leading zeros. 200 Random(77+n) tables at each fixed judge arity: n=7 chars 123->91 (26.02%), n=8 151->114 (24.50%), no growth. Ten-table diagnostics n=9..12: 24.62,17.71,12.90,9.43%; no arbitrary later cap. Both old/new variants run four rows per diagnostic table. Grouping moves the packing breakeven to n=4: 69->57 chars; a real n=3 constant-index packed program executes but costs 56 vs the retained scalar 49. All tables/rows n<=3 stay byte-identical; n=3 total12458. All small rows plus 16 named/random tables per n=4..6 pass 7824 paired runs and 324 wrong-table controls, including native resources. With q=floor((n-4)/3), r=n-3-3q, column chars G=20q+r+6[r>1], ops H=12q+r+4[r>1]. Packed size is T/8+54+G, exact execution25+H; n=10 parity/random271->223. Workspace cap stays valid, now covering packed n=4 too. Whole constants unchanged; reads precede output and preserve the next token."
+[evidence]
+version = 1
 
-[ablations.trick_prototype_20261101_grouped_read_ablation]
-arity = 8
-saving = 13.9073
-verdict = "diagnostic only: grouping selector alone saves 13.01%/10.60% at n=7/8; grouping column alone saves 13.01%/13.91%, and declines to 7.07% by n=12. Each misses the 20% declining gate. No alternative race or fallback ships: the admitted single grouped-reader construction is applied uniformly to both indices."
+[[evidence.anchors]]
+arity = 10
+rule = "parity"
+size = 223
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.parenthesys.generator:parenthesys"
 
-[formula_arities]
-workspace = [4, 5, 7, 8]
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 223
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.parenthesys.generator:parenthesys"
 
-[interpreter_ablations.speedup_prototype_20261103]
-price = -0.0816
-workload = "constructor plus step; no snapshots timed"
-seed = 0
-tables = "pilot: exhaustive n<=2 plus 100 seeded mutations and examples; 400-step cap; plus nested-block skip or local-function probe"
-verdict = "prototype only: avoid empty local dictionary allocation. 246 programs, 166 halt cleanly; no structural trace differences, control differs on 1. Step throughput at longest 10/20/40 workload breadths: +1.44%/-0.08%/+1.16%. No production change or global performance conclusion; adoption needs broader validation."
+[resource_evidence]
+version = 1
+
+[resource_evidence.execution]
+provider = "esolangs.languages.parenthesys.tests.formulas:_steps"
+exact = true
+arities = [4, 5, 6, 7, 8]
+first = 4
+unit = "commands"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.parenthesys.generator:parenthesys"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: grouped reads (G chars, H ops), lookup, bit test", formula = "25 + H" }
+
+[resource_evidence.workspace]
+expression = "T + 8⌊(n-1)/3⌋ + 113 + bl(n) + bl(6n+8)"
+exact = false
+arities = [4, 5, 7, 8]
+first = 4
+unit = "bits"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.parenthesys.generator:parenthesys"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: the final call's stack" }
+
+[resource_evidence.scaling]
+provider = "esolangs.languages.parenthesys.tests.formulas:_chars"
+exact = true
+arities = [4, 5, 6, 7, 8]
+first = 4
+unit = "characters"
+witnesses = "tests.proofs.measurement:tables"
+construction = "esolangs.languages.parenthesys.generator:parenthesys"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}", formula = "T/8 + 54 + G" }
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/parenthesys/tests/test_parenthesys.py::test_numbers_keep_their_text_and_results_are_plain",
+    "src/esolangs/languages/parenthesys/tests/test_parenthesys.py::test_wiki_hello_cat_and_a_plus_b",
+    "src/esolangs/languages/parenthesys/tests/test_parenthesys.py::test_wiki_truth_machine",
+    "src/esolangs/languages/parenthesys/tests/test_parenthesys.py::test_functions_have_one_namespace_and_see_globals",
+    "src/esolangs/languages/parenthesys/tests/test_parenthesys.py::test_loops_concatenate_and_stop_on_any_zero_text",
+    "src/esolangs/languages/parenthesys/tests/test_parenthesys.py::test_malformed_sources_are_rejected",
+    "src/esolangs/languages/parenthesys/tests/test_parenthesys.py::test_runtime_errors",
+]

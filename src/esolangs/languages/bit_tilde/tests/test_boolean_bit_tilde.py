@@ -2,7 +2,8 @@
 
 import pytest
 
-from esolangs.languages import generators as boolean
+import esolangs
+from esolangs.languages.bit_tilde import generator as boolean
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_parity_at_most_doubles, measure_run
 
@@ -33,7 +34,7 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
 
     for n in range(1, 13):
         for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("bit~", bit * (1 << n), **options)
+            program = esolangs.generate("bit~", bit * (1 << n), **options).source
             commands = n + 17 + 9 * int(bit)
             # Tape through cell 18/22, four pointer bits, cursor and input.
             workspace = 23 + 4 * int(bit) + commands.bit_length() + n.bit_length()
@@ -41,11 +42,11 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
                 stdin = esolangs.encode_inputs("bit~", list(map(int, f"{row:0{n}b}")))
                 io = ReadFirstIO(stdin + "Q", expected=n)
                 machine = _Machine("".join(program.split()), io)
-                written = WrittenState(machine.snapshot())
+                written = WrittenState(machine.workspace_snapshot())
                 steps = 0
                 while not machine.halted:
                     machine.step()
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                     steps += 1
                     assert steps <= commands
                 assert steps == commands
@@ -78,7 +79,6 @@ def test_xor_window_scratch_read_comes_back_eight() -> None:
 
 
 def _check_split_inputs() -> None:
-    import esolangs
     from esolangs.languages.bit_tilde.interpreter import _Machine
     from esolangs.runtime.io import ScriptedIO
 
@@ -89,7 +89,7 @@ def _check_split_inputs() -> None:
             for row in range(1 << n)
         )
         for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("bit~", table, **options)
+            program = esolangs.generate("bit~", table, **options).source
             for row in (0, (1 << n) // 3, (1 << n) - 1):
                 io = ScriptedIO(f"{row:0{n}b}Q")
                 machine = _Machine("".join(program.split()), io)

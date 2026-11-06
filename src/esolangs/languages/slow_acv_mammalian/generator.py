@@ -2,7 +2,7 @@
 
 The default modulo-256 construction chains one read node per input.  Each
 bit's whole effect is banked on array 16's non-head sum as a weight -- the
-four lightest are banked blind, without ever reading the sum -- and the
+pooled weights are banked blind, without ever reading the sum -- and the
 dispatch jump lands on the non-head sum, so the banked total names the
 leaf slot directly.  A leaf clears the accumulator, SPRINTs to a print
 array, CONSUMEs its middle cell, and PRONOUNCEs it.  All inputs are read
@@ -36,7 +36,6 @@ from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
     essential_inputs,
-    same_token_layout,
 )
 from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
@@ -54,20 +53,8 @@ from esolangs.languages.slow_acv_mammalian._sums import (
 from esolangs.languages.slow_acv_mammalian.interpreter import (
     _ARRAYS,
     DEFAULT_MODULI,
-    LEAPFROG_RESUMES,
-    MODULI,
     MammalianModuli,
 )
-from esolangs.languages.slow_acv_mammalian.proof_formulas import execution, workspace
-from esolangs.languages.slow_acv_mammalian.wrapping import (
-    _balance_mammalian,
-    _mammalian,
-)
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["slow_acv_mammalian"]
 
@@ -456,6 +443,8 @@ def _dispatch_head(st: _Sums) -> int:
         (target - heads[_W]) * _W_INV % _MODULUS
         for target in range(want, _GREEDY_MIN, _ARRAYS)
     )
+    # Only SEED moves heads, so they share a phase modulo 256. Absolute phase
+    # 26 meets both print filters; every reachable phase can reach it.
     return next(
         count
         for count in counts
@@ -713,7 +702,7 @@ def _program(
     io_modulus: int = DEFAULT_MODULI.io_modulus,
     leapfrog_resume: str = DEFAULT_MODULI.leapfrog_resume,
 ) -> str:
-    """Build the dispatch, optionally retaining constant-input weights."""
+    """Build the dispatch and its leaf bank."""
     moduli = MammalianModuli(cell_modulus, io_modulus, leapfrog_resume)
     n = _validate_truth_table(truth_table)
     if len(set(truth_table)) == 1:
@@ -734,8 +723,7 @@ def _program_255(truth_table: str, n: int, io_modulus: int) -> str:
     """Cell modulus 255: a coprime-array chain, or a tree below its break-even.
 
     A table with ignored inputs also races the chain projected onto its
-    essential inputs, keeping the shorter; one ignored input saves 4.6% at
-    n=8 and 11.6% at n=10 (I/O 255).
+    essential inputs, keeping the shorter while preserving every input read.
     """
     legacy = _unprojected_255(truth_table, n, io_modulus)
     used = essential_inputs(truth_table, n)
@@ -822,8 +810,18 @@ def _with_leaves(
     """Overwrite the padded table at ``base`` with one leaf per row, at its own slot."""
     out = tokens.copy()
     n = len(weights)
+    # Incrementing a binary row adds one weight and clears its suffix.
+    # Precompute those carry deltas instead of scanning n weights per leaf.
+    deltas = [0] * n
+    suffix = 0
+    for i in range(n - 1, -1, -1):
+        weight = weights[i]
+        deltas[i] = weight - suffix
+        suffix += weight
+    banked = 0
     for row, entry in enumerate(truth_table):
-        banked = sum(w for i, w in enumerate(weights) if (row >> (n - 1 - i)) & 1)
+        if row:
+            banked += deltas[n - (row & -row).bit_length()]
         start = base + banked
         out[start : start + unit] = _leaf(int(entry), unit=unit)
         if out[start - 1] == "SEED":
@@ -847,35 +845,3 @@ def _constant_read(bit: str, inputs: int) -> str:
             "PRONOUNCE",
         ]
     )
-
-
-LANGUAGE = Language(
-    "SLOW ACV MAMMALIAN",
-    RuntimeSpec(
-        "slow_acv_mammalian",
-        category="tape_based",
-        dialect=MammalianModuli,
-        dialect_values={
-            "cell_modulus": MODULI,
-            "io_modulus": MODULI,
-            "leapfrog_resume": LEAPFROG_RESUMES,
-        },
-    ),
-    backend=BooleanBackend(
-        generate=slow_acv_mammalian,
-        # Not a tree: a branch-free chain into a flat leaf table.
-        shape=Shape.LOOKUP,
-        # Four-character cells align the ``SEED`` runs; longer words span cells.
-        wrap=_mammalian,
-        wrap_balance=_balance_mammalian,
-        same_layout=same_token_layout,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        slow_width_sweep=True,
-        proof_execution=(execution, False, (1, 2, 3, 4, 5, 6)),
-        proof_workspace=(workspace, False, (1, 2, 3, 4)),
-    ),
-)

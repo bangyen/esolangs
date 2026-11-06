@@ -72,7 +72,7 @@ class TestTheAdvisoryNotesAreRenderedOnce:
     ) -> None:
         """A raw UserWarning would print this file's path and a line of it."""
         path = tmp_path / "p.txt"
-        path.write_text(esolangs.generate(REFERENCE, "00010111"))
+        path.write_text(esolangs.generate(REFERENCE, "00010111").source)
         out, err = call_both(["run", REFERENCE, str(path)], capsys, stdin="110011")
         assert out == "1"
         assert "read 3 of the 6 lines" not in err
@@ -93,7 +93,7 @@ def test_width_floor_matches_its_source_and_overrun_count() -> None:
     """Warnings follow actual rendered widths, including narrower constructions."""
     assert esolangs.describe("Streetcode")["width_effect"] == "layout"
     source = esolangs.generate("Streetcode", "10010110", width=1)
-    assert max(map(len, source.splitlines())) == 7
+    assert max(map(len, source.source.splitlines())) == 7
     assert overruns("Streetcode", "10010110") == (2, 6)
     assert evaluate_generated("Streetcode", "10010110", width=1) == "10010110"
 

@@ -6,7 +6,7 @@ trampoline.  The shared-residual tree in input order races the packed decoder
 over essential inputs, which indexes ``m``-bit cells; the shorter ships.
 
 Size:
-    Packed is O(T) cells over O(T/log T) words; n=4 parity: 614 chars,
+    Packed uses O(T/log T) integer cells and O(T) characters; n=4 parity: 614 chars,
     n=10 random 1847: 1,272 chars, n=10 and: 1,076 chars.
     Constants: 4n+6 cells, n+1 commands; n=8: 101 chars.
 
@@ -24,13 +24,6 @@ from esolangs.generation.helpers import (
     input_weights,
     stored_inputs,
 )
-from esolangs.generation.wrap import wrap_grid
-from esolangs.languages.addsubjump.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: The ``d`` operand of every instruction: cell 7, the last word of the
 #: first data block, which nothing writes, so ``*d > 0`` never holds and the
@@ -417,17 +410,3 @@ def _addsubjump_ordered(
     build(0, 0, 2**n, root)
 
     return " ".join(map(str, _memory(instructions, values, targets, [*named, *values])))
-
-
-LANGUAGE = Language(
-    "AddSubJump",
-    RuntimeSpec("addsubjump", category="register_based"),
-    backend=BooleanBackend(generate=addsubjump, wrap=wrap_grid),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (6,)),
-        proof_workspace=(workspace, False, (3, 5)),
-    ),
-)

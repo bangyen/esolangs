@@ -12,18 +12,10 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, essential_inputs, read_at
-from esolangs.generation.wrap import wrap_chars
 from esolangs.languages.grapheme.interpreter import (
     DEFAULT_GRAPHEME,
-    INTEGER_CONVERSIONS,
     GraphemeDialect,
 )
-from esolangs.languages.grapheme.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 from esolangs.runtime.memory import format_integer
 
 #: Int-mode digits: ``Z`` is 0 and ``A``-``Y`` are 1 to 25, so the one value
@@ -39,10 +31,11 @@ def _grapheme_push65(dialect: GraphemeDialect = DEFAULT_GRAPHEME) -> str:
 
 
 def _grapheme_literal(value: int, dialect: GraphemeDialect = DEFAULT_GRAPHEME) -> str:
-    """Return a literal for nonnegative ``value`` without a leading decimal 6."""
-    digits = [int(c) for c in format_integer(value)]
-    if digits[0] == 6:
-        raise AssertionError("a leading 6 has nothing to borrow from")
+    """Push nonnegative ``value`` by decimal borrowing or a Horner fallback."""
+    if value == 6:
+        return _grapheme_literal(3, dialect) + _grapheme_literal(2, dialect) + "S"
+    text = format_integer(value)
+    digits = [int(c) for c in text]
     for at in range(len(digits) - 1, 0, -1):
         if digits[at] != 6:
             continue
@@ -52,6 +45,14 @@ def _grapheme_literal(value: int, dialect: GraphemeDialect = DEFAULT_GRAPHEME) -
             digits[lend] = 9
             lend -= 1
         digits[lend] -= 1
+    if digits[0] == 6:
+        # Borrowing in 76 creates a leading 6, which would close int mode.
+        # Unroll decimal Horner arithmetic; recursive calls are at most 10.
+        ten = _grapheme_literal(10, dialect)
+        parts = [_grapheme_literal(int(text[0]), dialect)]
+        for digit in text[1:]:
+            parts.extend((ten, "S", _grapheme_literal(int(digit), dialect), "A"))
+        return "".join(parts)
     source = "F" + "".join(_GRAPHEME_DIGITS[digit] for digit in digits) + "F"
     # Prose conversion yields 10*value; FAF supplies its divisor below it.
     return (
@@ -149,28 +150,3 @@ def _program(
     )
     literal = _grapheme_literal(_grapheme_table(entries), dialect)
     return head + literal + shift + low_bit + ("T" if negate else "") + "Y"
-
-
-LANGUAGE = Language(
-    "Grapheme",
-    RuntimeSpec(
-        "grapheme",
-        category="stack_based",
-        dialect=GraphemeDialect,
-        dialect_values={"integer_conversion": INTEGER_CONVERSIONS},
-    ),
-    backend=BooleanBackend(generate=grapheme, wrap=wrap_chars),
-    # Each input line is normalized with ord(line[0]) - 65 and then zero is
-    # mapped to 1; the second step is what makes 'A' a 1 -- ord('A') - 65 is
-    # 0, so the subtraction alone says the opposite.
-    contract=BooleanContract(
-        alphabet=("%", "A"),
-        note="input bits are spelled % and A: a line starting with A is a 1 "
-        "and any other line a 0, so a 0/1 line reads as 0 and the program "
-        "answers the all-zeros row; esolangs encode spells them",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (3, 5)),
-        proof_workspace=(workspace, True, (3, 5)),
-    ),
-)

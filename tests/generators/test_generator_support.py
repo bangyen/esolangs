@@ -8,8 +8,18 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
     assert_every_row,
+    evaluate_generated,
     measure_run,
 )
+from tests.support.pick import languages
+from tests.support.samples import _generated
+from tests.support.vm_support import _row
+
+
+def test_plain_source_filler_is_retired():
+    from importlib.util import find_spec
+
+    assert find_spec("tests.generators.fills") is None
 
 
 @pytest.mark.medium
@@ -27,6 +37,17 @@ def test_every_row_checks_the_supplied_program_without_regenerating(monkeypatch)
     with pytest.raises(AssertionError) as failure:
         assert_every_row("Brainfuck", table, program=wrong)
     assert failure.value.args == ((table, 0),)
+
+
+@pytest.mark.parametrize("language", languages(boolean_generator=True))
+@pytest.mark.usefixtures("retired_source_adapters")
+def test_verification_helpers_retain_artifacts(language):
+    program, _stdin = _row(language, "01", [1])
+    assert isinstance(program, esolangs.ProgramArtifact)
+    assert program.language == esolangs.describe(language)["name"]
+    sample, _sample_stdin = _generated(language)
+    assert isinstance(sample, (str, esolangs.Raster, esolangs.CompressedText))
+    assert evaluate_generated(language, "01") == "01"
 
 
 def test_read_first_io_checks_even_empty_output():

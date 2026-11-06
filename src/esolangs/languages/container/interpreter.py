@@ -19,8 +19,16 @@ Errors:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
+from esolangs.languages.container.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.memory import parse_integer
 from esolangs.runtime.source_hints import syntax_error
@@ -112,6 +120,11 @@ class Con:
         return max(res, 0)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "container-v1", ("variables", "exit_code", "input_cursor", "input_reads")
+)
+
+
 class _Machine:
     """Per-run Container state: the containers, their values, and EXIT."""
 
@@ -185,6 +198,15 @@ class _Machine:
         """The addressable cells."""
         # The values are kept in name order, so this is already sorted.
         return [value for _name, value in self.state[0]]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            variables=frozenset(self.state[0]),
+            exit_code=self.state[1],
+            input_cursor=self.io.progress(),
+            input_reads=self.state[3],
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -266,6 +288,28 @@ def _advance(
     return (new, exit_code, count + 1, reads + int(read_success))
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source while giving each run a private line list and state."""
+    if not isinstance(source, list):
+        raise TypeError("container machines require split text source")
+    if options:
+        raise TypeError("container machines accept no runtime options")
+    code = tuple(source)
+
+    def build(io: IO) -> _Machine:
+        return _Machine(list(code), io)
+
+    return build
+
+
+def _execute(code: list[str], io: IO) -> CompletionReport:
+    """Return completion after the native machine halts."""
+    machine = _Machine(code, io)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
 def run(code: list[str], io: IO) -> int | None:
     """Run a Container program by ticking its rules until EXIT fires.
 
@@ -273,7 +317,7 @@ def run(code: list[str], io: IO) -> int | None:
     ``__main__`` block turns the code into a process exit.
     """
     machine = _Machine(code, io)
-    drive(machine)
+    drive(machine, policy=CAPABILITIES.completion)
     return machine.exit_code
 
 

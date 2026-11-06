@@ -5,7 +5,9 @@ import random
 import pytest
 
 import esolangs
-from esolangs.languages import generators as boolean
+from esolangs import run as execute
+from esolangs.languages.sstack import generator as boolean
+from esolangs.vm import _capture_workspace
 from scripts import new_language
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO
@@ -92,7 +94,7 @@ def test_a_constant_subtree_still_reads_its_inputs() -> None:
     program = boolean.sstack("0" * 8 + "01" * 4)
     assert program.count(";d;") == 5  # 3 folded, 2 at nodes whose halves agree
     stdin = esolangs.encode_inputs("SStack", [0, 1, 1, 0]) + "B"
-    assert esolangs.run("SStack", program + ";e;:e:", stdin=stdin) == "0B"
+    assert execute("SStack", program + ";e;:e:", stdin=stdin).output == "0B"
 
 
 def test_popping_before_descent_admits_shared_parity_without_nested_test_bytes() -> (
@@ -118,7 +120,7 @@ def test_popping_before_descent_admits_shared_parity_without_nested_test_bytes()
         assert commands <= 7 * n + 3
         assert machine.snapshot()[1][0] is None
         assert (
-            esolangs.run("SStack", program + ";e;:e:", stdin=f"{row:06b}" + "B")
+            execute("SStack", program + ";e;:e:", stdin=f"{row:06b}" + "B").output
             == expected + "B"
         )
 
@@ -168,7 +170,7 @@ def test_multiple_definitions_preserve_inputs_commands_and_workspace() -> None:
         assert commands <= limit
         assert written.bits <= bound
         assert (
-            esolangs.run("SStack", program + ";e;:e:", stdin=f"{row:08b}" + "B")
+            execute("SStack", program + ";e;:e:", stdin=f"{row:08b}" + "B").output
             == expected + "B"
         )
 
@@ -192,12 +194,12 @@ def test_six_bit_labels_include_the_ascii_constants_and_last_label() -> None:
     seen = set()
     for row in [0, len(table) - 1, *[blocks[i][1] for i in (47, 48, 62)]]:
         machine = make_vm("SStack", program, stdin=f"{row:011b}")
-        written = WrittenState(machine.snapshot())
+        written = WrittenState(_capture_workspace(machine))
         commands = 0
         while not machine.halted and commands <= limit:
             machine.step()
             state = machine.snapshot()
-            written.sample(state)
+            written.sample(_capture_workspace(machine))
             commands += 1
             pending = state[1][4]
             if pending is not None:
@@ -214,9 +216,9 @@ def test_six_bit_labels_include_the_ascii_constants_and_last_label() -> None:
 @pytest.mark.parametrize(
     ("table", "blocks", "message"),
     [
-        ("01101001", ((-1, 0),), "increasing depths"),
-        ("01101001", ((2, 0),), "increasing depths"),
-        ("0110100110010110", ((2, 0), (1, 0)), "increasing depths"),
+        ("01101001", ((-1, 0),), "nondecreasing depths"),
+        ("01101001", ((2, 0),), "nondecreasing depths"),
+        ("0110100110010110", ((2, 0), (1, 0)), "nondecreasing depths"),
         ("01101001", ((1, -1),), "aligned table spans"),
         ("01101001", ((1, 1),), "aligned table spans"),
         ("01101001", ((1, 8),), "aligned table spans"),
@@ -300,7 +302,7 @@ def test_binary_bank_shares_more_than_sixty_three_residuals_within_ledger() -> N
                 assert machine.state[1][0] is None
                 assert machine.state[1][4] is None
     assert (
-        esolangs.run("SStack", program + ";e;:e:", stdin="1" * 16 + "B")
+        execute("SStack", program + ";e;:e:", stdin="1" * 16 + "B").output
         == table[-1] + "B"
     )
 
@@ -334,7 +336,7 @@ def test_binary_codes_preserve_completed_outputs_and_fixed_digits(words) -> None
         assert commands <= limit
         assert machine.snapshot()[1][4] is None
         assert (
-            esolangs.run("SStack", program + ";e;:e:", stdin=f"{row:0{n}b}" + "B")
+            execute("SStack", program + ";e;:e:", stdin=f"{row:0{n}b}" + "B").output
             == expected + "B"
         )
 
@@ -418,13 +420,12 @@ def test_check_runs_the_formula_case_bounds_measures() -> None:
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.sstack.interpreter import run
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("SStack", bit * (1 << n), **options)
+                program = esolangs.generate("SStack", bit * (1 << n), **options).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(row + "7", expected=n)
                     assert_constant_output(run, program, io, bit, n)

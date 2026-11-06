@@ -49,21 +49,21 @@ def test_a_raster_hashes_by_pixels() -> None:
 
 
 def test_a_raster_language_has_no_template_to_instantiate() -> None:
-    """``instantiate`` reaches ``_is_template_for`` first, which must refuse it."""
+    """Runnable raster records have no template bindings."""
     with pytest.raises(esolangs.TemplateError):
         esolangs.instantiate(
-            RASTER_LANGUAGES[0], "not a template", [0], truth_table="0110"
+            RASTER_LANGUAGES[0], esolangs.generate(RASTER_LANGUAGES[0], "01"), [0]
         )
 
 
 @pytest.mark.parametrize("language", RASTER_LANGUAGES)
 def test_every_raster_language_generates_shared_source(language: str) -> None:
     program = esolangs.generate(language, "01")
-    assert isinstance(program, Raster)
-    assert program.rows
-    assert program.rows[0]
+    assert isinstance(program.source, Raster)
+    assert program.source.rows
+    assert program.source.rows[0]
     assert esolangs.describe(language)["source_kind"] == "raster"
-    assert esolangs.run(language, program, stdin="1\n") == "1"
+    assert esolangs.run(language, program, stdin="1\n").output == "1"
 
 
 @pytest.mark.parametrize("language", RASTER_LANGUAGES)
@@ -79,10 +79,10 @@ def test_every_raster_generator_rejects_zero_inputs(
 @pytest.mark.parametrize("language", RASTER_LANGUAGES)
 def test_every_raster_language_runs_its_png(language: str, tmp_path: Path) -> None:
     program = esolangs.generate(language, "01")
-    assert isinstance(program, Raster)
+    assert isinstance(program.source, Raster)
     path = tmp_path / f"{language.lower()}.png"
-    path.write_bytes(program.to_png())
-    assert esolangs.run(language, path, stdin="0\n") == "0"
+    esolangs.save_program(program, path)
+    assert esolangs.run(language, path, stdin="0\n").output == "0"
 
 
 @pytest.mark.parametrize("language", RASTER_LANGUAGES)
@@ -143,14 +143,19 @@ def test_lazy_raster_does_not_cache_invalid_pixels() -> None:
 
 @pytest.mark.medium
 @pytest.mark.parametrize("language", RASTER_LANGUAGES)
-def test_bounded_raster_run_preserves_explicit_scale(language: str) -> None:
+def test_bounded_raster_run_preserves_explicit_scale(language: str, native_png) -> None:
     from esolangs.debugger import make_debugger
     from esolangs.vm import make_vm
 
     source = esolangs.generate(language, "01", scale=2)
-    assert isinstance(source, Raster)
-    source = Raster.from_png(source.to_png())
-    assert esolangs.run(language, source, stdin="1\n", scale=2, max_steps=1000) == "1"
+    assert isinstance(source.source, Raster)
+    source = esolangs.Language(language).from_source(
+        Raster.from_png(native_png(source))
+    )
+    assert (
+        esolangs.run(language, source, stdin="1\n", scale=2, max_steps=1000).output
+        == "1"
+    )
     vm = make_vm(language, source, stdin="0\n", scale=2)
     while not vm.halted:
         vm.step()
@@ -223,17 +228,17 @@ def test_an_oversized_upscale_is_refused_before_rendering() -> None:
     """``scale=99999`` was OOM-killed with no message."""
     program = esolangs.generate(RASTER_LANGUAGES[0], "0110", scale=10**4)
     with pytest.raises(esolangs.ArgumentError, match="pixel limit"):
-        program.to_png()
+        program.source.to_png()
 
 
 @pytest.mark.medium
 @pytest.mark.parametrize("language", RASTER_LANGUAGES)
 @pytest.mark.parametrize("scale", [1, 2])
-def test_png_metadata_round_trip_executes(language, scale) -> None:
+def test_png_metadata_round_trip_executes(language, scale, native_png) -> None:
     settings = esolangs.DialectSettings()
     source = esolangs.generate(language, "0110", scale=scale, settings=settings)
-    restored = Raster.from_png(source.to_png())
-    assert restored.rows == source.rows
+    restored = Raster.from_png(native_png(source))
+    assert restored.rows == source.source.rows
     assert restored.language == language
     assert restored.settings == settings
     assert restored.scale == scale
@@ -251,9 +256,10 @@ def test_plain_png_has_no_source_metadata() -> None:
     assert restored.scale is None
 
 
-def test_scaling_composes_retained_factors() -> None:
+def test_scaling_composes_retained_factors(native_png) -> None:
     source = esolangs.generate(RASTER_LANGUAGES[0], "01", scale=2)
-    assert Raster.from_png(source.upscaled(3).to_png()).scale == 6
+    decoded = Raster.from_png(native_png(source))
+    assert Raster.from_png(decoded.upscaled(3).to_png()).scale == 6
 
 
 def test_png_settings_retain_integer_choices() -> None:
@@ -276,10 +282,10 @@ def test_png_settings_retain_integer_choices() -> None:
         Raster((((1, 2, 3),),), language=owner, settings=forged)
 
 
-def test_png_language_tag_refuses_cross_language_execution() -> None:
+def test_png_language_tag_refuses_cross_language_execution(native_png) -> None:
     source = esolangs.generate(RASTER_LANGUAGES[0], "01")
     with pytest.raises(esolangs.ProgramError, match="generated for"):
-        esolangs.run(RASTER_LANGUAGES[1], source.to_png(), max_steps=1000)
+        esolangs.run(RASTER_LANGUAGES[1], native_png(source), max_steps=1000)
 
 
 def test_tagging_unknown_pixels_preserves_automatic_scale_detection() -> None:
@@ -299,7 +305,7 @@ def test_retained_scale_is_validated(scale) -> None:
 @pytest.mark.parametrize("language", RASTER_LANGUAGES)
 def test_explicit_scale_overrides_png_metadata(language) -> None:
     source = esolangs.generate(language, "01", scale=2)
-    changed = Raster(source.rows, language=language, scale=7)
+    changed = Raster(source.source.rows, language=language, scale=7)
     assert (
         esolangs.read_answer(
             language,
@@ -309,7 +315,7 @@ def test_explicit_scale_overrides_png_metadata(language) -> None:
                 stdin=esolangs.encode_inputs(language, [1]),
                 scale=2,
                 max_steps=1000,
-            ),
+            ).output,
         )
         == "1"
     )

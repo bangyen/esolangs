@@ -4,9 +4,8 @@ import pytest
 
 import esolangs
 from tests.support.event_io import ReadFirstIO
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.generator_support import assert_native_rows
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.medium
@@ -17,22 +16,10 @@ def test_every_row_prints_its_answer(table: str) -> None:
         _check_native_constants()
     from esolangs.languages.object_disoriented.interpreter import run
 
-    n = len(table).bit_length() - 1
-
-    program = esolangs.generate("Object disoriented", table)
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("Object disoriented", bits)
-        io = ReadFirstIO(stdin + "Q", expected=n)
-        run(program, io)
-        got = io.getvalue()
-        assert io.past_end == 0
-        assert io.input_token() == "Q"
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("Object disoriented", got) == table[row], (
-            table,
-            row,
-        )
+    program = esolangs.generate("Object disoriented", table).source
+    assert_native_rows(
+        "Object disoriented", table, program, run, sentinel="Q", token=True
+    )
 
 
 def _check_native_constants() -> None:
@@ -44,18 +31,18 @@ def _check_native_constants() -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate(
                     "Object disoriented", bit * (1 << n), **options
-                )
+                ).source
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     stdin = esolangs.encode_inputs(
                         "Object disoriented", list(map(int, f"{row:0{n}b}"))
                     )
                     io = ReadFirstIO(stdin + "Q", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= 16 * n + 28
                     assert steps == 16 * n + 28
@@ -76,7 +63,8 @@ def _check_native_constants() -> None:
 
     assert (
         sum(
-            len(esolangs.generate("Object disoriented", f"{v:08b}")) for v in range(256)
+            len(esolangs.generate("Object disoriented", f"{v:08b}").source)
+            for v in range(256)
         )
         == 48562
     )

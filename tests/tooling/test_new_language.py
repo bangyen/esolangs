@@ -20,8 +20,8 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.mark.usefixtures("root")
 def test_scaffold_creates_source_generator_and_tests() -> None:
-    source, test, generator, generator_test, *packages = new_language.scaffold(
-        "Tiny Lang", "other"
+    source, test, descriptor, generator, generator_test, *packages = (
+        new_language.scaffold("Tiny Lang", "other")
     )
     assert (source.name, generator.name) == ("interpreter.py", "generator.py")
     assert (
@@ -30,6 +30,9 @@ def test_scaffold_creates_source_generator_and_tests() -> None:
         == new_language.ROOT / "src/esolangs/languages/tiny_lang"
     )
     assert {path.name for path in packages} == {"__init__.py", "language.toml"}
+    assert descriptor.name == "descriptor.py"
+    assert descriptor.parent == source.parent
+    assert "FunctionRef" in descriptor.read_text()
     assert test.parent == generator_test.parent == source.parent / "tests"
     assert (test.name, generator_test.name) == (
         "test_tiny_lang.py",
@@ -40,6 +43,8 @@ def test_scaffold_creates_source_generator_and_tests() -> None:
     assert "<Language>" not in stub
     assert new_language.PLACEHOLDER in stub
     assert "def tiny_lang(truth_table: str) -> str:" in generator.read_text()
+    assert "LANGUAGE" not in generator.read_text()
+    assert "compat" not in generator_test.read_text()
 
 
 @pytest.mark.usefixtures("root")
@@ -47,6 +52,7 @@ def test_an_interpreter_only_language_gets_no_generator() -> None:
     paths = new_language.scaffold("Tiny", "other", generator=False)
     assert [path.name for path in paths[:2]] == ["interpreter.py", "test_tiny.py"]
     assert paths[1].parent == paths[0].parent / "tests"
+    assert any(path.name == "descriptor.py" for path in paths)
     assert not any(path.name == "generator.py" for path in paths)
     assert not (new_language.ROOT / "src/esolangs/generation/tiny.py").exists()
 
@@ -65,12 +71,12 @@ def test_scaffold_refuses_overwrite(root: Path) -> None:
         new_language.scaffold("Tiny", "other")
 
 
-def test_scaffold_refuses_a_shared_namespace_module(root: Path) -> None:
-    target = root / "src/esolangs/languages/generators.py"
+def test_scaffold_refuses_an_existing_namespace_module(root: Path) -> None:
+    target = root / "src/esolangs/languages/fixture.py"
     target.parent.mkdir(parents=True)
     target.write_text("owned")
     with pytest.raises(FileExistsError, match="refusing to overwrite"):
-        new_language.scaffold("Generators", "other")
+        new_language.scaffold("Fixture", "other")
     assert target.read_text() == "owned"
     assert not target.with_suffix("").exists()
 
@@ -88,7 +94,7 @@ def test_registration_ignores_old_generator_locations(root: Path) -> None:
     old.parent.mkdir(parents=True)
     old.write_text("owned")
     (gap,) = new_language._unregistered("Tiny", "tiny")
-    assert gap.where == "src/esolangs/registry/_table.py"
+    assert gap.where == "src/esolangs/languages/tiny/descriptor.py"
 
 
 def test_the_slug_is_the_registry_id() -> None:
@@ -158,37 +164,11 @@ def test_gate_runs_the_full_gate_not_a_scoped_one(
 def test_check_with_open_steps_is_not_a_failure(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    import types
-
-    # main imports ``from docs.generate import update_exports``; shadow that
-    # module, not a bare ``generate``, or the real writer runs against ROOT
-    # and rewrites src/esolangs/languages/generators.py in the working tree.
-    fake = types.ModuleType("docs.generate")
-    fake.update_exports = lambda *_: None
-    monkeypatch.setitem(sys.modules, "docs.generate", fake)
+    monkeypatch.setitem(sys.modules, "docs.generate", None)
     gap = new_language.Gap("somewhere", "do it")
     monkeypatch.setattr(new_language, "check", lambda _: [gap])
     assert new_language.main(["check", "Tiny"]) == 0
     assert "1 step(s) left" in capsys.readouterr().out
-
-
-def test_check_reruns_once_its_export_registers_a_language(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The registry loaded before the export was written lacks the language."""
-    import types
-
-    fake = types.ModuleType("docs.generate")
-    fake.update_exports = lambda *_: True
-    monkeypatch.setitem(sys.modules, "docs.generate", fake)
-
-    def execv(_: str, args: list[str]) -> None:
-        raise SystemExit(args)
-
-    monkeypatch.setattr(new_language.os, "execv", execv)
-    with pytest.raises(SystemExit) as rerun:
-        new_language.main(["check", "Tiny"])
-    assert rerun.value.code == [sys.executable, new_language.__file__, "check", "Tiny"]
 
 
 @pytest.mark.usefixtures("root")
@@ -223,7 +203,7 @@ def test_gap_report_prints_a_shell_safe_followup(
 def test_scaffold_reports_the_canonical_generator() -> None:
     new_language.scaffold("Tiny", "other")
     (gap,) = new_language._unregistered("Tiny", "tiny")
-    assert gap.where == "src/esolangs/languages/tiny/generator.py"
+    assert gap.where == "src/esolangs/languages/tiny/descriptor.py"
 
 
 def test_scaffold_collision_is_atomic(root: Path) -> None:

@@ -23,8 +23,9 @@ Decisions:
     collide remain unshared.  A shared walk adds one travel along a grid
     axis to the unshared descent, so commands stay O(sqrt T)
     ([proof_formulas.execution]); no ledger refuses a build.  A prefix
-    lookup can index up to ten shared leaf classes at n=7..12 (one prefix
-    bit at n=7), adding eight rows per class to one six-input body;
+    lookup can index up to ten shared leaf classes with one to six prefix
+    bits, adding eight rows per class to one six-input body. Ignored inputs
+    on the leaf adders can raise the physical input count above twelve;
     full-input parity uses 384 cells and 384 commands at n=9, four-class
     n=10 controls 1,152 cells and 291 commands.
     Narrow widths can use the indexed leaf decoder.
@@ -61,7 +62,6 @@ from esolangs.languages.dig.generator._leaf import (
 from esolangs.languages.dig.generator._shared import _dig_indexed_shared
 from esolangs.languages.dig.proof_formulas import execution, workspace
 from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._language import Language
 from esolangs.runtime._definition import RuntimeSpec
 
@@ -587,19 +587,3 @@ def _balance(table: str, default: str) -> str:
         if grid_width(banded) < grid_width(flat):
             candidates.append(banded)
     return min(candidates, key=balance_score)
-
-
-LANGUAGE = Language(
-    "Dig",
-    RuntimeSpec(
-        "dig",
-        category="grid_based",
-        split=True,
-        empty_program="Dig program cannot be empty",
-    ),
-    backend=BooleanBackend(generate=dig, balance=_balance, grid=True),
-    certification=CertificationSpec(
-        proof_execution=(execution, False, (7, 8, 9, 10, 11, 12)),
-        proof_workspace=(workspace, True, (5,)),
-    ),
-)

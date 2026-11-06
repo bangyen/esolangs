@@ -1,8 +1,9 @@
 """Boolfuck Boolean program generator: a decision tree over flip-only bit cells.
 
-Cells ``2i`` / ``2i+1`` hold input bit ``x_i`` and its level flag; cell ``2n``
-is the result R, cell ``-1`` scratch.  Bytes stream little-endian, so the first
-bit read is the value bit; it lands on the byte's cell and the other seven go to
+Tree cells ``2i`` / ``2i+1`` hold essential bit ``x_i`` and its level flag;
+cell ``2m`` is the result R for m essential inputs, cell ``-1`` scratch.
+Bytes stream little-endian, so the first bit read is the value bit; it lands
+on the byte's cell and the other seven go to
 scratch (bytes consumed whole).  Node ``i`` sets ``flag_i``; ``[+`` on the bit
 clears it and runs the one-side (which clears the flag); ``[+`` on the flag runs
 the zero-side only if the flag survived.  Every flag is 0 again on return.
@@ -14,7 +15,8 @@ two-input cofactors normalize to shared AND/XOR gates; input flips and output
 bias distinguish their functions without extra flags.  Affine tables stream
 through two data cells, toggling the accumulator once per selected bit.
 Symmetric tables stream their bytes into a unary count track and decide
-from the count alone.  R prints as bit 0 of the answer byte; bits 1..3
+from the count alone, printing from cell 1 before the high bits from cell 0.
+Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.
 
@@ -38,23 +40,17 @@ Decisions:
 
 from typing import Literal
 
+from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _validate_truth_table,
-    affine_form,
     constant_span_test,
     input_weights,
     move_text,
     subtree_ids,
 )
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.shared_block import ContinuationCost as _Cost
 from esolangs.generation.shared_flag import flag_tree_body
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.boolfuck.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 type _Kind = Literal["and", "xor"]
 type _Normal = tuple[_Kind | None, int, bool, bool, int | None]
@@ -68,7 +64,7 @@ def affine_stream(table: str) -> str | None:
     form = affine_form(table, n)
     if form is None:
         return None
-    bias, coefficients = form
+    bias, coefficients = form.bias, form.coefficients
     # Selected bytes cost at most 17 commands, ignored ones 10, plus at
     # most 19 for bias/printing: 17*n+19 fits the existing bound for n>=2.
     # Cells -1/0/1 use at most four address bits; machine/cursor state
@@ -101,18 +97,6 @@ _COUNT_BLOCK = (
 )
 
 
-def _decision_bits(table: str, n: int) -> list[int] | None:
-    """Return f[0..n], the output at each popcount, if table is symmetric."""
-    bits = [-1] * (n + 1)  # every popcount 0..n occurs, so no -1 survives
-    for row, bit in enumerate(table):
-        count = row.bit_count()
-        if bits[count] < 0:
-            bits[count] = int(bit)
-        elif bits[count] != int(bit):
-            return None
-    return bits
-
-
 def popcount_stream(table: str) -> str | None:
     """Stream a symmetric table's bytes into a unary count; decide by count.
 
@@ -133,15 +117,15 @@ def popcount_stream(table: str) -> str | None:
     the count-one flip and is 4n^2 + 30n + 8.
     """
     n = _validate_truth_table(table)
-    bits = _decision_bits(table, n)
+    bits = symmetric_outputs(table, n)
     if bits is None:
         return None
     parts = [_COUNT_BLOCK * n, ">"]
-    if bits[0]:
+    if bits[0] == "1":
         parts.append("+")
     parts.append(">")
     for j in range(1, n + 1):
-        if bits[j] ^ bits[j - 1]:
+        if bits[j] != bits[j - 1]:
             # On the track's j-1 cell; the answer sits j cells left.
             parts.append("[+" + "<" * j + "+" + ">" * j + "]")
         parts.append(">")
@@ -439,17 +423,3 @@ def _boolfuck_tree(truth_table: str) -> str:
     out.printer()
 
     return "".join(out.out)
-
-
-LANGUAGE = Language(
-    "Boolfuck",
-    RuntimeSpec("boolfuck", category="tape_based", eof="EOF supplies zero bits"),
-    backend=BooleanBackend(generate=boolfuck, wrap=wrap_chars),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        # Four to eight reach the AND/XOR gates (docs/proofs/boolfuck-gates.md).
-        proof_workspace=(workspace, False, (3, 4, 6, 7, 8))
-    ),
-)

@@ -17,8 +17,16 @@ Errors:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
+from esolangs.languages.bit_tilde.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.brackets import unmatched
 from esolangs.runtime.io import IO
 
@@ -101,6 +109,11 @@ def _advance(
     return (ind + 1, cell, tape)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "bit-tilde-v1", ("tape", "pointer", "instruction", "input_cursor")
+)
+
+
 class _Machine:
     """Per-run bit~ state: the bit pool, the pointer, and the cursor."""
 
@@ -140,6 +153,15 @@ class _Machine:
         """The addressable cells."""
         return list(self.state[2])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            tape=self.state[2],
+            pointer=self.state[1],
+            instruction=self.state[0],
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         # The pool is already a tuple, so it goes in as it stands, in the
@@ -169,10 +191,30 @@ class _Machine:
         self.state = _advance(self.state, self.code, byte, target)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("bit_tilde machines require text source")
+    if options:
+        raise TypeError("bit_tilde machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run a bit~ program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run a bit~ program."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

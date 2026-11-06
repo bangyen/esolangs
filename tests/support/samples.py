@@ -245,8 +245,8 @@ def _generated(name: str) -> tuple[Program, str]:
 
     program = esolangs.generate(name, "01")
     if esolangs.describe(name)["parameterized"]:
-        return esolangs.instantiate(name, program, [1]), ""
-    return program, esolangs.encode_inputs(name, [1])
+        return esolangs.instantiate(name, program, [1]).source, ""
+    return program.source, esolangs.encode_inputs(name, [1])
 
 
 # A generator language needs no hand sample: its generated program is one.

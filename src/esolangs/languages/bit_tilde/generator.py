@@ -19,17 +19,12 @@ Size:
 
 from itertools import pairwise
 
+from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _validate_truth_table,
-    affine_form,
     essential_inputs,
     read_at,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["bit_tilde"]
 
@@ -73,7 +68,7 @@ def _program(truth_table: str) -> str:
     lookup = _lookup(truth_table, n)
     if (form := affine_form(truth_table, n)) is None:
         return lookup
-    return min(lookup, _xor_window(*form), key=len)
+    return min(lookup, _xor_window(form.bias, form.coefficients), key=len)
 
 
 def _plant(cells: list[int]) -> str:
@@ -81,7 +76,7 @@ def _plant(cells: list[int]) -> str:
     return "".join(">" * (b - a) + "~" for a, b in pairwise([0, *cells]))
 
 
-def _xor_window(bias: int, coefficients: list[int]) -> str:
+def _xor_window(bias: int, coefficients: tuple[int, ...]) -> str:
     """XOR every counted input into one window and fix it up to ASCII.
 
     k digits XOR to ``0011000b`` for odd k and ``0000000b`` for even, so an
@@ -108,8 +103,7 @@ def _single_lookup(used: list[int], table: str, n: int) -> str:
         cells.append(31)
     prog = [_plant(cells), ">" * (33 - cells[-1])]
     prog.extend(_SELECTOR if i in used else ">)>>~<<<" for i in range(n))
-    if not used:
-        prog.append("<{~>~<}>")
+    # Without a selector, cell32 stays zero; ignored reads touch cells34..41.
     return "".join([*prog, _FINISH])
 
 
@@ -180,18 +174,3 @@ def _block_lookup(used: list[int], table: str, n: int) -> str:
             weight = 3 << (width - 2 - depth[i])
             prog.append("<" * 7 + ")>>~>~>>>>{" + "<" * weight + "}")
     return "".join([*prog, _FINISH])
-
-
-LANGUAGE = Language(
-    "bit~",
-    RuntimeSpec("bit_tilde", category="tape_based"),
-    backend=BooleanBackend(
-        generate=bit_tilde,
-        # Not a tree: planted entries a Horner jump addresses.
-        shape=Shape.LOOKUP,
-        wrap=wrap_chars,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-)

@@ -6,6 +6,7 @@ from itertools import pairwise, product
 import pytest
 
 import esolangs
+from esolangs import run
 from esolangs.generation.helpers import essential_inputs, read_at
 from esolangs.generation.raster_lookup.balance import _bounded_operations
 from esolangs.languages.piet.generator import piet as generate
@@ -25,7 +26,7 @@ def test_every_row_executes(truth_table: str) -> None:
     for bits in product((0, 1), repeat=inputs):
         stdin = "".join(f"{bit}\n" for bit in bits)
         row = int("".join(map(str, bits)), 2) if bits else 0
-        assert esolangs.run("Piet", program, stdin=stdin) == truth_table[row]
+        assert run("Piet", program, stdin=stdin).output == truth_table[row]
 
 
 def test_the_generator_scale_upscales_and_executes() -> None:
@@ -34,12 +35,12 @@ def test_the_generator_scale_upscales_and_executes() -> None:
     assert len(scaled.rows[0]) == 3 * len(plain.rows[0])
     for row, bits in enumerate(product((0, 1), repeat=2)):
         stdin = "".join(f"{bit}\n" for bit in bits)
-        assert esolangs.run("Piet", scaled, stdin=stdin) == "0110"[row]
+        assert run("Piet", scaled, stdin=stdin).output == "0110"[row]
 
 
 @pytest.mark.parametrize("balanced", [False, True])
 def test_and_uses_two_reads_multiply_and_output(*, balanced: bool) -> None:
-    program = esolangs.generate("Piet", "0001", balance=balanced)
+    program = esolangs.generate("Piet", "0001", balance=balanced).source
     assert isinstance(program, Raster)
     assert (len(program.rows[0]), len(program.rows)) == (6, 3)
     assert _evaluate("Piet", Raster.from_png(program.to_png()), inputs=2) == "0001"
@@ -82,7 +83,7 @@ def test_every_three_input_function_executes_through_png() -> None:
         total += pixels
         for row in range(8):
             stdin = "".join(f"{bit}\n" for bit in f"{row:03b}")
-            assert esolangs.run("Piet", program, stdin=stdin) == truth_table[row]
+            assert run("Piet", program, stdin=stdin).output == truth_table[row]
     # Parent table lookup emitted 38,997 codels over this exhaustive corpus.
     # The halved lookup (retired 2026-10-28) held this at 34,062; storing the
     # complement past half zeros brings it to 33,882.
@@ -102,7 +103,7 @@ def test_larger_functions_execute_through_png() -> None:
             tables.extend((table, table.translate(str.maketrans("01", "10"))))
         for table in tables:
             for balanced in (False, True):
-                image = esolangs.generate("Piet", table, balance=balanced)
+                image = esolangs.generate("Piet", table, balance=balanced).source
                 decoded = Raster.from_png(image.to_png())
                 assert _evaluate("Piet", decoded, inputs=inputs) == table
 
@@ -111,7 +112,7 @@ def test_larger_functions_execute_through_png() -> None:
 @pytest.mark.parametrize("balanced", [False, True])
 def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> None:
     table = "".join(str(int(row in (0, 7, 31, 63))) for row in range(64))
-    image = esolangs.generate("Piet", table, balance=balanced)
+    image = esolangs.generate("Piet", table, balance=balanced).source
     assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=6) == table
 
 
@@ -129,7 +130,7 @@ def test_ignored_inputs_are_read_but_not_indexed() -> None:
     assert [b - a for a, b in pairwise(widths)] == [2] * 7
     # The second input is ignored: the stored table is the one-input one.
     assert len(generate("0011").rows[0]) == len(generate("01").rows[0]) + 2
-    assert esolangs.run("Piet", generate("0" * 8), stdin="1\n1\n1\n") == "0"
+    assert run("Piet", generate("0" * 8), stdin="1\n1\n1\n").output == "0"
 
 
 def _codels(program: Raster) -> int:
@@ -191,8 +192,8 @@ def test_balance_raster_retains_layout(monkeypatch: pytest.MonkeyPatch) -> None:
             LANGUAGES["Piet"], backend=replace(LANGUAGES["Piet"].backend, balance=None)
         ),
     )
-    default = esolangs.generate("Piet", "0110")
-    balanced = esolangs.generate("Piet", "0110", balance=True)
+    default = esolangs.generate("Piet", "0110").source
+    balanced = esolangs.generate("Piet", "0110", balance=True).source
     assert isinstance(default, esolangs.Raster)
     assert isinstance(balanced, esolangs.Raster)
     assert balanced.to_png() == default.to_png()
@@ -202,20 +203,20 @@ def test_balance_raster_retains_layout(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize("table", [*TABLES, "10010110", "00000001", "01011010"])
 def test_piet_balance_matches_rendered_width_oracle(table: str) -> None:
     operations = _bounded_operations(table)
-    candidates = [esolangs.generate("Piet", table)]
+    candidates = [esolangs.generate("Piet", table).source]
     for width in range(13, sum(op.size for op in operations) + 7):
-        image = esolangs.generate("Piet", table, width=width)
+        image = esolangs.generate("Piet", table, width=width).source
         assert isinstance(image, Raster)
         candidates.append(image)
         assert (
-            esolangs.run(
+            run(
                 "Piet",
                 Raster.from_png(image.to_png()),
                 stdin="0\n" * (len(table).bit_length() - 1),
-            )
+            ).output
             == table[0]
         )
-    balanced = esolangs.generate("Piet", table, balance=True)
+    balanced = esolangs.generate("Piet", table, balance=True).source
     assert isinstance(balanced, Raster)
     old = min(candidates, key=score)
     assert score(balanced) <= score(old) or score(balanced)[1] < score(old)[1]
@@ -233,7 +234,7 @@ def test_piet_balance_matches_rendered_width_oracle(table: str) -> None:
 def test_piet_keeps_an_already_better_layout() -> None:
     from esolangs.generation.raster_lookup.balance import balance
 
-    source = esolangs.generate("Piet", "0001", balance=True)
+    source = esolangs.generate("Piet", "0001", balance=True).source
     assert isinstance(source, Raster)
     assert balance("0001", source) is source
     assert _evaluate("Piet", Raster.from_png(source.to_png()), inputs=2) == "0001"
@@ -250,7 +251,7 @@ def test_compact_folds_execute_without_growing() -> None:
             default = generate(table)
             old = _balanced_plan(_bounded_operations(table), default, compact=False)
             ceiling = min(old.score(), score(default))[1]
-            image = esolangs.generate("Piet", table, balance=True)
+            image = esolangs.generate("Piet", table, balance=True).source
             assert score(image)[1] <= ceiling
             assert (
                 _evaluate("Piet", Raster.from_png(image.to_png()), inputs=inputs)
@@ -266,12 +267,12 @@ def test_compact_folds_execute_without_growing() -> None:
 @pytest.mark.parametrize("width", [13, 19, 30])
 def test_compact_turns_and_halt_execute(width: int) -> None:
     table = "00010111"
-    image = esolangs.generate("Piet", table, width=width)
+    image = esolangs.generate("Piet", table, width=width).source
     assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=3) == table
 
 
 def test_compact_majority_is_smaller() -> None:
-    image = esolangs.generate("Piet", "00010111", balance=True)
+    image = esolangs.generate("Piet", "00010111", balance=True).source
     assert (len(image.rows[0]), len(image.rows)) == (13, 3)
 
 
@@ -287,18 +288,18 @@ def _check_majority() -> None:
                 str(int((row.bit_count() > n // 2) ^ inverted)) for row in range(1 << n)
             )
             for options in ({}, {"width": 13}, {"balance": True}, {"scale": 3}):
-                image = esolangs.generate("Piet", table, **options)
+                image = esolangs.generate("Piet", table, **options).source
                 assert isinstance(image, Raster)
                 image = Raster.from_png(image.to_png())
                 scale = 3 if options == {"scale": 3} else 1
                 for row in (0, 1, (1 << n) // 3, (1 << n) - 1):
                     io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)
                     machine = _Machine(image, io, scale=scale)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 10_000
                     assert io.getvalue() == table[row]
@@ -315,7 +316,7 @@ def _check_majority() -> None:
         str(int(sum((row >> (8 - i)) & 1 for i in selected) > 2)) for row in range(512)
     )
     for options in ({}, {"width": 13}, {"balance": True}):
-        image = esolangs.generate("Piet", table, **options)
+        image = esolangs.generate("Piet", table, **options).source
         assert isinstance(image, Raster)
         for row in (0, 1, 170, 511):
 
@@ -344,7 +345,7 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Piet", bit * (1 << n), **options)
+                program = esolangs.generate("Piet", bit * (1 << n), **options).source
                 if not options:
                     assert len(program.rows) * len(
                         program.rows[0]
@@ -356,11 +357,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "\n7\n", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 1000
                     assert io.getvalue() == bit
@@ -387,9 +388,9 @@ def _check_constants() -> None:
 
                 if not options:
                     scaled = esolangs.generate("Piet", bit * (1 << n), scale=3)
-                    assert len(scaled.rows) == 3 * len(program.rows)
-                    assert len(scaled.rows[0]) == 3 * len(program.rows[0])
-                    assert esolangs.run("Piet", scaled, stdin="1\n" * n) == bit
+                    assert len(scaled.source.rows) == 3 * len(program.rows)
+                    assert len(scaled.source.rows[0]) == 3 * len(program.rows[0])
+                    assert run("Piet", scaled, stdin="1\n" * n).output == bit
 
 
 def _check_triples() -> None:
@@ -414,17 +415,17 @@ def _check_triples() -> None:
             cases.append("".join(table[row & 127] for row in range(256)))
         for truth_table in cases:
             for options in ({}, {"width": 15}, {"balance": True}):
-                image = esolangs.generate("Piet", truth_table, **options)
+                image = esolangs.generate("Piet", truth_table, **options).source
                 assert isinstance(image, Raster)
                 image = Raster.from_png(image.to_png())
                 for row in (0, (1 << n) // 3, (1 << n) - 1):
                     io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
                     machine = _Machine(image, io, scale=1)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 10_000
                     assert io.getvalue() == truth_table[row]

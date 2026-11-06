@@ -12,7 +12,8 @@ from collections.abc import Callable
 from typing import Any
 
 import esolangs
-from esolangs.runtime._termination import _terminates
+from esolangs.artifacts import Artifact
+from esolangs.runtime._termination import _termination_result
 from scripts import benchmark
 
 #: Step cap for a candidate row, matching the removed screen's.
@@ -72,7 +73,7 @@ def resource_corpus(n: int) -> dict[str, str]:
 
 def execute(
     name: str,
-    program: esolangs.Program,
+    program: Artifact,
     table: str,
     options: dict[str, Any],
     *,
@@ -85,31 +86,28 @@ def execute(
     rows = (
         range(len(table)) if all_rows else sorted({0, len(table) // 2, len(table) - 1})
     )
-    source: esolangs.Program
+    source: esolangs.ProgramArtifact[esolangs.Program]
     for row in rows:
         bits = [int(bit) for bit in format(row, f"0{n}b")]
         if facts["parameterized"]:
             source = esolangs.instantiate(name, program, bits, settings=settings)
             stdin = ""
         else:
+            assert isinstance(program, esolangs.ProgramArtifact)
             source = program
             stdin = esolangs.encode_inputs(name, bits, truth_table=table)
         if facts["answer_mode"] == "termination":
-            assert isinstance(source, str)
             encoding = facts["answer_encoding"]
-            actual = _terminates(
-                name,
-                source,
-                stdin,
-                2,
-                str(encoding.index("halts")),
-                str(encoding.index("diverges")),
-                settings=settings,
+            proof = _termination_result(name, source, stdin, 2, settings=settings)
+            actual = str(
+                encoding.index("halts" if proof.decision.halts else "diverges")
             )
         else:
             actual = esolangs.read_answer(
                 name,
-                esolangs.run(name, source, stdin=stdin, timeout=2, settings=settings),
+                esolangs.run(
+                    name, source, stdin=stdin, timeout=2, settings=settings
+                ).output,
             )
         if actual != table[row]:
             raise ValueError(f"{name} row {row}: {actual!r} != {table[row]!r}")
@@ -171,7 +169,7 @@ def audit(
 
 def _worst(
     language: str,
-    program: esolangs.Program,
+    program: Artifact,
     table: str,
     rows: list[int],
     timeout: float = 30.0,

@@ -52,8 +52,10 @@ Decisions:
     * ``(True)`` and ``(False)`` are condition literals; the page shows a
       Condition's values but no spelling.
     * ``p`` prints no newline, and prints only a string or an integer.
-    * ``=`` needs equal types, so ``'1'=|1|`` is false; ``s`` takes only
-      strings and integers.
+    * Mixed-type ``=`` raises, as the existing runtime and tests require;
+      the page permits both types but leaves their comparison open. The
+      former docstring claim that it returned false contradicted execution.
+      ``s`` takes only strings and integers.
     * A line is stripped and has no interior blanks outside a string.
     * Inside a group only ``c + * = > r n`` are allowed, the operations that
       return a value; the rest always fail as a group, and rejecting them at
@@ -70,8 +72,13 @@ from types import MappingProxyType
 from typing import Any
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.between.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -305,6 +312,11 @@ def _advance(
     return (variables, nxt, False), out
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "between-v1", ("instruction", "variables", "exited", "input_cursor")
+)
+
+
 class _Machine:
     """A Between run: the variables and the index of the next instruction."""
 
@@ -322,6 +334,15 @@ class _Machine:
     @property
     def _state(self) -> _State:
         return (self.variables, self.ind, self.exited)
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.ind,
+            variables=frozenset(self.variables.items()),
+            exited=self.exited,
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -344,9 +365,29 @@ class _Machine:
             self.io.print_str(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("between machines require text source")
+    if options:
+        raise TypeError("between machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Between program until ``x`` or the last line."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Between program until ``x`` or the last line."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

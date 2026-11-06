@@ -42,7 +42,9 @@ class TestInProcess:
         image = esolangs.Raster.from_png(out)
         stdin = esolangs.encode_inputs(_RASTER, [1, 0])
         assert (
-            esolangs.read_answer(_RASTER, esolangs.run(_RASTER, image, stdin=stdin))
+            esolangs.read_answer(
+                _RASTER, esolangs.run(_RASTER, image, stdin=stdin).output
+            )
             == "1"
         )
 
@@ -110,7 +112,7 @@ class TestInProcess:
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         program = tmp_path / "prog.txt"
-        program.write_text(esolangs.generate(REFERENCE, "1101"))
+        esolangs.save_program(esolangs.generate(REFERENCE, "1101"), program)
         stdin = esolangs.encode_inputs(REFERENCE, [1, 0])
         out = call_main(["run", REFERENCE, str(program)], capsys, stdin=stdin)
         assert esolangs.read_answer(REFERENCE, out) == "0"
@@ -169,7 +171,7 @@ def test_width_option(
         assert max(len(line) for line in out.rstrip("\n").split("\n")) <= limit
         assert "\n" in out.rstrip("\n")
     if runs:
-        assert esolangs.run(REFERENCE, out, stdin="011") == "0"
+        assert esolangs.run(REFERENCE, out, stdin="011").output == "0"
 
 
 class TestHelp:
@@ -219,7 +221,7 @@ class TestProgramFailuresAreReported:
         path.write_text(generated.stdout.rstrip("\n"))
         result = run_cli("run", name, str(path))
         assert result.returncode == 2
-        char = esolangs.generate(name, "0110").char
+        char = esolangs.generate(name, "0110").bindings.char
         assert f"unfilled runs of {char!r}" in result.stderr
         assert "Traceback" not in result.stderr
 

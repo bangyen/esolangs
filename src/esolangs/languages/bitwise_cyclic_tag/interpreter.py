@@ -26,9 +26,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from functools import partial
+from typing import Any
+
+from esolangs.languages.bitwise_cyclic_tag.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import Completion
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -85,12 +93,17 @@ def _advance(state: _State, program: str, bit: str) -> tuple[_State, str | None]
     return ((head + 2) % size, read), operand if bit == "1" else None
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "bitwise-cyclic-tag-v1", ("instruction", "live_bits", "answer", "input_cursor")
+)
+
+
 class _Machine:
     """Per-run state: the program position, and a cursor into the data."""
 
     #: The answer is written on the step *after* the halt, so a caller that
     #: stops at ``halted`` has driven the program right and holds no output.
-    completion = Completion.POST_HALT
+    completion = CAPABILITIES.completion
 
     def __init__(self, code: str, io: IO) -> None:
         """Parse ``code`` into the program and the initial data-string."""
@@ -141,6 +154,15 @@ class _Machine:
         """The live data-string, leftmost first."""
         return [int(bit) for bit in self.data[self.state[1] :]]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.state[0],
+            live_bits=self.live,
+            answer=self.answer,
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection.
 
@@ -163,10 +185,26 @@ class _Machine:
             self.data.append(append)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines after shared source and option preparation."""
+    if not isinstance(source, str):
+        raise TypeError("bitwise_cyclic_tag machines require text source")
+    if options:
+        raise TypeError("bitwise_cyclic_tag machines accept no runtime options")
+    return partial(_Machine, source, **options)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run a BCT program, printing the bit its last deletion consumed."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run a BCT program, printing the bit its last deletion consumed."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -11,27 +11,26 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from esolangs.compressed import CompressedText, TextLimits
-from esolangs.exceptions import ArgumentError, ProgramError
-from esolangs.raster import Raster
-from esolangs.registry import LANGUAGES, resolve, template_char
-from esolangs.runtime._artifacts import (
+from esolangs.artifacts import (
     Artifact,
     ProgramArtifact,
     TemplateArtifact,
     TemplateBindings,
 )
+from esolangs.compressed import CompressedText, TextLimits
+from esolangs.exceptions import ArgumentError, ProgramError
+from esolangs.raster import Raster, png
+from esolangs.registry import LANGUAGES, resolve, template_char
 from esolangs.runtime._program import Program
 from esolangs.settings import DialectSettings, dialect_options, effective_settings
-from esolangs.tagged import _Tagged, source_adapter
 
 _FORMAT = "esolangs.program"
 
 
-def save_program(program: Program, path: str | PathLike[str]) -> None:
+def save_program(program: Program | Artifact, path: str | PathLike[str]) -> None:
     """Write a program as a native source file.
 
-    Text is UTF-8 with one file terminator, compressed source stays gzip,
+    Text is UTF-8 with a language-permitted terminator, compressed source stays gzip,
     and rasters are PNG. An existing file is replaced after encoding and
     writing succeed. Use :func:`dump_program` for a portable document that
     preserves dialect settings and template setters.
@@ -41,12 +40,28 @@ def save_program(program: Program, path: str | PathLike[str]) -> None:
         MissingDependencyError: A raster needs ``esolangs[image]`` for PNG.
     """
     try:
+        record = (
+            program
+            if isinstance(program, (ProgramArtifact, TemplateArtifact))
+            else None
+        )
+        origin = record.language if record is not None else None
+        if record is not None:
+            program = record.source
         if isinstance(program, CompressedText):
             source = program.to_gzip()
         elif isinstance(program, Raster):
-            source = program.to_png()
+            source = png.write_source(
+                program.rows,
+                record.language if record is not None else program.language,
+                record.settings if record is not None else program.settings,
+                record.scale if isinstance(record, ProgramArtifact) else program.scale,
+            )
         elif isinstance(program, str):
-            source = (program + "\n").encode("utf-8")
+            ending = (
+                "\n" if origin is None or LANGUAGES[origin].runtime.file_newline else ""
+            )
+            source = (program + ending).encode("utf-8")
         else:
             raise ProgramError("expected text, compressed source, or a raster")
         target = Path(path)
@@ -61,7 +76,10 @@ def save_program(program: Program, path: str | PathLike[str]) -> None:
 
 
 def dump_program(
-    language: str, program: Program, *, settings: DialectSettings | None = None
+    language: str,
+    program: Program | Artifact,
+    *,
+    settings: DialectSettings | None = None,
 ) -> str:
     """Return version-1 JSON preserving source, choices, and template setters.
 
@@ -96,8 +114,8 @@ def dump_program(
         "settings": encoded,
     }
     artifact = (
-        source._artifact  # noqa: SLF001 - source compatibility adapter
-        if isinstance(source, _Tagged)
+        program
+        if isinstance(program, (ProgramArtifact, TemplateArtifact))
         else ProgramArtifact(source, name, settings)
     )
     body = artifact.source
@@ -110,7 +128,10 @@ def dump_program(
         )
     elif isinstance(body, Raster):
         document.update(
-            kind="png", source=base64.b64encode(body.to_png()).decode("ascii")
+            kind="png",
+            source=base64.b64encode(
+                png.write_source(body.rows, name, settings, artifact.scale)
+            ).decode("ascii"),
         )
     elif isinstance(body, CompressedText):
         document.update(
@@ -236,8 +257,8 @@ _LOADERS: dict[
 }
 
 
-def load_program(language: str, document: str) -> Program:
-    """Restore version-1 JSON as tagged source for the requested language.
+def load_program(language: str, document: str) -> Artifact:
+    """Restore version-1 JSON as an explicit program or template record.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -279,7 +300,8 @@ def load_program(language: str, document: str) -> Program:
         settings = _settings(value["settings"], name)
         if not isinstance(kind, str) or kind not in _LOADERS:
             raise ValueError("unknown source kind")
-        source = source_adapter(_LOADERS[kind](value, name, settings))
-        return _read_source(name, source)
+        artifact = _LOADERS[kind](value, name, settings)
+        _read_source(name, artifact)
+        return artifact
     except (ValueError, TypeError) as error:
         raise ProgramError(f"invalid portable program: {error}") from error

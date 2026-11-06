@@ -16,13 +16,17 @@ from esolangs.languages.crement.generator import (
 )
 from esolangs.languages.crement.interpreter import _Machine
 from esolangs.vm import run_until_halt_or_cycle
-from tests.generators.fills import fill
 from tests.generators.sample_tables import five_input_sample
 from tests.support.divergence import diverges
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import dense, parity
 
-instantiate_crement = fill("Crement")
+
+def instantiate_crement(template: str, bits: list[int]) -> str:
+    """Bind native source with explicitly declared setters."""
+    bindings = esolangs.TemplateBindings(setters=crement_setters(template, len(bits)))
+    artifact = esolangs.TemplateArtifact(template, "Crement", bindings)
+    return esolangs.instantiate("Crement", artifact, bits).source
 
 
 def _result(program: str) -> str:
@@ -115,18 +119,18 @@ class TestCrementTree:
                     for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                         bits = list(map(int, f"{row:0{n}b}"))
                         program = esolangs.instantiate("Crement", template, bits)
-                        assert len(program.split()) == 3 * (n + 1)
-                        assert program.split()[3:] == [
+                        assert len(program.source.split()) == 3 * (n + 1)
+                        assert program.source.split()[3:] == [
                             v for b in bits for v in ("+J", "0", str(b))
                         ]
-                        machine = _Machine(program)
+                        machine = _Machine(program.source)
                         before = machine.snapshot()
-                        written = WrittenState(before)
+                        written = WrittenState(machine.workspace_snapshot())
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         assert machine.halted == (bit == "0")
                         assert (machine.snapshot() == before) == (bit == "1")
-                        assert written.bits == workspace(n, template)
+                        assert written.bits == workspace(n, template.source)
 
     def test_constant_subtrees_fold(self) -> None:
         """A one-dependency table is one node; parity is five, shared."""
@@ -230,7 +234,7 @@ def test_narrow_balance_regime_edge_executes(table) -> None:
 def test_balanced_packed_template_instantiates_for_its_table() -> None:
     """A balanced, line-packed template still fills for its own table."""
     table = "0001011000111110"
-    template = str(esolangs.generate("Crement", table, balance=True))
+    template = esolangs.generate("Crement", table, balance=True)
     for row, expected in enumerate(table):
         bits = [int(c) for c in format(row, "04b")]
         source = esolangs.instantiate("Crement", template, bits, truth_table=table)
@@ -291,13 +295,11 @@ class TestCrementSweepPins:
         assert len(runs(generic, TEMPLATE_CHAR, (PAIR,) * 3)) == 3
 
     def test_balanced_shape_is_pinned(self) -> None:
-        program = str(
-            esolangs.generate(
-                "Crement",
-                "00110000000011001001110100010000100110101010000001010110001111101001100110011110110101110001100000010010000001011100101111111101110011100010100111011100000001011101100110110011011101101010000100100011111100001011001111010011100110000101101111010100000110110110110001000100100111100010010101101001000010010101110001011101001100111011101011110000100001000001101011101001110011100001101010101110101010101100011101010111010010110110010010010011010010100011011001000100100010110011101110000110011111010111100001010011",
-                balance=True,
-            )
-        )
+        program = esolangs.generate(
+            "Crement",
+            "00110000000011001001110100010000100110101010000001010110001111101001100110011110110101110001100000010010000001011100101111111101110011100010100111011100000001011101100110110011011101101010000100100011111100001011001111010011100110000101101111010100000110110110110001000100100111100010010101101001000010010101110001011101001100111011101011110000100001000001101011101001110011100001101010101110101010101100011101010111010010110110010010010011010010100011011001000100100010110011101110000110011111010111100001010011",
+            balance=True,
+        ).source
         assert (
             len(program),
             program.count("\n") + 1,

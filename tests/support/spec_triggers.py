@@ -50,4 +50,4 @@ def run_trigger(name: str, trigger: dict[str, object]) -> str:
         stdin=str(trigger.get("stdin", "")),
         timeout=5,
         settings=chosen,
-    )
+    ).output

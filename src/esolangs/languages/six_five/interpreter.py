@@ -28,9 +28,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from esolangs.exceptions import HaltError
+from esolangs.languages.six_five.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 #: The largest value ``A`` can print.  Outputting a cell outside the valid
@@ -148,6 +156,11 @@ def _advance(
     return (ind + 1, cell, tape)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "six-five-v1", ("accumulator", "tape", "instruction", "input_cursor")
+)
+
+
 class _Machine:
     """Per-run 6-5 state: the tokens, cell, tape, and cursor."""
 
@@ -214,6 +227,15 @@ class _Machine:
         """The addressable cells."""
         return list(self.state[2])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            accumulator=self.cell,
+            tape=self.tape,
+            instruction=self.ind,
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         # Not the state's order: reordering would change every stored hash.
@@ -244,10 +266,30 @@ class _Machine:
         self.state = _advance(self.state, self.toks, byte, self.markers)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("six_five machines require text source")
+    if options:
+        raise TypeError("six_five machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run a 6-5 program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run a 6-5 program."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

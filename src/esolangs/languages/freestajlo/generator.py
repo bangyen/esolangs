@@ -6,18 +6,18 @@ one, and ``&.`` prints the entry that deep.  a AND NOT b is ``"0010";2*;+&.``.  
 about 32 rows a packed literal is shorter: six entries a printable character,
 and the row splits into the character ``&`` copies and the bit printed
 ([ablations.packed_literal]).  A symmetric table sums its reads instead and
-picks one of n + 1 entries ([ablations.symmetric_count]).  ``balance=True``
-cuts the literal into strings of about ``sqrt(2 * len)`` entries, pushed last
-first; each pushes a 0 between chunks, so the index ``i`` becomes ``i + i / c``
-(``$c/+``).  Uncut, the literal set the floor width and balanced area grew as
-T^2.
+picks one of m + 1 entries for m essential inputs
+([ablations.symmetric_count]). ``balance=True`` cuts the literal into strings
+of about ``sqrt(2 * len)`` entries, pushed last first; each pushes a 0 between
+chunks, so the index ``i`` becomes ``i + i / c`` (``$c/+``). Uncut, the literal
+set the floor width and balanced area grew as T^2.
 
 Size:
     T/6 + 4n + 20 chars past the crossover; n=4 parity: 16 chars, n=10
     random 1847: 230 chars. Constants: n + 2 chars and commands.
 
 Decisions:
-    A literal shares nothing; a constant is ``'c``, printed with no index.
+    A literal shares nothing; constants read every input, then print a bare digit.
 """
 
 from math import isqrt
@@ -29,14 +29,10 @@ from esolangs.generation.helpers import (
     symmetric_weights,
 )
 from esolangs.generation.token_balance import CELL_ASPECT
-from esolangs.generation.wrap import TokenWrapper, balance_program, balance_score
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.generation.wrap import balance_program, balance_score
 
 #: A string, ``'`` and its character, or a digit run is one unit: a break
 #: inside pushes a newline or splits a number.
-_UNIT = r'"[^"]*"|\'[\s\S]|\d+|[\s\S]'
 
 
 #: Table bits a packed character carries, and the code of its zero word: 64
@@ -61,11 +57,12 @@ def freestajlo(truth_table: str) -> str:
     packed = f'"{_pack(reduced)}"' + "".join(reads) + _DECODE
     forms = [plain, packed]
     if (symmetric := symmetric_weights(truth_table, n)) is not None:
-        # The count picks one of n + 1 entries ([ablations.symmetric_count]).
+        # The count picks one of len(used) + 1 entries
+        # ([ablations.symmetric_count]).
         counts = [";#" for _ in range(n)]
         for k, i in enumerate(used):
             counts[i] = ";+" if k else ";"
-        forms.append(f'"{symmetric[1]}"' + "".join(counts) + "&.")
+        forms.append(f'"{symmetric.table}"' + "".join(counts) + "&.")
     return min(forms, key=len)
 
 
@@ -107,19 +104,3 @@ def _pack(table: str) -> str:
         chr(_BASE + int(table[start : start + _WORD][::-1], 2))
         for start in range(0, len(table), _WORD)
     )
-
-
-LANGUAGE = Language(
-    "Freestajlo",
-    RuntimeSpec(
-        "freestajlo",
-        category="stack_based",
-        eof="an exhausted ',' is the spec's -1, an exhausted ';' its 0",
-    ),
-    backend=BooleanBackend(
-        generate=freestajlo,
-        shape=Shape.LOOKUP,
-        wrap=TokenWrapper(_UNIT),
-        balance=_balance,
-    ),
-)

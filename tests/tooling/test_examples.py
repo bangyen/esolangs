@@ -23,6 +23,7 @@ from esolangs.vm import (
 )
 from tests.support.generator_support import CHECK
 from tests.support.pick import first
+from tests.support.reference import REFERENCE
 
 BASE_DIR = Path(__file__).parents[2]
 
@@ -72,7 +73,7 @@ def test_boolean_example_matches_generator(name: str) -> None:
     """Each committed boolean program is what its generator produces today."""
     example = BOOLEAN_GENERATED[name]
     path = BASE_DIR / "src/esolangs" / esolangs.describe(name)["examples"][0]
-    program = example.build(balance=True)
+    program = example.build(balance=True).source
     stale = f"{path.relative_to(BASE_DIR)} is stale; run {REGENERATE}"
     if isinstance(program, CompressedText):
         saved = CompressedText(path.read_bytes())
@@ -83,25 +84,38 @@ def test_boolean_example_matches_generator(name: str) -> None:
         # PNG compression differs across platforms; the pixels are the program.
         assert Raster.from_png(path.read_bytes()) == program, stale
     else:
-        expected = (program + "\n").encode("utf-8")
+        ending = "\n" if LANGUAGES[esolangs.resolve(name)].runtime.file_newline else ""
+        expected = (program + ending).encode("utf-8")
         assert path.read_bytes() == expected, stale
 
 
 @pytest.mark.medium
+@pytest.mark.usefixtures("retired_source_adapters")
 def test_regeneration_yields_public_balanced_programs() -> None:
     import esolangs
     from scripts.docs.examples import boolean_programs
 
+    generate, instantiate = esolangs.generate, esolangs.instantiate
+
     programs = dict(boolean_programs())
+    assert all(
+        isinstance(program, esolangs.ProgramArtifact) for program in programs.values()
+    )
     assert programs.keys() == BOOLEAN_GENERATED.keys()
     for stem, example in BOOLEAN_GENERATED.items():
         language = canonical_id(stem.replace("-", " "))
-        expected = esolangs.generate(
-            language, example.table, balance=True, scale=example.scale
-        )
+        expected = generate(language, example.table, balance=True, scale=example.scale)
         if example.fill is not None:
-            expected = esolangs.instantiate(language, expected, example.bits)
-        assert programs[stem] == expected, stem
+            expected = instantiate(language, expected, example.bits)
+        assert esolangs.dump_program(language, programs[stem]) == esolangs.dump_program(
+            language, expected
+        ), stem
+        assert getattr(programs[stem], "language", None) == getattr(
+            expected, "language", None
+        )
+        assert getattr(programs[stem], "settings", None) == getattr(
+            expected, "settings", None
+        )
 
 
 def test_the_manifest_matches_what_the_script_would_write() -> None:
@@ -202,15 +216,9 @@ def test_boolean_example(name: str) -> None:
     _module, _inputs, expected, _splitlines, _kwargs = BOOLEAN_EXAMPLES[name]
     path = BASE_DIR / "src/esolangs" / esolangs.describe(name)["examples"][0]
     stdin = BOOLEAN_GENERATED[name].stdin
-    program = (
-        Raster.from_png(path.read_bytes())
-        if path.suffix == ".png"
-        else CompressedText(path.read_bytes())
-        if path.suffix == ".gz"
-        else path.read_text(encoding="utf-8").removesuffix("\n")
-    )
+    program = esolangs._read_source(name, path)
     if isinstance(program, Raster):
-        got = esolangs.run(name, program, stdin=stdin)
+        got = esolangs.run(name, program, stdin=stdin).output
     else:
         vm = make_vm(VM_LANGUAGE[_module], program, stdin=stdin)
     if name == "a-painter-ant":
@@ -271,7 +279,8 @@ class TestTheWritersWriteWhatTheBuildersBuild:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         module = self._redirect(monkeypatch, tmp_path / "examples")
-        monkeypatch.setitem(module.SETS, "boolean", lambda: iter([("sample", "x")]))
+        program = esolangs.ProgramArtifact("x", REFERENCE)
+        monkeypatch.setitem(module.SETS, "boolean", lambda: iter([("sample", program)]))
         module.write_set("boolean")
         capsys.readouterr()
         module.write_set("boolean")
@@ -293,8 +302,12 @@ class TestTheWritersWriteWhatTheBuildersBuild:
             for stem in BOOLEAN_GENERATED
             if canonical_id(stem.replace("-", " ")) == painted["id"]
         )
-        raster = Raster.from_png(BOOLEAN_GENERATED[stem].build(balance=True).to_png())
-        monkeypatch.setitem(module.SETS, "boolean", lambda: iter([("img", raster)]))
+        program = BOOLEAN_GENERATED[stem].build(balance=True)
+        raster = Raster.from_png(program.source.to_png())
+        artifact = esolangs.ProgramArtifact(
+            raster, program.language, program.settings, program.scale
+        )
+        monkeypatch.setitem(module.SETS, "boolean", lambda: iter([("img", artifact)]))
         module.write_set("boolean")
         path = tmp_path / "examples" / "img/img.png"
         Image.open(path).save(path, compress_level=1)
@@ -329,6 +342,6 @@ def test_compressed_example_equality_uses_source_text() -> None:
     first = gzip.compress(text, compresslevel=1, mtime=0)
     second = gzip.compress(text, compresslevel=9, mtime=0)
     assert first != second
-    program = CompressedText(second)
+    program = esolangs.ProgramArtifact(CompressedText(second), REFERENCE)
     assert _same_program(first, second, program)
     assert not _same_program(gzip.compress(text + b"1"), second, program)

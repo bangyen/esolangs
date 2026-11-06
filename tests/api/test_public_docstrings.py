@@ -59,14 +59,14 @@ def _first(trait: str) -> str:
     )
 
 
-def _over_cap() -> object:
+def _over_cap(generate=esolangs.generate) -> object:
     """Generate one input past the smallest declared arity cap."""
     cap, name = min(
         (d["generator_max_inputs"], n)
         for n in esolangs.list_languages()
         if (d := esolangs.describe(n))["generator_max_inputs"]
     )
-    return esolangs.generate(name, "01" * 2**cap)
+    return generate(name, "01" * 2**cap)
 
 
 def _halting_trigger() -> str:
@@ -77,13 +77,13 @@ def _halting_trigger() -> str:
     return run_trigger(name, trigger)
 
 
-def _template() -> esolangs.Program:
+def _template() -> esolangs.Artifact:
     return esolangs.generate(_first("parameterized"), "0110")
 
 
 def _raster_png() -> bytes:
     raster = esolangs.generate(_first("raster"), "01")
-    return raster.to_png()  # type: ignore[union-attr]
+    return raster.source.to_png()  # type: ignore[union-attr]
 
 
 def _without_pillow(call: Callable[[], object]) -> object:
@@ -96,12 +96,12 @@ def _without_pillow(call: Callable[[], object]) -> object:
 
 def _run_png_without_pillow() -> object:
     data = _raster_png()
-    return _without_pillow(lambda: esolangs.run(_first("raster"), data))
+    return _without_pillow(lambda: esolangs.run(_first("raster"), data).output)
 
 
-def _load_png_without_pillow() -> object:
+def _load_png_without_pillow(load=esolangs.load_program) -> object:
     document = esolangs.dump_program(_first("raster"), _raster_png())
-    return _without_pillow(lambda: esolangs.load_program(_first("raster"), document))
+    return _without_pillow(lambda: load(_first("raster"), document))
 
 
 def _no_docstrings(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -150,7 +150,12 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         lambda: esolangs.generate(R, "01", balance=True, width=5),
         None,
     ),
-    ("generate", x.ArgumentError, lambda: esolangs.generate(R, "01", scale=2), None),
+    (
+        "generate",
+        x.ArgumentError,
+        lambda: esolangs.generate(R, "01", scale=2),
+        None,
+    ),
     (
         "generate",
         x.ArgumentError,
@@ -182,39 +187,39 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         lambda: esolangs.instantiate(_first("parameterized"), _template(), [1, 2]),
         None,
     ),
-    ("run", x.UnknownLanguageError, lambda: esolangs.run("Nolang", ""), None),
+    ("run", x.UnknownLanguageError, lambda: esolangs.run("Nolang", "").output, None),
     (
         "run",
         x.ArgumentError,
-        lambda: esolangs.run(R, "", isolated=True, max_steps=5),
+        lambda: esolangs.run(R, "", max_steps=-1).output,
         None,
     ),
-    ("run", x.ArgumentError, lambda: esolangs.run(R, "", seed=1), None),
-    ("run", x.ProgramError, lambda: esolangs.run(R, "["), None),
-    ("run", x.ProgramNotFoundError, lambda: esolangs.run(R, _MISSING), None),
+    ("run", x.ArgumentError, lambda: esolangs.run(R, "", seed=1).output, None),
+    ("run", x.ProgramError, lambda: esolangs.run(R, "[").output, None),
+    ("run", x.ProgramNotFoundError, lambda: esolangs.run(R, _MISSING).output, None),
     (
         "run",
         x.TemplateError,
-        lambda: esolangs.run(_first("parameterized"), _template()),
+        lambda: esolangs.run(_first("parameterized"), _template()).output,
         None,
     ),
-    ("run", x.InputExhaustedError, lambda: esolangs.run(R, ","), None),
+    ("run", x.InputExhaustedError, lambda: esolangs.run(R, ",").output, None),
     (
         "run",
         x.ExecutionTimeoutError,
-        lambda: esolangs.run(R, "+[]", timeout=0.2),
+        lambda: esolangs.run(R, "+[]", timeout=0.2).output,
         None,
     ),
     (
         "run",
         x.ExecutionTimeoutError,
-        lambda: esolangs.run(R, "+[]", max_steps=100),
+        lambda: esolangs.run(R, "+[]", max_steps=100).output,
         None,
     ),
     (
         "run",
         x.InterpreterLimitError,
-        lambda: esolangs.run(R, "+[.]", isolated=True, timeout=5, max_output=10),
+        lambda: esolangs.run(R, "+[.]", isolated=True, timeout=5, max_output=10).output,
         None,
     ),
     ("run", x.HaltError, _halting_trigger, None),
@@ -307,7 +312,12 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         lambda: esolangs.load_program(R, b"{}"),  # type: ignore[arg-type]
         None,
     ),
-    ("load_program", x.ProgramError, lambda: esolangs.load_program(R, "{}"), None),
+    (
+        "load_program",
+        x.ProgramError,
+        lambda: esolangs.load_program(R, "{}"),
+        None,
+    ),
     (
         "load_program",
         x.ProgramError,

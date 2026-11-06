@@ -33,11 +33,6 @@ from esolangs.generation.helpers import (
     subtree_ids,
     subtree_slot,
 )
-from esolangs.generation.wrap import _six_five
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["six_five"]
 
@@ -76,7 +71,7 @@ def _six_five_markers(table: str) -> int:
     One per internal node the fold leaves; a slice whose characters agree
     folds to a leaf.  Pass a permuted table for that order's count -- the
     35-label budget is a per-order gate.  Spans, not slices: O(2**n).  A
-    node that copies or inverts its bit spends no label but still counts:
+    skip node spends no label but still counts:
     the gate is a bound, so the tree-or-shared choice is unmoved (counted
     exactly, one n == 6 table took a tree 341 -> 561).
     """
@@ -367,7 +362,9 @@ class _Layout:
         return (*key, *leaf) if key[0] < 0 else (*key, entry)
 
     def _label(self, value: int) -> str:
-        # A probe may run past the budget; its text is thrown away.
+        # Shared layouts discard text above the budget; plain trees must fit.
+        if value > _SIX_FIVE_MAX_LABEL and not self.share:
+            raise AssertionError("plain tree exceeds label budget")
         return _six_five_label(min(value, _SIX_FIVE_MAX_LABEL))
 
     def branch(
@@ -576,17 +573,3 @@ def _six_five_const(value: int) -> str:
     q, r = divmod(value, 6)
     # A remainder of five already satisfies 5*k <= value.
     return "6" * q + "62" * r
-
-
-LANGUAGE = Language(
-    "6-5",
-    RuntimeSpec("six_five", category="tape_based"),
-    backend=BooleanBackend(
-        generate=six_five,
-        # 7n/8n are two-character tokens; see ``_SIX_FIVE_COMMAND``.
-        wrap=_six_five,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-)

@@ -43,12 +43,6 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
-from esolangs.languages.forbin.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 _FORBIN_ALPHABET = ascii_letters
 _FORBIN_RESERVED = {"for", "in", "main", "out", "return"}
@@ -102,8 +96,9 @@ def _byte(bit: int) -> str:
 def forbin(truth_table: str, width: int | None = None) -> str:
     """Build a Forbin program computing the given truth table.
 
-    A supplied width uses disjoint guards and grammar-token wrapping, with
-    a four-column floor for ``main``. Unwrapped output retains early returns.
+    A supplied width keeps early returns when they fit; otherwise it uses
+    disjoint guards and grammar-token wrapping, with a four-column floor
+    for ``main``.
     The shortest block width in ``_BLOCK_WIDTHS`` is kept
     ([ablations.block_width_race]).
 
@@ -124,19 +119,23 @@ def forbin(truth_table: str, width: int | None = None) -> str:
         # The default needs return to keep its two-step bound; narrow out falls off.
         narrow = program.replace("return(out ", "out ").removesuffix(")}") + ";}"
         return _wrapped(narrow, width)
-    widths = dict.fromkeys(min(n, bits) for bits in _BLOCK_WIDTHS)
-    return min((_build(truth_table, width, bits) for bits in widths), key=len)
+    weights, table = input_weights(truth_table, n)
+    retained = len(table).bit_length() - 1
+    widths = dict.fromkeys(min(retained, bits) for bits in _BLOCK_WIDTHS)
+    return min(
+        (_build_projected(weights, table, width, bits) for bits in widths), key=len
+    )
 
 
-def _build(truth_table: str, width: int | None, bits: int) -> str:
-    """Build the program whose shift register addresses ``bits`` inputs."""
+def _build_projected(
+    weights: list[int], table: str, width: int | None, bits: int
+) -> str:
+    """Build one register size, reusing the projection across the race."""
     if width is not None:
-        natural = _build(truth_table, None, bits)
+        natural = _build_projected(weights, table, None, bits)
         if grid_width(natural) <= width:
             return natural
-    # The tree is built over the essential inputs; an ignored input is still
-    # read, but its kept bit drops into the scratch name with the other seven.
-    weights, table = input_weights(truth_table, _validate_truth_table(truth_table))
+    # Ignored inputs are read into scratch; only retained bits enter the tree.
     n = len(table).bit_length() - 1
     low = min(n, bits)
     high = n - low
@@ -269,9 +268,8 @@ class _TreeBuilder:
     def _branch(self, level: int, row: int, span: int) -> list[str]:
         names = self.names
         if level == self.high:
-            # The literal block goes on a line of its own: it is one
-            # unbreakable token, and the wrapper holds a line to its width
-            # unless a single token already overruns it.
+            # The literal block starts on its own line; commas let the
+            # wrapper split its digits when the block exceeds the width.
             self.used.add(names.table)
             block = ",".join(self.truth_table[row : row + span])
             if self.narrow:
@@ -335,23 +333,3 @@ def _balance(table: str, default: str) -> str:
     )
     rows = _join_tokens(spaced, width, "").split("\n")
     return "\n".join(row.rstrip() for row in rows)
-
-
-LANGUAGE = Language(
-    "Forbin",
-    RuntimeSpec(
-        "forbin",
-        category="variable_based",
-        empty_program="Forbin program has no main function",
-    ),
-    backend=BooleanBackend(
-        generate=forbin,
-        # Not a tree: one painted call argument per entry, halved down to the first.
-        shape=Shape.LOOKUP,
-        balance=_balance,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 8))),
-)

@@ -9,8 +9,8 @@ corridor ends where the trailing run of equal answers starts: a walk halts
 there, and every index past it shares its answer.  Constant roots restore
 each input to one white origin, then leave it black or white.
 
-A table whose leading run is longer than its trailing run walks the mirror
-(:func:`_flipped`): the corridor holds the top index first, a zero input
+The mirror (:func:`_flipped`) trims the leading run instead: the corridor
+holds the top index first, a zero input
 walks the black lane east, and a white wall cell with its lane stopper
 clamps the walk.  Either corridor may paint its answers on the zeros
 instead of the ones, which reads complemented; a start ``S`` for ``N`` and a
@@ -37,18 +37,8 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
     input_weights,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.a_painter_ant.proof_formulas import execution
-from esolangs.registry._backend import BooleanBackend, Shape, TemplateSpec
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["a_painter_ant"]
-
-
-PAIR = ("n", "N")
 
 
 def a_painter_ant(truth_table: str) -> str:
@@ -151,28 +141,3 @@ def _westward_flipped(table: str, weights: list[int], *, invert: bool) -> str:
         out.append("e" * weight + "SN")
     out.append("s" + "nN" * invert)
     return "".join(out)
-
-
-LANGUAGE = Language(
-    "A Painter Ant",
-    RuntimeSpec(
-        "a_painter_ant", completion_entrypoint="_execute", category="grid_based"
-    ),
-    backend=BooleanBackend(
-        generate=a_painter_ant,
-        # Not a tree: one corridor cell per row, walked by the inputs' weights.
-        shape=Shape.LOOKUP,
-        wrap=wrap_chars,
-        template=TemplateSpec(pair=PAIR),
-    ),
-    contract=BooleanContract(
-        answer_mode="dump",
-        answer_pattern=r"(?m)^[.#o@]*([o@])[.#o@]*$",
-        answer_values=("o", "@"),
-        note="A Painter Ant has no output: it paints a grid and the answer "
-        "is the colour of the cell the ant rests on, "
-        "shown by 'o' (on black, a zero) or '@' (on white, a one)",
-    ),
-    example=Example(expected="....\n####\n.o.#"),
-    certification=CertificationSpec(proof_execution=(execution, True, (3, 6))),
-)

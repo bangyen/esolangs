@@ -50,13 +50,8 @@ from esolangs.generation.helpers import (
     move_text,
     subtree_ids,
 )
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.back.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, TemplateSpec
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
 
 _Node = tuple[int, int]
 _Grid = dict[tuple[int, int], str]
@@ -64,7 +59,6 @@ _Grid = dict[tuple[int, int], str]
 
 #: Finisher for a cell primed to 1: ``-`` flips it to 0, ``+`` is inert.
 #: Both are one grid cell, so a run is the exact width of its program.
-PAIR = ("-", "+")
 #: Pair leaves act on the input bit already held in the answer cell.
 _PAIR_FINISHERS = {"01": "*", "10": "-*", "00": "+-*", "11": "+--*"}
 _BACK_INPUT = TEMPLATE_CHAR
@@ -115,7 +109,7 @@ def _reflect_back(grid: _Grid, height: int, width: int) -> str:
     reflection reverses cells.  Only the beam mirrors swap; ``<`` and ``>``
     move the tape head and keep their meanings.  Rendered from the sparse
     cells, each row only as long as its last one, so the cost is the
-    output's size rather than the bounding box (``2**n`` rows by ``4n``).
+    output's size rather than the full height-by-width bounding box.
     """
     rows: list[dict[int, str]] = [{} for _ in range(height)]
     for (row, column), cell in grid.items():
@@ -281,9 +275,7 @@ def back(truth_table: str, width: int | None = None) -> str:
         )
     levels = len(table).bit_length() - 1
     order = tuple(range(levels))
-    if width is None and all(
-        bit == table[(1 << row.bit_count()) - 1] for row, bit in enumerate(table)
-    ):
+    if width is None and symmetric_outputs(table, levels) is not None:
         # Popcount functions are invariant under reversal. The same comb then
         # needs a shorter loader walk ([ablations.symmetric_reverse_loader]).
         order = tuple(reversed(order))
@@ -482,7 +474,6 @@ def _back_ordered(
 
     A node tests the current cell, *then* advances, so level ``k`` tests cell
     ``k`` and input ``perm[k]`` must load there, except the held final bit.
-    Other next-cell halls test cell ``k + 1`` instead.
     Getting it wrong computes a different function.
 
     The load runs the inputs in name order (run k *is* input k) and walks the
@@ -538,7 +529,7 @@ def _back_ordered(
     # Reverse name order: the load is drawn bottom-up in column 0, so this
     # emits input 0 first.
     units = _back_load(list(range(n - 1, -1, -1)), cells, weights, levels - 1, n)
-    # Height is max(tree 2**n, load units + 1).  Past n=3 load rows share with
+    # Height is max(tree rows, load units + 1).  Past n=3 load rows share with
     # tree rows; safe only because a run is one character for either bit.
     rows, tree_width = _extent(grid)
     height = max(rows, 1 + len(units))
@@ -565,31 +556,3 @@ def _balance(table: str, default: str) -> str:
         if len(reduced) > 1 << base
     )
     return min(candidates, key=balance_score)
-
-
-LANGUAGE = Language(
-    "Back",
-    RuntimeSpec(
-        "back",
-        category="tape_based",
-        split=True,
-        empty_program="Back program cannot be empty",
-    ),
-    backend=BooleanBackend(
-        generate=back,
-        balance=_balance,
-        no_wrap="the beam path and embedded input occupy fixed grid coordinates",
-        template=TemplateSpec(pair=PAIR),
-        grid=True,
-    ),
-    contract=BooleanContract(
-        answer_mode="dump",
-        note="Back has no output instruction and dumps its tape at halt; "
-        "the answer is cell n; earlier cells are input storage or scratch",
-    ),
-    example=Example(expected="1 0 0"),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (1, 2, 3, 4, 5, 6, 7, 8, 9)),
-        proof_workspace=(workspace, True, (1, 2, 3, 6)),
-    ),
-)

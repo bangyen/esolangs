@@ -83,7 +83,7 @@ def test_wiki_examples(language, page, example, citation) -> None:
             timeout=5,
             seed=example.get("seed"),
             settings=settings,
-        )
+        ).output
         if example.get("vm", "seed" not in example):
             vm = make_vm(language, source, stdin=stdin, settings=settings)
             assert complete_vm(vm, max_steps=None) == output, "stepping parity"

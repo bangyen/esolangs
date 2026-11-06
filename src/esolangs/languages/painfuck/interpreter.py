@@ -35,13 +35,17 @@ Commands:
 
 Input/output:
     ``u`` prints ``chr(cell & 0xFF)``.  Reads at exhausted input raise.
-    ``i`` on a non-integer line halts.
+    ``i`` on a non-integer token halts.
 
 Errors:
     InputExhaustedError: ``i`` or ``j`` reads at EOF.
-    HaltError: ``i`` on a non-integer line; ``b`` with no open loop.
+    HaltError: ``i`` on a non-integer token; ``b`` with no open loop.
 
 Decisions:
+    * ``i`` reads one whitespace-delimited decimal token, leaving its
+      delimiter; the spec leaves input framing open.
+    * A trailing ``y`` consumes its owed coins and ends the step: there is
+      no next command to execute.
     * The tape is unbounded both ways: ``l`` at the leftmost cell grows it a
       zero cell on the left.  The wiki says nothing about the left edge, and
       cells left of the start are allowed.
@@ -66,14 +70,19 @@ Decisions:
       unmatched ``a`` on zero halts.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any, cast
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.painfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.randomness import Randomness, draw
 from esolangs.runtime.source_hints import with_hint
@@ -388,7 +397,7 @@ def _do_a(step: _Step) -> None:
 
 
 def _do_b(step: _Step) -> None:
-    """Jump back to the matching loop entry, or fault."""
+    """Pop the loop entry; jump back only while the cell is nonzero."""
     if not step.loop:
         raise _Halted(
             step.snapshot(),
@@ -398,7 +407,8 @@ def _do_b(step: _Step) -> None:
                 hint="execute a matching loop opener before b",
             ),
         )
-    step.ind = step.loop[-1]
+    if step.tape[step.ptr] != 0:
+        step.ind = step.loop[-1]
     step.loop = step.loop[:-1]
 
 
@@ -444,9 +454,11 @@ def _do_y(step: _Step) -> _After | None:
     """
     owed = step.rep + 1
     step.rep = owed - sum(step.coins.take() for _ in range(owed))
-    if step.ind < step.n:
-        step.cmd = step.prog[step.ind]
-        step.ind += 1
+    if step.ind == step.n:
+        step.rep = 0
+        return _After.BREAK
+    step.cmd = step.prog[step.ind]
+    step.ind += 1
     return _After.BREAK if step.rep <= 0 else None
 
 
@@ -589,6 +601,22 @@ def _advance(
     return step.finish()
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "painfuck-v1",
+    (
+        "tape",
+        "loops",
+        "pointer",
+        "instruction",
+        "repeat",
+        "origin",
+        "input_cursor",
+        "input_reads",
+        "draws",
+    ),
+)
+
+
 class _Machine:
     """Per-run Painfuck state: the tape, loop stack, pointer, and cursor.
 
@@ -631,6 +659,20 @@ class _Machine:
     def stack(self) -> list[object]:
         """The stack."""
         return list(self.loop)
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            tape=self.tape,
+            loops=self.loop,
+            pointer=self.ptr,
+            instruction=self.ind,
+            repeat=self.rep,
+            origin=self.origin,
+            input_cursor=self.io.progress(),
+            input_reads=self._input_reads,
+            draws=self._random_draws,
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -757,13 +799,37 @@ class _Machine:
         self.io.print_str(piece * effect.count)
 
 
-def run(code: str, io: IO, rng: Randomness | None = None) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind text and caller-owned RNG; construct state only when IO is supplied."""
+    if not isinstance(source, str):
+        raise TypeError("painfuck machines require text source")
+    if options.keys() - {"rng"}:
+        raise TypeError("painfuck machines accept only the rng runtime option")
+    rng = options.get("rng")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io, rng)
+
+    return build
+
+
+def _execute(code: str, io: IO, rng: Randomness | None = None) -> CompletionReport:
     """Run a Painfuck program, flipping ``y``'s coin with ``rng``.
 
     ``None`` draws for real.  Same signature as the other random-drawing runs.
     """
     machine = _Machine(code, io, rng)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO, rng: Randomness | None = None) -> None:
+    """Run a Painfuck program, flipping ``y``'s coin with ``rng``.
+
+    ``None`` draws for real.  Same signature as the other random-drawing runs.
+    """
+    _execute(code, io, rng)
 
 
 if __name__ == "__main__":

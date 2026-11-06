@@ -15,9 +15,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from esolangs.exceptions import HaltError
+from esolangs.languages.underload.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 type _State = tuple[str, int, tuple[str, ...]]
@@ -83,6 +91,11 @@ def _advance(state: _State) -> tuple[_State, _Effect]:
     return (program, at + 1, stack), printed
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "underload-v1", ("program", "instruction", "stack", "input_cursor")
+)
+
+
 class _Machine:
     """Underload's growing program and string stack."""
 
@@ -103,6 +116,15 @@ class _Machine:
     def stack(self) -> list[object]:
         return list(self.state[2])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            program=self.state[0],
+            instruction=self.state[1],
+            stack=self.state[2],
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         return (*self.state, self.io.progress())
 
@@ -114,10 +136,30 @@ class _Machine:
             self.io.print_str(effect)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("underload machines require text source")
+    if options:
+        raise TypeError("underload machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Execute an Underload program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Execute an Underload program."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

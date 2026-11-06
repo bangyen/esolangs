@@ -38,11 +38,17 @@ Decisions:
 
 from __future__ import annotations
 
-from typing import NamedTuple, cast
+from collections.abc import Mapping
+from typing import Any, NamedTuple, cast
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.caballo.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.randomness import Randomness, draw
 
@@ -229,6 +235,11 @@ def _render(stack: _Stack) -> str:
     return "[" + ",".join(map(str, stack)) + "]"
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "caballo-v1", ("frames", "distribution", "stopped", "input_cursor")
+)
+
+
 class _Machine:
     """The run state: the pending frames, the mapping, and the halt."""
 
@@ -259,6 +270,17 @@ class _Machine:
     def stack(self) -> list[object]:
         """The pending frames' kinds, innermost last."""
         return [frame[0] for frame in self.state.frames]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            frames=tuple(tuple(frame) for frame in self.state.frames),
+            distribution=tuple(
+                (tuple(stack), weight) for stack, weight in self.state.mapping
+            ),
+            stopped=self.done,
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -316,10 +338,31 @@ class _Machine:
             ticket -= weight
 
 
-def run(code: str, io: IO, rng: Randomness | None = None) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind text and caller-owned RNG; construct state only when IO is supplied."""
+    if not isinstance(source, str):
+        raise TypeError("caballo machines require text source")
+    if options.keys() - {"rng"}:
+        raise TypeError("caballo machines accept only the rng runtime option")
+    rng = options.get("rng")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io, rng)
+
+    return build
+
+
+def _execute(code: str, io: IO, rng: Randomness | None = None) -> CompletionReport:
     """Run a Caballo program on the input stack and print one result."""
     machine = _Machine(code, io, rng)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO, rng: Randomness | None = None) -> None:
+    """Run a Caballo program on the input stack and print one result."""
+    _execute(code, io, rng)
 
 
 if __name__ == "__main__":

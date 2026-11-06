@@ -1,4 +1,4 @@
-"""Artifact-backed source adapters preserve execution and persistence."""
+"""Immutable artifacts retain bindings, execution and persistence metadata."""
 
 import pickle
 from dataclasses import FrozenInstanceError
@@ -7,13 +7,12 @@ from pathlib import Path
 import pytest
 
 import esolangs
-from esolangs.registry import LANGUAGES
-from esolangs.runtime._artifacts import (
+from esolangs.artifacts import (
     ProgramArtifact,
     TemplateArtifact,
     TemplateBindings,
 )
-from esolangs.tagged import _Tagged, _Template
+from esolangs.registry import LANGUAGES
 from tests.support.evaluation import _evaluate
 from tests.support.pick import languages, one, one_where
 from tests.support.reference import REFERENCE
@@ -38,36 +37,77 @@ _PILOTS = [
 @pytest.mark.medium
 @pytest.mark.parametrize(("language", "table"), _PILOTS)
 def test_artifact_persistence_executes_the_same_table(
-    language: str, table: str, tmp_path: Path
+    language: str, table: str, tmp_path: Path, monkeypatch
 ) -> None:
+    import esolangs.portable as portable
+
     inputs = len(table).bit_length() - 1
-    source = esolangs.generate(language, table)
-    document = esolangs.dump_program(language, source)
-    restored = esolangs.load_program(language, document)
-    assert esolangs.dump_program(language, restored) == document
-    for program in (source, restored, pickle.loads(pickle.dumps(source))):
-        assert _evaluate(language, program, inputs=inputs) == table
+    choices = esolangs.DialectSettings()
+    scale = 2 if LANGUAGES[language].runtime.source_kind == "raster" else 1
+    source = esolangs.generate(language, table, scale=scale, settings=choices)
+
+    def refuse_adapter(*_args):
+        raise AssertionError("explicit artifact converted to compatibility source")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(portable, "source_adapter", refuse_adapter, raising=False)
+        patch.setattr(esolangs.Raster, "tagged", refuse_adapter)
+        document = esolangs.dump_program(language, source)
+        restored = esolangs.load_program(language, document)
+        assert esolangs.dump_program(language, restored) == document
+        assert type(source) is type(restored)
+        assert source.settings == restored.settings == choices
+        assert source.language == restored.language == language
+        assert esolangs.Language(language).load_program(document) == restored
+        if isinstance(restored, TemplateArtifact):
+            assert restored.bindings == source.bindings
+            for isolated, max_steps in ((False, None), (False, 10_000), (True, 10_000)):
+                with pytest.raises(esolangs.TemplateError):
+                    esolangs.run(
+                        language, restored, isolated=isolated, max_steps=max_steps
+                    )
+                result = esolangs.run(
+                    language,
+                    restored.fill([0, 1]),
+                    isolated=isolated,
+                    max_steps=max_steps,
+                )
+                assert result.output == "1"
+        if isinstance(restored.source, esolangs.Raster):
+            assert restored.scale == source.scale == 2
+        if isinstance(restored, ProgramArtifact) and language != REFERENCE:
+            with pytest.raises(esolangs.ProgramError):
+                esolangs.run(REFERENCE, restored)
+        for program in (source, restored, pickle.loads(pickle.dumps(source))):
+            assert _evaluate(language, program, inputs=inputs) == table
     path = tmp_path / ("program" + LANGUAGES[language].source_suffix)
+    if isinstance(source, TemplateArtifact):
+        document = tmp_path / "template.json"
+        document.write_text(esolangs.dump_program(language, source))
+        restored = esolangs.load_program(language, document.read_text())
+        assert _evaluate(language, restored, inputs=inputs) == table
+        for row, expected in enumerate(table):
+            bits = [row >> shift & 1 for shift in reversed(range(inputs))]
+            esolangs.save_program(esolangs.instantiate(language, restored, bits), path)
+            result = esolangs.run(language, path, settings=source.settings)
+            assert esolangs.read_answer(language, result.output) == expected
+        return
     esolangs.save_program(source, path)
     assert _evaluate(language, path, inputs=inputs) == table
 
 
 @pytest.mark.medium
 @pytest.mark.parametrize("language", [REFERENCE, *_EMBEDDING])
-def test_text_adapter_converts_to_an_immutable_record(language: str) -> None:
-    source = esolangs.generate(language, "0110")
-    assert isinstance(source, _Tagged)
-    artifact = source._artifact
-    assert artifact.source == str(source)
+def test_text_generation_returns_an_immutable_record(language: str) -> None:
+    artifact = esolangs.generate(language, "0110")
     assert type(artifact.source) is str
     assert artifact.language == language
     with pytest.raises(FrozenInstanceError):
         artifact.language = "other"
-    if isinstance(source, _Template):
-        assert isinstance(artifact, TemplateArtifact)
-        filled = artifact.bindings.fill(artifact.source, [0, 1])
-        assert filled == source.fill([0, 1])
-        assert esolangs.run(language, filled) == "1"
+    if isinstance(artifact, TemplateArtifact):
+        filled = artifact.fill([0, 1])
+        assert filled.source == artifact.bindings.fill(artifact.source, [0, 1])
+        assert esolangs.run(language, filled).output == "1"
     else:
         assert isinstance(artifact, ProgramArtifact)
 
@@ -100,7 +140,7 @@ def test_generated_and_restored_bindings_need_no_recovery(
     def refuse_recovery(*_args):
         raise AssertionError("lost explicit input bindings")
 
-    monkeypatch.setattr(esolangs, "recover_setters", refuse_recovery)
+    monkeypatch.setattr(esolangs, "_recover_template", refuse_recovery, raising=False)
     for template in (source, restored):
         with pytest.raises(esolangs.TemplateError):
             esolangs.run(language, template)
@@ -109,6 +149,9 @@ def test_generated_and_restored_bindings_need_no_recovery(
         filled = esolangs.instantiate(language, template, [0, 1])
         with pytest.raises(esolangs.ProgramError):
             esolangs.run(REFERENCE, filled)
+
+    with pytest.raises(esolangs.TemplateError, match="fill the template"):
+        esolangs.Language(language).from_source(source)
 
 
 def test_template_record_copies_bindings_and_retains_settings() -> None:
@@ -136,23 +179,17 @@ def test_template_record_copies_bindings_and_retains_settings() -> None:
         for language in languages(source_kind="raster", boolean_generator=True)
     ],
 )
-def test_generation_adapts_only_the_final_record(language, table, options, monkeypatch):
-    exported = []
-    adapt = esolangs._source_adapter
+def test_generation_keeps_the_final_record(language, table, options, monkeypatch):
+    def forbid_adapter(*_args):
+        raise AssertionError("generation adapted an explicit record")
 
-    def capture(artifact):
-        exported.append(artifact)
-        return adapt(artifact)
-
-    monkeypatch.setattr(esolangs, "_source_adapter", capture)
-    source = esolangs.generate(language, table, **options)
-    assert len(exported) == 1
-    artifact = exported[0]
+    monkeypatch.setattr(esolangs.Raster, "tagged", forbid_adapter)
+    artifact = esolangs.generate(language, table, **options)
     assert isinstance(artifact, (ProgramArtifact, TemplateArtifact))
     assert artifact.language == language
-    if isinstance(source, esolangs.Raster):
-        assert source.scale == artifact.scale == options.get("scale", 1)
-    assert _evaluate(language, source, inputs=len(table).bit_length() - 1) == table
+    if isinstance(artifact.source, esolangs.Raster):
+        assert artifact.scale == options.get("scale", 1)
+    assert _evaluate(language, artifact, inputs=len(table).bit_length() - 1) == table
 
 
 @pytest.mark.medium
@@ -160,24 +197,94 @@ def test_generation_adapts_only_the_final_record(language, table, options, monke
 def test_template_record_reuses_validated_runs_and_retains_provenance(
     language, monkeypatch
 ):
+    import esolangs.artifacts as artifacts
     import esolangs.generation.helpers as helpers
-    import esolangs.runtime._artifacts as artifacts
 
     choices = esolangs.DialectSettings()
-    artifact = esolangs._generate_artifact(language, "0110", settings=choices)
+    artifact = esolangs.generate(language, "0110", settings=choices)
     assert isinstance(artifact, TemplateArtifact)
-    source = esolangs._source_adapter(artifact)
+    restored = esolangs.load_program(
+        language, esolangs.dump_program(language, artifact)
+    )
 
     def refuse_rescan(*_args):
         raise AssertionError("rescanned a validated template")
 
     monkeypatch.setattr(helpers, "runs", refuse_rescan)
     monkeypatch.setattr(artifacts, "runs", refuse_rescan)
-    restored = source._artifact
     for bits, answer in [([0, 0], "0"), ([0, 1], "1"), ([1, 0], "1"), ([1, 1], "0")]:
         filled = artifact.fill(bits)
         assert isinstance(filled, ProgramArtifact)
         assert filled.language == language
         assert filled.settings is choices
-        assert esolangs.run(language, filled.source) == answer
-        assert restored.fill(bits).source == filled.source == source.fill(bits)
+        assert esolangs.run(language, filled).output == answer
+        assert restored.fill(bits) == filled
+
+
+@pytest.mark.medium
+def test_explicit_source_survives_all_execution_routes_and_persistence(tmp_path):
+    language = esolangs.Language(REFERENCE)
+    source = "program.bf"
+    artifact = language.from_source(source)
+    with pytest.raises(esolangs.ProgramError, match="looks like a path"):
+        language.run(source)
+    restored = language.load_program(language.dump_program(artifact))
+    path = tmp_path / "source.txt"
+    esolangs.save_program(artifact, path)
+    loaded = language.from_file(str(path))
+    assert artifact == restored == loaded
+    for program in (artifact, restored, loaded):
+        for isolated, max_steps in ((False, None), (False, 100), (True, 100)):
+            result = language.run(program, isolated=isolated, max_steps=max_steps)
+            assert result.output == "\x00"
+            assert result.input_position == 0
+            assert result.completion is not None
+
+    language = esolangs.Language(REFERENCE)
+    with pytest.raises(esolangs.ArgumentError, match="settings"):
+        language.from_file(tmp_path / "absent.txt", settings={})
+    with pytest.raises(esolangs.ArgumentError, match="path"):
+        language.from_file(1)
+    with pytest.raises(esolangs.ProgramNotFoundError):
+        language.from_file(tmp_path / "absent.txt")
+
+
+def test_public_records_canonicalize_and_validate_metadata():
+    artifact = ProgramArtifact("+.", REFERENCE.upper())
+    assert artifact.language == REFERENCE
+    assert esolangs.run(REFERENCE, artifact).output == "\x01"
+    with pytest.raises(esolangs.ArgumentError):
+        ProgramArtifact("+.", REFERENCE, scale=1)
+    with pytest.raises(esolangs.ArgumentError):
+        ProgramArtifact("+.", REFERENCE, settings={})
+    with pytest.raises(esolangs.TemplateError):
+        TemplateBindings(char="")
+    template = TemplateArtifact("", REFERENCE.upper(), TemplateBindings())
+    with pytest.raises(esolangs.TemplateError):
+        esolangs.run(REFERENCE, template)
+    with pytest.raises(esolangs.TemplateError, match="fill the template"):
+        ProgramArtifact(template, REFERENCE)
+    with pytest.raises(esolangs.TemplateError, match="fill the template"):
+        esolangs.Language(REFERENCE).from_source(template)
+
+    with pytest.raises(esolangs.ProgramError):
+        ProgramArtifact(b"+.", REFERENCE)
+
+    name = one(source_kind="raster", boolean_generator=True)[0]
+    generated = esolangs.generate(name, "01")
+    settings = esolangs.DialectSettings()
+    native = esolangs.Raster(
+        generated.source.rows, language=name, settings=settings, scale=generated.scale
+    )
+    retained = ProgramArtifact(native, name)
+    assert retained.settings is settings
+    assert retained.scale == generated.scale
+    assert esolangs.run(name, retained, stdin="1\n").output == "1"
+
+    class Text(str):
+        language = name
+        settings = "invalid"
+
+    declared = ProgramArtifact(Text("+."), REFERENCE)
+    assert declared.settings is None
+    assert esolangs.run(REFERENCE, declared).output == "\x01"

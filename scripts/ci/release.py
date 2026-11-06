@@ -92,11 +92,12 @@ def _cli(args: list[str], stdin: str = "") -> str:
 
 
 def _refuses_timeout() -> None:
+
     import esolangs
 
     refusal = _refused(
         esolangs.ArgumentError,
-        lambda: esolangs.run("brainfuck", "+.", timeout=0.1),
+        lambda: esolangs.run("brainfuck", "+.", timeout=0.1).output,
         "unsupported signal timeout was accepted",
     )
     assert "Unix main thread" in str(refusal)
@@ -118,14 +119,21 @@ def _generator(name: str, *, image_extra: bool) -> None:
     """Execute all rows in one process; its parent supplies the deadline."""
     import esolangs
     from esolangs.registry import LANGUAGES, resolve
+    from esolangs.registry._certification import load as load_certification
 
     _evaluate = _evaluator()
 
-    controls = LANGUAGES[resolve(name)].certification.benchmark_tables
+    controls = load_certification(LANGUAGES[resolve(name)]).benchmark_tables
     table = next((t for t in controls if "0" in t and "1" in t), "0110")
     generated = esolangs.generate(name, table)
-    if image_extra and isinstance(generated, esolangs.Raster):
-        generated = esolangs.Raster.from_png(generated.to_png())
+    if image_extra and isinstance(generated.source, esolangs.Raster):
+        assert isinstance(generated, esolangs.ProgramArtifact)
+        generated = esolangs.ProgramArtifact(
+            esolangs.Raster.from_png(generated.source.to_png()),
+            generated.language,
+            generated.settings,
+            generated.scale,
+        )
     assert (
         _evaluate(name, generated, timeout=None, inputs=len(table).bit_length() - 1)
         == table
@@ -205,13 +213,14 @@ def _smoke_install(package: Path) -> None:
         _evaluate(bound.name, program, inputs=2, isolated=True, max_output=1) == "0110"
     )
     assert (
-        bound.read_answer(bound.run(program, stdin=bound.encode_inputs([0, 1]))) == "1"
+        bound.read_answer(bound.run(program, stdin=bound.encode_inputs([0, 1])).output)
+        == "1"
     )
-    assert esolangs.run("brainfuck", "+.", max_steps=2) == "\x01"
-    assert esolangs.run("brainfuck", "+.", timeout=1, isolated=True) == "\x01"
+    assert esolangs.run("brainfuck", "+.", max_steps=2).output == "\x01"
+    assert esolangs.run("brainfuck", "+.", timeout=1, isolated=True).output == "\x01"
     _refused(
         esolangs.ExecutionTimeoutError,
-        lambda: esolangs.run("brainfuck", "+[]", max_steps=10),
+        lambda: esolangs.run("brainfuck", "+[]", max_steps=10).output,
         "the bounded runner accepted a diverging program",
     )
     executable = Path(sys.executable).with_name(
@@ -244,7 +253,7 @@ def _smoke_generators(package: Path, *, image_extra: bool) -> None:
     example = package / examples[0]
     assert (
         esolangs.read_answer(
-            "brainfuck", esolangs.run("brainfuck", example, stdin="0\n1\n")
+            "brainfuck", esolangs.run("brainfuck", example, stdin="0\n1\n").output
         )
         == "0"
     )
@@ -307,7 +316,9 @@ def _smoke_rasters(*, image_extra: bool) -> None:
         2,
     )
     for language in rasters:
-        raster = esolangs.generate(language, "0110")
+        program = esolangs.generate(language, "0110")
+        assert isinstance(program, esolangs.ProgramArtifact)
+        raster = program.source
         assert isinstance(raster, esolangs.Raster)
         if image_extra:
             decoded = esolangs.Raster.from_png(raster.to_png())
@@ -320,11 +331,14 @@ def _smoke_rasters(*, image_extra: bool) -> None:
                     "PNG I/O ran without its image extra",
                 )
                 assert "esolangs[image]" in str(refusal)
+        artifact = esolangs.ProgramArtifact(
+            decoded, program.language, program.settings, program.scale
+        )
         for row in range(4):
             bits = [row >> 1, row & 1]
             output = esolangs.run(
-                language, decoded, stdin=esolangs.encode_inputs(language, bits)
-            )
+                language, artifact, stdin=esolangs.encode_inputs(language, bits)
+            ).output
             assert esolangs.read_answer(language, output) == "0110"[row]
 
 
@@ -337,13 +351,16 @@ def _smoke_deadlines() -> None:
     if hasattr(signal, "SIGALRM"):
         assert (
             _evaluate(
-                "brainfuck", esolangs.generate("brainfuck", "0110"), timeout=1, inputs=2
+                "brainfuck",
+                esolangs.generate("brainfuck", "0110"),
+                timeout=1,
+                inputs=2,
             )
             == "0110"
         )
         _refused(
             esolangs.ExecutionTimeoutError,
-            lambda: esolangs.run("brainfuck", "+[]", timeout=0.02),
+            lambda: esolangs.run("brainfuck", "+[]", timeout=0.02).output,
             "signal timeout did not stop a loop",
         )
     else:
@@ -372,19 +389,25 @@ def _smoke_deadlines() -> None:
     for language in terminating:
         assert (
             _evaluate(
-                language, esolangs.generate(language, "01"), inputs=1, isolated=True
+                language,
+                esolangs.generate(language, "01"),
+                inputs=1,
+                isolated=True,
             )
             == "01"
         )
     _refused(
         esolangs.ExecutionTimeoutError,
-        lambda: esolangs.run("brainfuck", "+[]", timeout=0.5, isolated=True),
+        lambda: esolangs.run("brainfuck", "+[]", timeout=0.5, isolated=True).output,
         "isolated timeout did not stop a loop",
     )
     for language in terminating:
         assert (
             _evaluate(
-                language, esolangs.generate(language, "01"), timeout=None, inputs=1
+                language,
+                esolangs.generate(language, "01"),
+                timeout=None,
+                inputs=1,
             )
             == "01"
         )

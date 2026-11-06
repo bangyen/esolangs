@@ -17,6 +17,7 @@ from esolangs.languages.fargo.interpreter import (
 )
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_ancestor
+from tests.interpreters.oracle_support import check_terminal
 from tests.support.raises import assert_halts_with_hint, assert_rejected_with_hint
 
 # The wiki's truth machine, verbatim apart from the zero-width spaces it
@@ -31,18 +32,6 @@ def run_program(code: str, stdin: str = "0\n") -> str:
 
 
 class TestBuiltins:
-    def test_output_number_starts_at_zero(self) -> None:
-        assert run_program("$") == "0"
-
-    def test_set_and_print_a_bit(self) -> None:
-        assert run_program("% 0 1\n$") == "1"
-        assert run_program("% 11 1\n$") == "8"
-
-    def test_setting_one_bit_leaves_the_others_alone(self) -> None:
-        """Each ``%`` adds to the number rather than replacing it."""
-        assert run_program("% 0 1\n% 1 1\n$") == "3"
-        assert run_program("% 1 1\n% 0 1\n$") == "3"
-
     def test_shifts_move_exactly_one_place(self) -> None:
         """Pin the distance, which ``%`` alone cannot see."""
         # elements, by index: 0 0 1 0 0
@@ -53,12 +42,7 @@ class TestBuiltins:
         assert run_program(f"% 0 [?] {arr} 1\n$") == "0"
 
     def test_bitwise_operators(self) -> None:
-        assert run_program("% 0 & 1 1\n$") == "1"
-        assert run_program("% 0 & 1 0\n$") == "0"
-        assert run_program("% 0 | 0 1\n$") == "1"
-        assert run_program("% 0 ^ 1 1\n$") == "0"
-        assert run_program("% 0 ^ 1 0\n$") == "1"
-
+        """Independent 3-bit AND/OR/XOR model, including overwritten output bits."""
         for left, right, (symbol, evaluate) in product(
             range(8), range(8), (("&", and_), ("|", or_), ("^", xor))
         ):
@@ -68,12 +52,18 @@ class TestBuiltins:
             ]
             preset = [f"% {index:b} | 1 0" for index in range(3)]
             source = "\n".join([*preset, *writes, "$"])
-            assert run_program(source) == str(evaluate(left, right))
+            result = evaluate(left, right)
+            assert run_program(source) == str(result)
+            check_terminal(
+                _Machine,
+                source,
+                "0\n",
+                lambda m: (m.number, m.output, m.ind, tuple(m.frames)),
+                ((0, result, 7, ()), True, str(result), 1, 1),
+            )
 
     def test_binary_operators_read_both_arguments(self) -> None:
         """Each operand must come from its own position."""
-        assert run_program("% 0 & 0 1\n$") == "0"
-        assert run_program("% 0 | 1 0\n$") == "1"
         # `+[] x y` concatenates in order, so index 0 comes from the left.
         assert run_program("% 0 [?] +[] [] 1 [] 0 0\n$") == "1"
         assert run_program("% 0 [?] +[] [] 1 [] 0 1\n$") == "0"
@@ -316,7 +306,7 @@ class TestMachine:
             machine.step()
         return seen
 
-    def test_snapshot_separates_the_state_it_claims_to_carry(self) -> None:
+    def test_snapshot_separates_the_state_it_claims_to_carry(self, monkeypatch) -> None:
         """Each field matters, so a run's states are all distinct."""
         assert self._states("f x | x 0\nf 1\n$\n") != self._states(
             "f x | x 0\nf 0\n$\n"
@@ -327,6 +317,57 @@ class TestMachine:
         assert self._states("g | 1 0\n% 0 : 1 g\n$\n") != self._states(
             "g | 0 0\n% 0 : 1 g\n$\n"
         ), "a frame's result does not reach the snapshot"
+
+        from dataclasses import replace
+
+        from esolangs.languages.fargo.interpreter import _Func, _workspace_value
+        from esolangs.runtime._state import WorkspaceVariant
+        from scripts.benchmark import WrittenState, state_bits
+
+        def forbidden(*_args):
+            raise AssertionError("cycle rendering reached accounting")
+
+        machine = _Machine("$", ScriptedIO("0\n"))
+        fn = _Func("f", 2, (1,))
+        array = (0, (1, fn))
+        frame = _Frame(
+            ("$",),
+            pending=((fn, (array,)),),
+            binds=(("b", array), ("a", 7)),
+            result=array,
+        )
+        machine.state = replace(machine.state, frames=(frame,))
+        saved = machine.workspace_snapshot()
+        retained = {saved}
+        monkeypatch.setattr(_Func, "__repr__", forbidden)
+        monkeypatch.setattr(_Machine, "snapshot", forbidden)
+        assert machine.workspace_snapshot() == saved
+        machine.state = replace(
+            machine.state, frames=(replace(frame, binds=frame.binds[::-1]),)
+        )
+        assert machine.workspace_snapshot() == saved
+        for changed in (_Func("f", 1, (1,)), _Func("f", 2, ()), _Func("g", 2, (1,))):
+            machine.state = replace(
+                machine.state, frames=(replace(frame, pending=((changed, (array,)),)),)
+            )
+            assert machine.workspace_snapshot() != saved
+        assert saved in retained
+        assert _workspace_value(0, {}) != _workspace_value((), {})
+        deep, expected = 1, 1
+        for _ in range(5000):
+            deep = (deep,)
+            expected = WorkspaceVariant("array", (expected,))
+        observed = _workspace_value(deep, {})
+        assert observed == expected
+        assert hash(observed) == hash(expected)
+        assert state_bits(observed, {}) == 1
+        literal = _Machine("$", ScriptedIO("0\n"))
+        measured = WrittenState(literal.workspace_snapshot())
+        while not literal.halted:
+            literal.step()
+            measured.sample(literal.workspace_snapshot())
+        assert literal.io.getvalue() == "0"
+        assert measured.bits == 11
 
     def test_frame_entry_key_separates_differing_bindings(self) -> None:
         """Two calls of one function with different arguments differ."""

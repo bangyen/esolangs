@@ -7,8 +7,8 @@ import re
 import pytest
 
 import esolangs
-from esolangs import generate
-from esolangs.languages import generators as boolean
+from esolangs import run as execute_program
+from esolangs.languages.algebraic_programming_language import generator as boolean
 from esolangs.languages.algebraic_programming_language.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.generators.boolean_runners import _runner
@@ -267,7 +267,7 @@ def test_apl_elementary_definitions_compute_every_small_table(width: int) -> Non
         for table in witnesses(n):
             program = esolangs.generate(
                 "Algebraic Programming Language", table, width=width
-            )
+            ).source
             for row, expected in enumerate(table):
                 bits = list(format(row, f"0{n}b"))
                 assert (
@@ -290,17 +290,19 @@ def test_apl_elementary_floor_and_corpus_size() -> None:
 
 
 @pytest.mark.parametrize("width", [1, 9, 17, 40])
-@pytest.mark.parametrize("as_string", [False, True])
-def test_apl_elementary_public_tagged_and_plain_source(
-    width: int, *, as_string: bool
+@pytest.mark.parametrize("as_source", [False, True])
+def test_apl_elementary_public_artifact_and_source(
+    width: int, *, as_source: bool
 ) -> None:
     program = esolangs.generate("Algebraic Programming Language", "0110", width=width)
-    if as_string:
-        program = str(program)
+    if as_source:
+        program = program.source
     for bits, expected in (("00", "0"), ("01", "1"), ("10", "1"), ("11", "0")):
         stdin = "\n".join(bits) + "\n"
         assert (
-            esolangs.run("Algebraic Programming Language", program, stdin=stdin)
+            execute_program(
+                "Algebraic Programming Language", program, stdin=stdin
+            ).output
             == expected + "\n"
         )
 
@@ -310,11 +312,13 @@ def test_apl_width_layout_drops_an_ignored_input(width: int) -> None:
     """A width layout tests only the essential inputs, yet still reads all."""
     lang = "Algebraic Programming Language"
     table = "0110" * 8  # inputs 0, 1 and 2 ignored
-    program = esolangs.generate(lang, table, width=width)
-    assert len(str(program)) < len(esolangs.generate(lang, "01101001" * 4, width=width))
+    program = esolangs.generate(lang, table, width=width).source
+    assert len(str(program)) < len(
+        esolangs.generate(lang, "01101001" * 4, width=width).source
+    )
     for combo in range(32):
         stdin = "\n".join(format(combo, "05b")) + "\n"
-        assert esolangs.run(lang, program, stdin=stdin) == table[combo] + "\n"
+        assert execute_program(lang, program, stdin=stdin).output == table[combo] + "\n"
 
 
 # Below the five-column floor, at it, and above it -- less where a table
@@ -330,7 +334,9 @@ def test_apl_width_layout_drops_an_ignored_input(width: int) -> None:
 )
 def test_operator_binding_reads_every_input_once(table: str, width: int) -> None:
     n = len(table).bit_length() - 1
-    program = generate("Algebraic Programming Language", table, width=width)
+    program = esolangs.generate(
+        "Algebraic Programming Language", table, width=width
+    ).source
     assert max(map(len, program.splitlines())) <= max(width, 5)
     for row, expected in enumerate(table):
         io = ScriptedIO("\n".join(format(row, f"0{n}b")))
@@ -345,22 +351,23 @@ def test_operator_binding_reads_every_input_once(table: str, width: int) -> None
 
 
 def test_xor_arithmetic_family_reaches_four_columns() -> None:
-    import esolangs
     from esolangs.languages.algebraic_programming_language.generator import (
         algebraic_programming_language,
     )
 
-    program = generate("Algebraic Programming Language", "0110", width=1)
-    assert max(map(len, program.splitlines())) == 4
-    assert len(program) == 49
+    program = esolangs.generate("Algebraic Programming Language", "0110", width=1)
+    assert max(map(len, program.source.splitlines())) == 4
+    assert len(program.source) == 49
     for row, expected in enumerate("0110"):
         stdin = "\n".join(format(row, "02b"))
-        for source in (program, str(program)):
+        for source in (program, program.source):
             assert (
-                esolangs.run("Algebraic Programming Language", source, stdin=stdin)
+                execute_program(
+                    "Algebraic Programming Language", source, stdin=stdin
+                ).output
                 == expected + "\n"
             )
-    assert algebraic_programming_language("0110", 4) == program
+    assert algebraic_programming_language("0110", 4) == program.source
     assert max(map(len, algebraic_programming_language("0110", 5).splitlines())) == 5
 
 
@@ -381,7 +388,13 @@ def test_default_reuses_emitted_frames() -> None:
     program = boolean.algebraic_programming_language(table)
     assert (len(plain), len(program)) == (1019, 341)
     assert (
-        execute("Algebraic Programming Language", program, table, {}, all_rows=True)
+        execute(
+            "Algebraic Programming Language",
+            esolangs.ProgramArtifact(program, "Algebraic Programming Language"),
+            table,
+            {},
+            all_rows=True,
+        )
         == 256
     )
 
@@ -390,15 +403,14 @@ def test_a_wide_table_keeps_its_one_line_tail_under_the_frame_floor() -> None:
     """Seven inputs raise the frame floor with n, so the short tail stays inline."""
     lang = "Algebraic Programming Language"
     table = "10" * 64  # NOT of the last input; the other six are ignored
-    program = generate(lang, table, width=1)
+    program = esolangs.generate(lang, table, width=1).source
     assert len(program) == 35
     for combo in (0, 1, 2, 127):
         stdin = "\n".join(format(combo, "07b")) + "\n"
-        assert esolangs.run(lang, program, stdin=stdin) == table[combo] + "\n"
+        assert execute_program(lang, program, stdin=stdin).output == table[combo] + "\n"
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.algebraic_programming_language.interpreter import run
 
     for n in range(1, 13):
@@ -406,7 +418,7 @@ def _check_constants() -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate(
                     "Algebraic Programming Language", bit * (1 << n), **options
-                )
+                ).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(
                         esolangs.encode_inputs(

@@ -7,8 +7,9 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.painfuck.interpreter import _Machine as Painfuck
+from esolangs.languages.painfuck.interpreter import prepare_machine
 from esolangs.runtime.io import ScriptedIO
-from esolangs.runtime.randomness import FirstDraw
+from esolangs.runtime.randomness import FirstDraw, Seeded
 from esolangs.vm import (
     run_until_halt,
     run_until_halt_or_all_branches_cycle,
@@ -450,6 +451,27 @@ def test_stepping_through_the_random_instruction_is_reproducible() -> None:
     """Its random instruction steps the same way twice under one seed."""
     assert_random_steps_reproduce("Painfuck", "y")
 
+    rng = Seeded(7)
+    before = rng._random.getstate()
+    options = {"rng": rng}
+    factory = prepare_machine(_encode("yp"), options)
+    options.clear()
+    first, second = factory(ScriptedIO()), factory(ScriptedIO())
+    assert first is not second
+    assert first._rng is second._rng is rng
+    assert rng._random.getstate() == before
+    initial = second.snapshot()
+    first.step()
+    assert rng._random.getstate() != before
+    assert second.snapshot() == initial
+    assert second.memory == [0]
+    assert second.ptr == second.ind == 0
+    assert second.snapshot() == initial
+    with pytest.raises(TypeError, match="text source"):
+        prepare_machine([], {})
+    with pytest.raises(TypeError, match="only the rng"):
+        prepare_machine("", {"unknown": True})
+
 
 def test_branching_limit_admits_exactly_its_outcomes() -> None:
     # One coin forks into two outcomes: a limit of 2 holds them, 1 does not.
@@ -478,6 +500,40 @@ def test_w_copies_the_right_neighbour_from_a_middle_cell() -> None:
         assert run_program("ioue", f"{value}\n") == str(value) + chr(value % 256)
 
 
-def test_v_and_y_as_the_last_command_end_the_program() -> None:
+@pytest.mark.parametrize("coin", [0, 1])
+@pytest.mark.parametrize(
+    ("commands", "owed"), [("y", 1), ("py", 1), ("cy", 7), ("ccy", 49), ("yy", 2)]
+)
+def test_trailing_y_consumes_only_its_owed_coins(
+    commands: str, owed: int, coin: int
+) -> None:
+    class BoundedCoin(_Coin):
+        draws = 0
+
+        def randbelow(self, upper: int) -> int:
+            self.draws += 1
+            assert self.draws <= owed, "trailing y requested another coin"
+            return super().randbelow(upper)
+
+    source = BoundedCoin(coin)
+    machine = Painfuck(_encode(commands), ScriptedIO(), source)
+    assert run_until_halt(machine, limit=2) is True
+    assert source.draws == (1 if commands == "yy" and coin else owed)
+    final = machine.snapshot()
+    machine.step()
+    assert machine.snapshot() == final
+    assert machine.io.getvalue() == ""
     assert run_program("pv") == ""
-    assert run_program("py") == ""
+
+
+@pytest.mark.parametrize("value", [0, 1, -1])
+def test_loop_end_tests_the_cell_before_jumping(value: int) -> None:
+    from esolangs.languages.painfuck.interpreter import _advance
+
+    state = ((value,), (0,), 0, 2, 1, 0)
+    (tape, loops, _pointer, cursor, _repeat, _origin), _effects = _advance(
+        state, "azb", 3, (), ()
+    )
+    assert cursor == (3 if value == 0 else 0)
+    assert loops == ()
+    assert tape == (value,)

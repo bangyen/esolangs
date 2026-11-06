@@ -3,12 +3,11 @@
 import pytest
 
 import esolangs
+from esolangs import run as execute
 from esolangs.languages.pilas.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -19,7 +18,7 @@ def test_every_row_prints_its_answer(table: str) -> None:
     n = len(table).bit_length() - 1
     if table == "01101001":
         assert (
-            sum(len(esolangs.generate("Pilas", f"{i:08b}")) for i in range(256))
+            sum(len(esolangs.generate("Pilas", f"{i:08b}").source) for i in range(256))
             == 24034
         )
 
@@ -28,11 +27,11 @@ def test_every_row_prints_its_answer(table: str) -> None:
             assert self.progress() == n
             super()._write(value)
 
-    program = esolangs.generate("Pilas", table)
+    program = esolangs.generate("Pilas", table).source
     for row in range(len(table)):
         bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
         stdin = esolangs.encode_inputs("Pilas", bits)
-        got = esolangs.run("Pilas", program, stdin=stdin, timeout=5)
+        got = execute("Pilas", program, stdin=stdin, timeout=5).output
         io = ReadFirstIO(stdin + "7")
         run(program, io)
         assert io.getvalue() == table[row]
@@ -54,7 +53,7 @@ def _check_constants() -> None:
 
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Pilas", bit * (1 << n), **options)
+                program = esolangs.generate("Pilas", bit * (1 << n), **options).source
                 if not options:
                     assert len(program) == 3 * n + 13 - 2 * keep + 2 * int(bit)
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
@@ -63,11 +62,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "7", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 2000
                     assert machine.state.stks[0] == tuple(

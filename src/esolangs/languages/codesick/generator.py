@@ -27,18 +27,11 @@ Decisions:
 from collections import Counter
 from string import ascii_letters, digits, punctuation
 
+from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import (
     _validate_truth_table,
     reflected_table,
-    subtree_ids,
 )
-from esolangs.generation.wrap import wrap_space_delimited
-from esolangs.languages.codesick.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 # Non-bit ASCII words keep bit+marker tests unique without a # separator.
 _ALPHABET = "".join(
@@ -74,21 +67,16 @@ def _names(kids: dict[int, tuple[int, int]], parents: Counter[int]) -> dict[int,
 def codesick(truth_table: str) -> str:
     """Build a Codesick program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
-    ids = subtree_ids(reflected_table(truth_table, n))
-    kids: dict[int, tuple[int, int]] = {}
-    frontier = {0}
-    for depth in range(n + 1):
-        below: set[int] = set()
-        for k in sorted(frontier):
-            c = ids[depth][k]
-            if c < 2 or c in kids:
-                continue
-            kids[c] = (ids[depth + 1][2 * k], ids[depth + 1][2 * k + 1])
-            below |= {2 * k, 2 * k + 1}
-        frontier = below
+    diagram = decision_layers(reflected_table(truth_table, n))
+    kids = {
+        node: pair
+        for layer in diagram.children
+        for node, pair in layer.items()
+        if node >= 2
+    }
     if not kids:
         # Loading resolves `in` before output; the dereference writes no new value.
-        return f"codesick out {ids[0][0]} in * *;"
+        return f"codesick out {diagram.root} in * *;"
     parents = Counter(c for pair in kids.values() for c in pair)
     names = _names(kids, parents)
     entry = {0: "0", 1: "1"} | names
@@ -129,22 +117,3 @@ def codesick(truth_table: str) -> str:
     lines += [f"{c} codesick out {c} * *;" for c in sorted(printed)]
     # Spaces, not newlines: one line per instruction is too short to wrap.
     return " ".join(lines)
-
-
-LANGUAGE = Language(
-    "Codesick",
-    RuntimeSpec(
-        "codesick",
-        category="other",
-        eof="the whole input is read once to replace every `in`; no read meets EOF",
-    ),
-    backend=BooleanBackend(
-        generate=codesick,
-        # An argument holds no whitespace, so break only between arguments.
-        wrap=wrap_space_delimited,
-    ),
-    contract=BooleanContract(input_shape="char_stream"),
-    certification=CertificationSpec(
-        proof_workspace=(workspace, False, (3, 4, 5, 6, 7))
-    ),
-)

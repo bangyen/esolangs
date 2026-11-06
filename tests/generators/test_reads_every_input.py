@@ -4,6 +4,8 @@ import pytest
 
 import esolangs
 from esolangs import vm
+from esolangs.registry import LANGUAGES
+from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _row_answerer
 from tests.support.generator_support import assert_proved_resource_cap
@@ -13,6 +15,7 @@ from tests.support.witness_tables import witnesses
 IGNORING = [
     "00000000",
     "11111111",
+    "01101001",  # parity keeps every branch, unlike constants
     "0101",
     "01100110",
     "0011",
@@ -64,7 +67,7 @@ def _audit(
     for row in range(1 << n) if selected is None else selected:
         stdin = esolangs.encode_inputs(name, [row >> s & 1 for s in reversed(range(n))])
         if INFOS[name]["answer_mode"] != "termination":
-            output = esolangs.run(name, program, stdin=stdin, timeout=10)
+            output = esolangs.run(name, program, stdin=stdin, timeout=10).output
             if table is not None:
                 assert esolangs.read_answer(name, output) == table[row], (name, row)
         else:
@@ -112,6 +115,27 @@ def test_the_audit_checks_cycling_answers(monkeypatch) -> None:
     assert _audit(REFERENCE, ",[]", 1, monkeypatch) == (2, 0, 0, 0)
 
 
+@pytest.mark.medium
+@pytest.mark.parametrize("table", ["00000000", "01101001"])
+@pytest.mark.parametrize("failure", [RuntimeError, SystemExit])
+def test_the_audit_rejects_a_crash_after_the_final_read(monkeypatch, table, failure):
+    program = esolangs.generate(REFERENCE, table)
+    hits = []
+
+    class CrashIO(ScriptedIO):
+        def input_char(self, prompt="Input: "):
+            value = super().input_char(prompt)
+            if self.reads == 3:
+                hits.append(self.reads)
+                raise failure("input-audit crash control")
+            return value
+
+    monkeypatch.setattr(__name__ + ".ScriptedIO", CrashIO)
+    with pytest.raises(failure, match="input-audit crash control"):
+        _audit(REFERENCE, program, 3, monkeypatch, table=table)
+    assert hits == [3], "the control never reached the final input"
+
+
 # One case per language and path: the whole sweep in one test overran its band.
 @pytest.mark.medium
 @pytest.mark.parametrize(
@@ -126,12 +150,17 @@ def test_the_audit_checks_cycling_answers(monkeypatch) -> None:
 )
 def test_every_input_is_read(monkeypatch, name, path) -> None:
     built = 0
-    for table in IGNORING:
+    controls = load_certification(LANGUAGES[name]).benchmark_tables if not path else ()
+    if controls:
+        assert_proved_resource_cap(name)
+    for table in dict.fromkeys((*IGNORING, *controls)):
         n = (len(table) - 1).bit_length()
         if n <= (INFOS[name]["generator_max_inputs"] or 6):
             try:
                 program = esolangs.generate(name, table, **path)
             except esolangs.GeneratorCapError:
+                if table in controls:
+                    raise
                 assert_proved_resource_cap(name)
                 continue
             built += 1
@@ -157,24 +186,43 @@ def test_the_audit_sees_overreading(monkeypatch) -> None:
         _audit(REFERENCE, ",,", 1, monkeypatch, sentinel=True)
 
 
+def _audit_tables(monkeypatch, name, n, tables):
+    executed = attempted = 0
+    selected = sorted({0, 1, (1 << n) - 1, *[1 << bit for bit in range(n)]})
+    for table in tables:
+        attempted += 1
+        try:
+            program = esolangs.generate(name, table)
+        except esolangs.GeneratorCapError:
+            assert_proved_resource_cap(name)
+            continue
+        rows, unread, past, early = _audit(
+            name, program, n, monkeypatch, table=table, selected=selected
+        )
+        assert rows > 0, (name, n, "no rows executed")
+        assert (unread, early) == (0, 0), (name, n)
+        assert past in (0, rows), (name, n)
+        executed += rows
+    assert attempted, (name, n, "empty witness corpus")
+    if not executed:
+        pytest.skip(f"{name}: no executable witness at n={n}; proved resource cap")
+    return executed
+
+
 @pytest.mark.slow
-@pytest.mark.parametrize("name", GENERATED)
-def test_contract_at_larger_arities(monkeypatch, name) -> None:
-    """Sample rows at n=4 and n=6 (or the declared cap); never sweep 2**cap."""
-    cap = INFOS[name]["generator_max_inputs"] or 6
-    for n in sorted({min(4, cap), min(6, cap)}):
-        for table in witnesses(n):
-            try:
-                program = esolangs.generate(name, table)
-            except esolangs.GeneratorCapError:
-                assert_proved_resource_cap(name)
-                continue
-            selected = sorted({0, 1, (1 << n) - 1, *[1 << bit for bit in range(n)]})
-            rows, unread, past, early = _audit(
-                name, program, n, monkeypatch, table=table, selected=selected
-            )
-            assert (unread, early) == (0, 0), (name, n)
-            assert past in (0, rows), (name, n)
+@pytest.mark.parametrize(
+    ("name", "n"),
+    [
+        (name, n)
+        for name in GENERATED
+        for n in sorted(
+            {min(arity, INFOS[name]["generator_max_inputs"] or 6) for arity in (4, 6)}
+        )
+    ],
+)
+def test_contract_at_larger_arities(monkeypatch, name, n) -> None:
+    """Sample rows at n=4 and n=6 (or the declared cap)."""
+    _audit_tables(monkeypatch, name, n, witnesses(n))
 
 
 @pytest.mark.medium
@@ -185,28 +233,80 @@ def test_the_audit_rejects_wrong_input_order(monkeypatch) -> None:
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    "name", [name for name in GENERATED if INFOS[name]["generator_max_inputs"]]
+    ("name", "n"),
+    [
+        (name, n)
+        for name in GENERATED
+        if (cap := INFOS[name]["generator_max_inputs"])
+        for n in (cap - 1, cap)
+    ],
 )
-def test_contract_at_declared_cap(monkeypatch, name) -> None:
+def test_contract_at_declared_cap(monkeypatch, name, n) -> None:
     """Exercise constants and either-end projections at and below the cap."""
-    cap = INFOS[name]["generator_max_inputs"]
-    for n in (cap - 1, cap):
-        size = 1 << n
-        tables = (
-            "0" * size,
-            "1" * size,
-            "01" * (size // 2),
-            "0" * (size // 2) + "1" * (size // 2),
-        )
-        for table in tables:
-            try:
-                program = esolangs.generate(name, table)
-            except esolangs.GeneratorCapError:
-                assert_proved_resource_cap(name)
-                continue
-            selected = sorted({0, 1, size - 1, *[1 << bit for bit in range(n)]})
-            rows, unread, past, early = _audit(
-                name, program, n, monkeypatch, table=table, selected=selected
-            )
-            assert (unread, early) == (0, 0), (name, n)
-            assert past in (0, rows), (name, n)
+    size = 1 << n
+    tables = (
+        "0" * size,
+        "1" * size,
+        "01" * (size // 2),
+        "0" * (size // 2) + "1" * (size // 2),
+    )
+    _audit_tables(monkeypatch, name, n, tables)
+
+
+@pytest.mark.parametrize(
+    "audit", [test_contract_at_larger_arities, test_contract_at_declared_cap]
+)
+def test_arity_audits_report_complete_refusal(monkeypatch, audit):
+    name = next(
+        n for n in GENERATED if load_certification(LANGUAGES[n]).benchmark_tables
+    )
+    n = INFOS[name]["generator_max_inputs"]
+    refused = []
+
+    def decline(*_args, **_options):
+        refused.append(True)
+        raise esolangs.GeneratorCapError("arity-audit refusal control")
+
+    monkeypatch.setattr(esolangs, "generate", decline)
+    with pytest.raises(pytest.skip.Exception, match=f"no executable witness at n={n}"):
+        audit(monkeypatch, name, n)
+    assert refused, "the control never attempted generation"
+
+
+def test_arity_audit_rejects_an_unproved_refusal(monkeypatch):
+    def decline(*_args, **_options):
+        raise esolangs.GeneratorCapError("unproved refusal control")
+
+    monkeypatch.setattr(esolangs, "generate", decline)
+    with pytest.raises(AssertionError):
+        _audit_tables(monkeypatch, REFERENCE, 1, ["01"])
+
+
+def test_arity_audit_rejects_zero_executed_rows(monkeypatch):
+    monkeypatch.setattr(__name__ + "._audit", lambda *_args, **_options: (0, 0, 0, 0))
+    with pytest.raises(AssertionError, match="no rows executed"):
+        _audit_tables(monkeypatch, REFERENCE, 1, ["01"])
+
+
+def test_arity_audit_rejects_an_empty_corpus(monkeypatch):
+    with pytest.raises(AssertionError, match="empty witness corpus"):
+        _audit_tables(monkeypatch, REFERENCE, 1, [])
+
+
+@pytest.mark.medium
+def test_arity_audit_executes_remaining_witnesses(monkeypatch):
+    name = next(
+        n for n in GENERATED if load_certification(LANGUAGES[n]).benchmark_tables
+    )
+    generate = esolangs.generate
+
+    def partial(language, table, **options):
+        if table == "00":
+            raise esolangs.GeneratorCapError("partial refusal control")
+        return generate(language, table, **options)
+
+    monkeypatch.setattr(esolangs, "generate", partial)
+    try:
+        assert _audit_tables(monkeypatch, name, 1, ["00", "01"]) == 2
+    except pytest.skip.Exception as error:
+        raise AssertionError("an executable witness was skipped") from error

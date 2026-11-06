@@ -12,11 +12,13 @@ from time import monotonic
 from typing import cast
 
 import esolangs
+from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
 from esolangs.exceptions import (
     ArgumentError,
     EsolangError,
     ExecutionTimeoutError,
     InterpreterLimitError,
+    TemplateError,
 )
 from esolangs.generation.helpers import MOST_INPUTS
 from esolangs.registry import LANGUAGES, resolve
@@ -28,7 +30,7 @@ from esolangs.runtime._execution import check_signal_timeout
 from esolangs.runtime._isolated import check_limits
 from esolangs.runtime._program import Program
 from esolangs.runtime._source import ProgramSource, check_scale_for
-from esolangs.runtime._termination import _terminates
+from esolangs.runtime._termination import _termination_result
 from esolangs.runtime._validate import _TIMEOUT_FLOOR, check_timeout, check_whole
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.source_hints import with_hint
@@ -179,12 +181,22 @@ def _iter_evaluate(
         timeout, terminating=terminating, isolated=isolated, total=total_timeout
     )
     deadline = None if total_timeout is None else started + total_timeout
+    record = (
+        program if isinstance(program, (ProgramArtifact, TemplateArtifact)) else None
+    )
     program = _prepare(
         lambda: esolangs._read_source(name, program),
         deadline,
         isolated=isolated,
     )
-    settings = effective_settings(name, program, settings)
+    if record is not None:
+        program = record
+    else:
+        settings = effective_settings(name, program, settings)
+    if parameterized and not isinstance(program, TemplateArtifact):
+        raise TemplateError(
+            "evaluation needs a TemplateArtifact with explicit bindings"
+        )
     answer_row = _row_answerer(
         name,
         terminating=terminating,
@@ -200,9 +212,10 @@ def _iter_evaluate(
     for row in range(rows):
         bits = [(row >> (inputs - 1 - i)) & 1 for i in range(inputs)]
 
-        def prepare_row(bits: list[int] = bits) -> tuple[Program, str]:
+        def prepare_row(bits: list[int] = bits) -> tuple[Program | Artifact, str]:
             if parameterized:
-                return instantiator(name, cast("str", program), bits), ""
+                assert isinstance(program, TemplateArtifact)
+                return instantiator(name, program, bits), ""
             # A language with no generator reads no stdin at all.
             return program, (
                 encode_inputs(name, bits) if LANGUAGES[name].backend is not None else ""
@@ -268,7 +281,7 @@ def _row_answerer(
     scale: int | None,
     max_output: int | None,
     max_memory: int | None,
-) -> Callable[[Program, str, float | None], str]:
+) -> Callable[[Program | Artifact, str, float | None], str]:
     """Return the call that turns one row's source, stdin and bound into its bit."""
     if not terminating:
         run = esolangs.run
@@ -284,37 +297,31 @@ def _row_answerer(
                 max_output=max_output,
                 max_memory=max_memory,
                 settings=settings,
-            ),
+            ).output,
         )
-    # Which of halting and diverging means 1, as data.  It is
-    # ``("halts", "diverges")`` for all four, but reading the order
-    # rather than assuming it is what keeps this branch language-free.
+    # Derive each bit from its declared halt/diverge order.
     values = LANGUAGES[name].contract.answer_values
     diverges_is = str(values.index("diverges"))
     halts_is = str(values.index("halts"))
-    if isolated:
-        from esolangs.runtime._isolated import termination_isolated
 
-        return lambda source, stdin, bound: termination_isolated(
-            name,
-            cast("str", source),
-            stdin,
-            cast("float", bound),
-            halts_is,
-            diverges_is,
-            settings=settings,
-            max_output=max_output,
-            max_memory=max_memory,
-        )
-    return lambda source, stdin, bound: _terminates(
-        name,
-        cast("str", source),
-        stdin,
-        bound,
-        halts_is,
-        diverges_is,
-        settings=settings,
-    )
+    def answer(source: Program | Artifact, stdin: str, bound: float | None) -> str:
+        if isolated:
+            from esolangs.runtime._isolated import termination_result_isolated
+
+            proof = termination_result_isolated(
+                name,
+                esolangs._check_program(name, source, stdin),
+                stdin,
+                cast("float", bound),
+                settings=settings,
+                max_output=max_output,
+                max_memory=max_memory,
+            )
+        else:
+            proof = _termination_result(name, source, stdin, bound, settings=settings)
+        return halts_is if proof.decision.halts else diverges_is
+
+    return answer
 
 
 def _evaluate(

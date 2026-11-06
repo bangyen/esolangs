@@ -44,7 +44,8 @@ sys.path.insert(0, str(ROOT))
 import esolangs  # noqa: E402
 from esolangs.exceptions import GeneratorCapError  # noqa: E402
 from esolangs.registry import INTERPRETERS, LANGUAGES, resolve  # noqa: E402
-from esolangs.runtime._lifecycle import Completion, completion  # noqa: E402
+from esolangs.registry._certification import load as load_certification  # noqa: E402
+from esolangs.runtime._lifecycle import Completion  # noqa: E402
 from esolangs.runtime.io import ScriptedIO  # noqa: E402
 from esolangs.runtime.randomness import Seeded  # noqa: E402
 
@@ -58,21 +59,32 @@ RANDOM_PROGRAMS = 3000
 SLOWDOWN = 0.10
 _ADDRESS = re.compile(r"<[\w.]+\.(\w+) object at 0x[0-9a-f]+>| at 0x[0-9a-f]+")
 
-#: ``(source, stdin)``; a generated source may be a raster or compressed.
+#: ``(source or runnable artifact, stdin)``; native fixtures stay raw.
 type Program = tuple[Any, str]
 type Event = tuple[object, ...]
 
 
-def _machine(module: ModuleType, source: object, io: ScriptedIO) -> Any:
+def _machine(
+    module: ModuleType, source: object, io: ScriptedIO, *, split: bool = False
+) -> Any:
     """Build ``module``'s machine; one that draws gets a fresh seeded source.
 
     Unseeded, a draw comes from ``secrets``: tracing one INTERCAL ``%50``
     program 20 times gave 20 different traces.
     """
+    options: dict[str, object] = {}
+    if isinstance(source, esolangs.ProgramArtifact):
+        if source.settings is not None:
+            options.update(source.settings.options(source.language))
+        if source.scale is not None:
+            options["scale"] = source.scale
+        source = source.source
+    if split and isinstance(source, str):
+        source = source.splitlines()
     machine = module._Machine  # noqa: SLF001
     if "rng" in inspect.signature(machine).parameters:
-        return machine(source, io, rng=Seeded(0))
-    return machine(source, io)
+        options["rng"] = Seeded(0)
+    return machine(source, io, **options)
 
 
 def _load(path: Path, name: str) -> ModuleType:
@@ -82,7 +94,8 @@ def _load(path: Path, name: str) -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     # Dataclasses look their module up while it is still executing.
     sys.modules[name] = module
-    spec.loader.exec_module(module)
+    # Same-size edits within one timestamp tick can reuse stale .pyc mutations.
+    exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
     return module
 
 
@@ -215,18 +228,21 @@ def trace(
     program: Program,
     ignored: frozenset[str],
     *,
+    policy: Completion,
     split: bool = False,
 ) -> list[Event]:
     """Return one event per step: views, snapshot and output so far.
 
+    ``policy`` is the language declaration, never a machine-class flag.
     ``split`` passes the source as lines, as the registry does for grids:
     a string there built a one-column grid and every program failed alike.
     """
+    if not isinstance(policy, Completion):
+        raise TypeError("policy must be a Completion policy")
     code, stdin = program
     io = ScriptedIO(stdin)
     try:
-        source = code.splitlines() if split and isinstance(code, str) else code
-        machine = _machine(module, source, io)
+        machine = _machine(module, code, io, split=split)
     except Exception as error:
         return [("error", *_error(error))]
     events: list[Event] = []
@@ -234,13 +250,17 @@ def trace(
         for _ in range(LIMIT):
             events.append((_views(machine, ignored), machine.snapshot(), io.getvalue()))
             if machine.halted:
-                # Historical revisions still declare the old class flag.
-                if completion(machine) is Completion.POST_HALT or getattr(
-                    machine, "dumps_on_the_post_halt_step", False
-                ):
+                if policy is Completion.POST_HALT:
                     machine.step()
                     machine.step()  # idempotent by the VM contract
-                    events.append(("dumped", io.getvalue()))
+                    events.append(
+                        (
+                            "dumped",
+                            _views(machine, ignored),
+                            machine.snapshot(),
+                            io.getvalue(),
+                        )
+                    )
                 break
             machine.step()
     except Exception as error:
@@ -272,7 +292,11 @@ def _random_programs(
     language's ``fuzz_max_digits`` caps the digits each one holds.
     """
     rng = random.Random(0)
-    texts = [code for code, _ in corpus if isinstance(code, str) and code.strip()]
+    sources = (
+        code.source if isinstance(code, esolangs.ProgramArtifact) else code
+        for code, _ in corpus
+    )
+    texts = [code for code in sources if isinstance(code, str) and code.strip()]
     inputs = sorted({stdin for _, stdin in corpus}) or [""]
     numbers = [
         [int(token) for token in code.split()]
@@ -318,7 +342,7 @@ def corpus(name: str, count: int = RANDOM_PROGRAMS, max_n: int = 3) -> list[Prog
         programs.extend(
             (
                 _example_text(path, example, "source"),
-                _example_text(path, example, "input"),
+                _example_text(path, example, "stdin"),
             )
             for example in tomllib.loads(path.read_text()).get("examples", [])
         )
@@ -344,7 +368,7 @@ def corpus(name: str, count: int = RANDOM_PROGRAMS, max_n: int = 3) -> list[Prog
                             )
                             programs.append((program, str(stdin)))
     return programs + _random_programs(
-        programs, count, language.certification.fuzz_max_digits
+        programs, count, load_certification(language).fuzz_max_digits
     )
 
 
@@ -354,13 +378,14 @@ def differences(
     programs: list[Program],
     ignored: frozenset[str] = frozenset(),
     *,
+    policy: Completion,
     split: bool = False,
 ) -> list[tuple[Program, int, Event | None, Event | None]]:
     """Return each differing program with its first differing step."""
     found = []
     for program in programs:
-        before = trace(old, program, ignored, split=split)
-        after = trace(new, program, ignored, split=split)
+        before = trace(old, program, ignored, split=split, policy=policy)
+        after = trace(new, program, ignored, split=split, policy=policy)
         if before == after:
             continue
         # A snapshot holding instances (Unlambda's terms and continuations,
@@ -383,9 +408,8 @@ def _lap(module: ModuleType, work: list[tuple[Program, int]], *, split: bool) ->
     """Seconds to build each machine and run it its step count."""
     start = time.perf_counter()
     for (code, stdin), steps in work:
-        source = code.splitlines() if split and isinstance(code, str) else code
         with suppress(Exception):  # an error ends the run, as it did when traced
-            machine = _machine(module, source, ScriptedIO(stdin))
+            machine = _machine(module, code, ScriptedIO(stdin), split=split)
             for _ in range(steps):
                 machine.step()
     return time.perf_counter() - start
@@ -396,18 +420,26 @@ def speeds(
     new: ModuleType,
     programs: list[Program],
     *,
+    policy: Completion,
     split: bool = False,
     rounds: int = 5,
 ) -> tuple[float, float]:
     """Return each copy's steps per second over the longest-running programs.
 
     Both run the same steps, the trace's length, repeated until a lap takes
-    0.2 s; laps alternate and the fastest of ``rounds`` counts.
+    0.2 s. Both copies warm the sized workload before timed laps; laps
+    alternate and the fastest of ``rounds`` counts.
     """
-    lengths = [(len(trace(new, p, frozenset(), split=split)), p) for p in programs]
+    lengths = [
+        (len(trace(new, p, frozenset(), split=split, policy=policy)), p)
+        for p in programs
+    ]
     lengths.sort(key=lambda pair: pair[0], reverse=True)
     work = [(program, steps) for steps, program in lengths[:40]]
     work *= max(1, math.ceil(0.2 / max(_lap(new, work, split=split), 1e-6)))
+    # Line's inherited warm prefix gave the baseline 15 misses versus 20.
+    _lap(old, work, split=split)
+    _lap(new, work, split=split)
     old_best = new_best = math.inf
     for _ in range(rounds):
         old_best = min(old_best, _lap(old, work, split=split))
@@ -436,31 +468,37 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(exc))
     ignored = frozenset(filter(None, args.ignore_views.split(",")))
     split = LANGUAGES[name].runtime.split
+    capabilities = LANGUAGES[name].runtime.capabilities
+    policy = Completion.HALTED if capabilities is None else capabilities.completion
     new = importlib.import_module(INTERPRETERS[name])
     programs = corpus(name, args.random)
     path, prefix = _source_path(INTERPRETERS[name], args.old)
     with tempfile.TemporaryDirectory() as scratch:
         old = _load(_revision(path, args.old, Path(scratch)), f"{prefix}_old")
-    found = differences(old, new, programs, ignored, split=split)
+    found = differences(old, new, programs, ignored, split=split, policy=policy)
     for (code, stdin), step, before, after in found[:3]:
         print(f"DIFF {code!r:.60} stdin={stdin[:20]!r} at step {step}")
         print(f"  {args.old}: {before!r:.300}")
         print(f"  new: {after!r:.300}")
     # A diff over programs that all fail at once proves nothing: say so.
-    halting = sum(_halts(trace(new, p, ignored, split=split)) for p in programs)
+    halting = sum(
+        _halts(trace(new, p, ignored, split=split, policy=policy)) for p in programs
+    )
     print(
         f"{name}: {len(programs)} programs ({halting} halt cleanly), "
         f"{len(found)} differ from {args.old}"
     )
     failed = bool(found)
     if args.speed:
-        was, now = speeds(old, new, programs, split=split)
+        was, now = speeds(old, new, programs, split=split, policy=policy)
         change = now / was - 1
         print(f"speed: {was:,.0f} -> {now:,.0f} steps/s ({change:+.0%})")
         failed |= change < -SLOWDOWN
     if args.mutant is not None:
         mutant = _load(args.mutant, f"{prefix}_mutant")
-        caught = len(differences(old, mutant, programs, ignored, split=split))
+        caught = len(
+            differences(old, mutant, programs, ignored, split=split, policy=policy)
+        )
         print(f"control: mutant differs on {caught}")
         failed |= not caught
     return int(failed)

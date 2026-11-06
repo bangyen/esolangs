@@ -31,12 +31,6 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.thisthat.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 _STEP = {"E": (1, 0), "W": (-1, 0), "N": (0, -1), "S": (0, 1)}
 _OPPOSITE = {"E": "W", "W": "E", "N": "S", "S": "N"}
@@ -581,7 +575,7 @@ def _strip_tree(truth_table: str) -> str:
 def _tree(truth_table: str, *, prune: bool = True, flat: bool = False) -> str:
     """Build the tree; ``prune=False`` keeps every input and unfolds spans.
 
-    ``flat`` halves the vertical spans (twice as wide as tall, balance only).
+    ``flat`` halves the vertical spans (twice as wide as tall).
 
     Ignored inputs are read and dropped.  Kept inputs are tested in input
     order at every node; the root's arms are not swapped.
@@ -842,31 +836,3 @@ def shared_tree(table: str) -> tuple[str, int] | None:
     _hollow_crossings(builder)
     _draw_input_chain(builder, n, m, ess)
     return builder.render(), 2 * n + 2 * m + 4 + costs[nodes[0]]
-
-
-LANGUAGE = Language(
-    "thisthat",
-    RuntimeSpec(
-        "thisthat",
-        category="grid_based",
-        random=True,
-        split=True,
-        eof="an exhausted '◇' sends the spec's empty transfer",
-        empty_program="thisthat needs at least one start node",
-    ),
-    backend=BooleanBackend(
-        generate=thisthat,
-        balance=_balance,
-        no_wrap="the H-tree's nodes and wires occupy fixed grid coordinates",
-        grid=True,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-        ignores_whitespace=True,
-        input_sets=True,
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, False, (3, 4)),
-        proof_workspace=(workspace, False, (3, 5)),
-    ),
-)

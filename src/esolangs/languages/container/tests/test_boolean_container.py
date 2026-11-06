@@ -6,7 +6,7 @@ import random
 import pytest
 
 import esolangs
-from esolangs.languages import generators as boolean
+from esolangs.languages.container import generator as boolean
 from tests.generators.boolean_runners import _runner
 from tests.generators.sample_tables import five_input_sample
 from tests.support.evaluation import _evaluate
@@ -263,19 +263,27 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
 @pytest.mark.parametrize("table", ["01" * 64])
 def test_narrow_balance_regime_edge_executes(table) -> None:
     """The smallest tables reaching an otherwise-untaken balance arm."""
-    balanced = esolangs.generate("Container", table, balance=True)
+    balanced = esolangs.generate("Container", table, balance=True).source
     assert _evaluate("Container", balanced, inputs=len(table).bit_length() - 1) == table
 
 
 @pytest.mark.medium
 def test_balanced_parity_is_the_block_program() -> None:
-    """Parity at n=8 draws as 4-row blocks and a pipelined bit read."""
+    """Parity at n=8 draws as eight-row blocks with a longer decode."""
     from esolangs.generation.wrap import balance_score
 
     table = "".join(str(row.bit_count() & 1) for row in range(256))
-    balanced = esolangs.generate("Container", table, balance=True)
+    balanced = esolangs.generate("Container", table, balance=True).source
     assert balance_score(balanced) == (348, 1322, 9)
     assert _evaluate("Container", balanced, inputs=8) == table
+    from esolangs.languages.container.interpreter import _Machine
+    from esolangs.runtime.io import ScriptedIO
+    from tests.support.generator_support import measure_run
+
+    io = ScriptedIO("11111111")
+    steps, _ = measure_run(_Machine(balanced.splitlines(), io), limit=34)
+    assert steps == 34  # 2n + 2S + 2, beyond the default tree/threshold bound.
+    assert io.getvalue() == table[-1]
 
 
 @pytest.mark.parametrize(("table", "weights"), [("0011", [1, 0]), ("0101", [0, 1])])
@@ -354,8 +362,8 @@ def test_balance_closed_form_is_never_worse_than_the_swept_one() -> None:
     for n in (2, 3, 4, 5, 6):
         for _ in range(6):
             table = format(rng.getrandbits(1 << n), f"0{1 << n}b")
-            new = esolangs.generate("Container", table, balance=True)
-            old = _swept_balance(table, esolangs.generate("Container", table))
+            new = esolangs.generate("Container", table, balance=True).source
+            old = _swept_balance(table, esolangs.generate("Container", table).source)
             assert balance_score(new) <= balance_score(old), table
 
 
@@ -380,7 +388,9 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Container", bit * (1 << n), **options)
+                program = esolangs.generate(
+                    "Container", bit * (1 << n), **options
+                ).source
                 if not options:
                     assert len(program) == 87 + len(str(n))
                 rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
@@ -399,6 +409,9 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
                     assert steps == 2 * n
                     assert io.input_char() == ord("Q")
     assert (
-        sum(len(esolangs.generate("Container", format(v, "08b"))) for v in range(256))
+        sum(
+            len(esolangs.generate("Container", format(v, "08b")).source)
+            for v in range(256)
+        )
         == 78589
     )

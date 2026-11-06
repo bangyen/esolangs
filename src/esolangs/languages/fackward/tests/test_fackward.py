@@ -2,6 +2,7 @@
 
 import pytest
 
+from esolangs import run as execute
 from esolangs.exceptions import HaltError
 from esolangs.languages.fackward.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
@@ -84,8 +85,18 @@ def test_the_printable_range_is_the_scalar_values() -> None:
 
 def test_a_count_past_sys_maxsize_is_a_limit() -> None:
     """``[x] * count`` raised a bare OverflowError (CLI exit 70)."""
-    import esolangs
     from esolangs.exceptions import InterpreterLimitError
 
     with pytest.raises(InterpreterLimitError, match="index-sized"):
-        esolangs.run("Fackward", "$ 99999999999999999999 1", timeout=2)
+        execute("Fackward", "$ 99999999999999999999 1", timeout=2)
+
+
+def test_workspace_keeps_nested_block_contents_without_link_cells():
+    machine = _Machine("[1 [2 +] 3] H", ScriptedIO())
+    saved = machine.workspace_snapshot()
+    values = dict(zip(saved.model.components, saved.parts, strict=True))
+    assert values["forward"] == ((1, (2, "+"), 3), "H")
+    retained = {saved}
+    machine.step()
+    assert saved in retained
+    assert machine.workspace_snapshot() != saved

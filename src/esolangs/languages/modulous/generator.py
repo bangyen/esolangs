@@ -1,15 +1,15 @@
 """Modulous Boolean program generator: the table is a pushed string literal.
 
-``PSH STR`` pushes the table so entry 0 is on top.  Each input is read and
-added into a counter at half its weight (an ignored input is read and popped),
-then a ``JMP`` loop selects a two-entry code. The final essential input
-decodes that code to ASCII 0/1 before output.
-Small-weight suffix reads discard entries directly after the walk.
-A symmetric table uses only these reads over n + 1 entries
-([ablations.symmetric_count]).
+Constants and one-input tables use scalar readers. Otherwise ``PSH STR``
+pushes a lookup with entry 0 on top. Symmetric tables count over n + 1 entries;
+up to four essential inputs discard entries directly. Larger asymmetric tables
+pack row pairs, decoded by the final essential input. From six essential inputs,
+higher weights accumulate a counter for a ``JMP`` walk; suffix reads discard
+entries directly. Ignored inputs are read and popped before output.
 
 Size:
-    T/2 + a few dozen characters per input; one loop step per pair index.
+    Worst case: 6T+28n+21 chars at n=2..4, 3T+28n+144 at n=5;
+    from n=6, T/2+O(n²) chars including decimal weights.
     n=8 constant zero: 138 chars; n=10 random 1847: 1,165 chars,
     n=12 random 1847: 2,804 chars.
 
@@ -34,11 +34,6 @@ from esolangs.generation.wrap import (
     balance_score,
     wrap_space_delimited,
 )
-from esolangs.languages.modulous.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 # Characters around the table in its literal push: ``[PSH STR "`` opens it
 # (10 chars) and ``"]`` closes the literal (2 chars).
@@ -63,9 +58,9 @@ def modulous(truth_table: str, width: int | None = None) -> str:
     # pushed zero is the counter; an ignored input is read and popped, and the
     # table is indexed by the rest.
     projected = input_weights(truth_table, n)
-    if not any(projected[0]) or n == 1:
+    if not any(projected.weights) or n == 1:
         # [ablations.constant_table_audit_20261101]: scalar paths need no table.
-        if not any(projected[0]):
+        if not any(projected.weights):
             program = (
                 "[INP INT][POP]" * n
                 + f"[PSH INT {_ASCII_ZERO + int(truth_table[0])}][PRT STR][END]"
@@ -88,7 +83,7 @@ def modulous(truth_table: str, width: int | None = None) -> str:
         return _lookup(*symmetric, width)
     # Counter-free direct tails are faster through four essential inputs;
     # pairing starts where the weighted reader otherwise needs its walk.
-    if sum(weight > 0 for weight in projected[0]) <= 4:
+    if sum(weight > 0 for weight in projected.weights) <= 4:
         return _lookup(*projected, width)
     return _pair_lookup(*projected, width)
 
@@ -196,19 +191,3 @@ def _balance(table: str, default: str) -> str:
     centre = _chunked_columns(size, list(map(len, suffix)))
     candidates.extend(modulous(table, centre + offset) for offset in (-3, -1, 1, 3))
     return min(candidates, key=balance_score)
-
-
-LANGUAGE = Language(
-    "Modulous",
-    RuntimeSpec("modulous", category="stack_based", random=True),
-    backend=BooleanBackend(
-        generate=modulous,
-        # Not a tree: pops a ``PSH STR`` table down to the indexed character.
-        shape=Shape.LOOKUP,
-        balance=_balance,
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (1, 2, 3, 5)),
-        proof_workspace=(workspace, True, (2, 3, 4, 6)),
-    ),
-)

@@ -20,9 +20,17 @@ Errors:
     HaltError: An incomplete instruction fetch.
 """
 
+from collections.abc import Mapping
+from typing import Any
+
 from esolangs.exceptions import HaltError
+from esolangs.languages.subleq.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime._validate import check_address
 from esolangs.runtime.io import IO
 from esolangs.runtime.memory import parse_int_memory
@@ -33,6 +41,11 @@ def _advance(pc: int, jump: int, minuend: int, subtrahend: int) -> tuple[int, in
     """Return the next pc and the difference: jump when it is not positive."""
     result = minuend - subtrahend
     return (jump if result <= 0 else pc + 3), result
+
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "subleq-v1", ("memory", "instruction", "input_cursor")
+)
 
 
 class _Machine:
@@ -56,6 +69,14 @@ class _Machine:
     @property
     def memory(self) -> list[int]:
         return list(self.cells)
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            memory=tuple(self.cells),
+            instruction=self.pc,
+            input_cursor=self.io.progress(),
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         return (tuple(self.cells), self.pc, self.io.progress())
@@ -105,9 +126,29 @@ class _Machine:
             self._write(b, result)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("subleq machines require text source")
+    if options:
+        raise TypeError("subleq machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run Subleq with direct jumps and byte I/O."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run Subleq with direct jumps and byte I/O."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

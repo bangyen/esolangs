@@ -33,9 +33,16 @@ Decisions:
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from typing import Any
 
+from esolangs.languages.egl.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.brackets import match_brackets
 from esolangs.runtime.io import IO
 from esolangs.runtime.memory import format_integer, parse_integer
@@ -119,6 +126,12 @@ def _advance(
     return (pc + 1, row, col, tuple(cells), loops), output
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "egl-v1",
+    ("instruction", "row", "column", "cells", "loops", "input_cursor", "input_reads"),
+)
+
+
 class _Machine:
     """EGL grid and instruction pointer exposed through the VM protocol."""
 
@@ -166,6 +179,18 @@ class _Machine:
     def memory(self) -> list[int]:
         return list(self.state[3])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.state[0],
+            row=self.state[1],
+            column=self.state[2],
+            cells=self.state[3],
+            loops=self.state[4],
+            input_cursor=self.io.progress(),
+            input_reads=self._input_reads,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         return (*self.state, self.io.progress(), self._input_reads)
 
@@ -186,10 +211,30 @@ class _Machine:
             self.io.print_str(format_integer(output))
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("egl machines require text source")
+    if options:
+        raise TypeError("egl machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run an EGL program to the end of its source."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run an EGL program to the end of its source."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

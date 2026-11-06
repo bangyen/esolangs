@@ -7,7 +7,7 @@ import pytest
 
 import esolangs
 import esolangs.debugger as debugger_api
-from esolangs import DialectSettings
+from esolangs import DialectSettings, run
 from tests.support.evaluation import _evaluate
 
 
@@ -22,7 +22,7 @@ class TestEveryDumpSaysWhereTheAnswerIs:
         for combo in range(4):
             bits = [(combo >> (1 - i)) & 1 for i in range(2)]
             program = esolangs.instantiate("Bitdeque", template, bits)
-            dump = esolangs.run("Bitdeque", program, stdin="", timeout=10)
+            dump = run("Bitdeque", program, stdin="", timeout=10).output
             assert dump == "0110"[combo], bits
             assert len(dump) == 1, dump
 
@@ -38,41 +38,48 @@ def test_text_pickle_retains_settings(template) -> None:
     assert type(restored) is type(source)
     if template:
         restored = esolangs.instantiate("Bitdeque", restored, [1, 0])
-    assert esolangs.run("Bitdeque", restored) == "1"
+    assert run("Bitdeque", restored).output == "1"
 
 
-def test_settings_through_plain_text_and_template_override() -> None:
+def test_settings_through_explicit_template_and_override() -> None:
     settings = DialectSettings()
     template = esolangs.generate("Bitdeque", "0110", settings=settings)
-    assert not hasattr(str(template), "settings")
-    filled = esolangs.instantiate("Bitdeque", str(template), [1, 0], settings=settings)
+    assert not hasattr(template.source, "settings")
+    explicit = esolangs.TemplateArtifact(
+        template.source, template.language, template.bindings
+    )
+    filled = esolangs.instantiate("Bitdeque", explicit, [1, 0], settings=settings)
     assert filled.settings is settings
-    assert esolangs.run("Bitdeque", filled) == "1"
+    assert run("Bitdeque", filled).output == "1"
 
     source = esolangs.generate("Brainfuck", "01")
     assert source.settings is None
-    assert (
-        esolangs.run("Brainfuck", source, stdin="1", settings=DialectSettings()) == "1"
-    )
+    assert run("Brainfuck", source, stdin="1", settings=DialectSettings()).output == "1"
     filled = esolangs.instantiate(
         "Bitdeque", template, [1, 0], settings=DialectSettings()
     )
     assert filled.settings == settings
-    assert esolangs.run("Bitdeque", filled) == "1"
+    assert run("Bitdeque", filled).output == "1"
 
 
-@pytest.mark.parametrize("plain", [False, True])
-def test_balanced_bitdeque_setters(plain) -> None:
+@pytest.mark.parametrize("restored", [False, True])
+def test_balanced_bitdeque_setters(restored) -> None:
     settings = DialectSettings()
     table = "10010110"
     program = esolangs.generate("Bitdeque", table, balance=True, settings=settings)
     for row, expected in enumerate(table):
-        source = str(program) if plain else program
+        source = (
+            esolangs.load_program(
+                "Bitdeque", esolangs.dump_program("Bitdeque", program)
+            )
+            if restored
+            else program
+        )
         bits = tuple(map(int, format(row, "03b")))
         filled = esolangs.instantiate(
             "Bitdeque", source, bits, truth_table=table, settings=settings
         )
-        assert esolangs.run("Bitdeque", filled, settings=settings) == expected
+        assert run("Bitdeque", filled, settings=settings).output == expected
 
 
 @pytest.mark.medium
@@ -81,7 +88,7 @@ def test_filled_template_becomes_portable_text() -> None:
     filled = esolangs.instantiate("Bitdeque", source, [1, 0])
     document = esolangs.dump_program("Bitdeque", filled)
     assert json.loads(document)["kind"] == "text"
-    assert esolangs.run("Bitdeque", esolangs.load_program("Bitdeque", document)) == "1"
+    assert run("Bitdeque", esolangs.load_program("Bitdeque", document)).output == "1"
 
 
 def test_foreign_language_is_rejected() -> None:
@@ -121,7 +128,7 @@ def test_bound_language_round_trip() -> None:
     assert _evaluate(language.name, restored, inputs=2) == "0110"
     filled = language.instantiate(source, [1, 0])
     document = language.dump_program(filled, settings=DialectSettings())
-    assert language.run(language.load_program(document)) == "1"
+    assert language.run(language.load_program(document)).output == "1"
 
 
 class TestBitdeque:

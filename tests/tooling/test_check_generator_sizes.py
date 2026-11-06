@@ -16,7 +16,9 @@ from checks.check_generator_sizes import (
     differences,
     recorded_baseline,
 )
+from esolangs.registry._certification import load as load_certification
 from scripts import benchmark as b
+from tests.support.pick import languages
 from tests.support.reference import REFERENCE
 
 RECORD = {
@@ -197,7 +199,7 @@ def test_sweep_checks_and_pins_every_small_table_row(monkeypatch) -> None:
 
 def test_executed_artifact_and_provenance() -> None:
     r = b.measure("Brainfuck", "01", repeat=1, row=1, step_cap=10000, all_rows=True)
-    p = esolangs.generate("Brainfuck", "01")
+    p = esolangs.generate("Brainfuck", "01").source
     assert all(row["matches"] for row in r["executions"])
     assert r["schema"] == 6
     assert r["provenance"]["generated_artifact_sha256"] == b.artifact_hash(p)
@@ -208,6 +210,27 @@ def test_executed_artifact_and_provenance() -> None:
     pixel = (0, 0, 0)
     assert b.artifact_hash(esolangs.Raster(((pixel, pixel),))) != b.artifact_hash(
         esolangs.Raster(((pixel,), (pixel,)))
+    )
+
+
+@pytest.mark.parametrize("language", languages(boolean_generator=True))
+@pytest.mark.usefixtures("retired_source_adapters")
+def test_benchmark_uses_artifacts_without_source_facades(language):
+    generated = esolangs.generate(language, "01")
+    filled = (
+        generated.fill([1])
+        if isinstance(generated, esolangs.TemplateArtifact)
+        else generated
+    )
+
+    with b.evidence_session():
+        record = b._measure(
+            language, "01", repeat=1, row=1, step_cap=200000, all_rows=True
+        )
+    assert all(row["matches"] for row in record["executions"])
+    assert record["artifact_sha256"] == b.artifact_hash(filled.source)
+    assert record["provenance"]["generated_artifact_sha256"] == b.artifact_hash(
+        generated.source
     )
 
 
@@ -243,7 +266,6 @@ while True:
 import sys, subprocess, time
 sys.path.insert(0, {str(Path(__file__).resolve().parents[2] / "scripts")!r})
 import benchmark
-import _benchmark_worker as worker
 def hang(*args, **kwargs):
     subprocess.Popen([sys.executable, '-c', {child!r}])
     time.sleep(30)
@@ -256,7 +278,7 @@ def hang(*args, **kwargs):
     setup += (
         f"subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(30)"
         if phase == "startup"
-        else "worker._worker_main()"
+        else "benchmark._worker_main()"
     )
     monkeypatch.setattr(b, "Worker", lambda: factory([sys.executable, "-c", setup]))
     start = time.monotonic()
@@ -298,13 +320,10 @@ def test_custom_corpus_cannot_hide_an_unproved_scaling_failure(
     from checks import check_generator_sizes as sizes
     from docs import proof_status
 
-    lang = replace(
-        sizes.LANGUAGES[REFERENCE],
-        certification=replace(
-            sizes.LANGUAGES[REFERENCE].certification, benchmark_tables=("01",)
-        ),
+    record = replace(
+        load_certification(sizes.LANGUAGES[REFERENCE]), benchmark_tables=("01",)
     )
-    monkeypatch.setattr(sizes, "LANGUAGES", {REFERENCE: lang})
+    monkeypatch.setattr(sizes, "load_certification", lambda _lang: record)
     rows = (
         ()
         if verdict is None

@@ -82,9 +82,10 @@ Decisions:
 """
 
 from collections import OrderedDict
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from threading import Lock
-from typing import NamedTuple, cast
+from typing import Any, NamedTuple, cast
 
 from esolangs.languages.circuit_diagram.interpreter._functions import (
     _BufferedClock,
@@ -107,7 +108,12 @@ from esolangs.languages.circuit_diagram.interpreter._parse import (
     _split_definitions,
     _Wiring,
 )
+from esolangs.languages.circuit_diagram.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 # ``tests/test_circuit_diagram.py`` carries ``PRIME_TESTER`` (repaired, replayed over
@@ -386,6 +392,11 @@ def _generation(
     return (tuple(driven), grown), quiet
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "circuit-diagram-v1", ("signals", "latches", "stopped", "clock_cursor")
+)
+
+
 class _Machine:
     """Per-run Circuit Diagram state: the wirings, the gates, their latches.
 
@@ -562,6 +573,15 @@ class _Machine:
             except _ClockNeededError:
                 sampled.append(self.clock.read())
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            signals=self.values,
+            latches=self.latches,
+            stopped=self.halted,
+            clock_cursor=self.clock.position,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return events, latches, halt and the runtime clock-read cursor."""
         # The two halves of the state are already the tuples this wants,
@@ -569,7 +589,28 @@ class _Machine:
         return (self.values, self.latches, self.halted, self.clock.position)
 
 
-def run(code: list[str], io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, list):
+        raise TypeError("circuit_diagram machines require split text source")
+    if options:
+        raise TypeError("circuit_diagram machines accept no runtime options")
+    code = tuple(source)
+
+    def build(io: IO) -> _Machine:
+        return _Machine(list(code), io)
+
+    return build
+
+
+def _execute(code: list[str], io: IO) -> CompletionReport:
     """Execute a Circuit Diagram program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: list[str], io: IO) -> None:
+    """Execute a Circuit Diagram program."""
+    _execute(code, io)

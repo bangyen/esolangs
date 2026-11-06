@@ -2,10 +2,11 @@
 
 Plain lookup normalizes ASCII bits with ``68*-`` and folds them into a row
 (``$2*+``). Packed lookup instead folds raw ASCII from -48, leaving row-48;
-coordinate offsets restore the address. ``g`` reads and ``n`` prints. For n=2:
+coordinate offsets restore the address. ``g`` reads and ``n`` prints.
+For table 0010 at n=2 and width=80:
 
     0i68*-$2*+i68*-$2*+1g68*-n;
-    0110
+    0010
 
 Narrow widths fold the table into a block of columns, which the fish reaches
 by snaking down.  A parity table needs no table at all, and another symmetric
@@ -37,10 +38,6 @@ from esolangs.generation.helpers import (
     symmetric_weights,
 )
 from esolangs.generation.wrap import balance_score
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 
 def fish(truth_table: str, width: int | None = None) -> str:
@@ -64,8 +61,10 @@ def fish(truth_table: str, width: int | None = None) -> str:
         if symmetric is not None:
             # A symmetric table adds its bits and indexes m + 1 entries
             # ([ablations.symmetric_count]).
-            counts = "".join("i68*-+" if weight else "i~" for weight in symmetric[0])
-            plain = "0" + counts + "1g68*-n;\n" + symmetric[1]
+            counts = "".join(
+                "i68*-+" if weight else "i~" for weight in symmetric.weights
+            )
+            plain = "0" + counts + "1g68*-n;\n" + symmetric.table
         # Area decides; packing can cost more text at low arities.
         return min(packed, plain, key=grid_rank)
     if max(len(header), len(truth_table)) <= width:
@@ -299,27 +298,3 @@ def balance_fish(truth_table: str, default: str) -> str:
         for scale in (0.9, 1.0, 1.1, 1.2)
     )
     return min(candidates, key=balance_score)
-
-
-LANGUAGE = Language(
-    "Fish",
-    RuntimeSpec(
-        "fish",
-        category="grid_based",
-        random=True,
-        split=True,
-        eof="an exhausted 'i' is the spec's -1",
-        empty_program="Fish program cannot be empty",
-    ),
-    backend=BooleanBackend(
-        generate=fish,
-        # Not a tree: an indexed table read.
-        shape=Shape.LOOKUP,
-        balance=balance_fish,
-        no_wrap="a row is a codebox row and the lookup table is indexed by column",
-        grid=True,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-)

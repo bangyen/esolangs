@@ -252,8 +252,7 @@ def _model_workspace(n: int) -> int:
 
     A snapshot counts the program's cells (8 + both coordinates, the start
     marker apart), the data grid's marks the same way, both pointers, the swap,
-    the heading and the halted flag, the state's ``swap_marker`` string at
-    8 bits a character, and bl(n) for the input consumed.  The
+    the heading and the halted flag, and bl(n) for the input consumed.  The
     layout is a function of n alone and never reads a table digit, so any
     table with every input essential reaches W.  The marks are the table's T
     at (x0 - k, y0), then for stage s, y = y0 - 2n + 2s: the input at (x, y)
@@ -282,16 +281,9 @@ def _model_workspace(n: int) -> int:
             x += 1 + (0 if row >> (n - 1 - s) & 1 else 1 << (n - 1 - s))
         last = (x, y0 - 2)
         worst = max(worst, marks + _tail(cells, data, stages[-1], last, str(row & 1)))
-    return sum(_mark(*p) for p in cells) + worst + n.bit_length() + 8 * len("new")
+    return sum(_mark(*p) for p in cells) + worst + n.bit_length()
 
 
 def _workspace(n: int, program: str) -> int:
     """W to n = 8; past it the program-cell bound B, which holds for every n."""
     return _model_workspace(n) if n <= 8 else workspace(n, program)
-
-
-FORMULAS = {
-    "scaling": (_cells, True, (3, 4, 5, 6, 7, 8)),
-    "execution": (_steps, True, (3, 4, 5, 6, 7, 8)),
-    "workspace": (_workspace, frozenset(range(3, 9)), (3, 4, 5, 6, 7, 8)),
-}

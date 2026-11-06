@@ -16,9 +16,17 @@ Errors:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from functools import partial
+from typing import Any
+
+from esolangs.languages.cyclic_tag.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import Completion, CompletionReport
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -52,8 +60,9 @@ def _advance(read: int, program: tuple[str, ...], bit: str) -> tuple[int, str]:
     return read + 1, program[read % len(program)] if bit == "1" else ""
 
 
-# Completion has no per-program data; reuse the immutable report.
-_COMPLETED = CompletionReport(Completion.POST_HALT)
+_WORKSPACE_MODEL = WorkspaceModel(
+    "cyclic-tag-v1", ("head", "live_bits", "answer_latch", "input_cursor")
+)
 
 
 class _Machine:
@@ -63,7 +72,7 @@ class _Machine:
     production and names the last deleted bit: it is the whole control state.
     """
 
-    completion = _COMPLETED.kind
+    completion = CAPABILITIES.completion
 
     def __init__(self, code: str, io: IO) -> None:
         self.io = io
@@ -98,6 +107,15 @@ class _Machine:
     def memory(self) -> list[int]:
         return [int(c) for c in self.live]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            head=self.head,
+            live_bits=self.live,
+            answer_latch=(self.answer, self.printed),
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         # Deleted bits cannot affect a later step, except the answer.  It and
         # its printed flag are one output latch: the workspace ledger's +1 bit.
@@ -114,11 +132,21 @@ class _Machine:
             self.printed = True
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh source-step machines; Cyclic tag has no runtime options."""
+    if not isinstance(source, str):
+        raise TypeError("Cyclic tag machines require text source")
+    if options:
+        raise TypeError("Cyclic tag machines accept no runtime options")
+    return partial(_Machine, source)
+
+
 def _execute(code: str, io: IO) -> CompletionReport:
     """Return completion after printing the last deleted bit."""
     machine = _Machine(code, io)
-    drive(machine)
-    return _COMPLETED
+    return drive(machine, policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:

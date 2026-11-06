@@ -18,22 +18,22 @@ RASTER = languages(source_kind="raster", boolean_generator=True)
 @pytest.mark.parametrize("balanced", [False, True])
 @pytest.mark.parametrize("scale", [2, 3])
 def test_scaled_png_computes_every_row(
-    name: str, scale: int, *, balanced: bool
+    name: str, scale: int, native_png, *, balanced: bool
 ) -> None:
     native = esolangs.generate(name, "0001", balance=balanced)
     enlarged = esolangs.generate(name, "0001", balance=balanced, scale=scale)
-    assert isinstance(native, Raster)
-    assert isinstance(enlarged, Raster)
-    assert len(enlarged.rows) == len(native.rows) * scale
-    assert len(enlarged.rows[0]) == len(native.rows[0]) * scale
-    decoded = Raster.from_png(enlarged.to_png())
+    assert isinstance(native.source, Raster)
+    assert isinstance(enlarged.source, Raster)
+    assert len(enlarged.source.rows) == len(native.source.rows) * scale
+    assert len(enlarged.source.rows[0]) == len(native.source.rows[0]) * scale
+    decoded = esolangs.Language(name).from_source(Raster.from_png(native_png(enlarged)))
     assert _evaluate(name, decoded, inputs=2, scale=scale) == "0001"
     assert _evaluate(name, decoded, inputs=2, scale=scale, isolated=True) == "0001"
 
 
-def test_generic_detection_finds_a_large_scale() -> None:
+def test_generic_detection_finds_a_large_scale(native_png) -> None:
     image = esolangs.generate(RASTER[-1], "0001", scale=17)
-    assert detect_scale(Raster.from_png(image.to_png()).rows) == 17
+    assert detect_scale(Raster.from_png(native_png(image)).rows) == 17
 
 
 @pytest.mark.parametrize("name", RASTER)

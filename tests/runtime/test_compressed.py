@@ -54,7 +54,7 @@ def test_wrapping_preserves_characters_and_bounds_lines() -> None:
 
 def test_compressed_source_retains_language_origin() -> None:
     program = CompressedText.from_chunks((",.",)).tagged(REFERENCE)
-    assert esolangs.run(REFERENCE, program, stdin="Z") == "Z"
+    assert esolangs.run(REFERENCE, program, stdin="Z").output == "Z"
     other = next(n for n in esolangs.list_languages() if n != REFERENCE)
     with pytest.raises(esolangs.ProgramError, match="generated for"):
         esolangs.run(REFERENCE, program.tagged(other), stdin="Z")

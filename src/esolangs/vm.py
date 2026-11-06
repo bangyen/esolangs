@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 from functools import cache
-from typing import Literal, Protocol, cast, runtime_checkable
+from typing import Any, Protocol, cast, runtime_checkable
 
 from esolangs._cycles import (
     _AffineMachine as _AffineMachine,
@@ -88,22 +88,27 @@ from esolangs._cycles import (
 from esolangs._cycles import (
     run_until_halt_or_value_growth as run_until_halt_or_value_growth,
 )
+from esolangs.artifacts import ProgramArtifact
 from esolangs.exceptions import ArgumentError, InterpreterLimitError
-from esolangs.registry import resolve
+from esolangs.registry import LANGUAGES, resolve
+from esolangs.results import ExecutionResult
+from esolangs.runtime._capabilities import IpShape as IpShape
 from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._drive import finalize
 from esolangs.runtime._execution import (
+    check_seed_for,
     interpreter_errors,
     interpreter_module,
     prepare_call,
 )
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._lifecycle import Completion, CompletionReport
+from esolangs.runtime._machine import MachinePreparation
 from esolangs.runtime._program import Program
-from esolangs.runtime._result import ExecutionResult
-from esolangs.runtime._source import ProgramSource, check_scale_for
+from esolangs.runtime._source import ProgramSource, check_scale_for, effective_scale
+from esolangs.runtime._state import WorkspaceSnapshot
 from esolangs.runtime._traits import trait, traits
-from esolangs.runtime._validate import check_whole
+from esolangs.runtime._validate import check_seed, check_whole
 from esolangs.runtime._vm_views import machine_views
 from esolangs.runtime.io import ScriptedIO
 from esolangs.settings import DialectSettings, dialect_options, effective_settings
@@ -129,10 +134,6 @@ def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
         else Completion.HALTED,
     )
     return vm.output
-
-
-#: What :attr:`VM.ip_shape` returns.
-type IpShape = Literal["offset", "grid", "line", "opaque"]
 
 
 @runtime_checkable
@@ -262,29 +263,32 @@ class _DelegatingVM:
         *,
         scale: int | None = None,
         settings: DialectSettings | None = None,
+        seed: int | None = None,
     ) -> None:
         self.language = language
         self._io = ScriptedIO(stdin)
-        state = interpreter_module(language)._Machine  # noqa: SLF001 - interpreter adapter
+        self._capabilities = LANGUAGES[language].runtime.capabilities
+        module = interpreter_module(language)
         code, options = prepare_call(
             language,
             program,
-            ExecutionContext(scale=scale, reproducible=True, settings=settings),
+            ExecutionContext(
+                scale=scale, seed=seed, reproducible=True, settings=settings
+            ),
         )
-        # A machine with a cached ``_for_run`` (static topology compiled once
-        # per source) skips re-validating the program on every VM.
-        build = getattr(state, "_for_run", None)
-        self._machine = (
-            build(code, self._io)
-            if build and not options
-            else state(code, self._io, **options)
-        )
+        preparation = LANGUAGES[language].runtime.machine_preparation
+        if preparation is not None:
+            prepare = cast(MachinePreparation, getattr(module, preparation))
+            self._machine = prepare(code, options)(self._io)
+            return
+        state = module._Machine  # noqa: SLF001 - legacy interpreter adapter
+        self._machine = state(code, self._io, **options)
 
     @property
     def output(self) -> str:
         return self._io.getvalue()
 
-    def _result(self, report: CompletionReport) -> ExecutionResult:
+    def _result(self, report: CompletionReport | None) -> ExecutionResult:
         """Capture public output with this VM's owned input counters."""
         return ExecutionResult(
             self.output,
@@ -313,6 +317,7 @@ class _DelegatingVM:
             with interpreter_errors(
                 f"the {self.language} interpreter recursed deeper than "
                 "CPython's stack limit allows on this program",
+                self._io,
                 language=self.language,
             ):
                 raise
@@ -325,9 +330,19 @@ class _DelegatingVM:
     # with no stack or no addressable cells says nothing, and one whose
     # position is a plain ``ind`` need not repeat it as ``ip``.
 
+    def _view(self, name: str, default: object) -> Any:
+        """Read an explicit debug attribute, retaining legacy conventional names."""
+        if self._capabilities is None:
+            return getattr(self._machine, name, default)
+        debug = self._capabilities.debug
+        attribute = getattr(debug, name) if debug is not None else None
+        return getattr(self._machine, attribute) if attribute is not None else default
+
     @property
     def ip(self) -> int | tuple[int, ...] | None:
         """The current code position: ``ip``, else ``ind``, else ``None``."""
+        if self._capabilities is not None:
+            return cast("int | tuple[int, ...] | None", self._view("ip", None))
         machine = self._machine
         return getattr(machine, "ip", getattr(machine, "ind", None))
 
@@ -339,47 +354,54 @@ class _DelegatingVM:
         Crement's instructions, B-tapemark's grids): they leaked through as
         ``list[int]``, and ``break_on_cell`` could not name a value.
         """
-        cells = list(getattr(self._machine, "memory", ()))
+        cells = list(self._view("memory", ()))
         if all(type(cell) is int for cell in cells):
             return cells
         return []
 
     @property
     def ptr(self) -> int | None:
-        value = getattr(self._machine, "ptr", None)
+        value = self._view("ptr", None)
         return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @property
     def stack(self) -> list[object]:
         """The stack, or empty where the language has none."""
-        return list(getattr(self._machine, "stack", ()))
+        return list(self._view("stack", ()))
 
-    # Traits come off the machine by ``getattr``; the interpreter declares
-    # exceptions to the common shape, which supplies the defaults.
+    # Declared capabilities take precedence over legacy machine conventions.
 
     @property
     def self_halts(self) -> bool:
-        return trait(self._machine, "self_halts")
+        return trait(self._machine, "self_halts", self._capabilities)
 
     @property
     def ip_shape(self) -> IpShape:
+        if self._capabilities is not None:
+            debug = self._capabilities.debug
+            return debug.ip_shape if debug is not None else "offset"
         return cast(IpShape, getattr(self._machine, "ip_shape", "offset"))
 
     @property
     def views(self) -> tuple[tuple[str, str], ...]:
+        if self._capabilities is not None:
+            debug = self._capabilities.debug
+            return machine_views(
+                self._machine, debug.views if debug is not None else ()
+            )
         return machine_views(self._machine)
 
     @property
     def dumps_on_the_post_halt_step(self) -> bool:
-        return trait(self._machine, "dumps_on_the_post_halt_step")
+        return trait(self._machine, "dumps_on_the_post_halt_step", self._capabilities)
 
     @property
     def steppable_to_answer(self) -> bool:
-        return trait(self._machine, "steppable_to_answer")
+        return trait(self._machine, "steppable_to_answer", self._capabilities)
 
     @property
     def eof_is_a_value(self) -> bool:
-        return trait(self._machine, "eof_is_a_value")
+        return trait(self._machine, "eof_is_a_value", self._capabilities)
 
 
 def _capture_result(vm: VM) -> ExecutionResult:
@@ -389,10 +411,30 @@ def _capture_result(vm: VM) -> ExecutionResult:
     report = CompletionReport(
         Completion.POST_HALT if vm.dumps_on_the_post_halt_step else Completion.HALTED
     )
+    return _capture_observation(vm, report)
+
+
+def _capture_observation(
+    vm: VM, report: CompletionReport | None = None
+) -> ExecutionResult:
+    """Capture live IO without stepping or claiming output finalization."""
     if isinstance(vm, _DelegatingVM):
         # Use owned code; unrelated instance attributes remain caller-owned.
         return _DelegatingVM._result(vm, report)  # noqa: SLF001
     return ExecutionResult(vm.output, None, None, None, report)
+
+
+def _capture_workspace(vm: VM) -> Hashable:
+    """Project owned semantic accounting state, retaining legacy snapshot models."""
+    if isinstance(vm, _DelegatingVM):
+        machine = vm._machine  # noqa: SLF001 - owned adapter
+        capture = getattr(type(machine), "workspace_snapshot", None)
+        if capture is not None:
+            state = capture(machine)
+            if not isinstance(state, WorkspaceSnapshot):
+                raise TypeError("workspace_snapshot must return a WorkspaceSnapshot")
+            return state
+    return cast(SnapshotVM, vm).snapshot()
 
 
 @cache
@@ -401,7 +443,11 @@ def machine_traits(language: str) -> dict[str, bool]:
 
     Read off the state *class*, so :func:`esolangs.describe` needs no program.
     """
-    state = interpreter_module(resolve(language))._Machine  # noqa: SLF001 - traits need no instance
+    name = resolve(language)
+    capabilities = LANGUAGES[name].runtime.capabilities
+    if capabilities is not None:
+        return traits(None, capabilities)
+    state = interpreter_module(name)._Machine  # noqa: SLF001 - traits need no instance
     return traits(state)
 
 
@@ -430,6 +476,7 @@ def make_vm(
     stdin: InputSource = "",
     scale: int | None = None,
     settings: DialectSettings | None = None,
+    seed: int | None = None,
 ) -> VM:
     """Return a step-and-inspect wrapper around ``language``'s interpreter.
 
@@ -439,19 +486,28 @@ def make_vm(
     :class:`UnknownLanguageError`. Text and raster use the same step interface. The
     program and ``stdin`` are checked as :func:`esolangs.run` checks them (an
     unfilled template otherwise runs to a confident ``'0'``), as are ``scale``
-    and ``settings``; the checked value is what reaches the interpreter.
+    and ``settings``. A seed overrides reproducible stepping's language default;
+    the checked value is what reaches the interpreter.
     """
     from esolangs import _check_program
 
     name = resolve(language)
+    check_seed(seed)
+    check_seed_for(name, seed)
+    record = isinstance(program, ProgramArtifact)
     settings = effective_settings(name, program, settings)
     dialect_options(name, settings)
+    scale = effective_scale(name, program, scale)
     source = _check_program(name, program, stdin)
-    settings = effective_settings(name, source, settings)
+    if not record:
+        settings = effective_settings(name, source, settings)
+    scale = effective_scale(name, source, scale)
     check_scale_for(name, scale)
     with interpreter_errors(
         f"the {name} interpreter recursed deeper than CPython's stack "
         "limit allows while loading this program",
         language=name,
     ):
-        return _DelegatingVM(name, source, stdin, scale=scale, settings=settings)
+        return _DelegatingVM(
+            name, source, stdin, scale=scale, settings=settings, seed=seed
+        )

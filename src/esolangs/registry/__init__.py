@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import difflib
+import re
 import unicodedata
 from collections import Counter
 from functools import cache
 from urllib.parse import quote
 
 from esolangs.exceptions import TemplateError, UnknownLanguageError
-from esolangs.generation.helpers import MOST_INPUTS, Setters, mark_runs, runs, unmark
+from esolangs.generation.helpers import Setters, mark_runs, unmark
 from esolangs.generation.wrap import wrap_program
 from esolangs.registry._backend import TemplateSpec
 from esolangs.registry._slug import SUGGESTION_CUTOFF, canonical_id
@@ -17,7 +18,6 @@ from esolangs.registry._table import LANGUAGES, Generator, Language, SourceKind
 
 __all__ = [
     "BY_BOOLEAN",
-    "GENERATORS",
     "INTERPRETERS",
     "LANGUAGES",
     "RUNNERS",
@@ -28,7 +28,6 @@ __all__ = [
     "canonical_id",
     "example_stems",
     "parameterized_ids",
-    "recover_setters",
     "render_template",
     "resolve",
     "template_char",
@@ -42,7 +41,7 @@ __all__ = [
 # sweep skip sixteen boolean generators silently, which is how one
 # language's input count survived; one map leaves no wrong pick.
 BY_BOOLEAN: dict[str, Language] = {
-    lang.backend.generate.__name__: lang
+    lang.backend.generator_name: lang
     for lang in LANGUAGES.values()
     if lang.backend is not None
 }
@@ -54,12 +53,7 @@ RUNNERS: dict[str, tuple[str, bool]] = {
     if lang.runtime.interpreter
 }
 
-# Public workflows select by capability.
-GENERATORS = {
-    name: lang.backend.generate
-    for name, lang in LANGUAGES.items()
-    if lang.backend is not None
-}
+
 INTERPRETERS = {
     name: f"esolangs.languages.{lang.id}.interpreter"
     for name, lang in LANGUAGES.items()
@@ -69,20 +63,17 @@ INTERPRETERS = {
 
 @cache
 def example_stems() -> dict[str, str]:
-    """Return canonical id -> the example filename stem, per language.
-
-    Stems are dash-separated display names, internal references are canonical
-    IDs, and a few match neither by hand.  The map derives from the example
-    table :meth:`~esolangs.generation.examples.BooleanExample.build` uses, so
-    a mismatch is a missing key, not a silently empty example list (which once
-    left a fifth of the registry reporting none).  The import is deferred
-    because ``examples`` imports this module.
-    """
-    from esolangs.generation import examples as _examples
-
-    return {
-        example.language: stem for stem, example in _examples.BOOLEAN_EXAMPLES.items()
-    }
+    """Return example stems from declarations without importing example builders."""
+    stems = {}
+    for lang in LANGUAGES.values():
+        if lang.backend is None or lang.runtime.interpreter is None:
+            continue
+        # Windows rejects punctuation such as `?`; slash names also need ids.
+        stem = lang.name.lower().replace(" ", "-")
+        stems[lang.id] = (
+            lang.id.replace("_", "-") if re.search(r'[/*()+<>:"\\|?]', stem) else stem
+        )
+    return stems
 
 
 def _reads_inputs(language_id: str) -> TemplateError:
@@ -139,33 +130,6 @@ def render_template(
         return slots, char, setters
     wrapped = wrap_program(mark_runs(slots, char, setters), language_id, width)
     return unmark(wrapped, char, n), char, setters
-
-
-def recover_setters(language_id: str, template: str) -> Setters:
-    """Return the pairs a plain run-form ``template`` was rendered from.
-
-    A template read back from a file carries no pairs, but the language's
-    setters are a function of the input count alone (plus the text, for the
-    route cases), and the runs' total length grows with the
-    count -- every generator spells more with more inputs -- so the count
-    is the one value at which the widths sum to what the text holds.  The
-    runs are then checked against it like any other template.
-    """
-    char = template_char(language_id)
-    if char is None:
-        raise _reads_inputs(language_id)
-    total = template.count(char)
-    # Past MOST_INPUTS every generator is capped by its own table size.
-    for n in range(1, MOST_INPUTS + 1):
-        setters = template_setters(language_id, template, n)
-        if sum(len(zero) for zero, _one in setters) != total:
-            continue
-        runs(template, char, setters)  # refuses a shape the widths do not fit
-        return setters
-    raise ValueError(
-        f"no input count makes this text a {language_id} template: it has "
-        f"{total} of {char!r}"
-    )
 
 
 def parameterized_ids() -> frozenset[str]:

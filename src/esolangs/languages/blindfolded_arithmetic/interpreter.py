@@ -31,10 +31,17 @@ Decisions:
 """
 
 import re
+from collections.abc import Mapping
+from typing import Any
 
 from esolangs.exceptions import ArgumentError
+from esolangs.languages.blindfolded_arithmetic.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.memory import trunc_div
 from esolangs.runtime.source_hints import syntax_error
@@ -96,6 +103,11 @@ def _advance(state: _State, instruction: _Instruction, count: int) -> _State | N
     return changed, (ind + 1) % count
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "blindfolded-arithmetic-v1", ("configuration", "stopped", "input_cursor")
+)
+
+
 class _Machine:
     """The six registers, the instruction cursor, and whether ``i`` is printed."""
 
@@ -122,6 +134,14 @@ class _Machine:
         """The source offset of the next instruction."""
         return self.offsets[self.state[1]]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            configuration=(self.state[0], self.state[1]),
+            stopped=self.halted,
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         return (self.state, self.halted, self.io.progress())
 
@@ -136,9 +156,29 @@ class _Machine:
             self.state = state
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("blindfolded_arithmetic machines require text source")
+    if options:
+        raise TypeError("blindfolded_arithmetic machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Blindfolded Arithmetic program on the integer read from ``io``."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Blindfolded Arithmetic program on the integer read from ``io``."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

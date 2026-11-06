@@ -19,8 +19,8 @@ Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.
 
 Size:
-    O(T): at most 19 characters a node, trips to R summing to 10T; the
-    shared form is kept when shorter; n=4 parity: 278 chars.
+    O(T): at most 19 characters a node, trips to R summing to 10T; shared
+    forms reuse level flags within the command budget; n=4 parity: 278 chars.
     Constants: n+10-2b characters and commands, b the answer.
 
 Decisions:
@@ -35,11 +35,6 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.shared_block import repeated_block, repeated_blocks
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
-from esolangs.generation.wrap import wrap_chars
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 
 def _command_budget(n: int) -> int:
@@ -96,8 +91,8 @@ def _qrain_ordered(table: str, perm: tuple[int, ...]) -> str:
                     table, perm, pos, result, shared_blocks=blocks, dialect=_DIALECT
                 )
             )
-    # A shared form is always shorter than the plain tree (0 of 65,536 n=4
-    # tables, 920 random n=4..8); the plain tree serves only tables with none.
+    # No shared form lost to the plain tree in 65,536 n=4 tables or
+    # 920 random n=4..8 tables; an over-budget form still falls back below.
     fits = [(body, c) for body, c in forms if c <= budget]
     if fits:
         best = min(fits, key=lambda form: len(form[0]))[0]
@@ -117,11 +112,3 @@ def qrain(truth_table: str) -> str:
         low = "+" if truth_table[0] == "1" else "++-"
         return ",>" + "," * (n - 1) + ">" + low + ".<<-."
     return in_input_order(truth_table, _qrain_ordered)
-
-
-LANGUAGE = Language(
-    "Qrain",
-    RuntimeSpec("qrain", category="queue_based", eof="EOF supplies byte 0"),
-    backend=BooleanBackend(generate=qrain, wrap=wrap_chars),
-    contract=BooleanContract(input_shape="char_stream"),
-)

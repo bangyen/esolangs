@@ -25,12 +25,6 @@ from typing import NamedTuple
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.token_balance import CELL_ASPECT, balanced_token_width
 from esolangs.generation.wrap import wrap_space_delimited
-from esolangs.languages.quassaunt.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 
 class _Node(NamedTuple):
@@ -116,7 +110,7 @@ def _node_body(node: _Node, names: dict[str, str]) -> str:
 
 
 def _store_loop(root: str) -> str:
-    """Store a triple; its empty dummy key selects the root after the last pair."""
+    """Store a triple; its empty dummy key selects the root after the last triple."""
     return (
         "@@d?%%Swap?%%Empty?%%Makecontain?%%Store?%%Empty?%%Makecontain?%%Store?"
         "@@?@@?@@@@[_s]?@@d?%%Obtain?@@@@[" + root + "]?@@?%%Empty?%%Makecontain?"
@@ -179,20 +173,3 @@ def _balance(_table: str, default: str) -> str:
     if isqrt(CELL_ASPECT * len(default)) < max(map(len, words)):
         words = [t for w in words for t in _cut(w, _CUT)]
     return wrap_space_delimited(" ".join(words), balanced_token_width(words, " "))
-
-
-LANGUAGE = Language(
-    "Quassaunt",
-    RuntimeSpec("quassaunt", category="stack_based"),
-    backend=BooleanBackend(
-        generate=quassaunt,
-        # Whitespace separates words and a word holds none, so break only there.
-        wrap=wrap_space_delimited,
-        balance=_balance,
-    ),
-    contract=BooleanContract(input_shape="char_stream"),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (3, 6)),
-        proof_workspace=(workspace, True, (3, 4, 5, 6)),
-    ),
-)

@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import importlib
 import keyword
-import os
 import shlex
 import subprocess
 import sys
@@ -90,9 +89,6 @@ Decisions:
     <describe a rejected alternative and the measurement that rejected it>
 """
 
-from esolangs.registry._language import Language
-from esolangs.registry._backend import BooleanBackend
-from esolangs.runtime._definition import RuntimeSpec
 from esolangs.generation.helpers import _validate_truth_table
 
 
@@ -102,20 +98,29 @@ def {slug}(truth_table: str) -> str:
     raise NotImplementedError("{name} generator")
 
 
-# RuntimeSpec owns split=True if run() takes source lines, eof="..." for an
-# EOF value, empty_program="..." for an empty-source error, and random=True
-# for random instructions. Language owns contract=BooleanContract(...) for
-# input other than one 0/1 line per input (CONTRIBUTING's Boolean I/O contract).
-# BooleanBackend owns wrap=wrap_chars if a newline anywhere is harmless,
-# else no_wrap="<why a break changes the program>";
-# a generator taking a width needs balance=, picking its squarest regime;
-# template=TemplateSpec(pair=PAIR) for embedded inputs, and
-# Language owns example=Example(expected=...) when the output is not "0" (a
-# trailing newline, a dump).
+'''
+
+_DESCRIPTOR = '''"""Runtime and compiler capabilities for {name}."""
+
+from esolangs.registry._language import Language
+from esolangs.registry._backend import BooleanBackend
+from esolangs.registry._functions import FunctionRef
+from esolangs.runtime._definition import RuntimeSpec
+
 LANGUAGE = Language(
     "{name}", RuntimeSpec("{slug}", category="{category}"),
-    backend=BooleanBackend(generate={slug}),
+    backend=BooleanBackend(entrypoint=FunctionRef(
+        "esolangs.languages.{slug}.generator", "{slug}", ("truth_table",)
+    )),
 )
+'''
+
+_INTERPRETER_DESCRIPTOR = '''"""Runtime capabilities for {name}."""
+
+from esolangs.registry._language import Language
+from esolangs.runtime._definition import RuntimeSpec
+
+LANGUAGE = Language("{name}", RuntimeSpec("{slug}", category="{category}"))
 '''
 
 _GENERATOR_TEST = '''"""Tests for the {name} Boolean generator."""
@@ -123,10 +128,7 @@ _GENERATOR_TEST = '''"""Tests for the {name} Boolean generator."""
 import pytest
 
 import esolangs
-
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{{2**n}}b") for n in (1, 2) for i in range(2 ** 2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -137,7 +139,7 @@ def test_every_row_prints_its_answer(table: str) -> None:
     for row in range(len(table)):
         bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
         stdin = esolangs.encode_inputs("{name}", bits)
-        got = esolangs.run("{name}", program, stdin=stdin, timeout=5)
+        got = esolangs.run("{name}", program, stdin=stdin, timeout=5).output
         # The answer as the contract reads it, not the raw output.
         assert esolangs.read_answer("{name}", got) == table[row], (table, row)
 '''
@@ -147,6 +149,7 @@ def scaffold(name: str, category: str, *, generator: bool = True) -> list[Path]:
     """Create and return the interpreter, generator and test stubs."""
     slug = _slug(name)
     package = ROOT / "src/esolangs/languages" / slug
+    fields = {"name": name, "slug": slug, "category": category}
     files = {
         package / "interpreter.py": _interpreter_stub(name),
         package / "tests" / f"test_{slug}.py": (
@@ -161,8 +164,10 @@ def scaffold(name: str, category: str, *, generator: bool = True) -> list[Path]:
             '    assert io.getvalue() == "\\x01"\n'
         ),
     }
+    files[package / "descriptor.py"] = (
+        _DESCRIPTOR if generator else _INTERPRETER_DESCRIPTOR
+    ).format(**fields)
     if generator:
-        fields = {"name": name, "slug": slug, "category": category}
         files[package / "generator.py"] = _GENERATOR.format(**fields)
         files[package / "tests" / f"test_boolean_{slug}.py"] = _GENERATOR_TEST.format(
             **fields
@@ -225,28 +230,15 @@ def _source_file(base: Path) -> Path | None:
 
 
 def _unregistered(name: str, slug: str) -> list[Gap]:
-    package = ROOT / "src/esolangs/languages" / slug / "generator"
-    generator = _source_file(package)
-    if generator is None:
-        return [
-            Gap(
-                "src/esolangs/registry/_table.py",
-                f'add Language("{name}", RuntimeSpec("{slug}")) '
-                "to _INTERPRETER_ONLY; add "
-                "split=True inside RuntimeSpec only if run() takes list[str], "
-                "one string per line, and random=True for random instructions",
-            )
-        ]
+    descriptor = f"src/esolangs/languages/{slug}/descriptor.py"
     return [
         Gap(
-            str(generator.relative_to(ROOT)),
-            f'end it with LANGUAGE = Language("{name}", RuntimeSpec("{slug}"), '
-            f"backend=BooleanBackend(generate={slug})); "
-            "add split=True inside RuntimeSpec only if "
-            "run() takes list[str], "
-            "one string per source line, and contract=BooleanContract(...) if "
-            "its programs do not read one 0/1 line per input "
-            "(docs/CONTRIBUTING.md#the-boolean-io-contract)",
+            descriptor,
+            f'declare LANGUAGE = Language("{name}", RuntimeSpec("{slug}")); '
+            "add a BooleanBackend with a FunctionRef entrypoint for a generator, "
+            "split=True only when run() takes source lines, "
+            "and the Boolean I/O contract; "
+            "run `python scripts/docs/generate.py docs` to refresh documentation",
         )
     ]
 
@@ -329,16 +321,32 @@ def _common_gaps(name: str, module: str) -> list[Gap]:
 
 def _generator_gaps(lang: Language) -> list[Gap]:
     """List the steps a language with a Boolean generator needs."""
-    from esolangs.generation.wrap import takes_width
-    from esolangs.languages import generators
+    from docs.ablations import parse_audits
+    from docs.evidence import parse_anchors
+    from docs.fragments import section
 
     assert lang.backend is not None
-    gen = lang.backend.generate.__name__
     module_rel = lang.backend.generate.__module__.replace(".", "/")
     base = ROOT / f"src/{module_rel}"
     source = _source_file(base) or base / "__init__.py"
     source_rel = str(source.relative_to(ROOT))
     gaps = []
+    metadata = ROOT / f"src/esolangs/languages/{lang.id}/language.toml"
+    try:
+        parse_anchors(lang.name, section(metadata, "evidence") or {})
+    except (ValueError, FileNotFoundError) as error:
+        gaps.append(
+            Gap(str(metadata.relative_to(ROOT)), f"record source evidence: {error}")
+        )
+    try:
+        parse_audits(lang.name, "ablations", section(metadata, "ablations") or {})
+    except (ValueError, FileNotFoundError) as error:
+        gaps.append(
+            Gap(
+                str(metadata.relative_to(ROOT)),
+                f"record measured audit evidence: {error}",
+            )
+        )
     if source.exists() and PLACEHOLDER in source.read_text(encoding="utf-8"):
         gaps.append(Gap(source_rel, "write the docstring"))
     if source.exists() and "raise NotImplementedError(" in source.read_text(
@@ -351,15 +359,7 @@ def _generator_gaps(lang: Language) -> list[Gap]:
                 "language's VM sample from its one-input program",
             )
         )
-    if gen not in generators.__all__:
-        gaps.append(
-            Gap(
-                "src/esolangs/languages/generators.py",
-                "declare the generator's LANGUAGE and run "
-                "`python scripts/docs/generate.py docs` to regenerate the exports",
-            )
-        )
-    width = takes_width(lang.backend.generate)
+    width = lang.backend.layout_width
     if not width and lang.backend.wrap is None and not lang.backend.no_wrap:
         gaps.append(
             Gap(
@@ -384,7 +384,15 @@ def _generator_gaps(lang: Language) -> list[Gap]:
 
 def _ledger_gaps(name: str) -> list[Gap]:
     """List the ledger row and the formula tests its stated bounds need."""
-    rows, _ = _proof_status_load()
+    try:
+        rows, _ = _proof_status_load()
+    except ValueError as error:
+        return [
+            Gap(
+                f"src/esolangs/languages/{_slug(name)}/language.toml",
+                f"complete resource evidence before rendering proof status: {error}",
+            )
+        ]
     row = next((item for item in rows if item.generator == name), None)
     toml = f"src/esolangs/languages/{_slug(name)}/language.toml"
     if row is None:
@@ -398,28 +406,14 @@ def _ledger_gaps(name: str) -> list[Gap]:
         ]
     if "FILL" in repr(row):
         return [Gap(toml, "replace each FILL in [proof_status]")]
-    if not row.execution.split(": ", 1)[-1].startswith(("worst ", "at most ")):
-        return []
-    gaps = []
-    for cell in ("execution", "workspace"):
-        stated = getattr(row, cell).split(": ", 1)[-1]
-        table = f"test_{cell}_formulas"
-        if cell == "workspace" and "bits" not in stated:
-            continue
-        if name not in importlib.import_module(f"tests.proofs.{cell}").FORMULAS:
-            gaps.append(
-                Gap(
-                    f"tests/proofs/{table}.py",
-                    f"the ledger's {cell} cell does not parse as a formula: "
-                    f"{stated}; write its bound with n, T, L, integers, bl, "
-                    "max, min, ⌈⌉ and ⌊⌋ before the unit (tests/proofs/"
-                    f"_formula.py), or declare proof_{cell}=(callable, "
-                    "exact, (lo, hi)) on the Language with the callable "
-                    "in the package's proof_formulas.py (taglate is the "
-                    "example)",
-                )
-            )
-    return gaps
+    from docs.fragments import section
+    from docs.resource_evidence import parse_bounds
+
+    try:
+        parse_bounds(name, section(ROOT / toml, "resource_evidence") or {})
+    except (ValueError, FileNotFoundError, ImportError) as error:
+        return [Gap(toml, f"record resource evidence: {error}")]
+    return []
 
 
 def check(name: str) -> list[Gap]:
@@ -430,6 +424,17 @@ def check(name: str) -> list[Gap]:
     if lang is None:
         return _unregistered(name, canonical_id(name))
     gaps = _common_gaps(name, lang.runtime.interpreter or "")
+    from docs.semantic import load as semantic_evidence
+
+    try:
+        semantic_evidence(name)
+    except (ValueError, FileNotFoundError) as error:
+        gaps.append(
+            Gap(
+                f"src/esolangs/languages/{lang.id}/language.toml",
+                f"record bounded independent semantic checks: {error}",
+            )
+        )
     if lang.backend is not None:
         gaps += _generator_gaps(lang)
     return gaps
@@ -460,6 +465,8 @@ def quick_tests(name: str) -> list[str]:
         )
     ]
     nodes += [
+        f"tests/generators/test_ablation_evidence.py::test_audit_evidence[{name}]",
+        f"tests/interpreters/test_semantic_admission.py::test_semantic_evidence[{name}]",
         "tests/interpreters/test_interpreter_conventions.py"
         "::test_interpreter_docstrings_follow_the_template",
         "tests/interpreters/test_interpreters_robustness.py"
@@ -480,12 +487,15 @@ def quick_tests(name: str) -> list[str]:
         "tests/generators/test_boolean_sharing_catalogue.py",
         "tests/generators/test_generator_docstrings.py"
         "::test_the_size_anchor_is_what_generate_emits",
-        "tests/generators/test_boolean_contract.py"
-        "::test_every_table_reads_the_same_number_of_inputs",
         "tests/generators/test_boolean_canonical_catalogue.py"
         "::test_native_mechanisms_are_referenced",
         "tests/runtime/test_answer_plumbing.py::TestWhatHappensWhenAProgramIsUnderfed",
     ]
+    if not lang.parameterized:
+        nodes.append(
+            "tests/generators/test_reads_every_input.py"
+            f"::test_every_input_is_read[{name}-{{}}]"
+        )
     catalogue = "tests/generators/test_boolean_canonical_catalogue.py::"
     folding = _catalogue_load()["folding"]
     nodes.append(catalogue + "test_the_catalogue_covers_exactly_the_exceptions")
@@ -566,17 +576,21 @@ def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str
 
     Over the tables the formula tests use, so a stated bound that matches
     these is one they accept, and the tables are the witnesses a ``worst``
-    bound needs.  Size is characters per table row: flat for an O(T)
+    bound needs. Size is characters or raster pixels per table row: flat for an O(T)
     generator, growing for one that is not.
     """
+    from source_units import source_units
+
     import esolangs
 
-    execution = importlib.import_module("tests.proofs.execution")
-    tables, measure = execution.tables, execution.measure
+    measurement = importlib.import_module("tests.proofs.measurement")
+    tables, measure = measurement.tables, measurement.measure
     rows = []
     for n in arities:
         worst = {t: measure(name, t, written=True) for t in tables(name, n)}
-        size = max(len(str(esolangs.generate(name, t))) for t in tables(name, n))
+        size = max(
+            source_units(esolangs.generate(name, t).source) for t in tables(name, n)
+        )
         steps = max(worst, key=lambda t: worst[t][0])
         bits = max(worst, key=lambda t: worst[t][1])
         # Mean program size per row: ``size`` covers 2**n rows.
@@ -590,7 +604,7 @@ def size_anchors(name: str) -> list[str]:
     Each is re-measured as ``test_the_size_anchor_is_what_generate_emits``
     does; Sonata's and SwitchCase's went stale twice while being built.
     """
-    import inspect
+    from docs.evidence import source_anchors
 
     import esolangs
     from esolangs.registry import LANGUAGES
@@ -598,29 +612,32 @@ def size_anchors(name: str) -> list[str]:
     backend = LANGUAGES[name].backend
     if backend is None:
         return []
-    boolean = backend.generate
-    doc = inspect.cleandoc(importlib.import_module(boolean.__module__).__doc__ or "")
-    sections = importlib.import_module("tests.generators.generator_sections")
-    named_table = sections.named_table
     lines = []
-    for n, table, size, unit in sections.anchors(doc):
-        program = esolangs.generate(name, named_table(n, table))
+    try:
+        anchors = source_anchors(name)
+    except (KeyError, FileNotFoundError):
+        return []
+    for anchor in anchors:
+        program = esolangs.generate(name, anchor.witness.table()).source
         got = (
             len(program)
             if isinstance(program, (str, esolangs.CompressedText))
             else sum(len(row) for row in program.rows)
         )
-        verdict = "ok" if got == size else f"STALE: emits {got:,}"
-        lines.append(f"  n={n} {table}: {size:,} {unit}  {verdict}")
+        verdict = "ok" if got == anchor.size else f"STALE: emits {got:,}"
+        lines.append(f"  {anchor.text}  {verdict}")
     return lines
 
 
 def _print_bounds(name: str, max_n: int) -> None:
     """Print measured resource maxima, witnesses and size anchors."""
+    import esolangs
+
     # Steps feed the ledger's Execution cell, bits its Workspace cell
     # (peak written state); chars/row stays flat for an O(T) generator.
     rows = bounds(name, range(1, max_n + 1))
-    print("n  Execution  Workspace  chars/row  witness tables (steps, bits)")
+    units = "pixels" if esolangs.describe(name)["source_kind"] == "raster" else "chars"
+    print(f"n  Execution  Workspace  {units}/row  witness tables (steps, bits)")
     for n, steps, bits, per_row, by_steps, by_bits in rows:
         print(f"{n:<2} {steps:>9}  {bits:>9}  {per_row:>9}  {by_steps} {by_bits}")
     print('"worst" must equal these columns from n = 3; otherwise write "at most"')
@@ -698,8 +715,7 @@ def _registered_name(name: str) -> str:
     """Return ``name`` as the registry spells it, or unchanged if new.
 
     Raises :class:`UnknownLanguageError` for a never-started name close to a
-    registered one: a typo otherwise reads as a new language, and ``check
-    "Brainfuk"`` asked to register it in ``_INTERPRETER_ONLY``.
+    registered one: a typo must not be treated as a new language.
     """
     from esolangs.exceptions import UnknownLanguageError
     from esolangs.registry import canonical_id, resolve
@@ -761,15 +777,6 @@ def main(argv: list[str] | None = None) -> int:
     measure.add_argument("--max-n", type=int, default=6)
     args = parser.parse_args(argv)
     if args.command in {"check", "finish", "bounds"}:
-        # A new LANGUAGE is registered by the export this writes, but
-        # docs.generate imports the package first, so its registry predates
-        # the export: rerun on the new one.  The first check after `start`
-        # otherwise asked for the LANGUAGE the stub already had.
-        sys.path.insert(0, str(ROOT / "scripts"))
-        from docs.generate import update_exports
-
-        if update_exports(ROOT, ROOT):
-            os.execv(sys.executable, [sys.executable, __file__, *argv])
         try:
             args.name = _registered_name(args.name)
         except ValueError as exc:

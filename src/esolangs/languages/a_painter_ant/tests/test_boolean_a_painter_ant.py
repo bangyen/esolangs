@@ -7,12 +7,18 @@ import pytest
 
 import esolangs
 from esolangs.generation.helpers import TEMPLATE_CHAR, runs
-from esolangs.languages.a_painter_ant.generator import PAIR, a_painter_ant
+from esolangs.languages.a_painter_ant.descriptor import PAIR
+from esolangs.languages.a_painter_ant.generator import a_painter_ant
 from esolangs.languages.a_painter_ant.interpreter import run as run_a_painter_ant
-from tests.generators.fills import fill
 from tests.support.witness_tables import parity as _parity
 
-_instantiate_apa = fill("A Painter Ant")
+
+def _instantiate_apa(template: str, bits: list[int]) -> str:
+    """Bind native source with explicitly declared setters."""
+    bindings = esolangs.TemplateBindings(setters=(PAIR,) * len(bits))
+    artifact = esolangs.TemplateArtifact(template, "A Painter Ant", bindings)
+    return esolangs.instantiate("A Painter Ant", artifact, bits).source
+
 
 _MOVE = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
 
@@ -162,11 +168,11 @@ def _check_constants() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("A Painter Ant", bit * (1 << n), **options)
-                assert template.count("$") == n
+                assert template.source.count("$") == n
                 for bits in ([0] * n, [1] * n):
                     program = esolangs.instantiate("A Painter Ant", template, bits)
                     io = ScriptedIO("7")
-                    machine = _Machine(program, io)
+                    machine = _Machine(program.source, io)
                     for _ in machine.prog:
                         machine.step()
                     after = machine.snapshot()
@@ -192,26 +198,31 @@ def _check_near_unanimity() -> None:
         for table in (plain, plain.translate(str.maketrans("01", "10"))):
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("A Painter Ant", table, **options)
-                assert template.count("$") == n
+                assert template.source.count("$") == n
                 for row in range(1 << n):
                     bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
                     source = esolangs.instantiate("A Painter Ant", template, bits)
                     io = ScriptedIO("Q")
-                    machine = _Machine(source, io)
-                    written = WrittenState(machine.snapshot()) if row == 0 else None
+                    machine = _Machine(source.source, io)
+                    written = (
+                        WrittenState(machine.workspace_snapshot()) if row == 0 else None
+                    )
                     for _ in machine.prog:
                         machine.step()
                         if written:
-                            written.sample(machine.snapshot())
+                            written.sample(machine.workspace_snapshot())
                     after = machine.snapshot()
                     for _ in machine.prog:
                         machine.step()
                         if written:
-                            written.sample(machine.snapshot())
+                            written.sample(machine.workspace_snapshot())
                     assert machine.snapshot() == after
                     if written:
                         bound = 2 * (n + 1) * (1 << n) + 3
-                        assert written.bits <= bound + (len(source) - 1).bit_length()
+                        assert (
+                            written.bits
+                            <= bound + (len(source.source) - 1).bit_length()
+                        )
                     machine.interrupt()
                     machine.step()
                     assert (

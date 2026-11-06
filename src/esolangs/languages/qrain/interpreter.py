@@ -36,11 +36,17 @@ Decisions:
 from __future__ import annotations
 
 from collections import deque
-from typing import NamedTuple
+from collections.abc import Mapping
+from typing import Any, NamedTuple
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.qrain.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.brackets import match_brackets
 from esolangs.runtime.io import IO
 
@@ -64,6 +70,11 @@ def _advance(
     # Skip the Python constructor wrapper.
     # [interpreter_ablations.speedup_adoption_20261103]
     return tuple.__new__(_State, (pc + 1, ptr))
+
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "qrain-v1", ("control", "queues", "output_bits", "input_cursor")
+)
 
 
 class _Machine:
@@ -100,6 +111,15 @@ class _Machine:
             for i in range(min(cells), max(cells) + 1)
         ]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            control=(self.state.pc, self.state.ptr),
+            queues=frozenset((i, tuple(q)) for i, q in self.queues.items() if q),
+            output_bits=tuple(self.out),
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         queues = tuple(sorted((i, tuple(q)) for i, q in self.queues.items() if q))
         return (self.state, queues, tuple(self.out), self.io.progress())
@@ -134,9 +154,29 @@ class _Machine:
         self.state = _advance(self.state, command, front, self.brackets)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("qrain machines require text source")
+    if options:
+        raise TypeError("qrain machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Execute Qrain."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Execute Qrain."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

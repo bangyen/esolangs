@@ -1,7 +1,7 @@
 """Chicken Boolean program generator: the table is the program's own lines.
 
 The answer is a line count read back out of the code region.  The rows sit
-after the program as one line each, ``chicken`` for the minority value and a
+after the program as one line each, ``chicken`` for the chosen stored value and a
 blank line for the other, so a row is a cell holding 1 or 0.  The program
 reads each essential input as ``input[p] == true`` (``"1"`` loosely equals
 true; ``"0"`` and a missing character do not), folds the bits into a row
@@ -12,9 +12,9 @@ is mostly 1 stores its zeros as lines and subtracts the loaded cell from a 1
 pushed first.
 
 Size:
-    ``8 * (ones or zeros, whichever is fewer) + (T - that) + O(n)`` characters
-    for m essential inputs and ``T = 2**m`` rows, so linear in T; n=4
-    parity: 1,678 chars. Constants: 1/24 chars, 1/2 commands and
+    O(T+n^2) characters for m essential inputs and T=2**m rows: eight per
+    stored one-line, one per blank, plus fewer than T/2 alignment lines.
+    n=4 parity: 1,678 chars. Constants: 1/24 chars, 1/2 commands and
     8n+4/8n+8 written bits for zero/one.
 
 Decisions:
@@ -27,10 +27,6 @@ from esolangs.generation.helpers import (
     essential_inputs,
     read_at,
 )
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: Opcodes, as chickens a line.
 _CHICKEN, _ADD, _SUB, _MUL, _CMP, _LOAD = 1, 2, 3, 4, 5, 6
@@ -50,8 +46,8 @@ def _push(value: int) -> str:
 def _program(rows: str, positions: list[int]) -> str:
     """Return the program reading ``positions`` and answering ``rows[index]``.
 
-    ``rows`` has one character a row; the minority character is the row
-    value stored as a ``chicken`` line.
+    ``rows`` has one character a row; its chosen polarity is stored as
+    ``chicken`` lines, inverted only when that repays the extra instructions.
     """
     ones = rows.count("1")
     invert = 2 * ones - len(rows) > _INVERT_MARGIN
@@ -90,22 +86,3 @@ def chicken(truth_table: str) -> str:
         # Explicit exit prints the pad zero; add the final data cell 1 for one.
         return _line(_ADD) + "\nchicken" if truth_table[0] == "1" else "\n"
     return _program(read_at(truth_table, essential, n), essential)
-
-
-LANGUAGE = Language(
-    "Chicken",
-    RuntimeSpec(
-        "chicken",
-        category="stack_based",
-        eof="a short input is a shorter string; a missing bit is not 1, so reads 0",
-    ),
-    backend=BooleanBackend(
-        generate=chicken,
-        shape=Shape.LOOKUP,
-        no_wrap="a line break is the instruction boundary and a blank line is a cell",
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-        note="Chicken's input is one string; input[i] is bit i",
-    ),
-)

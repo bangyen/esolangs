@@ -5,9 +5,9 @@ each ignored one into a junk cell past the answer cell.  Each box tests one
 cell with ``*`` over ``@``: on 0 the pointer reverses into the top child,
 otherwise it runs down to the bottom child.  Both children leave east into a
 second ``*`` over ``@`` that merges them, since the tested cell is
-unchanged.  A leaf prints the answer cell, incremented for a 1.  Boxes
-stack children vertically, and side by side at every other level, so the
-area is linear.
+unchanged. A constant leaf prints the answer cell, incremented for a 1;
+a final 01 cofactor prints its input cell. Boxes stack children vertically,
+or side by side at odd inner levels from 3, so the area is linear.
 
 Size:
     Theta(T) area; n=4 parity: 685 chars.
@@ -30,11 +30,6 @@ from esolangs.generation.helpers import (
     essential_inputs,
     read_at,
 )
-from esolangs.languages.balik.proof_formulas import execution
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 
 @dataclass
@@ -150,15 +145,3 @@ def balik(truth_table: str) -> str:
         "".join(row.get(c, " ") for c in range(max(row, default=-1) + 1))
         for row in rows
     )
-
-
-LANGUAGE = Language(
-    "Balik",
-    RuntimeSpec("balik", category="grid_based"),
-    backend=BooleanBackend(
-        generate=balik,
-        shape=Shape.TREE,
-        no_wrap="a newline adds a grid row and moves every vertical path",
-    ),
-    certification=CertificationSpec(proof_execution=(execution, True, (3, 4, 5))),
-)

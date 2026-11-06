@@ -4,9 +4,7 @@ import pytest
 
 import esolangs
 from tests.support.generator_support import assert_every_row
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -32,7 +30,9 @@ def test_constant_output_consumes_every_input(bit: str) -> None:
                 super()._write(value)
 
         for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("HQ9+ with headers", bit * (1 << n), **options)
+            program = esolangs.generate(
+                "HQ9+ with headers", bit * (1 << n), **options
+            ).source
             for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                 stdin = esolangs.encode_inputs(
                     "HQ9+ with headers", list(map(int, format(row, f"0{n}b")))
@@ -52,7 +52,7 @@ def test_constant_output_consumes_every_input(bit: str) -> None:
                 assert len(program) == 180
     assert (
         sum(
-            len(esolangs.generate("HQ9+ with headers", format(v, "08b")))
+            len(esolangs.generate("HQ9+ with headers", format(v, "08b")).source)
             for v in range(256)
         )
         == 84802

@@ -1,14 +1,18 @@
 """The public API with one language bound."""
 
 from dataclasses import dataclass
+from os import PathLike
+from pathlib import Path
 
 import esolangs
+from esolangs.artifacts import Artifact, ProgramArtifact
 from esolangs.registry import resolve
 from esolangs.registry._describe import LanguageInfo
+from esolangs.results import ExecutionResult
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._program import Program
 from esolangs.runtime._source import ProgramSource
-from esolangs.settings import DialectSettings
+from esolangs.settings import DialectSettings, effective_settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +32,41 @@ class Language:
         """Resolve the supplied name before any operation."""
         object.__setattr__(self, "name", resolve(self.name))
 
+    def from_source(
+        self, source: Program, *, settings: DialectSettings | None = None
+    ) -> ProgramArtifact[Program]:
+        """Declare runnable source, including text that resembles a filename.
+
+        Parsing happens on execution. Use ``from_file`` to read native source.
+
+        Raises:
+            TemplateError: Source is an unfilled template.
+            ProgramError: Source has an unsupported type or foreign provenance.
+            ArgumentError: Dialect settings are invalid for this language.
+        """
+        retained = effective_settings(self.name, source, settings)
+        return ProgramArtifact(source, self.name, retained)
+
+    def from_file(
+        self, path: str | PathLike[str], *, settings: DialectSettings | None = None
+    ) -> ProgramArtifact[Program]:
+        """Read native source with file newline handling and retained metadata.
+
+        Raises:
+            ArgumentError: Settings or the path argument are invalid.
+            ProgramNotFoundError: The source file does not exist.
+            ProgramError: Source cannot be decoded or belongs to another language.
+            MissingDependencyError: PNG loading needs the image extra.
+        """
+        from esolangs.exceptions import ArgumentError
+        from esolangs.settings import dialect_options
+
+        dialect_options(self.name, settings)
+        if not isinstance(path, (str, PathLike)):
+            raise ArgumentError("path must be a string or Path")
+        source = esolangs._read_source(self.name, Path(path))  # noqa: SLF001 - API boundary
+        return self.from_source(source, settings=settings)
+
     def generate(
         self,
         truth_table: str,
@@ -36,8 +75,8 @@ class Language:
         balance: bool = False,
         scale: int = 1,
         settings: DialectSettings | None = None,
-    ) -> Program:
-        """Return a program computing ``truth_table``.
+    ) -> Artifact:
+        """Return a program artifact or template computing ``truth_table``.
 
         Arguments and errors: :func:`esolangs.generate`.
         """
@@ -52,13 +91,13 @@ class Language:
 
     def instantiate(
         self,
-        template: Program,
+        template: Artifact,
         bits: list[int] | tuple[int, ...],
         *,
         width: int | None = None,
         truth_table: str | None = None,
         settings: DialectSettings | None = None,
-    ) -> str:
+    ) -> ProgramArtifact[str]:
         """Fill a parameterized template with ``bits``.
 
         Arguments and errors: :func:`esolangs.instantiate`.
@@ -73,7 +112,7 @@ class Language:
         )
 
     def dump_program(
-        self, program: Program, *, settings: DialectSettings | None = None
+        self, program: Program | Artifact, *, settings: DialectSettings | None = None
     ) -> str:
         """Return portable JSON retaining source and dialect choices.
 
@@ -81,8 +120,8 @@ class Language:
         """
         return esolangs.dump_program(self.name, program, settings=settings)
 
-    def load_program(self, document: str) -> Program:
-        """Restore portable JSON as this language's tagged source.
+    def load_program(self, document: str) -> Artifact:
+        """Restore portable JSON as this language's program or template artifact.
 
         Arguments and errors: :func:`esolangs.load_program`.
         """
@@ -101,8 +140,8 @@ class Language:
         max_memory: int | None = None,
         settings: DialectSettings | None = None,
         scale: int | None = None,
-    ) -> str:
-        """Execute source.
+    ) -> ExecutionResult:
+        """Execute source and return output, input usage and completion evidence.
 
         Arguments and errors: :func:`esolangs.run`.
         """

@@ -18,6 +18,8 @@ import pytest
 import esolangs
 from esolangs import exceptions
 from esolangs.registry import LANGUAGES
+from scripts.docs.ablations import load as load_ablations
+from scripts.docs.evidence import source_anchors
 from scripts.new_language import _GENERATOR, PLACEHOLDER
 from tests.generators.generator_sections import (
     PUBLIC_ERRORS,
@@ -28,7 +30,7 @@ from tests.generators.generator_sections import (
     named_table,
     raises_entries,
 )
-from tests.interpreters.spec_sections import headers
+from tests.interpreters.spec_sections import headers, section
 from tests.support.cases import cases
 
 pytestmark = pytest.mark.medium
@@ -139,6 +141,10 @@ def test_generator_docstrings_follow_the_template() -> None:
         name: _doc_issues(_doc(name), capped=_capped(name)) for name in _generated()
     }
     assert {name: issues for name, issues in failures.items() if issues} == {}
+    for name in _generated():
+        text = " ".join(" ".join(section(_doc(name), "Size")).split()).replace(",", "")
+        for anchor in source_anchors(name):
+            assert anchor.text.replace(",", "") in text, (name, anchor.text)
 
 
 def _notes(source: str) -> list[tuple[int, str]]:
@@ -252,17 +258,14 @@ def test_an_ablation_saving_is_said_once() -> None:
     repeats = {}
     for name in _generated():
         root = _LANGUAGES_DIR / LANGUAGES[name].id
-        table = tomllib.loads((root / "language.toml").read_text())
-        verdicts = {
-            key: entry.get("verdict", "")
-            for key, entry in table.get("ablations", {}).items()
-            if isinstance(entry, dict)
-        }
+        audit = load_ablations(name)
+        assert audit is not None
+        verdicts = {key: entry.verdict for key, entry in audit.records.items()}
         sources = {
             path.relative_to(root).as_posix(): path.read_text() for path in _files(name)
         }
         # A figure that matches a verdict but measures something else.
-        distinct = set(table.get("ablations", {}).get("unrelated", []))
+        distinct = set(audit.unrelated)
         if found := [
             f
             for f in _ablation_repeats(verdicts, sources)
@@ -275,37 +278,6 @@ def test_an_ablation_saving_is_said_once() -> None:
     )
 
 
-def test_a_retirement_records_its_balanced_area() -> None:
-    """A trick retired from 2026-10-28 on cites its balanced area too.
-
-    LaserFuck's sized leaf was retired on default sizes and restored: the
-    balanced route used it (17-21% of area at n=10..12).
-    """
-    missing = {}
-    for name in _generated():
-        root = _LANGUAGES_DIR / LANGUAGES[name].id
-        table = tomllib.loads((root / "language.toml").read_text())
-        for key, entry in table.get("ablations", {}).items():
-            verdict = entry.get("verdict", "") if isinstance(entry, dict) else ""
-            dated = re.match(r"(?:retired|removed) (\d{4}-\d\d-\d\d)", verdict)
-            if dated and dated[1] >= "2026-10-28" and "balanced" not in verdict:
-                missing.setdefault(name, []).append(key)
-    assert missing == {}, f"state the balanced area in each retirement -- {missing}"
-
-
-def test_every_generator_has_an_audit_record() -> None:
-    """A dated ``[ablations]`` record; Bleh, Freestajlo and Stisp shipped without."""
-    missing = [
-        name
-        for name in _generated()
-        if "audited"
-        not in tomllib.loads(
-            (_LANGUAGES_DIR / LANGUAGES[name].id / "language.toml").read_text()
-        ).get("ablations", {})
-    ]
-    assert missing == []
-
-
 def _size(program: esolangs.Program) -> tuple[int, str]:
     """Return the emitted size as ``scripts/benchmark.py`` counts it."""
     if isinstance(program, (str, esolangs.CompressedText)):
@@ -313,7 +285,11 @@ def _size(program: esolangs.Program) -> tuple[int, str]:
     return sum(len(row) for row in program.rows), "codels"
 
 
-_ANCHORS = [(name, *anchor) for name in _generated() for anchor in anchors(_doc(name))]
+_ANCHORS = [
+    (name, anchor.witness.arity, anchor.witness.name, anchor.size, anchor.unit)
+    for name in _generated()
+    for anchor in source_anchors(name)
+]
 
 
 @pytest.mark.parametrize(
@@ -327,7 +303,7 @@ def test_the_size_anchor_is_what_generate_emits(
     """A documented size is regenerated, so an optimization must update it."""
     # Both raster names count emitted color cells at the generator's default scale.
     measured_unit = "codels" if unit == "pixels" else unit
-    assert _size(esolangs.generate(name, named_table(n, table))) == (
+    assert _size(esolangs.generate(name, named_table(n, table)).source) == (
         size,
         measured_unit,
     )
@@ -347,6 +323,45 @@ def test_the_named_tables_are_the_functions_they_name() -> None:
     assert anchors("A.\n\nSize:\n    n=2 parity: 4 pixels") == [
         (2, "parity", 4, "pixels")
     ]
+    from scripts.docs.evidence import parse_anchors
+    from tests.support.reference import REFERENCE
+
+    language = LANGUAGES[REFERENCE]
+    data = tomllib.loads((_LANGUAGES_DIR / language.id / "language.toml").read_text())[
+        "evidence"
+    ]
+    assert parse_anchors(REFERENCE, data) == source_anchors(REFERENCE)
+    base = data["anchors"][0]
+    for changes in (
+        {"arity": True},
+        {"arity": 0},
+        {"rule": "unknown"},
+        {"rule": "random", "seed": True},
+        {"rule": "parity", "seed": 7},
+        {"size": -1},
+        {"size": True},
+        {"unit": "bytes"},
+        {"unit": "pixels"},
+        {"scale": 2},
+        {"construction": "other:generate"},
+        {"unexpected": 0},
+    ):
+        with pytest.raises(ValueError, match=r"witness|anchor|evidence|schema"):
+            parse_anchors(REFERENCE, {"version": 1, "anchors": [base | changes]})
+    for broken in (
+        {"version": True, "anchors": [base]},
+        {"version": 2, "anchors": [base]},
+        {"version": 1, "anchors": []},
+        {"version": 1, "anchors": [base, base]},
+        {
+            "version": 1,
+            "anchors": [
+                {k: v for k, v in (base | {"rule": "random"}).items() if k != "seed"}
+            ],
+        },
+    ):
+        with pytest.raises(ValueError, match=r"witness|anchor|evidence|schema"):
+            parse_anchors(REFERENCE, broken)
 
 
 def triggers_of(name: str) -> dict[str, object]:

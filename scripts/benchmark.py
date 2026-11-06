@@ -43,16 +43,25 @@ from verify.process import (
 
 import esolangs
 import esolangs.debugger as debugger_api
+from esolangs.artifacts import Artifact
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.registry import LANGUAGES, resolve
+from esolangs.registry._certification import load as load_certification
 from esolangs.registry._describe import LanguageInfo
+from esolangs.runtime._state import WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import check_timeout
 from esolangs.runtime.io import ScriptedIO
-from esolangs.vm import VM, SnapshotVM, complete_vm, run_until_halt_or_cycle
+from esolangs.vm import (
+    VM,
+    SnapshotVM,
+    _capture_workspace,
+    complete_vm,
+    run_until_halt_or_cycle,
+)
 
 _TEXT_TYPES = (str, bytes, bytearray)
 _CONTAINER_TYPES = (tuple, list, frozenset, set)
-_MEMO_TYPES = (tuple, frozenset, Fraction)
+_MEMO_TYPES = (tuple, frozenset, Fraction, WorkspaceVariant)
 MAX_RECORD_CHARS = 1024 * 1024
 
 
@@ -170,7 +179,9 @@ def state_bits(value: object, memo: dict[int, tuple[object, int]]) -> int:
     hit = memo.get(id(value))
     if hit is not None and hit[0] is value:
         return hit[1]
-    if isinstance(value, Fraction):
+    if isinstance(value, WorkspaceVariant):
+        total = _variant_bits(value, memo)
+    elif isinstance(value, Fraction):
         total = state_bits(value.numerator, memo) + state_bits(value.denominator, memo)
     elif isinstance(value, dict):
         total = sum(state_bits(k, memo) + state_bits(v, memo) for k, v in value.items())
@@ -222,6 +233,29 @@ def state_bits(value: object, memo: dict[int, tuple[object, int]]) -> int:
     return total
 
 
+def _variant_bits(value: WorkspaceVariant, memo: dict[int, tuple[object, int]]) -> int:
+    """Count typed payloads iteratively; constructor kinds are schema metadata."""
+    pending = [(value, False)]
+    while pending:
+        node, ready = pending.pop()
+        hit = memo.get(id(node))
+        if hit is not None and hit[0] is node:
+            continue
+        if ready:
+            memo[id(node)] = (
+                node,
+                sum(state_bits(part, memo) for part in node.values),
+            )
+        else:
+            pending.append((node, True))
+            pending.extend(
+                (part, False)
+                for part in node.values
+                if isinstance(part, WorkspaceVariant)
+            )
+    return memo[id(value)][1]
+
+
 class WrittenState:
     """Peak bits of the snapshot components a run writes.
 
@@ -233,6 +267,7 @@ class WrittenState:
 
     def __init__(self, state: object) -> None:
         """Start from a run's first snapshot."""
+        self._model = state.model if isinstance(state, WorkspaceSnapshot) else None
         self._memo: dict[int, tuple[object, int]] = {}
         self._start = self._parts(state)
         self._peaks = [0] * len(self._start)
@@ -243,10 +278,15 @@ class WrittenState:
 
     @staticmethod
     def _parts(state: object) -> tuple[object, ...]:
+        if isinstance(state, WorkspaceSnapshot):
+            return state.parts
         return state if isinstance(state, tuple) else (state,)
 
     def sample(self, state: object) -> None:
         """Record one snapshot."""
+        model = state.model if isinstance(state, WorkspaceSnapshot) else None
+        if model != self._model:
+            raise ValueError("workspace accounting model changed mid-run")
         parts = self._parts(state)
         memo, peaks, written = self._memo, self._peaks, self._written
         start, previous, counts = self._start, self._last, self._now
@@ -327,9 +367,9 @@ def _payload_profile(language: str, vm: VM) -> dict[str, int] | None:
     """Count logical data and control integers where the language splits them.
 
     Excludes Python overhead, static parser indexes and I/O state; what a
-    machine's state holds is its ``LANGUAGE.certification.payload``'s to say.
+    machine's state holds is its language-owned certification payload's to say.
     """
-    split = LANGUAGES[language].certification.payload
+    split = load_certification(LANGUAGES[language]).payload
     if split is None:
         return None
     data, control, pc, flags = split(cast(SnapshotVM, vm).snapshot())
@@ -350,7 +390,7 @@ def _payload_profile(language: str, vm: VM) -> dict[str, int] | None:
 
 def _execute(
     language: str,
-    program: esolangs.Program,
+    program: Artifact,
     table: str,
     row: int,
     cap: int,
@@ -363,9 +403,8 @@ def _execute(
     if facts is None:
         facts = esolangs.describe(language)
     bits = _bits(row, len(table).bit_length() - 1)
-    source: esolangs.Program
-    if facts["parameterized"]:
-        assert isinstance(program, str)
+    source: esolangs.ProgramArtifact[esolangs.Program]
+    if isinstance(program, esolangs.TemplateArtifact):
         source, stdin = esolangs.instantiate(language, program, bits), ""
     else:
         source, stdin = (
@@ -378,7 +417,7 @@ def _execute(
     result: dict[str, Any] = {
         "artifact_sha256": source_digest
         if source_digest is not None
-        else artifact_hash(source),
+        else artifact_hash(source.source),
         "row": row,
         "expected_answer": table[row],
         "actual_answer": None,
@@ -399,7 +438,7 @@ def _execute(
 
     def drive(*_args: object) -> None:
         if not supported:
-            output = esolangs.run(language, source, stdin=stdin)
+            output = esolangs.run(language, source, stdin=stdin).output
             result["execution_status"] = "halted"
             result["actual_answer"] = esolangs.read_answer(language, output)
             return
@@ -417,11 +456,11 @@ def _execute(
             # baseline's wrapper-step count, excluding its post-halt dump.
             vm = debugger_api.make_vm(language, source, stdin=stdin)
 
-        written = WrittenState(cast(SnapshotVM, vm).snapshot()) if track_store else None
+        written = WrittenState(_capture_workspace(vm)) if track_store else None
 
         def sample_store() -> None:
             if written is not None:
-                written.sample(cast(SnapshotVM, vm).snapshot())
+                written.sample(_capture_workspace(vm))
                 result["peak_written_bits"] = written.bits
                 result["peak_memory_cells"] = max(
                     result["peak_memory_cells"] or 0, len(vm.memory)
@@ -453,7 +492,7 @@ def _execute(
 
     try:
         # Cover VM construction too: a step cap cannot bound factoring.
-        esolangs._run(drive, source, ScriptedIO(stdin), timeout)  # noqa: SLF001
+        esolangs._run(drive, source.source, ScriptedIO(stdin), timeout)  # noqa: SLF001
     except esolangs.ExecutionTimeoutError:
         result["execution_status"] = "timeout"
     except TimeoutError:
@@ -492,15 +531,15 @@ def _measure(
     if _progress is not None:
         _progress("generation")
     timings: list[int] = []
-    program: esolangs.Program | None = None
+    program: Artifact | None = None
     for _ in range(repeat):
         started = time.perf_counter_ns()
         program = esolangs.generate(language, table)
-        source_units(program)
+        source_units(program.source)
         timings.append(time.perf_counter_ns() - started)
     assert program is not None
     facts = esolangs.describe(language)
-    digest = artifact_hash(program)
+    digest = artifact_hash(program.source)
     rows = range(len(table)) if all_rows else sample_rows or (row,)
     executions = []
     for at in rows:
@@ -537,8 +576,8 @@ def _measure(
         "truth_table": table,
         "inputs": len(table).bit_length() - 1,
         "source_kind": facts["source_kind"],
-        "source_units": source_units(program),
-        "source_utf8_bits": _utf8_bits(program),
+        "source_units": source_units(program.source),
+        "source_utf8_bits": _utf8_bits(program.source),
         "generation_ns_best": min(timings),
         "generation_ns_median": int(statistics.median(timings)),
         "step_cap": step_cap,
@@ -666,10 +705,11 @@ class Worker:
     """Reuse one interpreter across a sweep; kill the tree on any deadline."""
 
     def __init__(self, command: list[str] | None = None) -> None:
-        """Spawn ``command``, or ``_benchmark_worker.py`` by default."""
+        """Spawn ``command``, or this module's worker by default."""
         self.command = command or [
             sys.executable,
-            str(Path(__file__).resolve().parent / "_benchmark_worker.py"),
+            str(Path(__file__).resolve()),
+            "--worker",
         ]
         self.process: subprocess.Popen[str] | None = None
         self.messages: queue.Queue[str | None] = queue.Queue(maxsize=1)
@@ -893,5 +933,41 @@ class Worker:
             raise error
 
 
+def _worker_main() -> None:
+    """Serve measurements over the supervised worker protocol."""
+    protocol = sys.stdout
+
+    execution = 0
+
+    def progress(phase: str) -> None:
+        nonlocal execution
+        message: dict[str, str | int] = {"phase": phase}
+        if phase == "execution":
+            message["index"] = execution
+            execution += 1
+        print(json.dumps(message), file=protocol, flush=True)
+
+    for line in sys.stdin:
+        execution = 0
+        request = json.loads(line)
+        token = _EVIDENCE.set(request["identity"])
+        try:
+            arguments = request["arguments"]
+            timeout = arguments["timeout"]
+            arguments["timeout"] = None
+            with contextlib.redirect_stdout(sys.stderr):
+                result = _measure(**arguments, _progress=progress)
+            result["timeout"] = timeout
+            message = {"result": result}
+        except Exception as error:
+            message = {"error": {"type": type(error).__name__, "message": str(error)}}
+        finally:
+            _EVIDENCE.reset(token)
+        print(json.dumps(message), file=protocol, flush=True)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    if sys.argv[1:] == ["--worker"]:
+        _worker_main()
+    else:
+        raise SystemExit(main())

@@ -35,10 +35,16 @@ def _evaluate(name: str, table: str, width: int | None) -> str:
     for row in range(len(table)):
         bits = row_bits(row, inputs)
         if parameterized:
-            source, stdin = esolangs.instantiate(name, program, bits, width=width), ""
+            source, stdin = (
+                esolangs.instantiate(name, program, bits, width=width),
+                "",
+            )
         else:
             source, stdin = program, esolangs.encode_inputs(name, bits)
-        got += esolangs.run(name, source, stdin=stdin, timeout=30).strip()[-1:] or "?"
+        got += (
+            esolangs.run(name, source, stdin=stdin, timeout=30).output.strip()[-1:]
+            or "?"
+        )
     return got
 
 

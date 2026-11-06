@@ -2,8 +2,9 @@
 
 import pytest
 
-from esolangs.languages import generators as boolean
-from esolangs.languages.suffolk.generator import _suffolk_lookup
+import esolangs
+from esolangs.languages.suffolk import generator as boolean
+from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import row_bits
@@ -26,7 +27,6 @@ class TestSuffolk:
         _check_stored_input_records()
         _check_reader_cutoff()
 
-        import esolangs
         from esolangs.languages.suffolk.interpreter import _Machine
         from scripts.benchmark import WrittenState
 
@@ -34,7 +34,9 @@ class TestSuffolk:
             for bit in "01":
                 length = 2 * n + 51 + int(bit)
                 for options in ({}, {"width": 1}, {"balance": True}):
-                    program = esolangs.generate("Suffolk", bit * (1 << n), **options)
+                    program = esolangs.generate(
+                        "Suffolk", bit * (1 << n), **options
+                    ).source
                     for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                         stdin = f"{row:0{n}b}"
                         io = ReadFirstIO(stdin + "Q", expected=n)
@@ -45,10 +47,10 @@ class TestSuffolk:
                         assert io.input_char() == ord("Q")
                         io = ReadFirstIO(stdin, expected=n)
                         machine = _Machine("".join(program.split()), io)
-                        written = WrittenState(machine.snapshot())
+                        written = WrittenState(machine.workspace_snapshot())
                         for _ in range(length + 1):
                             machine.step()
-                            written.sample(machine.snapshot())
+                            written.sample(machine.workspace_snapshot())
                         assert machine.halted
                         assert io.getvalue() == bit
                         assert (
@@ -89,7 +91,6 @@ class TestSuffolk:
 
 
 def _check_stored_input_records() -> None:
-    import esolangs
     from esolangs.languages.suffolk.interpreter import _Machine
     from esolangs.languages.suffolk.proof_formulas import workspace
     from esolangs.runtime.io import ScriptedIO
@@ -102,15 +103,15 @@ def _check_stored_input_records() -> None:
             )
             records = (0, (1 << n) - 1, (1 << n) // 3)
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Suffolk", table, **options)
+                program = esolangs.generate("Suffolk", table, **options).source
                 commands = "".join(program.split())
                 io = ScriptedIO("".join(f"{r:0{n}b}" for r in records))
                 machine = _Machine(commands, io)
-                written = WrittenState(machine.snapshot())
+                written = WrittenState(machine.workspace_snapshot())
                 steps = 0
                 while not machine.halted:
                     machine.step()
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                     steps += 1
                     assert steps <= 3 * len(commands) + commands.index(",") + 1
                 assert io.getvalue() == "".join(table[r] for r in records)

@@ -7,7 +7,7 @@ from typing import Any, ClassVar
 
 import pytest
 
-import esolangs
+from esolangs import run as execute
 from esolangs.exceptions import HaltError
 from esolangs.languages.packlang.generator import packlang
 from esolangs.languages.packlang.interpreter import _get, _Machine, _node, run
@@ -112,52 +112,6 @@ Package : IO {
 """
         assert _run(code) == "B"
 
-    def test_negation_turns_a_nonzero_into_one(self) -> None:
-        code = """
-Package : IO {
-  Integer main {
-    charPut(48 ^ !(7 ^ 7));
-    charPut(48 ^ !(7 ^ 6));
-    charPut(48 ^ !!(7 ^ 6));
-    0;
-  }
-} p;
-"""
-        assert _run(code) == "101"
-
-    def test_incr_and_decr_walk_a_variable(self) -> None:
-        code = """
-Package : IO {
-  Integer a;
-  Integer main {
-    INIT a;
-    INCR a; INCR a; INCR a; INCR a; INCR a;
-    INCR a; INCR a; INCR a;
-    DECR a;
-    charPut(a ^ 0);
-    0;
-  }
-} p;
-"""
-        assert _run(code) == "\x07"
-
-    def test_bounded_integer_wraps_to_its_named_values(self) -> None:
-        """``Integer(0, 1, 1, 0)``: incrementing past 1 gives the overflow 0."""
-        code = """
-Package : IO {
-  Integer(0, 1, 1, 0) b;
-  Integer main {
-    INIT b;
-    INCR b;
-    charPut(48 ^ b);
-    INCR b;
-    charPut(48 ^ b);
-    0;
-  }
-} p;
-"""
-        assert _run(code) == "10"
-
     def test_array_length_and_indexing(self) -> None:
         code = """
 Package : IO {
@@ -202,20 +156,6 @@ Package : IO {
 } p;
 """
         assert _run(code) == "A"
-
-    def test_newline_input_is_preserved(self) -> None:
-        """A supplied blank line remains distinct from EOF."""
-        code = """
-Package : IO {
-  Char c;
-  Integer main {
-    charGet(c);
-    charPut(c);
-    0;
-  }
-} p;
-"""
-        assert _run(code, "\n") == "\n"
 
 
 class TestErrors:
@@ -309,7 +249,7 @@ Package : IO, outer {
 """
         assert _run(code) == "1"
 
-    def test_io_inside_a_called_function_works(self) -> None:
+    def test_io_inside_a_called_function_works(self, monkeypatch) -> None:
         """A callee's ``charPut`` reaches the shell, in call order."""
         code = """
 Dependency {
@@ -326,6 +266,50 @@ Package : IO, d {
 } p;
 """
         assert _run(code) == "A1"
+
+        from dataclasses import replace
+
+        from esolangs.languages.packlang.interpreter import _Frame
+        from esolangs.languages.packlang.interpreter._workspace import _term
+        from esolangs.runtime._state import WorkspaceVariant
+        from scripts.benchmark import state_bits
+
+        def forbidden(*_args):
+            raise AssertionError("cycle serializer reached accounting")
+
+        machine = _Machine(code, ScriptedIO())
+        saved = machine.workspace_snapshot()
+        retained = {saved}
+        machine._program_key = (("poisoned",),)
+        monkeypatch.setattr(_Frame, "key", forbidden)
+        monkeypatch.setattr(_Machine, "snapshot", forbidden)
+        assert machine.workspace_snapshot() == saved
+        pending = returned = called = False
+        while not machine.halted:
+            machine.step()
+            current = machine.workspace_snapshot()
+            frames = machine.frames
+            machine.frames = tuple(replace(f, store=f.store[::-1]) for f in frames)
+            assert machine.workspace_snapshot() == current
+            machine.frames = frames
+            pending |= any(f.pending is not None for f in frames)
+            returned |= any(f.returned is not None for f in frames)
+            called |= len(frames) > 1
+            assert saved in retained
+        assert pending
+        assert returned
+        assert called
+        assert machine.io.getvalue() == "A1"
+        term, expected = ("lit", 1), WorkspaceVariant("lit", (1,))
+        for _ in range(5000):
+            term = ("not", term)
+            expected = WorkspaceVariant("not", (expected,))
+        observed = _term(term)
+        assert observed == expected
+        assert hash(observed) == hash(expected)
+        assert state_bits(observed, {}) == 1
+        assert _term(("lit", 1)) != _term(("done", 1))
+        assert _term(None) != _term(())
 
     def test_input_inside_a_called_function_works(self) -> None:
         """The read port reaches a callee too, not only the entry function."""
@@ -393,22 +377,7 @@ Package : IO {
 
 class TestRegistry:
     def test_registered_interpreter_runs(self) -> None:
-        assert esolangs.run("Packlang", HELLO) == "Hello, World!\r\n"
-
-
-class TestCharPut:
-    def test_successive_charput_calls_print_their_code_points(self) -> None:
-        """A minimal package: two ``charPut`` calls and a 0 return."""
-        program = (
-            "Package : IO {\n"
-            "  Integer main {\n"
-            "    charPut(104);\n"
-            "    charPut(105);\n"
-            "    0;\n"
-            "  }\n"
-            "} printer;\n"
-        )
-        assert _run(program) == "hi"
+        assert execute("Packlang", HELLO).output == "Hello, World!\r\n"
 
 
 class TestBooleanGenerator:

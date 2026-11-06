@@ -21,10 +21,10 @@ from esolangs.exceptions import (
     ProgramError,
 )
 from esolangs.registry import INTERPRETERS, LANGUAGES
+from esolangs.results import ExecutionResult
 from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._program import Program, RunnerProgram
-from esolangs.runtime._result import ExecutionResult
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import Seeded
 from esolangs.runtime.source_hints import with_hint
@@ -128,8 +128,6 @@ def run_prepared(
     program: RunnerProgram,
     io_obj: ScriptedIO,
     timeout: float | None,
-    *,
-    report_required: bool,
 ) -> ExecutionResult:
     """Execute prepared source and retain output, input usage and declared reports."""
     import esolangs
@@ -143,17 +141,23 @@ def run_prepared(
         language=name,
     ):
         value = esolangs._run(run_fn, program, io_obj, timeout)  # noqa: SLF001
-        if report_required and not isinstance(value, CompletionReport):
+        if not isinstance(value, CompletionReport):
             raise InterpreterLimitError(
                 "completion runner returned no completion report",
                 hint="check the declared completion entry point",
+            )
+        capabilities = LANGUAGES[name].runtime.capabilities
+        if capabilities is not None and not capabilities.accepts_native(value.kind):
+            raise InterpreterLimitError(
+                "completion report disagrees with declared policy",
+                hint="check the descriptor and native completion runner",
             )
     return ExecutionResult(
         io_obj.getvalue(),
         io_obj.position(),
         io_obj.reads,
         io_obj.past_end,
-        value if report_required else None,
+        value,
     )
 
 
@@ -318,9 +322,14 @@ def interpreter_errors(
         ):
             hint = _value_error_hint(str(original), language)
             error.add_note(f"hint: {hint}")
-        if io_obj is not None and (written := io_obj.getvalue()):
+        if io_obj is not None:
+            written = io_obj.getvalue()
             error.partial_output = written
-            error.add_note(f"the program printed {written[:200]!r} before this")
+            error.execution = ExecutionResult(
+                written, io_obj.position(), io_obj.reads, io_obj.past_end
+            )
+            if written:
+                error.add_note(f"the program printed {written[:200]!r} before this")
         if error is original:
             raise
         raise error from original

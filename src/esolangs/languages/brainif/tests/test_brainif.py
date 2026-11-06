@@ -4,7 +4,9 @@ from typing import ClassVar
 
 import pytest
 
+import esolangs
 import esolangs.debugger as debugger_api
+from esolangs import run as execute
 from esolangs.languages.brainif.interpreter import run
 from tests.interpreters.contract import (
     CycleContract,
@@ -157,14 +159,6 @@ class TestStepMachine:
         machine.step()  # stepping a halted machine is a no-op
         assert machine.ind == 2
 
-    def test_machine_steps_over_a_blank_line(self) -> None:
-        from esolangs.languages.brainif.interpreter import _Machine
-        from esolangs.runtime.io import ScriptedIO
-
-        machine = _Machine(["", "if 0 output"], ScriptedIO())
-        machine.step()
-        assert machine.ind == 1
-
     def test_the_read_lands_in_the_cell(self) -> None:
         """``input`` puts the byte where the language says it goes."""
         from esolangs.languages.brainif.interpreter import _Machine
@@ -190,6 +184,13 @@ def test_a_blank_line_is_skipped() -> None:
     """A line with nothing on it advances the counter and does no work."""
     assert run_and_capture(["if 0 increment", "", "if 1 output"]) == "\x01"
     assert run_and_capture(["if 0 increment", "", "   ", "if 1 output"]) == "\x01"
+
+    from esolangs.languages.brainif.interpreter import _Machine
+    from esolangs.runtime.io import ScriptedIO
+
+    machine = _Machine(["", "if 0 output"], ScriptedIO())
+    machine.step()
+    assert machine.ind == 1
 
 
 def test_run_reuses_a_parsed_line_after_a_backward_goto() -> None:
@@ -257,27 +258,24 @@ def test_canonical_move_commands_remain_valid() -> None:
 def test_nonpositive_goto_targets_are_rejected_by_run_and_vm() -> None:
     import pytest
 
-    import esolangs
-
     for target in (0, -1):
         for guard in (0, 1):
             code = f"if {guard} goto {target}"
             with pytest.raises(esolangs.ProgramError, match="positive line number"):
-                esolangs.run("BrainIf", code)
+                execute("BrainIf", code)
             vm = debugger_api.make_vm("BrainIf", code)
             with pytest.raises(esolangs.ProgramError, match="positive line number"):
                 vm.step()
 
 
 def test_positive_goto_targets_match_run_and_vm() -> None:
-    import esolangs
     from esolangs.vm import run_until_halt
 
     for code, expected in (
         ("if 0 goto 3\nif 0 output\nif 0 increment\nif 1 output", "\x01"),
         ("if 0 goto 2", ""),
     ):
-        assert esolangs.run("BrainIf", code) == expected
+        assert execute("BrainIf", code).output == expected
         vm = debugger_api.make_vm("BrainIf", code)
         assert run_until_halt(vm, limit=4)
         assert vm.output == expected

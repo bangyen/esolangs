@@ -37,9 +37,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from esolangs.exceptions import ArgumentError, HaltError
+from esolangs.languages.balik.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -79,6 +87,11 @@ def _advance(
     return (row + dr, col + dc, heading, pointer), cell, out
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "balik-v1", ("row", "column", "heading", "pointer", "tape", "input_cursor")
+)
+
+
 class _Machine:
     """The run state: position, heading, tape pointer and the tape."""
 
@@ -115,6 +128,17 @@ class _Machine:
         """The tape cells visited so far."""
         return self.tape
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            row=self.state[0],
+            column=self.state[1],
+            heading=self.state[2],
+            pointer=self.state[3],
+            tape=tuple(self.tape),
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (*self.state, tuple(self.tape), self.io.progress())
@@ -150,9 +174,29 @@ class _Machine:
             self.io.print_num(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("balik machines require text source")
+    if options:
+        raise TypeError("balik machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Balik program until the pointer leaves the grid."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Balik program until the pointer leaves the grid."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

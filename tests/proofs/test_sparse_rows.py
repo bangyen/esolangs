@@ -18,6 +18,7 @@ import pytest
 import esolangs
 from esolangs.debugger import make_vm
 from esolangs.registry import LANGUAGES
+from esolangs.vm import _capture_workspace
 from scripts.benchmark import WrittenState
 from tests.proofs._witnesses import _SPARSE_BAND, _SPARSE_ROWS, SparseRows, band_marks
 from tests.proofs.deep.execution import run_to_answer
@@ -42,7 +43,7 @@ def _cases(column: str) -> list[object]:
 
 
 def _step_row(
-    name: str, program: esolangs.Program, table: str, row: int, *, written: bool
+    name: str, program: esolangs.Artifact, table: str, row: int, *, written: bool
 ) -> tuple[int, int]:
     """Steps and written bits for one named row, on a freshly parsed VM."""
     facts = esolangs.describe(name)
@@ -57,7 +58,7 @@ def _step_row(
     else:
         source, stdin = program, esolangs.encode_inputs(name, bits, truth_table=table)
     machine = make_vm(name, source, stdin=stdin)
-    state = WrittenState(machine.snapshot()) if written else None
+    state = WrittenState(_capture_workspace(machine)) if written else None
     steps = run_to_answer(machine, sample=state.sample if state is not None else None)
     assert steps is not None  # no cap
     if halts is None:
@@ -80,7 +81,7 @@ def test_sparse_execution_rows(name: str, n: int) -> None:
     checked = "execution" in _SPARSE_ROWS[name][2]
     for spec in _specs(name, n):
         program = esolangs.generate(name, spec.table)
-        claim = EXECUTION_FORMULAS[name][0](n, program) if checked else None
+        claim = EXECUTION_FORMULAS[name][0](n, program.source) if checked else None
         for row in spec.rows:
             steps, _ = _step_row(name, program, spec.table, row, written=False)
             if claim is not None:
@@ -94,7 +95,7 @@ def test_sparse_workspace_rows(name: str, n: int) -> None:
     """The sampled witness row attains W exactly."""
     for spec in _specs(name, n):
         program = esolangs.generate(name, spec.table)
-        claim = WORKSPACE_FORMULAS[name][0](n, program)
+        claim = WORKSPACE_FORMULAS[name][0](n, program.source)
         row = spec.witness if spec.ws_witness is None else spec.ws_witness
         _, bits = _step_row(name, program, spec.table, row, written=True)
         assert bits == claim, f"{name} n={n}: {bits} != {claim}"

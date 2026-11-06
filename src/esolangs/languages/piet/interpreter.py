@@ -54,13 +54,20 @@ from __future__ import annotations
 
 import operator
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import suppress
+from functools import partial
+from typing import Any
 
+from esolangs.languages.piet.lifecycle import CAPABILITIES
 from esolangs.raster import Raster
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._source import raster_source as load_source
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.codels import (
     BLACK,
     COLOURS,
@@ -219,6 +226,20 @@ def _advance(
     return (target, (dp + turn) % 4, cc, stack, False), effect
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "piet-v1",
+    (
+        "position",
+        "direction",
+        "chooser",
+        "stack",
+        "input_cursor",
+        "stopped",
+        "input_reads",
+    ),
+)
+
+
 class _Machine:
     """A Piet run: one immutable state rebound after each pure transition."""
 
@@ -305,6 +326,18 @@ class _Machine:
             else (self.current[1], self.current[0], self.dp, self.cc)
         )
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            position=self.current,
+            direction=self.dp,
+            chooser=self.cc,
+            stack=self.stack,
+            input_cursor=self.io.progress(),
+            stopped=self.halted,
+            input_reads=self._input_reads,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         return (
             self.current,
@@ -327,10 +360,26 @@ class _Machine:
         self.state = (current, dp, cc, stack, halted)
 
 
-def run(program: Raster, io: IO, *, scale: int | None = None) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh run state over normalized raster rows and requested scale."""
+    if not isinstance(source, Raster):
+        raise TypeError("piet machines require raster source")
+    if options.keys() - {"scale"}:
+        raise TypeError("piet machines accept only the scale runtime option")
+    return partial(_Machine, source, scale=options.get("scale"))
+
+
+def _execute(program: Raster, io: IO, *, scale: int | None = None) -> CompletionReport:
     """Execute a Piet image, detecting its codel scale."""
     machine = _Machine(program, io, scale=scale)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(program: Raster, io: IO, *, scale: int | None = None) -> None:
+    """Execute a Piet image, detecting its codel scale."""
+    _execute(program, io, scale=scale)
 
 
 if __name__ == "__main__":

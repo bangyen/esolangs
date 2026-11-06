@@ -9,28 +9,17 @@ from esolangs.generation.token_balance import rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.abcdirection.generator import _floor, _plan, abcdirection
 from tests.support.event_io import ReadFirstIO
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.generator_support import assert_native_rows
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
 def test_every_row_prints_its_answer(table: str) -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
-    n = len(table).bit_length() - 1
-    program = esolangs.generate("ABCDirection", table)
+    program = esolangs.generate("ABCDirection", table).source
     from esolangs.languages.abcdirection.interpreter import run
 
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("ABCDirection", bits)
-        io = ReadFirstIO(stdin + "Q", expected=n)
-        run(program, io)
-        got = io.getvalue()
-        assert io.past_end == 0
-        assert io.input_char() == ord("Q")
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("ABCDirection", got) == table[row], (table, row)
+    assert_native_rows("ABCDirection", table, program, run, sentinel="Q")
 
 
 def _swept_side(table: str) -> int:
@@ -52,7 +41,7 @@ def test_balance_is_near_the_swept_optimum() -> None:
     ]
     got = swept = 0
     for table in tables:
-        program = str(esolangs.generate("ABCDirection", table, balance=True))
+        program = str(esolangs.generate("ABCDirection", table, balance=True).source)
         got += balance_score(program)[0]
         swept += _swept_side(table)
     assert swept <= got <= 1.1 * swept
@@ -60,20 +49,22 @@ def test_balance_is_near_the_swept_optimum() -> None:
 
 def test_balance_of_the_constant_zero_n3_is_exact() -> None:
     """The helix's print units are priced at their real width: (side, length, width)."""
-    program = str(esolangs.generate("ABCDirection", "00000000", balance=True))
+    program = str(esolangs.generate("ABCDirection", "00000000", balance=True).source)
     assert balance_score(program) == (34, 559, 34)
 
 
 def test_balance_of_xor_n2_is_exact() -> None:
     """The tight width charges reads and band cells, not the write: 37x16."""
-    program = str(esolangs.generate("ABCDirection", "0110", balance=True))
+    program = str(esolangs.generate("ABCDirection", "0110", balance=True).source)
     assert balance_score(program) == (37, 607, 37)
 
 
 def test_balance_of_a_four_input_table_is_exact() -> None:
     """The width model prices each print unit at five columns; pricing
     one at six widens the helix a full lap: (side, length, width)."""
-    program = str(esolangs.generate("ABCDirection", "1010010010000110", balance=True))
+    program = str(
+        esolangs.generate("ABCDirection", "1010010010000110", balance=True).source
+    )
     assert balance_score(program) == (45, 919, 45)
 
 
@@ -81,14 +72,14 @@ def test_balance_of_parity_n8_cuts_the_long_runs() -> None:
     """Runs over 2 * sqrt(T) split into gadgets; uncut, the 136-column first
     gadget held the side at 140: (side, length, width)."""
     table = "".join(str((row).bit_count() & 1) for row in range(256))
-    program = str(esolangs.generate("ABCDirection", table, balance=True))
+    program = str(esolangs.generate("ABCDirection", table, balance=True).source)
     assert balance_score(program) == (84, 3059, 84)
 
 
 def test_balance_of_not_n1_is_exact() -> None:
     """The tight width's slack is four columns, for the lap's landing
     and drop; a fifth widens even the one-input helix: (34, 559, 34)."""
-    program = str(esolangs.generate("ABCDirection", "01", balance=True))
+    program = str(esolangs.generate("ABCDirection", "01", balance=True).source)
     assert balance_score(program) == (34, 559, 34)
 
 
@@ -98,7 +89,7 @@ def test_balance_of_not_n1_is_exact() -> None:
 def test_constant_teeth_consume_whole_bytes(n, bit, balanced) -> None:
     from esolangs.languages.abcdirection.interpreter import run
 
-    program = esolangs.generate("ABCDirection", bit * (1 << n), balance=balanced)
+    program = esolangs.generate("ABCDirection", bit * (1 << n), balance=balanced).source
     if n == 8 and not balanced:
         assert len(program) == 559
     rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
@@ -113,7 +104,7 @@ def test_constant_teeth_consume_whole_bytes(n, bit, balanced) -> None:
 def test_three_input_corpus_size() -> None:
     assert (
         sum(
-            len(esolangs.generate("ABCDirection", format(value, "08b")))
+            len(esolangs.generate("ABCDirection", format(value, "08b")).source)
             for value in range(256)
         )
         == 133684

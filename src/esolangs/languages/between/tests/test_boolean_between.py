@@ -5,9 +5,7 @@ import pytest
 import esolangs
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_every_row
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -18,21 +16,21 @@ def test_every_row_prints_its_answer(table: str) -> None:
 
 def test_ignored_inputs_are_read_but_never_tested() -> None:
     """An ignored input reads into the scratch variable; no line tests it."""
-    program = esolangs.generate("Between", "00110011")  # depends on input 1 only
+    program = esolangs.generate("Between", "00110011").source  # depends on input 1 only
     assert program.count("]i.") == 3
     assert program.count("f([") == 1
 
 
 def test_constant_table_reads_every_input() -> None:
     _check_constants()
-    program = esolangs.generate("Between", "1111")
+    program = esolangs.generate("Between", "1111").source
     assert program.count("]i.") == 2
     assert "f(" not in program
 
 
 def test_equal_subtables_are_one_block() -> None:
     """A repeated subtable is placed once and branched to."""
-    once = esolangs.generate("Between", "01100110")
+    once = esolangs.generate("Between", "01100110").source
     assert once.count("p.") == 2
 
 
@@ -43,7 +41,7 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Between", bit * (1 << n), **options)
+                program = esolangs.generate("Between", bit * (1 << n), **options).source
                 if not options:
                     assert len(program) == 6 * n + 11
                 peak = 0
@@ -53,11 +51,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "7\n", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= n + 2
                     assert io.getvalue() == bit

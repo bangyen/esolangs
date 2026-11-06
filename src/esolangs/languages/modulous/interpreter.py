@@ -48,11 +48,16 @@ import re
 from collections.abc import Callable, Mapping
 from difflib import get_close_matches
 from types import MappingProxyType
-from typing import Never, cast
+from typing import Any, Never, cast
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.modulous.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.randomness import Randomness, draw
 from esolangs.runtime.source_hints import keyword_hint, syntax_error, with_hint
@@ -181,6 +186,20 @@ def _pre_read(
     return (ind, mod, command, None)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "modulous-v1",
+    (
+        "instruction",
+        "stack",
+        "variables",
+        "input_cursor",
+        "stopped",
+        "input_reads",
+        "draws",
+    ),
+)
+
+
 class _Machine:
     """Stack, variables, and instruction pointer for a Modulous run."""
 
@@ -220,6 +239,18 @@ class _Machine:
     def stack(self) -> list[object]:
         """The data stack, bottom first."""
         return list(self.stk)
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.ind,
+            stack=self.stk,
+            variables=frozenset(self.var.items()),
+            input_cursor=self.io.progress(),
+            stopped=self._halted,
+            input_reads=self._input_reads,
+            draws=self._draws,
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -591,6 +622,35 @@ _DISPATCH: dict[str, _Handler] = {
 }
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind text and caller-owned RNG; construct state only when IO is supplied."""
+    if not isinstance(source, str):
+        raise TypeError("modulous machines require text source")
+    if options.keys() - {"rng"}:
+        raise TypeError("modulous machines accept only the rng runtime option")
+    rng = options.get("rng")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io, rng)
+
+    return build
+
+
+def _execute(code: str, io: IO, rng: Randomness | None = None) -> CompletionReport:
+    """Run a Modulous program, drawing ``RND`` from ``rng``.
+
+    ``rng`` is the source ``RND`` draws from; ``None`` draws for real,
+    which is the spec's behaviour and what a plain run gets.  The machine
+    has always taken one -- it is how the VM makes a stepped run
+    reproducible -- but ``run`` did not forward it, so a caller holding
+    only ``run`` could not pin the draw without patching ``secrets``
+    globally.  This is the signature the other random-drawing runs take.
+    """
+    return drive(_Machine(code, io, rng), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO, rng: Randomness | None = None) -> None:
     """Run a Modulous program, drawing ``RND`` from ``rng``.
 
@@ -601,7 +661,7 @@ def run(code: str, io: IO, rng: Randomness | None = None) -> None:
     only ``run`` could not pin the draw without patching ``secrets``
     globally.  This is the signature the other random-drawing runs take.
     """
-    drive(_Machine(code, io, rng))
+    _execute(code, io, rng)
 
 
 if __name__ == "__main__":

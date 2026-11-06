@@ -6,8 +6,10 @@ and the generators take no ``n`` parameter.
 
 from collections.abc import Callable, Sequence
 from itertools import pairwise
+from typing import NamedTuple
 
 from esolangs.exceptions import TruthTableError
+from esolangs.generation.lookup import symmetric_outputs as _symmetric_outputs
 from esolangs.runtime.source_hints import with_hint
 
 # ``ord("0")``.  Input digits arrive as 48/49 from a byte-oriented read, and a
@@ -488,7 +490,18 @@ def read_at(truth_table: str, inputs: tuple[int, ...] | list[int], n: int) -> st
     )
 
 
-def input_weights(truth_table: str, n: int) -> tuple[list[int], str]:
+class WeightedLookup(NamedTuple):
+    """Index ``table`` by the sum of weights for set inputs, first input first.
+
+    Zero-weight inputs still belong to the reader; projection never licenses
+    skipping their reads. Weights remain lists for existing emitter contracts.
+    """
+
+    weights: list[int]
+    table: str
+
+
+def input_weights(truth_table: str, n: int) -> WeightedLookup:
     """Each input's row weight in the table read at its essential inputs.
 
     An ignored input weighs 0, so a positional embed spends nothing on it:
@@ -498,10 +511,10 @@ def input_weights(truth_table: str, n: int) -> tuple[list[int], str]:
     weights = [0] * n
     for rank, i in enumerate(essential):
         weights[i] = 1 << (len(essential) - 1 - rank)
-    return weights, read_at(truth_table, essential, n)
+    return WeightedLookup(weights, read_at(truth_table, essential, n))
 
 
-def symmetric_weights(truth_table: str, n: int) -> tuple[list[int], str] | None:
+def symmetric_weights(truth_table: str, n: int) -> WeightedLookup | None:
     """Weight 1 per essential input and the table by popcount, if it is symmetric.
 
     A table that depends only on how many essential inputs are 1 (parity,
@@ -511,12 +524,11 @@ def symmetric_weights(truth_table: str, n: int) -> tuple[list[int], str] | None:
     essential = essential_inputs(truth_table, n)
     if len(essential) < 2:
         return None
-    by_count: dict[int, str] = {}
-    for row, entry in enumerate(read_at(truth_table, essential, n)):
-        if by_count.setdefault(row.bit_count(), entry) != entry:
-            return None
+    outputs = _symmetric_outputs(read_at(truth_table, essential, n), len(essential))
+    if outputs is None:
+        return None
     weights = [int(i in essential) for i in range(n)]
-    return weights, "".join(by_count[k] for k in range(len(essential) + 1))
+    return WeightedLookup(weights, outputs)
 
 
 def stored_inputs(truth_table: str, perm: tuple[int, ...]) -> set[int]:
@@ -538,21 +550,6 @@ def in_input_order(
     """Build a validated table in input order."""
     n = _validate_truth_table(truth_table)
     return build(truth_table, tuple(range(n)))
-
-
-def affine_form(table: str, n: int) -> tuple[int, list[int]] | None:
-    """Return ``(bias, coefficients)`` when ``table`` is an XOR of inputs, else None.
-
-    Coefficients are per input, first input first; checked against every row.
-    """
-    bias = int(table[0])
-    coefficients = [int(table[1 << (n - i - 1)]) ^ bias for i in range(n)]
-    expected = [bias]
-    for coefficient in reversed(coefficients):
-        expected += [value ^ coefficient for value in expected]
-    if any(str(value) != bit for value, bit in zip(expected, table, strict=True)):
-        return None
-    return bias, coefficients
 
 
 def move_text(start: int, target: int, right: str, left: str) -> str:

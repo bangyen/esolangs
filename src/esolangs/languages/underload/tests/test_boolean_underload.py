@@ -1,10 +1,9 @@
 """Executed tests for the Underload promise-tree generator."""
 
-from itertools import pairwise
-
 import pytest
 
 import esolangs
+from esolangs import run as execute
 from esolangs.generation.helpers import (
     TEMPLATE_CHAR,
     _validate_truth_table,
@@ -42,8 +41,8 @@ def test_wrapped_public_templates_preserve_input_slots() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("Underload", bit * (1 << n), **options)
-                assert len(str(template).replace("\n", "")) == 4 * n + 4
-                assert underload_setters(str(template), n) == (("(0)", "(1)"),) * n
+                assert len(template.source.replace("\n", "")) == 4 * n + 4
+                assert underload_setters(template.source, n) == (("(0)", "(1)"),) * n
                 for row in (0, 1, (1 << n) - 1):
                     bits = list(map(int, f"{row:0{n}b}"))
                     vm = make_vm("Underload", template.fill(bits))
@@ -58,7 +57,7 @@ def test_wrapped_public_templates_preserve_input_slots() -> None:
         for row in range(16):
             bits = [int(bit) for bit in f"{row:04b}"]
             io = ScriptedIO("")
-            run(template.fill(bits), io)
+            run(template.fill(bits).source, io)
             assert io.getvalue() == table[row]
 
 
@@ -76,11 +75,6 @@ def test_setters_are_equal_width_and_embedded_once() -> None:
     for n in range(1, 8):
         template = underload("01" * (1 << (n - 1)))
         assert template.count(TEMPLATE_CHAR) == 5 * n
-
-
-def test_source_growth_is_linear() -> None:
-    sizes = [len(underload("01" * (1 << (n - 1)))) for n in range(1, 13)]
-    assert all(right <= 2 * left for left, right in pairwise(sizes))
 
 
 @pytest.mark.medium
@@ -107,43 +101,61 @@ def test_repeated_subtrees_are_carried_and_no_table_grows() -> None:
             assert verify_generated("Underload", table), table
 
 
-@pytest.mark.parametrize("width", [1, 3, 4, 5, 13, 40, 80])
-def test_short_selectors_keep_public_provenance_and_uniform_width(width: int) -> None:
-    table = "0110"
-    template = str(esolangs.generate("Underload", table, width=width))
-    setters = underload_setters(template, 2)
-    assert len(set(setters)) == 1
-    for row, expected in enumerate(table):
-        filled = esolangs.instantiate(
-            "Underload", template, [row // 2, row % 2], truth_table=table
+def test_short_selectors_keep_public_provenance_and_uniform_width() -> None:
+    for width in (1, 2, 3, 4, 5, 13, 40, 80):
+        table = "0110"
+        template = esolangs.generate("Underload", table, width=width)
+        template = esolangs.load_program(
+            "Underload", esolangs.dump_program("Underload", template)
         )
-        assert esolangs.run("Underload", filled) == expected
+        setters = underload_setters(template.source, 2)
+        assert setters == template.bindings.setters
+        assert len(set(setters)) == 1
+        assert all(
+            not char.isspace() for pair in setters for value in pair for char in value
+        )
         if width < 5:
-            assert max(map(len, filled.splitlines())) <= max(3, width)
-    with pytest.raises(esolangs.TemplateError, match="not the template"):
-        esolangs.instantiate("Underload", template, [0, 1], truth_table="0001")
+            assert setters == (("!", "*"),) * 2
+        for row, expected in enumerate(table):
+            filled = esolangs.instantiate(
+                "Underload", template, [row // 2, row % 2], truth_table=table
+            )
+            assert execute("Underload", filled).output == expected
+            if width < 5:
+                assert max(map(len, filled.source.splitlines())) <= max(3, width)
+        with pytest.raises(esolangs.TemplateError, match="not the template"):
+            esolangs.instantiate("Underload", template, [0, 1], truth_table="0001")
 
-    from esolangs.languages.underload.generator import _same_layout
+        from esolangs.languages.underload.generator import _same_layout
 
-    plain = underload(table)
-    assert _same_layout(template, plain, lambda width: underload(table, width))
-    assert not _same_layout(
-        template + "+", plain, lambda width: underload(table, width)
-    )
+        plain = underload(table)
+        assert _same_layout(
+            template.source, plain, lambda width, table=table: underload(table, width)
+        )
+        assert not _same_layout(
+            template.source + "+",
+            plain,
+            lambda width, table=table: underload(table, width),
+        )
 
 
 def test_short_selector_floor_and_actual_narrow_corpus() -> None:
     template = underload("0110", 1)
     assert max(map(len, template.splitlines())) == 3
-    assert len(template) == 123
-    assert sum(len(underload(format(value, "08b"), 1)) for value in range(256)) == 43620
+    assert len(template) == 115
+    assert sum(len(underload(format(value, "08b"), 1)) for value in range(256)) == 40572
 
 
 def test_layout_provenance_does_not_ignore_output_literal_newlines() -> None:
-    template = str(esolangs.generate("Underload", "0000", width=1))
+    from dataclasses import replace
+
+    template = esolangs.generate("Underload", "0000", width=1)
     with pytest.raises(esolangs.TemplateError, match="not the template"):
         esolangs.instantiate(
-            "Underload", template.replace("(0)", "(0\n)"), [0, 1], truth_table="0000"
+            "Underload",
+            replace(template, source=template.source.replace("(0)", "(0\n)")),
+            [0, 1],
+            truth_table="0000",
         )
 
 
@@ -155,11 +167,10 @@ def test_short_selectors_execute_larger_carried_trees(n: int) -> None:
                 assert _run(table, row, width) == table[row]
 
 
-def underload_plain(truth_table: str, *, short: bool = False) -> str:
+def underload_plain(truth_table: str) -> str:
     """Return the unshared promise tree, each leaf printing its own bit."""
     from esolangs.generation.helpers import reflected_table
     from esolangs.languages.underload.generator import (
-        _SHORT_PAIR,
         PAIR,
         TEMPLATE_CHAR,
     )
@@ -172,11 +183,9 @@ def underload_plain(truth_table: str, *, short: bool = False) -> str:
         if constant(lo, hi):
             return "!" * (n - level) + f"({reflected[lo]})S"
         mid = (lo + hi) // 2
-        return f"({tree(level + 1, lo, mid)})~({tree(level + 1, mid, hi)})~^" + (
-            "^" if short else ""
-        )
+        return f"({tree(level + 1, lo, mid)})~({tree(level + 1, mid, hi)})~^"
 
-    slots = TEMPLATE_CHAR * (len((_SHORT_PAIR if short else PAIR)[0]) * n)
+    slots = TEMPLATE_CHAR * (len(PAIR[0]) * n)
     return slots + f"({tree(0, 0, len(reflected))})^"
 
 

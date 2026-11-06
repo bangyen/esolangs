@@ -12,7 +12,8 @@ scaling alone does not prove linearity. Preserve totality, execution, and
 workspace contracts.
 
 The [scaling status](proofs/index.md#scaling-status) records current verdicts.
-Edit the `[proof_status]` section of the language's own `language.toml` and run
+Edit `[resource_evidence.scaling]` and `[proof_status.audit]` in its
+`language.toml` and run
 `just docs` to update it. Proved limits remain
 evidence, not optimization tasks.
 
@@ -64,47 +65,71 @@ check or weakening a contract.
 
 ## Architecture migrations
 
-Remaining work; start each migration with a bounded pilot and price it within
-the standing budget. Preserve public behavior through adapters; incompatible
-API changes need a major release. Follow the refactor and optimization gates
-in [Contributing](CONTRIBUTING.md).
+The earlier incremental migrations met their scoped acceptance criteria, not a repository-wide
+compatibility-removal goal. Independent descriptors cover all 117 languages;
+artifacts, shared results, construction analyses, structured evidence and semantic
+accounting are integrated at differing scopes. Existing line, case, duration and
+purity gates remain in force.
 
-1. **Execution results across routes.** Extend native `ExecutionResult` to
-   bounded execution, then isolated workers. Preserve output, input counters,
-   completion reason and divergence evidence across native, VM, debugger and
-   worker routes. Exercise seeded runs and combined budgets before removing
-   old dispatch. Completion: routes agree on output, state, input cursor,
-   errors and command counts; timeout never proves divergence. Extend declared
-   native completion beyond the current pilot without inferring halt from a
-   callback return.
-2. **Artifact adapter retirement.** Audit remaining internal string-tag and
-   setter-recovery paths against the explicit artifact records. Retire a path
-   only when its consumers use retained settings and bindings. Preserve native
-   exports, portable round trips and wrong-language/unfilled-template refusals;
-   keep legacy plain-source filling behind its compatibility adapter until
-   API cutover.
-3. **Explicit Boolean representations.** Inventory existing subtree, affine
-   and lookup analysis; extract representations only where multiple backends
-   need them. Pilot one family at a time with ordered input reads, constant
-   folding and residual sharing. Keep emission and layout language-owned.
-   Completion: byte-identical programs, unchanged input consumption, proved
-   O(T) construction and emitted size, and timings at three arities without
-   growth-rate regression. Retire replaced helpers; size changes qualify
-   separately.
-4. **Structured evidence.** Pilot validated `language.toml` schemas for
-   witnesses, seeds, units, bounds, exactness and construction paths. Validate
-   source anchors, resource formulas and ablations against execution before
-   generating their documentation. Completion: claims retain their witnesses
-   and gates, figures match measurements, and prose parsing can be removed
-   without losing checks. Preserve open and upper-bound verdicts.
-5. **Independent semantic checks.** Extend the Engineering oracles below into
-   language admission. Derive each bounded oracle from the spec independently
-   of production helpers and generator structure; record ambiguities first.
-   Check raw programs, errors, input consumption, state and termination with
-   positive controls and mutants. Completion per language: known faults are
-   detected and discrepancies have spec-backed resolutions or explicit open
-   decisions. Replace source-shape guards only with checks covering their
-   invariant; retain purity and snapshot guarantees.
+Finish the rollouts below, then delete their legacy API, import and protocol
+adapters. Price each batch within the standing compute budget. Review active
+migration work before assigning overlapping changes. Public breaking changes
+require a versioned cutover and caller migration; moving adapters into
+`esolangs.compat` does not complete their removal.
+
+1. **Artifact-first API cutover:** finish explicit source/file inputs and
+   program/template results across the public API, CLI, scripts, docs and tests.
+   Migrate callers, then remove tagged-string defaults, `_Tagged`, `_Template`,
+   source adapters and plain-string template/binding recovery. Done when the
+   canonical API retains metadata without hidden tags or inferred bindings,
+   rejects unfilled templates, and no runtime caller needs the legacy facade.
+2. **Declared interpreter lifecycle:** migrate all 117 descriptors to declared
+   preparation, machine factories, completion/debugging capabilities and dialect
+   schemas. Remove `_Machine`/`_for_run` discovery, implicit entry-point defaults,
+   signature inspection and legacy constructor adapters. Done when every native,
+   stepped and isolated route uses declarations, with equivalent traces, source
+   steps, errors, dialect behavior, completion evidence and acceptable timings.
+3. **Semantic accounting and storage:** extend versioned workspace models to all
+   117 interpreters, separating logical resource state from cycle snapshots and
+   Python storage. Preserve input progress, snapshot isolation and independent
+   semantics; remove snapshot-as-accounting fallbacks. Decide storage policy from
+   priced immutable/mutable pilots without weakening purity gates. Done when
+   every interpreter has exact resource witnesses and trace-equivalence checks.
+4. **Generator analysis rollout:** audit all 114 Boolean backends for duplicated
+   validation and decision, algebraic or lookup analysis. Use canonical analyses
+   where applicable; record justified target-specific constructions and retain
+   emitter-owned reads, layout and selection. Remove superseded implementations
+   and migrate imports off compatibility re-exports. Done when each backend is
+   accounted for, corpus bytes match, growth bounds hold and timing gates pass.
+5. **Certification and evidence separation:** finish separating certification
+   dependencies from runtime descriptors across the catalog. Replace remaining
+   private-name discovery and duplicated claims with declarations and structured
+   evidence. Done when installed runtime/catalog operations avoid certification
+   implementations, documented claims execute, and independent oracles and live
+   fault controls retain their coverage. Keep current budgets unless a separately
+   validated policy replacement is adopted.
+6. **Result and persistence cutover:** migrate callers and persisted fixtures to
+   canonical artifact/result schemas. Remove tagged-source loading adapters,
+   legacy worker-field fallbacks and the private `_result` import shim; unavailable
+   counters and observations remain explicit. For superseded formats, provide a
+   one-time conversion path; retire legacy decoders and conversion scaffolding
+   when the data migration is complete.
+   Done when round trips and success/failure route witnesses use only canonical
+   schemas, including EOF, partial output, post-halt dumps and periodic evidence.
+7. **Registry and import retirement:** migrate legacy generator indexes/exports,
+   `BooleanBackend(generate=...)` callers and duplicate descriptor exports to
+   canonical declarations. Delete obsolete aliases, facade modules and helper
+   re-exports after their consumers migrate. Preserve lazy implementation loading.
+   Done when repository callers, docs, tests and installed-package checks use only
+   the supported imports and constructors.
+8. **Compatibility-removal acceptance:** maintain the [retirement inventory](migration-ledger.md)
+   and [language/backend rows](migration-status.csv). Record every adapter,
+   its owner, consumers, replacement and removal release, plus a per-language/backend
+   rollout ledger. Close a migration only after all affected rows are migrated
+   and its adapters are deleted, including any temporary `esolangs.compat`.
+   Add checks preventing retired imports, defaults and protocol forms from
+   returning; verify the installed package on supported Python versions. Finish
+   with corpus, execution, timing, size/resource and required referee gates.
 
 ## Engineering
 
@@ -112,7 +137,6 @@ Next experiments; budgets are wall time, not permission for an unpriced search.
 
 | Work | Next experiment | Success criterion | Budget |
 | --- | --- | --- | --- |
-| Independent semantics | Extend bounded raw-program oracles beyond Brainfuck, Boolfuck, Smallfuck, Subleq, BFStack, Underload, Befunge and Decleq | Match output, state, input cursor, halt and errors; include positive controls | 60 s per language check |
 | Mutation audits | Rank stale generators; price each baseline before sweeping | Triage every survivor before updating its swept revision | 60 s baseline; 240 s per initial batch |
 | Unreached code | Triage new gaps from the weekly scan; the current baseline records invariant-backed unreachable arms | Executed witness, invariant, or byte-identical removal; confirm scoped gaps against whole-tree coverage before updating the baseline | 60 s per scoped scan; price whole-tree coverage separately |
 | Timing regressions | Inspect weekly environment-matched timing report | Reproduce persistent increases locally before changing code | Existing weekly sweep; no extra generation runs |

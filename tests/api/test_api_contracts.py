@@ -1,5 +1,6 @@
 """Contracts the public API owes a caller who has only read the docs."""
 
+import inspect
 import pathlib
 import re
 import subprocess
@@ -22,7 +23,6 @@ from esolangs.exceptions import (
     TruthTableError,
     UnknownLanguageError,
 )
-from esolangs.generation.wrap import takes_width
 from esolangs.registry import LANGUAGES
 from tests.support.generator_support import CHECK, evaluate_generated
 from tests.support.pick import languages
@@ -35,7 +35,7 @@ class TestNameResolution:
 
     def test_case_is_ignored(self) -> None:
         """The registry mixes conventions, so a caller cannot guess one."""
-        assert esolangs.run("BRAINFUCK", "+.", timeout=5) == "\x01"
+        assert esolangs.run("BRAINFUCK", "+.", timeout=5).output == "\x01"
 
     def test_a_near_miss_is_named(self) -> None:
         """A misspelling is a spelling problem; answer it with the spelling."""
@@ -59,14 +59,17 @@ class TestErrorsAreCatchable:
     @pytest.mark.parametrize(
         ("call", "expected"),
         [
-            (lambda: esolangs.run(REFERENCE, ",.", stdin=""), InputExhaustedError),
+            (
+                lambda: esolangs.run(REFERENCE, ",.", stdin="").output,
+                InputExhaustedError,
+            ),
             (lambda: esolangs.generate(REFERENCE, "0121"), TruthTableError),
-            (lambda: esolangs.run(REFERENCE, 42), ProgramError),
+            (lambda: esolangs.run(REFERENCE, 42).output, ProgramError),
             # A bad stdin is an ArgumentError, not a ProgramError: the stdin
             # is not the program.  Either way it is an EsolangError, which is
             # what this class is about.
-            (lambda: esolangs.run(REFERENCE, ",.", stdin=["0"]), ArgumentError),
-            (lambda: esolangs.run("zzzz", "+"), UnknownLanguageError),
+            (lambda: esolangs.run(REFERENCE, ",.", stdin=["0"]).output, ArgumentError),
+            (lambda: esolangs.run("zzzz", "+").output, UnknownLanguageError),
         ],
     )
     def test_it_derives_from_the_base(self, call: object, expected: type) -> None:
@@ -152,7 +155,8 @@ class TestDescribe:
         signature = {
             name
             for name, lang in LANGUAGES.items()
-            if lang.backend is not None and takes_width(lang.backend.generate)
+            if lang.backend is not None
+            and "width" in inspect.signature(lang.backend.generate).parameters
         }
         assert aware == signature
         assert aware, "no generator lays itself out; the flag guards nothing"
@@ -289,7 +293,7 @@ class TestAMistypedPathIsNotRunAsAProgram:
     def test_every_entry_point_agrees(self) -> None:
         """All four take a program, so all four have to refuse the same thing."""
         for call in (
-            lambda: esolangs.run(REFERENCE, "nope.txt", stdin="", timeout=5),
+            lambda: esolangs.run(REFERENCE, "nope.txt", stdin="", timeout=5).output,
             lambda: _check_program(REFERENCE, "nope.txt", ""),
             lambda: debugger_api.make_vm(REFERENCE, "nope.txt", stdin=""),
             lambda: debugger_api.make_debugger(REFERENCE, "nope.txt", stdin=""),
@@ -299,7 +303,7 @@ class TestAMistypedPathIsNotRunAsAProgram:
 
     def test_a_real_program_is_untouched(self) -> None:
         """A guard that refuses real programs is worse than the bug."""
-        assert esolangs.run(REFERENCE, "+++.", stdin="", timeout=5) == "\x03"
+        assert esolangs.run(REFERENCE, "+++.", stdin="", timeout=5).output == "\x03"
 
     def test_no_committed_example_looks_like_a_path(self) -> None:
         """The claim the widened rule rests on, checked rather than asserted."""
@@ -313,7 +317,7 @@ class TestAMistypedPathIsNotRunAsAProgram:
         """A Path was always correct, and stays the way to say "this file"."""
         path = tmp_path / "p.txt"
         path.write_text("+++.")
-        assert esolangs.run(REFERENCE, path, stdin="", timeout=5) == "\x03"
+        assert esolangs.run(REFERENCE, path, stdin="", timeout=5).output == "\x03"
         with pytest.raises(FileNotFoundError):
             esolangs.run(REFERENCE, tmp_path / "absent.txt", stdin="", timeout=5)
 
@@ -343,7 +347,7 @@ class TestTheThreadRefusalNamesAWayThrough:
     def test_the_message_names_the_debugger_route(self) -> None:
         """Naming a route is a claim; the test below runs it."""
         outcome = self._off_thread(
-            lambda: esolangs.run(REFERENCE, "+++.", stdin="", timeout=5)
+            lambda: esolangs.run(REFERENCE, "+++.", stdin="", timeout=5).output
         )
         assert isinstance(outcome, esolangs.ArgumentError)
         message = str(outcome)

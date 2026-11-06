@@ -51,6 +51,8 @@ from typing import NamedTuple
 from esolangs.exceptions import HaltError
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
@@ -176,6 +178,11 @@ def _advance(
     return _State(pc, tuple(sorted(env.items()))), out
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "lol-waht-i-cant-edit-talk-pages-v1", ("instruction", "variables", "input_cursor")
+)
+
+
 class _Machine:
     """A run: the parsed statements and one immutable ``_State``."""
 
@@ -195,6 +202,14 @@ class _Machine:
     def halted(self) -> bool:
         return self.state.pc >= len(self.ops)
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.state.pc,
+            variables=frozenset(self.state.env),
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (*self.state, self.io.progress())
@@ -210,9 +225,14 @@ class _Machine:
             self.io.print_str(out)
 
 
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a program until it is banned or runs out of lines."""
+    return drive(_Machine(code, io))
+
+
 def run(code: str, io: IO) -> None:
     """Run a program until it is banned or runs out of lines."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -22,13 +22,6 @@ from esolangs.generation.helpers import (
     read_at,
     subtree_ids,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.suffolk.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: The cell plan.  Cost here is a cell's *index* -- every read spends one
 #: ``>`` per cell crossed -- so the countdown, which every sweep op reads,
@@ -62,13 +55,14 @@ def suffolk(truth_table: str) -> str:
     The DAG route is only admitted when it fits the workspace ledger;
     otherwise -- or when it is longer -- the countdown sweep wins.
     """
-    lookup = _suffolk_lookup(truth_table)
-    shared = shared_dag(truth_table, _validate_truth_table(truth_table))
+    n = _validate_truth_table(truth_table)
+    lookup = _lookup(truth_table, n)
+    shared = shared_dag(truth_table, n)
     return lookup if shared is None or len(shared) >= len(lookup) else shared
 
 
-def _suffolk_lookup(truth_table: str) -> str:
-    """Build Suffolk by one countdown sweep over the table's steps.
+def _lookup(truth_table: str, n: int) -> str:
+    """Render one countdown sweep for a validated truth table.
 
     ``!`` is the only write and computes ``max(0, cell + 1 - acc)``, a
     clamped subtraction.  This candidate counts table steps.  Cell 0 counts
@@ -79,7 +73,6 @@ def _suffolk_lookup(truth_table: str) -> str:
     between two steps the table is constant.  The top input splits the table
     in half and each half gets its own pair of counters, halving the sweep.
     """
-    n = _validate_truth_table(truth_table)
     if len(set(truth_table)) == 1:
         # Reads clamp cell zero to zero; reuse it for the ASCII answer.
         return ",!" * n + "!" * (_ASCII_ONE + int(truth_table[0])) + "<."
@@ -260,29 +253,3 @@ def shared_dag(table: str, inputs: int) -> str | None:
         + "."
     )
     return "".join(out)
-
-
-LANGUAGE = Language(
-    "Suffolk",
-    RuntimeSpec(
-        "suffolk",
-        category="tape_based",
-        # Reads until the input runs out and treats that as its stop, which is
-        # how its generated programs terminate at all.
-        eof="reads to exhaustion, so EOF is the halt",
-        empty_program="Suffolk program cannot be empty",
-    ),
-    backend=BooleanBackend(
-        generate=suffolk,
-        # Both routes project to the essential inputs.
-        shape=Shape.REDUCING,
-        wrap=wrap_chars,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (3, 6)),
-        proof_workspace=(workspace, False, (3, 5, 6)),
-    ),
-)

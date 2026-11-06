@@ -29,12 +29,6 @@ from esolangs.generation.helpers import (
     read_at,
     subtree_ids,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.one_i.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 _CONSTANT = ("iic+", "ici*")
 
@@ -139,14 +133,3 @@ def _parity_reader(t: str, used: list[int], n: int) -> str | None:
         + ("<" if t[0] == "0" else ">")
         + "p"
     )
-
-
-LANGUAGE = Language(
-    "1 + i",
-    RuntimeSpec("one_i", category="stack_based"),
-    backend=BooleanBackend(generate=one_i, wrap=wrap_chars),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (1, 2, 3, 5, 6)),
-        proof_workspace=(workspace, True, (2, 3, 4, 5, 6, 7, 8, 9)),
-    ),
-)

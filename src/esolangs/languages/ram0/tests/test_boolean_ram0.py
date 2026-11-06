@@ -5,7 +5,8 @@ import re
 
 import pytest
 
-from esolangs.languages import generators as boolean
+import esolangs
+from esolangs.languages.ram0 import generator as boolean
 from tests.support.generator_support import assert_parity_at_most_doubles
 from tests.support.witness_tables import row_bits
 
@@ -25,17 +26,17 @@ class TestParameterizedRam0:
         return m.group(1)
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
-        """Fill through the shipped filler, not a copy of it."""
-        from tests.generators.fills import fill
+        """Bind native source with explicitly declared setters."""
+        from esolangs.languages.ram0.descriptor import PAIR
 
-        _fill_ram0 = fill("RAM0")
-
-        return _fill_ram0(tpl, bits)
+        bindings = esolangs.TemplateBindings(setters=(PAIR,) * len(bits))
+        template = esolangs.TemplateArtifact(tpl, "RAM0", bindings)
+        return esolangs.instantiate("RAM0", template, bits).source
 
     def test_template_is_input_independent(self) -> None:
         """The template has one run per input, not hardcoded bits."""
         from esolangs.generation.helpers import TEMPLATE_CHAR, runs
-        from esolangs.languages import generators
+        from esolangs.languages.ram0 import generator as generators
         from esolangs.languages.ram0.generator import PAIR as RAM0_PAIR
 
         template = generators.ram0("0110")
@@ -44,7 +45,7 @@ class TestParameterizedRam0:
 
     def test_leaves_share_a_low_address_halt_trampoline(self) -> None:
         """Every leaf jumps to 2; only the trampoline names the end."""
-        from esolangs.languages import generators
+        from esolangs.languages.ram0 import generator as generators
         from esolangs.languages.ram0.generator import _ram0_ordered
 
         tokens = generators.ram0("01101001").split()
@@ -56,7 +57,7 @@ class TestParameterizedRam0:
     @staticmethod
     def _sharing_totals(tables: list[str]) -> tuple[int, int]:
         """(before, shipped) totals, each table checked not to grow."""
-        from esolangs.languages import generators
+        from esolangs.languages.ram0 import generator as generators
         from esolangs.languages.ram0.generator import _ram0_ordered
 
         before = after = 0
@@ -73,7 +74,7 @@ class TestParameterizedRam0:
 
     def test_shared_tree_executes_wide_rows(self) -> None:
         """A seeded seven-input table, every row, through the shared tree."""
-        from esolangs.languages import generators
+        from esolangs.languages.ram0 import generator as generators
 
         n = 7
         table = format(random.Random(7).getrandbits(2**n), f"0{2**n}b")
@@ -102,24 +103,24 @@ def test_constants_execute_every_fixed_width_setter() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("RAM0", bit * (1 << n), **options)
-                assert len(runs(template, TEMPLATE_CHAR, (PAIR,) * n)) == n
-                assert len(template) == 4 * n + 1 + 2 * int(bit)
+                assert len(runs(template.source, TEMPLATE_CHAR, (PAIR,) * n)) == n
+                assert len(template.source) == 4 * n + 1 + 2 * int(bit)
                 peak = 0
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     program = esolangs.instantiate("RAM0", template, row_bits(row, n))
                     io = ScriptedIO()
-                    machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    machine = _Machine(program.source, io)
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= 2 * n + 1 + int(bit)
                     machine.step()  # RAM0's post-halt dump is one command.
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                     assert steps + 1 == 2 * n + 2 + int(bit)
                     assert esolangs.read_answer("RAM0", io.getvalue()) == bit
-                    assert written.bits <= workspace(n, template)
+                    assert written.bits <= workspace(n, template.source)
                     peak = max(peak, written.bits)
-                assert peak == workspace(n, template)
+                assert peak == workspace(n, template.source)

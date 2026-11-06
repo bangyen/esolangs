@@ -6,6 +6,7 @@ import random
 import pytest
 
 import esolangs
+from esolangs import run
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.befunge.generator import (
@@ -26,7 +27,7 @@ from tests.support.event_io import ReadFirstIO
 def test_befunge_folded_header_reads_the_table(inputs: int, width: int | None) -> None:
     rng = random.Random(inputs)
     table = "".join(str(rng.randrange(2)) for _ in range(1 << inputs))
-    program = esolangs.generate("Befunge", table, width=width)
+    program = esolangs.generate("Befunge", table, width=width).source
     lines = program.splitlines()
     floor = max(map(len, befunge(table, 1).splitlines()))
     assert max(map(len, lines)) <= max(80 if width is None else width, floor)
@@ -40,7 +41,7 @@ def test_befunge_folded_header_reads_the_table(inputs: int, width: int | None) -
     for row in rows:
         bits = [int(bit) for bit in format(row, f"0{inputs}b")]
         stdin = esolangs.encode_inputs("Befunge", bits)
-        assert esolangs.run("Befunge", program, stdin=stdin).strip() == table[row]
+        assert run("Befunge", program, stdin=stdin).output.strip() == table[row]
 
 
 def test_befunge_keeps_a_header_that_already_fits() -> None:
@@ -86,14 +87,14 @@ def test_single_digit_bound_reclaims_a_column() -> None:
 def test_packed_ascii_lookup_answers_every_row(inputs: int, width: int | None) -> None:
     rng = random.Random(inputs)
     table = "".join(str(rng.randrange(2)) for _ in range(1 << inputs))
-    program = esolangs.generate("Befunge", table, width=width)
+    program = esolangs.generate("Befunge", table, width=width).source
     assert program.isascii()
     assert set(' "?@\\') <= set(program)
     for row, expected in enumerate(table):
         bits = [int(bit) for bit in f"{row:0{inputs}b}"]
         stdin = esolangs.encode_inputs("Befunge", bits)
         assert (
-            esolangs.run("Befunge", program, stdin=stdin, max_steps=500).strip()
+            run("Befunge", program, stdin=stdin, max_steps=500).output.strip()
             == expected
         )
 
@@ -105,7 +106,7 @@ def test_packed_ascii_lookup_controls_and_balance(inputs: int, kind: str) -> Non
         str(row.bit_count() % 2) if kind == "parity" else str(int(kind == "one"))
         for row in range(1 << inputs)
     )
-    program = esolangs.generate("Befunge", table, balance=True)
+    program = esolangs.generate("Befunge", table, balance=True).source
     assert program.isascii()
     assert len(program.splitlines()) <= 25
     assert max(map(len, program.splitlines())) <= 80
@@ -113,7 +114,7 @@ def test_packed_ascii_lookup_controls_and_balance(inputs: int, kind: str) -> Non
         bits = [int(bit) for bit in f"{row:0{inputs}b}"]
         stdin = esolangs.encode_inputs("Befunge", bits)
         assert (
-            esolangs.run("Befunge", program, stdin=stdin, max_steps=500).strip()
+            run("Befunge", program, stdin=stdin, max_steps=500).output.strip()
             == table[row]
         )
 
@@ -124,7 +125,7 @@ def test_befunge_balance_rejects_oversized_table() -> None:
 
 
 def test_xor_has_one_column() -> None:
-    xor = esolangs.generate("Befunge", "0110", width=1)
+    xor = esolangs.generate("Befunge", "0110", width=1).source
     assert max(map(len, xor.splitlines())) == 1
 
 
@@ -168,7 +169,7 @@ def _shape(program: str) -> tuple[int, int, int]:
     [
         (1, 11, (5, 1, 5)),  # this seed is constant; no lookup header
         (4, 20, (79, 4, 20)),
-        (7, 1, (169, 20, 8)),  # the packed row floor of the narrowest request
+        (7, 1, (170, 21, 8)),  # the packed row floor of the narrowest request
         (11, 1, (500, 21, 23)),  # the packed count's ceiling sets 23 columns
         (13, 1, (1522, 23, 67)),  # the packed lookup's row floor
     ],
@@ -176,7 +177,7 @@ def _shape(program: str) -> tuple[int, int, int]:
 def test_requested_width_builds_the_exact_grid(
     inputs: int, width: int, shape: tuple[int, int, int]
 ) -> None:
-    program = esolangs.generate("Befunge", _seeded(inputs), width=width)
+    program = esolangs.generate("Befunge", _seeded(inputs), width=width).source
     assert _shape(program) == shape
 
 
@@ -193,7 +194,7 @@ def test_requested_width_builds_the_exact_grid(
 def test_balanced_grid_is_the_smallest_square(
     table: str, shape: tuple[int, int, int]
 ) -> None:
-    program = esolangs.generate("Befunge", table, balance=True)
+    program = esolangs.generate("Befunge", table, balance=True).source
     assert _shape(program) == shape
 
 
@@ -213,13 +214,13 @@ def test_a_header_exactly_as_wide_as_the_request_stays_plain() -> None:
 @pytest.mark.parametrize("width", [81, 1000])
 def test_a_width_beyond_the_torus_still_fits_it(width: int) -> None:
     table = _seeded(11)
-    program = esolangs.generate("Befunge", table, width=width)
+    program = esolangs.generate("Befunge", table, width=width).source
     assert max(map(len, program.splitlines())) <= 80
     for row in (0, 1, 2047):
         bits = [int(bit) for bit in f"{row:011b}"]
         stdin = esolangs.encode_inputs("Befunge", bits)
         assert (
-            esolangs.run("Befunge", program, stdin=stdin, max_steps=500).strip()
+            run("Befunge", program, stdin=stdin, max_steps=500).output.strip()
             == table[row]
         )
 
@@ -231,7 +232,7 @@ def _check_constants() -> None:
     for n in range(1, 14):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Befunge", bit * (1 << n), **options)
+                program = esolangs.generate("Befunge", bit * (1 << n), **options).source
                 if not options:
                     assert len(program) == 2 * n + 3
                 peak = 0
@@ -241,11 +242,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "\n7\n", expected=n)
                     machine = _Machine(program.splitlines(), io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 1000
                     assert io.getvalue().strip() == bit
@@ -298,13 +299,13 @@ def _check_one_row_nibbles() -> None:
         for row in range(8):
             io = ScriptedIO(" ".join(f"{row:03b}") + " 7")
             machine = _Machine(program.splitlines(), io)
-            written = WrittenState(machine.snapshot())
+            written = WrittenState(machine.workspace_snapshot())
             steps = 0
             while not machine.halted:
                 if io.getvalue():
                     assert io.reads == 3
                 machine.step()
-                written.sample(machine.snapshot())
+                written.sample(machine.workspace_snapshot())
                 steps += 1
             assert io.getvalue().strip() == table[row]
             assert io.reads == 3
@@ -322,3 +323,13 @@ def _check_one_row_nibbles() -> None:
     while not machine.halted:
         machine.step()
     assert io.getvalue().strip() != "1"
+
+
+def test_packed_header_reserves_a_two_digit_offset() -> None:
+    for width in (10, 11, 12, 13):
+        table = "".join(str(row.bit_count() % 2) for row in range(256))
+        program = befunge(table, width)
+        assert len(program.splitlines()) <= 25
+        for row, expected in enumerate(table):
+            stdin = esolangs.encode_inputs("Befunge", list(map(int, f"{row:08b}")))
+            assert run("Befunge", program, stdin=stdin).output.strip() == expected

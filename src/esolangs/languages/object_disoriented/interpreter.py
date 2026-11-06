@@ -30,8 +30,12 @@ Decisions:
     * ``t`` starts as ``z``.  ``l"id".`` is the macro the wiki calls it: the
       class's ``n(f)**``, members evaluated where it is written.  ``main`` is
       entered as ``flmain.z``.
-    * Objects with the same function and members are equal, so ``n rz zz``
-      is ``z`` and prints 0.
+    * Output uses structural zero: z's compiled body plus zero members.
+      ``n rz zz`` prints 0; merely returning z does not make an object zero.
+      The page calls ``n rs ss`` "functionally equivalent" to z, but inside
+      nonzero ``main`` it returns itself and eight outputs print ``ÿ``.
+      We retain structural classification; function behavior is not an
+      output-equality rule.
     * Whitespace is ignored outside comments; a class name runs to its ``.``
       with whitespace dropped.  Commands are lowercase.
     * A partial output byte at the halt is never printed: a char is printed
@@ -47,6 +51,8 @@ from typing import NamedTuple
 
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.persistent import CHUNK, Chunked, append, chunked, get, put
 
@@ -260,7 +266,7 @@ class _State(NamedTuple):
 
 
 def _obj(code: int, a: _Obj, b: _Obj) -> _Obj:
-    """Build an object; ``z``'s own function and members make ``z``."""
+    """Build an object; z's code id and zero members canonicalize to z."""
     return 0 if code == 0 and a == 0 and b == 0 else (code, a, b)
 
 
@@ -381,6 +387,12 @@ def _advance(
     ), out
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "object-disoriented-v1",
+    ("frames", "store", "extent", "input_bits", "output_bits", "input_cursor"),
+)
+
+
 class _Machine:
     """The shell around :func:`_advance`: it reads bytes and prints chars."""
 
@@ -420,6 +432,23 @@ class _Machine:
             frames = frames[1]
         return codes[::-1]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        frames = []
+        rest = self.state.frames
+        while rest is not None:
+            frame, rest = rest
+            code, pc, owner, param, base, pending, stack = frame
+            frames.append((code, pc, owner, param, base, pending, tuple(stack)))
+        return _WORKSPACE_MODEL.capture(
+            frames=tuple(frames),
+            store=tuple(obj for chunk in self.state.store for obj in chunk),
+            extent=self.state.size,
+            input_bits=self.state.in_bits,
+            output_bits=self.state.out_bits,
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (*self.state, self.io.progress())
@@ -438,9 +467,14 @@ class _Machine:
             self.io.print_char(out)
 
 
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run an Object disoriented program from ``main``."""
+    return drive(_Machine(code, io))
+
+
 def run(code: str, io: IO) -> None:
     """Run an Object disoriented program from ``main``."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

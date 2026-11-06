@@ -6,13 +6,11 @@ from functools import cache
 import pytest
 
 import esolangs
-from esolangs import generate, run
 from esolangs.generation.examples import BOOLEAN_EXAMPLES as BOOLEAN_GENERATED
 from esolangs.generation.examples import BooleanExample
 from esolangs.generation.wrap import (
     _cell_width,
     _span,
-    takes_width,
     wrap_chars,
     wrap_grid,
     wrap_program,
@@ -70,17 +68,17 @@ UNWRAPPABLE = {
 # loop layout is tied to the beam's track and cannot fold, so a loop program
 # wider than the width is re-emitted as the (foldable) linear form.
 #
-# Derived from :func:`takes_width`: the hand-written table drifted both ways.
+# Derived from declared options, checked against the callable parameters.
 # It omitted Streetcode, which really does take a width. And it named Dig,
 # which took only a truth table and returned the same program at every width
 # -- the 2-input table below was inside 80 columns either way, which is
 # what let it pass.  Dig has since grown a real one, so that entry would be
 # right today for a reason the table never had; a derived table cannot make
-# either mistake in the first place.
+# either mistake without failing the declaration check.
 WIDTH_HONOURING = sorted(
     lang.id
     for lang in LANGUAGES.values()
-    if lang.backend is not None and takes_width(lang.backend.generate)
+    if lang.backend is not None and lang.backend.layout_width
 )
 
 # language-owners: ["6-5"]
@@ -115,7 +113,7 @@ def _wrapper_witnesses() -> list[str]:
     for name in WRAPPED:
         example = EXAMPLE_BY_ID[LANGUAGES[name].id]
         key = (LANGUAGES[name].backend.wrap, example.fill is None)
-        if takes_width(example.generator) or key not in seen:
+        if LANGUAGES[name].backend.layout_width or key not in seen:
             seen.add(key)
             chosen.append(name)
     return chosen
@@ -128,7 +126,7 @@ def test_every_generator_has_a_width_policy() -> None:
         for language in LANGUAGES.values()
         if language.backend is not None
         and language.backend.wrap is None
-        and not takes_width(language.backend.generate)
+        and not language.backend.layout_width
         and not language.backend.no_wrap.strip()
     }
     assert not missing, f"{sorted(missing)} have no width policy; {CHECK}"
@@ -152,7 +150,7 @@ def _is_grid(name: str) -> bool:
 def _run(name: str, program: str) -> str:
     """What ``program`` does under ``name``'s interpreter: output, or a raise."""
     try:
-        return run(name, program, stdin=_stdin(name))
+        return esolangs.run(name, program, stdin=_stdin(name)).output
     except Exception as exc:
         return f"{type(exc).__name__}: {exc}"
 
@@ -162,8 +160,8 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
     """Wrapping preserves the token sequence exactly."""
     width = NARROW_WIDTH
     example = _example(name)
-    if takes_width(example.generator):
-        plain = example.build(width)
+    if LANGUAGES[name].backend.layout_width:
+        plain = example.build(width).source
         wrapped = wrap_program(plain, LANGUAGES[name].id, max(1, width // 2))
         same_layout = LANGUAGES[name].backend.same_layout
         if same_layout is not None:
@@ -174,15 +172,17 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
             assert wrapped.replace("\n", "") == plain.replace("\n", "")
         assert _run(name, wrapped) == _run(name, plain)
         return
-    plain = example.build(width=None)
-    wrapped = example.build(width)
+    plain = example.build(width=None).source
+    wrapped = example.build(width).source
     if wrapped == plain:
         # A program short enough to need no break is left alone; there is
         # nothing to undo.
         return
     same_layout = LANGUAGES[name].backend.same_layout
     if same_layout is not None:
-        assert same_layout(wrapped, plain, lambda width: _example(name).build(width))
+        assert same_layout(
+            wrapped, plain, lambda width: _example(name).build(width).source
+        )
         return
     # The grid pads each token into a right-aligned cell, so the original is
     # not recoverable character for character -- the padding is new
@@ -219,8 +219,8 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
 def test_every_wrapper_actually_fires(name: str) -> None:
     """Every language in the table really does wrap, given enough program."""
     example = _example(name)
-    raw = example.build(width=None)
-    if any(example.build(width) != raw for width in (40, 1)):
+    raw = example.build(width=None).source
+    if any(example.build(width).source != raw for width in (40, 1)):
         return
     structural = LANGUAGES[name].backend.wrap_multiline
     for arity in range(1, 5):
@@ -239,12 +239,14 @@ def test_every_wrapper_actually_fires(name: str) -> None:
     pytest.fail(f"{name}: no table up to 4 inputs produced a program long enough")
 
 
-def _grown(name: str, table: str, width: int | None) -> str:
+def _grown(name: str, table: str, width: int | None) -> esolangs.Program:
     """A runnable program for ``table``: the template filled with zeros."""
     if _example(name).fill is None:
-        return generate(name, table, width=width)
+        return esolangs.generate(name, table, width=width).source
     arity = len(table).bit_length() - 1
-    return esolangs.instantiate(name, generate(name, table), [0] * arity, width=width)
+    return esolangs.instantiate(
+        name, esolangs.generate(name, table), [0] * arity, width=width
+    ).source
 
 
 _RUN_TIMEOUT = 2.0
@@ -262,7 +264,7 @@ def _behaviour(name: str, program: str, stdin: str) -> str:
     if diverges(name, program, stdin):
         return "diverges (cycle proven)"
     try:
-        return run(name, program, stdin=stdin, timeout=_RUN_TIMEOUT)
+        return esolangs.run(name, program, stdin=stdin, timeout=_RUN_TIMEOUT).output
     except Exception as exc:
         return f"{type(exc).__name__}: {exc}"
 
@@ -298,7 +300,7 @@ def _laid_out(name: str, table: str, bits: str, width: int | None) -> str:
         inputs=() if example.fill else tuple(bits),
         scale=1,
     )
-    return variant.build(width)
+    return variant.build(width).source
 
 
 @pytest.mark.parametrize("name", WIDTH_HONOURING)
@@ -402,7 +404,7 @@ def test_multiline_reflow_follows_registry_metadata(monkeypatch, structural) -> 
     language = replace(
         next(iter(LANGUAGES.values())),
         id="synthetic",
-        backend=BooleanBackend(generate=str, wrap=wrapper, wrap_multiline=structural),
+        backend=BooleanBackend(entrypoint=str, wrap=wrapper, wrap_multiline=structural),
     )
     monkeypatch.setattr(registry, "LANGUAGES", {language.name: language})
     source = "first\nsecond"

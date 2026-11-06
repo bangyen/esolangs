@@ -42,18 +42,10 @@ from esolangs.generation.helpers import (
     read_at,
     symmetric_weights,
 )
-from esolangs.generation.wrap import wrap_chars
-from esolangs.languages.rotfuck.interpreter import (
-    ROTATIONS,
+from esolangs.languages.rotfuck.dialect import (
     ROTFUCK_CYCLES,
     validate_rotation,
 )
-from esolangs.languages.rotfuck.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["rotfuck"]
 
@@ -277,7 +269,7 @@ def _groups(width: int, *, raw: bool = False) -> list[int]:
     """Bit counts of normalized base64 or raw base32 digits, lowest first.
 
     The short digit goes lowest: a digit's walk text is four strides, and
-    its stride doubles per bit below it, so a short top digit spent 512
+    its stride doubles per bit below it, so the former six-bit top digit spent 512
     characters on a 128-cell stride at n = 7 ([ablations.short_digit_low]).
     """
     # [ablations.raw_five_execution_20261103]: raw byte carries cost more
@@ -400,7 +392,7 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
     # At one input the lookup already is the sum reader.
     lookups = [(table, _select(n, used, _groups(len(used), raw=raw), raw=raw), n == 1)]
     if (symmetric := symmetric_weights(truth_table, n)) is not None:
-        lookups.append((symmetric[1], _count(n, used, raw=raw), len(used) == n))
+        lookups.append((symmetric.table, _count(n, used, raw=raw), len(used) == n))
     texts = []
     for entries, select, multiply in lookups:
         out = _Builder(cycle)
@@ -439,35 +431,3 @@ def _count(n: int, used: list[int], *, raw: bool) -> str:
         else:
             out.append(f">{_read(raw=raw)}[-<+>]<")
     return "".join(out) + _unbias(len(used), raw=raw) + _walk(2)
-
-
-def _dialect(rotation: str = "backward") -> None:
-    """Validate which way ROTfuck's command cycle turns."""
-    validate_rotation(rotation)
-
-
-LANGUAGE = Language(
-    "ROTfuck",
-    RuntimeSpec(
-        "rotfuck",
-        category="tape_based",
-        dialect=_dialect,
-        dialect_values={"rotation": ROTATIONS},
-    ),
-    backend=BooleanBackend(
-        generate=rotfuck,
-        # A sum, not a tree: a lookup over the essential inputs only.
-        shape=Shape.REDUCING,
-        wrap=wrap_chars,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        # Retain the even scaling rungs across bias phases; parity now measures
-        # 285/339/390 chars there ([ablations.constant_runs_by_multiplication]).
-        scaling_rungs=(10, 12, 14),
-        proof_execution=(execution, True, (3, 5)),
-        proof_workspace=(workspace, True, (3, 4, 5)),
-    ),
-)

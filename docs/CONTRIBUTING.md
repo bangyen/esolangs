@@ -39,16 +39,23 @@ are subcommands of `scripts/new_language.py`.
 | `just test-py` | pytest, including weekly probes when selected; also scheduled in CI |
 | `just examples` / `just docs` | regenerate committed examples / generated documentation |
 
+Audit archives and replays pin earlier commits. Use a full Git checkout;
+extend a shallow clone with `git fetch --unshallow`.
+
 The gate checks generated docs, pre-commit, mypy, pytest, dead definitions,
 size baselines, deep proofs and exception leaks. Out-of-scope steps stay in
 CI; `test-full` runs them locally. Delete unused helpers or move test-only
-helpers under `tests/`. Tests enforce a 1,200-line file cap and require each
-language's tests to be smaller than its source.
+helpers under `tests/`. Tests enforce a 1,200-line file cap, repository
+test/source line budgets and fewer than 10,000 non-contract cases.
 
 Tests have CPU-time bands: fast (default, 1 s), medium (5 s), slow and weekly.
 Exceeding the band fails. Rerun suite duration failures alone: rotating
 failures can be machine load; a test still over budget alone needs speeding
 up or the appropriate band. CI scales the ceilings.
+
+The Brainfuck/Boolfuck/Subleq cost/fault pilot (0.80–1.08 s/cohort) retained
+independent oracles and rejected inert checks. Keep the line/count budgets:
+one injected output-fault class is insufficient replacement evidence.
 
 Make focused commits with short imperative subjects. CI checks wheels on
 Linux, macOS and Windows, including examples, CLI I/O, PNG execution and
@@ -100,17 +107,29 @@ languages; stalled rows remain open on the [roadmap](roadmap.md).
 Each package's `language.toml` owns its data. Aggregators read only their
 section and skip absent files or sections.
 
+Optional `certification.py` owns its `CERTIFICATION = CertificationSpec(...)`
+verification policy. Checks load it separately; runtime descriptors and
+ordinary execution do not import certification modules.
+
 | Kind | Sections | Meaning |
 | --- | --- | --- |
-| Gates | `proof_status`, `generator_sizes`, `catalogue`, `schemes`, `deep_arities` | claims consumed by checks; wrong data fails |
-| Reference | `curation`, `formula_arities` | census facts and extra probe arities; no gate |
-| Record | `ablations`, `interpreter_ablations` | reproducible audit verdicts; new entries include `seed` and `tables`; source cites `[ablations.<key>]` rather than duplicating figures (tested) |
+| Gates | `proof_status`, `evidence`, `resource_evidence`, `generator_sizes`, `catalogue`, `schemes`, `deep_arities` | claims consumed by checks; wrong data fails |
+| Reference | `curation` | census facts; no gate |
+| Record | `ablations`, `interpreter_ablations` | pinned historical records or measured replays; source cites `[ablations.<key>]` rather than duplicating figures (tested) |
+
+Generator audits use `kind = "measurement"` for a first witness or `"replay"`
+for a pinned baseline comparison. Declare rows, seed, units, scale and budget;
+retirements also measure balanced output. Historical `archive_refs` lists
+load unchanged payloads from their group's pinned `archive_revision`; context
+and source citations remain checked.
 
 `Language` records names, interpreter, source shape, optional generator and
 typed I/O contract. `resolve` normalizes names; `RUNNERS` selects whole-source
-or split-line input. A generator declares `LANGUAGE = Language(...)`;
-`scripts/docs/generate.py` collects declarations into exports (`just docs`
-and `check`). Only interpreter-only entries live in `registry/_table.py`.
+or split-line input. Each language declares `LANGUAGE = Language(...)` in its `descriptor.py`,
+including interpreter-only entries. Callable references load implementations
+on use; generators import only descriptor definitions they use.
+`scripts/docs/generate.py` derives documentation and examples from the registry
+(`just docs`, `just examples`).
 
 Execution follows this path:
 
@@ -140,9 +159,10 @@ Start from `src/esolangs/runtime/_template.py`. Every interpreter:
 - Guards input lines before indexing (`if val:`). Empty lines are legal;
   exhausted input raises `EOFError` either way.
 - Exposes `_Machine.step()`, `halted` and a complete `snapshot()`, including
-  the input cursor. Snapshot grouping affects exact written-workspace
-  accounting: regroup internal fields, not snapshot fields, and diff snapshots
-  directly without normalizing away changes.
+  the input cursor. Diff snapshots directly without normalizing changes away.
+  A declared `workspace_snapshot()` projects versioned semantic components for
+  written-bit proofs; storage and cycle snapshots do not define its grouping.
+  Legacy accounting still uses snapshot grouping: preserve it until migrated.
 - Treats public `_Machine` properties as debugger views. Declare `ip`,
   `memory` and `stack` only when meaningful; defaults are `ind`, empty, empty.
 - Uses a pure `_advance` transition over immutable state, with `step` doing
@@ -183,6 +203,10 @@ ignored inputs (`essential_inputs`, `read_at`), constant subtrees
 ship at any saving unless inapplicable or larger on average for their target
 at the largest measured arity; cite that measurement. Minimal spelling
 (no redundant grouping or trailing no-op) also needs no percentage gate.
+
+Shared analyses return decision layers/DAGs, `AffineForm` and `WeightedLookup`.
+Analysis stays O(T); target emitters own reads, labels, layout and candidate
+selection.
 
 Size counts characters. Packed literals may carry at most 8 bits per
 character or grid cell; code points above U+00FF merely hide wider UTF-8.
@@ -271,6 +295,13 @@ steps; bound each piece's upside before choosing it.
    formulas. Registry tests enforce the same checklist. It also runs local
    tests, the committed example, generator shape, ledger word/fold checks
    and formulas, and lists regenerated files.
+   `[semantic_evidence]` names owned pytest nodes and their interpreter contract.
+   Derive expectations independently of production helpers and generators;
+   retain unresolved readings in the contract’s Decisions. Admission runs
+   clean and faulted copies in fresh processes, requiring executed assertions
+   to detect an injected output byte (60 s total). Use `kind = "model"` for
+   independent models; `"examples"` records bounded literal/arithmetic checks
+   while model coverage remains open. Purity and snapshot gates still apply.
    Optional published examples belong in `tests/cases.toml` as `[[examples]]`
    with stated output (schema: `tests/interpreters/test_published_programs.py`).
    Bound potentially looping programs with `max_steps=10_000` or `timeout=5`.

@@ -26,7 +26,9 @@ def _rows(language: str, table: str) -> str:
     for row in range(len(table)):
         bits = row_bits(row, inputs)
         stdin = esolangs.encode_inputs(language, bits)
-        got += esolangs.run(language, program, stdin=stdin, timeout=30)[-1:] or "?"
+        got += (
+            esolangs.run(language, program, stdin=stdin, timeout=30).output[-1:] or "?"
+        )
     return got
 
 
@@ -64,7 +66,9 @@ class TestTemplatesAreNotWrapped:
     def test_a_width_leaves_a_template_intact(self, language: str) -> None:
         """A narrow width used to cut a slot in half, silently; a run is whole."""
         narrow = esolangs.generate(language, XOR, width=5)
-        assert narrow.count(narrow.char) == sum(len(z) for z, _ in narrow.setters)
+        assert narrow.source.count(narrow.bindings.char) == sum(
+            len(z) for z, _ in narrow.bindings.setters
+        )
         assert _evaluate(language, narrow, inputs=2) == XOR
 
 
@@ -100,7 +104,7 @@ class TestEveryDeliberateErrorHasTheBase:
         [
             lambda: esolangs.generate(REFERENCE, XOR, width=0),
             lambda: esolangs.generate(REFERENCE, XOR, width="20"),
-            lambda: esolangs.run(REFERENCE, "+.", timeout=0),
+            lambda: esolangs.run(REFERENCE, "+.", timeout=0).output,
             lambda: esolangs.encode_inputs(REFERENCE, [2, 0]),
         ],
     )

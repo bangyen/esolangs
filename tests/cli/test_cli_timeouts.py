@@ -39,7 +39,7 @@ class TestTimeoutValuesAreCheckedOnce:
     ) -> None:
         """Between the floor and the ceiling, nothing changes."""
         path = tmp_path / "p.txt"
-        path.write_text(esolangs.generate(REFERENCE, "0110"))
+        esolangs.save_program(esolangs.generate(REFERENCE, "0110"), path)
         out = call_main(
             ["run", "--timeout", "100000", REFERENCE, str(path)],
             capsys,

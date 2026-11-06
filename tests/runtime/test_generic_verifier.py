@@ -33,7 +33,7 @@ _TERMINATION_TIMEOUT = 1.0
 _RUN_TIMEOUT = 30.0
 
 
-def _terminates(name: str, source: str, stdin: str) -> str:
+def _terminates(name: str, source: esolangs.ProgramSource, stdin: str) -> str:
     """``"0"`` if ``source`` halts, ``"1"`` if it provably does not."""
     return "0" if terminates(name, source, stdin, _TERMINATION_TIMEOUT) else "1"
 
@@ -53,7 +53,9 @@ def _verify(name: str, table: str) -> str:
         if facts["answer_mode"] == "termination":
             got += _terminates(name, source, stdin)
         else:
-            output = esolangs.run(name, source, stdin=stdin, timeout=_RUN_TIMEOUT)
+            output = esolangs.run(
+                name, source, stdin=stdin, timeout=_RUN_TIMEOUT
+            ).output
             got += esolangs.read_answer(name, output)
     return got
 

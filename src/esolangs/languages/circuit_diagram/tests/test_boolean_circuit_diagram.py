@@ -7,8 +7,9 @@ import random
 import pytest
 
 import esolangs
+from esolangs import run as execute
 from esolangs.generation.wrap import balance_score
-from esolangs.languages import generators as boolean
+from esolangs.languages.circuit_diagram import generator as boolean
 from esolangs.languages.circuit_diagram.generator.hlayout import _LATTICE, _h_size
 from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import witnesses
@@ -358,13 +359,14 @@ class TestCircuitDiagramLayoutGuards:
 
     def test_affine_floor_uses_native_xor_in_public_programs(self) -> None:
         """The output returns beneath the native XOR gate."""
-        import esolangs
 
-        program = esolangs.generate("Circuit Diagram", "0110", width=1)
+        program = esolangs.generate("Circuit Diagram", "0110", width=1).source
         assert max(map(len, program.splitlines())) == 4
         assert "x" in program
         # The old six-column gate already fits this request.
-        assert "x.-:" in str(esolangs.generate("Circuit Diagram", "0110", width=6))
+        assert "x.-:" in str(
+            esolangs.generate("Circuit Diagram", "0110", width=6).source
+        )
         for table in ("0110", "1001"):
             for width in (1, 4, 5, 6, 9, 11, 19):
                 assert self._run_at(table, width) == table
@@ -638,12 +640,12 @@ def test_circuit_gate_column_and_band_fit_transitions(inputs, affine) -> None:
         if affine
         else "".join(rng.choice("01") for _ in range(1 << inputs))
     )
-    default = esolangs.generate(language, table)
-    balanced = esolangs.generate(language, table, balance=True)
+    default = esolangs.generate(language, table).source
+    balanced = esolangs.generate(language, table, balance=True).source
     # Once the flat drawing fits, all larger widths repeat it.
     widest = max(map(len, _circuit_diagram_at(table, None).split("\n")))
     layouts = [default] + [
-        esolangs.generate(language, table, width=width)
+        esolangs.generate(language, table, width=width).source
         for width in range(1, widest + 1)
     ]
     if inputs >= 8 and "1" in table:
@@ -654,9 +656,9 @@ def test_circuit_gate_column_and_band_fit_transitions(inputs, affine) -> None:
     assert balance_score(balanced) == min(map(balance_score, layouts))
     for row in (0, 1, len(table) // 2, len(table) - 1):
         bits = tuple(map(int, format(row, f"0{inputs}b")))
-        output = esolangs.run(
+        output = execute(
             language, balanced, stdin=esolangs.encode_inputs(language, bits)
-        )
+        ).output
         assert esolangs.read_answer(language, output) == table[row]
 
 
@@ -680,7 +682,7 @@ def test_wide_constant_balance_keeps_the_old_square_candidate() -> None:
 
     table = "1" * 256
     legacy = _h_term_layout(table).render()
-    program = esolangs.generate("Circuit Diagram", table, balance=True)
+    program = esolangs.generate("Circuit Diagram", table, balance=True).source
     assert balance_score(program) <= balance_score(legacy)
     assert len(program) <= len(legacy)
     assert _evaluate("Circuit Diagram", program, inputs=8) == table
@@ -736,6 +738,7 @@ def test_complete_wide_projection_retains_nonadjacent_ports() -> None:
 @pytest.mark.parametrize("kind", ["shared", "projected", "minterms"])
 def test_wide_layouts_preserve_execution_and_written_state_bounds(kind) -> None:
     from esolangs.debugger import make_vm
+    from esolangs.vm import _capture_workspace
     from scripts.benchmark import WrittenState
 
     rng = random.Random(841)
@@ -750,11 +753,11 @@ def test_wide_layouts_preserve_execution_and_written_state_bounds(kind) -> None:
     for row in (0, 1, 128, 255):
         stdin = esolangs.encode_inputs("Circuit Diagram", list(map(int, f"{row:08b}")))
         vm = make_vm("Circuit Diagram", program, stdin=stdin)
-        state = WrittenState(vm.snapshot())
+        state = WrittenState(_capture_workspace(vm))
         commands = 0
         while not vm.halted and commands < 18:
             vm.step()
-            state.sample(vm.snapshot())
+            state.sample(_capture_workspace(vm))
             commands += 1
         assert vm.halted
         assert vm.output == table[row]
@@ -789,7 +792,7 @@ def test_balance_matches_the_every_width_sweep() -> None:
                 key=balance_score,
                 default=flat,
             )
-            balanced = esolangs.generate("Circuit Diagram", table, balance=True)
+            balanced = esolangs.generate("Circuit Diagram", table, balance=True).source
             assert balance_score(balanced) <= min(
                 balance_score(best), balance_score(flat)
             ), table
@@ -805,7 +808,7 @@ def test_a_single_input_table_past_the_competing_floor_builds(
     table = "".join(
         str((row >> (inputs - 1 - column) & 1) ^ negated) for row in range(1 << inputs)
     )
-    program = esolangs.generate("Circuit Diagram", table)
+    program = esolangs.generate("Circuit Diagram", table).source
     assert _evaluate("Circuit Diagram", program, inputs=inputs) == table
 
 
@@ -816,7 +819,9 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
     rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
     for bit in "01":
         for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("Circuit Diagram", bit * (1 << n), **options)
+            program = esolangs.generate(
+                "Circuit Diagram", bit * (1 << n), **options
+            ).source
             if not options:
                 assert len(program) == 2 * n + 3
             for row in rows:
@@ -830,7 +835,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 def test_three_input_corpus_size() -> None:
     assert (
         sum(
-            len(esolangs.generate("Circuit Diagram", format(value, "08b")))
+            len(esolangs.generate("Circuit Diagram", format(value, "08b")).source)
             for value in range(256)
         )
         == 144382
@@ -845,3 +850,17 @@ def _check_complemented_projection_inverts_a_bare_input_rail() -> None:
 
     model = _circuit_diagram_model("01", None, invert=True)
     pool._execute("10", model.render(), (0, 1))
+
+
+def test_complemented_constant_fold() -> None:
+    from esolangs.languages.circuit_diagram.generator import _circuit_diagram_model
+    from tests.support.evaluation import _evaluate
+
+    for bit in "01":
+        for limit in (None, 1):
+            table = bit * 8
+            program = _circuit_diagram_model(table, limit, invert=True).render()
+            assert (
+                _evaluate("Circuit Diagram", program, inputs=3)
+                == ("1" if bit == "0" else "0") * 8
+            )

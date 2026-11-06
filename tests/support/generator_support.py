@@ -6,13 +6,16 @@ from math import isqrt
 
 import esolangs
 from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs
+from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
+from esolangs.vm import _capture_workspace
 from tests.support.evaluation import _DEFAULT, _Default, _evaluate
+from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import parity, row_bits
 
 
 def assert_every_row(
-    language: str, table: str, *, program: esolangs.Program | None = None
+    language: str, table: str, *, program: esolangs.ProgramSource | None = None
 ) -> None:
     """Check every row through the public I/O contract, generating when omitted."""
     n = len(table).bit_length() - 1
@@ -21,8 +24,28 @@ def assert_every_row(
     for row in range(len(table)):
         bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
         stdin = esolangs.encode_inputs(language, bits)
-        got = esolangs.run(language, program, stdin=stdin, timeout=5)
+        got = esolangs.run(language, program, stdin=stdin, timeout=5).output
         assert esolangs.read_answer(language, got) == table[row], (table, row)
+
+
+def assert_native_rows(
+    language, table, program, run, *, sentinel="7", token=False, count_whitespace=False
+):
+    """Check native answers, read-before-write ordering and the following record."""
+    n = len(table).bit_length() - 1
+    for row, expected in enumerate(table):
+        stdin = esolangs.encode_inputs(language, row_bits(row, n))
+        io = ReadFirstIO(
+            stdin + sentinel, expected=len(stdin.rstrip()) if count_whitespace else n
+        )
+        run(program, io)
+        got = io.getvalue()
+        assert io.past_end == 0
+        if token:
+            assert io.input_token() == sentinel.strip()
+        else:
+            assert io.input_char() == ord(sentinel)
+        assert esolangs.read_answer(language, got) == expected, (table, row)
 
 
 def assert_proved_resource_cap(name: str) -> None:
@@ -43,11 +66,11 @@ def probe_table(name: str, default: str = "0110") -> str:
     from esolangs.registry import LANGUAGES
 
     lang = LANGUAGES[esolangs.resolve(name)]
-    if lang.certification.benchmark_tables:
+    if load_certification(lang).benchmark_tables:
         assert_proved_resource_cap(name)
         return next(
             table
-            for table in lang.certification.benchmark_tables
+            for table in load_certification(lang).benchmark_tables
             if "0" in table and "1" in table
         )
     return default
@@ -132,7 +155,10 @@ def assert_an_ignored_input_costs(name: str, n: int, cost: int) -> None:
 def overruns(name: str, table: str) -> tuple[int, int]:
     """Return how many widths a layout overran, and by the worst margin."""
     counted = [
-        max(len(line) for line in esolangs.generate(name, table, width=w).splitlines())
+        max(
+            len(line)
+            for line in esolangs.generate(name, table, width=w).source.splitlines()
+        )
         - w
         for w in range(1, 124, 4)
     ]
@@ -168,7 +194,7 @@ def assert_shared_program(
 
     n = len(table).bit_length() - 1
     program = esolangs.generate(language, table)
-    assert plain is None or size(program) < size(plain)
+    assert plain is None or size(program.source) < size(plain)
     parameterized = esolangs.describe(language)["parameterized"]
     for row in range(len(table)) if rows is None else rows:
         expected = table[row]
@@ -186,11 +212,11 @@ def assert_shared_program(
         assert machine.halted
         if machine.dumps_on_the_post_halt_step:
             machine.step()
-            written.sample(machine.snapshot())
+            written.sample(_capture_workspace(machine))
             commands += 1
         assert esolangs.read_answer(language, machine.output) == expected
         assert commands <= command_bound
-        assert written.bits <= workspace_bound(program)
+        assert written.bits <= workspace_bound(program.source)
 
 
 def near_even_counts(size: int) -> set[int]:
@@ -214,12 +240,23 @@ def assert_constant_output(run, code, io, expected, reads, **run_kwargs):
 
 def measure_run(machine, *, limit=None):
     """Return step count and sampled written state, stopping past ``limit``."""
+    from esolangs.runtime._state import WorkspaceSnapshot
     from scripts.benchmark import WrittenState
 
-    written = WrittenState(machine.snapshot())
+    project = getattr(type(machine), "workspace_snapshot", None)
+
+    def capture():
+        if project is None:
+            return _capture_workspace(machine)
+        state = project(machine)
+        if not isinstance(state, WorkspaceSnapshot):
+            raise TypeError("workspace_snapshot must return a WorkspaceSnapshot")
+        return state
+
+    written = WrittenState(capture())
     commands = 0
     while not machine.halted and (limit is None or commands <= limit):
         machine.step()
-        written.sample(machine.snapshot())
+        written.sample(capture())
         commands += 1
     return commands, written

@@ -28,8 +28,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from functools import partial
+from typing import Any
+
+from esolangs.languages.deadfish.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 #: Reset from exactly these two; a range check is the C comment's bug.
@@ -38,6 +47,10 @@ _TRAPS = (-1, 256)
 
 #: ``(ind, value, stopped)``: position, accumulator, whether ``h`` ran.
 type _State = tuple[int, int, bool]
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "deadfish-v1", ("source", "instruction", "accumulator", "stopped", "input_cursor")
+)
 
 
 def _advance(state: _State, code: str) -> tuple[_State, str | None]:
@@ -93,6 +106,17 @@ class _Machine:
     def snapshot(self) -> tuple[object, ...]:
         return (self.code, *self.state, self.io.progress())
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture named semantic fields independently of cycle grouping."""
+        instruction, accumulator, stopped = self.state
+        return _WORKSPACE_MODEL.capture(
+            source=self.code,
+            instruction=instruction,
+            accumulator=accumulator,
+            stopped=stopped,
+            input_cursor=self.io.progress(),
+        )
+
     def step(self) -> None:
         if self.halted:
             return
@@ -101,9 +125,25 @@ class _Machine:
             self.io.print_str(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines; deadfish has no runtime options."""
+    if not isinstance(source, str):
+        raise TypeError("deadfish machines require text source")
+    if options:
+        raise TypeError("deadfish machines accept no runtime options")
+    return partial(_Machine, source)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Deadfish program, printing a line per ``o``."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Deadfish program, printing a line per ``o``."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

@@ -4,11 +4,12 @@ import random
 
 import pytest
 
-from esolangs import generate, run
+import esolangs
+from esolangs import run
 from esolangs.generation.wrap import (
     wrap_program,
 )
-from esolangs.languages import generators as boolean
+from esolangs.languages.dimensional import generator as boolean
 from esolangs.languages.dimensional.generator import dimensional
 from esolangs.languages.dimensional.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -27,8 +28,10 @@ def test_constant_reads_into_scratch_and_prints_a_fresh_literal(
     if n == 1 and bit == "0":
         _check_constants()
     table = bit * (1 << n)
-    programs = [generate("Dimensional", table, width=w) for w in (None, 1, 20)]
-    programs.append(generate("Dimensional", table, balance=True))
+    programs = [
+        esolangs.generate("Dimensional", table, width=w).source for w in (None, 1, 20)
+    ]
+    programs.append(esolangs.generate("Dimensional", table, balance=True).source)
     for program in programs:
         for row in range(1 << n):
             io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\nextra")
@@ -45,7 +48,7 @@ def test_constant_reads_into_scratch_and_prints_a_fresh_literal(
 def test_bare_axis_leaves_execute_all_small_tables() -> None:
     for n in range(1, 4):
         for table in witnesses(n):
-            program = generate("Dimensional", table, width=1)
+            program = esolangs.generate("Dimensional", table, width=1).source
             assert max(map(len, program.splitlines())) == (1 if n <= 2 else 2)
             for row, expected in enumerate(table):
                 io = ScriptedIO("\n".join(format(row, f"0{n}b")))
@@ -77,7 +80,7 @@ def test_larger_tables_keep_the_established_index(n: int) -> None:
     if n == 4:
         _check_first_essential_read()
     table = "".join(str((row * 73 + row // 3) & 1) for row in range(1 << n))
-    program = generate("Dimensional", table, width=1)
+    program = esolangs.generate("Dimensional", table, width=1).source
     for row in (0, 1, len(table) // 2, len(table) - 1):
         io = ScriptedIO("\n".join(format(row, f"0{n}b")))
         machine = _Machine(program, io)
@@ -120,25 +123,26 @@ class TestDimensional:
         """Random tables pack two entries a cell and execute; or keeps its loop."""
         rng = random.Random(7)
         table = "".join(rng.choice("01") for _ in range(128))
-        program = generate("Dimensional", table)
+        program = esolangs.generate("Dimensional", table).source
         assert "[->4+<4[->5+<5[->4-<4]]]" in program
         for row in range(0, 128, 5):
             stdin = "\n".join(format(row, "07b"))
             assert (
-                run("Dimensional", program, stdin=stdin, max_steps=100_000)
+                run("Dimensional", program, stdin=stdin, max_steps=100_000).output
                 == table[row]
             )
         either = "0" + "1" * 127
-        assert "[->4+<4[->5" not in generate("Dimensional", either)
+        assert "[->4+<4[->5" not in esolangs.generate("Dimensional", either).source
 
     def test_a_sparse_table_with_trailing_zeros_executes(self) -> None:
         """Trailing zeros are painted like any other run; every row answers."""
         table = "0" * 9 + "1" + "0" * 6
-        program = generate("Dimensional", table)
+        program = esolangs.generate("Dimensional", table).source
         for row, expected in enumerate(table):
             stdin = "\n".join(format(row, "04b"))
             assert (
-                run("Dimensional", program, stdin=stdin, max_steps=10_000) == expected
+                run("Dimensional", program, stdin=stdin, max_steps=10_000).output
+                == expected
             )
 
     def test_scales_beyond_the_old_reference_cap(self) -> None:
@@ -190,14 +194,15 @@ def test_fourteen_input_lookup_stays_within_step_cap(kind: str) -> None:
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.dimensional.interpreter import _Machine
     from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Dimensional", bit * (1 << n), **options)
+                program = esolangs.generate(
+                    "Dimensional", bit * (1 << n), **options
+                ).source
                 if not options:
                     assert len(program) == n + 3
                 if options == {"width": 1}:
@@ -208,11 +213,11 @@ def _check_constants() -> None:
                     )
                     io = ReadFirstIO(stdin + "\n7\n", expected=n)
                     machine = _Machine(program, io)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps < 2000
                     assert io.getvalue() == bit
@@ -242,9 +247,9 @@ def _check_first_essential_read() -> None:
             for row in range(128)
         )
         programs = [
-            generate("Dimensional", table),
-            generate("Dimensional", table, width=1),
-            generate("Dimensional", table, balance=True),
+            esolangs.generate("Dimensional", table).source,
+            esolangs.generate("Dimensional", table, width=1).source,
+            esolangs.generate("Dimensional", table, balance=True).source,
         ]
         weights, projected = input_weights(table, 7)
         if (packed := _packed(projected, weights)) is not None:

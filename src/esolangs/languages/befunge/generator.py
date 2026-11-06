@@ -29,18 +29,13 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.befunge.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.languages.befunge.descriptor import MAX_INPUTS as MAX_INPUTS
 from esolangs.runtime.source_hints import with_hint
 
 #: ``6 * 8``: Befunge has no multi-digit literal, so 48 is built arithmetically.
 _ASCII_ZERO = "68*"
 _END = ".@"
 
-MAX_INPUTS = 13
 #: Header cells beyond the input reads: narrow (single-digit columns), wide
 #: (two-digit columns), packed (two-digit columns plus the six-bit decode).
 _BOUND_NARROW = 22
@@ -129,7 +124,7 @@ def _rows(header: str, table: str, step: int) -> list[str]:
 
 
 def befunge(truth_table: str, width: int | None = None) -> str:
-    """Return a Befunge grid computing ``truth_table``, at most ``width`` wide."""
+    """Return a Befunge grid; narrow requests use the layout's column floor."""
     n = _validate_truth_table(truth_table)
     _check_cap(n)
     if len(set(truth_table)) == 1:
@@ -226,7 +221,7 @@ def _wins(candidate: str, incumbent: str) -> bool:
 
 
 def _plain_befunge(table: str, reads: str, width: int | None) -> str:
-    """Return the one-cell-per-entry grid, at most ``width`` wide."""
+    """Return the one-cell-per-entry grid, respecting its column floor."""
     count = len(table)
     if width is None:
         # The default build lays the table at the grid's width: at the
@@ -288,12 +283,18 @@ def _packed_befunge(truth_table: str, reads: str, width: int | None) -> str:
     """Return a six-bit printable-ASCII lookup within the fixed torus."""
     count = (len(truth_table) + 5) // 6
     # Two-digit columns and a single-digit header offset cost 64 cells
-    # beyond the input fold. The floor gives at most six header rows and
-    # ceil(B/(W-2)) + ceil(T/W) <= 25, including the n=13 dense build.
+    # beyond the input fold. Narrow layouts reserve the longer offset below;
+    # the floor keeps header plus payload within the 25-row torus.
     bound = len(reads) + _BOUND_PACKED
     requested = 80 if width is None else width
     columns = min(80, max(requested, _min_columns(count, bound)))
     header_rows = _header_rows(bound, columns)
+    if header_rows >= 10:
+        # A two-digit offset needs six more cells; otherwise data starts
+        # one row below the address encoded in g (n=8 parity, width=10).
+        bound += len(_literal(header_rows)) - 1
+        columns = min(80, max(requested, _min_columns(count, bound)))
+        header_rows = _header_rows(bound, columns)
     literal = _literal(columns)
     # For u = row % 6, its binary digits build 2**u without a loop:
     # (1+u%2)*(1+3*((u//2)%2))*(1+15*(u//4)).
@@ -363,32 +364,3 @@ def balance_befunge(truth_table: str, default: str) -> str:
     if n <= 10 and _parity_bias(truth_table) is not None:
         candidates.append(befunge(truth_table, 1))
     return min(candidates, key=balance_score)
-
-
-LANGUAGE = Language(
-    "Befunge",
-    RuntimeSpec(
-        "befunge",
-        category="grid_based",
-        random=True,
-        split=True,
-        empty_program="Befunge program cannot be empty",
-    ),
-    certification=CertificationSpec(
-        layout_switch=(2, 7, 8, 9),
-        proof_execution=(execution, True, (3, 9, 11)),
-        proof_workspace=(workspace, True, (3, 9, 11)),
-    ),
-    backend=BooleanBackend(
-        max_inputs=MAX_INPUTS,
-        generate=befunge,
-        # Not a tree: reads a packed grid cell with ``g``.
-        shape=Shape.LOOKUP,
-        balance=balance_befunge,
-        no_wrap="a row is a grid row and the lookup table is indexed by column",
-        grid=True,
-    ),
-    # ``.`` writes the digit and a trailing space, so the committed
-    # answer carries it and the sweep strips it.
-    example=Example(expected="0 "),
-)

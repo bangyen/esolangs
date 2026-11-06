@@ -5,7 +5,8 @@ import importlib
 import pytest
 
 import esolangs
-from esolangs.languages import generators as boolean
+from esolangs import run as execute
+from esolangs.languages.grapheme import generator as boolean
 from esolangs.languages.grapheme.generator import (
     _grapheme_literal,
     _grapheme_push65,
@@ -66,11 +67,11 @@ class TestGraphemeTable:
     def test_a_literal_past_the_int_str_cap_computes(self) -> None:
         """n=14's ~5,000-digit literal raised at CPython's 4,300-digit cap."""
         table = "".join(str(row.bit_count() & 1) for row in range(1 << 14))
-        program = esolangs.generate("Grapheme", table)
+        program = esolangs.generate("Grapheme", table).source
         for row in (0, 5461, len(table) - 1):
             bits = [(row >> (13 - i)) & 1 for i in range(14)]
             stdin = esolangs.encode_inputs("Grapheme", bits)
-            got = esolangs.run("Grapheme", program, stdin=stdin, timeout=60)
+            got = execute("Grapheme", program, stdin=stdin, timeout=60).output
             assert esolangs.read_answer("Grapheme", got) == table[row], row
 
     def test_an_off_by_one_shift_returns_a_wrong_answer(
@@ -97,7 +98,26 @@ def test_generator_literals_are_exact(mode: str) -> None:
             assert io.reads == n
             assert io.input_char() == ord("7")
     dialect = GraphemeDialect(integer_conversion=mode)
-    for value in (0, 1, 2, 5, 13, 16, 106, 1006, 1263460, 5666666, 9999996):
+    for value in (
+        0,
+        1,
+        2,
+        5,
+        6,
+        13,
+        16,
+        60,
+        76,
+        600,
+        706,
+        766,
+        106,
+        1006,
+        1263460,
+        5666666,
+        9999996,
+        6 * 10**1000,
+    ):
         io = ScriptedIO("")
         run(_grapheme_literal(value, dialect) + "Y", io, integer_conversion=mode)
         assert io.getvalue() == str(value)
@@ -113,7 +133,9 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Grapheme", bit * (1 << n), **options)
+                program = esolangs.generate(
+                    "Grapheme", bit * (1 << n), **options
+                ).source
                 assert isinstance(program, str)
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(

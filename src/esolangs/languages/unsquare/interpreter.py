@@ -27,9 +27,17 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from esolangs.exceptions import HaltError
+from esolangs.languages.unsquare.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 #: The largest value ``o`` can print as a character, and the surrogate range
@@ -118,6 +126,12 @@ def _advance(
     return (ind + 1, acc, stack, jumps)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "unsquare-v1",
+    ("instruction", "accumulator", "stack", "jumps", "input_cursor", "input_reads"),
+)
+
+
 class _Machine:
     """Per-run Unsquare state: the stack, jump stack, accumulator, cursor."""
 
@@ -178,6 +192,17 @@ class _Machine:
         """The accumulator, the only cell this language addresses."""
         return [self.state[1]]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.state[0],
+            accumulator=self.state[1],
+            stack=self.state[2],
+            jumps=self.state[3],
+            input_cursor=self.io.progress(),
+            input_reads=self._input_reads,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         # Both stacks are already tuples, so they go in as they stand, in
@@ -237,10 +262,30 @@ class _Machine:
         self.state = _advance(self.state, self.code, byte, target)
 
 
-def run(code: str, io: IO) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("unsquare machines require text source")
+    if options:
+        raise TypeError("unsquare machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
     """Run an Unsquare program."""
     machine = _Machine(code, io)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run an Unsquare program."""
+    _execute(code, io)
 
 
 if __name__ == "__main__":

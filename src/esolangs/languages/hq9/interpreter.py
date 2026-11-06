@@ -12,11 +12,24 @@ Decisions:
     * 9's text: the spec names the song and no text.
 """
 
+from collections.abc import Mapping
+from functools import partial
+from typing import Any
+
+from esolangs.languages.hq9.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 type _State = tuple[int, int]
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "hq9-v1", ("instruction", "accumulator", "input_cursor")
+)
 
 
 def _bottles(count: int) -> str:
@@ -77,6 +90,15 @@ class _Machine:
     def snapshot(self) -> tuple[object, ...]:
         return (*self.state, self.io.progress())
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture named semantic fields independently of cycle grouping."""
+        instruction, accumulator = self.state
+        return _WORKSPACE_MODEL.capture(
+            instruction=instruction,
+            accumulator=accumulator,
+            input_cursor=self.io.progress(),
+        )
+
     def step(self) -> None:
         if self.halted:
             return
@@ -85,9 +107,25 @@ class _Machine:
             self.io.print_str(output)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines; hq9 has no runtime options."""
+    if not isinstance(source, str):
+        raise TypeError("hq9 machines require text source")
+    if options:
+        raise TypeError("hq9 machines accept no runtime options")
+    return partial(_Machine, source)
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run HQ9+ in source order."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run HQ9+ in source order."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

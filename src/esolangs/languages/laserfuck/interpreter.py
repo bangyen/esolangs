@@ -28,11 +28,17 @@ Decisions:
       Unicode character code.
 """
 
-from typing import cast
+from collections.abc import Mapping
+from functools import partial
+from typing import Any, cast
 
+from esolangs.languages.laserfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import Completion
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.persistent import (
     Chunked,
@@ -192,6 +198,22 @@ def _advance(
     return (tape, ptr, lsrs, (ind + 1) % len(lsrs), jmp, pos)
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "laserfuck-v1",
+    (
+        "pointer",
+        "tape",
+        "jumps",
+        "beam_cursor",
+        "beams",
+        "input_cursor",
+        "input_reads",
+        "random_draws",
+        "second_start",
+    ),
+)
+
+
 class _Machine:
     """A LaserFuck run: the grid, the live lasers, and the tape."""
 
@@ -205,7 +227,7 @@ class _Machine:
     #: adapter used to replicate it and drifted: its copy fired on ``not
     #: lsrs`` where ``run`` fires on ``halted``, so a program stopped by a
     #: second start marker printed under one and not the other.
-    completion = Completion.POST_HALT
+    completion = CAPABILITIES.completion
 
     def __init__(
         self,
@@ -287,6 +309,20 @@ class _Machine:
     def memory(self) -> list[int]:
         """The tape's cell values, without their paint flags."""
         return [v for v, _ in flatten(self.tape)]
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        return _WORKSPACE_MODEL.capture(
+            pointer=self.ptr,
+            tape=tuple(flatten(self.tape)),
+            jumps=self.jmp,
+            beam_cursor=self.ind,
+            beams=tuple(self.lsrs),
+            input_cursor=self.io.progress(),
+            input_reads=self._input_reads,
+            random_draws=self._draws,
+            second_start=self._second_start,
+        )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
@@ -464,7 +500,18 @@ class _Machine:
             self.io.print_num(val)
 
 
-def run(code: list[str], io: IO, rng: Randomness | None = None) -> None:
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh machines after shared source and option preparation."""
+    if not isinstance(source, list):
+        raise TypeError("laserfuck machines require source lines")
+    return partial(_Machine, source, **options)
+
+
+def _execute(
+    code: list[str], io: IO, rng: Randomness | None = None
+) -> CompletionReport:
     """Run a LaserFuck program, printing the tape when it halts.
 
     ``rng`` supplies the initial direction (``randbelow(4)``: 0=up, 1=down,
@@ -472,7 +519,17 @@ def run(code: list[str], io: IO, rng: Randomness | None = None) -> None:
     signature as the other drawing interpreters.
     """
     machine = _Machine(code, io, rng)
-    drive(machine)
+    return drive(machine, policy=CAPABILITIES.completion)
+
+
+def run(code: list[str], io: IO, rng: Randomness | None = None) -> None:
+    """Run a LaserFuck program, printing the tape when it halts.
+
+    ``rng`` supplies the initial direction (``randbelow(4)``: 0=up, 1=down,
+    2=left, 3=right) and each ``*`` split; ``None`` draws for real.  Same
+    signature as the other drawing interpreters.
+    """
+    _execute(code, io, rng)
 
 
 if __name__ == "__main__":

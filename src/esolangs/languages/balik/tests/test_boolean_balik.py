@@ -4,10 +4,8 @@ import pytest
 
 import esolangs
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_constant_output
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.generator_support import assert_constant_output, assert_native_rows
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -16,33 +14,25 @@ def test_every_row_prints_its_answer(table: str) -> None:
     if table == "00":
         _check_constants()
         _check_projection()
-    n = len(table).bit_length() - 1
-    program = esolangs.generate("Balik", table)
+    program = esolangs.generate("Balik", table).source
     if table == "10":
         assert len(program.splitlines()) == 3
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("Balik", bits)
-        from esolangs.languages.balik.interpreter import run
+    from esolangs.languages.balik.interpreter import run
 
-        io = ReadFirstIO(stdin + "7", expected=len(stdin.rstrip()))
-        run(program, io)
-        got = io.getvalue()
-        assert io.past_end == 0
-        assert io.input_token() == "7"
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("Balik", got) == table[row], (table, row)
+    assert_native_rows("Balik", table, program, run, token=True, count_whitespace=True)
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.balik.interpreter import run
 
-    assert sum(len(esolangs.generate("Balik", f"{k:08b}")) for k in range(256)) == 44929
+    assert (
+        sum(len(esolangs.generate("Balik", f"{k:08b}").source) for k in range(256))
+        == 44929
+    )
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Balik", bit * (1 << n), **options)
+                program = esolangs.generate("Balik", bit * (1 << n), **options).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(row + "7", expected=n)
                     assert_constant_output(run, program, io, bit, n)

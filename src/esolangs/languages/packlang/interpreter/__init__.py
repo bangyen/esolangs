@@ -20,7 +20,7 @@ one command of the innermost function is one ``step()``, every
 intermediate state reaches ``snapshot``, and a loop inside a
 called function is provable by :func:`esolangs.vm.run_until_halt_or_cycle`
 instead of hanging unobserved.  The transition performs no IO itself: it
-*requests* a read by returning a flag and the shell takes the byte, also
+*requests* a read by returning a flag and the shell takes the character code, also
 from a callee.  IO inside a called function works: callees are framed, so
 the same shell performs their ``charPut``/``charGet`` in call order.
 
@@ -59,7 +59,7 @@ Decisions:
       package calls its own functions and those of the packages it depends on,
       and nothing else.  The wiki says a dependency may itself have
       dependencies, so the relation is followed transitively.
-    * A plain ``Integer`` and a ``Char`` are bytes, 0..255 and wrapping both
+    * A plain ``Integer`` and a ``Char`` use arithmetic bounds 0..255, wrapping both
       ways, matching ``charPut``'s byte output (the wiki gives ``Integer`` no
       range, and charPut prints ``v % 256``); ``Integer(min, max, under,
       over)`` wraps to the named values instead.  ``INIT`` sets a variable to
@@ -68,6 +68,10 @@ Decisions:
     * A function's value is its last evaluated expression statement (the
       trailing ``0;`` in every wiki example); a function that evaluates none
       returns 0.
+    * ``charGet`` stores Unicode code points whole (``λ`` is 955), even in
+      a byte counter; a later increment applies its named wrap. Input
+      encoding is unspecified; this follows the repository's Unicode
+      character-input convention, rather than asserting a spec-defined encoding.
 """
 
 from collections.abc import Callable
@@ -97,7 +101,10 @@ from esolangs.languages.packlang.interpreter._values import (
     _set,
     _truth,
 )
+from esolangs.languages.packlang.interpreter._workspace import _WORKSPACE_MODEL, _term
 from esolangs.runtime._drive import drive
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._state import WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime.io import IO
 
 # There is no recursion ceiling.  A call pushes a frame rather than
@@ -587,6 +594,36 @@ class _Machine:
         """
         return [frame.pc for frame in self.frames[:-1]]
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture live frames and values independently of cycle serialization."""
+        return _WORKSPACE_MODEL.capture(
+            frames=tuple(
+                WorkspaceVariant(
+                    "frame",
+                    (
+                        frame.func.package,
+                        frame.func.name,
+                        frame.pc,
+                        frozenset(
+                            (
+                                slot,
+                                tuple(_int(cell) for cell in value)
+                                if isinstance(value, tuple)
+                                else _int(value),
+                            )
+                            for slot, value in frame.store
+                        ),
+                        frame.result,
+                        _term(frame.pending),
+                        frame.returned,
+                    ),
+                )
+                for frame in self.frames
+            ),
+            input_cursor=self.io.progress(),
+            input_reads=self._input_reads,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         # Every frame's cursor, store and result, plus how far each has got
@@ -629,7 +666,12 @@ class _Machine:
             self.io.print_char(out)
 
 
-def run(code: str, io: IO, *, literal_policy: str = "decimal") -> None:
+def _execute(code: str, io: IO, *, literal_policy: str = "decimal") -> CompletionReport:
     """Run a Packlang program to completion."""
     machine = _Machine(code, io, literal_policy=literal_policy)
-    drive(machine)
+    return drive(machine)
+
+
+def run(code: str, io: IO, *, literal_policy: str = "decimal") -> None:
+    """Run a Packlang program to completion."""
+    _execute(code, io, literal_policy=literal_policy)

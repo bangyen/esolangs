@@ -54,10 +54,17 @@ Decisions:
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from typing import Any
 
 from esolangs.exceptions import HaltError, ProgramError
+from esolangs.languages.basicfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 
 _NAME = r"[A-Za-z_]\w*"
@@ -286,6 +293,11 @@ def _compile(code: str) -> tuple[tuple[_Op, ...], int, _Range]:
     return tuple(compiler.ops), length, rng
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "basicfuck-v1", ("instruction", "cells", "input_cursor")
+)
+
+
 class _Machine:
     """The run state: the compiled statements, the program counter, the tape."""
 
@@ -311,6 +323,14 @@ class _Machine:
         """The tape."""
         return list(self.state[1])
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture semantic components independently of storage and cycle grouping."""
+        return _WORKSPACE_MODEL.capture(
+            instruction=self.state[0],
+            cells=self.state[1],
+            input_cursor=self.io.progress(),
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         return (*self.state, self.io.progress())
@@ -325,9 +345,29 @@ class _Machine:
             self.io.print_char(out)
 
 
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind source; each IO-bound construction owns fresh runtime state."""
+    if not isinstance(source, str):
+        raise TypeError("basicfuck machines require text source")
+    if options:
+        raise TypeError("basicfuck machines accept no runtime options")
+
+    def build(io: IO) -> _Machine:
+        return _Machine(source, io)
+
+    return build
+
+
+def _execute(code: str, io: IO) -> CompletionReport:
+    """Run a Basicfuck program to its end."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
 def run(code: str, io: IO) -> None:
     """Run a Basicfuck program to its end."""
-    drive(_Machine(code, io))
+    _execute(code, io)
 
 
 if __name__ == "__main__":

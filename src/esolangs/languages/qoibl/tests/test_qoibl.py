@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs import run as execute
 from esolangs.languages.qoibl import interpreter as qoibl
 from esolangs.languages.qoibl.interpreter import (
     _advance,
@@ -132,16 +133,20 @@ class TestQoiblBehaviour:
         with pytest.raises(HaltError, match=r"is outside 0\.\.255\n"):
             _eval(["qe", "yeeeeeeee", "qe"], {}, (), 0, [])
 
-    def test_division_by_zero(self) -> None:
+    def test_signed_division_and_zero(self) -> None:
         from esolangs.exceptions import HaltError
 
-        code: list[str] = [
-            "we y we yyy we",  # var[1] = 7
-            "we ye we e we",  # var[2] = 0
-            "tt qe y qe ry yy ry qe ye qe tt",  # print var[1] // var[2]
-        ]
+        expr = ["qe", "y", "qe", "ry", "yy", "ry", "qe", "ye", "qe"]
+        for left, right, expected in (
+            (-7, 3, -3),
+            (7, -3, -3),
+            (-7, -3, 2),
+            (-6, 3, -2),
+            (-(2**80) - 1, 2, -(2**79) - 1),
+        ):
+            assert qoibl._eval(expr, {1: left, 2: right}, (), 0, [])[0] == expected
         with pytest.raises(HaltError):
-            run(code, IO())
+            run([_SET1_7, "we ye we e we", _binary("ry yy ry")], IO())
 
     def test_unrecognized_operator_rejected(self) -> None:
         """An unrecognized arithmetic operator is a malformed program."""
@@ -263,12 +268,12 @@ class TestQoiblParserGuards:
     )
     def test_mismatched_markers_are_rejected_at_execution(self, source: str) -> None:
         with pytest.raises(esolangs.ProgramError):
-            esolangs.run("Qoibl", source)
+            execute("Qoibl", source)
 
     def test_matched_markers_execute(self) -> None:
-        assert esolangs.run("Qoibl", "tt y tt") == chr(1)
-        assert esolangs.run("Qoibl", "tt e yr ee yr y tt") == chr(0)
-        assert esolangs.run("Qoibl", "tt e ry ee ry y tt") == chr(1)
+        assert execute("Qoibl", "tt y tt").output == chr(1)
+        assert execute("Qoibl", "tt e yr ee yr y tt").output == chr(0)
+        assert execute("Qoibl", "tt e ry ee ry y tt").output == chr(1)
 
     def test_steal_declines_a_literal_without_the_character(self) -> None:
         """Nothing is given back unless the literal actually ends in it."""
@@ -316,19 +321,19 @@ class TestTheTokenizerCarriesItsOwnStack:
 
     def test_a_program_past_the_old_wall_tokenizes(self) -> None:
         """4929 characters, against a default limit of 1000."""
-        program = esolangs.generate("Qoibl", self._majority(12))
+        program = esolangs.generate("Qoibl", self._majority(12)).source
         assert len(program) > 3000
         assert tokenize(program)
 
     def test_it_runs_under_a_limit_far_below_the_old_need(self) -> None:
         """The direct measure of shallowness, and it needed 1375 before."""
-        program = esolangs.generate("Qoibl", self._majority(6))
+        program = esolangs.generate("Qoibl", self._majority(6)).source
         stdin = esolangs.encode_inputs("Qoibl", [0] * 6, truth_table=self._majority(6))
         live = len(inspect.stack())
         previous = sys.getrecursionlimit()
         try:
             sys.setrecursionlimit(live + 200)
-            assert esolangs.run("Qoibl", program, stdin=stdin, timeout=120).endswith(
+            assert execute("Qoibl", program, stdin=stdin, timeout=120).output.endswith(
                 "0"
             )
         finally:

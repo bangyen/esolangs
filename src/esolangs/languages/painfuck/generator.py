@@ -23,9 +23,9 @@ Size:
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
 """
 
+from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _validate_truth_table,
-    affine_form,
     in_input_order,
 )
 from esolangs.generation.shared_block import (
@@ -34,11 +34,7 @@ from esolangs.generation.shared_block import (
     repeated_mixed_bank,
 )
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
-from esolangs.generation.wrap import wrap_chars
 from esolangs.languages.painfuck.interpreter import _CYCLES
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 __all__ = ["painfuck"]
 
@@ -85,10 +81,10 @@ def painfuck(truth_table: str) -> str:
     if count == 1:
         return _zero_chain(n, disjunction=first == "0")
     tree = in_input_order(truth_table, _painfuck_ordered)
-    form = affine_form(truth_table, _validate_truth_table(truth_table))
-    if form is None or not any(form[1]):
+    form = affine_form(truth_table, n)
+    if form is None:
         return tree
-    return min(tree, _parity_sum(*form), key=len)
+    return min(tree, _parity_sum(form.bias, form.coefficients), key=len)
 
 
 def _zero_chain(n: int, *, disjunction: bool) -> str:
@@ -114,7 +110,7 @@ def _constant(n: int, bit: int) -> str:
     return _encode("".join(reversed(reads)) + "z" + "ps" * bit + "o")
 
 
-def _parity_sum(bias: int, coefficients: list[int]) -> str:
+def _parity_sum(bias: int, coefficients: tuple[int, ...]) -> str:
     """Sum the counted bits, two cells a step, and print the sum mod 2.
 
     Each read lands two right of the running sum, which ``asrpsllb`` moves
@@ -203,10 +199,3 @@ def _painfuck_shared(
         ),
     )
     return _encode(header + body + "o"), len(header) + commands + 1
-
-
-LANGUAGE = Language(
-    "Painfuck",
-    RuntimeSpec("painfuck", category="tape_based", random=True),
-    backend=BooleanBackend(generate=painfuck, wrap=wrap_chars),
-)

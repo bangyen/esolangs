@@ -5,9 +5,7 @@ import pytest
 import esolangs
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_constant_output, assert_every_row
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -26,7 +24,7 @@ def _check_constants() -> None:
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("1 + i", bit * (1 << n), **options)
+                program = esolangs.generate("1 + i", bit * (1 << n), **options).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(
                         esolangs.encode_inputs("1 + i", [int(b) for b in row]) + "7\n",
@@ -62,18 +60,18 @@ def _check_arithmetic_tails() -> None:
     tables += [workspace_witness(n) for n in range(2, 10)]
     for table in tables:
         n = len(table).bit_length() - 1
-        program = esolangs.generate("1 + i", table)
+        program = esolangs.generate("1 + i", table).source
         for row in (0, (1 << n) // 3, 1 << (n - 1), (1 << n) - 1):
             io = ReadFirstIO(
                 esolangs.encode_inputs("1 + i", list(map(int, f"{row:0{n}b}"))) + "7\n",
                 expected=n,
             )
             machine = _Machine(program, io)
-            written = WrittenState(machine.snapshot())
+            written = WrittenState(machine.workspace_snapshot())
             steps = 0
             while not machine.halted:
                 machine.step()
-                written.sample(machine.snapshot())
+                written.sample(machine.workspace_snapshot())
                 steps += 1
                 for value in machine.values:
                     assert isinstance(value, _Fn) or (

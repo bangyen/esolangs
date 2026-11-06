@@ -5,7 +5,8 @@ from functools import cache
 
 import pytest
 
-from esolangs.languages import generators as boolean
+import esolangs
+from esolangs.languages.rotfuck import generator as boolean
 from tests.generators.boolean_runners import _runner
 from tests.interpreters.runner import run_program
 from tests.support.event_io import ReadFirstIO
@@ -37,8 +38,8 @@ class TestRotfuck:
 
     def test_the_rotation_cycle_is_the_interpreters_default(self) -> None:
         """The prose's ``+-><,.[]`` turned backward, and it is a cycle."""
+        from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES as CYCLES
         from esolangs.languages.rotfuck.generator import _ROTFUCK_CHAIN, _rotfuck_rot
-        from esolangs.languages.rotfuck.interpreter import ROTFUCK_CYCLES as CYCLES
 
         assert _ROTFUCK_CHAIN == "+][.,<>-" == CYCLES["backward"]
         assert CYCLES["forward"] == "+-><,.[]"
@@ -60,8 +61,8 @@ class TestRotfuck:
         self, rotation: str
     ) -> None:
         """A command's rotation, seen from a seek's, must not be a bracket."""
+        from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES as CYCLES
         from esolangs.languages.rotfuck.generator import _rotfuck_rot, _shows
-        from esolangs.languages.rotfuck.interpreter import ROTFUCK_CYCLES as CYCLES
 
         cycle = CYCLES[rotation]
         for seek in range(8):
@@ -98,7 +99,7 @@ class TestRotfuck:
         hidden and net zero.
         """
         from esolangs.languages.rotfuck import generator as gen
-        from esolangs.languages.rotfuck.interpreter import ROTFUCK_CYCLES
+        from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES
 
         # Open phases are pairwise 0, 3, 4 or 5 apart, so a set never has three.
         stacks = {()}
@@ -261,7 +262,7 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
     _check_native_constants(bit)
     table = bit * 256
     # Four phase-neutral body commands repeat six times, adding eighty executions.
-    commands = len(generate("ROTfuck", table)) + 80
+    commands = len(generate("ROTfuck", table).source) + 80
     assert_shared_program("ROTfuck", table, None, commands, lambda p: workspace(8, p))
 
 
@@ -340,7 +341,6 @@ def _search_pad_until(builder: object, done: Callable[[int], bool]) -> int | Non
 
 
 def _check_native_constants(bit: str) -> None:
-    import esolangs
     from esolangs.languages.rotfuck.interpreter import _Machine
     from esolangs.languages.rotfuck.proof_formulas import execution, workspace
     from scripts.benchmark import WrittenState
@@ -351,17 +351,17 @@ def _check_native_constants(bit: str) -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate(
                     "ROTfuck", bit * (1 << n), settings=settings, **options
-                )
+                ).source
                 assert len("".join(program.split())) == n + 26 + int(bit)
                 commands = execution(n, program)
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     io = ReadFirstIO(f"{row:0{n}b}" + "Q", expected=n)
                     machine = _Machine(program, io, rotation=rotation)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(machine.workspace_snapshot())
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(machine.workspace_snapshot())
                         steps += 1
                         assert steps <= commands
                     assert steps == commands
@@ -371,7 +371,8 @@ def _check_native_constants(bit: str) -> None:
                     assert io.past_end == 0
                     assert io.input_char() == ord("Q")
     assert (
-        sum(len(esolangs.generate("ROTfuck", f"{v:08b}")) for v in range(256)) == 71890
+        sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
+        == 71890
     )
 
 
@@ -410,12 +411,12 @@ def _check_symmetric_multipliers() -> None:
             for row in (0, (1 << n) - 1):
                 io = ScriptedIO(f"{row:0{n}b}" + "Q")
                 machine = _Machine(program, io, rotation=rotation)
-                written = WrittenState(machine.snapshot())
+                written = WrittenState(machine.workspace_snapshot())
                 for _ in range(2080 * len(program)):
                     if machine.halted:
                         break
                     machine.step()
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                     if io.getvalue():
                         assert io.progress() == n
                 assert machine.halted

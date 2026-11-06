@@ -4,8 +4,8 @@ import pytest
 
 import esolangs
 from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs
-from esolangs.languages import generators as boolean
-from esolangs.languages.bitwise_cyclic_tag.generator import PAIR as BCT_PAIR
+from esolangs.languages.bitwise_cyclic_tag import generator as boolean
+from esolangs.languages.bitwise_cyclic_tag.descriptor import PAIR as BCT_PAIR
 from esolangs.languages.bitwise_cyclic_tag.interpreter import (
     _Machine as BctMachine,
 )
@@ -77,8 +77,8 @@ def test_constant_deletes_inputs_and_literal_answer(n, bit) -> None:
         _check_constants()
     table = bit * (1 << n)
     template = esolangs.generate("Bitwise Cyclic Tag", table)
-    assert template == "0," + "$" * n + bit
-    assert len(template) == n + 3
+    assert template.source == "0," + "$" * n + bit
+    assert len(template.source) == n + 3
     for options in ({}, {"width": 1}, {"balance": True}):
         program = esolangs.generate("Bitwise Cyclic Tag", table, **options)
         assert _evaluate("Bitwise Cyclic Tag", program, inputs=n) == table
@@ -104,11 +104,11 @@ def _check_constants() -> None:
                 template = esolangs.generate(
                     "Bitwise Cyclic Tag", bit * (1 << n), **options
                 )
-                assert template.count("$") == n
+                assert template.source.count("$") == n
                 for bits in ([0] * n, [1] * n):
                     program = esolangs.instantiate("Bitwise Cyclic Tag", template, bits)
                     io = ScriptedIO("7")
-                    machine = _Machine(program, io)
+                    machine = _Machine(program.source, io)
                     assert machine.data == [str(b) for b in bits] + [bit]
                     for count in range(n + 1):
                         assert machine.read == count

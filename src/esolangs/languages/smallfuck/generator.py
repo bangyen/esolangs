@@ -24,10 +24,10 @@ from functools import partial
 from itertools import pairwise
 from typing import Any
 
+from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     TEMPLATE_CHAR,
     _validate_truth_table,
-    affine_form,
     constant_span_test,
     in_input_order,
     mark_runs,
@@ -43,11 +43,7 @@ from esolangs.generation.shared_block import (
     repeated_blocks,
 )
 from esolangs.generation.token_balance import balanced_token_width
-from esolangs.generation.wrap import _RUN, balance_score, wrap_chars, wrap_program
-from esolangs.registry._backend import BooleanBackend, TemplateSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.generation.wrap import _RUN, balance_score, wrap_program
 
 # Each input cell is fresh; zero needs no clear and one needs one flip.
 PAIR = ("x>>>", "*>>>")
@@ -130,8 +126,8 @@ def smallfuck(truth_table: str, width: int | None = None) -> str:
     if n >= 3 and truth_table == "1" * len(truth_table):
         # Cell 2 is outside the input walk: set it before walking away.
         natural = ">>*<<" + TEMPLATE_CHAR * len(PAIR[0]) * n
-    if (form := affine_form(truth_table, n)) is not None and any(form[1]):
-        natural = min(natural, _xor_chain(n, *form), key=len)
+    if (form := affine_form(truth_table, n)) is not None and any(form.coefficients):
+        natural = min(natural, _xor_chain(n, form.bias, form.coefficients), key=len)
     if width is None or width <= 0:
         return natural
     if width < len(PAIR[0]):
@@ -142,7 +138,7 @@ def smallfuck(truth_table: str, width: int | None = None) -> str:
     return unmark(wrap_program(marked, "smallfuck", width), TEMPLATE_CHAR, n)
 
 
-def _xor_chain(n: int, bias: int, coefficients: list[int]) -> str:
+def _xor_chain(n: int, bias: int, coefficients: tuple[int, ...]) -> str:
     """Fold each counted input cell down into the next, ending in cell 2.
 
     ``[*...*...]`` clears a set cell and flips the one below, so the chain
@@ -738,14 +734,11 @@ def _smallfuck_tree(
         flag_levels = ()
         paired_roots = ()
     blocks = shared_blocks
-    _check_definitions(n, blocks, flag_levels)
     pending_levels = flag_levels or tuple(depth for depth, _ in blocks)
     selected = {
         (depth, ids[depth][row >> (n - depth)]): i
         for i, (depth, row) in enumerate(blocks)
     }
-    if len(selected) != len(blocks):
-        raise ValueError("deferred definitions must name distinct residuals")
     pairs = dict(paired_roots)
     if pairs and (n < 4 or blocks):
         raise ValueError(
@@ -840,19 +833,3 @@ def _same_layout(template: str, plain: str, layout: Callable[[int], Any]) -> boo
         if template.replace("\n", "") == str(layout(width)).replace("\n", ""):
             return True
     return same_up_to_wrapping(template, plain)
-
-
-LANGUAGE = Language(
-    "Smallfuck",
-    RuntimeSpec("smallfuck", category="tape_based"),
-    backend=BooleanBackend(
-        generate=smallfuck,
-        same_layout=_same_layout,
-        wrap=wrap_chars,
-        balance=_balance,
-        template=TemplateSpec(setters=smallfuck_setters),
-    ),
-    contract=BooleanContract(
-        note="Smallfuck defines no I/O; this implementation prints final cell 2",
-    ),
-)

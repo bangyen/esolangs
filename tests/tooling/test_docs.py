@@ -14,7 +14,8 @@ from urllib.parse import unquote
 
 import pytest
 
-from esolangs import encode_inputs, generate, run
+import esolangs
+from esolangs import encode_inputs, generate
 from esolangs.cli import HELP, USAGE
 from esolangs.registry import LANGUAGES
 
@@ -270,7 +271,7 @@ def _readme_program() -> str:
 
 
 def test_readme_program_is_what_the_generator_emits() -> None:
-    assert _readme_program() == generate(_readme_language(), _TABLE)
+    assert _readme_program() == generate(_readme_language(), _TABLE).source
 
 
 def test_readme_program_computes_xor_on_every_row() -> None:
@@ -280,7 +281,7 @@ def test_readme_program_computes_xor_on_every_row() -> None:
     language = _readme_language()
     for row, expected in enumerate(_TABLE):
         stdin = encode_inputs(language, [row >> 1, row & 1])
-        assert run(language, program, stdin=stdin) == expected
+        assert esolangs.run(language, program, stdin=stdin).output == expected
 
 
 def test_readme_states_the_real_length() -> None:

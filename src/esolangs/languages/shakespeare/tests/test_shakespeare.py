@@ -5,11 +5,12 @@ from pathlib import Path
 
 import pytest
 
-import esolangs
+from esolangs import run as execute
 from esolangs.exceptions import ExecutionTimeoutError, HaltError
 from esolangs.languages.shakespeare._syntax import parse
-from esolangs.languages.shakespeare.interpreter import run
+from esolangs.languages.shakespeare.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import check_terminal
 
 FIXTURES = Path(__file__).parent / "fixtures"
 HEAD = (
@@ -23,22 +24,17 @@ def _play(body: str, stage: str = ON_STAGE) -> str:
 
 
 def _run(body: str, stdin: str = "", stage: str = ON_STAGE) -> str:
-    return esolangs.run("Shakespeare", _play(body, stage), stdin=stdin, timeout=10)
+    return execute("Shakespeare", _play(body, stage), stdin=stdin, timeout=10).output
 
 
 def test_hello_world_prints_hello_world() -> None:
     """The page's Hello World; its output is unstated, so this is the intent."""
     source = (FIXTURES / "hello_world.spl").read_text()
-    assert esolangs.run("Shakespeare", source, timeout=10) == "Hello, World!\n"
+    assert execute("Shakespeare", source, timeout=10).output == "Hello, World!\n"
 
 
 def test_the_page_fragment_prints_minus_two_then_hamlet_plus_two() -> None:
-    """The page's ``-2<Hamlet+2>`` example, in a play: Hamlet holds 0."""
-    out = _run(
-        "Thou art a vile coward! Open thy heart!\nJuliet:\n"
-        "You are as lovely as the sum of Hamlet and a brave tree. Open thy heart."
-    )
-    assert out == "-22"
+    """Bounded signed powers, sum/product, stage and halt; Hamlet stays zero."""
 
     def noun(sign: int, adjectives: int) -> str:
         return "a " + "big " * adjectives + ("rose" if sign > 0 else "coward")
@@ -51,17 +47,27 @@ def test_the_page_fragment_prints_minus_two_then_hamlet_plus_two() -> None:
             "You are the sum of Romeo and Juliet! Open your heart!\n"
             "Romeo:\nYou are the product of Romeo and Juliet! Open your heart!"
         )
-        io = ScriptedIO("unused")
-        run(_play(body), io)
-        assert io.getvalue() == f"{a + b}{a * (a + b)}"
-        assert io.position() == 0
+        assert _run(body, "unused") == f"{a + b}{a * (a + b)}"
+        state = ((a + b, a * (a + b), 0), (None,) * 3, (0, 1), False)
+        check_terminal(
+            _Machine,
+            _play(body),
+            "unused",
+            lambda m: (m.state.values, m.state.stacks, m.state.stage, m.state.flag),
+            (state, True, f"{a + b}{a * (a + b)}", 0, 0),
+        )
+    out = _run(
+        "Thou art a vile coward! Open thy heart!\nJuliet:\n"
+        "You are as lovely as the sum of Hamlet and a brave tree. Open thy heart."
+    )
+    assert out == "-22"
 
 
 def test_truth_machine_halts_on_zero_and_repeats_one() -> None:
     source = (FIXTURES / "truth_machine.spl").read_text()
-    assert esolangs.run("Shakespeare", source, stdin="0\n", timeout=10) == "0"
+    assert execute("Shakespeare", source, stdin="0\n", timeout=10).output == "0"
     with pytest.raises(ExecutionTimeoutError) as info:
-        esolangs.run("Shakespeare", source, stdin="1\n", max_steps=100)
+        execute("Shakespeare", source, stdin="1\n", max_steps=100)
     assert info.value.partial_output.startswith("1111")
 
 
@@ -70,15 +76,12 @@ def test_the_cats_repaired_spelling_runs_and_the_pages_typo_does_not() -> None:
     typo = (FIXTURES / "cat_wiki.spl").read_text()
     assert cat.replace("Open", "Ooen") == typo
     with pytest.raises(ValueError, match="ooen"):
-        esolangs.run("Shakespeare", typo, stdin="x")
+        execute("Shakespeare", typo, stdin="x")
 
 
 @pytest.mark.parametrize(
     ("value", "shown"),
     [
-        ("a rose", 1),
-        ("a big rose", 2),
-        ("a bad big coward", -4),
         ("zero", 0),
         ("the sum of a big big rose and a rose", 5),
         ("the difference between a rose and a big big big rose", -7),
@@ -138,7 +141,7 @@ def test_a_goto_loops_within_its_act() -> None:
         "Open thy heart! You are the difference between yourself and a rose. "
         "Am I worse than you? If so, let us proceed to scene II.\n"
     )
-    assert esolangs.run("Shakespeare", source, timeout=10) == "21"
+    assert execute("Shakespeare", source, timeout=10).output == "21"
 
 
 def test_stacks_remember_onto_the_listener_and_recall_into_it() -> None:

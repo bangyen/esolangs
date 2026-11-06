@@ -8,7 +8,8 @@ to a leaf that adds its entry to ``OUT`` at tick ``2n`` (see
 container and one gate dip adds the binary weights to a row counter, so
 ``OUT`` is a prefix sum with one line per step in the table
 (:func:`_container_threshold`, halting in ``2n + 2`` ticks).  Balanced output
-adds a third route, :func:`_container_blocks`, with ``O(sqrt T)`` lines.
+adds a third route, :func:`_container_blocks`, with ``O(sqrt T)`` lines
+and ``2n + 2S + 2`` ticks for its ``S``-row blocks.
 
 Size:
     Tree up to 2**n lines in the worst case, threshold one line per table
@@ -33,17 +34,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.container.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 #: The names Container gives its own meaning, which a generated container
 #: may not take.  The names draw from a mixed-case alphabet and so reach
-#: ``T`` at index 45 and ``IN`` at 754 -- both inside the name count of a
-#: wide table, so the collision is live rather than defensive.
+#: ``T`` at index 45 and ``IN`` at 1859 -- both inside the name count of a
+#: large tree, so the collision is live rather than defensive.
 _RESERVED = frozenset({"EXIT", "IN", "OUT", "PRINT", "T"})
 
 
@@ -534,7 +529,7 @@ def container(truth_table: str, width: int | None = None) -> str:
             "PRINT:\n1 T<=0\nEXIT:\n1 T<=0"
         )
         return program if width is None else _narrow_rules(program, width)
-    # The tree wins constants, projections and structured tables, the
+    # The tree wins projections and structured tables, the
     # threshold most other tables from n=3: 26 of the 256 n=3 tables keep the
     # tree, ties included (it halts two ticks sooner).
     program = min(
@@ -622,7 +617,7 @@ def _container_blocks(table: str) -> str:
         f"1 {word}>={thr}",
         f"-2 T<={end - 1}",
         f"-2 T>={end + 1}",
-        "OUT=48:",
+        f"OUT={_ASCII_ZERO}:",
         f"1 {fin}>=1",
         "PRINT:",
         f"1 T>={end + 1}",
@@ -633,7 +628,7 @@ def _container_blocks(table: str) -> str:
 
 
 def balance_container(table: str, default: str) -> str:
-    """Return the squarer of the default and the threshold program, narrowed."""
+    """Return the squarest default, narrowed threshold, or block program."""
     if default.startswith("T="):
         return default
     # Narrowing at w costs no characters until a rule stops fitting, so the
@@ -647,28 +642,3 @@ def balance_container(table: str, default: str) -> str:
     if len(table) >= 16:
         candidates.append(_container_blocks(table))
     return min(candidates, key=balance_score)
-
-
-LANGUAGE = Language(
-    "Container",
-    RuntimeSpec(
-        "container",
-        category="variable_based",
-        split=True,
-        # Wiki: the empty container sets IN "with EOF returning 0".
-        eof="an exhausted read sets IN to the spec's 0",
-    ),
-    backend=BooleanBackend(
-        generate=container,
-        balance=balance_container,
-        no_wrap="each line declares a container or one of its rules",
-    ),
-    contract=BooleanContract(
-        note="Container prints the answer; module.run returns the EXIT code.",
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(
-        proof_execution=(execution, True, (3, 7)),
-        proof_workspace=(workspace, False, (3, 7)),
-    ),
-)

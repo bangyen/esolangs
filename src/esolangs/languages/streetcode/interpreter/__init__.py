@@ -50,8 +50,9 @@ Decisions:
 
 import functools
 from collections.abc import Mapping
+from functools import partial
 from types import MappingProxyType
-from typing import Self, assert_never
+from typing import Any, assert_never
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.streetcode.interpreter.geometry import (
@@ -67,7 +68,12 @@ from esolangs.languages.streetcode.interpreter.validation import (
     _Edges,
     validate_street,
 )
+from esolangs.languages.streetcode.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import MachineFactory
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
@@ -211,6 +217,12 @@ def _advance(
     return _frozen(successor, cp, cells, halted=done), output
 
 
+_WORKSPACE_MODEL = WorkspaceModel(
+    "streetcode-v1",
+    ("steering", "pointer", "cells", "input_cursor", "stopped", "input_reads"),
+)
+
+
 class _Machine:
     """Per-run Streetcode shell: the car, its heading, and the cell list.
 
@@ -331,6 +343,36 @@ class _Machine:
         """
         self._state = self._state._replace(row=row, col=col, heading=heading)
 
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        s = self._state
+        latch = s.latches
+        value = latch.merge
+        merge = (
+            None
+            if value is None
+            else (
+                value.target_row,
+                value.target_col,
+                value.turn,
+                value.latched_heading,
+                value.crossing,
+            )
+        )
+        return _WORKSPACE_MODEL.capture(
+            steering=(
+                s.row,
+                s.col,
+                s.heading,
+                (merge, latch.merging_heading, latch.skip_hug),
+            ),
+            pointer=self.cp,
+            cells=frozenset(self.cells.items()),
+            input_cursor=self.io.progress(),
+            stopped=self._done,
+            input_reads=self._input_reads,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection.
 
@@ -388,17 +430,26 @@ class _Machine:
         prototype = _Machine(list(code), IO())
         return prototype.grid, prototype._state, prototype._graph
 
-    @classmethod
-    def _for_run(cls, code: list[str], io: IO) -> Self:
-        """Build a machine reusing the cached, already-validated street.
 
-        Construction goes through :meth:`__init__` like any other machine;
-        the cached tuple only skips revalidating identical geometry.
-        """
-        return cls(list(code), io, _compiled=cls._compile(tuple(code)))
+def prepare_machine(
+    source: RunnerProgram, options: Mapping[str, Any]
+) -> MachineFactory:
+    """Bind fresh run state to cached, validated street geometry."""
+    if not isinstance(source, list):
+        raise TypeError("streetcode machines require split text source")
+    if options:
+        raise TypeError("streetcode machines accept no runtime options")
+    code = tuple(source)
+    compiled = _Machine._compile(code)  # noqa: SLF001
+    return partial(_Machine, list(code), _compiled=compiled)
+
+
+def _execute_program(code: list[str], io: IO) -> CompletionReport:
+    """Drive a Streetcode car over ``code`` until it halts."""
+    machine = prepare_machine(code, {})(io)
+    return drive(machine, policy=CAPABILITIES.completion)
 
 
 def run(code: list[str], io: IO) -> None:
     """Drive a Streetcode car over ``code`` until it halts."""
-    machine = _Machine._for_run(code, io)  # noqa: SLF001
-    drive(machine)
+    _execute_program(code, io)

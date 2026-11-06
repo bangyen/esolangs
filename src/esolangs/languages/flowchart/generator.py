@@ -10,14 +10,15 @@ ASCII ``'0'`` (:data:`_ANSWER`), so the output byte is ``'0'`` or ``'1'``.
 
 The default is a deque lookup, one pushed entry a row (a run of equal entries
 sets the register once), so it has no subtrees to share.  A deque holds
-``2 ** ceil(n / 2)`` entries and the low inputs pop pairs off both ends to
+``2 ** ceil(m / 2)`` entries for m essential inputs; low inputs pop pairs
+off both ends to
 reach theirs, so the cursor rails shrink to ``sqrt(T)``.  With ``width`` it
 draws a decision tree, stacked if narrower; the stacked one draws a repeated
 subtree once when ``width`` leaves room for its rail columns and characters
 and rectangle both shrink.
 
 Size:
-    O(T) characters; n=10 random 1847: 9,754 chars, n=12 random 1847:
+    Default: O(T) characters; n=10 random 1847: 9,754 chars, n=12 random 1847:
     35,074 chars.
 """
 
@@ -38,12 +39,6 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.flowchart.proof_formulas import workspace
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._certification import CertificationSpec
-from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 # Fewest table rows a subtree must span for the stacked layout to draw it once.
 _SHARE_ROWS = 8
@@ -837,22 +832,12 @@ def _deque_depth(levels: int) -> int:
 def _flowchart_deque(truth_table: str) -> str:
     r"""Address one preloaded answer by walking the deque cursor to it.
 
-    Entries ``2j`` and ``2j + 1`` are pushed onto deque ``j`` in that order,
-    so the preload leaves the cursor on ``T / 2 - 1`` and the first ``n - 1``
-    bits walk it back: a zero at level ``k`` steps the cursor down by
-    ``2 ** (n - 2 - k)`` and a one leaves it alone.  The last bit needs no
-    step at all -- the pair sharing a deque is one at each end, so it picks
-    ``\{ }/`` or ``/{ }\`` and halves both the ``[ >`` run and the walk.
-
-    Two rows; the pointer runs east to west, so the selector sits in the low
-    columns and the upper row stays short (a line is padded to its last
-    non-space cell).
-
     A deque holds ``2 ** k`` entries, ``k = ceil(m / 2)`` for ``m`` essential
     inputs (:func:`_deque_depth`): the even ones are pushed to the bottom, the
-    odd to the top, so pair ``p`` sits ``p`` from both ends.  A switch among
-    the last ``k - 1`` levels takes its bypass on a zero, ``2 ** (m - 2 -
-    level)`` pairs popped off both ends, and the final pick takes the end.
+    odd to the top, so pair ``p`` sits ``p`` from both ends. On zero, the
+    first ``m-k`` switches skip ``2 ** (m-k-1-level)`` deques; the next
+    ``k-1`` pop ``2 ** (m-2-level)`` pairs from both ends. The final pick
+    takes the end.
 
     Input ``p``'s value bit is stream bit ``8p``, so an ignored input costs
     only the eight ``/ /`` that skip it, and the deque holds the table over
@@ -940,7 +925,9 @@ def _banded_candidates(table: str) -> list[str]:
 
     Split ``(m - 3) // 2`` levels off the top, folded over 3 columns: the
     best split of random n=7..12 tables (area per row 1.6k-3.2k at n=7..12,
-    against the flat tree's 4.6k at n=8 and 77k at n=12).
+    against the flat tree's 4.6k at n=8 and 77k at n=12). That record's
+    corpus is unspecified; [ablations.banded_balance] records the separate
+    seed-4242 fleet and its 1.3k-1.7k range.
     """
     split = (len(_plan(table)[1]) - 3) // 2
     return [_banded(table, split, 3)] if split > 0 else []
@@ -980,26 +967,3 @@ def _balance(table: str, default: str) -> str:
         ),
         key=balance_score,
     )
-
-
-LANGUAGE = Language(
-    "Flowchart",
-    RuntimeSpec(
-        "flowchart",
-        category="grid_based",
-        split=True,
-        eof="reads at input nodes, including the constant skip chain",
-        empty_program="Flowchart program has no '( )' start node",
-    ),
-    backend=BooleanBackend(
-        generate=flowchart,
-        # Not a tree: one deque push per entry.
-        shape=Shape.LOOKUP,
-        balance=_balance,
-        grid=True,
-    ),
-    contract=BooleanContract(
-        input_shape="char_stream",
-    ),
-    certification=CertificationSpec(proof_workspace=(workspace, True, (3, 4, 5))),
-)

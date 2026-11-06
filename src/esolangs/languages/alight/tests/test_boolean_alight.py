@@ -5,8 +5,9 @@ import random
 import pytest
 
 import esolangs
+from esolangs import run
 from esolangs.generation.wrap import balance_score
-from esolangs.languages import generators as boolean
+from esolangs.languages.alight import generator as boolean
 from esolangs.languages.alight.interpreter import run as alight_run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
@@ -26,10 +27,12 @@ def test_alight_balance_drops_ignored_inputs(syntax) -> None:
 
     settings = DialectSettings(expression_syntax=syntax)
     table = "0110" * 16  # 4 inputs ignored of 6
-    program = str(esolangs.generate("Alight", table, balance=True, settings=settings))
+    program = str(
+        esolangs.generate("Alight", table, balance=True, settings=settings).source
+    )
     assert _evaluate("Alight", program, inputs=6, settings=settings) == table
     full = "0" * 31 + "1" + "0" * 32  # every input matters
-    kept = esolangs.generate("Alight", full, balance=True, settings=settings)
+    kept = esolangs.generate("Alight", full, balance=True, settings=settings).source
     assert len(program) < len(str(kept))
 
 
@@ -45,7 +48,7 @@ def test_alight_layouts_stay_near_the_exhaustive_column_selector(inputs) -> None
 
     rng = random.Random(1025 + inputs)
     table = "".join(rng.choice("01") for _ in range(1 << inputs))
-    flat = esolangs.generate("Alight", table)
+    flat = esolangs.generate("Alight", table).source
     # The retired selector: every column's fold, rendered once.
     forms = [(1, 0, "\n".join(flat)), (len(flat), 1, flat)]
     for columns in range(1, len(flat) + 1):
@@ -55,9 +58,9 @@ def test_alight_layouts_stay_near_the_exhaustive_column_selector(inputs) -> None
         width, _ = _dimensions(program)
         forms.append((max(width, columns), columns + 1, program))
         assert (
-            esolangs.run(
+            run(
                 "Alight", program, stdin=esolangs.encode_inputs("Alight", [0] * inputs)
-            )
+            ).output
             == table[0]
         )
     ranked = []
@@ -72,9 +75,9 @@ def test_alight_layouts_stay_near_the_exhaustive_column_selector(inputs) -> None
         )
     ceiling = max(ready for ready, _, _ in ranked)
     for width in range(1, ceiling + 1):
-        built = esolangs.generate("Alight", table, width=width)
+        built = esolangs.generate("Alight", table, width=width).source
         assert max(map(len, built.splitlines())) <= width
-    balanced = esolangs.generate("Alight", table, balance=True)
+    balanced = esolangs.generate("Alight", table, balance=True).source
     winners = [flat] + [
         min((item for item in ranked if item[0] <= width), key=lambda item: item[1])[2]
         for width in range(1, ceiling + 1)
@@ -82,9 +85,9 @@ def test_alight_layouts_stay_near_the_exhaustive_column_selector(inputs) -> None
     assert balance_score(balanced)[0] <= 1.05 * min(map(balance_score, winners))[0]
     for row in (0, 1, len(table) // 2, len(table) - 1):
         bits = tuple(map(int, format(row, f"0{inputs}b")))
-        output = esolangs.run(
+        output = run(
             "Alight", balanced, stdin=esolangs.encode_inputs("Alight", bits)
-        )
+        ).output
         assert esolangs.read_answer("Alight", output) == table[row]
 
 
@@ -93,10 +96,9 @@ class TestAlightWidth:
 
     @staticmethod
     def _run(program: str, bits: list[str]) -> str:
-        import esolangs
 
         stdin = "".join(f"{bit}" for bit in bits)
-        return esolangs.run("Alight", program, stdin=stdin, timeout=5.0).strip()
+        return run("Alight", program, stdin=stdin, timeout=5.0).output.strip()
 
     def test_a_width_turns_the_straight_walk_vertical(self) -> None:
         """A narrow program is one column and has no padding."""
@@ -213,7 +215,7 @@ def test_constant_lookup_drops_every_index_input(syntax, update, bit) -> None:
     _check_native_constants(syntax, update, bit)
     table = bit * 256
     settings = esolangs.DialectSettings(expression_syntax=syntax, list_update=update)
-    program = esolangs.generate("Alight", table, settings=settings)
+    program = esolangs.generate("Alight", table, settings=settings).source
     assert _evaluate("Alight", program, inputs=8, settings=settings) == table
 
 
@@ -235,7 +237,7 @@ def test_constant_lookup_executes_every_layout(syntax, bit, width, n) -> None:
         table,
         settings=settings,
         **({"balance": True} if width == "balance" else {"width": width}),
-    )
+    ).source
     assert _evaluate("Alight", program, inputs=n, settings=settings) == table
 
 
@@ -267,7 +269,7 @@ def _check_native_constants(syntax: str, update: str, bit: str) -> None:
         for options in ({}, {"width": 1}, {"balance": True}):
             program = esolangs.generate(
                 "Alight", bit * (1 << n), settings=settings, **options
-            )
+            ).source
             if not options:
                 assert (
                     program
@@ -281,11 +283,11 @@ def _check_native_constants(syntax: str, update: str, bit: str) -> None:
                 machine = _Machine(
                     program, io, expression_syntax=syntax, list_update=update
                 )
-                written = WrittenState(machine.snapshot())
+                written = WrittenState(machine.workspace_snapshot())
                 steps = 0
                 while not machine.halted:
                     machine.step()
-                    written.sample(machine.snapshot())
+                    written.sample(machine.workspace_snapshot())
                     steps += 1
                     assert steps <= 1000
                 assert io.getvalue() == bit
@@ -295,5 +297,6 @@ def _check_native_constants(syntax: str, update: str, bit: str) -> None:
                 if not options:
                     assert steps == n + 5
     assert (
-        sum(len(esolangs.generate("Alight", f"{v:08b}")) for v in range(256)) == 24154
+        sum(len(esolangs.generate("Alight", f"{v:08b}").source) for v in range(256))
+        == 24154
     )

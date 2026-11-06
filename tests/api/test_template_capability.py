@@ -47,7 +47,7 @@ def test_changing_an_example_cannot_change_generated_bindings(language, monkeypa
 @pytest.mark.parametrize(
     "language", [REFERENCE, *one(parameterized=True, answer_mode="output")]
 )
-def test_execution_and_plain_template_recovery_do_not_import_examples(language):
+def test_execution_and_portable_bindings_do_not_import_examples(language):
     code = f"""
 import importlib
 import sys
@@ -58,11 +58,11 @@ language = {language!r}
 source = esolangs.generate(language, '0110', balance=True)
 source = esolangs.load_program(language, esolangs.dump_program(language, source))
 if LANGUAGES[language].parameterized:
-    source = esolangs.instantiate(language, str(source), [0, 1])
+    source = esolangs.instantiate(language, source, [0, 1])
     stdin = ''
 else:
     stdin = esolangs.encode_inputs(language, [0, 1])
-output = esolangs.run(language, source, stdin=stdin)
+output = esolangs.run(language, source, stdin=stdin).output
 assert esolangs.read_answer(language, output) == '1'
 try:
     importlib.import_module('esolangs.generation.examples')

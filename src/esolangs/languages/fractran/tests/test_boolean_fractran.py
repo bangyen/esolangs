@@ -1,12 +1,15 @@
 """fractran generator tests."""
 
+from collections.abc import Iterator
+
 import pytest
 
 import esolangs
+from esolangs import run
 from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs
 from esolangs.generation.wrap import balance_program, balance_score
-from esolangs.languages import generators as boolean
-from esolangs.languages.fractran.generator import PAIR as FRACTRAN_PAIR
+from esolangs.languages.fractran import generator as boolean
+from esolangs.languages.fractran.descriptor import PAIR as FRACTRAN_PAIR
 from esolangs.languages.fractran.generator import fractran
 from esolangs.languages.fractran.interpreter import run as run_fractran
 from esolangs.runtime.io import ScriptedIO
@@ -17,32 +20,33 @@ from tests.support.witness_tables import row_bits as _bits
 from tests.support.witness_tables import witnesses
 
 
-def _fractran_answer(table: str, row: int) -> str:
-    """Return what the instantiated FRACTRAN program stopped on."""
+def _fractran_answers(table: str) -> Iterator[str]:
+    """Run each filled row of one template with fresh interpreter state."""
     n = len(table).bit_length() - 1
     template = boolean.fractran(table)
-    program = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n))
-    io = ScriptedIO("")
-    run_fractran(program, io)
-    return io.getvalue()
+    for row in range(1 << n):
+        program = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n))
+        io = ScriptedIO("")
+        run_fractran(program, io)
+        yield io.getvalue()
 
 
 @pytest.mark.parametrize("table", _TABLES)
 def test_fractran_answers_every_row(table: str) -> None:
-    n = len(table).bit_length() - 1
-    for row in range(2**n):
-        answer = "2" if table[row] == "1" else "1"
-        assert _fractran_answer(table, row) == answer, (table, row)
+    for bit, actual in zip(table, _fractran_answers(table), strict=True):
+        assert actual == ("2" if bit == "1" else "1"), table
 
 
 @pytest.mark.slow
 def test_fractran_answers_every_table_to_three_inputs() -> None:
+    """Together with the fast corpus, exhaust every table and row through n=3."""
     for n in (1, 2, 3):
         for value in range(2 ** (2**n)):
             table = f"{value:0{2**n}b}"
-            for row in range(2**n):
-                answer = "2" if table[row] == "1" else "1"
-                assert _fractran_answer(table, row) == answer, (table, row)
+            if table in _TABLES:
+                continue
+            for bit, actual in zip(table, _fractran_answers(table), strict=True):
+                assert actual == ("2" if bit == "1" else "1"), table
 
 
 def test_fractran_shares_equal_subtables() -> None:
@@ -107,16 +111,18 @@ def test_fractran_phase_parity_witness_tables(width: int) -> None:
 
 def test_fractran_parity_two_executes_at_every_width() -> None:
     for width in (1, 4, 8, 9, 80):
-        for as_string in (False, True):
+        for restored in (False, True):
             template = esolangs.generate("FRACTRAN", "0110", width=width)
-            if as_string:
-                template = str(template)
+            if restored:
+                template = esolangs.load_program(
+                    "FRACTRAN", esolangs.dump_program("FRACTRAN", template)
+                )
             for row, expected in enumerate("0110"):
                 program = esolangs.instantiate(
                     "FRACTRAN", template, [row // 2, row % 2], truth_table="0110"
                 )
                 assert (
-                    esolangs.read_answer("FRACTRAN", esolangs.run("FRACTRAN", program))
+                    esolangs.read_answer("FRACTRAN", run("FRACTRAN", program).output)
                     == expected
                 )
             with pytest.raises(esolangs.TemplateError, match="not the template"):
@@ -133,7 +139,7 @@ def test_fractran_phase_parity_retains_larger_layout_execution(n: int) -> None:
             bits = list(map(int, format(row, f"0{n}b")))
             filled = esolangs.instantiate("FRACTRAN", program, bits)
             assert (
-                esolangs.read_answer("FRACTRAN", esolangs.run("FRACTRAN", filled))
+                esolangs.read_answer("FRACTRAN", run("FRACTRAN", filled).output)
                 == table[row]
             )
 
@@ -154,48 +160,53 @@ def test_a_request_as_wide_as_the_widest_token_keeps_the_plain_root() -> None:
 def test_balanced_width_bounds_stop_below_the_widest_token() -> None:
     """The balance regimes cap at the widest token minus one, not above it."""
     table = "0100110000110100000110010110110100111010011101100010000011011111"
-    program = str(esolangs.generate("FRACTRAN", table, balance=True))
-    rows = program.split("\n")
-    assert (len(program), len(rows), max(map(len, rows))) == (431, 16, 30)
+    program = esolangs.generate("FRACTRAN", table, balance=True)
+    rows = program.source.split("\n")
+    assert (len(program.source), len(rows), max(map(len, rows))) == (431, 16, 30)
     assert _evaluate("FRACTRAN", program, inputs=6) == table
 
 
 def test_fractran_parity_two_balances_and_executes() -> None:
+    from dataclasses import replace
+
     from esolangs.languages.fractran.generator import _balance as _fractran
 
-    balanced = _fractran("0110", esolangs.generate("FRACTRAN", "0110", width=4))
+    template = esolangs.generate("FRACTRAN", "0110", width=4)
+    balanced = replace(template, source=_fractran("0110", template.source))
     assert _evaluate("FRACTRAN", balanced, inputs=2) == "0110"
 
 
 def _check_native_constants() -> None:
     from esolangs.generation.helpers import runs
     from esolangs.languages.fractran.proof_formulas import workspace
-    from esolangs.vm import make_vm
+    from esolangs.vm import _capture_workspace, make_vm
     from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("FRACTRAN", bit * (1 << n), **options)
-                assert len(runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n)) == n
-                assert len(template.split()) == n + 1
+                assert (
+                    len(runs(template.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n)) == n
+                )
+                assert len(template.source.split()) == n + 1
                 peak = 0
                 sizes = set()
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     bits = list(map(int, f"{row:0{n}b}"))
-                    program = esolangs.instantiate("FRACTRAN", str(template), bits)
-                    sizes.add(len(program))
+                    program = esolangs.instantiate("FRACTRAN", template, bits)
+                    sizes.add(len(program.source))
                     machine = make_vm("FRACTRAN", program)
-                    written = WrittenState(machine.snapshot())
+                    written = WrittenState(_capture_workspace(machine))
                     steps = 0
                     while not machine.halted:
                         machine.step()
-                        written.sample(machine.snapshot())
+                        written.sample(_capture_workspace(machine))
                         steps += 1
                         assert steps <= n + 1
                     assert steps == 1 + sum(bits)
                     assert esolangs.read_answer("FRACTRAN", machine.output) == bit
-                    assert written.bits <= workspace(n, template)
+                    assert written.bits <= workspace(n, template.source)
                     peak = max(peak, written.bits)
                 assert len(sizes) == 1
-                assert peak == workspace(n, template)
+                assert peak == workspace(n, template.source)

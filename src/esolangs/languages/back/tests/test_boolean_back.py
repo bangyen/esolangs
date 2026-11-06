@@ -4,8 +4,11 @@ from itertools import pairwise
 
 import pytest
 
+import esolangs
+from esolangs import run as execute
 from esolangs.generation.helpers import TEMPLATE_CHAR, permute_truth_table, runs
 from esolangs.languages.back.generator import _back_ordered
+from esolangs.vm import _capture_workspace
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import _drawing, row_bits, witnesses
 
@@ -26,12 +29,12 @@ class TestParameterizedBack:
         return io.getvalue().split()[n]
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
-        """Fill the template the way the example harness does."""
-        from tests.generators.fills import fill
+        """Bind native source with explicitly declared setters."""
+        from esolangs.languages.back.descriptor import PAIR
 
-        _fill_back = fill("Back")
-
-        return _fill_back(tpl, bits)
+        bindings = esolangs.TemplateBindings(setters=(PAIR,) * len(bits))
+        template = esolangs.TemplateArtifact(tpl, "Back", bindings)
+        return esolangs.instantiate("Back", template, bits).source
 
     @pytest.mark.medium
     def test_constant_embedding_keeps_its_resource_bounds(self) -> None:
@@ -48,50 +51,52 @@ class TestParameterizedBack:
                     sizes = set()
                     for row in range(1 << n) if n <= 3 else (0, (1 << n) - 1):
                         source = instantiate("Back", template, row_bits(row, n))
-                        sizes.add(len(source))
+                        sizes.add(len(source.source))
                         machine = make_vm("Back", source)
-                        written = WrittenState(machine.snapshot())
+                        written = WrittenState(_capture_workspace(machine))
                         steps = run_to_answer(
-                            machine, cap=execution(n, template), sample=written.sample
+                            machine,
+                            cap=execution(n, template.source),
+                            sample=written.sample,
                         )
                         assert steps is not None
                         machine.step()  # Back dumps on the post-halt step.
-                        written.sample(machine.snapshot())
+                        written.sample(_capture_workspace(machine))
                         assert read_answer("Back", machine.output) == bit
-                        assert written.bits <= workspace(n, template)
+                        assert written.bits <= workspace(n, template.source)
                         if width is None:
                             if row == 0:
-                                assert steps + 1 == execution(n, template)
-                            assert written.bits == workspace(n, template)
+                                assert steps + 1 == execution(n, template.source)
+                            assert written.bits == workspace(n, template.source)
                     assert len(sizes) == 1
 
         table = "0" * 63 + "1"
         template = generate("Back", table)
-        assert "\\" in template  # a nonconstant beam layout, not a flat constant
+        assert "\\" in template.source  # a nonconstant beam layout, not a flat constant
         commands = bits = 0
         for row, expected in enumerate(table):
             source = instantiate("Back", template, row_bits(row, 6))
             machine = make_vm("Back", source)
-            written = WrittenState(machine.snapshot())
+            written = WrittenState(_capture_workspace(machine))
             steps = run_to_answer(
-                machine, cap=execution(6, template), sample=written.sample
+                machine, cap=execution(6, template.source), sample=written.sample
             )
             assert steps is not None
             machine.step()
-            written.sample(machine.snapshot())
+            written.sample(_capture_workspace(machine))
             assert read_answer("Back", machine.output) == expected
             commands = max(commands, steps)
             bits = max(bits, written.bits)
         assert (commands, bits) == (52, 24)
-        assert commands <= execution(6, template)
-        assert bits <= workspace(6, template)
+        assert commands <= execution(6, template.source)
+        assert bits <= workspace(6, template.source)
         _check_exact_preload_bounds()
 
     def test_a_falling_beam_reuses_the_next_zero_subtree(self) -> None:
         """A one-edge onto an equal zero side draws no rows, and still answers."""
         import random
 
-        from esolangs.languages import generators
+        from esolangs.languages.back import generator as generators
 
         rng = random.Random(5)
         table = "".join(rng.choice("01") for _ in range(128))
@@ -117,7 +122,7 @@ class TestParameterizedBack:
     def test_area_is_linear_where_the_comb_is_not(self) -> None:
         """Rudin-Shapiro shares nothing: the comb is 3n + 5 wide, the fold is not."""
         from esolangs.generation.helpers import grid_area
-        from esolangs.languages import generators
+        from esolangs.languages.back import generator as generators
 
         n = 12
         table = "".join(
@@ -130,8 +135,8 @@ class TestParameterizedBack:
 
     def test_template_is_input_independent(self) -> None:
         """The template has one run per input, not hardcoded bits."""
-        from esolangs.languages import generators
-        from esolangs.languages.back.generator import PAIR
+        from esolangs.languages.back import generator as generators
+        from esolangs.languages.back.descriptor import PAIR
 
         template = generators.back("0110")
         assert "{X" not in template
@@ -139,7 +144,6 @@ class TestParameterizedBack:
 
     def test_each_input_is_stored_once(self) -> None:
         """Constant runs clear one scratch cell before the fixed answer cell."""
-        import esolangs
         from esolangs.languages.back.interpreter import _Machine
         from esolangs.runtime.io import ScriptedIO
         from scripts.benchmark import WrittenState
@@ -149,21 +153,21 @@ class TestParameterizedBack:
             for bit in "01":
                 for options in ({}, {"width": 1}, {"balance": True}):
                     template = esolangs.generate("Back", bit * (1 << n), **options)
-                    assert template.count(TEMPLATE_CHAR) == n
+                    assert template.source.count(TEMPLATE_CHAR) == n
                     if not options:
-                        assert len(template) == 3 * n + 1 + int(bit)
+                        assert len(template.source) == 3 * n + 1 + int(bit)
                     rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
                     for row in rows:
                         bits = list(map(int, format(row, f"0{n}b")))
-                        program = esolangs.instantiate("Back", str(template), bits)
-                        assert len(program) == len(template)
+                        program = esolangs.instantiate("Back", template, bits)
+                        assert len(program.source) == len(template.source)
                         io = ScriptedIO()
-                        machine = _Machine(program.splitlines(), io)
-                        written = WrittenState(machine.snapshot())
+                        machine = _Machine(program.source.splitlines(), io)
+                        written = WrittenState(machine.workspace_snapshot())
                         steps = 0
                         while not machine.halted and steps < 3 * n + 4:
                             machine.step()
-                            written.sample(machine.snapshot())
+                            written.sample(machine.workspace_snapshot())
                             steps += 1
                         assert machine.halted
                         assert machine.tape == (0,) * n + (int(bit),)
@@ -180,13 +184,16 @@ class TestParameterizedBack:
                                 + n.bit_length()
                             )
         assert (
-            sum(len(esolangs.generate("Back", format(v, "08b"))) for v in range(256))
+            sum(
+                len(esolangs.generate("Back", format(v, "08b")).source)
+                for v in range(256)
+            )
             == 61542
         )
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
-        from esolangs.languages import generators
+        from esolangs.languages.back import generator as generators
 
         template = generators.back("0110")
         assert "+" in template
@@ -196,7 +203,7 @@ class TestParameterizedBack:
 
     def test_the_natural_order_folds_its_aligned_dependency(self) -> None:
         """A one-input dependency folds wherever the input sits."""
-        from esolangs.languages import generators
+        from esolangs.languages.back import generator as generators
 
         scattered = len(generators.back("10101010"))
         aligned = len(generators.back("11110000"))
@@ -206,7 +213,7 @@ class TestParameterizedBack:
 
     def test_symmetric_tables_reverse_the_loader(self) -> None:
         """Symmetric tables keep their tree and shorten the loader walk."""
-        from esolangs.languages import generators
+        from esolangs.languages.back import generator as generators
 
         # Every input matters in each; an ignored one is indexed past.
         for table in ("01101001", "00010111", "01111110", "00011110", "10010110"):
@@ -235,7 +242,7 @@ class TestParameterizedBack:
     def test_placeholders_run_in_name_order_while_still_reordering(self) -> None:
         """Back reorders through the *walk*, not through its input order."""
 
-        from esolangs.languages import generators
+        from esolangs.languages.back import generator as generators
 
         walked = 0
         for table in ("11110000", "10101010", "01101001", "00111100"):
@@ -252,15 +259,12 @@ class TestParameterizedBack:
 
     def test_reordering_keeps_the_equal_width_embedding(self) -> None:
         """Reordered loads still cost the same for either bit."""
-        from esolangs.languages import generators
-        from tests.generators.fills import fill
-
-        _fill_back = fill("Back")
+        from esolangs.languages.back import generator as generators
 
         for table in ("10101010", "11001100", "01101001"):
             template = generators.back(table)
             sizes = {
-                len(_fill_back(template, [(c >> (2 - i)) & 1 for i in range(3)]))
+                len(self.instantiate(template, [(c >> (2 - i)) & 1 for i in range(3)]))
                 for c in range(8)
             }
             assert len(sizes) == 1, f"{table} sizes {sorted(sizes)}"
@@ -269,23 +273,20 @@ class TestParameterizedBack:
 @pytest.mark.parametrize("width", [1, 10, 20, 80])
 def test_descending_loader_preserves_inputs_and_answers(width: int) -> None:
     """The narrower entry reads page-order runs into matching tape cells."""
-    import esolangs
 
     runner = TestParameterizedBack()
     for n in range(1, 7):
         table = "".join(str((row * 73 + row // 3) & 1) for row in range(1 << n))
         plain = esolangs.generate("Back", table)
         template = esolangs.generate("Back", table, width=width)
-        floor = max(map(len, plain.splitlines())) - 2
-        assert max(map(len, template.splitlines())) <= max(width, floor)
+        floor = max(map(len, plain.source.splitlines())) - 2
+        assert max(map(len, template.source.splitlines())) <= max(width, floor)
         sizes = set()
         for row, expected in enumerate(table):
             bits = list(map(int, f"{row:0{n}b}"))
-            program = esolangs.instantiate(
-                "Back", str(template), bits, truth_table=table
-            )
-            sizes.add(len(program))
-            assert runner.run_back(program, n) == expected
+            program = esolangs.instantiate("Back", template, bits, truth_table=table)
+            sizes.add(len(program.source))
+            assert runner.run_back(program.source, n) == expected
         assert len(sizes) == 1
 
 
@@ -318,7 +319,6 @@ def test_descending_loader_walks_permuted_cells_in_name_order() -> None:
 
 @pytest.mark.medium
 def test_vertical_leaf_finish_preserves_every_small_table() -> None:
-    import esolangs
 
     runner = TestParameterizedBack()
     for n in range(1, 4):
@@ -326,12 +326,16 @@ def test_vertical_leaf_finish_preserves_every_small_table() -> None:
             template = esolangs.generate("back", table, width=1)
             for row, expected in enumerate(table):
                 bits = [(row >> shift) & 1 for shift in range(n - 1, -1, -1)]
-                code = esolangs.instantiate(
-                    "back", str(template), bits, truth_table=table
-                )
-                assert runner.run_back(code, n) == expected
-    assert max(map(len, esolangs.generate("back", "0110", width=1).splitlines())) == 1
-    assert max(map(len, esolangs.generate("back", "0110", width=8).splitlines())) == 5
+                code = esolangs.instantiate("back", template, bits, truth_table=table)
+                assert runner.run_back(code.source, n) == expected
+    assert (
+        max(map(len, esolangs.generate("back", "0110", width=1).source.splitlines()))
+        == 1
+    )
+    assert (
+        max(map(len, esolangs.generate("back", "0110", width=8).source.splitlines()))
+        == 5
+    )
 
 
 @pytest.mark.parametrize("width", [1, 4, 7, 10, 80])
@@ -340,33 +344,40 @@ def test_vertical_leaf_finish_preserves_every_small_table() -> None:
 def test_parity_accumulator_keeps_public_slots_and_provenance(
     n: int, bias: int, width: int
 ) -> None:
-    import esolangs
 
     table = "".join(str((row.bit_count() & 1) ^ bias) for row in range(1 << n))
     runner = TestParameterizedBack()
-    tagged = esolangs.generate("Back", table, width=width)
-    assert tagged.setters == (("-", "+"),) * n
-    for template in (tagged, str(tagged)):
+    generated = esolangs.generate("Back", table, width=width)
+    assert generated.bindings.setters == (("-", "+"),) * n
+    for template in (
+        generated,
+        esolangs.load_program("Back", esolangs.dump_program("Back", generated)),
+    ):
         for row, expected in enumerate(table):
             bits = list(map(int, f"{row:0{n}b}"))
             program = esolangs.instantiate("Back", template, bits, truth_table=table)
-            assert runner.run_back(program, n) == expected
-            assert len(program) == len(tagged)
+            assert runner.run_back(program.source, n) == expected
+            assert len(program.source) == len(generated.source)
             if width == 1:
-                assert max(map(len, program.splitlines())) == 1
+                assert max(map(len, program.source.splitlines())) == 1
         with pytest.raises(esolangs.TemplateError):
             esolangs.instantiate(
                 "Back", template, [0] * n, truth_table="0" * len(table)
             )
-    assert max(map(len, esolangs.generate("Back", table, width=1).splitlines())) == 1
+    assert (
+        max(map(len, esolangs.generate("Back", table, width=1).source.splitlines()))
+        == 1
+    )
 
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """Borrowed loads preserve all three physical positions around the held bit."""
+    from esolangs.languages.back.descriptor import PAIR
     from esolangs.languages.back.generator import back
 
     n = 6
+    bindings = esolangs.TemplateBindings(setters=(PAIR,) * (n + 1))
     inner = "".join(str(int(row.bit_count() == 1)) for row in range(1 << n))
     for at, cost in ((0, 209), (3, 117), (6, 117)):
         low = n - at
@@ -376,7 +387,8 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
         )
         program = back(table)
         assert len(program) - len(back(inner)) == cost
-        assert _evaluate("Back", program, inputs=n + 1) == table
+        template = esolangs.TemplateArtifact(program, "Back", bindings)
+        assert _evaluate("Back", template, inputs=n + 1) == table
 
 
 @pytest.mark.slow  # builds every permuting generator over several tables
@@ -504,18 +516,16 @@ def test_balance_races_the_folded_tree(n: int, side: int) -> None:
     """The comb wins area but the fold, at its best comb base, is the smaller square."""
     import random
 
-    import esolangs
     from esolangs.generation.wrap import balance_score
 
     table = format(random.Random(131 * 0 + n).getrandbits(1 << n), f"0{1 << n}b")
     comb = esolangs.generate("Back", table)
     balanced = esolangs.generate("Back", table, balance=True)
-    assert balance_score(balanced)[0] == side < balance_score(comb)[0]
+    assert balance_score(balanced.source)[0] == side < balance_score(comb.source)[0]
     assert _evaluate("Back", balanced, inputs=n) == table
 
 
 def _check_held_input_and_dump() -> None:
-    import esolangs
     from esolangs.languages.back.interpreter import _Machine
     from esolangs.runtime.io import ScriptedIO
 
@@ -532,7 +542,7 @@ def _check_held_input_and_dump() -> None:
             for row in (0, (1 << n) // 3, (1 << n) - 1):
                 source = esolangs.instantiate("Back", template, row_bits(row, n))
                 io = ScriptedIO("Q")
-                machine = _Machine(source.splitlines(), io)
+                machine = _Machine(source.source.splitlines(), io)
                 steps = 0
                 while not machine.halted:
                     machine.step()
@@ -546,11 +556,10 @@ def _check_held_input_and_dump() -> None:
     # Non-answer cells are storage/scratch; only cell n is the answer contract.
     template = esolangs.generate("Back", "0001")
     source = esolangs.instantiate("Back", template, [1, 0])
-    assert esolangs.run("Back", source) == "0 0 0"
+    assert execute("Back", source).output == "0 0 0"
 
 
 def _check_exact_preload_bounds() -> None:
-    import esolangs
     from esolangs.debugger import make_vm
     from esolangs.generation.helpers import grid_area
     from esolangs.languages.back.proof_formulas import execution, workspace
@@ -565,16 +574,16 @@ def _check_exact_preload_bounds() -> None:
     for n in (1, 2, 3, 4, 5, 6, 7, 8, 9):
         area_table = witness(n)
         template = esolangs.generate("Back", area_table)
-        assert grid_area(template) == _cells(n, template)
+        assert grid_area(template.source) == _cells(n, template.source)
         table = execution_witness(n)
         template = esolangs.generate("Back", table)
         source = esolangs.instantiate("Back", template, [1] * n)
         machine = make_vm("Back", source)
-        assert run_to_answer(machine) == execution(n, template)
+        assert run_to_answer(machine) == execution(n, template.source)
         machine.step()
         assert esolangs.read_answer("Back", machine.output) == table[-1]
         if n in (3, 6):
             machine = make_vm("Back", source)
-            state = WrittenState(machine.snapshot())
+            state = WrittenState(_capture_workspace(machine))
             run_to_answer(machine, sample=state.sample)
-            assert state.bits == workspace(n, template)
+            assert state.bits == workspace(n, template.source)

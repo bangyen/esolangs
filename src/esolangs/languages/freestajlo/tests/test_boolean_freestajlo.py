@@ -6,9 +6,7 @@ import esolangs
 from esolangs.generation.wrap import balance_score
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_constant_output, assert_every_row
-
-#: Every one- and two-input table; a tree's folding bugs show here first.
-TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(2**2**n)]
+from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
 @pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
@@ -19,17 +17,17 @@ def test_every_row_prints_its_answer(table: str) -> None:
 
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """Input 1 is ignored: ``;#`` reads it, and the literal halves."""
-    assert esolangs.generate("Freestajlo", "00110011") == '"01";#;;#&.'
+    assert esolangs.generate("Freestajlo", "00110011").source == '"01";#;;#&.'
 
 
 def test_a_constant_needs_no_index() -> None:
     _check_constants()
-    assert esolangs.generate("Freestajlo", "1111") == ";;1:"
+    assert esolangs.generate("Freestajlo", "1111").source == ";;1:"
 
 
 def test_packed_words_start_at_code_35() -> None:
     """The packed literal's zero word is ``#`` and its decode subtracts 35."""
-    program = esolangs.generate("Freestajlo", "11000100100111100001000100111100")
+    program = esolangs.generate("Freestajlo", "11000100100111100001000100111100").source
     assert program == r'"FG*E_#";2*;+2*;+2*;+2*;+$6%\6/1+&35-\2\^/2%:'
 
 
@@ -37,18 +35,19 @@ def test_balance_of_n8_cuts_the_literal() -> None:
     """The literal is cut into strings; uncut it held the width at 47+:
     (side, length, width)."""
     table = "".join("1" if (r * r * 7 + r) % 5 < 2 else "0" for r in range(256))
-    program = str(esolangs.generate("Freestajlo", table, balance=True))
+    program = str(esolangs.generate("Freestajlo", table, balance=True).source)
     assert balance_score(program) == (16, 113, 16)
 
 
 def _check_constants() -> None:
-    import esolangs
     from esolangs.languages.freestajlo.interpreter import run
 
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Freestajlo", bit * (1 << n), **options)
+                program = esolangs.generate(
+                    "Freestajlo", bit * (1 << n), **options
+                ).source
                 for row in ("0" * n, "1" * n):
                     io = ReadFirstIO(
                         esolangs.encode_inputs("Freestajlo", [int(b) for b in row])

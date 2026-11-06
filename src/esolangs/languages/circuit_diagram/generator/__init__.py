@@ -29,9 +29,9 @@ one gate or port and a run prints one character.
 
 A repeated subtree is built once (:func:`_dag`, hash-consed on ``(level,
 zero, one)``); a shared output keeps its column group until its last read.
-At most one unfinished signal per input level is live.  Wide unconstrained
-builds compare natural order and the complement table with the root gate
-negated (``A``, ``O``); physical ports retain read order.
+Shared results can remain live across input levels until their last use.
+Wide unconstrained builds compare natural order and the complement table
+with the root gate negated (``A``, ``O``); physical ports retain read order.
 
 Size:
     One pass over the table, fewer than three gates per entry; n=8 and:
@@ -44,10 +44,10 @@ Decisions:
     tiled at random 0.83 / 0.48 / 0.35, four 0.84 / 0.62 / 0.47.
 """
 
-from collections.abc import Iterator
 from functools import cache
 from typing import Any, Literal, NamedTuple
 
+from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.helpers import (
     _validate_truth_table,
     essential_inputs,
@@ -63,7 +63,6 @@ from esolangs.languages.circuit_diagram.generator.layout import (
 )
 from esolangs.languages.circuit_diagram.proof_formulas import workspace
 from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import Example, Language
 from esolangs.runtime._definition import RuntimeSpec
@@ -88,6 +87,7 @@ _COMPLEMENT = str.maketrans("01", "10")
 # Columns the output dash and colon add past the final gate group, so
 # banding rebuilds this much narrower when the first attempt is too wide.
 _OUTPUT_GLYPH_COLUMNS = 2
+_NARROW_GATE_STRIDE = 4
 
 
 class _Builder:
@@ -104,7 +104,7 @@ class _Builder:
         """Start an empty build."""
         # Input junction, gate, output junction, then one clear column:
         # different signals' junctions must remain two cells apart.
-        self.gate_stride = 4 if narrow else 3 * _COL_STEP
+        self.gate_stride = _NARROW_GATE_STRIDE if narrow else 3 * _COL_STEP
         self.layout = _Layout()
         self.next_column = 1
         self.next_row = 0
@@ -170,8 +170,8 @@ class _Builder:
         network's depth.  A band *moves* every live signal to a column near
         the left and frees all the columns behind it.  A mux layout's floor
         is what a band cannot reclaim -- the rails and complements, live for
-        the whole drawing -- plus the carried signals and one gate group:
-        about ``8 * n`` columns, growing with the inputs rather than the table.
+        the whole drawing -- plus the carried shared signals and one gate group.
+        The carried set depends on subtree reuse, not just the input count.
 
         :meth:`_tap` does the move (down then left, one wiring with one
         driver, crossing the rails with ``=``).  Each carried signal takes
@@ -439,7 +439,7 @@ def _mux(
     if zero == "0" and one == "1":
         return selector
     # The plain rail's two rules come first: a level that only ever takes
-    # them has no complement to read (see :func:`_complemented_levels`).
+    # them has no complement to read.
     if zero == "0":
         return builder.gate(_glyph("a", flip=flip), selector, _signal(one))
     if one == "1":
@@ -523,27 +523,24 @@ def _dag(truth_table: str, n: int) -> _Dag:
     its signal read by every parent.  ``needed`` is the selector levels whose
     rule reads ``~selector``; ``reads`` is how many gates read each node.
     """
-    stack: list[tuple[int, int]] = []
-    nodes: dict[tuple[int, int, int], int] = {}
+    nodes, root = reduced_diagram(truth_table, n)
     ops: list[tuple[int, int, int, int]] = []
     needed: set[int] = set()
     reads: dict[int, int] = {}
-    for bit in truth_table:
-        identity, level = int(bit), 0
-        while stack and stack[-1][1] == level:
-            zero, _ = stack.pop()
-            if zero != identity:
-                key = (level, zero, identity)
-                if key not in nodes:
-                    nodes[key] = len(nodes) + 2
-                    ops.append((level, zero, identity, nodes[key]))
-                    _note_mux(needed, reads, n - 1 - level, zero, identity)
-                identity = nodes[key]
-            level += 1
-        stack.append((identity, level))
-    [(root, level)] = stack
-    if level != n:  # pragma: no cover - validation guarantees 2**n entries
-        raise AssertionError("incomplete Shannon fold")
+    identities = {0: 0, 1: 1}
+
+    def visit(key: int) -> int:
+        if key not in identities:
+            level, zero, one = nodes[key]
+            zero, one = visit(zero), visit(one)
+            identity = identities[key] = len(identities)
+            level = n - 1 - level
+            ops.append((level, zero, one, identity))
+            _note_mux(needed, reads, n - 1 - level, zero, one)
+        return identities[key]
+
+    # Preserve the carry fold's left-first postorder: layout ties use these ids.
+    root = visit(root)
     return _Dag(ops, root, needed, reads)
 
 
@@ -593,7 +590,7 @@ def _finish_fold(
         rail = selectors[0][0]
         if rail is None:  # pragma: no cover - every selector has a plain rail
             raise AssertionError("selector has no plain rail")
-        result = builder.constant(rail, "x" if result == "0" else "X")
+        result = builder.constant(rail, "X" if (result == "1") ^ invert else "x")
     builder.output(result)
     return builder.layout
 
@@ -646,9 +643,9 @@ def _circuit_diagram_model(
     gates.
 
     Width is gate column groups, and a group is reused once its bus is dead.
-    Only selector rails are read more than once; each mux result is read once
-    by the carry above it.  A gate must sit right of every bus it reads, so
-    the leftmost dead group past those buses is the one reused.
+    Selector rails and shared mux results may be read more than once. A gate
+    must sit right of every bus it reads, so the leftmost dead group past
+    those buses is the one reused.
 
     The input rows are drawn first and in input order.
     """
@@ -774,8 +771,10 @@ def circuit_diagram(truth_table: str, width: int | None = None) -> str:
     banded = _circuit_diagram_at(truth_table, width)
     if grid_width(banded) <= width:
         return banded
-    # The output dash and colon extend beyond the final gate group.
-    banded = _circuit_diagram_at(truth_table, max(1, width - _OUTPUT_GLYPH_COLUMNS))
+    # Below five, next_column >= 1 makes every narrow room test identical.
+    # Larger limits must leave room for the output dash and colon too.
+    if width > _NARROW_GATE_STRIDE:
+        banded = _circuit_diagram_at(truth_table, max(1, width - _OUTPUT_GLYPH_COLUMNS))
     from esolangs.languages.circuit_diagram.generator.balance import (
         affine_circuit,  # circular
     )
@@ -791,30 +790,3 @@ def _balance(table: str, default: Any, **options: Any) -> Any:
     )
 
     return balance_circuit_diagram(table, default, **options)
-
-
-LANGUAGE = Language(
-    "Circuit Diagram",
-    RuntimeSpec(
-        "circuit_diagram",
-        category="grid_based",
-        split=True,
-        eof="resolves its inputs while laying the grid",
-    ),
-    certification=CertificationSpec(
-        layout_switch=(7, 8),
-        # The H-layout is not asymptotic below n=8, so it has no room for a
-        # third rung; the deep contract carries it on a backstop for the same
-        # reason, and its area recurrence is checked with the construction
-        # invariants.
-        scaling_rungs=(8, 9),
-        documented_sizes=(52_057, 106_751, 2.05),
-        proof_workspace=(workspace, False, (3, 6)),
-    ),
-    example=Example(slow_build=True),
-    backend=BooleanBackend(generate=circuit_diagram, balance=_balance, grid=True),
-    contract=BooleanContract(
-        input_shape="char_stream",
-        ignores_whitespace=True,
-    ),
-)
