@@ -14,6 +14,7 @@ from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import _capture_workspace, complete_vm, make_vm
 from scripts.benchmark import WrittenState, state_bits
 from tests.interpreters.semantic_oracles import brainfuck
+from tests.support.workspace_oracle import WorkspaceOracle
 
 
 def test_model_components_are_named_complete_and_immutable():
@@ -83,10 +84,23 @@ def test_accounting_refuses_a_mid_run_model_change():
     for changed in (
         WorkspaceModel("two-v2", model.components).capture(cursor=1, cells=(1,)),
         WorkspaceModel("two-v1", ("cells", "cursor")).capture(cursor=1, cells=(1,)),
-        (1, (1,)),
     ):
         with pytest.raises(ValueError, match="model changed"):
             written.sample(changed)
+    oracle = WorkspaceOracle(model.capture(cursor=0, cells=(0,)))
+    for value, bits in ((False, 1), (0, 1), (255, 8), (-255, 9)):
+        assert oracle.width(value) == bits
+    for cursor, cells, expected in ((1, (8, -1), 7), (2, (0,), 8)):
+        snapshot = model.capture(cursor=cursor, cells=cells)
+        written.sample(snapshot)
+        oracle.sample(snapshot)
+        assert written.bits == oracle.bits == expected
+    # A missing component peak must be observable, rather than a vacuous match.
+    written._peaks[1] = 0
+    with pytest.raises(AssertionError):
+        assert written.bits == oracle.bits
+    with pytest.raises(TypeError, match="undeclared workspace payload"):
+        oracle.width([])
 
 
 class _PaddedMachine(_Machine):
@@ -163,11 +177,12 @@ def test_cycle_snapshot_regrouping_cannot_change_workspace(monkeypatch):
     )
     vm = make_vm("Brainfuck", "+.")
     semantic = WrittenState(_capture_workspace(vm))
-    regrouped = WrittenState(vm.snapshot())
+    grouped = WorkspaceModel("brainfuck-grouped-test-v1", ("state", "input_cursor"))
+    regrouped = WrittenState(WorkspaceSnapshot(grouped, vm.snapshot()))
     while not vm.halted:
         vm.step()
         semantic.sample(_capture_workspace(vm))
-        regrouped.sample(vm.snapshot())
+        regrouped.sample(WorkspaceSnapshot(grouped, vm.snapshot()))
     # PC: two bits; written tape: one. The regrouped tuple also counts the idle pointer.
     assert semantic.bits == 3
     assert regrouped.bits == 4
@@ -189,20 +204,75 @@ def test_input_progress_and_failed_reads_are_observed():
 
 
 def test_an_invalid_owned_adapter_cannot_fall_back(monkeypatch):
-    monkeypatch.setattr(_Machine, "workspace_snapshot", lambda self: self.snapshot())
-    with pytest.raises(TypeError, match="WorkspaceSnapshot"):
-        _capture_workspace(make_vm("Brainfuck", "+."))
+    from tests.support.samples import SAMPLES
+
+    def forbidden(*_args):
+        raise AssertionError("cycle snapshot reached accounting")
+
+    non_boolean = 0
+    for language in LANGUAGES.values():
+        if language.backend is not None:
+            continue
+        source, stdin = SAMPLES[language.name]
+        artifact = esolangs.ProgramArtifact(source, language.name)
+        vm = make_vm(language.name, artifact, stdin=stdin)
+        saved = _capture_workspace(vm)
+        retained = {saved}
+        measured = WrittenState(saved)
+        oracle = WorkspaceOracle(saved)
+        monkeypatch.setattr(vm._machine, "snapshot", forbidden)
+        for _ in range(len(source) + 1):
+            if vm.halted:
+                break
+            vm.step()
+            snapshot = _capture_workspace(vm)
+            measured.sample(snapshot)
+            oracle.sample(snapshot)
+            assert measured.bits == oracle.bits
+            assert saved in retained
+        assert vm.halted
+        assert measured.bits > 0
+        assert isinstance(_capture_workspace(vm), WorkspaceSnapshot)
+        assert saved in retained
+        assert vm.output == esolangs.run(language.name, artifact, stdin=stdin).output
+        non_boolean += 1
+    assert non_boolean > 0
+    vm = make_vm("Brainfuck", "+.")
+    monkeypatch.setattr(_Machine, "snapshot", forbidden)
+    with monkeypatch.context() as patch:
+        patch.setattr(_Machine, "workspace_snapshot", lambda _self: ())
+        with pytest.raises(TypeError, match="WorkspaceSnapshot"):
+            _capture_workspace(vm)
+    with monkeypatch.context() as patch:
+        patch.delattr(_Machine, "workspace_snapshot")
+        with pytest.raises(TypeError, match="requires workspace_snapshot"):
+            _capture_workspace(vm)
+    with monkeypatch.context() as patch:
+        patch.setattr(_Machine, "workspace_snapshot", None)
+        with pytest.raises(TypeError, match="requires workspace_snapshot"):
+            _capture_workspace(vm)
+
+    class SnapshotOnly:
+        snapshot = forbidden
+
+    with pytest.raises(TypeError, match="registered VM"):
+        _capture_workspace(SnapshotOnly())
 
 
 def _declared_boolean_models():
     ledger = Path(__file__).resolve().parents[2] / "docs/migration-status.csv"
     with ledger.open() as source:
-        return [
-            (row["language"], row["workspace_model"])
-            for row in csv.DictReader(source)
-            if row["workspace"] != "snapshot-fallback"
-            and row["boolean_backend"] == "yes"
-        ]
+        rows = list(csv.DictReader(source))
+    assert {row["language"] for row in rows} == LANGUAGES.keys()
+    assert len(rows) == len(LANGUAGES)
+    for row in rows:
+        assert row["workspace"] in {"owned-adapter", "inherited-adapter"}, row
+        assert row["workspace_model"] not in {"", "needs-review"}, row
+    return [
+        (row["language"], row["workspace_model"])
+        for row in rows
+        if row["boolean_backend"] == "yes"
+    ]
 
 
 # The complete word-store accounting witness takes 2.04 s in a serial run.
@@ -227,6 +297,7 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
     assert saved.model.name == model
     retained = {saved}
     measured = WrittenState(saved)
+    oracle = WorkspaceOracle(saved)
     monkeypatch.setattr(type(vm._machine), "snapshot", lambda _self: ())
     capabilities = LANGUAGES[name].runtime.capabilities
     periodic = (
@@ -249,7 +320,10 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
         if vm.halted:
             break
         vm.step()
-        measured.sample(_capture_workspace(vm))
+        captured = _capture_workspace(vm)
+        measured.sample(captured)
+        oracle.sample(captured)
+        assert measured.bits == oracle.bits, (name, captured)
         assert saved in retained
     else:
         pytest.fail(f"one-input accounting witness exceeded {budget} commands")
@@ -260,6 +334,8 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
     else:
         complete_vm(vm)
     measured.sample(_capture_workspace(vm))
+    oracle.sample(_capture_workspace(vm))
+    assert measured.bits == oracle.bits, name
     assert measured.bits > 0
     if termination:
         assert vm.halted

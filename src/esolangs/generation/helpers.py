@@ -9,6 +9,7 @@ from itertools import pairwise
 from typing import NamedTuple
 
 from esolangs.exceptions import TruthTableError
+from esolangs.generation.lookup import prefix_counts as _prefix_counts
 from esolangs.generation.lookup import symmetric_outputs as _symmetric_outputs
 from esolangs.runtime.source_hints import with_hint
 
@@ -54,9 +55,7 @@ def narrowest_grid(*candidates: str) -> str:
 
 def constant_span_test(truth_table: str) -> Callable[[int, int], bool]:
     """Return an O(1) test for whether a half-open table span is constant."""
-    ones = [0]
-    for bit in truth_table:
-        ones.append(ones[-1] + (bit == "1"))
+    ones = _prefix_counts(truth_table, "1")
 
     def constant(start: int, stop: int) -> bool:
         count = ones[stop] - ones[start]
@@ -658,17 +657,6 @@ def decision_tree_body(
     move(2 * perm[0])
     node(0, 0)
     return "".join(cells), pos
-
-
-def _parity_bias(truth_table: str) -> int | None:
-    """Return the complement bit for parity, or None, in O(T)."""
-    bias = int(truth_table[0])
-    parity = bytearray(len(truth_table))
-    for row in range(1, len(truth_table)):
-        parity[row] = parity[row >> 1] ^ (row & 1)
-        if int(truth_table[row]) != parity[row] ^ bias:
-            return None
-    return bias
 
 
 def same_up_to_wrapping(template: str, plain: str) -> bool:

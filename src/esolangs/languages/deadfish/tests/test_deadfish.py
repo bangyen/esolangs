@@ -5,6 +5,7 @@ from esolangs.runtime.io import IO, ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.interpreters.contract import SnapshotContract, StateViewContract
 from tests.interpreters.runner import run_program
+from tests.support.workspace_oracle import WorkspaceOracle
 
 #: The wiki's four-line "Hello, world!", whose lines run as one program.
 _HELLO = "".join(
@@ -30,25 +31,26 @@ class TestDeadfish:
 
         check_raw_deadfish()
 
-        def parts(machine):
-            return (machine.code, *machine.state, machine.io.progress())
-
         for program in ("", "i", _HELLO, "iissso", "h", "xyz", "iio"):
             machine = _Machine(program, ScriptedIO())
             steps = 0
             measured = WrittenState(machine.workspace_snapshot())
-            legacy = WrittenState(parts(machine))
+            oracle = WorkspaceOracle(machine.workspace_snapshot())
             while not machine.halted:
                 machine.step()
                 captured = machine.workspace_snapshot()
-                assert captured.parts == parts(machine)
+                assert captured.parts == (
+                    machine.code,
+                    *machine.state,
+                    machine.io.progress(),
+                )
                 measured.sample(captured)
-                legacy.sample(parts(machine))
-                assert measured.bits == legacy.bits
+                oracle.sample(captured)
+                assert measured.bits == oracle.bits
                 steps += 1
             assert steps <= len(program), program
-            if program in ("h", "iio"):
-                assert measured.bits == {"h": 1, "iio": 4}[program]
+            if program in ("h", "iio", "iissso"):
+                assert measured.bits == {"h": 1, "iio": 4, "iissso": 8}[program]
 
 
 def _machine(code: object) -> object:

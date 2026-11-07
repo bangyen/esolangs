@@ -22,54 +22,7 @@ from collections.abc import Hashable
 from functools import cache
 from typing import Any, Protocol, cast, runtime_checkable
 
-from esolangs._cycles import (
-    _AffineMachine as _AffineMachine,
-)
-from esolangs._cycles import (
-    _branch_search as _branch_search,
-)
-from esolangs._cycles import (
-    _BranchingStepMachine as _BranchingStepMachine,
-)
-from esolangs._cycles import (
-    _checked_unwrap as _checked_unwrap,
-)
-from esolangs._cycles import (
-    _clamps_hold as _clamps_hold,
-)
-from esolangs._cycles import (
-    _climbs_forever as _climbs_forever,
-)
-from esolangs._cycles import (
-    _FramedMachine as _FramedMachine,
-)
-from esolangs._cycles import (
-    _grows_forever as _grows_forever,
-)
-from esolangs._cycles import (
-    _GrowthVisit as _GrowthVisit,
-)
-from esolangs._cycles import (
-    _refuse_random as _refuse_random,
-)
-from esolangs._cycles import (
-    _Snapshot as _Snapshot,
-)
-from esolangs._cycles import (
-    _StepMachine as _StepMachine,
-)
-from esolangs._cycles import (
-    _SteppableMachine as _SteppableMachine,
-)
-from esolangs._cycles import (
-    _TapeMachine as _TapeMachine,
-)
-from esolangs._cycles import (
-    _unwrap as _unwrap,
-)
-from esolangs._cycles import (
-    _Visit as _Visit,
-)
+import esolangs._cycles as _cycles
 from esolangs._cycles import (
     run_until_halt as run_until_halt,
 )
@@ -253,7 +206,7 @@ class VM(Protocol):
 class _DelegatingVM:
     """Wrap a registered interpreter, copying its exposed memory and stack."""
 
-    _machine: _StepMachine
+    _machine: _cycles._StepMachine
 
     def __init__(
         self,
@@ -277,12 +230,8 @@ class _DelegatingVM:
             ),
         )
         preparation = LANGUAGES[language].runtime.machine_preparation
-        if preparation is not None:
-            prepare = cast(MachinePreparation, getattr(module, preparation))
-            self._machine = prepare(code, options)(self._io)
-            return
-        state = module._Machine  # noqa: SLF001 - legacy interpreter adapter
-        self._machine = state(code, self._io, **options)
+        prepare = cast(MachinePreparation, getattr(module, preparation))
+        self._machine = prepare(code, options)(self._io)
 
     @property
     def output(self) -> str:
@@ -331,20 +280,15 @@ class _DelegatingVM:
     # position is a plain ``ind`` need not repeat it as ``ip``.
 
     def _view(self, name: str, default: object) -> Any:
-        """Read an explicit debug attribute, retaining legacy conventional names."""
-        if self._capabilities is None:
-            return getattr(self._machine, name, default)
+        """Read the declared debug attribute, or the absent-view default."""
         debug = self._capabilities.debug
         attribute = getattr(debug, name) if debug is not None else None
         return getattr(self._machine, attribute) if attribute is not None else default
 
     @property
     def ip(self) -> int | tuple[int, ...] | None:
-        """The current code position: ``ip``, else ``ind``, else ``None``."""
-        if self._capabilities is not None:
-            return cast("int | tuple[int, ...] | None", self._view("ip", None))
-        machine = self._machine
-        return getattr(machine, "ip", getattr(machine, "ind", None))
+        """The declared current code position, or ``None``."""
+        return cast("int | tuple[int, ...] | None", self._view("ip", None))
 
     @property
     def memory(self) -> list[int]:
@@ -369,39 +313,31 @@ class _DelegatingVM:
         """The stack, or empty where the language has none."""
         return list(self._view("stack", ()))
 
-    # Declared capabilities take precedence over legacy machine conventions.
-
     @property
     def self_halts(self) -> bool:
-        return trait(self._machine, "self_halts", self._capabilities)
+        return trait(self._capabilities, "self_halts")
 
     @property
     def ip_shape(self) -> IpShape:
-        if self._capabilities is not None:
-            debug = self._capabilities.debug
-            return debug.ip_shape if debug is not None else "offset"
-        return cast(IpShape, getattr(self._machine, "ip_shape", "offset"))
+        debug = self._capabilities.debug
+        return debug.ip_shape if debug is not None else "offset"
 
     @property
     def views(self) -> tuple[tuple[str, str], ...]:
-        if self._capabilities is not None:
-            debug = self._capabilities.debug
-            return machine_views(
-                self._machine, debug.views if debug is not None else ()
-            )
-        return machine_views(self._machine)
+        debug = self._capabilities.debug
+        return machine_views(self._machine, debug.views if debug is not None else ())
 
     @property
     def dumps_on_the_post_halt_step(self) -> bool:
-        return trait(self._machine, "dumps_on_the_post_halt_step", self._capabilities)
+        return trait(self._capabilities, "dumps_on_the_post_halt_step")
 
     @property
     def steppable_to_answer(self) -> bool:
-        return trait(self._machine, "steppable_to_answer", self._capabilities)
+        return trait(self._capabilities, "steppable_to_answer")
 
     @property
     def eof_is_a_value(self) -> bool:
-        return trait(self._machine, "eof_is_a_value", self._capabilities)
+        return trait(self._capabilities, "eof_is_a_value")
 
 
 def _capture_result(vm: VM) -> ExecutionResult:
@@ -424,31 +360,25 @@ def _capture_observation(
     return ExecutionResult(vm.output, None, None, None, report)
 
 
-def _capture_workspace(vm: VM) -> Hashable:
-    """Project owned semantic accounting state, retaining legacy snapshot models."""
-    if isinstance(vm, _DelegatingVM):
-        machine = vm._machine  # noqa: SLF001 - owned adapter
-        capture = getattr(type(machine), "workspace_snapshot", None)
-        if capture is not None:
-            state = capture(machine)
-            if not isinstance(state, WorkspaceSnapshot):
-                raise TypeError("workspace_snapshot must return a WorkspaceSnapshot")
-            return state
-    return cast(SnapshotVM, vm).snapshot()
+def _capture_workspace(vm: VM) -> WorkspaceSnapshot:
+    """Require a registered interpreter's declared semantic accounting model."""
+    if not isinstance(vm, _DelegatingVM):
+        raise TypeError("workspace accounting requires a registered VM")
+    machine = vm._machine  # noqa: SLF001 - owned adapter
+    capture = getattr(type(machine), "workspace_snapshot", None)
+    if not callable(capture):
+        raise TypeError("workspace accounting requires workspace_snapshot")
+    state = capture(machine)
+    if not isinstance(state, WorkspaceSnapshot):
+        raise TypeError("workspace_snapshot must return a WorkspaceSnapshot")
+    return state
 
 
 @cache
 def machine_traits(language: str) -> dict[str, bool]:
-    """Return ``language``'s driving traits without running anything.
-
-    Read off the state *class*, so :func:`esolangs.describe` needs no program.
-    """
+    """Return the language's declared driving traits without loading execution."""
     name = resolve(language)
-    capabilities = LANGUAGES[name].runtime.capabilities
-    if capabilities is not None:
-        return traits(None, capabilities)
-    state = interpreter_module(name)._Machine  # noqa: SLF001 - traits need no instance
-    return traits(state)
+    return traits(LANGUAGES[name].runtime.capabilities)
 
 
 @runtime_checkable

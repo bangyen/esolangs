@@ -39,6 +39,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import cast
 
+from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import (
     _validate_truth_table,
     constant_span_test,
@@ -60,10 +61,6 @@ from esolangs.languages.dig.generator._leaf import (
     _render,
 )
 from esolangs.languages.dig.generator._shared import _dig_indexed_shared
-from esolangs.languages.dig.proof_formulas import execution, workspace
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
 
 # Dig blocks for one level of the decision tree.  ``$`` takes its count
 # from the digit beside it and looks up, right, down, left for one, so the
@@ -367,20 +364,6 @@ def _dig_quarter_turn(program: str) -> str:
     return "\n".join("".join(row).rstrip() for row in grid)
 
 
-def _dig_parity_bias(table: str) -> int | None:
-    """Recognize complementary residuals using fewer than 2T carry toggles."""
-    parity = bias = int(table[0])
-    for row, value in enumerate(table):
-        if int(value) != parity:
-            return None
-        carry = row
-        while carry & 1:
-            parity ^= 1
-            carry >>= 1
-        parity ^= 1
-    return bias
-
-
 def _dig_parity_chain(n: int, bias: int) -> str:
     """Chain the four-pass a+b-2ab stencil, retaining each preceding result."""
     # Reads/stores a,b; copies b, saves a+b; forms/stores ab; then subtracts
@@ -450,7 +433,7 @@ def dig(truth_table: str, width: int | None = None, *, share: bool = True) -> st
     """
     n = _validate_truth_table(truth_table)
     if n >= 2 and share and width is None:
-        bias = _dig_parity_bias(truth_table)
+        bias = parity_bias(truth_table)
         if bias is not None:
             return _dig_parity_chain(n, bias)
     built = _dig_build(truth_table, n, width, share=share)

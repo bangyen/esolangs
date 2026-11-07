@@ -28,6 +28,15 @@ def _answer(machine: BFMachine | _Machine) -> tuple[str, int]:
     "table", ["00", "01", "10", "11", pytest.param("0001", marks=pytest.mark.medium)]
 )
 def test_generated_sources_execute_every_row(table: str) -> None:
+    if table == "01":
+        from unittest.mock import patch
+
+        from esolangs.languages.unary import generator
+        from tests.support.generator_support import evaluate_generated
+
+        encode = generator._zeros
+        with patch.object(generator, "_zeros", side_effect=lambda _: encode(",+[]")):
+            assert evaluate_generated("Unary", table) == "10"
     source = unary(table)
     assert decode(source) == _decoded(table)
     n = len(table).bit_length() - 1
@@ -57,6 +66,25 @@ def test_source_cap_refuses_before_materialization(table: str) -> None:
     with pytest.raises(esolangs.GeneratorCapError, match=r"cap|max-inputs"):
         unary(table)
     assert unary("01")  # Positive control: the cap does not refuse every build.
+    if table == "0110":
+        admitted = refused = 0
+        for entries in itertools.product("01", repeat=4):
+            candidate = "".join(entries)
+            # Constants, a single input (possibly negated), or the AND chain
+            # fit nine commands; a general two-input tree exceeds that budget.
+            fits = (
+                candidate[:2] == candidate[2:]
+                or (candidate[0] == candidate[1] and candidate[2] == candidate[3])
+                or candidate == "0001"
+            )
+            if fits:
+                assert unary(candidate)
+                admitted += 1
+            else:
+                with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
+                    unary(candidate)
+                refused += 1
+        assert (admitted, refused) == (7, 9)
 
 
 @pytest.mark.medium

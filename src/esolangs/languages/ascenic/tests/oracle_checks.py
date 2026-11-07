@@ -7,7 +7,11 @@ from decimal import Decimal
 import pytest
 
 from esolangs.languages.ascenic.interpreter import _Machine
+from esolangs.runtime._state import WorkspaceModel
 from tests.interpreters.oracle_support import observed
+from tests.support.workspace_oracle import missing_workspace, workspace_view
+
+_WORKSPACE = WorkspaceModel("ascenic-v1", ("instruction", "stack", "input_cursor"))
 
 
 class _Draws:
@@ -149,13 +153,14 @@ def _model(source, stdin):
 
 def _agrees(factory, source, stdin):
     expected, rng = _model(source, stdin), _Draws()
+    checked = workspace_view(
+        expected[1],
+        _WORKSPACE,
+        lambda row: (row[0][0], row[0][1], row[-1]),
+        lambda m: (m.state[0], tuple(m.stack), m.ip, rng.used),
+    )
     assert (
-        observed(
-            lambda code, io: factory(code, io, rng),
-            source,
-            stdin,
-            lambda m: (m.state[0], tuple(m.stack), m.ip, rng.used),
-        )
+        observed(lambda code, io: factory(code, io, rng), source, stdin, checked)
         == expected
     ), (source, stdin)
     return expected
@@ -236,4 +241,7 @@ def check_raw_ascenic():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source, stdin)
-    return len(results), len(controls)
+    for component in _WORKSPACE.components:
+        with pytest.raises(AssertionError):
+            _agrees(missing_workspace(_Machine, component), _source(((3, 1),)), "")
+    return len(results), len(controls) + 3

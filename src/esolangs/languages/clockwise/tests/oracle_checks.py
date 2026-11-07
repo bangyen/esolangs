@@ -7,6 +7,13 @@ import pytest
 
 from esolangs.languages.clockwise.interpreter import _Machine
 from tests.interpreters.oracle_support import observed
+from tests.support import workspace_oracle
+from tests.support.workspace_oracle import missing_workspace, workspace_view
+
+_WORKSPACE = workspace_oracle.workspace_model(
+    "clockwise-v1",
+    "row column direction accumulator output_bits input_bits input_cursor",
+)
 
 
 def _model(lines, stdin):
@@ -82,10 +89,13 @@ def _model(lines, stdin):
 
 def _agrees(factory, lines, stdin):
     expected = _model(lines, stdin)
-    assert (
-        observed(factory, lines, stdin, lambda m: (*m.state, tuple(m.memory), m.ip))
-        == expected
-    ), (lines, stdin)
+    checked = workspace_view(
+        expected[1],
+        _WORKSPACE,
+        lambda row: (*row[0][:6], row[-1]),
+        lambda m: (*m.state, tuple(m.memory), m.ip),
+    )
+    assert observed(factory, lines, stdin, checked) == expected, (lines, stdin)
     return expected
 
 
@@ -164,4 +174,7 @@ def check_raw_clockwise():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, lines, stdin)
-    return len(results), len(controls)
+    for component in _WORKSPACE.components:
+        with pytest.raises(AssertionError):
+            _agrees(missing_workspace(_Machine, component), ["+S"], "x")
+    return len(results), len(controls) + 7

@@ -6,7 +6,14 @@ import random
 import pytest
 
 from esolangs.languages.arrowqueue.interpreter import _Machine
+from esolangs.runtime._state import WorkspaceModel
 from tests.interpreters.oracle_support import observed
+from tests.support.workspace_oracle import missing_workspace, workspace_view
+
+_WORKSPACE = WorkspaceModel(
+    "arrowqueue-v1",
+    ("row", "column", "direction", "queue", "input_cursor"),
+)
 
 
 def _model(lines):
@@ -68,15 +75,13 @@ def _model(lines):
 
 def _agrees(factory, lines):
     expected = _model(lines)
-    assert (
-        observed(
-            factory,
-            lines,
-            "unused λ",
-            lambda m: (*m.state, m.dumped, m.ip, tuple(m.stack)),
-        )
-        == expected
-    ), lines
+    checked = workspace_view(
+        expected[1],
+        _WORKSPACE,
+        lambda row: (*row[0][:4], row[-1]),
+        lambda m: (*m.state, m.dumped, m.ip, tuple(m.stack)),
+    )
+    assert observed(factory, lines, "unused λ", checked) == expected, lines
     return expected
 
 
@@ -159,4 +164,7 @@ def check_raw_arrowqueue():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, lines)
-    return len(results), len(controls)
+    for component in _WORKSPACE.components:
+        with pytest.raises(AssertionError):
+            _agrees(missing_workspace(_Machine, component), ["~~*"])
+    return len(results), len(controls) + 5

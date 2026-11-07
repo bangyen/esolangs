@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 from dataclasses import fields, is_dataclass
+from fractions import Fraction
 from functools import cache
 from importlib import import_module
+from math import isfinite
 from typing import Any, cast
 
 from esolangs.results import ExecutionResult
+from esolangs.runtime._json import canonical_integer
 from esolangs.runtime._lifecycle import BoundaryCycle, Completion, CompletionReport
 from esolangs.runtime._proof import (
     BranchProof,
@@ -17,6 +20,7 @@ from esolangs.runtime._proof import (
     checked_decision,
     checked_termination,
 )
+from esolangs.runtime._snapshot import SnapshotCodec
 
 
 @cache
@@ -41,13 +45,34 @@ def _record_type(module_name: str, name: str) -> type[Any]:
     raise ValueError("undeclared immutable snapshot record")
 
 
+@cache
+def _owned_codec(module_name: str, name: str) -> SnapshotCodec[Any]:
+    """Resolve an explicitly declared codec from a registered interpreter."""
+    from esolangs.registry import INTERPRETERS
+
+    if module_name not in INTERPRETERS.values():
+        raise ValueError("unregistered snapshot codec module")
+    for codec in getattr(import_module(module_name), "SNAPSHOT_CODECS", ()):
+        if (
+            isinstance(codec, SnapshotCodec)
+            and codec.cls.__module__ == module_name
+            and codec.cls.__qualname__ == name
+        ):
+            return codec
+    raise ValueError("undeclared snapshot codec")
+
+
 def _state_wire(state: Hashable) -> Any:
     """Tag immutable containers so JSON cannot turn snapshots into lists."""
+    if type(state) is float and not isfinite(state):
+        raise ValueError("non-finite cycle state")
     # A valid program's integers can exceed Python's decimal rendering cap.
     if type(state) is int and state.bit_length() > 1024:
         return {"int": hex(state)}
     if state is None or type(state) in (str, int, bool, float):
         return state
+    if type(state) is Fraction:
+        return {"fraction": [hex(state.numerator), hex(state.denominator)]}
     if isinstance(state, bytes):
         return {"bytes": state.hex()}
     if isinstance(state, tuple):
@@ -66,26 +91,76 @@ def _state_wire(state: Hashable) -> Any:
                 },
             }
         }
-    raise ValueError(f"unsupported cycle state: {type(state).__name__}")
+    codec = _owned_codec(type(state).__module__, type(state).__qualname__)
+    return {
+        "owned": {
+            "module": codec.cls.__module__,
+            "name": codec.cls.__qualname__,
+            "value": _state_wire(codec.encode(state)),
+        }
+    }
+
+
+def _fraction_from_wire(pair: Any) -> Fraction:
+    """Require the reduced positive-denominator representation from Fraction."""
+    if not isinstance(pair, list) or len(pair) != 2:
+        raise ValueError("invalid snapshot fraction")
+    numerator, denominator = map(canonical_integer, pair)
+    if denominator <= 0:
+        raise ValueError("invalid snapshot denominator")
+    fraction = Fraction(numerator, denominator)
+    if (fraction.numerator, fraction.denominator) != (numerator, denominator):
+        raise ValueError("noncanonical snapshot fraction")
+    return fraction
+
+
+def _owned_from_wire(owned: Any) -> Hashable:
+    """Restore declared owned values, normalizing malformed payload failures."""
+    if (
+        not isinstance(owned, dict)
+        or set(owned) != {"module", "name", "value"}
+        or not isinstance(owned["module"], str)
+        or not isinstance(owned["name"], str)
+    ):
+        raise ValueError("invalid owned snapshot")
+    codec = _owned_codec(owned["module"], owned["name"])
+    payload = _state_from_wire(owned["value"])
+    try:
+        decoded_value = codec.decode(payload)
+    except TypeError as error:
+        raise ValueError("invalid owned snapshot payload") from error
+    if type(decoded_value) is not codec.cls or codec.encode(decoded_value) != payload:
+        raise ValueError("noncanonical owned snapshot")
+    hash(decoded_value)
+    return cast("Hashable", decoded_value)
 
 
 def _state_from_wire(value: Any) -> Hashable:
     """Restore supported immutable snapshots, refusing untagged containers."""
+    if type(value) is float and not isfinite(value):
+        raise ValueError("non-finite cycle state")
     if value is None or type(value) in (str, int, bool, float):
         return cast("Hashable", value)
     if not isinstance(value, dict) or len(value) != 1:
         raise ValueError("invalid cycle state")
     if "bytes" in value and isinstance(value["bytes"], str):
-        return bytes.fromhex(value["bytes"])
-    if (
-        "int" in value
-        and isinstance(value["int"], str)
-        and value["int"].startswith(("0x", "-0x"))
-    ):
-        return int(value["int"], 16)
+        decoded = bytes.fromhex(value["bytes"])
+        if decoded.hex() != value["bytes"]:
+            raise ValueError("noncanonical cycle bytes")
+        return decoded
+    if "int" in value:
+        return canonical_integer(value["int"])
+    if "fraction" in value:
+        return _fraction_from_wire(value["fraction"])
+    if "owned" in value:
+        return _owned_from_wire(value["owned"])
     if "record" in value:
         record = value["record"]
-        if not isinstance(record, dict) or not isinstance(record["fields"], dict):
+        if (
+            not isinstance(record, dict)
+            or set(record) != {"module", "name", "fields"}
+            or not isinstance(record["fields"], dict)
+        ):
             raise ValueError("invalid snapshot record")
         if not isinstance(record["module"], str) or not isinstance(record["name"], str):
             raise ValueError("invalid snapshot record type")
@@ -103,7 +178,11 @@ def _state_from_wire(value: Any) -> Hashable:
         )
     for key, build in (("tuple", tuple), ("frozenset", frozenset)):
         if key in value and isinstance(value[key], list):
-            return build(_state_from_wire(item) for item in value[key])
+            items = tuple(_state_from_wire(item) for item in value[key])
+            decoded_items = build(items)
+            if len(decoded_items) != len(items):
+                raise ValueError("duplicate cycle state member")
+            return decoded_items
     raise ValueError("invalid cycle state tag")
 
 
@@ -128,7 +207,12 @@ def _cycle_wire(cycle: BoundaryCycle | None) -> dict[str, Any] | None:
 def _cycle_from_wire(value: Any) -> BoundaryCycle | None:
     if value is None:
         return None
-    if not isinstance(value, dict):
+    if not isinstance(value, dict) or set(value) != {
+        "state",
+        "first_pass",
+        "repeat_pass",
+        "commands_per_pass",
+    }:
         raise ValueError("invalid boundary cycle")
     return BoundaryCycle(
         _state_from_wire(value["state"]),
@@ -211,12 +295,20 @@ def encode_decision(decision: CycleDecision) -> dict[str, Any]:
 
 def decode_decision(metadata: Any) -> CycleDecision:
     """Validate all proof fields before a worker can decide termination."""
-    if not isinstance(metadata, dict) or type(metadata["halts"]) is not bool:
+    if (
+        not isinstance(metadata, dict)
+        or set(metadata) != {"halts", "commands", "cycle", "branches"}
+        or type(metadata["halts"]) is not bool
+    ):
         raise ValueError("invalid termination decision")
     branch = None
     if metadata["branches"] is not None:
         value = metadata["branches"]
-        if not isinstance(value, dict) or not isinstance(value["transitions"], list):
+        if (
+            not isinstance(value, dict)
+            or set(value) != {"root", "transitions", "halts", "terminal"}
+            or not isinstance(value["transitions"], list)
+        ):
             raise ValueError("invalid branching evidence")
         transitions = []
         for row in value["transitions"]:

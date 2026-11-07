@@ -4,7 +4,8 @@ import random
 from itertools import product
 
 from esolangs.generation import helpers
-from esolangs.generation.algebraic import AffineForm, affine_form
+from esolangs.generation.algebraic import AffineForm, affine_form, parity_bias
+from esolangs.generation.lookup import binary_weights
 from tests.support.witness_tables import witnesses
 
 
@@ -19,6 +20,9 @@ def _oracle(table: str, n: int) -> list[int]:
 
 
 def test_dependencies_exhaustive() -> None:
+    assert not hasattr(helpers, "_parity_bias")
+    assert parity_bias("0") == 0
+    assert parity_bias("1") == 1
     for n in range(1, 5):
         forms = {
             "".join(
@@ -37,9 +41,16 @@ def test_dependencies_exhaustive() -> None:
         for table in tables:
             dependencies = _oracle(table, n)
             assert helpers.essential_inputs(table, n) == dependencies
-            assert affine_form(table, n) == forms.get(table)
+            form = forms.get(table)
+            assert affine_form(table, n) == form
+            assert parity_bias(table) == (
+                form.bias if form is not None and all(form.coefficients) else None
+            )
             lookup = helpers.input_weights(table, n)
             assert isinstance(lookup, helpers.WeightedLookup)
+            assert (
+                binary_weights([i in dependencies for i in range(n)]) == lookup.weights
+            )
             for row, bit in zip(product((0, 1), repeat=n), table, strict=True):
                 assert (
                     lookup.table[
@@ -65,8 +76,22 @@ def test_dependencies_exhaustive() -> None:
 
 
 def test_dependencies_late_witnesses_and_ignored_inputs() -> None:
+    for n in (11, 12, 16):
+        for bias in (0, 1):
+            parity = "".join(str((row.bit_count() & 1) ^ bias) for row in range(1 << n))
+            assert parity_bias(parity) == bias
+            for row in (0, 1, 1023, 1024, 1025, 1 << (n - 1), (1 << n) - 1):
+                corrupted = parity[:row] + str(1 - int(parity[row])) + parity[row + 1 :]
+                assert parity_bias(corrupted) is None
     rng = random.Random(929)
     for n in range(5, 11):
+        for bias in (0, 1):
+            parity = "".join(
+                str((sum(bits) + bias) % 2) for bits in product((0, 1), repeat=n)
+            )
+            assert parity_bias(parity) == bias
+            late_fault = parity[:-1] + str(1 - int(parity[-1]))
+            assert parity_bias(late_fault) is None
         tables = ["0" * (1 << n), "0" * ((1 << n) - 1) + "1"]
         tables += [
             "".join(str((row >> bit) & 1) for row in range(1 << n)) for bit in range(n)

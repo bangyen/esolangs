@@ -24,8 +24,6 @@ Decisions:
     it must be a zero row ([ablations.eighth_input]).
 """
 
-from typing import Any
-
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
@@ -34,7 +32,6 @@ from esolangs.generation.helpers import (
     input_weights,
     symmetric_weights,
 )
-from esolangs.registry._certification import Payload
 
 
 def _bfstack_encoder(weights: list[int], start: int = 1) -> str:
@@ -85,7 +82,12 @@ def _start(projected: str) -> int:
     """
     if len(projected) < 256:
         return 1
-    return next(start for start in range(256) if projected[(256 - start) % 256] == "0")
+    if projected[0] == "0":
+        return 0
+    last = projected.rfind("0", 1, 256)
+    if last < 0:
+        raise StopIteration
+    return 256 - last
 
 
 def _bfstack_decoder(truth_table: str, start: int = 1) -> str:
@@ -178,9 +180,3 @@ def _bfstack_plain(truth_table: str) -> str:
         return ">+," + "-" * _ASCII_ZERO + "[<-" + one + ">]<[<" + zero + ">]<"
 
     return build(0, 0, len(truth_table))
-
-
-def _payload(state: Any) -> Payload:
-    """Split out the data stack, loop stack and pc; the cursor is I/O state."""
-    data, control, pc, _cursor = state
-    return data, control, pc, 0

@@ -7,7 +7,14 @@ from fractions import Fraction
 import pytest
 
 from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine
+from esolangs.runtime._state import WorkspaceModel
 from tests.interpreters.oracle_support import observed
+from tests.support.workspace_oracle import missing_workspace, workspace_view
+
+_WORKSPACE = WorkspaceModel(
+    "blindfolded-arithmetic-v1",
+    ("configuration", "stopped", "input_cursor"),
+)
 
 
 def _parse(source):
@@ -94,12 +101,26 @@ def _model(source, stdin):
 
 def _agrees(factory, source, stdin):
     expected = _model(source, stdin)
-    assert (
-        observed(
-            factory, source, stdin, lambda m: (*m.state, tuple(m.memory), m.ip), cap=16
-        )
-        == expected
-    ), (source, stdin)
+    configuration = None
+
+    def parts(row):
+        nonlocal configuration
+        current = row[0][:2]
+        # Equal immutable views retain the width oracle's identity memo.
+        if current != configuration:
+            configuration = current
+        return configuration, row[1], row[-1]
+
+    checked = workspace_view(
+        expected[1],
+        _WORKSPACE,
+        parts,
+        lambda m: (*m.state, tuple(m.memory), m.ip),
+    )
+    assert observed(factory, source, stdin, checked, cap=16) == expected, (
+        source,
+        stdin,
+    )
     return expected
 
 
@@ -205,4 +226,7 @@ def check_raw_blindfolded_arithmetic():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source, stdin)
-    return len(results), len(controls)
+    for component in _WORKSPACE.components:
+        with pytest.raises(AssertionError):
+            _agrees(missing_workspace(_Machine, component), "i=i/i", "1")
+    return len(results), len(controls) + 3
