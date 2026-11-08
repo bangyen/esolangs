@@ -6,8 +6,10 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.dinac.interpreter import _Machine, run
+from esolangs.languages.dinac.tests.oracle_checks import check_raw_dinac
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.interpreters.runner import native_runner
 
 # Two lines carry a trailing space: ``OUT ' `` is the space of the greeting,
 # ``OUT 'r `` has a stray one the parser must tolerate.
@@ -120,14 +122,7 @@ DEADFISH_RAW = DEADFISH.replace(
 AND = "DEF/00 and a:00 b:00\n    IF a\n        GIVE ~~b\n    ELSE\n        GIVE 00\n"
 
 
-def out(code: str, stdin: str = "") -> str:
-    io = ScriptedIO(stdin)
-    run(code, io)
-    return io.getvalue()
-
-
-def test_hello_world() -> None:
-    assert out(HELLO) == "Hello, World!\n"
+out = native_runner(run)
 
 
 def test_truth_machine_prints_the_two_hex_digits() -> None:
@@ -185,6 +180,7 @@ def test_add1_with_a_one_digit_literal_is_refused_and_both_repairs_run() -> None
         ("OUT $", "$"),
         ("OUT ~~05", "01"),
         ("OUT ~(01 = 01)", "00"),
+        (HELLO, "Hello, World!\n"),
     ],
 )
 def test_expressions(code: str, expected: str) -> None:
@@ -192,6 +188,7 @@ def test_expressions(code: str, expected: str) -> None:
 
 
 def test_lowercase_hex_is_a_name() -> None:
+    check_raw_dinac()
     with pytest.raises(HaltError, match="undeclared name 'ff'"):
         run("OUT ff", ScriptedIO())
 

@@ -1,13 +1,18 @@
 """Covers :mod:`esolangs.languages.eval.generator`."""
 
+from collections import deque
+from math import factorial
+
 import esolangs
 from esolangs.generation.helpers import TEMPLATE_CHAR, permute_truth_table
 from esolangs.languages.eval import generator as boolean
-from esolangs.languages.eval.generator import PAIR
+from esolangs.languages.eval.generator import PAIR, eval_setters
 from esolangs.languages.eval.tests.eval_support import (
     _eval_ordered,
     _eval_stack_programs,
 )
+from esolangs.runtime.io import ScriptedIO
+from tests.support.analysis_support import assert_analysis_complement
 from tests.support.witness_tables import row_bits
 
 #: One input's run, as the template spells it.
@@ -19,7 +24,6 @@ class TestEvalBoolean:
 
     def run_eval(self, prog: str) -> str:
         from esolangs.languages.eval.interpreter import run
-        from esolangs.runtime.io import ScriptedIO
 
         io_ = ScriptedIO("")
         run(prog, io_)
@@ -31,7 +35,6 @@ class TestEvalBoolean:
 
     def test_ignored_inputs_shrink_the_lookup(self) -> None:
         """A constant table pushes one result; its staged inputs never drain."""
-        from tests.support.analysis_support import assert_analysis_complement
         from tests.support.witness_tables import parity
 
         assert not {"_EVAL_TREE_STACK", "_EVAL_READ_STACK"} & vars(boolean).keys()
@@ -100,8 +103,6 @@ class TestEvalBoolean:
 
     def test_stack_ops_reach_every_arrangement(self) -> None:
         """Two stacks with a reverse and a cross-move permute the bits."""
-        from math import factorial
-
         for n in (2, 3, 4):
             assert len(_eval_stack_programs(n)) == factorial(n)
         # The free arrangement is the one staging produces, and costs nothing.
@@ -116,8 +117,6 @@ class TestEvalBoolean:
 
     def test_reorder_catalog_matches_search(self) -> None:
         """The catalog fold reproduces the search it replaced, byte for byte."""
-        from collections import deque
-
         from esolangs.languages.eval.tests.eval_support import (
             _EVAL_MAX_OPS,
             _eval_stack_programs,
@@ -202,9 +201,7 @@ class TestEvalBoolean:
 
 
 def _check_constants() -> None:
-    from esolangs.languages.eval.generator import eval_setters
     from esolangs.languages.eval.interpreter import run
-    from esolangs.runtime.io import ScriptedIO
 
     for n in range(1, 13):
         for bit in "01":

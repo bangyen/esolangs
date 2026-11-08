@@ -5,13 +5,21 @@ import random
 import pytest
 
 import esolangs
+from esolangs.debugger import make_vm
+from esolangs.generation.helpers import permute_truth_table
+from esolangs.generation.shared_block import repeated_bank
 from esolangs.languages.painfuck import generator as boolean
+from esolangs.languages.painfuck.generator import _constant, _painfuck_shared, painfuck
+from esolangs.runtime.io import ScriptedIO
+from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
+    assert_shared_program,
     measure_run,
     multiple_tables,
 )
+from tests.support.screen_support import corpus
 
 
 class TestPainfuck:
@@ -32,7 +40,6 @@ class TestPainfuck:
         from esolangs.generation import shared_block
         from esolangs.generation.algebraic import affine_form
         from esolangs.generation.shared_flag import flag_tree_body
-        from tests.support.evaluation import _evaluate
 
         assert boolean.affine_form is affine_form
         assert boolean.flag_tree_body is flag_tree_body
@@ -64,10 +71,6 @@ class TestPainfuck:
 
 @pytest.mark.medium
 def test_shared_residual_executes_within_ledger() -> None:
-    from esolangs.languages.painfuck.generator import _painfuck_shared
-    from tests.support.generator_support import assert_shared_program
-    from tests.support.screen_support import corpus
-
     table = corpus(8)["tiled"]
     plain, _ = _painfuck_shared(table, tuple(range(8)), ())
     assert_shared_program(
@@ -82,11 +85,6 @@ def test_shared_residual_executes_within_ledger() -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("table", multiple_tables())
 def test_multiple_flags_execute_with_their_native_command_price(table) -> None:
-    from esolangs.debugger import make_vm
-    from esolangs.generation.helpers import permute_truth_table
-    from esolangs.generation.shared_block import repeated_bank
-    from esolangs.languages.painfuck.generator import _painfuck_shared
-
     n = len(table).bit_length() - 1
     served = 0
     for perm in (tuple(range(n)), tuple(reversed(range(n)))):
@@ -115,9 +113,6 @@ def test_multiple_flags_execute_with_their_native_command_price(table) -> None:
 # shard pushed it past the 15s scaled limit.
 @pytest.mark.slow
 def test_multiple_flags_reduce_dense_cap_program_within_ledger() -> None:
-    from esolangs.languages.painfuck.generator import _painfuck_shared
-    from tests.support.generator_support import assert_shared_program
-
     n = 16
     rng = random.Random(99123)
     table = "".join(str(rng.randrange(2)) for _ in range(1 << n))
@@ -143,8 +138,6 @@ def test_admission_bound_keeps_the_winning_shared_form() -> None:
     a bound computed that way excludes the winner and falls back
     to a longer form (368 and 675 characters respectively).
     """
-    from esolangs.languages.painfuck.generator import painfuck
-
     assert len(painfuck("10000001000101100001011001101000")) == 297
     assert (
         len(
@@ -156,7 +149,6 @@ def test_admission_bound_keeps_the_winning_shared_form() -> None:
 
 def _check_constants() -> None:
     from esolangs.languages.painfuck.interpreter import run
-    from esolangs.runtime.io import ScriptedIO
 
     for n in range(1, 13):
         for bit in "01":
@@ -173,8 +165,6 @@ def _check_constants() -> None:
                     assert_constant_output(run, program, io, bit, n)
                     assert io.input_num() == 7
 
-    from esolangs.languages.painfuck.generator import _constant
-
     for n in (6, 7, 8, 13, 14, 48, 49, 50, 342, 343, 344, 511, 512):
         for bit in (0, 1):
             io = ScriptedIO("1\n" * n + "7\n")
@@ -185,10 +175,8 @@ def _check_constants() -> None:
 
 
 def _check_zero_fold_and_chain() -> None:
-    from esolangs.languages.painfuck.generator import _painfuck_shared, painfuck
     from esolangs.languages.painfuck.interpreter import _Machine, _translate
     from esolangs.languages.painfuck.tests.formulas import _execution
-    from esolangs.runtime.io import ScriptedIO
 
     program, _ = _painfuck_shared("00000001", (0, 1, 2), ())
     # The empty zero child has no flag protocol; only the result adds one.

@@ -1,15 +1,18 @@
 """Unit tests for the Alight interpreter and its generator."""
 
+from fractions import Fraction
 from itertools import product
 from operator import add, mul, sub
 from typing import ClassVar
 
 import pytest
 
+from esolangs.debugger import make_debugger
 from esolangs.exceptions import HaltError
 from esolangs.generation.helpers import essential_inputs
 from esolangs.languages.alight.generator import alight
-from esolangs.languages.alight.interpreter import run
+from esolangs.languages.alight.interpreter import _machine as owned
+from esolangs.languages.alight.interpreter import prepare_machine, run
 from esolangs.languages.alight.interpreter._machine import _Machine
 from esolangs.languages.alight.interpreter._parse import (
     _Bin,
@@ -19,7 +22,9 @@ from esolangs.languages.alight.interpreter._parse import (
     _replace_first,
     _Val,
 )
+from esolangs.runtime._state import WorkspaceVariant
 from esolangs.runtime.io import ScriptedIO
+from esolangs.runtime.io import ScriptedIO as _ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from tests.interpreters.contract import (
     CycleContract,
@@ -30,6 +35,7 @@ from tests.interpreters.oracle_support import observed, stable_halt
 from tests.interpreters.runner import run_program
 from tests.support.fixtures import grid
 from tests.support.raises import assert_halts_with_hint, assert_rejected_with_hint
+from tests.support.workspace_oracle import WorkspaceWitness, workspace_model
 
 # The wiki's three examples, transcribed from the page source.  Trailing
 # spaces matter (each vertical ``turn right`` sits at a fixed column, and a
@@ -84,9 +90,35 @@ class TestExpressions:
     def _value(self, expr: str, stdin: str = "", expected: int | None = None) -> str:
         code = [f"begin;var v;set v {expr};out v;end;"]
         if expected is not None:
-            error, trace = observed(
-                _Machine, code, stdin, stable_halt(lambda m: dict(m.vars)), cap=12
+            witness = WorkspaceWitness(
+                workspace_model(
+                    "alight-v1", "walkers heap stopped input_cursor input_reads"
+                )
             )
+            positions = (5, 6, 12, len(code[0]) - 10, len(code[0]) - 4)
+            phase = 0
+
+            def view(machine):
+                nonlocal phase
+                bindings = frozenset()
+                if phase >= 2:
+                    value = (
+                        WorkspaceVariant("nil", ())
+                        if phase == 2
+                        else WorkspaceVariant("number", (expected, 1))
+                    )
+                    bindings = frozenset({("v", value)})
+                walker = WorkspaceVariant(
+                    "walker",
+                    (0, positions[min(phase, 4)], (0, 1), bindings, None, None),
+                )
+                witness.sample(
+                    machine.workspace_snapshot(), ((walker,), (), phase >= 5, 0, 0)
+                )
+                phase += 1
+                return dict(machine.vars)
+
+            error, trace = observed(_Machine, code, stdin, stable_halt(view), cap=12)
             assert error is None
             assert trace[-1] == ({"v": expected}, True, chr(expected), 0, 0)
         return _run(code, stdin)
@@ -360,12 +392,8 @@ class TestSnapshot(SnapshotContract):
         assert banked == copy
         assert banked != machine.snapshot()
 
-        from fractions import Fraction
-
-        from esolangs.languages.alight.interpreter import _machine as owned
         from esolangs.languages.alight.interpreter._parse import _Not
         from esolangs.languages.alight.interpreter._workspace import _Graph
-        from esolangs.runtime._state import WorkspaceVariant
         from scripts.benchmark import state_bits
 
         def forbidden(*_args):
@@ -666,8 +694,6 @@ def test_at_list_update_and_aliases(
     )
     assert _run([program], "", list_update) == expected
 
-    from esolangs.languages.alight.interpreter import prepare_machine
-
     source = [program]
     options = {"list_update": list_update}
     factory = prepare_machine(source, options)
@@ -681,7 +707,6 @@ def test_at_list_update_and_aliases(
     assert first.io.getvalue() == expected
     from esolangs import DialectSettings
     from esolangs import run as run_api
-    from esolangs.debugger import make_debugger
 
     settings = DialectSettings(list_update=list_update)
     native = run_api("Alight", program, settings=settings)
@@ -725,8 +750,6 @@ def test_alight_notation(source, syntax) -> None:
         assert io.getvalue() == "B"
 
     if syntax != "bad":
-        from esolangs.languages.alight.interpreter import prepare_machine
-
         factory = prepare_machine(
             f"begin;var a;set a {source};out a;end;",
             {"expression_syntax": syntax},
@@ -848,7 +871,6 @@ class TestPureTransition:
 
     def test_the_shell_writes_before_a_later_read(self) -> None:
         """An ``out`` effect is applied before a later ``inp`` reads."""
-        from esolangs.runtime.io import ScriptedIO as _ScriptedIO
 
         class LoggingIO(_ScriptedIO):
             def __init__(self, stdin: str) -> None:

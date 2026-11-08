@@ -9,6 +9,7 @@ import pytest
 
 import esolangs
 from esolangs import run as execute
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
@@ -25,6 +26,7 @@ from esolangs.languages.slow_acv_mammalian.wrapping import (
 )
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
 from tests.support.witness_tables import witnesses
@@ -116,15 +118,21 @@ def test_mod255_ignored_inputs_keep_reads_and_the_smaller_candidate(
 class TestSlowAcvMammalian:
     """The decision tree LEAPFROG makes possible."""
 
-    def test_constant_tables_still_read_every_input(self) -> None:
+    def test_constant_tables_still_read_every_input(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """A constant table consumes all ``n`` inputs."""
 
+        assert boolean.constant_output is constant_output
         for table in ("0000", "1111", "0110"):
             program = boolean.slow_acv_mammalian(table)
             assert program.split().count("ACCEPT") == 2  # one per input
             io_obj = ScriptedIO("0\n" * 8)
             run_until_halt_or_cycle(_Machine(program, io_obj))
             assert io_obj.position() == 2
+        monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
+        mutant = esolangs.generate("SLOW ACV MAMMALIAN", "00")
+        assert execute("SLOW ACV MAMMALIAN", mutant, stdin="0").output == "1"
 
     def test_a_node_opens_the_accumulator_on_a_clean_digit(self) -> None:
         """``ACCEPT`` is entered with ``acc % 256 == 48``, whatever the state."""
@@ -276,7 +284,6 @@ class TestSlowAcvMammalian:
         from esolangs.languages.slow_acv_mammalian.interpreter import (
             _advance as advance,
         )
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
 
         def at_target(state, n, byte=None, *, moduli=DEFAULT_MODULI):
             out = advance(state, n, byte, moduli=moduli)
@@ -309,7 +316,6 @@ class TestSlowAcvMammalian:
         from esolangs.languages.slow_acv_mammalian.interpreter import (
             _advance as advance,
         )
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
 
         def at_target(state, n, byte=None, *, moduli=DEFAULT_MODULI):
             out = advance(state, n, byte, moduli=moduli)
@@ -949,8 +955,6 @@ def test_mammalian_hands_back_a_program_with_no_words() -> None:
 @pytest.mark.parametrize("io", [255, 256])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_print_array_is_independent_of_every_input(cell, io, bit) -> None:
-    from tests.support.evaluation import _evaluate
-
     table = bit * 256
     settings = esolangs.DialectSettings(cell_modulus=cell, io_modulus=io)
     program = esolangs.generate("SLOW ACV MAMMALIAN", table, settings=settings).source

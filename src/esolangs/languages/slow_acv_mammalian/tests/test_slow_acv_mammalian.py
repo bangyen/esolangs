@@ -5,9 +5,15 @@ from functools import partial
 import pytest
 
 from esolangs.languages.slow_acv_mammalian.interpreter import (
+    _advance,
+    _Machine,
+    _partial,
+    _total,
+    run,
+)
+from esolangs.languages.slow_acv_mammalian.interpreter import (
     _Machine as SlowAcvMammalian,
 )
-from esolangs.languages.slow_acv_mammalian.interpreter import run
 from esolangs.runtime.io import IO, ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from tests.interpreters.contract import SnapshotContract
@@ -47,8 +53,6 @@ class TestMammalian:
 
     def test_accept_appends_a_newline(self) -> None:
         """ACCEPT appends a newline byte, narrowed like other input."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-        from esolangs.runtime.io import ScriptedIO
 
         def accepted(stdin: str) -> list[int]:
             machine = _Machine("ACCEPT", ScriptedIO(stdin))
@@ -66,9 +70,6 @@ class TestMammalian:
         self, io_modulus: int | None, printed: str
     ) -> None:
         """PRONOUNCE prints ``acc`` modulo 255 ("modulo 255"), or 256 if asked."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-        from esolangs.runtime.io import ScriptedIO
-
         # SEED puts 1 in lst[0]; ACCEPT folds 0xff against acc 0 and appends
         # it; DIGEST xors the accumulator with the sum, giving 256.
         io = ScriptedIO("\xff\n")
@@ -81,9 +82,6 @@ class TestMammalian:
 
     def test_seed_wraps_its_register_at_a_byte(self) -> None:
         """``SEED``'s addition wraps too, at the same 256."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-        from esolangs.runtime.io import ScriptedIO
-
         machine = _Machine("CONSUME ACCEPT SEED", ScriptedIO("\xff\n"))
         while not machine.halted:
             machine.step()
@@ -91,8 +89,6 @@ class TestMammalian:
 
     def test_sprint_needs_a_position_inside_the_array(self) -> None:
         """``SPRINT`` is a NOP unless the accumulator indexes a real cell."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-
         machine = _Machine("CONSUME SPRINT", IO())
         while not machine.halted:
             machine.step()
@@ -100,8 +96,6 @@ class TestMammalian:
         assert machine.ptr == 0
 
     def test_fast_run_covers_each_control_branch(self) -> None:
-        from esolangs.runtime.io import ScriptedIO
-
         run(
             "CONSUME SEED CONFLAGRATE EXCRETE CONSUME FISSION DIGEST SPRINT",
             ScriptedIO(),
@@ -116,29 +110,21 @@ class TestPartial:
 
     def test_consume_takes_the_middle_cell(self) -> None:
         """``CONSUME`` pops ``(len - 1) // 2``, the lower of the two middles."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _partial
-
         after, acc = _partial(3, (10, 11, 12), 0)
         assert acc == 11
         assert after == (10, 12)
 
     def test_consume_on_an_empty_array_leaves_the_state_alone(self) -> None:
-        from esolangs.languages.slow_acv_mammalian.interpreter import _partial
-
         assert _partial(3, (), 7) == ((), 7)
 
     def test_fission_splits_the_middle_cell(self) -> None:
         """``FISSION`` halves the same middle cell and hangs it off both ends."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _partial
-
         after, acc = _partial(4, (10, 12, 14), 3)
         assert acc == 3
         assert after == (6, 10, 14, 6)
 
     def test_excrete_stores_the_accumulator_modulo_the_io_modulus(self) -> None:
         """``EXCRETE`` appends ``acc % 255`` by default and clears ``acc``."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _partial
-
         after, acc = _partial(2, (), 256)
         assert acc == 0
         assert after == (1,)
@@ -155,16 +141,12 @@ class TestTotal:
 
     def test_seed_adds_each_arrays_index_to_its_head(self) -> None:
         """``SEED`` adds ``index + 1`` to every array's first cell."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _total
-
         arrays = _total(0, tuple((10, 0) for _ in range(23)))
         assert [arr[0] for arr in arrays] == [11 + k for k in range(23)]
         assert all(arr[1] == 0 for arr in arrays)
 
     def test_seed_skips_an_empty_array(self) -> None:
         """An empty array has no head to seed, so it stays empty."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _total
-
         before = [() for _ in range(23)]
         before[5] = (1,)
         arrays = _total(0, tuple(before))
@@ -173,8 +155,6 @@ class TestTotal:
 
     def test_conflagrate_pairs_the_flattened_memory(self) -> None:
         """``CONFLAGRATE`` folds the memory end to end, across array bounds."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _total
-
         before = [() for _ in range(23)]
         before[0] = (9, 2)
         arrays = _total(1, tuple(before))
@@ -186,8 +166,6 @@ class TestSprintIndex:
 
     def test_an_accumulator_past_the_far_end_reports_a_list(self) -> None:
         """Walking off the front raises, and says "list", not "tuple"."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _advance
-
         arrays = tuple((0,) for _ in range(23))
         with raises_message(IndexError, "list index out of range"):
             _advance((arrays, 0, -2, 0, False), 6)
@@ -199,8 +177,6 @@ class TestLeapfrog:
     """``LEAPFROG`` jumps the cursor, or halts when the target is negative."""
 
     def test_a_negative_target_halts(self) -> None:
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-
         # acc 0 and a head of 0 give target -1, which halts instead of jumping.
         machine = _Machine("LEAPFROG PRONOUNCE", IO())
         machine.lst = (
@@ -213,8 +189,6 @@ class TestLeapfrog:
 
     def test_the_target_subtracts_the_head_from_the_accumulator(self) -> None:
         """``target`` is ``acc - head - 1``, so a larger head jumps lower."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-
         machine = _Machine("LEAPFROG PRONOUNCE PRONOUNCE PRONOUNCE", IO())
         machine.lst = (
             *machine.lst[:0],
@@ -228,8 +202,6 @@ class TestLeapfrog:
 
     def test_leapfrog_reads_the_last_cell_to_decide_whether_to_jump(self) -> None:
         """The guard is the array's *last* value, not its second."""
-        from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-
         machine = _Machine("LEAPFROG PRONOUNCE", IO())
         machine.lst = (
             *machine.lst[:0],
@@ -243,9 +215,6 @@ class TestLeapfrog:
 
 
 def _machine(code: object) -> object:
-    from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-    from esolangs.runtime.io import IO
-
     return _Machine(code, IO())
 
 
@@ -258,17 +227,12 @@ class TestContract(SnapshotContract):
 
 @pytest.mark.parametrize("cell_modulus", [255, 256])
 def test_conflagrate_uses_cell_modulus(cell_modulus: int) -> None:
-    from esolangs.languages.slow_acv_mammalian.interpreter import _total
-
     arrays = ((512, 254),) + ((),) * 22
     assert _total(1, arrays, cell_modulus)[0] == (510, 256 % cell_modulus)
 
 
 @pytest.mark.parametrize("io_modulus", [255])
 def test_excrete_uses_io_modulus_without_changing_seed(io_modulus: int) -> None:
-    from esolangs.languages.slow_acv_mammalian.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-
     machine = _Machine("EXCRETE SEED", ScriptedIO(), io_modulus=io_modulus)
     machine.acc = 256
     machine.step()
@@ -288,18 +252,12 @@ def test_excrete_uses_io_modulus_without_changing_seed(io_modulus: int) -> None:
     ],
 )
 def test_unsupported_moduli_are_rejected_before_execution(settings) -> None:
-    from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
-    from esolangs.runtime.io import ScriptedIO
-
     for entry in (_Machine, run):
         with pytest.raises(ValueError, match="modulus must"):
             entry("PRONOUNCE", ScriptedIO(), **settings)
 
 
 def test_unsupported_leapfrog_resume_is_rejected_before_execution() -> None:
-    from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
-    from esolangs.runtime.io import ScriptedIO
-
     for entry in (_Machine, run):
         with pytest.raises(ValueError, match="leapfrog_resume must be after or at"):
             entry("PRONOUNCE", ScriptedIO(), leapfrog_resume="during")
@@ -309,9 +267,6 @@ def test_leapfrog_resume_readings_diverge_on_a_searched_witness() -> None:
     from .oracle_checks import check_raw_slow_acv_mammalian
 
     check_raw_slow_acv_mammalian()
-    from esolangs.languages.slow_acv_mammalian.interpreter import run
-    from esolangs.runtime.io import ScriptedIO
-
     # The LEAPFROG's count is acc - head = 1, naming the first SEED.
     # "after" resumes at the DIGEST past it and the second pass prints 2;
     # "at" re-runs the SEED and the second pass prints 4.  The next

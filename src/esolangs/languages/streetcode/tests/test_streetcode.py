@@ -7,7 +7,7 @@ from contextlib import redirect_stdout
 import pytest
 
 from esolangs.exceptions import HaltError
-from esolangs.languages.streetcode.interpreter import _Machine, run
+from esolangs.languages.streetcode.interpreter import _advance, _Machine, run
 from esolangs.languages.streetcode.interpreter.geometry import (
     _ReachableCell,
 )
@@ -27,6 +27,7 @@ from esolangs.languages.streetcode.tests.streetcode_support import (
 )
 from esolangs.runtime.io import IO, ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.interpreters.cursorless_io import CursorlessIO
 from tests.support.raises import assert_rejected_with_hint
 
 
@@ -189,8 +190,6 @@ class TestStreetcodeWikiExamples:
 
     def test_a_cursorless_cat_is_not_a_cycle(self) -> None:
         """Reads count in the snapshot: the cat runs to EOF, not a false cycle."""
-        from tests.interpreters.cursorless_io import CursorlessIO
-
         machine = _Machine(["UOI ", "CIOU"], CursorlessIO("aaaaaaaa"))
         with pytest.raises(EOFError):
             run_until_halt_or_cycle(machine)
@@ -291,7 +290,6 @@ class TestPureTransition:
     """``_advance`` runs one cell; ``step`` is only the read/write shell."""
 
     def test_advance_is_pure_and_repeatable(self) -> None:
-        from esolangs.languages.streetcode.interpreter import _advance
         from esolangs.languages.streetcode.tests.streetcode_support import street
 
         machine = _Machine(street("C^O;"), ScriptedIO())
@@ -309,8 +307,6 @@ class TestPureTransition:
         assert first[0][2][0] == 5
 
     def test_output_is_returned_not_written(self) -> None:
-        from esolangs.languages.streetcode.interpreter import _advance
-
         machine = _Machine(["C^O;"], ScriptedIO())
         run = (machine._state, machine.cp, machine.cells, machine._done)
         before = machine.snapshot()

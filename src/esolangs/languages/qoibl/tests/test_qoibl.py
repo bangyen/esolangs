@@ -11,11 +11,15 @@ import pytest
 
 import esolangs
 from esolangs import run as execute
+from esolangs.exceptions import HaltError
 from esolangs.languages.qoibl import interpreter as qoibl
 from esolangs.languages.qoibl.interpreter import (
     _advance,
+    _eval,
     _Machine,
     _NeedInput,
+    _Reading,
+    _steal,
     run,
     tokenize,
 )
@@ -116,9 +120,6 @@ class TestQoiblBehaviour:
                 assert f.getvalue() == chr(ord("0") + left + right)
 
     def test_variable_indices_stay_within_the_256_cell_list(self) -> None:
-        from esolangs.exceptions import HaltError
-        from esolangs.languages.qoibl.interpreter import _eval
-
         with pytest.raises(HaltError, match="variable index"):
             _eval(["we", "yeeeeeeee", "we", "y", "we"], {}, (), 0, [])
         with pytest.raises(HaltError, match="variable index"):
@@ -134,8 +135,6 @@ class TestQoiblBehaviour:
             _eval(["qe", "yeeeeeeee", "qe"], {}, (), 0, [])
 
     def test_signed_division_and_zero(self) -> None:
-        from esolangs.exceptions import HaltError
-
         expr = ["qe", "y", "qe", "ry", "yy", "ry", "qe", "ye", "qe"]
         for left, right, expected in (
             (-7, 3, -3),
@@ -243,9 +242,9 @@ class TestQoiblIncompleteTokens:
 
     def test_stepping_an_empty_statement_advances_the_cursor(self) -> None:
         """An empty statement is a no-op, not a parse of nothing."""
-        from esolangs.languages.qoibl.interpreter import _Machine
-        from esolangs.runtime.io import ScriptedIO
+        from esolangs.languages.qoibl.tests.oracle_checks import check_raw_qoibl
 
+        check_raw_qoibl()
         state = _Machine("w", ScriptedIO(""))
         assert state.code == ([],)
         state.step()
@@ -277,21 +276,16 @@ class TestQoiblParserGuards:
 
     def test_steal_declines_a_literal_without_the_character(self) -> None:
         """Nothing is given back unless the literal actually ends in it."""
-        from esolangs.languages.qoibl.interpreter import _steal
-
         assert _steal(["yy"], "e") is None  # no trailing 'e' to give back
         assert _steal(["e"], "e") == []  # a one-character literal vanishes
         assert _steal(["ye"], "e") == ["y"]  # a longer one is shortened
 
     def test_steal_declines_an_empty_token_list(self) -> None:
         """The emptiness check has to come first, or indexing raises."""
-        from esolangs.languages.qoibl.interpreter import _steal
-
         assert _steal([], "e") is None
 
     def test_a_binary_operator_needs_its_closing_marker(self) -> None:
         """``yr``/``ry`` wrap an operator, and both ends must be the same one."""
-        from esolangs.languages.qoibl.interpreter import _Reading
 
         def _wellformed(expr: list[str]) -> bool:
             # :func:`_eval`'s split points and arm order, without effects.
@@ -303,8 +297,6 @@ class TestQoiblParserGuards:
 
     def test_an_unrecognised_token_is_rejected(self) -> None:
         """A hand-built token no keyword claims is not a binary literal."""
-        from esolangs.languages.qoibl.interpreter import _eval
-
         with pytest.raises(ValueError, match="invalid literal"):
             _eval(["zz"], {"e": 1}, (), 0, [])
 
@@ -456,8 +448,6 @@ class TestOutputOrdering:
 
     def test_output_before_a_halt_is_written_and_ordered(self) -> None:
         """The same target prints before the value's division by zero halts."""
-        from esolangs.exceptions import HaltError
-
         io = EventIO("")
         with pytest.raises(HaltError, match="division by zero"):
             run(["we tt y tt we e ry yy ry qe e qe we"], io)
@@ -465,8 +455,6 @@ class TestOutputOrdering:
 
     def test_a_later_statement_still_prints_before_its_own_fault(self) -> None:
         """Two statements: the first prints, the second prints then faults."""
-        from esolangs.exceptions import HaltError
-
         io = EventIO("")
         with pytest.raises(HaltError, match="division by zero"):
             run(

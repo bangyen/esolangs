@@ -6,8 +6,12 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.fish.interpreter import _advance, _Machine, prepare_machine, run
+from esolangs.runtime import _termination
+from esolangs.runtime._isolated import termination_result_isolated
 from esolangs.runtime.io import ScriptedIO
-from esolangs.runtime.randomness import FirstDraw, Seeded
+from esolangs.runtime.randomness import FirstDraw
+from tests.support.certification_barrier import guarded_worker
+from tests.support.factories import reject_rng_options, rng_factory
 from tests.support.raises import assert_halts_with_hint
 
 
@@ -74,10 +78,7 @@ def test_advance_takes_its_random_draw_as_an_argument() -> None:
     assert first[2:4] == (-1, 0)
 
     source = ["x;"]
-    rng = Seeded(7)
-    before = rng._random.getstate()
-    options = {"rng": rng}
-    factory = prepare_machine(source, options)
+    rng, before, options, factory = rng_factory(prepare_machine, source)
     source[0] = ";"
     options.clear()
     first, second = factory(ScriptedIO()), factory(ScriptedIO())
@@ -89,10 +90,7 @@ def test_advance_takes_its_random_draw_as_an_argument() -> None:
     assert rng._random.getstate() != before
     assert second.snapshot() == initial
     assert not first.halted
-    with pytest.raises(TypeError, match="split text"):
-        prepare_machine("invalid", {})
-    with pytest.raises(TypeError, match="only the rng"):
-        prepare_machine([";"], {"unknown": True})
+    reject_rng_options(prepare_machine, "invalid", "split text", [";"])
 
 
 def test_advance_takes_its_input_value_as_an_argument() -> None:
@@ -126,7 +124,9 @@ def test_get_put_and_negative_storage() -> None:
     assert (machine.width, machine.height) == (10, 10)
 
 
-def test_branching_protocol_covers_random_input_plain_and_halted_states() -> None:
+def test_branching_protocol_covers_random_input_plain_and_halted_states(
+    monkeypatch,
+) -> None:
     random = _Machine(["x"], ScriptedIO(""))
     start = random.branching_snapshot()
     assert len(random.branching_successors(start, 10) or ()) == 4
@@ -140,6 +140,22 @@ def test_branching_protocol_covers_random_input_plain_and_halted_states() -> Non
     assert halted.branching_halted(final)
     assert halted.branching_successors(final, 10) == (final,)
     halted.step()
+
+    for source, halts in [('"A"o;', True), ('"A"o>', False)]:
+        result = _termination._termination_result("Fish", source, "", 5)
+        assert result.observation.output == "A"
+        assert result.observation.completion is None
+        assert result.decision.halts is halts
+        with guarded_worker():
+            assert termination_result_isolated("Fish", source, "", 5) == result
+        with monkeypatch.context() as fault:
+            fault.setattr(_termination, "_observe_branch_path", lambda *_: None)
+            assert (
+                _termination._termination_result(
+                    "Fish", source, "", 5
+                ).observation.output
+                == ""
+            )
 
 
 def test_errors_are_fishy() -> None:

@@ -5,8 +5,13 @@ import random
 import pytest
 
 import esolangs
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.qoibl import generator as boolean
+from esolangs.languages.qoibl.generator import _horner_lines, _source
+from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
+from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_an_ignored_input_costs,
@@ -22,8 +27,6 @@ class TestQoibl:
     def test_narrow_horner_literals_execute_small_tables(self, width: int) -> None:
         from esolangs.languages.qoibl.interpreter import _Machine
         from esolangs.languages.qoibl.proof_formulas import execution, workspace
-        from esolangs.runtime.io import ScriptedIO
-        from scripts.benchmark import WrittenState
 
         for n in (1, 2, 3):
             for table in witnesses(n):
@@ -114,8 +117,6 @@ def test_constant_table_reads_cost_one_line_each() -> None:
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """One read into a register the next write clears."""
-    from tests.support.analysis_support import assert_analysis_complement
-
     assert_analysis_complement("Qoibl", "input_weights")
     assert_an_ignored_input_costs("Qoibl", 6, 13)
     _check_compact_input_tokens()
@@ -128,7 +129,6 @@ def test_parity_source_at_most_doubles_per_input() -> None:
 
 @pytest.mark.parametrize("seed", range(6))
 def test_balance_stays_within_five_percent_of_the_retired_sweep(seed: int) -> None:
-    from esolangs.generation.wrap import balance_score
     from esolangs.languages.qoibl.tests.balance_oracle import sweep_balance_qoibl
 
     rng = random.Random(seed)
@@ -150,8 +150,6 @@ class TestQoiblSweepPins:
     def test_the_horner_scratch_is_variable_two(self) -> None:
         # _horner_lines expands over-long literals into variable 2 ("ye");
         # variable 3 computes the same programs but is not the scratch.
-        from esolangs.languages.qoibl.generator import _horner_lines
-
         lines = [f"we y we {'y' * 27} we"]
         expanded = _horner_lines(lines, 4)
         assert expanded[0].startswith("we ye we ")
@@ -219,11 +217,8 @@ def test_constant_audit_three_input_corpus_size() -> None:
 
 def _check_compact_input_tokens() -> None:
     """Compaction preserves statements, all ordered reads and their answers."""
-    from esolangs.languages.qoibl.generator import _source
     from esolangs.languages.qoibl.interpreter import _Machine, tokenize
     from esolangs.languages.qoibl.proof_formulas import execution, workspace
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
 
     cases = [(3, f"{value:08b}", None) for value in range(256)]
     parity = "".join(str(row.bit_count() & 1) for row in range(1 << 10))

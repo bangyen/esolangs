@@ -7,9 +7,13 @@ import re
 import pytest
 
 import esolangs
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.laserfuck import generator as boolean
 from esolangs.languages.laserfuck.generator import MARGIN
 from esolangs.languages.laserfuck.tests.runners import run_laserfuck
+from esolangs.runtime.io import ScriptedIO
+from tests.support.evaluation import _evaluate
 from tests.support.generator_support import measure_run
 from tests.support.witness_tables import row_bits, witnesses
 
@@ -45,7 +49,6 @@ class TestLaserFuck:
             execution,
             workspace,
         )
-        from esolangs.runtime.io import ScriptedIO
         from esolangs.runtime.randomness import FirstDraw
 
         for n in (7, 8):
@@ -423,15 +426,11 @@ def test_overhead_funnel_larger_tables(n: int) -> None:
 
 @pytest.mark.parametrize("width", [1, 7, 9, 10, 15, 18, 20, 40, 80])
 def test_vertical_tree_preserves_fitting_public_layouts(width: int) -> None:
-    from esolangs.languages.laserfuck.generator import (
-        _laserfuck_build,
-        _laserfuck_raise_funnel,
-    )
 
     table = "0110"
-    legacy = _laserfuck_build(table, width)
+    legacy = boolean._laserfuck_build(table, width)
     if max(map(len, legacy.splitlines())) > width:
-        legacy = _laserfuck_raise_funnel(legacy)
+        legacy = boolean._laserfuck_raise_funnel(legacy)
     source = esolangs.generate("LaserFuck", table, width=width).source
     if max(map(len, legacy.splitlines())) <= width:
         assert source == legacy
@@ -449,13 +448,9 @@ def test_vertical_tree_places_inputs_in_stream_order(table: str, n: int) -> None
     width 1, raised through the funnel, reads its inputs in stream
     order (input ``k`` in cell ``k + 1``) and computes every row.
     """
-    from esolangs.languages.laserfuck.generator import (
-        _laserfuck_build,
-        _laserfuck_raise_funnel,
-    )
 
-    source = _laserfuck_build(table, 1, vertical_tree=True)
-    source = _laserfuck_raise_funnel(source)
+    source = boolean._laserfuck_build(table, 1, vertical_tree=True)
+    source = boolean._laserfuck_raise_funnel(source)
     for row, expected in enumerate(table):
         for heading in range(4):
             assert run_laserfuck(source, list(f"{row:0{n}b}"), heading) == expected
@@ -475,9 +470,6 @@ def test_a_width_tree_tests_only_essential_inputs(width: int) -> None:
 @pytest.mark.parametrize(("n", "side"), [(7, 92), (8, 162)])
 def test_balance_races_the_turned_tree(n: int, side: int) -> None:
     """The tree stood on end is the balanced square (upright: 166-172 / 322+)."""
-    from esolangs.generation.wrap import balance_score
-    from tests.support.evaluation import _evaluate
-
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("LaserFuck", table, balance=True).source
     assert balance_score(balanced)[0] == side
@@ -489,9 +481,6 @@ def test_balance_races_the_turned_tree(n: int, side: int) -> None:
 @pytest.mark.medium
 def test_balance_tiles_subtrees_at_n9() -> None:
     """The tree cut at depth 2, subtrees side by side: (side, length, width)."""
-    from esolangs.generation.wrap import balance_score
-    from tests.support.evaluation import _evaluate
-
     table = format(random.Random(9).getrandbits(1 << 9), f"0{1 << 9}b")
     balanced = esolangs.generate("LaserFuck", table, balance=True).source
     assert balance_score(balanced) == (292, 25252, 292)
@@ -502,7 +491,6 @@ def test_balance_tiles_subtrees_at_n9() -> None:
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constants_drain_before_dump_at_every_heading(n, bit) -> None:
     from esolangs.languages.laserfuck.interpreter import run
-    from esolangs.runtime.io import ScriptedIO
     from esolangs.runtime.randomness import FirstDraw
 
     program = boolean.laserfuck(bit * (1 << n))
@@ -525,3 +513,13 @@ def test_three_input_corpus_size() -> None:
         )
         == 87555
     )
+
+
+def test_constant_analysis_reaches_dump(monkeypatch) -> None:
+    assert boolean.constant_output is constant_output
+    baseline = boolean.laserfuck("0000")
+    monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
+    mutant = boolean.laserfuck("0000")
+    for heading in range(4):
+        assert run_laserfuck(baseline, ["1", "0"], heading) == "0"
+        assert run_laserfuck(mutant, ["1", "0"], heading) == "1"

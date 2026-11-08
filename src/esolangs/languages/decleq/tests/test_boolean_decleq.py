@@ -2,12 +2,21 @@
 
 import random
 from itertools import product
+from unittest.mock import patch
 
 import pytest
 
 from esolangs.generation.wrap import balance_program, balance_score, wrap_program
 from esolangs.languages.decleq import generator as boolean
+from esolangs.languages.decleq.generator import (
+    _CodeBuilder,
+    _owner_family,
+    _OwnerBuilder,
+)
+from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
+from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_oisc_constants
 from tests.support.witness_tables import parity as _parity
 
@@ -17,8 +26,6 @@ run_decleq = _runner("decleq")
 class TestDecleq:
     def test_essential_bits_share_one_pass_loop(self) -> None:
         """Decrement once; ``0110`` tests input 2 under both input-1 arms."""
-        from tests.support.analysis_support import assert_analysis_complement
-
         assert_analysis_complement("Decleq", "read_at")
         assert_analysis_complement("Decleq", "subtree_ids")
         for table, tests in (("0110", (1, 2)), ("11110000", (1, 0, 0))):
@@ -121,17 +128,8 @@ def test_constants_reuse_scratch_and_print_after_every_read() -> None:
 
 
 def _check_gadgets_and_owner_families() -> None:
-    from unittest.mock import patch
-
-    from esolangs.languages.decleq.generator import (
-        _CodeBuilder,
-        _owner_family,
-        _OwnerBuilder,
-    )
     from esolangs.languages.decleq.interpreter import _Machine
     from esolangs.languages.decleq.proof_formulas import workspace
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
 
     table = "".join(str(int(row.bit_count() >= 4)) for row in range(128))
     original = boolean.decleq(table)
@@ -199,8 +197,6 @@ def _check_gadgets_and_owner_families() -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("n", range(1, 9))
 def test_owner_family_accepts_only_the_named_thresholds(n):
-    from esolangs.languages.decleq.generator import _owner_family
-
     admitted = set()
     for threshold in {3, 4, 5, 6, n // 2 + 1}:
         if threshold <= n:

@@ -7,7 +7,10 @@ import re
 import pytest
 
 from esolangs.languages.six_five.interpreter import _Machine
-from tests.interpreters.oracle_support import observed
+from tests.support.workspace_oracle import agrees as workspace_agrees
+from tests.support.workspace_oracle import check_erasures, workspace_model
+
+_WORKSPACE = workspace_model("six-five-v1", "accumulator tape instruction input_cursor")
 
 _TOKENS = re.compile(r"[78][\s\S]?|C[^\n]*(?:\n|$)|[\s\S]")
 
@@ -91,12 +94,12 @@ def _model(source, stdin):
 
 
 def _agrees(factory, source, stdin):
-    expected = _model(source, stdin)
-    assert (
-        observed(factory, source, stdin, lambda m: (*m.state, tuple(m.memory), m.ip))
-        == expected
-    ), (source, stdin)
-    return expected
+    return workspace_agrees(
+        _model(source, stdin),
+        (factory, source, stdin),
+        (_WORKSPACE, lambda row: (row[0][1], row[0][2], row[0][0], row[-1])),
+        lambda m: (*m.state, tuple(m.memory), m.ip),
+    )
 
 
 def check_raw_six_five():
@@ -189,4 +192,5 @@ def check_raw_six_five():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source, stdin)
-    return len(results), len(controls)
+    check_erasures(_WORKSPACE, _agrees, _Machine, "B13B", "λA")
+    return len(results), len(controls) + 4

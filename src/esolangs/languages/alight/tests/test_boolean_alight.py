@@ -8,8 +8,16 @@ import esolangs
 from esolangs import run
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.alight import generator as boolean
+from esolangs.languages.alight.generator import (
+    _alight_chunk,
+    _alight_folded,
+    _alight_units,
+    _dimensions,
+)
+from esolangs.languages.alight.interpreter import _Machine
 from esolangs.languages.alight.interpreter import run as alight_run
 from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_an_ignored_input_costs
@@ -54,13 +62,6 @@ def test_alight_balance_drops_ignored_inputs(syntax, monkeypatch) -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("inputs", [1, 4, 8])
 def test_alight_layouts_stay_near_the_exhaustive_column_selector(inputs) -> None:
-    from esolangs.languages.alight.generator import (
-        _alight_chunk,
-        _alight_folded,
-        _alight_units,
-        _dimensions,
-    )
-
     rng = random.Random(1025 + inputs)
     table = "".join(rng.choice("01") for _ in range(1 << inputs))
     flat = esolangs.generate("Alight", table).source
@@ -224,8 +225,6 @@ def test_postfix_settings_are_checked_and_do_not_leak() -> None:
 @pytest.mark.parametrize("update", ["in_place", "copy"])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_lookup_drops_every_index_input(syntax, update, bit) -> None:
-    import esolangs
-    from tests.support.evaluation import _evaluate
 
     _check_native_constants(syntax, update, bit)
     table = bit * 256
@@ -242,8 +241,6 @@ def test_constant_lookup_drops_every_index_input(syntax, update, bit) -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [3, 8])
 def test_constant_lookup_executes_every_layout(syntax, bit, width, n) -> None:
-    import esolangs
-    from tests.support.evaluation import _evaluate
 
     table = bit * (1 << n)
     settings = esolangs.DialectSettings(expression_syntax=syntax)
@@ -266,8 +263,6 @@ def test_alight_small_tables_at_width_40_keep_their_exact_silhouette() -> None:
     layouts still compute their tables at the same widths, so only
     the exact length and dimensions pin them.
     """
-    from esolangs.languages.alight.generator import _dimensions
-
     packed = boolean.alight("01", 40)
     assert (len(packed), _dimensions(packed)) == (788, (34, 33))
     rooted = boolean.alight("00", 40)
@@ -275,9 +270,7 @@ def test_alight_small_tables_at_width_40_keep_their_exact_silhouette() -> None:
 
 
 def _check_native_constants(syntax: str, update: str, bit: str) -> None:
-    from esolangs.languages.alight.interpreter import _Machine
     from esolangs.languages.alight.proof_formulas import workspace
-    from scripts.benchmark import WrittenState
 
     settings = esolangs.DialectSettings(expression_syntax=syntax, list_update=update)
     for n in range(1, 13):

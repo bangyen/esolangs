@@ -3,8 +3,11 @@
 from dataclasses import fields, is_dataclass
 from fractions import Fraction
 
+import pytest
+
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from scripts.benchmark import WrittenState
+from tests.interpreters.oracle_support import observed
 
 
 class WorkspaceOracle:
@@ -62,6 +65,17 @@ class WorkspaceOracle:
         )
 
 
+def charged_bits(model, parts):
+    """Recount a predicted trace with the same component validation as capture."""
+    snapshots = (
+        model.capture(**dict(zip(model.components, row, strict=True))) for row in parts
+    )
+    oracle = WorkspaceOracle(next(snapshots))
+    for snapshot in snapshots:
+        oracle.sample(snapshot)
+    return oracle.bits
+
+
 class WorkspaceWitness:
     """Compare captures and charged peaks against an independently stepped model."""
 
@@ -70,6 +84,7 @@ class WorkspaceWitness:
         self.measured = None
         self.expected = None
         self.previous = None
+        self.history = []
 
     def sample(self, captured, parts):
         reference = WorkspaceSnapshot(self.model, parts)
@@ -85,6 +100,11 @@ class WorkspaceWitness:
             self.expected.sample(reference)
         assert self.measured.bits == self.expected.bits
         self.previous = captured, reference
+        self.history.append(self.previous)
+
+    def finish(self):
+        """Check all retained captures after the final modeled boundary."""
+        assert all(captured == reference for captured, reference in self.history)
 
 
 def missing_workspace(factory, component):
@@ -104,11 +124,17 @@ def workspace_view(trace, model, parts, view):
     """Check predicted resources alongside each independently modeled state view."""
     expected = iter(trace)
     witness = WorkspaceWitness(model)
+    pending = next(expected, None)
 
     def observe(machine):
-        predicted = next(expected)
+        nonlocal pending
+        predicted = pending
+        assert predicted is not None, "machine exceeded its independently modeled trace"
         assert predicted[0] is not None or predicted[1]
         witness.sample(machine.workspace_snapshot(), parts(predicted))
+        pending = next(expected, None)
+        if pending is None:
+            witness.finish()
         return view(machine)
 
     return observe
@@ -117,3 +143,19 @@ def workspace_view(trace, model, parts, view):
 def workspace_model(name, components):
     """Declare ordered component names separated by spaces."""
     return WorkspaceModel(name, tuple(components.split()))
+
+
+def agrees(expected, execution, workspace, state, *, context=None, **options):
+    factory, code, stdin = execution
+    model, parts = workspace
+    checked = workspace_view(expected[1], model, parts, state)
+    assert observed(factory, code, stdin, checked, **options) == expected, (
+        (code, stdin) if context is None else context
+    )
+    return expected
+
+
+def check_erasures(model, check, factory, *args, **options):
+    for component in model.components:
+        with pytest.raises(AssertionError):
+            check(missing_workspace(factory, component), *args, **options)

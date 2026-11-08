@@ -6,8 +6,11 @@ import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.event_io import ReadFirstIO
+from tests.support.cli_support import call_main
+from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import assert_every_row
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
@@ -25,7 +28,6 @@ def _check_constants() -> None:
     assert_analysis_complement("Whitespace", "read_at")
     from esolangs.languages.whitespace.generator import _END
     from esolangs.languages.whitespace.interpreter import _Machine
-    from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
         for bit in "01":
@@ -43,12 +45,7 @@ def _check_constants() -> None:
                     io = ReadFirstIO(stdin + "\n7\n", expected=n)
                     machine = _Machine(program, io)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = 0
-                    while not machine.halted:
-                        machine.step()
-                        written.sample(machine.workspace_snapshot())
-                        steps += 1
-                        assert steps <= 2 * n + 3
+                    steps = count_steps(machine, 2 * n + 3, written=written)
                     assert steps == 2 * n + 3
                     peak = max(peak, written.bits)
                     assert (
@@ -69,8 +66,6 @@ def _check_power_steps() -> None:
     from esolangs.languages.whitespace.generator import whitespace
     from esolangs.languages.whitespace.interpreter import _Machine
     from esolangs.languages.whitespace.proof_formulas import execution, workspace
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
 
     for n in (1, 2, 3, 5, 8):
         size = 1 << n
@@ -105,8 +100,6 @@ def _check_power_steps() -> None:
                     assert io.past_end == 0
                     assert io.input_num() == 7
         assert peak == workspace(n, "")
-    from pathlib import Path
-
     saved = Path(__file__).parents[1] / "whitespace.txt"
     for source in (saved, saved.read_text()):
         assert run("Whitespace", source, stdin="0\n1\n").output == "0"
@@ -128,7 +121,6 @@ def test_cli_exports_exact_command_bytes(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from esolangs.languages.whitespace.generator import whitespace
-    from tests.support.cli_support import call_main
 
     output = call_main(["generate", "Whitespace", "0110"], capsys)
     assert output == whitespace("0110")

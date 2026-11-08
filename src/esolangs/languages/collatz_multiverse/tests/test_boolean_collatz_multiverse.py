@@ -1,14 +1,30 @@
 """collatz_multiverse generator tests."""
 
 import random
+from collections import Counter
 
 import pytest
 
 import esolangs
+from esolangs.generation.helpers import _validate_truth_table, grid_width
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.collatz_multiverse import generator as boolean
+from esolangs.languages.collatz_multiverse.generator import (
+    _cm_build,
+    _cm_candidates,
+    _cm_chain,
+    _cm_codes,
+    _cm_constant_program,
+    _cm_constants,
+    _cm_layout,
+    _cm_layout_versions,
+    _cm_narrow_choice,
+    collatz_multiverse,
+)
+from esolangs.runtime.io import ScriptedIO
 from tests.generators.boolean_runners import _runner, assert_runner_rows
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_parity_at_most_doubles
+from tests.support.generator_support import assert_parity_at_most_doubles, measure_run
 from tests.support.witness_tables import row_bits, witnesses
 
 run_collatz_multiverse = _runner("collatz_multiverse", newline=True)
@@ -56,10 +72,6 @@ class TestCollatzMultiverse:
 
     def test_code_zero_follows_the_frequency_ranking(self) -> None:
         """The empty cell takes code 0 only when the ranking gives it."""
-        from collections import Counter
-
-        from esolangs.languages.collatz_multiverse.generator import _cm_codes
-
         codes = _cm_codes(Counter({0: 1, 8: 10, 1: 5}))
         assert codes[8] == 0
         assert codes[0] == 1
@@ -67,8 +79,6 @@ class TestCollatzMultiverse:
 
     def test_value_coded_and_public_three_input_totals(self) -> None:
         """Pin the value-coded oracle and every varied public program."""
-        from esolangs.languages.collatz_multiverse.generator import _cm_build
-
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
@@ -76,8 +86,6 @@ class TestCollatzMultiverse:
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
-        from esolangs.languages.collatz_multiverse.generator import _cm_build
-
         rng = random.Random(0)
         tables = [format(v, "08b") for v in range(1, 255)]
         tables += ["".join(rng.choice("01") for _ in range(2**n)) for n in (4, 5, 6)]
@@ -149,8 +157,6 @@ class TestCollatzMultiverse:
 
     def test_narrow_statement_floor_is_idempotent(self) -> None:
         """Another alias prefix cannot narrow or widen the existing floor."""
-        from esolangs.languages.collatz_multiverse.generator import _cm_layout
-
         table = "01101001"
         narrow = boolean.collatz_multiverse(table, 1)
         relaid = _cm_layout(narrow, 1)
@@ -172,12 +178,9 @@ def test_parity_source_at_most_doubles_per_input() -> None:
 
 def test_cm_constants_builds_only_the_bootstrap_for_small_values() -> None:
     """Nothing above k2 is needed, so the plan sieve is never entered."""
-    from esolangs.languages.collatz_multiverse.generator import _cm_constants
-
     lines = _cm_constants([1, 2])
     assert len(lines) == 2
     from esolangs.languages.collatz_multiverse.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
 
     machine = _Machine("\n".join(lines), ScriptedIO(""))
     while not machine.halted:
@@ -208,8 +211,6 @@ def _minimal_plan_sizes(maxval: int) -> dict[int, int]:
 
 def test_cm_plan_chain_is_valid_and_near_minimal() -> None:
     """The rule builds each constant from smaller ones, within 3 of the minimum."""
-    from esolangs.languages.collatz_multiverse.generator import _cm_chain
-
     oracle = _minimal_plan_sizes(150)
     for m in range(3, 151):
         plan = _cm_chain([m])
@@ -223,8 +224,6 @@ def test_cm_plan_chain_is_valid_and_near_minimal() -> None:
 
 def test_cm_constants_print_the_right_value() -> None:
     """A constant program prints chr(value) for every byte value."""
-    from esolangs.languages.collatz_multiverse.generator import _cm_constant_program
-
     for value in range(256):
         program = _cm_constant_program(1, value)
         assert run_collatz_multiverse(program, ["0"]) == chr(value)
@@ -232,15 +231,6 @@ def test_cm_constants_print_the_right_value() -> None:
 
 def _swept_balance(table: str, default: str) -> str:
     """The retired balance: select among the spellings at every fit threshold."""
-    from esolangs.generation.helpers import _validate_truth_table, grid_width
-    from esolangs.generation.wrap import balance_score
-    from esolangs.languages.collatz_multiverse.generator import (
-        _cm_candidates,
-        _cm_layout_versions,
-        _cm_narrow_choice,
-        collatz_multiverse,
-    )
-
     n = _validate_truth_table(table)
     wide = collatz_multiverse(table, len(default))
     narrow = _cm_candidates(table, n, narrow=True, expanded=True)
@@ -271,8 +261,6 @@ def _swept_balance(table: str, default: str) -> str:
 
 def test_balance_scores_the_spellings_without_a_threshold_sweep() -> None:
     """Per table, 1..5 inputs: never worse than the retired threshold sweep."""
-    from esolangs.generation.wrap import balance_score
-
     rng = random.Random(3)
     for n in (1, 2, 3, 4, 5):
         for _ in range(6):
@@ -314,8 +302,6 @@ def test_layout_sizes(table: str, width: int | None, size: int) -> None:
 @pytest.mark.parametrize("family", ["and", "or", "parity"])
 @pytest.mark.parametrize("invert", [False, True])
 def test_named_routes_improve_the_four_row_lookup(family: str, *, invert: bool) -> None:
-    from esolangs.languages.collatz_multiverse.generator import _cm_build
-
     n = 7
     table = "".join(
         str(
@@ -376,7 +362,6 @@ def _check_affine_stream() -> None:
         execution,
         workspace,
     )
-    from tests.support.generator_support import measure_run
 
     for n in range(1, 6):
         for mask in range(1 << n):

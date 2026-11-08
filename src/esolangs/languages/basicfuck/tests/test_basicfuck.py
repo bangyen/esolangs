@@ -6,6 +6,7 @@ from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.basicfuck.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.contract import CycleContract, EmptyProgramContract
+from tests.interpreters.runner import native_runner
 
 #: Directive and allocation lines for a few variables, wrapping bytes.
 WRAP = "#basicfuck t=unbounded r=0~255 o=wrap\n"
@@ -35,10 +36,7 @@ while (char) {
 )
 
 
-def _run(code: str, stdin: str = "") -> str:
-    io = ScriptedIO(stdin)
-    run(code, io)
-    return io.getvalue()
+_run = native_runner(run)
 
 
 def _machine(code: str) -> _Machine:
@@ -75,8 +73,10 @@ write <- result;"""
     assert _run(code) == "\x18"
 
     from .oracle_checks import check_raw_basicfuck
+    from .workspace_oracle import check_raw_workspace_basicfuck
 
     check_raw_basicfuck()
+    check_raw_workspace_basicfuck()
 
 
 def test_the_wiki_array_example_addresses_by_offset() -> None:

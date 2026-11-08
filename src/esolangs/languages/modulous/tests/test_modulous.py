@@ -1,19 +1,22 @@
 """Unit tests for the Modulous interpreter."""
 
 from itertools import product
+from types import MappingProxyType
 
 import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.modulous.interpreter import (
     _advance,
+    _Machine,
     _named,
     prepare_machine,
     run,
 )
 from esolangs.languages.modulous.interpreter import _Machine as Modulous
+from esolangs.runtime import _termination
+from esolangs.runtime._isolated import termination_result_isolated
 from esolangs.runtime.io import IO, ScriptedIO
-from esolangs.runtime.randomness import Seeded
 from esolangs.vm import (
     run_until_halt,
     run_until_halt_or_all_branches_cycle,
@@ -22,6 +25,8 @@ from esolangs.vm import (
 from tests.interpreters.contract import SnapshotContract
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_lines
+from tests.support.certification_barrier import guarded_worker
+from tests.support.factories import reject_rng_options, rng_factory
 from tests.support.raises import (
     assert_halts_with_hint,
     assert_rejected_with_hint,
@@ -63,8 +68,6 @@ def test_advance_end_sets_the_halt_flag() -> None:
 
 def test_stored_variables_are_frozen_and_do_not_mutate_retained_state() -> None:
     """A store returns a read-only map; a retained map never changes."""
-    from types import MappingProxyType
-
     state = _modulous_state()
     stored = _advance(_advance(state, "PSH INT 7"), "PSH VAR1")
     var = stored[0][1]
@@ -81,8 +84,6 @@ def test_stored_variables_are_frozen_and_do_not_mutate_retained_state() -> None:
 
 def test_a_retained_variable_map_does_not_change_under_a_step() -> None:
     """Stepping rebinds the map rather than writing through the old one."""
-    from types import MappingProxyType
-
     machine = Modulous("[PSH INT 7][PSH VAR1][PSH INT 3][PSH VAR2]", ScriptedIO())
     while machine.ind < 2 and not machine.halted:
         machine.step()
@@ -206,8 +207,6 @@ class TestModulous:
 
     def test_backward_jump_distance_is_counted_from_the_jump(self) -> None:
         """``JMP B n`` lands ``n`` modules back, making a fixed-size loop."""
-        from esolangs.languages.modulous.interpreter import _Machine
-
         io = ScriptedIO()
         machine = _Machine("[PSH INT 9][PRT INT][JMP B 2][END]", io)
         for _ in range(12):
@@ -312,16 +311,12 @@ class TestModulous:
 
 class TestStepMachine:
     def test_a_token_less_state_starts_halted(self) -> None:
-        from esolangs.languages.modulous.interpreter import _Machine
-
         # `step` has no halted guard of its own -- the caller checks first,
         # which is what the VM's run loop does.
         assert _Machine("", IO()).halted
 
     def test_a_read_loop_on_a_cursorless_port_is_not_a_cycle(self) -> None:
         """An input port with no cursor reports position 0 after every read."""
-        from esolangs.languages.modulous.interpreter import _Machine
-
         machine = _Machine("[INP STR][POP][RST]", PositionlessIO("a\na\n"))
         with pytest.raises(EOFError):
             run_until_halt(machine, limit=100)
@@ -330,9 +325,6 @@ class TestStepMachine:
 class TestBranchingMachine:
     @pytest.mark.parametrize("command", ["PRT", "PRT INT"])
     def test_branching_accepts_valid_output(self, command: str) -> None:
-        from esolangs.languages.modulous.interpreter import _Machine
-        from esolangs.vm import run_until_halt_or_all_branches_cycle
-
         code = f"[PSH INT 65][{command}][END]"
         io = ScriptedIO("")
         assert run_until_halt(_Machine(code, io), limit=3)
@@ -348,18 +340,12 @@ class TestBranchingMachine:
     def test_branching_rejects_invalid_programs_like_execution(
         self, code: str, message: str
     ) -> None:
-        from esolangs.languages.modulous.interpreter import _Machine
-        from esolangs.vm import run_until_halt_or_all_branches_cycle
-
         for runner in (run_until_halt, run_until_halt_or_all_branches_cycle):
             with pytest.raises(ValueError, match=message):
                 runner(_Machine(code, ScriptedIO("")), limit=10)
 
     @pytest.mark.parametrize("distance", [1, 100, 101])
     def test_branching_wraps_backward_jumps_like_execution(self, distance: int) -> None:
-        from esolangs.languages.modulous.interpreter import _Machine
-        from esolangs.vm import run_until_halt_or_all_branches_cycle
-
         code = f"[JMP B {distance}][END]"
         expected = run_until_halt(_Machine(code, ScriptedIO("")), limit=10)
         assert (
@@ -414,7 +400,7 @@ def test_modulous_reset_loops_and_end_halts() -> None:
         assert io.getvalue() == (str(value) if value == threshold else "")
 
 
-def test_modulous_forks_every_value_rnd_could_draw() -> None:
+def test_modulous_forks_every_value_rnd_could_draw(monkeypatch) -> None:
     """``RND n`` opens exactly ``n`` outcomes, one per drawable value."""
     machine = Modulous("[RND 4]", ScriptedIO())
     successors = machine.branching_successors(machine.branching_snapshot(), 100)
@@ -426,6 +412,23 @@ def test_modulous_forks_every_value_rnd_could_draw() -> None:
     quiet = Modulous("[RND 0]", ScriptedIO())
     with pytest.raises(HaltError):
         quiet.branching_successors(quiet.branching_snapshot(), 100)
+
+    source = "[RND 2][POP][PSH INT 65][PRT STR][RST]"
+    result = _termination._termination_result("Modulous", source, "", 5)
+    assert result.observation.output == "A"
+    assert result.observation.completion is None
+    assert result.decision.halts is False
+    assert result.decision.branches.forked is True
+    with guarded_worker():
+        assert termination_result_isolated("Modulous", source, "", 5) == result
+    with monkeypatch.context() as fault:
+        fault.setattr(_termination, "_observe_branch_path", lambda *_: None)
+        assert (
+            _termination._termination_result(
+                "Modulous", source, "", 5
+            ).observation.output
+            == ""
+        )
 
 
 def test_modulous_non_command_tokens_advance_one_branch() -> None:
@@ -478,10 +481,9 @@ def test_rnd_one_still_consumes_a_draw() -> None:
     run("[RND 1][RND 100][PRT INT]", io, _Scripted(0, 7))
     assert io.getvalue() == "7"
 
-    rng = Seeded(7)
-    before = rng._random.getstate()
-    options = {"rng": rng}
-    factory = prepare_machine("[RND 9][PSH INT 4][PSH VAR1][END]", options)
+    rng, before, options, factory = rng_factory(
+        prepare_machine, "[RND 9][PSH INT 4][PSH VAR1][END]"
+    )
     options.clear()
     first, second = factory(ScriptedIO()), factory(ScriptedIO())
     assert first is not second
@@ -495,10 +497,7 @@ def test_rnd_one_still_consumes_a_draw() -> None:
     first.step()
     assert first.var != second.var
     assert second.snapshot() == initial
-    with pytest.raises(TypeError, match="text source"):
-        prepare_machine([], {})
-    with pytest.raises(TypeError, match="only the rng"):
-        prepare_machine("", {"unknown": True})
+    reject_rng_options(prepare_machine, [], "text source", "")
 
 
 def test_a_variable_change_moves_the_snapshot_at_the_same_cursor() -> None:

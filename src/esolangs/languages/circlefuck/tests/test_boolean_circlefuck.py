@@ -7,7 +7,11 @@ import pytest
 import esolangs
 from esolangs import run as execute
 from esolangs.languages.circlefuck import generator as boolean
+from esolangs.languages.circlefuck.generator import _DIGIT_BITS
+from esolangs.runtime.io import ScriptedIO
 from tests.generators.boolean_runners import _runner
+from tests.support.analysis_support import assert_analysis_complement
+from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_constant_output, measure_run
 
@@ -26,8 +30,6 @@ def _rows(program: str, table: str, n: int) -> None:
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_reads_into_spent_code_and_prints_a_literal_tail(n, bit) -> None:
     from esolangs.languages.circlefuck.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-    from tests.support.evaluation import _evaluate
 
     if n == 1 and bit == "0":
         _check_constants()
@@ -56,8 +58,6 @@ def test_constant_reads_into_spent_code_and_prints_a_literal_tail(n, bit) -> Non
 class TestCirclefuck:
     def test_the_index_survives_more_than_one_digit(self) -> None:
         """Past 128 entries the index needs a carry, and it is spent right."""
-        from esolangs.languages.circlefuck.generator import _DIGIT_BITS
-
         n = 9
         table = "".join("1" if row % 3 == 0 else "0" for row in range(2**n))
         program = boolean.circlefuck(table)
@@ -91,8 +91,6 @@ class TestCirclefuck:
 
     def test_an_inessential_input_is_read_but_not_tabulated(self) -> None:
         """A degenerate table is the smaller table it really is."""
-        from tests.support.analysis_support import assert_analysis_complement
-
         assert_analysis_complement("Circlefuck", "read_at")
         assert_analysis_complement(
             "Circlefuck", "symmetric_weights", "0110100110010110"

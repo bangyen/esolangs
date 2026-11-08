@@ -5,7 +5,11 @@ from itertools import pairwise
 import pytest
 
 import esolangs
+from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs, runs
+from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
+from tests.support.event_io import count_steps
 from tests.support.generator_support import measure_run
 from tests.support.witness_tables import witnesses
 
@@ -15,7 +19,6 @@ class TestParameterizedMinskySwap:
 
     def run_minsky_swap(self, prog: str) -> str:
         from esolangs.languages.minsky_swap.interpreter import run
-        from esolangs.runtime.io import ScriptedIO
 
         io = ScriptedIO()
         run(prog, io)
@@ -146,11 +149,8 @@ class TestParameterizedMinskySwap:
 
 def _check_constant_templates() -> None:
     import esolangs
-    from esolangs.generation.helpers import TEMPLATE_CHAR, runs
     from esolangs.languages.minsky_swap.generator import minsky_swap_setters
     from esolangs.languages.minsky_swap.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
         for bit in "01":
@@ -169,12 +169,7 @@ def _check_constant_templates() -> None:
                     io = ScriptedIO()
                     machine = _Machine(program.source, io)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = 0
-                    while not machine.halted:
-                        machine.step()
-                        written.sample(machine.workspace_snapshot())
-                        steps += 1
-                        assert steps <= 1 + 3 * int(bit)
+                    steps = count_steps(machine, 1 + 3 * int(bit), written=written)
                     assert steps == 1 + 3 * int(bit)
                     machine.step()
                     written.sample(machine.workspace_snapshot())
@@ -196,7 +191,6 @@ def _check_pair_leaves() -> None:
     import esolangs
     from esolangs.languages.minsky_swap.generator import minsky_swap_setters
     from esolangs.languages.minsky_swap.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
 
     # All pair patterns, then the same function with a physical ignored tail.
     for table in ("00011011", "0000001100111111", "0000000011111111"):
@@ -228,12 +222,10 @@ def _check_pair_source_cap() -> None:
         table = "10" * ((1 << (n - 1)) - 1) + "11"
         assert len(minsky_swap(table)) == _full_chars(n, "")
 
-    from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs
     from esolangs.languages.minsky_swap.generator import minsky_swap_setters
     from esolangs.languages.minsky_swap.interpreter import _Machine
     from esolangs.languages.minsky_swap.proof_formulas import execution, workspace
     from esolangs.languages.minsky_swap.tests.formulas import _chars
-    from esolangs.runtime.io import ScriptedIO
 
     for n in range(1, 9):
         table = "0" * (1 << (n - 1)) + "1" * (1 << (n - 1))

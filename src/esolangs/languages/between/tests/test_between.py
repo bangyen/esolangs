@@ -4,24 +4,12 @@ from itertools import product
 
 import pytest
 
+from esolangs import run as run_public
 from esolangs.exceptions import HaltError
 from esolangs.languages.between.interpreter import run
-from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.runner import native_runner
 
-
-def out(code: str, stdin: str = "") -> str:
-    io = ScriptedIO(stdin)
-    run(code, io)
-    return io.getvalue()
-
-
-def test_goto_is_zero_based_and_skips_comments() -> None:
-    """Line 0 is the first instruction; blanks and ``#`` lines are not counted."""
-    assert out("# top\n\n|2|f.\n|1|p.\n|0|p.\n.x.") == "0"
-
-
-def test_unset_variable_is_zero() -> None:
-    assert out("'a'v.\n[a]p.") == "0"
+out = native_runner(run)
 
 
 def test_goto_to_the_end_halts_and_beyond_raises() -> None:
@@ -37,17 +25,28 @@ def test_goto_to_the_end_halts_and_beyond_raises() -> None:
         ("|3|f(False)\n|1|p.\n.x.\n|2|p.", "1"),
         ("|3|f(((False)r(False))n.)\n|1|p.\n.x.\n|2|p.", "2"),
         ("|3|f(((False)r(True))n.)\n|1|p.\n.x.\n|2|p.", "1"),
+        # Line 0 is the first instruction; blanks and ``#`` lines are not counted.
+        ("# top\n\n|2|f.\n|1|p.\n|0|p.\n.x.", "0"),
+        ("'a'v.\n[a]p.", "0"),
     ],
 )
 def test_conditions_nest(code: str, printed: str) -> None:
     assert out(code) == printed
 
 
+@pytest.mark.medium
 def test_apostrophes_in_strings() -> None:
     """A string closes at the first apostrophe an operation follows."""
     assert out("'can't stop'p.") == "can't stop"
     with pytest.raises(ValueError, match="unterminated"):
         out("'it's'p.")
+    for text in ("\ud800\udfff", "\ud800", "\udfff", "\U000103ff"):
+        assert (
+            run_public(
+                "Between", f"'{text}'p.", isolated=True, max_output=len(text)
+            ).output
+            == text
+        )
 
 
 def test_groups_nest_and_compute() -> None:

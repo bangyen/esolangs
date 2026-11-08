@@ -1,20 +1,25 @@
 """Dimensional generator tests."""
 
 import random
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.generation.helpers import input_weights
 from esolangs.generation.wrap import (
     wrap_program,
 )
 from esolangs.languages.dimensional import generator as boolean
-from esolangs.languages.dimensional.generator import dimensional
+from esolangs.languages.dimensional.generator import _packed, dimensional
 from esolangs.languages.dimensional.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
+from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import evaluate_generated
 from tests.support.witness_tables import witnesses
 
 run_dimensional = _runner("dimensional", newline=True)
@@ -67,8 +72,6 @@ def test_bare_axis_leaves_execute_all_small_tables() -> None:
 
 @pytest.mark.parametrize("width", [None, 2, 3, 8, 80])
 def test_other_widths_preserve_the_established_build(width: int | None) -> None:
-    from esolangs.generation.wrap import wrap_program
-
     for table in ("00", "11", "0110", "0001", "10010110"):
         assert dimensional(table, width) == wrap_program(
             dimensional(table), "dimensional", width
@@ -95,13 +98,8 @@ def test_larger_tables_keep_the_established_index(n: int) -> None:
 class TestDimensional:
     def test_a_bare_move_is_the_addressing(self) -> None:
         """A bare >/< takes its dimension from the cell, which is the point."""
-        from tests.support.analysis_support import assert_analysis_complement
-
         assert_analysis_complement("Dimensional", "input_weights", "0001")
-        from unittest.mock import patch
-
         from esolangs.generation.lookup import change_points
-        from tests.support.generator_support import evaluate_generated
 
         assert boolean.change_points is change_points
         with patch.object(boolean, "change_points", return_value=[]) as corrupted:
@@ -206,9 +204,6 @@ def test_fourteen_input_lookup_stays_within_step_cap(kind: str) -> None:
 
 
 def _check_constants() -> None:
-    from esolangs.languages.dimensional.interpreter import _Machine
-    from scripts.benchmark import WrittenState
-
     for n in range(1, 13):
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
@@ -245,9 +240,6 @@ def _check_constants() -> None:
 
 def _check_first_essential_read() -> None:
     """Ignored prefixes preserve zero coordinates before the first indexed read."""
-    from esolangs.generation.helpers import input_weights
-    from esolangs.languages.dimensional.generator import _packed
-
     for selected in ((0, 1, 6), (2, 4, 6), (0, 3, 5)):
         table = "".join(
             "00110110"[

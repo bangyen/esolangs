@@ -6,7 +6,10 @@ import random
 import pytest
 
 from esolangs.languages.slashes.interpreter import _Machine
-from tests.interpreters.oracle_support import observed
+from tests.support.workspace_oracle import agrees as workspace_agrees
+from tests.support.workspace_oracle import check_erasures, workspace_model
+
+_WORKSPACE = workspace_model("slashes-v1", "source pattern replacement input_cursor")
 
 
 def _rule(characters):
@@ -31,9 +34,8 @@ def _model(code):
     unread, active, output = list(code), None, ""
 
     def view():
-        text = "".join(unread)
         return (
-            (text, active, tuple(map(ord, unread)), None),
+            ("".join(unread), active, tuple(map(ord, unread)), None),
             not unread and active is None,
             output,
             0,
@@ -66,14 +68,13 @@ def _model(code):
 
 
 def _agrees(factory, source):
-    expected = _model(source)
-    assert (
-        observed(
-            factory, source, "λ\nunused", lambda m: (*m.state, tuple(m.memory), m.ip)
-        )
-        == expected
-    ), source
-    return expected
+    return workspace_agrees(
+        _model(source),
+        (factory, source, "λ\nunused"),
+        (_WORKSPACE, lambda row: (row[0][0], *(row[0][1] or (None, "")), row[-1])),
+        lambda m: (*m.state, tuple(m.memory), m.ip),
+        context=source,
+    )
 
 
 def check_raw_slashes():
@@ -138,4 +139,5 @@ def check_raw_slashes():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source)
-    return len(corpus), len(controls)
+    check_erasures(_WORKSPACE, _agrees, _Machine, "/a/b/aaa")
+    return len(corpus), len(controls) + 4

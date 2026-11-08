@@ -11,13 +11,12 @@ from itertools import product
 import pytest
 
 from esolangs.languages.dimensional.interpreter import _Machine
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
+from esolangs.runtime._state import WorkspaceSnapshot
 from tests.interpreters.oracle_support import observed, overread, stalled
-from tests.support.workspace_oracle import missing_workspace, workspace_view
+from tests.support import workspace_oracle as workspace
 
-_WORKSPACE = WorkspaceModel(
-    "dimensional-v1",
-    ("instruction", "comment", "axis", "height", "hierarchy", "input_cursor"),
+_WORKSPACE = workspace.workspace_model(
+    "dimensional-v1", "instruction comment axis height hierarchy input_cursor"
 )
 
 
@@ -74,9 +73,14 @@ def _read(command, stdin, cursor):
     if not text:
         return None, cursor, "input"
     try:
-        if command == "d" and not re.fullmatch(r"[+-]?[0-9]+", text):
-            raise ValueError("decimal")
-        return int(text, 10 if command == "d" else 16), cursor, None
+        if command == "d":
+            if not re.fullmatch(r"[+-]?[0-9]+", text):
+                raise ValueError("decimal")
+            value = 0
+            for digit in text.lstrip("+-"):
+                value = 10 * value + ord(digit) - ord("0")
+            return value * (-1 if text.startswith("-") else 1), cursor, None
+        return int(text, 16), cursor, None
     except ValueError:
         return None, cursor, "argument" if command == "d" else "syntax"
 
@@ -234,7 +238,7 @@ def _view(machine):
 
 def _check(factory, code, stdin="unused"):
     error, rows = _model(code, stdin)
-    checked = workspace_view(
+    checked = workspace.workspace_view(
         rows, _WORKSPACE, lambda row: (*row[0][:3], *row[0][5:], row[-1]), _view
     )
     expected = (
@@ -293,6 +297,9 @@ def check_raw_dimensional():
         ("", " \n", "Aλ", "-257 Z", "+256\n", "ff A", "1_0 A", "٣ A", "0x10 Z"),
     ):
         _check(_Machine, command, stdin)
+    for prefix in ("", "-", "  +"):
+        _check(_Machine, "d.,.", prefix + "1" + "0" * 4400 + " Z")
+        _check(_Machine, "d.,.", prefix + "1" + "0" * 4400 + "_ Z")
     for code in (":", "=", "=f", "=xy", "[", "}", "*:*:", "[=zz]"):
         _check(_Machine, code)
 
@@ -305,9 +312,7 @@ def check_raw_dimensional():
         with pytest.raises(AssertionError):
             _check(factory, "+$3>0+<0.")
 
-    for component in _WORKSPACE.components:
-        with pytest.raises(AssertionError):
-            _check(missing_workspace(_Machine, component), "+$3>0+<0.")
+    workspace.check_erasures(_WORKSPACE, _check, _Machine, "+$3>0+<0.")
     for fault, code in (("zero", "."), ("empty", "$5>0"), ("height", "$5>0.")):
 
         class Fault(_Machine):

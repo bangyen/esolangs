@@ -6,13 +6,10 @@ import random
 import pytest
 
 from esolangs.languages.arrowqueue.interpreter import _Machine
-from esolangs.runtime._state import WorkspaceModel
-from tests.interpreters.oracle_support import observed
-from tests.support.workspace_oracle import missing_workspace, workspace_view
+from tests.support import workspace_oracle as workspace
 
-_WORKSPACE = WorkspaceModel(
-    "arrowqueue-v1",
-    ("row", "column", "direction", "queue", "input_cursor"),
+_WORKSPACE = workspace.workspace_model(
+    "arrowqueue-v2", "row column direction queue stopped dumped input_cursor"
 )
 
 
@@ -74,15 +71,13 @@ def _model(lines):
 
 
 def _agrees(factory, lines):
-    expected = _model(lines)
-    checked = workspace_view(
-        expected[1],
-        _WORKSPACE,
-        lambda row: (*row[0][:4], row[-1]),
+    return workspace.agrees(
+        _model(lines),
+        (factory, lines, "unused λ"),
+        (_WORKSPACE, lambda row: (*row[0][:6], row[-1])),
         lambda m: (*m.state, m.dumped, m.ip, tuple(m.stack)),
+        context=lines,
     )
-    assert observed(factory, lines, "unused λ", checked) == expected, lines
-    return expected
 
 
 def check_raw_arrowqueue():
@@ -107,6 +102,8 @@ def check_raw_arrowqueue():
         ["~~*", "  ~", "  *"],
         ["~*  ", " ~  ", " +~~"],
         ["~" * 80],
+        [" ~*", "+ *", "*~+"],
+        [" ~*", "+~*", "*~+"],
     ]
     results = [_agrees(_Machine, lines) for lines in corpus]
     assert any(not trace[-1][1] for _, trace in results)
@@ -164,7 +161,5 @@ def check_raw_arrowqueue():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, lines)
-    for component in _WORKSPACE.components:
-        with pytest.raises(AssertionError):
-            _agrees(missing_workspace(_Machine, component), ["~~*"])
-    return len(results), len(controls) + 5
+    workspace.check_erasures(_WORKSPACE, lambda f: _agrees(f, ["~~*"]), _Machine)
+    return len(results), len(controls) + 7

@@ -1141,3 +1141,1031 @@ every prior assertion, case and oracle. Installed Python 3.12.11, 3.13.15,
 and all faults; every binary mask through seven inputs passes. EOF and invalid
 operation errors retain partial output and agree across native/isolated routes.
 Eight backend audits remain; catalog acceptance stays open.
+
+
+LaserFuck uses canonical constant recognition; weighted lookup and subtree
+identities remain shared. Reader placement, beam funnels and path-sized leaf
+retirement remain native: equal residuals retire different path bits. All
+1,932 artifacts across seven layouts match. Default execution through three
+inputs and seven layouts through two inputs retain 2,552 paired rows and
+3,726,956 semantic samples. All 288 larger layouts and 1,152 paired rows match;
+twenty direct constructions retain 256 rows and 301,628 samples over all four
+verified initial headings, including constants through sixteen inputs.
+
+The sixteen-input AND emits 984,713 characters, occupies 2,165,193 character-grid
+cells and executes 721,794 steps on its all-ones row. Four faults change 120
+executed answers; eight cost controls retain correct answers across 176 runs.
+Two validation controls fire; all 170 owner/budget tests pass, with prior test
+assertions, cases and oracles preserved after import consolidation.
+Eight pins, six size anchors and eleven resource/scaling nodes pass unchanged.
+Sixty timing contexts pass (minimum ratio 0.9911); all 160 default-constant
+heading witnesses satisfy their execution bounds. Installed Python 3.12.11,
+3.13.15, 3.14.7 and cached 3.15.0rc1 each round-trip 828 artifacts and execute
+408 rows from 84 programs, plus five guarded workers and all fault/cost controls.
+EOF after zero or one input preserves progress and agrees across native/isolated
+routes; certification imports stay blocked.
+Seven backend audits remain; catalog acceptance stays open.
+
+
+Line already uses canonical residual IDs, dependencies, projection and
+permutation. No analysis implementation needs replacement. Read schedules,
+correction opcodes, stroke extents, interior joins, return bays and layout
+selection remain native; this audit changes no executable code.
+
+All 572 artifacts execute through serialized PNGs with no retained graph
+payload: 4,312 PNG/VM/graph row comparisons retain 58,708 semantic samples.
+Default and balanced layouts cover every table through three inputs; scale two
+covers every table through two. Eighteen larger layouts execute 72 native/counted
+row pairs, including the 23,976,000-pixel anchor and sixteen-input projection.
+Five query faults change 114 bitmap-executed answers; two cost controls retain
+correct output across 256 runs while increasing actual pixel area.
+
+All 335 selected fast/medium owner tests, eight pins, three size anchors and eight
+resource/scaling nodes pass. Sixteen cases remain outside that selection;
+one support module defines no tests. Executable identity is checked against
+803b83ae8; measured acceptance scopes retain their original sixty-second caps,
+without claiming a before/after performance ratio for unchanged code.
+Installed Python 3.12.11, 3.13.15, 3.14.7 and cached 3.15.0rc1, with the declared
+image extra, each round-trip 572 artifacts and execute 344 rows from 76 programs,
+plus five guarded workers and all fault/cost controls. Native/isolated EOF
+observations agree after zero and one input; certification imports stay blocked.
+Six backend audits remain; catalog acceptance stays open.
+
+
+Malbolge uses canonical constant, dependency, projection and popcount queries;
+three local analysis helpers are retired. Digit gadgets, discarded-read placement,
+navigation and source-cell labels remain native. Canonical single-input projection
+uses block slices: 263,900 comparisons match the former gather, exhaustive through
+four inputs and sampled through seventeen. Seventeen timing contexts pass eight
+alternating trials per side (minimum ratio 0.9897); failed scan/gather probes remain
+recorded without changing the 0.9 floor.
+
+All 1,445 artifacts match the saved generator across default, widths 1/13/200 and
+balanced layouts; 11,005 native rows execute, including both seventeen-input
+families and multiple ignored inputs. Five direct before/after traces retain
+62,314 semantic samples. Four query faults change executed answers; three admission
+controls fire. Eight pins, one size anchor, constant size ranges and eight
+resource/scaling nodes pass unchanged. Consolidated tests retain their cases,
+independent oracles and input/output/sentinel checks; `just test` passes 16,259
+cases with twelve skips.
+
+Installed Python 3.12.11, 3.13.15, 3.14.7 and cached 3.15.0rc1 each round-trip
+1,380 artifacts and execute 680 native/VM rows, 3,669,670 commands and 6,120
+command/final workspace samples. Six guarded workers cover success, EOF-as-value
+and command-limit failures; three installed query faults fire. Certification
+imports stay blocked. Five backend audits remain; stable 3.15 final and the
+catalog-wide lifecycle/accounting acceptance stay open.
+
+
+Packlang already uses canonical dependency/projection weights and subtree IDs.
+No executable change is needed. Block offers, array writes, fill/punch/run costs,
+alias prices, alternating counters, literal spelling and token/statement packing
+remain native. Source identity is checked against 601fe5c7e; all original
+sixty-second acceptance caps hold, with no invented before/after timing ratio.
+
+Both literal policies pass all seven layouts through three inputs: 3,864
+artifacts, 29,680 native/VM row comparisons and 714,644 semantic samples.
+Thirty-two larger layouts retain 128 row comparisons, including sixteen-input
+gaps and repeated blocks. Three semantic faults change 207 answers. Disabling
+subtree sharing grows an executed witness from 2,892 to 3,621 characters across
+eighteen correct runs; two validation controls fire. All 140 owner/budget tests,
+eight pins, three size anchors and fifteen resource/scaling nodes pass.
+
+Installed Python 3.12.11, 3.13.15, 3.14.7 and cached 3.15.0rc1 each round-trip
+3,864 artifacts and execute 1,904 native/VM rows from 392 programs, plus twelve
+guarded workers and all fault/cost controls. EOF-as-value and command-limit
+failures agree across native/isolated routes; certification imports stay blocked.
+Four backend audits remain; stable 3.15 final and catalog acceptance stay open.
+
+
+SLOW ACV MAMMALIAN uses canonical constant recognition; dependency and projection
+queries remain shared. Native weights, pools, address/merge arithmetic, coprime
+plans and resume guards remain unchanged. All eight cell/I/O/resume dialects
+retain 15,456 artifacts through three inputs over seven layouts. All 30,208
+native rows execute correctly: every default row and at least one row per other
+artifact. Forty full trace scopes retain 832 native/VM row pairs and 1,679,780
+semantic samples; their source hashes match the artifact corpus. Ninety-six
+larger layouts retain 464 native/VM rows, including sixteen-input gaps.
+
+Forty-eight constant timing contexts pass eight alternating trials per side
+(minimum ratio 0.9848). Eight pins, two declared size anchors, the 119-character
+constant witness and eighteen resource/scaling nodes pass unchanged. Twenty-eight
+query faults change sixty executed answers; three validation controls fire.
+Removing a projection candidate grows a correct witness from 170,335 to 178,487
+characters across ten runs. `just test` passes 8,466 cases with six skips.
+
+Installed Python 3.12.11, 3.13.15, 3.14.7 and cached 3.15.0rc1 each round-trip
+15,456 artifacts across all eight dialects and execute 832 native/VM rows from
+192 programs, plus forty-eight guarded workers and sixteen constant-query faults.
+EOF and command-limit failures retain progress and agree across native/isolated
+routes; certification imports stay blocked. Three backend audits remain; stable
+3.15 final and catalog-wide acceptance stay open.
+
+
+Smallfuck uses canonical constant recognition and row-indexed ANF coefficients
+for its two-input Davio leaves. Canonical ANF has a closed four-row path;
+band cells, paired-root codes, deferred definitions and pointer costs remain
+native. All 2,093 template requests retain baseline bytes across seven layouts,
+including constants through sixteen inputs; 15,911 native rows execute correctly.
+The complete small-table trace scope retains 14,840 native/VM rows and 1,310,589
+semantic samples, coupled to filled-program hashes. Ten direct plain, deferred,
+banked and paired constructions retain 1,280 rows and their construction limits.
+
+The original aggregate trace hits its sixty-second cap. The same seven-layout
+scope passes as sixty-three bounded leaves; immutable tuple caching is checked
+against uncached digests and live mutation controls. All 65,817 ANF comparisons
+match, with independent subset-XOR oracles through three inputs. All forty-two
+prior test assertions, cases and oracles survive import consolidation.
+Five query faults change nineteen answers; disabling sharing grows a correct
+witness from 1,170 to 1,473 characters across 512 runs. Three validation/template
+controls fire. Sixteen timing contexts pass (minimum ratio 0.9724); eight pins,
+three size anchors and thirteen resource/scaling nodes pass unchanged.
+`just test` passes 16,259 cases with twelve skips.
+
+Installed Python 3.12.11, 3.13.15, 3.14.7 and cached 3.15.0rc1 each round-trip
+1,932 templates and execute 728 native/VM rows from 168 templates, plus six
+guarded workers and all fault/cost controls. Template rejection, post-halt output
+without duplication, malformed source, command limits and a post-halt output cap
+pass; certification imports stay blocked. Two backend audits remain; stable
+3.15 final and catalog-wide acceptance stay open.
+
+
+Streetcode uses canonical constant recognition alongside its existing span and
+weighted projection analyses. Sibling drawing reuse, minority painting, room
+folds and layout costs stay native: a constant tree still draws two leaves,
+eight rows. All 2,072 artifact requests retain baseline bytes across seven
+layouts; 15,764 native rows execute correctly. The complete small-table scope
+passes as 119 bounded leaves: 14,840 native/VM rows, 13,014,396 semantic samples,
+all coupled to baseline source hashes. Twenty direct layouts retain 105 row
+pairs, including nonadjacent ignored inputs at sixteen inputs.
+
+Integer-tuple memoization retains uncached digest checks, mutation controls and
+all seventy-two pre-cache baseline traces. Three semantic faults change fourteen
+answers; disabling sibling drawing reuse grows a correct witness from 440 to
+1,408 character-grid cells across sixteen runs. Sixteen timing contexts pass
+(minimum ratio 0.9685); nine pins, four anchors and sixteen resource/scaling
+nodes pass unchanged. `just test` passes in 162 seconds.
+
+Installed Python 3.12.11, 3.13.15, 3.14.7 and cached 3.15.0rc1 each round-trip
+1,932 artifacts and execute 952 native/VM rows, 649,964 commands and 8,568
+workspace samples, plus six guarded workers and all fault/cost controls. EOF
+and command-limit failures agree across native/isolated routes; certification
+imports stay blocked. One backend audit remains; stable 3.15 final and
+catalog-wide acceptance stay open.
+
+
+Suffolk uses canonical constant recognition, dependency/projection and subtree
+IDs. Countdown transitions, NOR cells, pointer pricing and workspace admission
+stay native. All 2,072 artifact requests retain baseline bytes across seven
+layouts; 15,764 native rows execute correctly. All 119 bounded trace leaves
+retain 14,840 native/VM rows and 8,980,092 semantic samples, coupled to baseline
+source hashes; seventy-two saved baseline traces match exactly. Eight direct
+candidates cover stored/streaming sweeps, shared circuits, nonadjacent ignored
+inputs and pointer boundaries: thirty-two native/VM resource rows and twenty-four
+repeated native records pass.
+
+Four query faults change 268 answers; disabling DAG admission grows a correct
+witness from 214 to 373 characters across 512 runs. Sixteen timing contexts pass
+(minimum ratio 1.0006); eight pins, three anchors and sixteen resource/scaling
+nodes pass unchanged. Import consolidation preserves all seventeen prior
+assertions and cases while satisfying the line budget. `just test` passes in
+135.5 seconds after the initial line-budget failure.
+
+Installed Python 3.12.11, 3.13.15, 3.14.7 and cached 3.15.0rc1 each round-trip
+1,932 artifacts and execute 952 native/VM rows, 402,852 commands and 8,568
+workspace samples, plus six guarded workers and all fault/cost controls. EOF
+and command-limit routes agree; certification imports stay blocked. Every
+Boolean backend now has an analysis disposition. Final reconciliation, stable
+3.15 acceptance and catalog-wide lifecycle/accounting/evidence acceptance remain
+open.
+
+
+Termination results observe a real path through retained branch evidence before
+capturing IO. Fish's `"A"o;` previously proved a halt but reported empty output;
+it now retains `A`, as do deterministic cycles and a closed Modulous random
+loop. Each live transition must belong to the proved graph, ending at its halt
+or first repeated state. Graph exploration and Boolean verdicts stay unchanged;
+post-halt output finalization is not requested. Native/worker controls retain
+output, reject malformed decisions and detect disabled observation. Catalog-wide
+acceptance remains open.
+
+
+The current 951-file wheel passes the 117-runtime witness matrix on Python
+3.12.11, 3.13.15, 3.14.7 and final 3.15.0. Each version round-trips all 114
+Boolean backends, matches 116 stepped completions and one periodic boundary,
+and retains 13,778 complete accounting observations against the current source
+baseline. Native, debugger and bounded/isolated routes agree: 112 witnesses
+retain unfinished one-step observations and five complete. All 240 workers per
+version guard certification and proof imports with live positive controls;
+retired imports fail. An altered accounting width is rejected on final 3.15.
+The dependency cache contains the final interpreter without system shims.
+
+This replaces release-candidate-only installed witness evidence. It does not
+close independent component semantics, broader corpus/failure coverage, claims
+or the final retirement reconciliation. All language completion rows stay open.
+
+
+The CSV's `semantic_accounting` column records reviewed witness scopes;
+`review-pending` does not assert that a model is absent. Existing declarations
+and source/installed accounting traces remain separate evidence.
+
+/// now predicts source, nullable pattern, replacement and input cursor from its
+independent iterator/list rewrite model. All 924 prior cases retain 8,813 semantic
+observations at the unchanged 64-command cap, including growing rewrites and
+post-halt steps. Four component erasures preserve execution but fail resource
+checks; all six prior semantic faults remain. Literal charged peaks are 16,
+80 and 536 bits. Import consolidation preserves all fifty-seven assertions and
+cases in the two owned tests; the source/test line count stays unchanged.
+
+The unchanged installed package passes this complete raw/VM/debugger corpus on
+Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0, with 884 native halts, four
+component faults and four guarded workers per version. The partial-step error
+retains output and agrees across native/isolated routes. `just test` passes in
+230.6 seconds. This is bounded semantic accounting evidence; final language and
+catalog acceptance stay open.
+
+
+1 + i uses one-i-v2 captures: inexact values retain typed 128-bit IEEE payloads,
+and cycle keys retain the same lossless bits. Previously `ie` could not be
+accounted, signed-zero states aliased despite opposite logarithm outputs, and
+inexact cycles could not cross worker transport. Finite and nonfinite cycles
+now round-trip without permissive wire fallbacks; NaN payloads survive.
+
+The independent Gaussian-rational/frame corpus retains all 1,202 cases and
+4,060 observations at 64 commands. Three field erasures preserve execution but
+fail resources; all three prior semantic faults remain. Hand-derived inexact
+witnesses reach 131 bits. A 5,193-program interpreter comparison retains 2,296
+clean halts and zero execution differences after only the intended key encoding
+is normalized; a mutant changes 2,454 programs. Native speed ratio is 1.0005.
+Thirty duplicate native test runners are consolidated with EOF suppression
+disabled: all 599 collected cases, 1,953 calls and 191 errors match exactly.
+
+Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0 each pass the complete owned
+raw/VM/debugger corpus, 219 native halts, 981 failed steps, three field faults
+and six guarded workers. The refreshed 951-file wheel also matches all 117
+catalog witnesses and 13,778 accounting samples on all four versions; only
+the declared model label changes in the default corpus. `just test` passes in
+233.6 seconds. All language completion rows remain open.
+
+
+3x predicts instruction, rational operands, loop returns, bindings and input
+cursor independently. All 1,221 prior cases and 10,348 observations remain at
+the 64-command cap. Five component erasures preserve execution but fail resource
+checks; all ten prior semantic faults remain. The shared witness now rejects an
+extra machine observation with an assertion. Literal charged peaks are 4, 7,
+27 and 5 bits; the growing-loop witness reaches 99 bits at 64 commands.
+
+The unchanged 951-file package passes the complete raw/VM/debugger corpus on
+Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0: 211 native halts, 927 failed
+steps, five field faults and five guarded workers per version. Native/isolated
+failures agree, including retained output and a failed loop scan ending at EOF.
+`just test` passes in 229.6 seconds. Language completion remains open.
+
+
+6-5 independently predicts tape position, tape contents, instruction and input
+cursor. All 1,535 cases and 17,506 observations remain at 64 commands. Four
+component erasures retain execution but fail resources; all nine prior semantic
+faults remain. Literal charged peaks are 6, 3, 13 and 25 bits; a marker loop
+reaches one bit at 64 commands, and invalid output retains its prior character
+with a five-bit peak.
+
+The unchanged 951-file installed package passes the full raw/VM/debugger corpus
+on Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0, with 1,174 native halts,
+257 failed steps, four field faults and five guarded workers per version.
+Native/isolated input, operand and output failures agree. `just test` passes
+in 230.2 seconds. Language and catalog completion remain open.
+
+
+A Painter Ant uses a-painter-ant-v2: visited bounds join grid, position and
+instruction. Previously `ew` restored an equal capture while changing the
+render from `o` to `o.`. The model records the rectangle independently of the
+visited-set backing; full-content cache invalidation preserves changed bounds.
+Cycle keys remain unchanged. The workspace upper bound adds four signed
+coordinate widths within the at-most-2L-command walk; its proof table is updated.
+
+All 1,076 raw/generated cases retain 19,176 semantic observations, including
+periodic rendering and repeated dumping. Five component erasures preserve
+execution but fail resources; the reversed-colour fault remains. Literal peaks
+are 6, 3, 50, 10 and zero bits. All 35 resource tables and 836 rows pass.
+The full 5,195-program, 400-step comparison has zero differences and 3,514 mutant
+differences. Zero self-halts are expected; 73 separate periodic completions
+provide completed-output evidence. Native speed ratio is 0.9952; snapshot and
+repeated accounting-capture pilots are 1.0025 and 1.1046.
+
+The final 951-file wheel passes the full raw/VM/debugger corpus on Python
+3.12.11, 3.13.15, 3.14.7 and final 3.15.0, with 74 guarded workers per version.
+The refreshed 117-runtime/13,778-sample matrix and 240 guarded workers per
+version pass; only Painter Ant accounting changes. An altered accounting width
+is rejected. `just test` passes in 247.2 seconds. The monolithic trace run hit
+60 seconds; the identical full scope passed bounded batches without raising
+caps. Language and catalog completion remain open.
+
+
+ABCDirection's independent complex-grid/deque model predicts all ten workspace
+components, including bit buffers and the exact silent-cycle phase. Relative
+anchor validity is modeled without production epoch numbers. All 135 prior
+cases and 7,783 observations remain at 96 commands; every component is written
+in the corpus. Ten component erasures preserve semantics but fail resources;
+the stalled-machine control remains. Literal charged peaks are 23, 32, 33 and
+13 bits. Eight test modules consolidate imports with identical normalized test
+bodies and all 245 assertions retained, keeping the source/test line budget.
+
+All 951 package files remain byte-identical. The installed raw/VM/debugger
+corpus passes on Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0, with 85
+native halts and 89 guarded workers per version. Three syntax failures agree;
+a printing loop retains twelve NUL characters and an unfinished observation
+after 96 commands across bounded/isolated routes. `just test` passes in 233.6
+seconds. Language and catalog completion remain open.
+
+
+AddSubJump's existing dense-memory model independently predicts sparse cells,
+logical extent, instruction, flags and input cursor. Its 192 cases retain
+1,008 observations at the 16-command cap; all seven components are written.
+Seven erasures preserve execution but fail resources, and the phantom-cell
+control remains. Two additional witnesses cover a 16-command loop and EOF
+after emitting `A`, adding twenty independently checked boundaries.
+
+The unchanged 951-file package passes raw/VM/debugger captures, retained
+snapshots and exact charged peaks on Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0. Per version, 144 native completions, 48 input failures and 196 guarded
+workers agree; malformed assembly, unfinished loop observations and partial
+output survive transport. The extra witnesses charge zero and three bits.
+This reviews existing evidence without changing production or test code.
+Language and catalog completion remain open.
+
+
+Algebraic Programming Language's independent terminal oracle now preserves
+exact integer quotients and promotes exact floating quotients before later
+arithmetic. Executed counterexamples were `(2**80+1)/1` and `10**30/1.0+1`;
+the interpreter already returned the correct final increment. All 164 prior
+cases/traces remain, with three additions. Six unchanged output assertions
+move into the existing matrix; remaining test bodies are identical.
+
+An independent expression-frame prototype matches 167 cases and 1,991 complete
+semantic/resource captures, including typed values, structural instruction
+locations, early returns and failed-step rollback. Four erasures preserve
+execution but fail resources; the observed corpus peak is 260 bits. The
+unchanged 951-file package passes this raw/VM/debugger scope on Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0, with 145 native completions, 22 failures and
+167 guarded workers per version. `just test` passes in 232.8 seconds.
+
+APL remains review-pending: the frame prototype needs function/custom-operator
+coverage and permanent owned regression checks. No language completion closes.
+
+
+APL's frame audit now includes function calls and custom operators: all 167
+expression cases plus 57 new cases match 3,080 complete semantic/resource
+captures. Coverage includes local/global lookup, assignments, retained aliases
+after redefinition, multiline/early returns, custom patterns, recursive frames,
+large integers and nonfinite/nonreal errors. Two loops retain unfinished
+observations at 128 commands; one configured guard fails at forty work steps.
+
+A permanent witness in the declared oracle entry point independently constructs
+the two-frame activation state for function and postfix calls. Frames cost
+2w+28 bits, globals w+8, the line two, and the input cursor its bit length:
+integer/floating inputs charge 45/232 bits. Four component erasures fail.
+Four activation programs add 36 checked raw/VM/debugger boundaries.
+Twenty-four existing assertions move into existing matrices with identical
+calls/results and explanations; remaining test bodies are unchanged. Four
+obsolete semantic selectors are removed because their already-declared
+matrices now contain those assertions. Between, DINAC and Freestajlo retain
+clean baselines and live fault detection.
+
+The refreshed 951-file wheel passes this scope on Python 3.12.11, 3.13.15,
+3.14.7 and final 3.15.0: 188 native completions, 34 failures, two bounded loops
+and 228 guarded workers per version. The 117-runtime/13,778-sample catalog
+matrix and 240 guarded workers per version remain unchanged. An altered width
+is rejected. Only three packaged evidence-selector records change;
+runtime/generation code is unchanged. `just test` passes in 245.2 seconds.
+APL's bounded accounting scope is reviewed; language/catalog completion stays
+open.
+
+
+Alight's independent linear-grid audit matches 568 programs and 3,552 complete
+semantic/resource captures in four walking directions: arithmetic, input/EOF,
+list aliases, suspended calls and both list-update dialects. All five components
+are written; five erasures and a stalled transition fail. The observed corpus
+peak is 209 bits. Turns, skips and arbitrary recursive graphs remain outside
+this bounded model.
+
+The declared 117-case arithmetic oracle now independently constructs every
+walker/binding capture and recounts written state, including post-halt samples.
+Thirty redundant imports are removed from sixteen test modules; remaining
+normalized ASTs and all prior assertions are unchanged. Six file-size checks
+pass; `just test` passes in 11.3 seconds at changed-test scope.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 568 native completions and 145 guarded workers per version, with exact
+raw/VM/debugger captures, held snapshots and post-halt stability. Alight's
+bounded accounting scope is reviewed; language/catalog completion stays open.
+
+
+Aprknia's existing declared stack oracle passes all 3,665 cases and fifteen
+live faults. Eight added audit cases extend the review to 3,673 programs and
+7,570 boundaries: completed 80-item storage, a bounded loop, partial-output
+EOF and paired Unicode inputs. All three components are written; independent
+recounts match exact captures. Literal charges are 87/3/14 bits for the first
+three witnesses; the observed corpus maximum is 104 bits, not a global bound.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 180 native completions, 1,347 execution failures, 2,125 constructor
+failures and 21 bounded runs. All raw/VM/debugger traces match; 118 guarded
+workers per version agree on completion/failure/unfinished observations.
+Three installed resource erasures fail; the declared semantic entry point
+retains a clean baseline and live output-fault detection. No runtime/test
+source changes. This bounded accounting scope is reviewed; completion stays
+open.
+
+
+ArrowQueue-v2 adds halt/dump flags: an empty pop changes only the former,
+and a post-halt dump changes only the latter. Each generated halting run
+writes both, adding two bits. Resource measurement now samples declared
+finalization while preserving source-command counts. This also exposes
+Stisp's rendered bit: its bounds add one. Exact resource checks pass at
+ArrowQueue n=1..6 and Stisp n=1..7; skipped finalization fails the new owned
+regression. The earlier global queue-bound investigation remains open.
+
+The independent complex-grid model matches 479 cases/3,089 raw boundaries,
+including explicit halting/sustaining rings and seventeen live controls.
+All six mutable components are written; input stays read-only. Literal
+charges are 2/1/4/6 bits; the bounded corpus peak is 71. Public line splitting
+normalizes one CR-bearing raw line; its 3,088-boundary model is checked
+separately. Two runs retain unfinished observations at 64 steps.
+
+The full 5,193-program corpus retains its execution traces: 4,097
+clean halts, 1,096 cycles, no 400-step cutoffs; a turn mutant changes 3,166.
+Native step speed ratio is 0.99976. The 951-file wheel passes Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0: 477 native completions, 116 owned guarded
+workers and 240 catalog workers per version. All 117-runtime/13,778-sample
+catalog observations stay identical; only ArrowQueue accounting changes.
+An altered width is rejected. `just test` passes 16,260 tests in 230.6 seconds.
+This bounded accounting scope is reviewed; language/catalog completion stays
+open.
+
+
+Ascenic's existing oracle passes 4,356 scripted cases and eight live controls.
+Its seeded public audit covers 4,856 cases/30,271 boundaries, including 495
+seed-one cases, completed 80-item stacks, output followed by EOF and numeric
+whitespace exhaustion. All three components are written; independent captures
+and charged peaks match. Five literal charges are 447/87/10/2/7 bits; the
+observed maximum of 14,306 bits is not a global bound. The current oracle
+regenerates the saved model and both corpora byte-identically.
+
+Current source matches all 951 package files in the tested wheel. Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0 each pass 4,444 native completions, 401 runtime
+failures, six constructor failures and five bounded runs. Raw/VM/debugger
+captures preserve held snapshots, post-halt stability, input progress and
+1,022 actual random draws. Debugger source-command counts and explicit halted
+versus unfinished reports match. Ninety-five guarded workers per version preserve
+results, partial-output failures and unfinished observations. Three installed
+resource erasures and a same-width seeded-draw fault fail. No runtime or test
+source changes. This bounded accounting scope is reviewed; language/catalog
+completion remains open.
+
+
+B-tapemark's declared complex-grid oracle passes all 613 cases and three live
+controls. Eighteen added cases cover both marker dialects, four directions,
+Unicode/space input, partial-output EOF, wiki examples and completed 80-cell
+writes. Independent captures and charged peaks match at 631 cases/9,389
+boundaries, capped at 24–192 commands. Both components are written; literal
+charges are 17/40/30/40/3,671 bits. The 3,671-bit observed maximum is not a
+global bound. A same-state output fault supplements the marker fault and two
+resource erasures.
+
+Current source matches all 951 package files in the tested wheel. Python
+3.12.11, 3.13.15, 3.14.7 and final 3.15.0 each pass 309 native completions,
+46 input failures, sixteen constructor failures and 260 bounded runs.
+Raw/VM/debugger captures preserve held snapshots, post-halt stability,
+input counters and source-command counts. Sixty-one guarded workers per
+version preserve both dialects, explicit completion, partial-output failures
+and unfinished observations. No runtime or test source changes. This bounded
+accounting scope is reviewed; language/catalog completion remains open.
+
+
+Back-v2 records stopped/dumped separately from its unchanged cycle key. A
+minimal `*` charged no bits through either phase; it now charges one for
+halt and one for the dump, stable on repeated finalization. Every generated
+halting run adds exactly two bits. Bounds and generated proof tables retain
+the original execution/area claims; resource witnesses pass through n=6.
+The deep workspace measurer now samples declared post-halt finalization.
+Owned regressions preserve all cases while reusing existing imports.
+
+All 5,195 generated/example/random programs retain execution traces across
+787,609 boundaries, including 3,359 clean halts. A mirror mutant changes
+3,040 programs. The initial monolithic trace run reached its unchanged 60 s
+cap; all priced 128-program cohorts pass. Native step speed is 0.99727 of
+baseline. Interpreter code outside workspace declaration/capture is
+AST-identical. The fresh 951-file wheel passes Python 3.12.11, 3.13.15,
+3.14.7 and final 3.15.0: three owned phase witnesses, 96 boundaries and three
+guarded workers per version, with exact 2/4/97-bit charges, held captures,
+input preservation and post-halt completion. Back's broader accounting and
+catalog acceptance remain open.
+
+
+Back-v2's declared oracle retains 404 cases and fourteen live controls.
+Seven added witnesses cover completed 81-cell tapes grown in either
+direction, long beam walks and raw/public line normalization. Independent
+captures and charged peaks match 411 cases/16,895 raw boundaries under
+64–96-command caps. All eight mutable components are written; input remains
+read-only. Literal charges are 2/4/97/9 bits, with a 97-bit observed maximum
+rather than a global bound. Six raw-line cases change under public
+`splitlines()` preparation; their 16,986-boundary model is checked separately.
+
+Current source matches the tested 951-file wheel. Python 3.12.11, 3.13.15,
+3.14.7 and final 3.15.0 each pass 166 raw completions, 165 public completions,
+five constructor failures and 241 bounded public runs. Raw/VM/debugger
+captures retain held snapshots, post-halt stability, untouched input and
+source-command counts. Nine resource erasures and a same-state wrong-dump
+fault fail; forty-six guarded workers per version preserve post-halt results
+and unfinished/failure observations. No runtime or test source changes.
+This bounded accounting scope is reviewed; language/catalog completion
+remains open.
+
+
+Balik's declared sparse-trit oracle retains 1,744 cases and eighteen live
+controls. Eight added witnesses complete 81-cell tapes containing trits 0,
+1 and 2, consume eighty inputs, exhaust long whitespace and preserve output
+before EOF or invalid input. Independent captures and charged peaks match
+1,752 cases/10,907 boundaries under 64–288-command caps. All six components
+are written; eight literal charges are 95/96/176/183/11/1/3/2 bits. The
+183-bit observed maximum is not a global bound. Halting follows captured
+position rather than an omitted stored flag.
+
+Current source matches the tested 951-file wheel. Python 3.12.11, 3.13.15,
+3.14.7 and final 3.15.0 each pass 1,201 native completions, 503 execution
+failures, forty constructor failures and eight bounded runs. Raw/VM/debugger
+captures preserve held snapshots, post-halt stability, exact input counters
+and source-command counts. Six resource erasures fail; a wrong-trit output
+with unchanged captures and length fails independently. Sixty-seven guarded
+workers per version preserve completion, partial-output failures and
+unfinished observations. No runtime or test source changes. This bounded
+accounting scope is reviewed; language/catalog completion remains open.
+
+
+BASICER's declared label-map oracle retains 1,832 cases and thirteen live
+controls. Eighteen added witnesses cover completed 81-menu and 80-print
+runs, LF/CRLF, duplicate numeric labels, blank-line addressing, equivalent
+menu targets, Unicode line separators and failures after partial output.
+Independent captures and charged peaks match 1,850 cases/18,993 boundaries
+under 64–96-command caps. Both components are written; literal charges span
+0–14 bits. The observed 14-bit peak is not a global bound. Raw digit-cap
+`ValueError` and public `InterpreterLimitError` are modeled separately at
+the recorded host limit of 4,300 digits.
+
+Current source matches the tested 951-file wheel. Python 3.12.11, 3.13.15,
+3.14.7 and final 3.15.0 each pass 1,397 completions, 291 execution failures,
+eighteen constructor failures and 144 bounded runs. Raw/VM/debugger captures
+preserve held snapshots, post-halt stability, line-read/character-progress
+counters and source-command counts. Constructor failures retain unavailable
+VM observations versus native zero-IO observations. Two resource erasures
+and a same-state/same-length wrong-text fault fail. All 214 guarded workers
+per version compare independent IO counters, including unfinished runs.
+Independent subagent review tightened these counter and constructor witnesses.
+No runtime or test source changes. This bounded accounting scope is reviewed;
+language/catalog completion remains open.
+
+
+Basicfuck adds an independent parser and compiled-control-flow workspace
+oracle: 315 cases/2,669 boundaries under 40–192-command caps, retaining all
+108 closed-form programs. Witnesses cover branch/back-jump boundaries,
+variable-operand temporary reservation, empty tapes and zero-count aliases,
+lazy bounds, READ consumption before failure, range modes, Unicode numbers
+and surrogate output. All three components are written; a literal 11-bit
+charge passes. The observed 81-bit peak is not a global bound. Seven live
+controls reject resource erasure, stalled execution, overread, wrong overflow
+and extra output. Broader grammar, nesting/allocation limits and exact error
+messages remain unproven.
+
+Current runtime source matches the tested 951-file wheel. Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0 each pass 184 native completions, 71 execution
+failures, 58 constructor failures and two bounded runs. Raw/VM/debugger
+captures preserve held snapshots, post-halt stability, exact input counters
+and command counts; 97 guarded workers per version preserve native/isolated
+results and unfinished observations. Constructor failures retain unavailable
+VM observations versus native zero-IO observations. Independent review found
+no blocker within this bounded scope.
+
+Import hoisting in 152 existing language test modules recovers 541 lines
+for the oracle within the unchanged test/source budget. Independent AST
+comparison preserves every non-import statement and binding origin; native
+imports move only where the same module was already imported unconditionally.
+No cases or assertions are removed. This bounded accounting scope is reviewed;
+language/catalog completion remains open.
+
+
+Befunge's independent byte-torus model now checks all nine workspace
+components: 1,068 cases/26,702 boundaries under 32-command caps, retaining
+all 1,048 original Cartesian cases and existing direction/range witnesses.
+Nine erasures and both original semantic controls fail. Chunked ASCII
+accumulation models 5,000-digit input without production parsing helpers.
+Halt advances the captured cursor. Equal-content and changed `p` writes
+charge 16 and 16,017 bits respectively, including different stack peaks;
+new backing storage alone never charges the grid. Other literal anchors
+are 2/4/11 bits. All nine components are written; the 16,163-bit observed
+scripted maximum is not a global bound.
+
+Current runtime source matches the tested 951-file wheel. Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0 each pass an independently seeded
+1,078-case/27,817-boundary audit: 205 completions, 63 execution failures,
+24 constructor failures and 786 bounded runs. The model draws 148 actual
+seeded directions, including repeated draws across a full `?` torus.
+Raw/VM/debugger checks retain every boundary snapshot, preserve failing-step
+state and compare successful-read, past-end and consumed-character counters.
+Constructor metadata distinguishes unavailable VM/debugger observations
+from native zero-IO results. Ninety-six guarded workers per version preserve
+native/isolated results, partial output and unfinished observations. The
+seeded observed maximum is 16,017 bits, not a global bound.
+
+Independent review tightened constructor and held-snapshot checks. The
+expanded source check exceeded the fast limit alone (1.02 seconds), so its
+existing hook and admission helper use the medium band; no cases, assertions
+or limits change. This bounded accounting scope is reviewed; broader
+language/catalog completion remains open.
+
+
+Between's independent variable-machine model retains all 204 original
+AST cases and five malformed-source fixtures. All seven pure operations,
+strict group/operand types, eager jump-target evaluation, identity-True
+conditions and post-read declaration failures now match 986 cases/3,555
+boundaries under 16-command caps. Ten distinct faults fail in fourteen
+executions, including four erasures, wrong read ordering/conditions and
+same-state/same-length wrong text. Six literal charges are 0/1/10/74/12/20
+bits. Repeated EOF preserves machine parts and input progress. All four
+components are written; the observed 28,580-bit peak is not a global bound.
+
+Current runtime source matches the tested 951-file wheel. Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0 each pass 993 cases/3,562 boundaries:
+294 completions, 652 execution failures, 43 constructor failures and four
+bounded runs. Four execution failures and two constructor fixtures hit the
+recorded 4,300-digit host cap; raw ValueError and public InterpreterLimitError
+are distinguished. Long leading zeros and arithmetic growth before failed
+formatting are included. Raw/VM/debugger checks retain every snapshot and
+compare independent LF-line read, past-end, position and progress counters,
+including undeclared reads after consumption and partial output. Constructor
+metadata preserves unavailable VM/debugger observations versus native zero-IO
+results. All 79 guarded workers per version compare native/isolated failures,
+completion and unfinished observations.
+
+Import hoisting in 54 existing language test modules recovers 225 lines
+within the unchanged test/source budget. Parent AST proof preserves every
+non-import statement, binding origin and unaffected scoped import; native
+interpreter/generator modules were already loaded unconditionally. Patched
+bindings stay local. No cases or assertions are removed. Independent review
+found no blocker in the bounded generated-AST scope; this is not a general
+parser model. This accounting scope is reviewed; language/catalog completion
+remains open.
+
+
+BFStack and bit~ share one frozen-wheel acceptance batch. BFStack retains
+all 3,580 original cases; ten additions bring its independent four-part
+corpus to 3,590 cases/9,957 boundaries at cap 64. Completed `,+.`/FF and
+`,-.`/NUL witnesses reach wrapping that the old 256-increment fixture's
+cap misses. Unicode input remains an unmasked code point until arithmetic.
+Six faults fail, including four erasures and unchanged-state/same-length
+wrong text. Seven literal charges are 0/2/5/3/11/11/20 bits. Skipped unmatched
+`[` moves IP to the end before raising: halted state does not declare
+successful completion or count the failed command. EOF retries and later
+steps after this syntax error preserve the predicted parts and counters.
+The legacy stack worktree's Underload/False edits remain separate.
+
+bit~ retains all 2,175 original cases and traces; ten additions bring its
+four-part corpus to 2,185 cases/18,465 boundaries at caps 64–192. Witnesses
+complete 81-position growth both ways and eighty reads, exercise Unicode
+truncation, CR/LF, XOR restoration and partial-output EOF. All twelve existing
+semantic/resource controls remain. Six literal charges are 0/9/11/10/11/103
+bits. Both languages write every declared component; observed maxima of
+37 and 103 bits are not global bounds.
+
+The batch found an isolation defect: JSON merged adjacent Python surrogate
+code points. BFStack native input D800/DFFF completed with two reads; the
+worker instead read U103FF once and raised EOF. The same merge changed source
+step counts. Worker-only canonical UTF-8/surrogatepass tags now preserve
+text values, including snapshots, errors and streamed output; literal tag
+objects are escaped. Duplicate fields, malformed tags and output caps stay
+strict. Lone surrogates and scalar non-BMP characters are positive controls.
+BFStack's IO docstring now states the executed Unicode behavior.
+
+The final 951-file wheel differs in three packaged modules: the IO docstring
+and two transport modules. Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0
+reuse that frozen wheel for 5,782 independent cases each. BFStack checks
+3,595 cases/11,721 boundaries: 497 completions, 3,081 failures (84 halted
+syntax failures) and seventeen bounded runs. bit~ checks 2,187 cases/18,476
+boundaries: 1,369 completions, 745 failures and 73 bounded runs. Raw/VM/debugger
+captures retain every snapshot; independent IO counters, command counts,
+public views and completion agree. All 159 guarded workers per version
+preserve native/isolated results, partial output and unfinished observations.
+Ten additional codec controls cover nested literal tags, malformed objects,
+periodic snapshot text and error arguments/notes; capped paired output is
+also executed.
+
+Shared charge recounts replace duplicate pin scaffolding; all four affected
+corpora and reference traces remain identical. Safe import hoisting recovers
+39 lines in 27 tests. Inlining two factory-test helpers preserves 548 assertion
+nodes and twenty error contexts across ten files, saving another 30 lines.
+No cases, assertions or budget limits are removed. Independent review found
+no blocker in the bounded scopes; language/catalog completion remains open.
+
+Lol waht i cant edit talk pages, Pilas, Underload, Nope. and Taglate have
+independent full-component accounting across 4,008 cases/16,094 boundaries.
+Original corpora and 64-command caps remain; Taglate retains 16. Case/boundary
+counts are 804/5,352, 1,564/3,893, 265/1,166, 210/1,050 and 1,165/4,633.
+Raw, VM and debugger captures match every independent state, IO counter,
+source-step count and retained cycle/workspace snapshot, including failed
+steps and repeated halts. Underload's growth guard never ends a bounded
+trace before its command cap. Taglate includes split command fragments.
+
+The frozen wheel matches all 951 packaged source files. Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0
+pass this matrix and 140 selected guarded workers each, retaining native/
+isolated failures, partial output and unfinished observations. Fourteen
+frozen-written components change charged peaks; two constant-field
+omissions, five same-state wrong-text faults and five declared-view faults
+fail. Underload and Nope never write their input cursors. Observed maxima
+are 16,633/48/735/1/1,071 bits, not global bounds; literal anchors include
+Underload's 172-bit splice and Nope's one-bit transition. Full language and
+catalog completion remain open.
+
+The existing bounded-step helper replaces 21 duplicate loops in
+18 owned test files. Expanded non-import ASTs preserve every step,
+workspace sample, increment and cap assertion; reviewed immutable cap
+arguments make their earlier evaluation safe. Corpus bytes and 2,368
+independent model traces match before/after local factoring. Shared witnesses
+retain all captures and verify them at trace completion, including failures,
+while preserving their previous-snapshot assertion. No cases, assertions,
+resource scopes or limits are removed.
+
+
+Earlier final-dump exclusions describe the initial accounting scope.
+ArrowQueue-v2, Stisp and Back-v2 instead count language-owned guards that
+change future native-step output. Bitdeque's `PUSH` and Bitwise Cyclic Tag's
+`0,1` have identical cycle keys and other logical fields before/after the
+dump, but only the earlier phase emits output on its next native step.
+Their v2 models follow that semantic distinction; VM/debugger/report-only
+mirrors remain excluded. This changes the old metric by one bit, not the
+program's output, cycle keys or generated bytes.
+
+
+Bitdeque-v2 adds its rendered latch and one bit to both workspace bounds;
+its generated resource witness now samples finalization. All 1,096 original
+cases and ten controls remain; seven added cases complete 81-item growth,
+drain/restoration, Unicode targets and taken/untaken host-limit targets.
+The 1,103-case corpus has 13,611 boundaries under 64–192-command caps.
+Eleven controls include all five erasures. Literal charges are 1/3/5/89 bits;
+the observed 335-bit peak is not a global bound. Shared tracing preserves
+all 1,096 old observer results. All 1,103 native state/cycle/output/IO traces
+match before/after. Forty-eight generated templates are byte-identical;
+1,008 instantiated programs execute correctly, with declared normal-load
+resource checks through n=6.
+
+Bitwise Cyclic Tag-v2 adds its language-owned completion latch and one bit
+to the exact workspace expression. All original cases/assertions/controls
+remain; malformed long source and an 80-step completed tape extend the
+corpus to 609 cases under 64–80-command caps. Fifteen controls include five
+erasures; literal charges are 1/17/18/648/649 bits. All 609 native traces,
+cycle keys and IO match before/after. Thirty-one generated tables/404 rows
+retain bytes and correct outputs; exact workspace peaks at n=1/2/3/5 are
+45/70/119/409 bits. Failed terminal output preserves the latch; retry sets it.
+The observed 649-bit corpus maximum is not a global bound.
+
+One frozen 951-file wheel passes installed Python 3.12.11, 3.13.15, 3.14.7
+and final 3.15.0. Each version checks 1,712 cases/33,321 boundaries with
+held raw/VM/debugger captures, declared views, untouched input and phase-aware
+completion/command counts. Bitdeque: 950 completions, 72 execution failures,
+nine constructor failures and 72 bounded runs; raw digit-limit ValueError
+is distinguished from public InterpreterLimitError. BCT: 359 completions,
+four constructor failures and 246 bounded runs. Constructor observations
+remain unavailable in VM/debugger versus native zero-IO results. All 73
+guarded workers per version retain completion, partial-output failure and
+unfinished observations. Ten installed component erasures fail on populated
+witnesses; the initial None-answer erasure probe was corrected before this
+matrix. Empty finalization charges one bit while cycle keys stay unchanged.
+Both models write four logical components and keep input read-only. Generator
+code, source size and execution claims stay unchanged; these bounded accounting
+scopes are reviewed, while broader language/catalog completion stays open.
+
+
+Blindfolded Arithmetic retains all 5,690 cases, thirteen controls and its
+16-command squaring cap; three populated erasures supplement the original
+three. Its independent decimal fold handles long input. Permanent probes
+retain constructor counters, unread delimiters and native halt-before-write
+failure timing without retry. Literal charges are 1/9 bits; declared exact
+workspace witnesses at n=3/5 pass. Six installed additions cover long valid
+input, a surrogate token and positive-output/negative-diagnostic host limits
+under CPython's explicit 4,300-digit configuration.
+
+Monotonic Boolfuck retains 2,563 cases/nine controls at 64 commands. Shared
+observation preserves its original flattened traces and adds full capture
+history; literal charges are 0/7/8/15 bits. Unary retains 5,283 cases/fourteen
+controls, 64/600-command caps and 81 compressed sources. Its octal encoder
+matches the old recurrence; the independent 12-bit charge remains exact.
+Independent bracket matching replaces duplicate test parsers, preserving
+54 error/positive controls. No production parser is reused.
+
+Smallfuck-v2 counts its native dump latch, deliberately adding one bit to
+the workspace bound. The `>>*` cycle key stays identical across finalization,
+but only the earlier phase prints on the next native step. All 582 original
+corpus traces/cycle keys/IO remain identical: 543 completed charges rise by
+one; 39 bounded charges stay unchanged. All old assertions/controls remain;
+four populated erasures and 1/2/3/5/8-bit pins pass. Two factored generated
+resource checks retain all 28 original parameters and assertions.
+
+A frozen 951-file wheel passes the accounting matrix on Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0: 14,124 cases/132,428 boundaries and 146 guarded
+native/isolated workers
+per version. Held raw/VM/debugger captures, independent width/charge recounts,
+views, input counters and source-step/completion timing agree. Fourteen
+populated installed erasures fail. A later CLI usage-only rebuild preserves
+the other 950 packaged files and all non-usage AST. Installed gzip/help checks
+on all four versions verify the final 951 files; the accounting runtime is
+unchanged. Blindfolded has 3,517 completions, one
+execution failure, 105 constructor failures and 2,073 bounded runs; its cursor
+is read-only after construction. Monotonic/Smallfuck/Unary completions are
+1,403/543/1,478; constructors 921/0/3,781; bounded runs 239/39/24. Their observed
+peaks are 67/45/30 bits; Blindfolded's is 267,882, not global bounds.
+
+Existing workspace helper reuse in 22 owned oracles saves forty test lines.
+Expanded non-import ASTs, namespace-binding checks and all old/new cohort
+digests agree: 28,018 observations/199,702 boundaries and 191 rejected controls
+per side. This funds Blindfolded's forty permanent lines; final combined tests are
+115,687 lines against 115,688 source lines. No cases, assertions, caps or
+budget limits are removed. Generator code and size pins stay unchanged;
+Smallfuck is the only accounting implementation changed. These bounded
+accounting scopes are reviewed; language/catalog completion remains open.
+
+Home Row, Hot and HQ9+ retain their 725/446/395 cases, 14/7/9 controls and
+64–300/16/64-command caps. Their independent models check all declared state,
+IO counters, views, source-step timing and retained raw/VM/debugger captures.
+HQ9+ reuses the existing observer, preserving every old trace while adding
+complete snapshot-history checks and saving four test lines.
+
+A frozen 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 1,566 cases/13,295 boundaries and 44 guarded native/isolated pairs
+per version. Home Row has 482 completions, 239 constructor failures and four
+bounded runs; Hot has 377 completions, 25 execution failures, 25 constructor
+failures and nineteen bounded runs; HQ9+ has 393 completions and two bounded
+runs. Eleven frozen-written components and one omitted constant cursor fail.
+HQ9+'s cursor is read-only. Observed peaks are 42/352/14 bits, not global
+bounds. Runtime, generators and size pins stay unchanged; these bounded
+accounting scopes are reviewed, while language/catalog completion stays open.
+
+EGL, Dimensional and Fackward retain all 2,606/355/395 cases, 18/12/7 controls
+and 64/64/24-command caps. Dimensional's independent ASCII decimal fold removes
+its model-only host digit limit; six added cases check long signed input,
+unread delimiters and rejected tokens. All old observer traces remain exact.
+EGL adds a populated movement/input witness; Fackward adds a cat witness and
+three constructor failures. Dimensional's scope remains axes 2–5; Fackward's
+transition model uses canonical integer/operator/block programs.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 3,367 cases/16,275 boundaries and 87 guarded native/isolated pairs per
+version. Independent models check all workspace components, state/cycle keys,
+declared views, IO counters, step/completion timing and retained captures.
+Nineteen frozen-written component controls fail, including a consumed-input
+failure boundary. EGL has 1,074 completions, 731 execution failures, 791
+constructor failures and eleven bounded runs; Dimensional has 300/52/8/1;
+Fackward has 388/7/3/1. Fackward's exhausted reading swap halts normally with
+an EOF attempt; explicit halt need not read. Observed peaks are 110/41/157
+bits, not global bounds. Runtime, generators and size pins stay unchanged;
+these bounded accounting scopes are reviewed. Broader completion stays open.
+
+Chicken-v2 counts its existing halt latch. After nonempty `chicken` halts,
+resetting only `done` preserves the old capture/cycle key but makes the next
+step print `0`. The conservative workspace bound rises by one bit; constant
+charges become 8n+5/8n+9. All 102 original families retain identical native
+traces across 586 boundaries. Forty templates retain bytes; 496 generated
+programs retain outputs, traces and IO, with exactly one added charged bit.
+All eight size-baseline tables/76 rows pass. All 256 three-input tables execute
+2,048 rows correctly and retain their 305,139-character total; four-input
+parity remains 1,678 characters. Declared resource witnesses pass at n=1/2/3/5.
+
+The frozen 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 496 generated programs/10,404 raw boundaries, twelve independent
+raw/VM/debugger literal boundaries and fourteen guarded native/isolated pairs
+per version. Halt-before-output failure, bounded execution and constructor
+observations remain distinct. Two populated latch faults fail; the nonempty
+literal charges 62 bits. The generated corpus peaks at 344 bits, not a global
+bound. General independent Chicken accounting and broader completion stay open.
+
+Shared observer reuse in 25 oracles saves 85 test lines. Expanded module ASTs,
+import bindings, contexts and returns agree; every original cohort executes
+before/after: 35,151 observed calls, 260,527 returned boundaries, 257,031
+workspace samples and 293 live assertion controls per side. No cases,
+assertions or caps are removed. This funds Chicken's 35 test lines and one
+source line; tests remain 115,636 lines against 115,692 source lines.
+
+Dig-v2 counts its halt latch, including the silent `@` transition whose old
+parts/cycle key stay unchanged. Both workspace formulas rise by one bit.
+Its independent numeric model accepts native unlimited signed Unicode decimal
+input and formats large negative output; character failures follow the exact
+host `chr` policy. Python 3.12 raises OverflowError for a huge code point;
+3.13–3.15 raise ValueError. The previously uncalled oracle now runs through
+an existing pytest node. All 474 original cases/eleven controls remain;
+v2/numeric additions and a separate bounded ring give 491 installed cases.
+
+RAM0-v2 counts its posthalt dump latch and raises both workspace bounds by one
+bit. Its model converts only executed numeric tokens, preserving native host
+limits and skipped huge literals. All 1,386 cases/six controls remain; empty
+phase and lazy-token probes give 1,393 installed cases. A controlled writer
+failure leaves the latch false and charge zero; retry commits one bit once.
+Both models pass default-cap positive controls and uncapped model checks.
+
+One frozen 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 1,884 cases/29,321 raw/VM/debugger boundaries and 46 guarded
+native/isolated pairs per version. Every public result also matches; failed
+steps, constructors, unfinished runs and pending/finalized dumps stay distinct.
+Fourteen populated freezes and ten schema omissions fail. Dig has 458
+completions, 28 execution failures, three constructor failures and two bounded
+runs; RAM0 has 812/292/0/289. Corpus peaks are 16,633/335 bits, not global bounds.
+
+All 1,656 templates and 12,720 instantiated programs retain bytes, outputs,
+native traces and IO; finalized charges rise by exactly one bit. RAM0's
+width-one NAND circuits use their loopless token-count bound. Both eight-table
+size baselines pass all 152 rows; n=10 anchors retain 405/7,097 and 557/3,885
+characters with executed boundary rows. Declared workspace witnesses pass.
+Shared erasure reuse saves 82 test lines across 35 clients/36 loops. Typed
+trace dumps and all 146 ordered erasures match before/after, retaining every
+case, assertion and cap. Tests/source remain 115,668/115,702 lines. These bounded
+accounting scopes are reviewed; broader language/catalog completion stays open.
+
+Qoibl, Qrain and REFRACTRAN now compare independent workspace projections
+at every modeled boundary. All 5,374 original cases retain state, cycle, IO
+and resource traces; all 25 controls remain live. Qrain adds one populated
+FIFO/output probe. Caps stay 32/64/64, including eight-evaluation finite loops.
+Qoibl's previously uncalled oracle now runs through an existing pytest node.
+Permanent omissions cover all twelve components; REFRACTRAN's input cursor
+stays zero and its required presence is checked separately from charged writes.
+
+One unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 5,375 cases/18,145 native boundaries and 21 guarded native/isolated
+pairs per version. Every local public result also matches. Full captures,
+state/cycle keys, views, IO counters, step/completion timing and held snapshots
+agree with independent models and width recounts. Eleven populated freezes
+lose their predicted charge; omitting REFRACTRAN's constant cursor changes no
+charge but fails capture equality. Corpus peaks are 17/44/17 bits, not bounds.
+
+Qoibl has 125 completions, eighteen execution failures and four constructor
+failures; Qrain has 1,632/595/2,580 and nineteen bounded runs; REFRACTRAN has
+389/0/12 and one bounded run. Canonical program artifacts preserve exact source
+bytes including `.x`; the raw filename guard still rejects it. A valid
+4,301-digit REFRACTRAN literal separately confirms host-limit refusal rather
+than malformed syntax. All production bytes and generator pins are unchanged.
+Tests/source remain 115,687/115,702 lines with no new collected node. These
+bounded accounting scopes are reviewed; general catalog completion stays open.
+
+Clockwise, Codesick and CreativeScript v2 pass bounded independent accounting
+review. All 2,915 original cases and 37 semantic/schema controls remain; eight
+extra IO/resource cases give 2,923. Caps stay 64/8/64. All original hooks also
+run against the installed wheel with their exact frozen test helpers.
+
+Clockwise separately checks 998 raw lists and 998 public-prepared inputs:
+130 original shapes change through join/splitlines. Raw outcomes are 33 clean,
+955 failed transitions, five constructors and five bounded; prepared outcomes
+are 33/950/10/5. Codesick has 598/0/12/208; CreativeScript has 452/639/11/5.
+Whole-input constructor cursors stay read-only; failed internal bit reads do
+not increment IO EOF counters. String maps remain in Codesick's workspace
+despite its empty debugger memory view. Invalid numeric tokens count as reads;
+EOF and whitespace progress remain distinct. The 5,000-digit numeric probe passes.
+
+One unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 23,021 native boundaries including raw/prepared, anchor and selected
+probes, with 21 guarded native/isolated pairs per version. Every prepared
+public result matches. State/cycle keys, captures, declared views, IO counters,
+step/completion timing and held snapshots match independent predictions.
+Eleven populated freezes and two read-only cursor omissions fail; six IO
+faults detect wrong output or extra reads. Five executed written-bit anchors
+are 4/70, 1/25 and 6; observed corpus peaks 225/6,184/16,625 are not bounds.
+
+Six clients reuse the existing erasure helper, saving twelve test lines.
+Expanded ASTs and full typed before/after dumps agree, including all 23
+ordered erasures and nonstandard stack/memory observers. Every case, control,
+cap and return remains. Tests/source are 115,675/115,702 lines; no node is added.
+These accounting scopes are reviewed; all broader completion rows stay open.
+
+DINAC now checks 403 independent straight-line cases and forty small-step
+call cases, including nullable declarations inside suspended calls. The old
+38 call traces stay identical; all eighteen semantic/schema controls pass.
+The previously uncalled straight-line checker now runs in an existing pytest
+node. Both source caps stay 48; nested overloads, recursion, WHILE, void returns,
+failed overload/return and partial output remain covered.
+
+One unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 443 modeled cases plus three literal constructor refusals, 3,032 native
+boundaries and 52 guarded native/isolated pairs per version. All public results,
+state/cycle keys, captures, debugger views, input counters, successful-step and
+completion timing, attached failure observations and held snapshots match.
+There are 372 completions, 71 failed transitions and three failed constructors;
+the observed 1,874-bit corpus peak is not a global bound.
+
+Both populated component freezes lose their exact predicted charge; both schema
+omissions fail. A nested nullable declaration costs 49 bits: full frames change
+119 to 169 bits, while omitting that retained type yields 120. Four cursorless
+IO cases preserve progress independently of reported position; three populated
+position substitutions fail. Injected writer failures preserve committed state,
+partial output and successful-step counts, normalize exactly on wrapped routes,
+and do not retry the lost write when execution resumes.
+
+Nine clients reuse the erasure helper without hoisting fresh source or variant
+arguments out of their exception contexts. Full lambda/helper expansion restores
+the original module AST. Typed before/after dumps match, retaining every case,
+assertion, cap, return and all 54 ordered component faults. Reuse saves 21 lines;
+DINAC adds twelve. Tests/source are 115,666/115,702 lines, with no new node.
+This bounded accounting scope is reviewed; broader completion stays open.

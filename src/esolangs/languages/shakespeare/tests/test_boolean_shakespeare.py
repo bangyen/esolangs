@@ -5,7 +5,10 @@ import random
 import pytest
 
 import esolangs
-from tests.support.event_io import ReadFirstIO
+from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
+from tests.support.analysis_support import assert_analysis_complement
+from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -53,8 +56,6 @@ def test_random_tables_past_the_chunk_width_compute_their_rows(n: int) -> None:
 
 def _check_large_packing_bounds() -> None:
     from esolangs.languages.shakespeare.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
 
     # All inputs matter; the sparse signed form still crosses sixteen chunks.
     table = "0" * 513 + "1" * 511
@@ -62,12 +63,7 @@ def _check_large_packing_bounds() -> None:
     io = ScriptedIO("1\n" * 10)
     machine = _Machine(program, io)
     written = WrittenState(machine.workspace_snapshot())
-    steps = 0
-    while not machine.halted:
-        machine.step()
-        written.sample(machine.workspace_snapshot())
-        steps += 1
-        assert steps <= 42
+    steps = count_steps(machine, 42, written=written)
     assert steps == 42
     assert written.bits == 2063
     assert io.getvalue() == "1"
@@ -75,8 +71,6 @@ def _check_large_packing_bounds() -> None:
 
 def test_a_flipped_bit_is_caught() -> None:
     """Positive control: a program built for another table fails some row."""
-    from tests.support.analysis_support import assert_analysis_complement
-
     assert_analysis_complement("Shakespeare", "read_at")
     assert_analysis_complement("Shakespeare", "parity_bias", "0110100110010110")
     table = "01101001"

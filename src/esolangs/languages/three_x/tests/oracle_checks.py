@@ -8,7 +8,12 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.three_x.interpreter import _Machine
-from tests.interpreters.oracle_support import observed
+from tests.support.workspace_oracle import agrees as workspace_agrees
+from tests.support.workspace_oracle import check_erasures, workspace_model
+
+_WORKSPACE = workspace_model(
+    "three-x-v1", "instruction operands loop_returns variables input_cursor"
+)
 
 
 def _input(stdin, consumed):
@@ -135,17 +140,12 @@ def _model(source, stdin):
 
 
 def _agrees(factory, source, stdin):
-    expected = _model(source, stdin)
-    assert (
-        observed(
-            factory,
-            source,
-            stdin,
-            lambda m: (*m.state, tuple(sorted(m.variables.items())), m.ip),
-        )
-        == expected
-    ), (source, stdin)
-    return expected
+    return workspace_agrees(
+        _model(source, stdin),
+        (factory, source, stdin),
+        (_WORKSPACE, lambda row: (*row[0][:3], frozenset(row[0][3]), row[-1])),
+        lambda m: (*m.state, tuple(sorted(m.variables.items())), m.ip),
+    )
 
 
 def check_raw_three_x():
@@ -255,4 +255,5 @@ def check_raw_three_x():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source, stdin)
-    return len(results), len(controls)
+    check_erasures(_WORKSPACE, _agrees, _Machine, "??v?^", "2/3 5/7 2/3")
+    return len(results), len(controls) + 5

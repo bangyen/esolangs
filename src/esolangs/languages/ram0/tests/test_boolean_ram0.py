@@ -6,7 +6,13 @@ import re
 import pytest
 
 import esolangs
+from esolangs.generation.helpers import TEMPLATE_CHAR, runs
 from esolangs.languages.ram0 import generator as boolean
+from esolangs.languages.ram0.generator import PAIR as RAM0_PAIR
+from esolangs.languages.ram0.generator import _ram0_ordered
+from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
+from tests.support.event_io import count_steps
 from tests.support.generator_support import assert_parity_at_most_doubles
 from tests.support.witness_tables import row_bits
 
@@ -17,7 +23,6 @@ class TestParameterizedRam0:
     def run_ram0(self, prog: str) -> str:
 
         from esolangs.languages.ram0.interpreter import run
-        from esolangs.runtime.io import ScriptedIO
 
         io = ScriptedIO()
         run(prog, io)
@@ -37,9 +42,7 @@ class TestParameterizedRam0:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The template has one run per input, not hardcoded bits."""
-        from esolangs.generation.helpers import TEMPLATE_CHAR, runs
         from esolangs.languages.ram0 import generator as generators
-        from esolangs.languages.ram0.generator import PAIR as RAM0_PAIR
 
         template = generators.ram0("0110")
         assert "{X" not in template
@@ -67,7 +70,6 @@ class TestParameterizedRam0:
     def test_leaves_share_a_low_address_halt_trampoline(self) -> None:
         """Every leaf jumps to 2; only the trampoline names the end."""
         from esolangs.languages.ram0 import generator as generators
-        from esolangs.languages.ram0.generator import _ram0_ordered
 
         tokens = generators.ram0("01101001").split()
         assert tokens[0] == "C"
@@ -79,7 +81,6 @@ class TestParameterizedRam0:
     def _sharing_totals(tables: list[str]) -> tuple[int, int]:
         """(before, shipped) totals, each table checked not to grow."""
         from esolangs.languages.ram0 import generator as generators
-        from esolangs.languages.ram0.generator import _ram0_ordered
 
         before = after = 0
         for table in tables:
@@ -113,12 +114,9 @@ def test_parity_source_at_most_doubles_per_input() -> None:
 @pytest.mark.medium
 def test_constants_execute_every_fixed_width_setter() -> None:
     import esolangs
-    from esolangs.generation.helpers import TEMPLATE_CHAR, runs
     from esolangs.languages.ram0.generator import PAIR
     from esolangs.languages.ram0.interpreter import _Machine
     from esolangs.languages.ram0.proof_formulas import workspace
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
         for bit in "01":
@@ -132,12 +130,7 @@ def test_constants_execute_every_fixed_width_setter() -> None:
                     io = ScriptedIO()
                     machine = _Machine(program.source, io)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = 0
-                    while not machine.halted:
-                        machine.step()
-                        written.sample(machine.workspace_snapshot())
-                        steps += 1
-                        assert steps <= 2 * n + 1 + int(bit)
+                    steps = count_steps(machine, 2 * n + 1 + int(bit), written=written)
                     machine.step()  # RAM0's post-halt dump is one command.
                     written.sample(machine.workspace_snapshot())
                     assert steps + 1 == 2 * n + 2 + int(bit)

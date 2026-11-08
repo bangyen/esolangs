@@ -2,15 +2,28 @@
 
 from collections.abc import Callable, Iterable
 from functools import cache
+from itertools import product
 
 import pytest
 
 import esolangs
+from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.languages.rotfuck import generator as boolean
+from esolangs.languages.rotfuck.generator import (
+    _Builder,
+    _constant,
+    _groups,
+    _parse,
+    _rotfuck_rot,
+    _shows,
+)
+from esolangs.runtime.io import ScriptedIO
+from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
 from tests.interpreters.runner import run_program
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.event_io import ReadFirstIO
+from tests.support.event_io import ReadFirstIO, count_steps
+from tests.support.generator_support import assert_shared_program
 from tests.support.witness_tables import row_bits
 
 
@@ -47,7 +60,6 @@ class TestRotfuck:
     def test_the_rotation_cycle_is_the_interpreters_default(self) -> None:
         """The prose's ``+-><,.[]`` turned backward, and it is a cycle."""
         from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES as CYCLES
-        from esolangs.languages.rotfuck.generator import _rotfuck_rot
 
         chain = CYCLES["backward"]
         assert not hasattr(boolean, "_ROTFUCK_CHAIN")
@@ -73,7 +85,6 @@ class TestRotfuck:
     ) -> None:
         """A command's rotation, seen from a seek's, must not be a bracket."""
         from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES as CYCLES
-        from esolangs.languages.rotfuck.generator import _rotfuck_rot, _shows
 
         cycle = CYCLES[rotation]
         for seek in range(8):
@@ -151,9 +162,6 @@ class TestRotfuck:
     @pytest.mark.parametrize("trips", range(7))
     def test_a_loop_leaves_the_rotation_where_it_found_it(self, trips: int) -> None:
         """The invariant every loop rests on, checked by running one."""
-        from esolangs.generation.helpers import _ASCII_ZERO
-        from esolangs.languages.rotfuck.generator import _Builder, _parse
-
         out = _Builder()
         out.emit(_parse("+" * trips + "[->+<]>" + "+" * _ASCII_ZERO + "."))
         assert run_rotfuck(out.text(), []) == str(trips)
@@ -161,9 +169,6 @@ class TestRotfuck:
     @pytest.mark.parametrize("body", ["-", "-+-", ">+<-", "[-]"])
     def test_a_body_of_either_parity_closes_at_its_phase(self, body: str) -> None:
         """An even body opens with a ``[`` that cannot fire; an odd one does not."""
-        from esolangs.generation.helpers import _ASCII_ZERO
-        from esolangs.languages.rotfuck.generator import _Builder, _parse
-
         out = _Builder()
         out.emit(_parse(f"+++[{body}]" + "+" * _ASCII_ZERO + "."))
         assert run_rotfuck(out.text(), []) == "0"
@@ -268,7 +273,6 @@ def test_rotation_is_checked() -> None:
 def test_every_constant_row_within_written_state_bound(bit: str) -> None:
     from esolangs import generate
     from esolangs.languages.rotfuck.proof_formulas import workspace
-    from tests.support.generator_support import assert_shared_program
 
     _check_native_constants(bit)
     table = bit * 256
@@ -290,8 +294,6 @@ def run_rotfuck_forward(program: str, inputs: list[str]) -> str:
 @cache
 def _search_pads() -> tuple[str, ...]:
     """Every net-zero run of ``+-><`` of even length <= 6 (the old pad set)."""
-    from itertools import product
-
     return tuple(
         "".join(run)
         for length in range(2, 7, 2)
@@ -312,8 +314,6 @@ def _is_net_zero(run: Iterable[str]) -> bool:
 
 def _targets(stack: tuple[int, ...], cycle: str) -> list[Callable[[int], bool]]:
     """Every ``done`` predicate the builder passes, for open seeks ``stack``."""
-    from esolangs.languages.rotfuck.generator import _shows
-
     hides = [
         lambda rot, cmd=cmd: not any(_shows(cmd, seek, rot, cycle) for seek in stack)
         for cmd in "+-<>,.[]"
@@ -354,7 +354,6 @@ def _search_pad_until(builder: object, done: Callable[[int], bool]) -> int | Non
 def _check_native_constants(bit: str) -> None:
     from esolangs.languages.rotfuck.interpreter import _Machine
     from esolangs.languages.rotfuck.proof_formulas import execution, workspace
-    from scripts.benchmark import WrittenState
 
     for n in range(1, 13):
         for rotation in ("backward", "forward"):
@@ -369,12 +368,7 @@ def _check_native_constants(bit: str) -> None:
                     io = ReadFirstIO(f"{row:0{n}b}" + "Q", expected=n)
                     machine = _Machine(program, io, rotation=rotation)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = 0
-                    while not machine.halted:
-                        machine.step()
-                        written.sample(machine.workspace_snapshot())
-                        steps += 1
-                        assert steps <= commands
+                    steps = count_steps(machine, commands, written=written)
                     assert steps == commands
                     assert machine.prog.rotation() == n + 106 + int(bit)
                     assert written.bits == workspace(n, program)
@@ -389,11 +383,8 @@ def _check_native_constants(bit: str) -> None:
 
 def _check_symmetric_multipliers() -> None:
     from esolangs.languages.rotfuck import generator as g
-    from esolangs.languages.rotfuck.generator import _Builder, _constant, _parse
     from esolangs.languages.rotfuck.interpreter import _Machine
     from esolangs.languages.rotfuck.proof_formulas import workspace
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
 
     for rotation, cycle in g.ROTFUCK_CYCLES.items():
         for delta in (-80, 128):
@@ -440,10 +431,8 @@ def _check_symmetric_multipliers() -> None:
 
 def _check_raw_five_digits() -> None:
     from esolangs.languages.rotfuck import generator as g
-    from esolangs.languages.rotfuck.generator import _groups
     from esolangs.languages.rotfuck.interpreter import _Machine
     from esolangs.languages.rotfuck.proof_formulas import execution
-    from esolangs.runtime.io import ScriptedIO
 
     assert _groups(8) == [2, 6]
     assert _groups(8, raw=True) == [3, 5]
