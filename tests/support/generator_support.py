@@ -316,3 +316,26 @@ def source_shape(source):
     """Return text characters, LF-separated rows and maximum row width."""
     rows = source.split("\n")
     return len(source), len(rows), max(map(len, rows))
+
+
+def constant_programs(language, arities):
+    """Yield each constant source with its arity, bit and exact option dictionary."""
+    for n, bit, options, program in constant_artifacts(language, arities):
+        yield n, bit, options, program.source
+
+
+def three_input_corpus_size(language):
+    """Sum emitted source lengths over every three-input Boolean function."""
+    return sum(
+        len(esolangs.generate(language, format(value, "08b")).source)
+        for value in range(256)
+    )
+
+
+def constant_artifacts(language, arities):
+    """Yield each constant artifact with its arity, bit and exact options."""
+    for n in arities:
+        for bit in "01":
+            for options in ({}, {"width": 1}, {"balance": True}):
+                program = esolangs.generate(language, bit * (1 << n), **options)
+                yield n, bit, options, program

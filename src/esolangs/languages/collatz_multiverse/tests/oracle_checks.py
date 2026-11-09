@@ -8,6 +8,7 @@ import pytest
 from esolangs.languages.collatz_multiverse.interpreter import _Machine
 from tests.interpreters.oracle_support import observed
 from tests.support import workspace_oracle as workspace
+from tests.support.model_input import decimal_value
 
 _WORKSPACE = workspace.workspace_model(
     "collatz-multiverse-v1", "registers arrays instruction input_cursor"
@@ -55,7 +56,7 @@ def _model(program, stdin):
         cursor += len(word)
         if not re.fullmatch(r"[+-]?[0-9]+", word):
             raise ValueError
-        return int(word)
+        return decimal_value(word)
 
     for step in range(17):
         halted = not 1 <= pc <= len(program)
@@ -100,9 +101,6 @@ def _model(program, stdin):
 def _check(factory, program, stdin):
     expected = _model(program, stdin)
 
-    def state(machine):
-        return machine.ip, machine.registers, machine.arrays
-
     checked = workspace.workspace_view(
         expected[1],
         _WORKSPACE,
@@ -114,7 +112,7 @@ def _check(factory, program, stdin):
             row[0][0],
             row[-1],
         ),
-        state,
+        lambda m: (m.ip, m.registers, m.arrays),
     )
     assert observed(factory, _source(program), stdin, checked, cap=16) == expected, (
         program,
@@ -134,6 +132,27 @@ def check_raw_collatz_multiverse():
     )
     _check(_Machine, (), "")
     _check(_Machine, (("x", "x", "lineNumber", True),), "")
+
+    program = (("x", "x", "input", False), ("x", "x", "negativeOne", True))
+    for stdin in (
+        "+" + "1" * 5000,
+        "-" + "9" * 5000,
+        "1_0 ",
+        "٣ ",
+        "1" * 5000 + "x ",
+        "  \t",
+        "0\nunused",
+    ):
+        _check(_Machine, program, stdin)
+    _check(
+        _Machine,
+        (
+            ("index", "index", "input", False),
+            ("x[index]", "x", "input", False),
+            ("x[index]", "x", "negativeOne", True),
+        ),
+        "1 3 unused",
+    )
 
     class OmittedRead(_Machine):
         def _collect_reads(self, _line):

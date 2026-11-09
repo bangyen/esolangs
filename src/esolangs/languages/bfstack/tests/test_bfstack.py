@@ -11,6 +11,8 @@ from tests.interpreters.contract import (
     CycleContract,
     InputCursorContract,
     StateViewContract,
+    machine_factory,
+    reader_factory,
 )
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_lines
@@ -128,25 +130,17 @@ class TestStepMachine:
         assert machine.ind == 2
 
 
-def _machine(code: object) -> object:
-    return _Machine(code, ScriptedIO())
-
-
-def _reader(code: object, stdin: str) -> object:
-    return _Machine(code, ScriptedIO(stdin))
-
-
 class TestContract(CycleContract, InputCursorContract, StateViewContract):
     """The shared shapes, with this language's own programs."""
 
-    machine = staticmethod(_machine)
+    machine = staticmethod(machine_factory(_Machine, ScriptedIO))
     halting_program = ">+."
     looping_program = ">+[]"
     state_views = ("lst", "ip")
     # The loop test's own program: it enters a loop, so the loop stack
     # moves.
     viewing_program = ">+[>+<-]>+."
-    reader = staticmethod(_reader)
+    reader = staticmethod(reader_factory(_Machine, ScriptedIO))
     reading_program = ">,"  # > pushes 0, then , reads the first byte
     reading_stdin = "A\nB"
     steps_to_read = 2

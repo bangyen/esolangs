@@ -10,18 +10,20 @@ from itertools import product
 import pytest
 
 from esolangs.languages.for_thorn.interpreter import _Machine
-from tests.interpreters.oracle_support import observed, overread, stalled
+from tests.interpreters.oracle_support import decorate_io, overread, stalled
+from tests.interpreters.semantic_oracles import signed32 as _wrap
+from tests.support import workspace_oracle as workspace
+from tests.support.model_input import matching_delimiter
+
+_WORKSPACE = workspace.workspace_model(
+    "for-thorn-v1", "stack scopes frames input_cursor input_reads"
+)
 
 
 def _number(value):
     digits = format(abs(value), "X")
     code = digits[0] + "".join("F1+*" + c + "+" for c in digits[1:])
     return "0" + code + "-" if value < 0 else code
-
-
-def _wrap(value):
-    value %= 2**32
-    return value - 2**32 if value >= 2**31 else value
 
 
 def _math(command, left, right):
@@ -49,15 +51,8 @@ def _finish(frames, stack):
 def _body(code, start):
     opener = code[start]
     closer = {"(": ")", "[": "]", "{": "}"}[opener]
-    depth = 1
-    for end in range(start + 1, len(code)):
-        if code[end] == opener:
-            depth += 1
-        if code[end] == closer:
-            depth -= 1
-        if depth == 0:
-            return code[start + 1 : end], end + 1
-    return None
+    span = matching_delimiter(code[start + 1 :], opener, closer)
+    return None if span is None else (code[start + 1 : start + span], start + span + 1)
 
 
 def _operator(command, stack):
@@ -176,20 +171,24 @@ def _model(source, stdin):
     return None, trace
 
 
-def _view(machine):
-    return (
-        machine.stack,
-        tuple(sorted(machine.table.items())),
-        tuple((f.code, f.pc, f.loop) for f in machine.frames),
-        machine.error,
-        machine._input_reads,
-    )
+def _parts(row):
+    stack, scopes, frames, _error, reads = row[0]
+    return stack, frozenset(scopes), frames, row[-1], reads
 
 
 def _check(factory, code, stdin="unused"):
-    assert observed(factory, code, stdin, _view, cap=96) == _model(code, stdin), (
-        code,
-        stdin,
+    workspace.agrees(
+        _model(code, stdin),
+        (factory, code, stdin),
+        (_WORKSPACE, _parts),
+        lambda m: (
+            m.stack,
+            tuple(sorted(m.table.items())),
+            tuple((f.code, f.pc, f.loop) for f in m.frames),
+            m.error,
+            m._input_reads,
+        ),
+        cap=96,
     )
 
 
@@ -259,16 +258,16 @@ def check_raw_for_thorn():
         _check(_Machine, code, stdin)
     _check(_Machine, "")
 
-    class WrongOutput(_Machine):
-        def __init__(self, code, io):
-            write = io.print_char
-            io.print_char = lambda c: write(c + "!")
-            super().__init__(code, io)
+    wrong_output = decorate_io(
+        _Machine, "print_char", lambda write: lambda c: write(c + "!")
+    )
 
     for factory, code in (
         (stalled(_Machine), "12+"),
-        (WrongOutput, "1."),
+        (wrong_output, "1."),
         (overread(_Machine), ","),
     ):
         with pytest.raises(AssertionError):
             _check(factory, code, "ab")
+
+    workspace.check_erasures(_WORKSPACE, _check, _Machine, "1{2},", "A")

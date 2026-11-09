@@ -3,11 +3,14 @@
 import itertools
 import random
 import re
+import sys
 
 import pytest
 
 from esolangs.languages.carp.interpreter import _Machine
 from tests.support import workspace_oracle as workspace
+from tests.support.model_input import decimal_value as _decimal
+from tests.support.model_input import token_span
 
 _WORKSPACE = workspace.workspace_model("carp-v1", "instruction registers input_cursor")
 
@@ -21,29 +24,29 @@ def _parse(source):
         match = re.fullmatch(r"(\S+)\s+[rR]([0-9]+)\s+([0-9]+)", text)
         if not match or match[1].upper() not in {"INC", "DEC", "CLR", "OUT", "INP"}:
             raise ValueError("instruction")
-        register = int(match[2])
+        register = _decimal(match[2])
         if not 1 <= register <= 15:
             raise ValueError("register")
-        program.append((match[1].upper(), register - 1, int(match[3])))
+        program.append((match[1].upper(), register - 1, _decimal(match[3])))
     if not program:
         raise ValueError("empty")
     return program
 
 
 def _number(stdin, cursor):
-    while cursor < len(stdin) and stdin[cursor].isspace():
-        cursor += 1
-    if cursor == len(stdin):
+    start, cursor = token_span(stdin, cursor)
+    if start == cursor:
         return 0, cursor, "input"
-    start = cursor
-    while cursor < len(stdin) and not stdin[cursor].isspace():
-        cursor += 1
     token = stdin[start:cursor]
     digits = token[1:] if token[:1] in "+-" else token
     if not digits or any(c not in "0123456789" for c in digits):
         return 0, cursor, "argument"
-    value = int(token)
-    return value, cursor, None if 0 <= value <= 15 else "halt"
+    value = _decimal(token)
+    if 0 <= value <= 15:
+        return value, cursor, None
+    limit = sys.get_int_max_str_digits()
+    error = "syntax" if limit and abs(value) >= 10**limit else "halt"
+    return value, cursor, error
 
 
 def _model(source, stdin):
@@ -95,13 +98,11 @@ def _model(source, stdin):
     return error, trace
 
 
-def _agrees(factory, source, stdin):
-    return workspace.agrees(
-        _model(source, stdin),
-        (factory, source, stdin),
-        (_WORKSPACE, lambda row: (row[0][0], row[0][1], row[-1])),
-        lambda m: (*m.state, tuple(m.registers)),
-    )
+_agrees = workspace.checker(
+    _model,
+    (_WORKSPACE, lambda row: (row[0][0], row[0][1], row[-1])),
+    lambda m: (*m.state, tuple(m.registers)),
+)
 
 
 def check_raw_carp():
@@ -148,6 +149,9 @@ def check_raw_carp():
         "halt",
     }
     assert any(not trace[-1][1] for error, trace in results if not error)
+    _agrees(_Machine, "OUT r1 " + "0" * 4301, "")
+    _agrees(_Machine, "INP r1 0", "0" * 4301 + "1")
+    _agrees(_Machine, "INP r1 0", "1" * 4301)
     controls = {
         "inc": ("INP r1 0\nINC r1 0", "15"),
         "dec": ("DEC r1 1", ""),

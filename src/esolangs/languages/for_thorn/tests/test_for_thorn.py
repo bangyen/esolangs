@@ -7,6 +7,7 @@ import pytest
 from esolangs.exceptions import HaltError
 from esolangs.languages.for_thorn.interpreter import _advance, _Machine, run
 from esolangs.languages.for_thorn.interpreter import _Machine as Forth
+from esolangs.languages.for_thorn.tests.oracle_checks import check_raw_for_thorn
 from esolangs.runtime._result_wire import _state_from_wire, _state_wire
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_ancestor, run_until_halt_or_cycle
@@ -14,6 +15,8 @@ from tests.interpreters.contract import (
     CycleContract,
     EmptyProgramContract,
     InputCursorContract,
+    machine_factory,
+    reader_factory,
 )
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_program as _run_program
@@ -30,6 +33,7 @@ class TestStepMachine:
         assert list(machine.stack) == [-501334399]
 
     def test_step_tracks_stack_and_active_frame_cursor(self) -> None:
+        check_raw_for_thorn()
         machine = _Machine("65.", ScriptedIO())
         assert (list(machine.stack), machine.frames[0].pc) == ([], 0)
         machine.step()  # 6 pushes
@@ -87,14 +91,6 @@ class TestStepMachine:
         assert [frame.code for frame in machine.frames] == ["1;", ""]
 
 
-def _machine(code: object) -> object:
-    return _Machine(code, ScriptedIO())
-
-
-def _reader(code: object, stdin: str) -> object:
-    return _Machine(code, ScriptedIO(stdin))
-
-
 def test_a_read_loop_on_a_cursorless_port_is_not_a_cycle() -> None:
     """A port with no cursor reports position 0; the snapshot counts reads."""
     with pytest.raises(EOFError):
@@ -105,8 +101,8 @@ class TestContract(EmptyProgramContract, CycleContract, InputCursorContract):
     """The shared empty-program shape, with this language's data."""
 
     run = staticmethod(run_program)
-    machine = staticmethod(_machine)
-    reader = staticmethod(_reader)
+    machine = staticmethod(machine_factory(_Machine, ScriptedIO))
+    reader = staticmethod(reader_factory(_Machine, ScriptedIO))
     reading_program = ","
     reading_stdin = "hi"
     position_after_read = 2

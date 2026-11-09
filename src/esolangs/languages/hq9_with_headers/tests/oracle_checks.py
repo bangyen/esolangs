@@ -5,12 +5,11 @@ semantic lists, arithmetic, text/code output, input, jumps and halt, capped
 at 64 ops. Forks, hex conditionals and song formatting retain raw tests.
 """
 
+from decimal import Decimal
 from itertools import product
 
-import pytest
-
 from esolangs.languages.hq9_with_headers.interpreter import _Machine
-from tests.interpreters.oracle_support import observed, overread, stalled
+from tests.interpreters.oracle_support import decorate_io, observed, reject_faults
 from tests.support import workspace_oracle as workspace
 
 _WORKSPACE = workspace.workspace_model(
@@ -23,7 +22,7 @@ def _spell(operation):
     if kind in {"ADD", "SUB", "MUL", "DIV"}:
         return "[" + kind + " " + " ".join(args) + "]"
     if kind == "set":
-        return args[0] + " = " + str(args[1])
+        return args[0] + " = " + str(Decimal(args[1]))
     if kind == "inc":
         return args[0] + "++"
     if kind == "out":
@@ -98,7 +97,7 @@ def _read(kind, stdin, cursor):
         if not "0" <= c <= "9":
             break
         digits += c
-    return int(digits), cursor
+    return int(Decimal(digits)), cursor
 
 
 def _math(kind, left, right):
@@ -145,7 +144,7 @@ def _model(ops, places, stdin):
             elif kind == "inc":
                 variables[args[0]] = get(args[0]) + 1
             elif kind == "out":
-                output += str(get(args[0]))
+                output += str(Decimal(get(args[0])))
             elif kind == "text":
                 output += args[0]
             elif kind == "code":
@@ -217,6 +216,26 @@ def check_raw_hq9_with_headers():
         )
     for body in ((("out", "v"),), (("inc", "v"),), (("DIV", "v", "v", "v"),)):
         _check(_Machine, (("nop",),), body)
+    long = "1" * 5000
+    for stdin in (
+        long + "Zremaining",
+        long,
+        "+" + long,
+        "-" + long,
+        "\u0661unused",
+        "1_0rest",
+        " \t",
+        "\n",
+    ):
+        _check(
+            _Machine,
+            (("nop",),),
+            (("readn", "v"), ("out", "v"), ("readc", "v"), ("out", "v")),
+            stdin,
+        )
+    for value in (10**5000, -(10**5000)):
+        _check(_Machine, _assign("v", value), (("out", "v"),))
+
     source, _, _ = _assemble((("nop",),), (("nop",),), "once")
     for broken in (
         "",
@@ -229,15 +248,11 @@ def check_raw_hq9_with_headers():
             [(None, False, "", 0, 0)],
         )
 
-    class WrongOutput(_Machine):
-        def __init__(self, code, io):
-            write = io.print_num
-            io.print_num = lambda value: write(value + 1)
-            super().__init__(code, io)
+    wrong_output = decorate_io(
+        _Machine, "print_num", lambda write: lambda value: write(value + 1)
+    )
 
-    for factory in (stalled(_Machine), WrongOutput, overread(_Machine)):
-        with pytest.raises(AssertionError):
-            _check(factory, (("set", "v", 1),), (("out", "v"),))
+    reject_faults(_check, _Machine, wrong_output, (("set", "v", 1),), (("out", "v"),))
 
     workspace.check_erasures(
         _WORKSPACE, _check, _Machine, (("set", "v", 1),), (("out", "v"),)

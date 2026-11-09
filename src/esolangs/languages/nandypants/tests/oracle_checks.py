@@ -6,7 +6,11 @@ from itertools import product
 import pytest
 
 from esolangs.languages.nandypants.interpreter import _Machine
-from tests.interpreters.oracle_support import observed
+from tests.support import workspace_oracle as workspace
+
+_WORKSPACE = workspace.workspace_model(
+    "nandypants-v1", "control first_tape second_tape input_cursor"
+)
 
 
 def _pack(bits):
@@ -93,16 +97,14 @@ def _model(code, stdin):
 
 
 def _check(factory, code, stdin):
-    def state(machine):
-        return (
-            tuple(machine.state),
-            frozenset(machine.a_ones),
-            frozenset(machine.b_ones),
-        )
 
-    assert observed(factory, code, stdin, state, cap=32) == _model(code, stdin), (
-        code,
-        stdin,
+    workspace.agrees(
+        _model(code, stdin),
+        (factory, code, stdin),
+        (_WORKSPACE, lambda row: (*row[0], row[-1])),
+        lambda m: (tuple(m.state), frozenset(m.a_ones), frozenset(m.b_ones)),
+        cap=32,
+        context=(code, stdin),
     )
 
 
@@ -133,3 +135,5 @@ def check_raw_nandypants():
 
     with pytest.raises(AssertionError):
         _check(LostOutput, "^\\", "")
+
+    workspace.check_erasures(_WORKSPACE, _check, _Machine, "^\\", "A")

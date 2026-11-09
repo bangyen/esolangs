@@ -26,6 +26,8 @@ def _branch(ring, pc, token):
 
 
 def _model(initial, stdin):
+    if not initial:
+        return "syntax", [(None, False, "", 0, 0)]
     ring = bytearray(initial)
     pc = head = cursor = 0
     halted = False
@@ -71,10 +73,9 @@ def _model(initial, stdin):
 
 
 def _check(factory, initial, stdin):
-    expected = _model(initial, stdin)
     source = "".join(f"\\x{byte:02x}" for byte in initial)
     workspace.agrees(
-        expected,
+        _model(initial, stdin),
         (factory, source, stdin),
         (_WORKSPACE, lambda row: (row[0][2], row[0][0], row[0][1], row[-1], row[0][3])),
         lambda vm: vm.state,
@@ -91,6 +92,7 @@ def check_raw_circlefuck():
         _check(_Machine, initial, "\0")
 
     _check(_Machine, b",+.@", "ÿ")
+    _check(_Machine, b"", "")
 
     with pytest.raises(AssertionError):
         _check(stalled(_Machine), b"@", "")

@@ -9,7 +9,11 @@ import pytest
 from esolangs.languages.suffolk import interpreter as suffolk
 from esolangs.languages.suffolk.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
-from tests.interpreters.oracle_support import observed
+from tests.support import workspace_oracle as workspace
+
+_WORKSPACE = workspace.workspace_model(
+    "suffolk-v1", "instruction pointer accumulator tape input_cursor exhausted"
+)
 
 
 def _model(source, stdin):
@@ -63,13 +67,11 @@ def _model(source, stdin):
     return error, trace
 
 
-def _agrees(factory, source, stdin):
-    expected = _model(source, stdin)
-    assert (
-        observed(factory, source, stdin, lambda m: (*m.state, tuple(m.memory), m.ip))
-        == expected
-    ), (source, stdin)
-    return expected
+_agrees = workspace.checker(
+    _model,
+    (_WORKSPACE, lambda row: (*row[0][:4], row[-1], row[1])),
+    lambda m: (*m.state, tuple(m.memory), m.ip),
+)
 
 
 def _run_agrees(runner, source, stdin):
@@ -198,4 +200,5 @@ def check_raw_suffolk():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source, stdin)
+    workspace.check_erasures(_WORKSPACE, _agrees, _Machine, ",>!<.", "B")
     return len(results) + _runner_checks(), len(controls) + 1

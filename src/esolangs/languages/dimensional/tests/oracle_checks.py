@@ -12,8 +12,9 @@ import pytest
 
 from esolangs.languages.dimensional.interpreter import _Machine
 from esolangs.runtime._state import WorkspaceSnapshot
-from tests.interpreters.oracle_support import observed, overread, stalled
+from tests.interpreters.oracle_support import after_step, observed, reject_faults
 from tests.support import workspace_oracle as workspace
+from tests.support.model_input import token_span
 
 _WORKSPACE = workspace.workspace_model(
     "dimensional-v1", "instruction comment axis height hierarchy input_cursor"
@@ -64,11 +65,7 @@ def _read(command, stdin, cursor):
         if cursor == len(stdin):
             return None, cursor, "input"
         return ord(stdin[cursor]), cursor + 1, None
-    while cursor < len(stdin) and stdin[cursor].isspace():
-        cursor += 1
-    begin = cursor
-    while cursor < len(stdin) and not stdin[cursor].isspace():
-        cursor += 1
+    begin, cursor = token_span(stdin, cursor)
     text = stdin[begin:cursor]
     if not text:
         return None, cursor, "input"
@@ -303,14 +300,11 @@ def check_raw_dimensional():
     for code in (":", "=", "=f", "=xy", "[", "}", "*:*:", "[=zz]"):
         _check(_Machine, code)
 
-    class WrongByte(_Machine):
-        def step(self):
-            super().step()
-            self.tape.set_value(self.tape.peek_value() + 1)
+    wrong_byte = after_step(
+        _Machine, lambda self: self.tape.set_value(self.tape.peek_value() + 1)
+    )
 
-    for factory in (stalled(_Machine), WrongByte, overread(_Machine)):
-        with pytest.raises(AssertionError):
-            _check(factory, "+$3>0+<0.")
+    reject_faults(_check, _Machine, wrong_byte, "+$3>0+<0.")
 
     workspace.check_erasures(_WORKSPACE, _check, _Machine, "+$3>0+<0.")
     for fault, code in (("zero", "."), ("empty", "$5>0"), ("height", "$5>0.")):

@@ -7,6 +7,7 @@ import pytest
 import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.languages.unsquare.interpreter import _Machine, run
+from esolangs.languages.unsquare.tests.oracle_checks import check_raw_unsquare
 from esolangs.runtime._execution import interpreter_module
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
@@ -15,6 +16,7 @@ from tests.interpreters.contract import (
     CycleContract,
     InputCursorContract,
     StateViewContract,
+    reader_factory,
 )
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.support.raises import raises_message
@@ -24,6 +26,7 @@ run_program = partial(runner.run_program, run, suppress_eof=False)
 
 class TestUnsquare:
     def test_push_and_print(self) -> None:
+        check_raw_unsquare()
         assert run_program("Io") == "\x01"
         assert run_program("Oo") == "\x00"
 
@@ -150,15 +153,11 @@ def _machine(code: object) -> object:
     return _Machine(code, ScriptedIO())
 
 
-def _reader(code: object, stdin: str) -> object:
-    return _Machine(code, ScriptedIO(stdin))
-
-
 class TestContract(CycleContract, InputCursorContract, StateViewContract):
     """The shared shapes, with this language's own programs."""
 
     machine = staticmethod(_machine)
-    reader = staticmethod(_reader)
+    reader = staticmethod(reader_factory(_Machine, ScriptedIO))
     reading_program = "i"
     reading_stdin = "hi"
     halting_program = "Io"

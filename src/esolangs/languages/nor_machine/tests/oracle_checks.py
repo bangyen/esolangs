@@ -7,7 +7,11 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.nor_machine.interpreter import _Machine
-from tests.interpreters.oracle_support import observed
+from tests.support import workspace_oracle as workspace
+
+_WORKSPACE = workspace.workspace_model(
+    "nor-machine-v1", "instruction queue stopped input_cursor"
+)
 
 
 def _integers(text):
@@ -75,18 +79,11 @@ def _model(source, stdin):
     return error, trace
 
 
-def _agrees(factory, source, stdin):
-    expected = _model(source, stdin)
-    assert (
-        observed(
-            factory,
-            source,
-            stdin,
-            lambda m: (m.ind, None if m.queue is None else tuple(m.queue)),
-        )
-        == expected
-    ), (source, stdin)
-    return expected
+_agrees = workspace.checker(
+    _model,
+    (_WORKSPACE, lambda row: (*row[0], row[1], row[-1])),
+    lambda m: (m.ind, None if m.queue is None else tuple(m.queue)),
+)
 
 
 def check_raw_nor_machine():
@@ -170,4 +167,5 @@ def check_raw_nor_machine():
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source, stdin)
+    workspace.check_erasures(_WORKSPACE, _agrees, _Machine, "V", "5")
     return len(results), len(controls)

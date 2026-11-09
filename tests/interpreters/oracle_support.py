@@ -1,5 +1,7 @@
 """Observe production only; independent models supply their own expected traces."""
 
+import pytest
+
 from esolangs.exceptions import ArgumentError, HaltError, InterpreterLimitError
 from esolangs.runtime.io import ScriptedIO
 
@@ -98,3 +100,47 @@ def check_terminal(factory, code, stdin, view, expected, *, cap=64):
     error, trace = observed(factory, code, stdin, stable_halt(view), cap=cap)
     assert error is None
     assert trace[-1] == expected
+
+
+def checker(predict, state, *, cap=64):
+    """Bind a full-trace predictor and native view to a fixed observation cap."""
+
+    def check(factory, source, stdin):
+        expected = predict(source, stdin)
+        assert observed(factory, source, stdin, state, cap=cap) == expected, (
+            source,
+            stdin,
+        )
+        return expected
+
+    return check
+
+
+def decorate_io(factory, method, decorate):
+    """Return a fault class decorating IO before positional source/IO init."""
+
+    class Fault(factory):
+        def __init__(self, source, io):
+            original = getattr(io, method)
+            setattr(io, method, decorate(original))
+            super().__init__(source, io)
+
+    return Fault
+
+
+def after_step(factory, change):
+    """Return a fault applying change only after a successful native step."""
+
+    class Fault(factory):
+        def step(self):
+            super().step()
+            change(self)
+
+    return Fault
+
+
+def reject_faults(check, native, wrong, *args):
+    """Reject each stalled, altered and overreading native run independently."""
+    for factory in (stalled(native), wrong, overread(native)):
+        with pytest.raises(AssertionError):
+            check(factory, *args)

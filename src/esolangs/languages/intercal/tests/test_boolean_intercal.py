@@ -29,7 +29,13 @@ from scripts.benchmark import WrittenState
 from tests.proofs._witnesses import _intercal_worst
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import measure_run, run_filled
+from tests.support.event_io import count_steps
+from tests.support.generator_support import (
+    constant_artifacts,
+    measure_run,
+    run_filled,
+    three_input_corpus_size,
+)
 
 
 def _run(table: str, row: int) -> str:
@@ -196,35 +202,26 @@ def test_constants_reuse_one_variable_and_print_the_literal() -> None:
     _check_emitted_resource_routes()
     from esolangs.languages.intercal.proof_formulas import workspace
 
-    for n in range(1, 13):
-        for bit in "01":
-            for options in ({}, {"width": 1}, {"balance": True}):
-                template = esolangs.generate("INTERCAL", bit * (1 << n), **options)
-                assert template.source.count(TEMPLATE_CHAR) == 2 * n
-                if not options:
-                    assert template.source.count(".1 <-") == n
-                    assert f"READ OUT #{bit}" in template.source
-                    if n == 8:
-                        assert len(template.source) == 129
-                for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
-                    inputs = list(map(int, format(row, f"0{n}b")))
-                    program = esolangs.instantiate("INTERCAL", template, inputs)
-                    assert len(program.source) == len(template.source)
-                    stream = ScriptedIO()
-                    machine = _Machine(program.source, stream)
-                    steps, written = measure_run(machine, limit=n + 2)
-                    assert machine.halted
-                    assert steps == n + 2
-                    assert esolangs.read_answer("INTERCAL", stream.getvalue()) == bit
-                    if not options:
-                        assert written.bits == workspace(n, template.source)
-    assert (
-        sum(
-            len(esolangs.generate("INTERCAL", format(v, "08b")).source)
-            for v in range(256)
-        )
-        == 34795
-    )
+    for n, bit, options, template in constant_artifacts("INTERCAL", range(1, 13)):
+        assert template.source.count(TEMPLATE_CHAR) == 2 * n
+        if not options:
+            assert template.source.count(".1 <-") == n
+            assert f"READ OUT #{bit}" in template.source
+            if n == 8:
+                assert len(template.source) == 129
+        for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
+            inputs = list(map(int, format(row, f"0{n}b")))
+            program = esolangs.instantiate("INTERCAL", template, inputs)
+            assert len(program.source) == len(template.source)
+            stream = ScriptedIO()
+            machine = _Machine(program.source, stream)
+            steps, written = measure_run(machine, limit=n + 2)
+            assert machine.halted
+            assert steps == n + 2
+            assert esolangs.read_answer("INTERCAL", stream.getvalue()) == bit
+            if not options:
+                assert written.bits == workspace(n, template.source)
+    assert three_input_corpus_size("INTERCAL") == 34795
 
 
 def _check_emitted_resource_routes() -> None:
@@ -260,12 +257,7 @@ def _check_emitted_resource_routes() -> None:
                 io = ScriptedIO("Q")
                 machine = _Machine(program, io)
                 written = WrittenState(machine.workspace_snapshot())
-                steps = 0
-                while not machine.halted:
-                    machine.step()
-                    written.sample(machine.workspace_snapshot())
-                    steps += 1
-                    assert steps < 1000
+                steps = count_steps(machine, 999, written=written)
                 assert io.getvalue() == "I\n"
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")

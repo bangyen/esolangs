@@ -1,5 +1,6 @@
 """Unit tests for the Fargo interpreter."""
 
+import sys
 from dataclasses import replace
 from itertools import product
 from operator import and_, or_, xor
@@ -281,6 +282,22 @@ class TestInput:
         io = ScriptedIO("3\n")
         run("% 0 1\n$\n", io)
         assert io.position() == 1
+        policy = sys.get_int_max_str_digits()
+        for token, output in (
+            ("65", "1"),
+            ("0" * 5000 + "65", "1"),
+            ("+" + "\u0660" * 5000 + "\u0666\u0665", "1"),
+            ("0_" * 2500 + "65", "1"),
+            ("0" * 5000 + "x65", "0"),
+            ("0" * 5000 + "__65", "0"),
+        ):
+            io = ScriptedIO(token + "\nQ")
+            run("% 0 @ 0\n$", io)
+            assert io.getvalue() == output
+            assert (io.position(), io.reads, io.past_end) == (len(token), 1, 0)
+            assert io.input_char() == ord("\n")
+            assert io.input_char() == ord("Q")
+        assert sys.get_int_max_str_digits() == policy
 
     def test_empty_input_is_zero(self) -> None:
         assert run_program("% 0 @ 0\n$", "") == "0"
@@ -383,6 +400,30 @@ class TestMachine:
             if other.frames:
                 others.append(other.frame_entry_key(other.frames[-1]))
         assert keys != others
+
+        policy = sys.get_int_max_str_digits()
+        try:
+            sys.set_int_max_str_digits(0)
+            expected = str((1 << 2200) - 1)
+            sys.set_int_max_str_digits(640)
+            machine = _Machine("f x | x 0\nf " + "1" * 2200, ScriptedIO("0"))
+            populated = 0
+            while not machine.halted:
+                snapshot = machine.snapshot()
+                hash(snapshot)
+                for frame in machine.frames:
+                    hash(machine.frame_entry_key(frame))
+                    shown = repr(frame)
+                    if frame.result == (1 << 2200) - 1:
+                        assert expected in shown
+                        assert expected in repr(snapshot)
+                        populated += 1
+                machine.step()
+            assert populated
+            assert machine.io.getvalue() == ""
+            assert sys.get_int_max_str_digits() == 640
+        finally:
+            sys.set_int_max_str_digits(policy)
 
 
 @pytest.mark.medium

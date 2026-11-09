@@ -22,7 +22,7 @@ Owners are workstreams, not individual contributors.
 | Tagged-source `load_program` | Persistence | Retired; canonical loader preserves the existing version-1 format | Canonical artifact loading |
 | Temporary `esolangs.compat` API | Artifact API | Retired; actual missing-import checks and live import barriers | Canonical API |
 | Temporary `generate_artifact` / `load_artifact` aliases | Registry | Retired; tools use canonical names; public and bound-method absence checks | `generate` / `load_program` |
-| Shared plain-text fixture filler `tests.generators.fills` | Artifact API | Retired; native fixtures declare their bindings; negative import check in `tests/generators/test_generator_support.py` | Explicit `TemplateBindings` from declared native setters |
+| Shared plain-text fixture filler `tests.generators.fills` | Artifact API | Retired; native fixtures declare their bindings; module lookup check in `tests/generators/test_generator_support.py` | Explicit `TemplateBindings` from declared native setters |
 | `BooleanBackend(generate=...)` constructor alias | Registry | Retired; callers use `entrypoint`; negative constructor/replacement checks in `tests/api/test_boolean_backend.py` | Canonical entrypoint field |
 | `_table.Generator` / `_table.SourceKind` forwarding imports | Registry | Retired; public registry imports canonical owners; actual old imports fail in deferred catalog controls | `registry._backend.Generator` / `runtime._definition.SourceKind`; supported public registry names retained |
 | `registry.GENERATORS` | Registry | Retired; negative index checks in `tests/api/test_deferred_catalog.py` | Descriptor/backend entrypoints |
@@ -47,7 +47,7 @@ Owners are workstreams, not individual contributors.
 | Noninteger cycle counters and unhashable cycle snapshots | Results | Retired; constructor, JSON and parent-decoder controls retain zero-stride completion and partial output | Integer ordered boundaries and hashable snapshots |
 | Empty, disconnected, mutable or draw-dependent branch verdicts | Results | Retired; constructor, wire and parent-decoder refusal controls preserve partial output | Immutable root-reachable graphs; run-specific termination decisions |
 | Legacy worker-field defaults | Results | Retired; complete typed requests and explicit success/error observations; omission, flag, integer-tag and raster-run controls in `tests/runtime/test_worker_results.py` | Explicit canonical fields, including unavailable observations |
-| Permissive worker envelopes and nested proof fields | Results | Retired; missing/extra fields, unknown error kinds, duplicate terminals and contradictory output fail with retained prefixes | Exact canonical stream, result and evidence schemas |
+| Permissive worker envelopes and nested proof fields | Results | Retired; missing/extra fields, unknown error kinds, duplicate terminals, inconsistent output-limit markers and contradictory output fail with retained prefixes | Exact canonical stream, result and evidence schemas |
 | Normalized worker hex spellings and duplicate snapshot-set members | Results | Retired; request, result and parent-decoder refusals retain signed huge integers, byte snapshots and partial output | Encoder spellings and distinct immutable members |
 | Malformed PNG metadata version downgrade | Persistence | Retired; missing, mistyped and nonpositive versions fail with live controls in `tests/runtime/raster/test_png.py` | Plain PNG, valid v1 provenance and future positive-integer versions |
 | Absent gzip member accepted as an empty program | Persistence | Retired; constructor, portable and worker refusals retain actual empty members and explicit unavailable execution | Valid UTF-8 gzip members, including empty and concatenated streams |
@@ -2169,3 +2169,1341 @@ the original module AST. Typed before/after dumps match, retaining every case,
 assertion, cap, return and all 54 ordered component faults. Reuse saves 21 lines;
 DINAC adds twelve. Tests/source are 115,666/115,702 lines, with no new node.
 This bounded accounting scope is reviewed; broader completion stays open.
+
+Grapheme's independent model now retains deferred X skips, clamps negative V
+counts and commits state before Y rendering. N uses independent unlimited
+decimal formatting. All 300 original cases/eight controls remain; seventeen
+new cases give 317/fourteen, still capped at 64. The previously uncalled
+checker now runs through an existing pytest node. Both integer dialects remain.
+
+One unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 323 cases including six signed/dialect numeric cross-cases, 3,343 native
+boundaries and fifteen guarded native/isolated pairs per version. All public
+results, captures, cycle state, debugger views, IO counters, successful steps,
+completion, attached failures and held snapshots match independent predictions.
+Outcomes are 249 clean, 68 failed transitions, two bounded and four constructors;
+the 40,059-bit corpus peak is a measurement. Five populated component freezes
+lose their exact peak charge; five required-field omissions fail. Literal
+written-bit witnesses are 4/70/73. Twelve cursorless cases, eight populated
+position substitutions and eight repeated EOF attempts preserve IO semantics.
+
+Builtin positive controls distinguish successful decimal formatting from the
+configured host limit and restore it; no fixed host setting is required. Y
+failures keep committed state and no completion, while large N succeeds. A
+second-write refusal retains its output prefix and failure metadata on raw,
+VM, debugger and public routes. Idle calls neither retry it nor turn a failed
+final write into successful completion.
+
+A shared checker factory replaces ten repeated observer wrappers, saving
+fourteen test lines net. Existing required calls, defaults, return identity,
+assertion contexts and fresh witnesses remain; stateless views and predictors
+bind once. Private callable metadata changes. Typed native/observer/resource
+before/after dumps are byte-identical; every case, control and cap remains.
+Grapheme adds forty formatted test lines, leaving tests/source at
+115,692/115,702 with no new node. The queued usage correction identifies saving
+as top-level save_program. This accounting scope is reviewed; general catalog
+completion stays open.
+
+Crement, Cyclic tag and Circlefuck retain independent resolved-instruction,
+FIFO and mutable-byte-ring models at caps 16/64/24. All original cases and
+21 semantic/erasure controls remain. Circlefuck adds an empty-program
+constructor prediction and one regression: 347 cases; its old 346 typed
+traces stay identical. All three hooks already have collected callers.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 6,013 cases/46,459 native boundaries, all local public results and
+27 guarded native/isolated pairs per version, including caps zero and one.
+Full state, component captures, cycle records, debugger views, IO counters,
+step counts, completion, attached failures and held captures match independent
+predictions. Outcomes: 3,372 completions, 1,875 failed transitions, 760 bounded
+runs and six constructors. Corpus peaks are 34/1,067/56 written bits.
+
+Eleven populated capture faults and two required read-only omissions retain
+execution while rejecting lost component/subfield writes or missing fields. Literal written-bit anchors are
+0/12/31, 0/17/18 and 1/3 respectively. Five cursorless runs, three populated
+position substitutions and three repeated caught-EOF attempts preserve IO
+progress. Eight raw/VM/debug/public writer probes distinguish Circlefuck's
+pre-transition failure from Cyclic tag's failed post-halt print; successful
+active/dump retries recover with the predicted prefix, state and step counts.
+Cyclic tag's initially empty queue reports completion only after the post-halt
+call, even when its state and printed flag never change.
+
+The bounded Crement corpus uses resolved rows and canonical labeled source;
+general label/term parsing remains open. Circlefuck's byte encoder and empty
+constructor do not establish general escape parsing. Only three permanent
+test lines are added, with every existing case/control/cap retained.
+Tests/source are 115,695/115,702; no node is added. These accounting scopes
+are reviewed; 66 accounting rows and all 117 completion rows remain open.
+
+Eval's unchanged independent two-stack/suspended-reader model now checks all
+four workspace components. All 2,751 old cases and the caller-discard fault
+remain; three added cases and six controls give 2,754/seven at cap 24. Old
+typed traces stay identical; the existing pytest hook remains the caller.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 2,754 core cases/10,159 boundaries, 633 completions and 2,121 failed
+transitions per version. Separate probes retain a bounded run; ten guarded
+native/isolated pairs include cap-zero/cap-one boundaries. Full stacks, frames,
+pointer, input progress, cycle records, declared views, IO counters, successful
+steps, completion, attached errors and retained snapshots match independent
+predictions and full-width recounts. The measured corpus peak is 80,037 bits.
+
+Three populated freezes lose their predicted component charge; a required
+read-only cursor omission fails. Output, caught-EOF and discarded-caller faults
+are live. Executed literal written-bit anchors are 0/19/10/88. A second-write
+refusal preserves the output prefix and the pre-transition stack/frame state
+on raw/VM/debug/public routes. A successful active retry prints and commits;
+frame return then completes with the predicted step count.
+
+Fourteen wrappers share fixed-option workspace, source-context workspace or
+plain full-trace checkers. Twenty-four complete hook replays, including ten
+existing clients, retain 38,303 observed calls, 403,275 returned boundaries,
+215,299 resource samples, 399,016 native boundaries, 191,738 meter samples,
+299 live assertion controls and 84 ordered component controls per side. Typed
+traces match byte-for-byte after binding observation defaults through the
+unchanged signature; four plain wrappers make cap 64 explicit. Model, view,
+context, return and call order remain; private callable metadata is excluded.
+No case, assertion, control, cap or node is removed.
+
+Helper reuse saves 32 formatted test lines; Eval adds 33. Tests/source are
+115,696/115,702. This bounded accounting scope is reviewed; 65 accounting rows
+and all 117 completion rows remain open.
+
+CARP's independent parser and input reader now fold validated ASCII digits
+without the host conversion cap. Three numeric regressions join its old
+1,800 cases; every old typed trace and ten controls remain. IEBEL retains
+2,719 cases/fifteen controls. Both keep cap 64 and their existing callers.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 4,522 cases/41,514 boundaries, 3,057 completions, 1,128 failed
+transitions, 242 bounded runs and 95 constructor refusals per version. Full
+registers, source positions, cycle records, captures, declared debugger views,
+IO counters, successful steps, completion, attached failures and held histories
+match independent predictions. Six populated capture freezes lose their exact
+component charges. Measured corpus peaks are 30/294 written bits; literal
+anchors are 2/21/30 and 0/1/265. Eighteen guarded native/isolated pairs include
+cap-zero/cap-one boundaries.
+
+Six cursorless cases and four position substitutions preserve progress. Eight
+writer probes retain prefixes, committed halted state and unsuccessful-step
+metadata; idle calls neither retry the write nor clear the debugger fault.
+Signed host-format controls distinguish capped CARP diagnostics from ordinary
+range errors and restore the initial policy. IEBEL's rewritten constructor
+message retains its chained host-limit classification; ordinary malformed
+literals remain ProgramError. These are executed checks, not inferred phases.
+
+Fourteen independent readers share only whitespace/token span scanning; grammar,
+conversion, EOF and commit policy stay local. Expanding the helper restores
+each entire original module AST. Complete typed replays match: 17,853 observed
+calls, 160,234 returned boundaries, 127,149 resource samples, 158,976 recorded
+native boundaries, 112,702 meter samples, 114 live assertion controls and 39
+ordered component controls per side. All cached fields remain; fixed hash
+seeds resolve process-randomized native caches. Original Line PNG fixture bytes
+are retained. Each reader also rejects a wrong-span positive control.
+
+Reuse saves 31 test lines; CARP adds sixteen. Tests/source are 115,681/115,702;
+no case, assertion, control, cap or node is removed. These bounded accounting
+scopes are reviewed; 63 accounting rows and all 117 completion rows remain open.
+
+Declared VM views now render host-capped integers inside exact builtin data
+graphs without changing the process digit limit. A valid Container initial
+value with 5,001 digits previously made VM/debugger views raise ValueError;
+it now displays the correct decimal prefix. Its 16,610-bit typed value,
+workspace, cycle state, memory and IO remain unchanged.
+
+Ordinary repr stays the fast path. On a confirmed digit-cap failure, a full
+plain-data check precedes recursive formatting; unsupported custom repr is
+never retried or reconstructed. Identity checks prevent overloaded metaclass
+equality from admitting custom types. Cycles and aliases retain their markers;
+scalar truncation at 60 characters and the first-eight sequence rule stay.
+Custom dataclasses, namedtuples and subclasses retain their existing repr and
+errors. No record adapter or global policy mutation is introduced.
+
+Only one of 951 packaged files changes. The fresh wheel passes Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0: 117 runtime witnesses, 114 artifact round
+trips, 116 stepped completions, one periodic boundary and 13,778 accounting
+samples per version. All 9,033 ordinary view renderings match the previous
+formatter on the same values. The 240 guarded workers per version retain
+112 unfinished one-step results, five completions and partial-output failures.
+Large-value, cyclic/aliased builtin and custom-error controls pass separately.
+Existing test nodes carry the regressions; no generator or accounting schema
+changes. Broader language/accounting completion remains open.
+
+Container retains its independent simultaneous-network model, all 55 original
+cases, five controls and the existing pytest caller at cap eight. Seven
+supplements cover populated input/EOF, a 5,001-digit initial value, three
+constructor refusals and an undeclared condition's first-tick failure.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 62 cases/495 boundaries, ten completions, one failed transition,
+48 bounded runs and three constructor refusals per version. Eleven guarded
+native/isolated pairs include cap-zero/cap-one boundaries. Full state, tick,
+cycle, four workspace components, fixed rules, declared views, IO counters,
+step counts, completion, attached errors and held snapshots match independent
+predictions. Full-width recounts match WrittenState; peak charge is 16,668 bits.
+The large-value view succeeds without changing the host digit policy.
+
+Four populated freezes lose their exact component charges; four populated
+omissions fail. A literal 135-bit anchor and cursorless position substitution
+are live. Writer refusal on raw/VM/debug/public routes precedes state, tick
+and input commit; raw/VM/debug retries attempt the write again and retain the
+old capture. General source parsing and unbounded growth remain open.
+No tracked code or test changes are needed; 62 accounting rows and all 117
+completion rows remain open.
+
+Fargo's owned frame/value renderer now preserves ordinary cycle and ancestor
+keys while formatting large integers without changing the host digit policy.
+A valid 20,000-bit literal previously halted in three steps but made its
+second-step cycle and VM/debugger views raise ValueError. Frame text retains
+field order, tuple spelling, custom callable repr and recursive markers;
+workspace encoding and language output/error semantics stay separate.
+
+The complete tracediff corpus retains 5,195 programs, 2,290 clean halts and
+zero ordinary differences; the stalled control differs on 2,553 programs.
+Measured stepping speed is 210,653 to 211,781 steps/s. One of 951 wheel files
+changes. Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0 each pass the prepared
+independent model's 266 cases/10,398 boundaries and 33 guarded route pairs,
+plus populated frame, callable, array, IO and failure-phase controls.
+
+The existing frame-entry test carries a capped large-binding regression;
+no node is added. The complete independent frame model remains an archived
+proposal until funded within the test/source budget. Fargo's accounting row
+and all broader completion rows remain open.
+
+Collatz Multiverse's independent reader now folds signed ASCII digits without
+the host conversion cap. All 327 old cases/five controls retain identical
+typed traces; eight numeric/populated cases make 335 permanent cases at cap16.
+Three exact constructor refusals supplement installed acceptance. CVNC keeps
+its independent AST evaluator and validates tokens before converting reached
+literals to bindings. Formatting precedes deque removal; failed steps retain
+the advanced pointer. Its 535 old structured cases/seven constructor refusals,
+eight controls and ten extras give 552 cases at cap48. The previously orphaned
+hook now runs from an existing test. General source parsing remains open.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 890 cases/5,593 boundaries, 430 completions, 413 failed transitions,
+37 bounded runs and ten constructor refusals per version. Independent models
+match full state, cycle, declared views, IO, successful steps, completion,
+attached failures and held snapshots. Peak written charges are 33,333/32,777
+bits. Sixteen/seventeen guarded native/isolated pairs include cap-zero/cap-one
+boundaries. A separate CVNC shunting-yard predictor agrees on all 545 modeled
+cases; its seven constructor records remain exact-source refusal witnesses.
+
+Nine populated freezes lose their exact component charges; nine omissions
+fail. Literal anchors are 147/35 bits, with cursorless/position controls.
+Eight writer routes retain committed state, output prefix and failed-step
+metadata; following steps do not retry the lost write. CVNC's two host-format
+phases retain their distinct deque/output commit timing. Collatz accepts long
+signed ASCII tokens; CVNC deliberately keeps builtin integer grammar and its
+zero-on-invalid/capped-input policy. Host digit settings remain unchanged.
+
+Forty-one clients share constant-source fixture construction. Expanding the
+helper restores every original module after unused binding/import cleanup.
+All 399 enclosing tests pass. Forty-nine complete hook/inline invocations
+retain 3,474 fixtures, 8,232 generation calls, 11,631 constructors, 338,368
+native boundaries, 240,102 meter samples, 66,975 IO calls and 1,080 Taglate bulk
+transitions per side; typed dumps and emitted fixture bytes match exactly.
+An opposite-output source control fails the unchanged native assertions.
+
+Reuse saves 144 formatted test lines; the numeric corrections/cases/caller
+add 62. Tests/source are 115,722/115,808, with no node, assertion, case, control
+or cap removed. These bounded accounting scopes are reviewed; 60 accounting
+rows and all 117 completion rows remain open.
+
+Decleq's independent numeric loader now folds signed Unicode decimal digits
+and underscores without host conversion caps. All 1,141 old cases/four controls
+retain identical traces; eight extras give 1,149 at cap32. Its existing dense
+allocation cutoff remains explicit: the sole 4096-target witness checks only
+construction/initial state and a cap-zero public refusal. Writes into valid
+large stores remain unverified; no allocation closure follows from that case.
+
+SwitchCase now captures the full case/arm/command/environment activation and
+input progress. All 169 old cases and the lost-selection control remain;
+fourteen extras and two erasures give 183 cases/three controls at
+cap24. Input keeps signed ASCII grammar with unlimited folding. Decimal
+output and invalid-character diagnostic formatting fail before activation
+commit; physical writer refusal follows it. Both existing callers remain.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 1,332 cases/10,015 boundaries, 837 completions, 358 failed transitions,
+125 bounded runs and twelve constructor refusals per version. Full state,
+cycle, declared views, IO counters, steps, failures and held histories match
+independent predictions and complete-width recounts. Fifteen/twenty guarded
+pairs include cap-zero/cap-one boundaries and two separate surrogate values.
+Five populated freezes lose exact charges; five omissions and all four
+activation-subfield faults fail. Literal anchors are 23/15 bits. Default-policy
+peaks are 16,612/16,635 bits; disabled-limit SwitchCase reaches 16,636.
+
+Eight writer routes preserve the predicted committed/uncommitted state and
+failure envelope. Decleq retries refused output; SwitchCase does not. Separate
+640-digit/disabled-limit source and worker runs retain exact numeric, formatting
+and constructor phases, restoring the host policy. All 1,310 old semantic
+traces remain byte-identical; old controls remain live. The complete additions
+cost 85 test lines; tests/source are 115,807/115,808, with no node or cap removed.
+These bounded accounting scopes are reviewed; 58 accounting rows and all 117
+completion rows remain open.
+
+Codesick's n4/n5 workspace checks also pass a Python 3.14.7 calibration: all
+22 generated witnesses/528 measured rows return their literal truth-table bits
+while retaining every resource inequality. Real positive/opposite programs
+run another 32 rows; the opposite vector is specifically rejected. Exact-node
+collection, completion, JUnit and hash-pinned duration/companion receipts agree.
+This supplies two workspace claim receipts; other execution/scaling claims,
+arities and the four-version claim matrix remain open.
+
+BrainIf/Deadfish bounded accounting passes the unchanged 951-file wheel on
+Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0. BrainIf checks 995 cases at
+cap32; Deadfish checks 1,823 at cap64. Per version: 22,040 boundaries, 2,665
+completions, 49 failed transitions and 104 bounded runs. State, cycle, declared
+views, IO counters, failure envelopes and held captures match independent
+predictions; complete-width recounts match the meter. Peaks are 23/25,974 bits.
+Nine/six guarded worker pairs include cap-zero/cap-one boundaries.
+
+Seven populated freezes and nine omissions fail with exact lost charges;
+Deadfish's source and unused input cursor remain readonly and uncharged.
+Literal anchors are 13/5 bits. BrainIf's cursorless input retains real progress.
+Twelve writer routes preserve commit order: BrainIf retries before commit;
+Deadfish commits before refusal, with distinct idle/active debugger recovery.
+Three Deadfish routes retry capped decimal formatting before commit. Separate
+640-digit/disabled-limit source and worker runs preserve the policy; disabling
+it completes the large output witness and adds three checked idle boundaries.
+Named decimal views are predicted independently through base-10^9 chunks.
+
+Deadfish's existing model now captures decimal-format refusal and includes
+both large arithmetic/output witnesses. Four lines saved by reusing a pure
+validated decimal fold fund its four-line addition. CARP, Collatz, SwitchCase
+and Decleq retain local validation; IEBEL's capped conversion stays unchanged.
+All 9,003 original cases/53 controls retain byte-identical replay data. No node,
+assertion or cap is removed; tests/source remain 115,807/115,808. BrainIf's huge
+numeric-source parser and unbounded Deadfish growth remain outside this cohort.
+These bounded accounting scopes are reviewed; 56 accounting rows and all 117
+completion rows remain open.
+
+Thue's existing independent hook is now collected and checks text/input progress
+at cap12. All 511 original records/three controls retain byte-identical traces;
+two component erasures add controls without adding nodes. Model/choice/matching
+ASTs and complete ordered original constructions are unchanged.
+
+A fresh 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0:
+518 cases/2,574 boundaries, 457 completions, thirty failed transitions, 27 bounded
+runs and four constructor refusals per version. Full state, cycle, views, IO,
+steps, failures, held captures and complete-width recounts agree; peak136,000
+bits. Fifteen guarded pairs include both live and halted cap-zero/cap-one cases.
+Every indexed match and ordered branching successor is checked, retaining
+duplicates; input-rule branches decline without drawing.
+
+Two populated freezes/two live omissions lose exact charges. Literal workspace
+is ten bits; cursorless input retains real progress. A corrupted derived match
+count is rejected despite an unchanged capture. Four writer routes commit the
+rewrite before refusal; idle stepping neither retries output nor clears the
+debugger's fault/completion. An actual equal-capture rewrite followed by a
+different external draw confirms the relation scope. Snapshot docs now limit
+same-future/loop guarantees to deterministic live execution. Provider futures
+and general whitespace-left-side grammar remain outside this cohort.
+
+Seven fixture modules reuse the existing step/sample helper, saving 34 formatted
+lines with equivalent integer caps. Fourteen full hook invocations retain exact
+sources/native/IO/meter traces: 3,170 public generation calls, 48 directly emitted
+INTERCAL texts, 2,270 native instances and 60,807 steps. Private caller-frame
+locals on escaping exceptions are excluded. Thue's formatted bridge/hook costs
+fourteen lines; tests/source are 115,787/115,814, with no node or cap removed.
+This bounded accounting scope is reviewed; 55 accounting rows and all 117
+completion rows remain open.
+
+Sonata/SStack now compare complete independent text/stopped/rendered and
+pc/seven-stack/input-progress states. Their 1,332/2,063 originals and nine/five
+controls remain; three component erasures each add controls without new nodes.
+Sonata retains default cap16 and the separate original growth cap8; SStack
+retains cap64. All model/parser/transition helpers and complete ordered
+construction records remain unchanged.
+
+HQ9+ headers' existing orphan hook is collected. Independent Decimal conversion
+fixes capped model assignment spelling, ASCII-prefix readn and numeric output;
+native arithmetic/input/output already lift those caps. Ten permanent numeric
+cases give 101 records/six controls at cap64; installed extras give 106. All 91
+old records retain exact traces. Ordinary host-capped flow/jump literals stay
+distinct from unlimited data; signs/Unicode/underscores stop readn immediately.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 3,501 cases/32,823 boundaries per version, 2,317 completions, 201 failed
+transitions, 957 bounded runs and 26 constructor refusals. Full native/VM/debug/
+public state, cycles, named views, IO counters, steps, failures and retained
+histories agree with independent predictions and complete-width recounts.
+Sonata/SStack/HQ9 peaks are 4,096/16,611/33,226 bits; 37 guarded pairs include
+live cap-zero/cap-one boundaries. Nine populated freezes/nine live omissions
+lose exact charges; literal anchors are 18/9/10 bits, with cursorless probes.
+
+Twenty-eight writer routes retain halt-before-render retry for Sonata,
+preassignment retry for SStack and postcommit no-retry/idle/active recovery for
+HQ9. Separate 640/disabled digit-policy model and installed/worker profiles
+retain exact errors and restore policy, including huge diagnostics/output.
+All 3,486 old cases/twenty controls retain byte-identical replay data; SStack's
+omitted/explicit default is normalized only in recorded call metadata.
+
+Two existing constant-fixture loops reuse count_steps, saving ten formatted
+lines with loop-invariant integer cap n+1. Full hooks retain 449 generation
+calls, 496 native instances, 3,505 steps and 3,492 meter samples with identical
+traces. The three complete proposals cost 35 lines; tests/source 115,812/115,814.
+Initial copied-support and lint/default-metadata adapter failures are archived.
+No generator, node, case or cap is removed. General HQ9 fork/conditional/song
+parsing remains outside this structured cohort. These bounded accounting scopes
+are reviewed; 52 accounting rows and all 117 completion rows remain open.
+
+Forþ's independent hook is now collected and captures stack, stored scopes,
+all frame code/pc/loop fields, input progress and logical reads at cap96.
+The raw view also checks the terminal abort flag. All 278 cases/three controls
+retain byte-identical traces; five component erasures add controls. Model and
+parser-free dispatch/scan helpers remain unchanged; no node or cap is removed.
+
+The unchanged 951-file wheel passes Python 3.12.11, 3.13.15, 3.14.7 and final
+3.15.0: 278 cases/4,391 boundaries, 225 completions, 51 failed transitions and
+two bounded runs per version. Full raw/VM/debug/public state, persistent scope
+maps, frame-entry keys, cycles, views, IO, success-only steps, failure envelopes,
+held histories and independent full-width recounts agree; peak 971 bits.
+Seven guarded pairs include live cap-zero/cap-one and real bounded cases.
+
+Five populated freezes/five native omissions lose exact charges. Literal 63-bit
+workspace has component peaks 8/9/44/1/1; additional anchors are 30/29/10 bits.
+Cursorless CRLF input retains offset 3/progress 1. Twelve EOF/conditional/abort
+routes preserve preadvanced frames and consumed operands; EOF/conditional
+failures finalize on the next active step without new IO and clear debug fault,
+while top abort idles retain it. Eight writer routes keep advanced pc/unpopped
+stack without retry, distinguishing terminal and active recovery.
+
+Eleven IO fault constructors across ten full hooks now share bound-method
+setup before native init. Both ordinary and mutant trajectories remain byte
+identical: 11,752 constructor attempts, 54,020 steps, 77,386 observations, 36,876
+meter samples and 17,392 IO events; all 63 old rejection controls remain live.
+The exact callbacks/call order expand to the original ASTs after private alias
+renaming. A real HQ9 constructor refusal leaves the replacement installed;
+a tagged bound-method failure survives restoring the class method. Only
+positional source/IO calls are admitted; private signatures/names/tracebacks
+are excluded. All hooks were invoked explicitly; collection is not inferred.
+
+That reuse saves seven lines; two constant-fixture loops save ten more through
+unchanged count_steps with total invariant integer caps n+2/n+1. Both full hooks
+retain 192 generation calls/492 native instances/3,738 steps and samples. These
+seventeen savings fund the complete seventeen-line Forþ bridge/hook. Tests/source
+remain 115,812/115,814. Initial setup and naming-adapter failures are archived.
+This bounded accounting scope is reviewed; 51 accounting rows and all 117 broader
+completion rows remain open.
+
+
+Unsquare's independent hook is now collected at cap32, preserving all 6,615
+cases and its loop fault. Six erasures check instruction, accumulator, stack,
+jumps, input progress and own successful reads. Python 3.12.11–final 3.15.0
+installed checks cover 25,907 boundaries: 1,919 completions, 4,684 failed
+transitions and twelve bounded runs; peak 43 bits. Raw/VM/debug/public state,
+source/partner cache, cycles, views, IO, success-only steps, held histories and
+independent full-width recounts agree. Eight guarded pairs retain live cap-zero,
+cap-one, bounded and surrogate-input probes.
+
+Six populated freezes/native omissions lose exact charges against a separate
+23-bit anchor (component peaks 3/7/7/2/2/2). Cursorless input, corrupted partner
+cache, unmatched-loop idle and repeated EOF remain distinct. Eight writer routes
+retry preadvance failures and recover. Separate load probes retain detached
+stacks and unchanged control/input fields; signed 5,001-digit outputs retain
+exact formatting failures or success under default, 640 and disabled policies.
+Loaded states are explicit supplements, not empty-state or guarded-worker claims.
+
+Six fault callbacks now reuse after_step; delimiter scans share only their
+first-zero recurrence. Full ordinary/mutant hook replays are byte-identical:
+30,122/46,747 steps and 41/26 rejection controls respectively. Whitespace's full
+fixture retains 96 generation calls, 218 native instances and 6,650 steps with
+a total invariant integer cap. This saves sixteen formatted test lines; the
+complete bridge/hook costs twelve. Tests/source are 115,808/115,814. No node,
+case or cap is removed; initial adapter/lint failures are archived. This bounded
+accounting scope is reviewed; 50 accounting rows and all 117 completion rows
+remain open.
+
+
+Kiss's collected independent hook captures complete expression trees, ended
+input, bits, exit code and input progress at cap16. Its lossless DAG decoder
+preserves shared subterms; all 835 cases, five old controls and return(835,5)
+remain. Five schema erasures add controls. All 835 ordinary native/state/output
+traces remain byte-identical; no parser, model, corpus, node or cap is removed.
+
+Python 3.12.11–final 3.15.0 installed checks retain 507 completions, 154 input
+failures, 126 argument failures, 42 constructor refusals and six bounded runs:
+5,360 valid boundaries plus 42 unavailable constructor states, peak 352 bits.
+Full raw/VM/debug/public captures, cycles, views, exit codes, IO counters,
+success-only steps, held histories and independent full-width recounts agree.
+Compact DAG preflight retains every case and a shared-node positive control;
+the full native accounting hook passes in 0.270s under its 60s limit.
+
+Five late initial-value substitutions and five always-None native omissions
+retain full witness trajectories, cycles, IO and histories; measured and
+independent charges lose each component's exact peak. The monotone ended flag
+uses late False substitution at True. A native 43-bit anchor counts expression
+40 plus bits/exit/cursor 1 each; shared-reference decoding retains multiplicity.
+Seven read and six writer phases preserve repeated EOF/newline, invalid-input
+recovery and expression commit before writer refusal, followed by exit/idle
+without retry. Nine guarded pairs retain actual failures, bounded runs and
+live cap-zero/cap-one execution, checking exit codes alongside HALTED completion.
+
+Five token-scan clients reuse unchanged token_span, saving eighteen
+formatted lines. Full ordinary/mutant replays retain 6,594 constructor attempts,
+63,437 steps, 76,357 observations, 50,978 meter samples, 4,832 IO events and
+42 rejection controls with byte-identical typed streams. Scripted coin and
+random-direction objects retain every field/draw; Befunge before/after leaves
+finish in 41.84/42.54s under separate 60s limits. Numeric grammar, host caps,
+invalid-token consumption, character reads and unread whitespace are unchanged.
+
+The complete bridge costs twenty-one lines; tests/source 115,811/115,814.
+Initial serializer and installed-alias setup failures are archived. This bounded
+accounting scope is reviewed; 49 accounting rows and all 117 completion rows
+remain open.
+
+
+Worker output-limit flags now match the producer's exact error-class/message
+predicate in both directions. Six contradictory envelopes were accepted before;
+all six are now rejected. The real capped worker retains its output byte and
+two successful steps. Python 3.12.11–final 3.15.0 installed probes each cover
+49 observations, including that real worker; all 24 canonical results remain
+identical, with notes, bounds, prefixes, trailing records and reap behavior.
+Three guard mutants fail the retained regression node. The rebuilt 951-file
+wheel changes only the decoder module; no request, persistence or native format
+changes. Tests/source 115,818/115,819; no node or old case is removed. The
+38-family source inventory still needs final acceptance reconciliation;
+49 accounting rows and all 117 completion rows remain open.
+
+The rebuilt wheel also retains the unchanged installed catalog regression:
+117 runtimes, 114 one-bit generator roundtrips, 13,778 accounting samples,
+9,033 ordinary views and 240 guarded workers per version on Python 3.12–3.15.
+Twelve leaves pass in 58.26s total, maximum 10.78s against separate 60s caps;
+all old golden data is unchanged, including Fargo's eleven ordinary samples.
+This is native regression evidence, not independent semantic model closure.
+
+
+Stisp's independent proper-list hook is now collected, preserving all 257 cases,
+cap12, three old controls and implicit None return. Three schema erasures add
+controls. Complete cons heads, ordered frames/arguments and rendered latch are
+predicted independently; all old ordinary/native traces remain byte-identical.
+Python 3.12.11–final 3.15.0 installed checks retain 180 completions, 36 unmatched
+frame failures, 36 bounded runs and five constructor refusals: 1,620 valid
+boundaries per raw/VM/debug route, peak 113 bits. All captures, cycles, views,
+IO, successful active steps, held histories and independent full-width recounts
+agree. All 257 bounded public calls and 221 terminating/error cases through both
+native entrypoints and unbounded public execution retain their envelopes.
+
+Fixed source-index schemas/lookups are checked independently; two real cache
+corruptions change future behavior while captures stay initially equal. Late
+head/frame freezes, argument-only loss and omissions reject. Constructor
+omissions lose exact 24/72/1-bit peaks. Monotone rendered distinguishes late
+False substitution (one-bit loss), late None (no loss), and always-None schema
+erasure (one-bit loss). Ten writer probes retain dump-before-latch retries and
+partial-prefix duplication without counting a dump as an active command.
+Literal charges 1/57/97/0/416/257 are executed; eleven guarded workers retain
+live cap-zero/cap-one and a real one-character output-limit prefix. The separate
+14-rewrite drain does not change the original cap12 corpus. Improper-cons,
+general unbound grammar and deep independent accounting remain open.
+
+Thirteen rejection loops reuse the exact stalled/wrong/overread cohort, saving
+33 formatted lines. Full ordinary/mutant replays retain 5,295 constructor
+attempts, 45,838 steps, 56,280 observations, 10,394 meter samples, 24,721 IO events
+and all 67 rejection controls, including 39 moved calls. A real correct native
+middle factory fails its expected-assertion context; a tagged RuntimeError
+escapes with committed state intact. Line's first 60s replay timed out after
+1.39GB of diagnostic serialization. Lossless raster-row run lengths preserve
+all fields/caches and roundtrip every unique immutable row tuple; complete
+before/after hooks finish in 0.922/0.946s, including all 84 compiled execution
+calls. No source, case, cap or assertion is dropped. The complete 32-line
+bridge leaves tests/source 115,817/115,819. This bounded accounting scope is
+reviewed; 48 accounting rows and all 117 completion rows remain open.
+
+
+NOR machine, Movesum and Nandypants now check complete independently predicted
+workspace components in their collected hooks. All 3,176/2,297/1,569 cases,
+64/64/32 caps, 24 original controls and returns remain; thirteen schema erasures
+add controls. Ordinary native traces retain byte-identical 96,255 steps and
+103,238 captures. No model, source case, assertion, node or cap is removed.
+
+Installed Python 3.12.11–final 3.15.0 checks retain 75,810/16,976/10,452 valid
+boundaries per raw/VM/debug route, peaks 232/37/23 bits, and 59 unavailable
+constructor states. Full views, cycles, IO, successful steps, held histories
+and independent component recounts agree. Read-only commands, lexical seeds,
+label maps and Movesum's insertion-ordered memory keys are checked separately.
+All 7,042 bounded public cases remain; finite ordinary/native entrypoints and
+34 selected guarded workers retain their envelopes and live cap-zero/cap-one
+controls. Separate NOR huge-number probes add four guarded pairs.
+
+Populated freezes, omissions and literal anchors distinguish state errors from
+lost charges. Nandypants additionally retains 48 complete masked trajectories,
+including actual schema omissions and rejected late schema switches. Its twelve
+writer probes distinguish preadvance byte output from postadvance final flush.
+NOR's twenty writer probes retry before its done latch; Movesum's ten retain
+command/quiet/printed commits and advance past a failed print. Separate
+5,001-digit probes preserve default/640 formatting failures and disabled-cap
+success: NOR retains its queued value for retry; Movesum commits before format.
+Physical writer refusal uses an explicit independent formatter where needed.
+Broader numeric/source grammar and huge Nandypants labels remain open.
+
+Nine existing step loops reuse count_steps, saving 42 formatted lines; complete
+bridges cost 39. Full hooks retain 1,556 public and 608 direct generator calls,
+3,033 native instances, 129,155 steps, 135,221 captures, 80,528 meter samples and
+32,087 IO events with byte-identical traces. Every inert helper is rejected;
+tagged exceptions escape after a real native step. Tests/source are
+115,814/115,819. Probe-format, bookkeeping and import-order failures are
+archived. These bounded accounting scopes are reviewed; 45 accounting rows
+and all 117 completion rows remain open.
+
+
+Suffolk's collected independent hook now checks all six workspace components.
+All 1,985 cases, four native runner witnesses, cap64, twelve original controls
+and return(1989,12) remain; six erasures add controls. Complete ordinary hook
+traces retain byte-identical 69,139 step attempts and 71,124 captures.
+
+Installed Python 3.12.11–final 3.15.0 retains 71,104 valid boundaries per
+raw/VM/debug route, five constructor refusals and peak 79 bits. Full captures,
+cycles, IO/newline state, successful steps, seven named views and independent
+component recounts agree. All 1,985 bounded public cases remain. Independent
+certificates admit 1,096 EOF halts, 430 periodic returns, 54 character errors
+and five constructor refusals to ordinary execution; 400 uncertified cases
+stay bounded. Native periodic reports retain their exact cycle witnesses.
+
+Seventy-two actual masked trajectories retain all canonical state/IO/views and
+histories. Whole-schema omissions lose exact component peaks; late schema
+switches reject, while late None retains initial width, including exhausted's
+one-bit charge. Ten writer probes retry preadvance failures, including partial
+prefixes; EOF provider and invalid-character retries retain their distinct
+states. Six literal anchors include a 17-bit all-field witness; read-only code,
+progress-only IO and two real cycle corruptions are checked separately. Ten
+guarded workers retain active cap-zero/cap-one and a real output-limit prefix.
+Unbounded growth, huge-integer character/view policy and arbitrary IO providers
+remain open.
+
+Back, Kiss and two Suffolk loops reuse count_steps, saving twelve formatted
+lines; the complete bridge costs eleven. Full hooks retain 137 public generation
+calls, two direct lookup builds, 37 instantiations, 321 native instances,
+159,080 step attempts, 159,722 captures, 61,275 meter samples and 2,628 IO events
+with byte-identical typed traces. Inert helpers reject and tagged exceptions
+escape after real steps. Exact integer counter probes preserve the original
+1,000/5,000-step failures and empty assertion arguments. No case, assertion,
+node or cap is removed. Tests/source are 115,813/115,819; 44 accounting rows
+and all 117 completion rows remain open.
+
+
+Minsky Swap's v2 workspace and cycle key retain the post-halt dump latch.
+Two actual '+' runs previously had equal captures but different next-step
+outputs ('1 0' versus empty); v2 distinguishes them and counts four completed
+bits instead of three. Parser and transition/output logic are unchanged.
+All 610 independent cases, cap64, seven controls and return(610,7) remain;
+five erasures add controls. Complete native state, readonly program/targets,
+IO and outputs retain byte-identical 11,872 step attempts/12,477 captures;
+intentionally corrected public projections are archived separately.
+
+Installed Python 3.12.11–final 3.15.0 retains 475 completed runs, 130 bounded
+runs, five constructor refusals and 12,477 valid boundaries per raw/VM/debug
+route, peak eleven bits. Full views, successful active steps, post-halt
+completion, IO, held histories and independent recounts agree. Sixty actual
+masking trajectories distinguish charged fields from the ordinary read-only
+zero cursor: freezing it is a no-op, late None adds a phantom bit, and a
+constructor omission charges zero. Three actual caller-read supplements add
+two cursor bits without inventing native input instructions or replacing state.
+Six writer refusals preserve dump-before-latch retries and partial prefixes;
+nine guarded workers retain live caps and a real output-limit prefix.
+
+The completed-run bound and constant pins add one bit. Per version, 246 constant
+runs, 2,124 pinned/exhaustive-three-input runs and 856 arity1/2/3/6 bound runs
+retain exact source bytes, full outputs and active commands; every completed
+charge adds exactly one. Measured attained bounds are 10/12/12/16 bits.
+All committed generator size/command pins remain unchanged: commands selects
+the last input row; worst_row_commands is separate. An initially incorrect
+new verifier compared that selected pin to the maximum; producer/consumer
+review corrected the verifier, preserving all per-row assertions and evidence.
+Generated proof docs are current. The rebuilt 951-file wheel changes only the
+interpreter and workspace formula modules.
+
+Existing source_checker plus a single-use independent projection keeps the
+complete bridge at four test lines; the necessary native correction removes
+one obsolete source line overall. Tests/source are 115,817/115,818. No node,
+case, cap or old assertion is removed. Giant-target/register and broader source
+policies remain open; 43 accounting rows and all 117 completion rows remain open.
+
+
+NQ's independent hook now checks all six workspace components under both
+guard bindings. All 1,573 cases, cap64, eight controls and return(1573,8)
+remain; six erasures add controls. Complete ordinary traces retain byte-identical
+23,536 step attempts and 24,994 valid captures, including IO/newline state.
+
+Installed Python 3.12.11–final 3.15.0 retains 24,994 boundaries per raw/VM/debug
+route, 115 constructor refusals and peak 130 bits. Invalid guard settings refuse
+before IO or worker launch; raw constructors retain their distinct ValueError.
+Full histories, readonly parsed/source metadata, seven views, active commands,
+cycle keys and independent component recounts agree. All 1,573 bounded public
+cases remain; 1,272 also run ordinarily, while 301 uncertified cases stay bounded.
+Seventy-two actual masks retain complete canonical trajectories; monotone flags
+retain their initial one-bit charge under late None. Three queue omissions from
+construction lose four bits, and three recursive-binding positives remain.
+
+Sixty writer routes plus six wrapped-write routes verify state commits before
+writer failures and next-instruction retries. EOF, invalid-input and underflow
+retries retain their distinct states and IO counters; whole-input reads count
+once even when empty or invalid. Fourteen literal anchors, six real metadata
+corruptions and seventeen guarded workers retain active caps and output prefixes.
+Two finite 5,001-trit supplements attain 10,005/10,018 bits without widening the
+original corpus; arbitrary source grammar and unbounded execution remain open.
+
+Four complete Suffolk/Nandypants/NOR/BrainIf hooks inline single-use projections,
+saving thirteen formatted lines against the nine-line NQ bridge. Typed ordered
+traces retain 7,771 constructor attempts, 158,329 step attempts, 173,765 captures,
+158,304 meter samples, 8,994 IO events and all 44 rejection controls byte-identically.
+Each actual callback rejects a concrete erased field; ordered dictionaries,
+deque capacity and bool/int identity have positive codec controls. No case,
+assertion, node or cap is removed. Tests/source are 115,813/115,818; 42 accounting
+rows and all 117 completion rows remain open.
+
+
+Retrograde's seven components are reconstructed from complete independent
+legacy histories. Popcount changes toggle the previous signed coordinate;
+encoding those coordinates gives both packed tape halves without another engine.
+Actual '*<<*>>>>'/'*>>*<<>>' runs share the boundary-six legacy memory view but
+have halves(2,1)/(0,5) and future outputs0/1. Full histories distinguish them.
+Actual '<<>>' returns blank memory(0): visited extent is not persistent state.
+The original model remains unchanged, with all 543 cases, cap64, ten controls
+and return(543,10); seven component erasures add controls.
+
+Installed Python 3.12.11–final 3.15.0 retains 3,334 valid boundaries per raw/VM/debug
+route, 231 constructor refusals and peak sixteen bits. All 543 bounded public
+cases remain; 311 completed runs and 231 constructor refusals also run ordinarily,
+while one uncertified case stays bounded. Full state, readonly source/pairs/offsets,
+cycle keys, views, held histories, active commands and independent recounts agree.
+Eighty-four actual masks distinguish six written fields from the read-only zero
+cursor; freezing that cursor is a no-op, while late None adds a phantom bit.
+Three cursor omissions from construction retain the ten-bit native charge.
+Three actual caller-read trajectories change cycle keys and add two cursor bits
+without replacing native state.
+
+The final dump is active and latches printed only after successful output.
+Six writer refusals retain state, retry the same bit and preserve partial prefixes;
+ten guarded workers retain live caps and a real output-limit refusal. Literal
+charges empty1/<**6/<<>>7 retain cleared-cell peaks; pair corruption changes
+real future execution. Complete original callers pass before and after, retaining
+2,947/2,954 constructor attempts, including all Boolean and serialized witnesses.
+
+Five FRACTRAN/HOT/Container/Sbleq/RAM0 hooks inline only single-use native views,
+saving eighteen lines against the twenty-line bridge. Complete typed traces retain
+5,273 constructor attempts, 57,028 steps, 67,510 captures, 28,147 meter samples,
+2,658 IO events and all 23 controls byte-identically. Concrete callback erasures
+reject; no case, assertion, node or cap is removed. Tests/source are 115,815/115,818.
+Broader grammar and unbounded execution remain open; 41 accounting rows and all
+117 completion rows remain open.
+
+
+Interprogck8's independent hook now checks all six workspace components.
+All 461 cases, cap48, three original controls and the None return remain;
+six component erasures add controls. The complete original model, helpers and
+corpus are unchanged. Ordinary native/IO traces retain byte-identical 2,423
+step attempts and 2,884 captures.
+
+Installed Python 3.12.11–final 3.15.0 retains 2,884 boundaries per raw/VM/debug
+route, peak 196 bits. All 461 bounded public cases remain; 355 completed runs,
+97 native halts and eight EOF failures also run ordinarily. One uncertified case
+stays bounded. Full state, cycle keys, views, held histories, IO/newline counters,
+active commands and independent recounts agree. Readonly compiled metadata tracks
+the old program immediately after z, then reloads before the next active step,
+including a failed input step; no eager-refresh assumption is introduced.
+
+Seventy-two actual masks and eighteen complete reduced-model trajectories retain
+a 92-bit all-field witness. Late None retains initial widths, including the full
+64-bit program charge; schema omissions lose the independently predicted peaks.
+Thirty writer routes plus six final-write/idle routes retain commit-before-write
+behavior: continuation advances, while a failed final write leaves an already
+halted machine whose retries do not print. EOF retries, malformed reads, readonly
+corruptions, two prepared-source routes, three literal anchors and seven guarded
+workers retain exact states, prefixes and active caps. Deterministic developer,
+random/range commands and broader grammar remain outside the independent scope.
+
+Three Nandypants/Between/Forþ hooks inline only single-use actual views, saving
+thirteen lines against the fifteen-line bridge. Complete typed ordered traces
+retain 2,872 constructor attempts, 15,619 steps, 21,281 captures, 15,615 meter
+samples, 1,593 IO events, 27 assertion controls and Between's three EOF retries
+byte-identically. The codec retains mutable aliasing, every Forþ scope backing
+slot, undo links, sentinel and unset keys; real root reversals and concrete
+callback erasures are positive controls. No case, assertion, node or cap is
+removed. Tests/source are 115,817/115,818; 40 accounting rows and all 117 completion
+rows remain open.
+
+
+ROTfuck's full rotation count is reconstructed from successful command
+transitions in the unchanged independent rewrite history. Comments, idle steps,
+EOF and firing partnerless brackets do not increment it. An actual ninth-command
+run retains twelve written bits; truncating the counter modulo eight preserves
+the legacy view but drops the charge to eleven. All 2,933 cases, both directions,
+cap24, the original control and None return remain; five erasures add controls.
+Ordinary native/IO traces retain byte-identical 12,773 steps and 15,706 captures;
+the original negative still rejects, now after one native step rather than five.
+
+Installed Python 3.12.11–final 3.15.0 retains 15,706 boundaries per raw/VM/debug
+route, peak 22 bits. All 2,933 bounded cases also run ordinarily: 1,765 complete,
+730 raise HaltError and 438 reach EOF. Full state, immutable source/direction,
+cycle keys, views, IO/newline counters, held histories and independent recounts
+agree. Sixty actual masks plus fifteen reduced-model trajectories retain exact
+peaks, including late None's initial-width charge. Both-direction sixteen-bit
+witnesses, ten literal anchors, six metadata corruptions, detached preparation
+and eleven guarded workers retain actual states, live caps and output prefixes.
+Sixty writer routes preserve output-before-restore failures and same-command
+retries, including duplicate partial prefixes. Broader grammar and unbounded
+execution remain open.
+
+Nine complete funding scopes save twenty-eight lines against the twenty-eight-line
+bridge. Existing reject_faults replaces five identical control loops; three
+checkers reuse agrees' exact returned object, NQ inlines its sole actual view,
+and BrainIf research reuses count_steps. All module inverses preserve models,
+cases, assertions, control order, caps and returns. Complete typed traces retain
+12,504 constructor attempts, 523,597 native step calls, 547,851 captures, 43,243
+meter samples, 39,502 IO events and 59 rejections byte-identically. BrainIf's
+594 generator calls retain exact emitted programs and all 5,808 executed runs.
+
+Codecs retain persistent-map buckets, continuation depth, cache order and exact
+node bindings, regex metadata and RGB data; checked program dictionaries reject
+mutation. Correct-native, tagged-exception, concrete-erasure and codec corruption
+controls reject. The original and reused counters both fail after 10,001 real
+steps with empty assertion arguments. Tests/source remain 115,817/115,818;
+39 accounting rows and all 117 completion rows remain open.
+
+
+FRACTRAN's independent integer history now predicts source-selected integer or
+prime-exponent register variants, the printed latch and input cursor. Literal
+source bounds choose the representation; native values never supply expected
+factors. All 2,576 original cases, seven syntax cases, cap12, three old controls
+and None return remain. Two finite positives reach integer fallback and indexed
+scan alongside Cursor; three erasures add controls. Ordinary traces retain
+byte-identical 26,535 steps and 29,111 captures. The old negatives still reject,
+now after five native steps in total rather than eight.
+
+Installed Python 3.12.11–final 3.15.0 passes all thirty-six leaves: 2,578 cases
+and 29,123 boundaries per raw/VM/debug route, peak14 bits. All bounded public
+cases run; 616 independently certified finite cases also run ordinarily, while
+1,962 remain bounded. Source-derived rule/index maps, selected-rule caches,
+Cursor cleanup trees, cycle keys, views, IO and retained histories agree with
+independent recounts. Twenty-four actual masks, six reduced trajectories and
+six readonly-cursor trajectories retain exact peaks; late None loses zero on
+the four-bit witness. Fifteen literal/backend anchors, nine metadata corruptions,
+detached preparation, a real caller read and twelve guarded workers pass.
+Thirty writer routes retain printed-before-write behavior: failure leaves the
+machine halted; retries never repeat even a partial prefix. Broader Unicode,
+huge formatting/materialization and arbitrary IO callbacks remain open.
+
+The unchanged trial factorizer moves from its proof module to a stdlib-only
+owned test helper. All sixteen original proof cases retain byte-identical calls
+and results, including 217,322 choices and 6,502 factorizations. Five complete
+funding scopes save thirty lines against the thirty-line bridge: Unary/Between
+reuse agrees, Collatz inlines its actual view, and Piet/Super SNUSP reuse the
+existing read-call guard. Models, assertions, cases, caps and returns remain.
+Traces retain 6,913 constructor attempts, 23,799 native steps, 29,981 captures,
+23,354 meter samples, 4,764 IO events, 33 rejections and 362 public generator
+calls byte-identically, including full lazy raster closures and RGB source.
+Actual extra reads before native output reject in both old and shared guards,
+including empty writes; returned-object identity and tagged native exceptions
+remain intact. Tests/source stay 115,817/115,818; 38 accounting rows and all
+117 completion rows remain open.
+
+
+S*bleq's existing independent sparse-memory model now exposes its stopped
+latch alongside memory, instruction and input progress. All 773 cases, six
+native variants, cap12, the original output control and None return remain;
+four erasures add controls. Native/IO traces retain byte-identical 2,328 steps
+and 3,101 captures; the old negative retains four native calls. Exposing the
+existing model flag requires no second engine or private compatibility wrapper.
+
+Installed Python 3.12.11–final 3.15.0 passes all thirty-six leaves. Raw and
+native preparation each retain all 773 cases/3,101 boundaries, peak34 bits;
+765 finite native cases also run ordinarily and eight stay bounded. Actual
+VM/debug/public routes retain exactly the 133 registered-default cases,
+579 boundaries per stepped route, peak30 bits; 131 finite public cases run
+ordinarily and two stay bounded. The other 640 cases use native variants that
+public settings cannot express; they are never counted as public coverage.
+A source-only census of all 117 preparation declarations finds this sole
+unregistered semantic option pair, store/indirect. Public variant registration
+requires a separate whole generator migration; lifecycle/completion stays open.
+
+Sixty-four live masks and sixteen consistent reductions retain exact peaks.
+The default mask witness charges29 bits; late None loses zero for memory,
+input and stopped, while instruction loses one. A negative pointer write
+retains stopped=True outside memory; the nondefault erasure witness changes
+all four fields and charges27 bits. Sixty-four physical writer routes retain
+read-before-write/control-after-write behavior: failure leaves the instruction
+active; retry reads the next character or EOF0, then advances. Repeated
+output-before-negative-branch errors preserve control while accumulating IO.
+Two readonly-choice corruptions, detached factory options, nine unsupported
+settings/input/worker refusals and seven guarded workers pass. Broader parsing,
+huge/cell-limit inputs and arbitrary callbacks remain open.
+
+Thirteen complete funding scopes save fifteen lines against the fifteen-line
+bridge. Five sole expected aliases disappear, eight duplicate helper imports
+use their existing namespace, and Dig reuses the existing rejection helper.
+Every model, assertion, case, control order, cap and return remains. Dig's one
+shared literal list replaces three equal fresh lists; model/native copies
+preserve logical data without claiming source-allocation identity. Typed traces
+retain 9,646 constructor attempts, 103,596 native steps, 122,082 captures,
+102,037 meter samples, 14,443 IO events, 124 rejections and 96 public generator
+calls byte-identically. The codec retains all 1+i code fields, offset arrays
+and function identities. Correct-native, tagged-exception, returned-identity
+and codec-corruption controls pass. Tests/source remain 115,817/115,818;
+37 accounting rows and all 117 completion rows remain open.
+
+
+Modulous's existing independent assembled-module model now predicts instruction,
+stack, variables, input cursor, stopped and input reads; draws remains readonly0.
+All 127 cases, five constructor syntax cases, cap48, three old controls and None
+return remain; seven erasures add controls. Ordinary traces retain byte-identical
+1,047 steps and 1,174 captures. The old controls still reject, now after two
+native steps rather than twelve. The 140-bit witness populates six mutable fields;
+it makes no populated-draw claim.
+
+Installed Python 3.12.11–final 3.15.0 passes all thirty-six leaves. Raw, prepared,
+VM and debug routes each cover 127 cases/1,174 boundaries, peak142 bits. All
+bounded public cases run; 119 independently finite cases also run through native
+and public ordinary entry points, while eight stay bounded. Ninety-six live
+masks, twenty-four consistent reductions and eight readonly-draw trajectories
+retain exact peaks. Forty native/prepared/VM/debug writer trajectories and eight
+public writer trajectories retain print-before-transition behavior: failure
+leaves the command active and stack intact; retry can repeat a partial prefix.
+Twelve repeated EOF/character-error routes, four consumed-token retries,
+detached preparations and eight guarded workers pass. A verifier ownership fix
+retains actual bounded Seeded and ordinary None public providers; injected
+NoDraw remains mandatory. The rejecting RND guard fires once, without certifying
+RND semantics. Named RND, bare INP, missing operands, huge numeric inputs,
+broader grammar and arbitrary callbacks remain open.
+
+Twelve contract clients share an explicit native/IO constructor factory, saving
+thirty lines against the nineteen-line bridge. Fresh IO is created on every
+call; all 78 inherited nodes remain, with 77 passes and one existing skip.
+Typed traces retain 66 constructors, 120 steps, 252 captures and 55 IO calls
+byte-identically, including full injected snapshot-function metadata. Twenty-four
+old/new constructor controls retain object identity, IO-before-native ordering,
+constructor refusals and actual-class patches. The helper is appended to preserve
+all existing shared-contract code positions. Production and generators remain
+byte-identical. Tests/source are 115,806/115,818; 36 accounting rows and all 117
+completion rows remain open.
+
+
+Painfuck's existing independent tape/conditional model now predicts all nine
+workspace fields. All 1,951 original cases, three constructor translation
+assertions, cap32, three old controls and None return remain; nine erasures add
+controls. Ordinary traces retain byte-identical 11,530 steps and 13,484 captures,
+including the three constructor-only checks. Old negatives still reject, now
+after two native steps rather than eleven. A 19-bit supplemental witness writes
+all nine fields, including origin, repeat, input reads and RNG draws.
+
+Installed Python 3.12.11–final 3.15.0 passes all thirty-six leaves. Constant-coin
+raw/prepared routes each retain 1,951 cases/13,481 boundaries. Genuine VM/debug
+routes separately predict both seeds for every original source/input, yielding
+3,902 cases/26,966 boundaries each; original-corpus peak16 bits. All 3,902 bounded
+public runs execute; ordinary runs cover 1,947 finite native cases and 5,821
+finite public projections, with four native and twelve public projections kept
+bounded. Public default None is used only without random commands; seeded
+routes retain actual providers and independently checked stdlib RNG states.
+
+One hundred forty-four live masks and thirty-six reductions retain exact peaks.
+Forty-eight stepped writer trajectories, twenty public writer trajectories,
+four provider refusals and nine guarded workers pass. Physical refusal retains
+pre-step control while completed IO/draws persist; retry consumes fresh RNG.
+V1's supplemental continuation wrongly executed the command after repeat0.
+Independent installed probes and V2's thirty-two error/loop continuations plus
+eight public continuations establish its actual no-effect command consumption,
+including repeated EOF and two consumed invalid tokens. The original model
+still stops at its first error and remains unchanged. Repeat families c/t,
+broader source/numeric grammar, huge formatting and arbitrary callbacks stay
+open; trailing y/py/yy remain included.
+
+FALSE, Forþ and LaserFuck share their exact signed32 scalar rule, saving five
+lines against the fifteen-line bridge. Full hooks retain 3,974 constructor
+attempts, 22,022 steps, 29,962 captures, 4,119 meter samples, 2,291 IO calls and
+fourteen rejections. Complete flow traces match after the proved source-line
+relocations: the two injected IO lambdas move four lines, with all other code
+and closure fields unchanged; raw metadata is retained separately. No full
+metadata byte identity is claimed. Fifty-one signed boundary values and eleven
+codec controls pass. The shared helper is appended, preserving all existing
+shared code positions. Production/generators remain byte-identical.
+Tests/source are 115,816/115,818; 35 accounting rows and all 117 completion rows
+remain open.
+
+
+Fish's existing independent linear model now exposes its stopped flag in both
+rich state and halt status. All 471 cases, including one constructor refusal,
+cap48, three old controls and None return remain; twelve erasures add controls.
+Transition code is unchanged. Projecting only the added flag from rich views
+retains byte-identical 3,727 native steps and 4,197 captures; old negatives still
+reject, now after four native steps rather than fourteen.
+
+Installed Python 3.12.11–final 3.15.0 passes all thirty-six leaves. Raw, prepared,
+VM and debug routes each cover 471 cases/4,197 captured boundaries, peak82 bits,
+with constructor refusals checked separately. All bounded public cases run;
+467 finite native/public cases also run ordinarily, plus the empty constructor,
+while three remain bounded. Actual public seeded/ordinary-None providers stay
+intact; injected NoDraw protects raw/prepared routes. The real random-turn guard
+fires once, without certifying random-turn semantics.
+
+Ninety-six mutable masks, twenty-four reductions and forty-eight readonly
+trajectories retain exact peaks. The 27-bit witness writes x, stacks, registers,
+quote, stopped and input cursor; y/dx/dy/cells/width/height remain readonly.
+Fifty-six stepped writer routes and twenty-eight public routes retain committed
+pop/advance before physical output: refusal leaves the next command active;
+resume never repeats the failed write. Sixteen repeated halts, four provider
+refusals and twelve extra EOF/quoted-command traces pass. Nine guarded children
+cover eight native/worker parity pairs and one isolated output-limit witness.
+V2's rejected in-process output limit is retained as a zero-IO preflight control;
+V3 compares its separate step-bounded prefix only as execution metadata, without
+claiming equal control after the failed write. Multidimensional movement, code
+writes, random turns, huge arithmetic/formatting and general grid grammar stay open.
+
+Four funding scopes save seventeen lines against the seventeen-line bridge:
+shared residual-count math, explicit reader factories, Dimensional factory reuse
+and Balik page-source construction. All thirty inherited/constructor nodes retain
+27 constructor attempts, 79 steps, 129 captures and 28 IO calls byte-identically,
+including both malformed-constructor refusals and full Dimensional slot graphs.
+Twenty-one scaling nodes retain all 217 bound calls and intermediate math values.
+Balik retains its full 1,744-case/eighteen-control hook and all seven raw tests;
+raw-test flows retain 8,601 steps, 12,057 captures, 8,499 meter samples and 1,291
+IO calls. Two injected IO callbacks move ten source lines; all other code/closure
+fields agree and raw metadata is retained. No full metadata byte identity is
+claimed. Ten old/new constructor routes, eleven codec controls and a live bad
+residual-count control pass. Shared helpers are appended, retaining existing code
+positions. Production/generators stay byte-identical. Tests/source remain
+115,816/115,818; 34 accounting rows and all 117 completion rows remain open.
+
+
+Positive installed certification consumers now reconcile all 117 languages on
+macOS Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0. Thirteen owned records
+and 104 default fallbacks match all eleven source-declared fields, including
+callable identity/signatures. All 185 declared callable references match their
+exact dataclass field paths and load their declared signatures across all 114
+backends. Deferred metadata reads leave implementations unloaded; explicit
+loading observes target mutation without restoring signature proxies.
+
+Twelve fresh installed checks retain the unchanged 951-file wheel and actual
+host numeric policy. Genuine owned/default loading, wrong-record TypeError,
+nested dependency propagation and five malformed parameter declarations pass
+live controls. Existing release smokes already load certification in their 114
+backend children; this adds complete record/default/reference reconciliation.
+Formula values, resource claims and broader certification/runtime acceptance are
+not established by declaration loading. All claims remain pending; 34 accounting
+rows and all 117 completion rows remain open.
+
+
+SLOW ACV MAMMALIAN's independent array model now exposes its existing stopped
+flag and checks all six workspace components. All 1,600 cases/eight dialect
+profiles, cap24, zero old controls and None return remain; six erasures add
+controls. Projecting only the added rich-state flag retains byte-identical
+12,240 native steps and 13,840 captures. The 104-bit witness writes all six
+components and stops at instruction four within five tokens.
+
+Installed Python 3.12.11–final 3.15.0 passes all thirty-six SAM leaves. Raw,
+prepared, VM and debug routes each retain 1,600 cases/13,840 boundaries, peak143
+bits. All 1,600 native/public cases also run ordinarily, retaining modeled
+errors. Actual dialect settings cover all eight profiles; defaults remain
+implicit. Ninety-six mutable masks and twenty-four reductions retain exact
+peaks, including three zero-loss late-None fields. Across eight profiles,
+128 stepped writer routes and 64 public routes retain precommit refusal and
+retry. Thirty-two repeated EOF, thirty-two provider refusal and thirty-two
+empty-program traces pass. Sixteen unknown-word constructor routes and explicit
+invalid-option preflights pass; fourteen guarded children cover thirteen parity
+pairs and one isolated output-limit witness. General source grammar and arbitrary
+external failures remain open.
+
+Freestajlo's existing eight-component bridge needs no source change. All 1,494
+linear cases, seven syntax refusals, cap64, three old controls, eight erasures
+and None return remain. Thirty-two installed leaves pass on the same four
+versions: raw, prepared, VM and debug routes each retain 1,494 cases/17,830
+boundaries, peak27 bits; all 1,494 cases run ordinarily on native/public routes.
+Independent literal IR predicts token positions, operands and source offsets.
+Calls/functions remain readonly throughout this vocabulary; no populated-frame
+coverage is claimed. The six mutable components have a 23-bit witness.
+
+Ninety-six actual masks, twenty-four reductions and sixteen readonly
+trajectories pass. Fifty-six stepped writer routes and twenty-eight public
+routes retain postcommit pop/advance across physical refusal. Sixteen repeated
+halts, eight provider refusals, four partial scanner refusals, eight surrogate
+continuations and twelve extra IO traces pass. Ten guarded children cover nine
+parity pairs and one isolated output-limit witness. Function/control/string
+grammar, huge numeric policy and arbitrary external failures remain open.
+
+Nine existing size nodes share an appended helper, saving thirty-three lines
+against SAM's eighteen-line bridge. Their full 2,304 generated artifacts and
+portable records remain byte-identical, totaling 1,564,386 source characters;
+all nine local literal assertions remain. Separate ordinary execution checks
+all 18,432 input rows with actual defaults; random provider paths are sampled,
+not exhaustive. A real appended source character at table137 is rejected after
+all 256 generation calls. All 951 production files stay byte-identical; no
+case, assertion, cap or node is removed. Tests/source are 115,801/115,818;
+32 accounting rows and all 117 completion rows remain open.
+
+
+Super SNUSP's existing independent single-row model now checks all nine
+workspace components. All 231 normal cases, two constructor refusals, cap64,
+three old controls and None return remain; nine erasures add controls.
+Model transitions and constructor callbacks stay unchanged; all 2,211 native
+steps/2,442 captures remain byte-identical. The 22-bit witness writes seven
+components; row and heading remain readonly.
+
+Thirty-six V2 installed leaves pass on Python 3.12.11–final 3.15.0. Raw and
+prepared routes each retain 231 cases/2,442 boundaries, peak89 bits. Actual
+seeded VM/debug routes each retain 462 cases/4,884 boundaries. All 231 public cases
+run ordinarily with the real default None provider, including eighteen
+single-draw sources checked against independently enumerated finite full-trace
+and result relations. Explicit seeded public profiles add 462 bounded and
+462 ordinary runs. Wrong output, wrong draw upper and double draws fail live
+controls; random paths are sampled, not exhaustive. V1's missing frozen helper
+binding is retained; V2 binds it and checks every removed import before loading.
+
+One hundred twelve mutable masks, twenty-eight reductions and sixteen readonly
+trajectories pass. Fifty-six stepped and twenty-eight public writer routes
+retain committed control across physical refusal. Eight repeated EOF, eight
+provider refusals, twelve repeated halts and four argument retries pass.
+Eleven guarded children cover ten parity pairs and an isolated output-limit
+witness. Mirrors, general grids, huge valid numeric input and output policy
+remain outside this independent cohort.
+
+Rubic and IEBEL reuse the unchanged size helper, saving seven lines against
+the twenty-two-line bridge. Their complete owning nodes retain 706 artifacts,
+including 48 nested balance calls, plus 498 native constructions, 6,072 steps,
+6,570 captures and 8,000 IO calls byte-identically. Both local literals,
+all constant arities/options/rows and IEBEL's analysis-complement control remain.
+All 512 size-corpus programs execute all 4,096 input rows; an appended source
+character is rejected and ten typed codec controls pass. All 951 production
+files stay byte-identical. Tests/source are 115,816/115,818; no case, assertion,
+control, node or cap is removed. 31 accounting rows and all 117 completion rows
+remain open.
+
+
+Piet's existing independent flood-fill/stack model now checks all seven
+workspace components. All 911 cases, cap32, three old controls and None return
+remain; seven erasures add controls. All 22,304 native steps/23,215 captures
+remain byte-identical. Separate numeric, chooser and halt pictures collectively
+write every component; their charges are 9, 7 and 1 bits. Initial black charges
+zero written bits despite eight bits of initial width.
+
+Thirty-six V2 installed leaves pass on Python 3.12.11–final 3.15.0. Raw,
+prepared, VM and debug routes each retain 911 cases/23,215 boundaries, peak67
+bits. All 911 public cases run bounded; 255 independently finite cases also run
+ordinarily through native/public entrypoints. The other 656 remain bounded.
+Independent Port events supply EOF attempts, successful reads and newline flags;
+all RGB cells, source keys, dimensions and explicit scale1 agree. V2 preserves
+byte keys and tuples in mask receipts; V1's encoding failure remains archived.
+Its ordinary-public counter names calls already present in V1.
+
+One hundred twelve actual masks and twenty-eight reductions use separate
+populated witnesses. Sixteen propagating writer refusals and eight public
+routes retain precommit control; eight character ValueError routes instead
+retain the native swallowed-error commit. Character RuntimeError remains plain;
+numeric ValueError retains its ProgramError envelope. Eight provider refusals
+and twenty extra IO traces pass. Nine guarded children cover eight parity pairs
+and an isolated output-limit witness. White/sliding paths, inferred scales,
+huge valid numeric input and broader grid acceptance remain open.
+
+Basicfuck, Hot and CARP share the unchanged size helper, saving fifteen lines
+against the fourteen-line bridge. Their complete owning nodes retain 997
+artifacts, 582 native constructions, 13,188 steps, 13,770 captures and 21,086
+IO calls byte-identically, including constant/majority cases and live controls.
+All 768 size-corpus programs execute all 6,144 input rows. A real source-length
+fault and thirteen graph-codec controls pass; graph sharing and complete typed
+fields remain captured without changing test bands. All 951 production files
+stay byte-identical. Tests/source are 115,815/115,818; no case, assertion,
+control, node or cap is removed. 30 accounting rows and all 117 completion rows
+remain open.
+
+
+SendStuff's unchanged eager-message model now reconstructs canonical lazy
+frames from independent history and graph, including singleton CountUp/Down
+steps, fanout cursors and residual ancestors. All 263 normal/five syntax cases,
+caps48/64, three old controls and None return remain; two workspace erasures
+add controls. All 1,750 steps/2,013 captures stay byte-identical. The input2
+witness writes both components, charging 7+1 bits.
+
+Thirty-six installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debug retain 263 cases/2,013 boundaries each, peak471 bits. All 263 run
+publicly bounded; 262 independently finite cases also run ordinarily through
+native/public entrypoints. The growing Add cycle remains bounded. Thirty-two
+actual masks, eight reduced schemas and eight constructor-None trajectories
+retain captures, cycles, IO and meter histories.
+
+Thirty-two physical writer trajectories and sixteen public routes retain
+postcommit refusal state, including fanout retry printing13 after refused12.
+Eight provider refusals, eight token-error/EOF continuations, four repeated-EOF
+routes and two readonly-program corruptions pass. Thirteen guarded children
+cover twelve bounded parity pairs and an isolated output-limit witness.
+Macros, extended syntax, huge numeric host policies and unbounded growth
+remain outside this independent cohort.
+
+Ten size assertions reuse the unchanged helper, saving fifty-four lines
+against the fifty-two-line bridge. Their complete owning nodes retain 3,936
+artifacts, 821 instantiations, 4,974 native constructions, 150,080 steps,
+155,054 captures and 66,447 IO calls byte-identically. Raw callback-code
+sidecars also match. All 2,560 measured programs execute all 20,480 input rows,
+including template filling; all ten local character-count pins remain.
+A real extra-character fault and forty-two complete graph-codec controls pass.
+All 951 production files stay byte-identical. Tests/source are 115,813/115,818;
+no case, assertion, control, node or cap is removed. 29 accounting rows and
+all 117 completion rows remain open.
+
+
+FALSE's unchanged linear model now checks stack, variables, retained raw
+frames and input cursor. All 201 normal/four syntax cases, cap64, three old
+controls and None return remain; four erasures add controls. All 1,814 steps/
+2,015 captures stay byte-identical. The input-A witness writes all four
+components at 11+4+8+1=24 bits; its completed raw frame remains(8,8).
+
+Thirty-six V2 installed leaves pass on Python 3.12.11–final 3.15.0. Raw,
+prepared, VM and debug each retain 201 cases/2,015 boundaries, peak76 bits.
+All 201 independently finite cases run ordinarily through native/public
+entrypoints and publicly bounded. V1's wrong raw-constructor error expectation
+remains archived; V2 requires exact ValueError for raw/prepared syntax refusal
+and retains ProgramError's distinct public envelopes and original hints.
+
+Sixty-four actual masks, sixteen reduced schemas and sixteen constructor-None
+trajectories retain snapshots, cycles, IO, histories and meters. Thirty-two
+physical writer trajectories and sixteen public routes preserve postcommit
+state. Four provider refusals, eight repeated-failure routes, twelve EOF traces
+and actual frame-end, future-source and empty-closer corruptions pass. Twelve
+guarded children cover eleven bounded parity pairs and an output-limit witness.
+General lambda/call/loop values and huge numeric host policies remain open.
+
+Six size assertions reuse the unchanged helper, saving fourteen lines against
+the eighteen-line bridge. Complete owning nodes retain 2,124 artifacts,
+252 instantiations, 1,528 native constructions, 24,503 steps, 26,031 captures
+and 17,738 IO calls in matching complete graph streams. Forbin's function-ID
+keys are validated against full function objects before relocation; raw address
+sidecars remain archived. Callback-code sidecars match without relocation.
+All 1,536 measured programs execute 12,288 ordinary rows, including 4,096
+template fills, retaining all six character-count pins (477,319 total).
+INTERCAL retains 2,048 default-None provider bindings and makes zero draws in
+this corpus; random paths are not exhaustive. A real extra-character size
+fault and ninety-nine graph-codec controls pass. All 951 production files stay
+byte-identical. Tests/source are 115,817/115,818; no case, assertion, control,
+node or cap is removed. 28 accounting rows and all 117 completion rows remain
+open.
+
+
+Pointless's unchanged straight-line model now checks frames, pointer, tape,
+bang latch and input cursor. All 2,202 cases, cap64, three post-halt steps,
+old LostWrite control and None return remain; five erasures add controls.
+The complete owning node retains its two earlier runs and three assertions;
+all 9,863 steps/12,067 captures remain byte-identical.
+
+Thirty-six installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debug each retain 2,202 cases/12,054 boundaries, peak540 bits. All 2,202
+independently finite cases also run ordinarily through native/public and
+publicly bounded. Physical allocation, including zero writes, is independently
+tracked separately from canonical trailing-zero trimming. Populated witnesses
+charge 23 and 2,061 bits.
+
+Eighty actual masks, twenty reduced schemas and twenty constructor-None
+trajectories preserve snapshots, cycles, IO, histories and meters. Thirty-two
+physical writer trajectories and sixteen public routes retain postcommit
+state. Four provider refusals, twelve repeated failures, eight repeated EOF
+routes, twelve allocation traces and actual readonly/future-opcode corruptions
+pass. Ten guarded children cover nine bounded parity pairs and an output-limit
+witness. Functions, calls, brackets, declarations, parser failures and unbounded
+growth remain outside this independent cohort.
+
+Ten size assertions reuse the unchanged helper, saving the twenty-line bridge.
+All eleven complete owning nodes, including both HQ parameter nodes, retain
+3,825 artifacts, 5,209 native constructions, 708,810 steps, 714,019 captures,
+81,112 IO calls, 42 public runs and 698 direct generator calls in matching graph
+streams. Brainfuck retains actual immutable states and all 625,192 workspace
+calls; serialization follows the timed test. Its unchanged five-second band
+passes at 4.74/4.66 seconds. Compiled public runs retain result/IO coverage.
+Raw callback sidecars remain; 254 code locations relocate with code otherwise
+equal after first-line normalization.
+
+All 2,816 measured programs execute all 22,528 ordinary rows, retaining every
+local character-count pin (504,281 total). SuperSNUSP's 256 size artifacts have
+builtin-string sources before/after; its former str wrapper is identity here.
+Three random-capable languages retain 6,144 default-None bindings and make no
+draws in this corpus; random paths remain nonexhaustive. A real extra-character
+size fault and 118 codec/deferred-recorder controls pass. All 951 production
+files stay byte-identical. Tests/source remain 115,817/115,818; no case,
+assertion, control, node or cap is removed. 27 accounting rows and all 117
+completion rows remain open.
+
+
+LaserFuck's workspace v2 includes the existing dumped latch. A post-halt dump
+changes future output; it now charges one bit. Native transitions and cycle
+keys stay unchanged. All 3,477 cases retain 16,073 steps/19,550 captures;
+comparison excludes only the model name and added component, with both full
+workspace streams retained. The six-step mirror preserves ordinary state while
+branching keys distinguish fresh heading choice from a fixed beam.
+
+Sixteen focused installed leaves pass on Python 3.12.11–final 3.15.0: all four
+headings, sixteen literal trajectories/112 boundaries, four mirrors, twelve
+public routes, thirty-two writer retries, eighteen public fault routes and
+sixteen actual latch corruptions per interpreter. Eight guarded children cover
+six bounded parity pairs and output-cap refusal/success. Every process checks
+all 951 packaged files and forbids operational certification imports.
+
+All 256 three-input artifacts remain byte-identical (87,555 source characters).
+Their 8,192 heading/input rows run through dump and three idle steps. These
+controlled headings and later seed0 do not exhaust random paths or establish
+all-step workspace peaks. Parity at n=6/7 retains source and active steps; its
+measured peaks rise from 74/1,492 to 75/1,493 bits. Proof bounds add the latch.
+Benchmark sampling now includes completion and failed native steps; real Stisp
+regressions reproduce missing peaks of 33 and 32 bits and pass after repair.
+Twenty-seven sampling cases cover all nine eligible Boolean backends within
+an existing tooling node; its original cases and assertions remain.
+
+Two constant-test loops reuse the unchanged helper, saving eight lines. Both
+complete owning nodes retain 968 artifacts, 2,556 constructions, 83,644 steps,
+86,200 captures and 28,600 IO calls in byte-identical graph streams. All 512
+size programs execute 4,096 ordinary rows, preserving the 30,652/31,572
+character pins; twenty-five codec controls and two real extra-character faults
+pass. Tests/source are 115,814/115,820; no pre-existing case, assertion, control, node or cap
+is removed. This fixes the latch, not the full LaserFuck accounting review:
+27 accounting rows and all 117 completion rows remain open.
+
+
+Constant fixtures now retain actual artifacts in a shared iterator. Eight
+clients use it directly; the source iterator delegates and projects `.source`
+once. All 42 existing consumers and eight new clients retain their full
+58 owning cases. Module expansion restores every old body, assertion, control,
+cap and marker; private frames and artifact lifetime changes are explicit.
+
+Both complete replays retain 12,254 artifacts, 3,784 instantiations, 32,295
+constructions, 2,893,863 steps, 2,952,317 captures, 477,118 IO calls, 2,757
+public runs and 340 direct generations in matching graph streams. Raw address
+records remain; 54,764 binding records compare after proved object relocation.
+Callback source metadata stays byte-identical; arbitrary callback-object
+equivalence is not claimed.
+
+Deferred recording preserves the existing bands: Brainfuck 4.56/4.57 seconds,
+Circlefuck 4.42/4.30, Unlambda's larger owner 2.21/2.18 and What!? 0.93/0.91.
+Circlefuck retains all 711,449 edits, including 808 equal-valued writes; its
+full transcript agrees with all 2,139 actual workspace captures. Immutable
+Unlambda graphs retain complete cache contents and LRU order. Source-qualified
+readonly descriptors remain distinct from logical accounting.
+
+All 5,632 measured programs execute all 45,056 ordinary rows, including
+8,192 template fills, preserving 919,606 source characters. Random-capable
+corpora retain 6,144 ordinary-None bindings; random paths are not exhaustive.
+Identity, lazy iteration, fresh options, failure prefixes, hidden template
+spans and live recorder faults pass; a real extra-character size fault is
+rejected and its modified program executes all eight rows. All 951 production
+files remain unchanged. The net twenty-two test lines leave tests/source
+115,792/115,820 and twenty-seven strict spare lines. LaserFuck's full accounting
+review remains pending: 27 accounting rows and all 117 completion rows stay open.
+
+
+LaserFuck's independent flat tape/beam oracle now checks all ten workspace
+components. All 3,477 records, cap 48, three post-halt steps and three old
+controls remain; ten component erasures are rejected. Before/after captures
+match at all 19,550 boundaries. Prepared execution retains the scripted paths;
+VM/debugger each check 19,493 boundaries using independently predicted seeded
+draws, including actual provider calls and retained capture/cycle hashes.
+
+Thirty-six installed leaves pass on Python 3.12.11–final 3.15.0. Each version
+runs all 3,477 seeded public records bounded and ordinary; 3,469 ordinary
+None-provider records have prior finite certificates, with eight kept bounded.
+Branch checks cover 6,954 records/39,043 boundaries, including skipped reads
+and splits. The populated witness measures 29 written bits across nine mutable
+components; second-start remains readonly. Actual capture overrides cover
+144 masks, 36 reduced schemas and 40 readonly controls; twelve natural source
+futures check start coordinates and fresh branching. Sixty physical writer
+refusals, twelve provider refusals, four repeated-EOF and two public EOF routes
+check partial state/output and manual retries. Twelve guarded children cover ten native/worker
+parities and output-cap refusal/success. Random paths are not exhaustive.
+
+All 951 production files remain unchanged. The permanent bridge adds exactly
+twenty-seven test lines: tests/source are 115,819/115,820, with no strict spare
+line. No existing case, assertion, control, node or cap is removed. Accounting
+reviews still pending: 26; all 117 completion rows remain open.

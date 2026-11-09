@@ -228,3 +228,21 @@ class StateViewContract:
             f"views that moved: {sorted(moved)}; "
             f"expected to move: {sorted(set(names) - declared)}"
         )
+
+
+def machine_factory(native, io_factory):
+    """Build each contract machine with fresh IO from explicit callbacks."""
+
+    def build(code):
+        return native(code, io_factory())
+
+    return build
+
+
+def reader_factory(native, io_factory):
+    """Build each contract reader with explicit source and fresh stdin IO."""
+
+    def build(code, stdin):
+        return native(code, io_factory(stdin))
+
+    return build

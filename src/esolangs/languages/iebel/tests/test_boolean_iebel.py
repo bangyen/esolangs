@@ -5,8 +5,8 @@ import pytest
 import esolangs
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_every_row
+from tests.support.event_io import ReadFirstIO, count_steps
+from tests.support.generator_support import assert_every_row, three_input_corpus_size
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -35,19 +35,11 @@ def _check_constants() -> None:
                     io = ReadFirstIO(stdin + "Q", expected=n)
                     machine = _Machine(program, io)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = 0
-                    while not machine.halted:
-                        machine.step()
-                        written.sample(machine.workspace_snapshot())
-                        steps += 1
-                        assert steps <= commands
+                    steps = count_steps(machine, commands, written=written)
                     assert steps == commands
                     assert io.getvalue() == bit
                     assert io.past_end == 0
                     peak = max(peak, written.bits)
                     assert written.bits == 266 + commands.bit_length() + n.bit_length()
                     assert io.input_char() == ord("Q")
-    assert (
-        sum(len(esolangs.generate("IEBEL", f"{v:08b}").source) for v in range(256))
-        == 26774
-    )
+    assert three_input_corpus_size("IEBEL") == 26774

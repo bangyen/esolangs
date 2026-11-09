@@ -7,10 +7,14 @@ Random draws remain in raw tests; backward wrap and bare PRT follow Decisions.
 
 from itertools import product
 
-import pytest
-
 from esolangs.languages.modulous.interpreter import _Machine
-from tests.interpreters.oracle_support import observed, overread, stalled
+from tests.interpreters.oracle_support import observed, reject_faults
+from tests.support import workspace_oracle as workspace
+from tests.support.model_input import token_span
+
+_WORKSPACE = workspace.workspace_model(
+    "modulous-v1", "instruction stack variables input_cursor stopped input_reads draws"
+)
 
 
 def _source(modules, curly):
@@ -26,11 +30,7 @@ def _source(modules, curly):
 
 def _read(mode, stdin, cursor):
     if mode == "INT":
-        while cursor < len(stdin) and stdin[cursor].isspace():
-            cursor += 1
-        start = cursor
-        while cursor < len(stdin) and not stdin[cursor].isspace():
-            cursor += 1
+        start, cursor = token_span(stdin, cursor)
         return stdin[start:cursor], cursor, start == cursor
     if cursor == len(stdin):
         return "", cursor, True
@@ -149,9 +149,17 @@ def _view(machine):
 
 
 def _check(factory, modules, stdin="unused", *, curly=False):
-    assert observed(factory, _source(modules, curly), stdin, _view, cap=48) == _model(
-        modules, stdin
-    ), (modules, stdin)
+    workspace.agrees(
+        _model(modules, stdin),
+        (factory, _source(modules, curly), stdin),
+        (
+            _WORKSPACE,
+            lambda row: (*row[0][:2], frozenset(row[0][2]), row[-1], *row[0][3:]),
+        ),
+        _view,
+        cap=48,
+        context=(modules, stdin),
+    )
 
 
 def check_raw_modulous():
@@ -245,6 +253,12 @@ def check_raw_modulous():
             if self.stk:
                 self.stk = (*self.stk[:-1], self.stk[-1] + 1)
 
-    for factory in (stalled(_Machine), WrongSum, overread(_Machine)):
-        with pytest.raises(AssertionError):
-            _check(factory, (("PSH", "INT", "2"), ("ADD", "3"), ("PRT", "INT")))
+    reject_faults(
+        _check, _Machine, WrongSum, (("PSH", "INT", "2"), ("ADD", "3"), ("PRT", "INT"))
+    )
+
+    workspace.check_erasures(
+        _WORKSPACE,
+        lambda f: _check(f, (("INP", "INT"), ("PSH", "VAR1"), ("END",)), "2"),
+        _Machine,
+    )

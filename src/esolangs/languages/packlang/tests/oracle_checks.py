@@ -7,10 +7,8 @@ package calls and structured control remain in raw tests; see Decisions.
 
 from itertools import product
 
-import pytest
-
 from esolangs.languages.packlang.interpreter import _Machine
-from tests.interpreters.oracle_support import observed, overread, stalled
+from tests.interpreters.oracle_support import after_step, observed, reject_faults
 
 
 def _expr(expr):
@@ -152,11 +150,8 @@ def check_raw_packlang():
         _check(_Machine, "Integer", (("write", expr),))
     _check(_Machine, "Integer", (("write", 104), ("write", 105), ("value", 0)))
 
-    class WrongOutput(_Machine):
-        def step(self):
-            super().step()
-            self.io.print_str("!")
+    wrong_output = after_step(_Machine, lambda self: self.io.print_str("!"))
 
-    for factory in (stalled(_Machine), WrongOutput, overread(_Machine)):
-        with pytest.raises(AssertionError):
-            _check(factory, "Integer", (("INCR", "cell"), ("write", "cell")))
+    reject_faults(
+        _check, _Machine, wrong_output, "Integer", (("INCR", "cell"), ("write", "cell"))
+    )

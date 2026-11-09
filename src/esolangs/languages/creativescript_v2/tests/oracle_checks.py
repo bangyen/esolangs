@@ -8,8 +8,9 @@ import pytest
 
 from esolangs.languages.creativescript_v2.interpreter import _Machine
 from esolangs.runtime._state import WorkspaceModel
-from tests.support.workspace_oracle import agrees as workspace_agrees
+from tests.support.model_input import token_span
 from tests.support.workspace_oracle import check_erasures
+from tests.support.workspace_oracle import checker as workspace_checker
 
 _WORKSPACE = WorkspaceModel(
     "creativescript-v2-v1", ("variables", "instruction", "input_cursor")
@@ -54,11 +55,7 @@ def _parse(source):
 
 
 def _input(stdin, at):
-    while at < len(stdin) and stdin[at].isspace():
-        at += 1
-    start = at
-    while at < len(stdin) and not stdin[at].isspace():
-        at += 1
+    start, at = token_span(stdin, at)
     token = stdin[start:at]
     if not token:
         return None, at, "input"
@@ -129,13 +126,11 @@ def _model(source, stdin):
     return error, trace
 
 
-def _agrees(factory, source, stdin):
-    return workspace_agrees(
-        _model(source, stdin),
-        (factory, source, stdin),
-        (_WORKSPACE, lambda row: (row[0][0], row[0][1], row[-1])),
-        lambda m: (m.state, m.cursor, tuple(m.memory), m.ip),
-    )
+_agrees = workspace_checker(
+    _model,
+    (_WORKSPACE, lambda row: (row[0][0], row[0][1], row[-1])),
+    lambda m: (m.state, m.cursor, tuple(m.memory), m.ip),
+)
 
 
 def check_raw_creativescript_v2():

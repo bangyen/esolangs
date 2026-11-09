@@ -7,7 +7,8 @@ from esolangs import run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import assert_every_row
+from tests.support.event_io import count_steps
+from tests.support.generator_support import assert_every_row, three_input_corpus_size
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -46,17 +47,9 @@ def _check_constants() -> None:
                     io = ReadFirstIO(f"{row:0{n}b}")
                     machine = _Machine(program, io)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = 0
-                    while not machine.halted:
-                        machine.step()
-                        written.sample(machine.workspace_snapshot())
-                        steps += 1
-                        assert steps <= 1 + int(bit)
+                    steps = count_steps(machine, 1 + int(bit), written=written)
                     assert steps == 1 + int(bit)
                     assert io.getvalue() == bit
                     assert written.bits == 8 * n + 5 + 4 * int(bit)
                     assert io.past_end == 0
-    assert (
-        sum(len(esolangs.generate("Chicken", f"{v:08b}").source) for v in range(256))
-        == 305139
-    )
+    assert three_input_corpus_size("Chicken") == 305139

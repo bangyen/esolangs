@@ -8,8 +8,9 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.three_x.interpreter import _Machine
-from tests.support.workspace_oracle import agrees as workspace_agrees
+from tests.support.model_input import token_span
 from tests.support.workspace_oracle import check_erasures, workspace_model
+from tests.support.workspace_oracle import checker as workspace_checker
 
 _WORKSPACE = workspace_model(
     "three-x-v1", "instruction operands loop_returns variables input_cursor"
@@ -17,13 +18,9 @@ _WORKSPACE = workspace_model(
 
 
 def _input(stdin, consumed):
-    while consumed < len(stdin) and stdin[consumed].isspace():
-        consumed += 1
-    if consumed == len(stdin):
+    start, consumed = token_span(stdin, consumed)
+    if start == consumed:
         return None, consumed, "input"
-    start = consumed
-    while consumed < len(stdin) and not stdin[consumed].isspace():
-        consumed += 1
     numerator, slash, denominator = stdin[start:consumed].partition("/")
     sign = -1 if numerator.startswith("-") else 1
     digits = numerator[1:] if numerator[:1] in "+-" else numerator
@@ -139,13 +136,11 @@ def _model(source, stdin):
     return error, trace
 
 
-def _agrees(factory, source, stdin):
-    return workspace_agrees(
-        _model(source, stdin),
-        (factory, source, stdin),
-        (_WORKSPACE, lambda row: (*row[0][:3], frozenset(row[0][3]), row[-1])),
-        lambda m: (*m.state, tuple(sorted(m.variables.items())), m.ip),
-    )
+_agrees = workspace_checker(
+    _model,
+    (_WORKSPACE, lambda row: (*row[0][:3], frozenset(row[0][3]), row[-1])),
+    lambda m: (*m.state, tuple(sorted(m.variables.items())), m.ip),
+)
 
 
 def check_raw_three_x():

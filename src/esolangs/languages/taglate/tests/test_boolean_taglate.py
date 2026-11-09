@@ -10,8 +10,8 @@ from esolangs.languages.taglate.wrapping import _taglate
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_constant_output
+from tests.support.event_io import ReadFirstIO, count_steps
+from tests.support.generator_support import assert_constant_output, constant_programs
 from tests.support.witness_tables import row_bits, witnesses
 
 
@@ -200,14 +200,11 @@ def test_taglate_needs_a_seed_and_commands_below_it() -> None:
 def _check_constants() -> None:
     from esolangs.languages.taglate.interpreter import run
 
-    for n in range(1, 13):
-        for bit in "01":
-            for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("Taglate", bit * (1 << n), **options).source
-                for row in ("0" * n, "1" * n):
-                    io = ReadFirstIO(row + "7", expected=n)
-                    assert_constant_output(run, program.splitlines(), io, bit, n)
-                    assert io.input_char() == ord("7")
+    for n, bit, _options, program in constant_programs("Taglate", range(1, 13)):
+        for row in ("0" * n, "1" * n):
+            io = ReadFirstIO(row + "7", expected=n)
+            assert_constant_output(run, program.splitlines(), io, bit, n)
+            assert io.input_char() == ord("7")
 
 
 def _check_packed_leaves() -> None:
@@ -261,13 +258,8 @@ def _check_resource_layouts() -> None:
             io = ScriptedIO(f"{row:0{n}b}!")
             machine = _Machine(program.splitlines(), io)
             written = WrittenState(machine.workspace_snapshot())
-            steps = 0
             bound = execution(n, program)
-            while not machine.halted:
-                machine.step()
-                written.sample(machine.workspace_snapshot())
-                steps += 1
-                assert steps <= bound
+            steps = count_steps(machine, bound, written=written)
             assert io.getvalue() == table[row]
             assert io.reads == n
             assert io.input_char() == ord("!")

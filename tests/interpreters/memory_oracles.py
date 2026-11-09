@@ -1,10 +1,12 @@
 """Independent bounded models of self-modifying numeric and grid programs."""
 
+import re
 from dataclasses import dataclass
 from struct import calcsize
 
 from esolangs.exceptions import ArgumentError, HaltError, InterpreterLimitError
 from esolangs.runtime.io import ScriptedIO
+from tests.support.model_input import decimal_value, token_span
 from tests.support.workspace_oracle import WorkspaceWitness
 
 
@@ -37,11 +39,18 @@ def _load_error():
     ]
 
 
+def decimal_fold(word):
+    """Fold signed Unicode Nd/underscored decimal text without host digit caps."""
+    if re.fullmatch(r"[+-]?\d(?:_?\d)*", word) is None:
+        raise ValueError("invalid decimal token")
+    return decimal_value(word)
+
+
 def decleq(code: str, stdin: str, cap: int = 32):
     """Copy-decrement with runtime memory growth, negative writes and I/O."""
     try:
         cells = [
-            int(word)
+            decimal_fold(word)
             for line in code.splitlines()
             for word in line.partition("#")[0].split()
         ]
@@ -142,15 +151,9 @@ class _Befunge:
         return self.stack.pop() if self.stack else 0
 
     def number(self):
-        while self.consumed < len(self.stdin) and self.stdin[self.consumed].isspace():
-            self.consumed += 1
-        if self.consumed == len(self.stdin):
+        start, self.consumed = token_span(self.stdin, self.consumed)
+        if start == self.consumed:
             raise EOFError
-        start = self.consumed
-        while (
-            self.consumed < len(self.stdin) and not self.stdin[self.consumed].isspace()
-        ):
-            self.consumed += 1
         token = self.stdin[start : self.consumed]
         digits = token[1:] if token.startswith(("+", "-")) else token
         if not digits or any(c not in "0123456789" for c in digits):

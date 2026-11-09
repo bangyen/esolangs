@@ -9,10 +9,9 @@ custom operators remain in the raw suite; framing follows public Decisions.
 from itertools import product
 from operator import add, mod, mul, sub
 
-import pytest
-
 from esolangs.languages.algebraic_programming_language.interpreter import _Machine
-from tests.interpreters.oracle_support import observed, overread, stable_halt, stalled
+from tests.interpreters.oracle_support import observed, reject_faults, stable_halt
+from tests.support.model_input import token_span
 
 
 def _divide(left, right):
@@ -69,11 +68,7 @@ def _eval(tree, bindings):
 
 
 def _read(stdin, cursor):
-    while cursor < len(stdin) and stdin[cursor].isspace():
-        cursor += 1
-    start = cursor
-    while cursor < len(stdin) and not stdin[cursor].isspace():
-        cursor += 1
+    start, cursor = token_span(stdin, cursor)
     if start == cursor:
         return None, cursor, "input"
     text = stdin[start:cursor]
@@ -159,9 +154,7 @@ def check_raw_algebraic_programming_language():
             super().step()
             self.io.print_str("!")
 
-    for factory in (stalled(_Machine), WrongOutput, overread(_Machine)):
-        with pytest.raises(AssertionError):
-            _check(factory, (("+", 2, 3),))
+    reject_faults(_check, _Machine, WrongOutput, (("+", 2, 3),))
     check_continuation_accounting()
 
 
