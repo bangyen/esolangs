@@ -3507,3 +3507,587 @@ All 951 production files remain unchanged. The permanent bridge adds exactly
 twenty-seven test lines: tests/source are 115,819/115,820, with no strict spare
 line. No existing case, assertion, control, node or cap is removed. Accounting
 reviews still pending: 26; all 117 completion rows remain open.
+
+
+Nope.'s completion row is closed on Python 3.12.11, 3.13.15, 3.14.7 and
+final 3.15.0. Its source-independent two-state semantics retain exact one-bit
+accounting. Per version, all 210 cases and five boundaries agree across raw,
+prepared, VM and debugger routes: 4,200 captures, fresh siblings and immutable
+histories. Twelve physical failure routes retain committed state and partial
+output without retry; four real workers check step and output limits, and
+five native entrypoints check UTF-8/gzip acquisition. Source-matched earlier
+erasure, resource and semantic controls remain applicable. Current installed
+persistence, CLI and retirement controls pass; backend analysis and proof
+claims are inapplicable. The other 116 completion rows and 26 accounting
+reviews remain open.
+
+The same 951-file wheel passes 776 additional API/CLI leaves across 97 runtimes
+and all four Python versions: 6,208 cases, 31,816 startup markers, 7,130 seconds
+and a 19.82-second maximum against the unchanged 60-second leaf cap. This
+closes that default-profile execution batch, not the remaining dialect,
+accounting or catalog acceptance work.
+
+
+Whitespace's independent oracle now checks all six workspace components.
+All 549 cases, six syntax refusals, cap 48, post-halt steps and three original
+controls remain; six erasures and a wrong-number control are rejected.
+Old/new model results agree for every original case. A literal populated
+witness measures 23 written bits; independent ASCII decimal folding adds
+five long-input/refusal cases without changing the host digit policy.
+
+All 44 installed leaves pass on Python 3.12.11–final 3.15.0. Per version,
+raw, prepared, VM and debugger each match 7,512 original-corpus boundaries;
+all 549 public cases run bounded and 548 independently finite cases run
+ordinary. One hundred twenty capture-mask trajectories include 24 constructor-None
+and 24 consistent reduced schemas. Sixteen physical writer, four provider
+and four repeated-EOF trajectories retain failure phases and retry history;
+fourteen real workers cover selected traces, syntax, step and output limits.
+The numeric cases reach 33,243 written bits. Interpreters and generators stay
+unchanged; no collected nodes are added. Whitespace's bounded accounting
+review is complete; full
+parser/public-fault acceptance remains open. Accounting reviews pending: 25;
+116 completion rows remain open.
+
+
+Caballo now refuses a zero branching-outcome budget before evaluating a
+transition, including naturally halted states. The existing done-flag test
+retains its original case and adds zero/one-budget controls against a real
+empty-program step, with zero-budget evaluation forbidden. No node is added.
+All 687 source/input records and 703 weighted tickets match before/after on
+raw and declared prepared routes: 1,406 paired runs and 10,316 boundaries.
+All 30,948 positive-budget outcomes agree; 10,316 zero-budget calls refuse.
+A stale-successor mutant is detected. Caballo's accounting review remains
+pending; the 25 accounting and 116 completion counts are unchanged.
+
+
+Caballo's independent AST/path/frame oracle now checks all four workspace
+components. All 687 original records, 703 weighted tickets, cap 256, old
+assertions and None return remain. Pure model extraction preserves 5,805
+modeled boundaries and twenty supplemental cases; twelve permanent controls
+reject semantic, capture, draw-bound and Boolean/integer faults.
+
+Forty installed leaves pass on Python 3.12.11–final 3.15.0. Per version,
+raw/prepared cover 1,406 trajectories and 10,316 boundaries; seeded VM and
+debugger each cover 1,374 trajectories and 9,790 boundaries. All 687 records
+run bounded with default seed zero, ordinary with seed one, and ordinary
+with a genuine None provider checked against independently computed finite
+alternatives. Eighty capture-mask trajectories include readonly-cursor
+controls; populated witnesses measure 29/35/37/30 written bits.
+
+Twenty-eight constructor refusals, method/physical writer phases, provider
+refusals, prepared siblings and a readonly-program future control preserve
+state, IO and retry history. Seventeen real workers check fifteen selected
+parities and two output limits. Raw host-digit limits stay distinct from
+unverified public huge-format normalization. The permanent oracle adds 874
+lines with no collected nodes; the 951-file runtime wheel is unchanged.
+Caballo's bounded accounting review is complete; general grammar, public
+fault matrices and full branching acceptance remain open. Accounting reviews
+pending: 24; 116 completion rows remain open.
+
+
+Bleh's independent lazy-heap/continuation oracle checks all six workspace
+components. All 118 cases, 91 original families, caps 128/256/768 and eight
+original controls remain. Oracle-only control-label renaming preserves all
+2,605 typed model boundaries byte-for-byte; no collected nodes are added.
+
+Sixty installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared, VM
+and debugger each match 2,605 boundaries and three constructor refusals;
+public execution covers 118 bounded and 116 independently finite ordinary cases.
+Each version checks 120 actual capture masks, eight physical writer and four
+provider histories, readonly-code corruption and 2,605 snapshot round trips.
+The 33-bit anchors and 16,021-bit written-state peak match the independent model.
+All 118 cases execute in real workers; constructor/limit and proof controls
+bring the total to 127 children per version. The saved reader and 18 corruption
+controls pass. The wheel is pinned to `19bc9784c`; runtime/support code still
+matches that revision. The interpreter and generator are unchanged.
+
+Bleh's bounded accounting review is complete. General grammar, arbitrary
+providers and broader completion remain open. Accounting reviews pending: 23;
+116 completion rows remain open.
+
+
+The dialect matrix completes all 372 leaves on Python 3.12.11–final 3.15.0:
+50 API and 43 CLI selectors per version across eight runtimes. All one-input
+tables retain 2,976 truth rows through generation, binding, persistence and
+execution. Typed settings distinguish defaults, explicit empty values and
+overrides; Line retains scale two. Fatal startup guards verify 14,288 process
+markers and 13,916 spawns: 12,208 CLI children and 1,708 workers.
+
+The independent reader and ten full-matrix corruption/relocation controls pass;
+seven earlier pricing-reader controls remain. Active leaf time is 3,331.62s,
+maximum 24.13s against unchanged 60s caps. This evidence is pinned to wheel
+`75c312bb9`; accounting and whole-catalog completion remain open.
+
+
+What!?'s independent dual-tape oracle checks all five workspace components.
+All 142 original vectors, six manual assertions and cap 128 remain; 34 cases
+extend the corpus to 176. The existing fast owner passes in 0.33s; no collected
+nodes are added.
+
+Forty-four installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debugger each match 1,969 boundaries and ten constructor refusals.
+Each version checks 352 public calls, 100 actual capture masks, 64 native and
+30 public fault histories, eight readonly-metadata future controls and four
+typed-result controls. Twenty-one real workers cover twenty parity pairs and
+an isolated output limit. The independent written-state peak is 2,050 bits.
+
+The saved reader, relocation and sixteen corruption controls pass. Four real
+certification imports fail fatally under the 952-file startup guard; the new
+Fackward certification module is present and hashed. The wheel is pinned to
+`8e4e4632b`; active leaf time is 66.21s against unchanged 60s caps. The interpreter
+and generator are unchanged. What!?'s bounded accounting review is complete;
+general grammar, arbitrary providers and broader completion remain open.
+Accounting reviews pending: 22; 116 completion rows remain open.
+
+
+Line's independent stroke graph derives the four and ten frames of its two PNG
+fixtures. All 92 original cases, cap 1000, three old controls and 84 compiled
+complements remain. An existing medium owner carries the new workspace checks;
+the original fast hook is byte-identical, with no collected nodes added.
+
+Forty-eight installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debugger each match 6,821 boundaries, including readonly metadata, visited
+zeros, IO and held captures. Each version checks five component erasures, six
+retry histories, 100 actual capture trajectories, 24 manual fault histories,
+16 repeated EOF histories and twelve public failure histories. Public execution
+checks 92 ordinary and 92 bounded results; 92 real workers retain their outcomes.
+The independent written-state peak is 30 bits, with populated 14/25-bit anchors.
+
+The saved reader, relocation and seventeen corruption controls pass. All 368
+children and 416 startup markers reconcile under the 952-file guard. Active leaf
+time is 198.51s against unchanged 60s caps; the wheel is pinned to `8e4e4632b`.
+The interpreter and generator are unchanged. Line's bounded accounting review
+is complete; other rasters, scale-two metadata and final lifecycle/transport
+reconciliation remain open. Accounting reviews pending: 21; 116 completion rows
+remain open.
+
+
+Flowchart's independent declared layouts check all eight workspace components,
+readonly grid metadata and held captures. All 153 original vectors and caps
+64/8 remain; fifteen cases extend the corpus to 168. The unchanged fast owner
+is byte-identical; an existing medium owner retains all 64 old rows and adds
+the accounting checks. No collected nodes are added.
+
+Sixty installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared, VM
+and debugger each match 3,666 boundaries and a 702-bit written-state peak. Each
+version checks 334 public results, 160 actual capture profiles, 32 manual and
+sixteen public fault histories. All raw snapshots round-trip; 168 corpus workers,
+ten consumer workers and three proof workers run per version.
+
+The saved reader, relocation and twenty corruption controls pass; result-counter
+mutations also change saved stdout. All 724 children and 784 startup markers
+reconcile under the 952-file guard. Active leaf time is 478.13s against unchanged
+60s caps; the wheel is pinned to `8e4e4632b`. The interpreter and generator are
+unchanged. Flowchart's bounded accounting review is complete; general layouts,
+arbitrary providers and broader completion remain open. Accounting reviews
+pending: 20; 116 completion rows remain open.
+
+
+Deadfish, HQ9+, CARP and AddSubJump completion rows are closed on Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0. Their independent corpora retain
+1,823/395/1,803/194 cases and 13,456/4,491/16,517/1,028 boundaries; step caps
+remain 64 for the first three and 16 for AddSubJump. Raw,
+prepared, VM and debugger captures, fresh siblings and held histories agree;
+physical IO failures and selected real workers retain committed state and
+partial output. Existing owners retain all 11/9/10/8 fault controls.
+
+The unchanged API/CLI/persistence consumer cases pass in the current wheel;
+all 952 packaged files match the frozen source. Exact certification-import
+refusals, source-qualified retirement checks and relocated saved readers pass.
+Backend claims are inapplicable to Deadfish and HQ9+. CARP's ten and
+AddSubJump's sixteen named size/resource/scaling owners reuse source-identical
+CI at `5f4dfb781`:
+3.12/3.13/3.15 passes are explicit; 3.14 passes are source-derived from complete
+successful receipts and the absence of skip/xfail paths. Scope remains the
+declared witnesses. Evidence: `notes/migration-completion-batch-1`; shared
+retirement scope: `notes/retirement-imports-8e4e4632b`.
+Accounting reviews pending: 20; 112 completion rows remain open.
+
+
+Declared certification scopes are reconciled for 114 Boolean backends: 259
+source anchors and 1,499 distinct finite owner nodes retain their named
+arities, units, exactness and construction on CI run 42682388228 (5f4dfb781).
+Python 3.12, 3.13 and 3.15 have explicit PASS outcomes, including the four-node
+serial batch containing Malbolge n=2. Python 3.14.10 is SOURCE_DERIVED_PASS:
+all owner nodes finished without failure, and pinned owner, marker, fixture
+and reachable runtime sources exclude skip/xfail paths; raw outcome labels
+remain unrecorded. Nine qualitative scaling cells retain their existing
+named construction or explicit lower-bound/cap argument, separately source
+reviewed; finite probes do not supply their asymptotic proof.
+
+Deadfish, HQ9+ and Nope. have no Boolean backend, so these generator claims
+are not applicable. Runtime-isolation and declaration scopes remain separate.
+This reconciliation strengthens no declared claim and closes no language
+completion, lifecycle/accounting or whole-catalog retirement row.
+
+
+Canonical retirement controls pass in 32 installed leaves on Python
+3.12.11–final 3.15.0: 59 cases per version, 236 overall, with every setup, call
+and teardown passing. All 42 copied definitions retain their original bodies
+and decorators, apart from two exact fixture-import prebindings. Actual pytest
+9.2.0, timeout 2.4.0 and four dependencies match six locked wheels and 493 payload
+members. The existing fast/medium duration policy is unchanged.
+
+The 952-file guard reconciles 36 markers and four actual pickle children. The
+worker-request controls execute the real worker in the parent; they add no
+process claim. Active leaf time is 38.30s against unchanged 60s caps. The saved
+reader, relocation and 23 corruption controls pass; repeated metadata freezes
+are byte-identical. The wheel remains pinned to `8e4e4632b`.
+
+Two rejected evidence revisions remain: version-dependent AST formatting and
+Python 3.15's explicit import-laziness field. Complete typed field encoding now
+retains that field, supplies integer zero for older eager-import grammar and
+rejects lazy or Boolean flags. All 84 original/adopted definition hashes match
+on all four versions. This verifies the named canonical controls; all-language
+retirement and the twenty pending accounting reviews remain open.
+
+
+Subleq retains the existing independent prefix oracle and all 327 invocations,
+cap 200 and three post-halt idles. Rich observations add all three workspace
+components, visited zeros, full IO and held captures. An existing medium owner
+retains its old body; no collected nodes or duration limits change. Its complete
+335-constructor placement is checked in the repository, separately from installed
+traces; certification-only assertions remain excluded by the fatal barrier.
+
+Eighty installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared, VM
+and debugger each match 15,290 boundaries, two constructor refusals, 126 active
+failures and 64 live cap-200 runs. Each version checks 327 bounded and 263 finite
+ordinary public calls, all 327 cases in real workers, 72 capture profiles and
+sixteen failure/retry histories. All raw snapshots round-trip. The written-state
+peak is 505 bits; separate populated 36/56-bit witnesses detect genuine losses.
+
+The saved reader, full relocation and 25 corruption controls pass; counter
+mutations also change saved stdout. All 1,352 children and 1,432 startup markers
+reconcile under the 952-file guard. Active leaf time is 700.09s, maximum 25.23s
+against unchanged 60s caps; the wheel remains pinned to `8e4e4632b`. Native and
+generator code are unchanged. Subleq's bounded accounting review is complete;
+arbitrary syntax, host allocation and provider universality remain open.
+Accounting reviews pending: 19; language completion is reconciled separately.
+
+
+Ninety-two more completion rows are closed at their declared finite witness
+scopes. The 92 reviewed languages have exact semantic-admission owners in CI
+run 42682388228 (`5f4dfb781`): baseline cases pass without skips or errors, and
+live output faults reach assertions. Eighty-nine complete owned packages and
+their shared implementation, oracle and fixture dependencies match that source.
+Flowchart, Line and What!? instead retain their newer installed corpus packets.
+Python 3.12/3.13/3.15 have literal PASS records; 3.14 remains explicitly
+SOURCE_DERIVED_PASS from finished journals and closed owner/fixture control flow.
+The combined source/evidence reader and twelve corruption controls pass.
+
+Declared preparation, VM/debugger histories and successful API/CLI paths reuse
+source-qualified records. The two changed shared exception paths match the
+current 112-call constructor/IO cohort; the 236 canonical protocol cases and
+four-version 117-runtime catalog supply current installed integration checks.
+All 38 retirement families have explicit joins: 37 applicable control scopes
+and unchanged-format N/A. The final whole-migration referee remains pending.
+
+Alight's permanent 117 scalar witnesses and retained 568-case archive remain
+separate scopes. Smallfuck retains 194 programs across three stdin values and
+six controls. Suffolk retains its periodic certificates and EOF witnesses;
+default halting consumer rows do not replace them. Grapheme's existing frame
+model already covers calls, so its stale calls-pending label is removed.
+Six gaps have fresh complete semantic-admission passes on Python 3.12.11,
+3.13.15, 3.14.7 and final 3.15.0. BrainIf adds seven long-decimal/parser cases;
+Decleq writes, prints and overwrites a 4,097-cell store; Freestajlo populates
+functions and nested calls. Fish populates directions and an expanded grid,
+Modulous counts two real provider draws, and Super SNUSP changes row/heading.
+Independent boundary and charge checks include populated-component erasures.
+Every original case, fault, assertion and step cap remains; no nodes are added.
+The last three source-verifier profiles take 22.63s within their 60s cohort cap.
+Their 952 production-file hashes match the installed wheel; these source runs
+retain their own provenance separately from guarded installed receipts.
+Evidence: `notes/migration-closure-batch2`. Completion rows: 97 closed, 20 open;
+19 accounting reviews remain pending.
+
+Forbin retains all 78 original definitions and adds an independent 343-record
+bounded accounting model: 69 base/extra cases, all 256 byte inputs, seventeen
+error records and the original finite closure-loop tail. Existing caps and
+three post-halt idles remain unchanged; the selected medium owner retains its
+old body, with no new nodes or duration changes.
+
+Forty-eight installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debugger each match 2,453 boundaries, eight constructor refusals and
+1,135 successful steps; the written-state peak is 144 bits. Each version checks
+343 bounded and 343 ordinary public calls, nineteen representative workers,
+four worker caps and twelve physical failure/retry histories. Ten actual
+capture erasures, two typed IO controls, two readonly futures and six touched
+raw-cycle mutations are detected. Full workspace envelopes round-trip; native
+closure-bearing cycle snapshot serialization remains open.
+
+The saved reader, full relocation and 23 corruption controls pass; result
+mutations also change saved stdout. All 92 children and 140 startup markers
+reconcile under the 952-file guard. Active leaf time is 89.55s, maximum 5.05s
+against unchanged 60s caps. The fatal proof-import selector exits 87: installed
+permanent coverage is the new hook, with zero whole-owner credit; the required
+repository gate covers the preserved original tests. Native and generator code
+are unchanged. Forbin's bounded accounting review is complete; arbitrary
+grammar, raw closure persistence and universal accounting remain open.
+Accounting reviews pending: 18; language completion is reconciled separately.
+
+Fargo retains all 266 existing records and cap 64. Independent expected plans
+are compiled once per row; every actual capture remains fully compared at every
+boundary. The old fast owner is unchanged. Two existing medium owners retain
+their old bodies and cover 96/170 accounting cases; no nodes or bands change.
+
+Sixty-four installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debugger each match 10,398 model observations and a 180,002-bit peak.
+Each version checks 266 bounded and 264 finite ordinary public calls, twenty
+representative workers, four cap workers and three proof workers. All supported
+raw snapshots round-trip: 10,391 across 266 cases. Eight constructor provider
+refusals and two prepared writer histories preserve their actual phases. Twenty
+actual capture omissions and twenty positives fire across all four routes.
+The complete installed medium owners make 388/745 constructor attempts; the
+original operator owner separately makes 384.
+
+The strict saved reader, full relocation and 24 corruption controls pass; result
+mutations also change saved stdout. Its exact argv order was corrected to the
+recorded commands without changing evidence. All 108 children and 172 startup
+markers reconcile under the 952-file guard. Active leaf time is 156.34s; all
+leaves retain 60s caps. Native and generator code are unchanged. Fargo's bounded
+accounting review is complete; arbitrary grammar, host allocation and provider
+universality remain open. Accounting reviews pending: 17; completion joins are
+tracked separately.
+
+Boolfuck retains all 695 original oracle invocations and adds nineteen existing
+byte, hint and lifecycle cases. The independent transition engine is unchanged;
+its final observation wrapper exposes all state. Bounds remain 200, the three
+old lifecycle limits remain 100, and manual prefixes keep their exact bounds.
+The existing medium owner retains its old body; no nodes or bands change.
+
+Fifty-six installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debugger each match 14,172 boundaries, three constructor refusals,
+11,451 successful steps and 41 live cap-200 runs. All three workspace parts,
+full IO, readonly source/brackets and retained captures are independently
+checked. The corpus peak is 24 bits; separate populated 17/19-bit witnesses
+exercise every component. Each version checks 714 bounded and 673 finite
+ordinary public calls, 72 actual capture masks and 28 physical fault histories.
+A populated ones freeze has zero bit loss and remains a detected state error.
+Full-byte writer refusal is retryable; terminal partial-flush refusal occurs
+after committing the halted state and does not retry on idle calls.
+
+All 14,172 raw snapshots round-trip per version. Twenty-four representative
+workers, four cap workers and three proof workers produce 124 children and
+180 startup markers overall under the 952-file guard. The strict saved reader,
+full relocation and 25 corruption controls pass; result mutations also change
+saved stdout. Active leaf time is 136.13s; 60s caps remain unchanged. Native and
+generator code are unchanged. Boolfuck's bounded accounting review is complete;
+arbitrary syntax, allocation and provider universality remain open. Accounting
+reviews pending: 16; completion joins are tracked separately.
+
+Packlang retains all 1,132 existing scalar cases and cap 48. Its four old
+independent engine functions and ordered case recipe are unchanged. Rich
+observations add all three workspace parts, full IO, readonly program metadata,
+held captures and complete raw cycle keys. The existing medium owner retains
+its two literal-policy rows; no nodes, bands or bounds change.
+
+Forty-eight installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debugger each match 9,167 boundaries, 4,645 successful commands and
+three active failures; the corpus peak is 126 bits. A separate 122-bit witness
+writes all three components. Each version checks 1,132 bounded and 1,132
+ordinary public calls, 21 representative workers, four cap workers and twelve
+physical refusal/retry histories. Twelve actual capture erasures, four typed IO
+controls, four readonly futures and a typed Result control fire. Every raw
+cycle snapshot round-trips. The complete original hook makes 1,135 constructor
+attempts; the complete installed medium owner makes 1,134.
+
+The strict saved reader, full relocation and 24 corruption controls pass; result
+mutations also change saved stdout. All 100 children and 148 startup markers
+reconcile under the 952-file guard. Active leaf time is 130.88s, maximum 5.97s
+against unchanged 60s caps. All package bytes are checked before and after each
+leaf. Native and generator code are unchanged. Packlang's bounded scalar
+accounting review is complete; arrays, calls, structured control and host
+expansion remain open. Accounting reviews pending: 15; completion joins remain
+separate.
+
+Nine populated accounting witnesses pass complete registered semantic owners on
+Python 3.12.11, 3.13.15, 3.14.7 and final 3.15.0. Quassaunt retains 164 cases plus
+14 named traces; Smu retains 1,541 plus eight; Shakespeare covers six. Circuit
+Diagram retains 686 gate/input cases plus clock and output-failure witnesses;
+Inject checks 30 old cat inputs plus eighteen cases; Parenthesys retains 57
+loops plus four focused traces. Their caps remain 64/64/32/8/64/256.
+
+Unlambda retains 1,130 runtime cases and seven constructor sources, application
+fuel 128 and native cap 256; six focused traces cover delay, continuations and
+IO. INTERCAL retains 489 scalar cases at cap 16, three constructors at 64, four
+rich traces at 32 and a physical output failure. Rubic retains 55 cases, seven
+focused traces and a writer failure at cap 80. Every declared component has
+independent state/charge, read/EOF, capture-history and sibling observations,
+with populated erasures. Original cases, assertions, faults, bands and nodes
+remain; native and generator code are unchanged.
+
+Two strict timing failures were fixed without changing budgets. Unlambda's
+1.10s fast-band overrun is removed by observing resources during its original
+native execution. Fargo's medium-band overrun is removed by equivalent explicit
+comparison loops: 739,737 live capture comparisons agree across 266 cases and
+10,398 boundaries; fourteen forced-hash field corruptions are rejected by both
+versions. Fargo's two exact accounting medium owners separately pass all four
+Python versions. Its declared semantic owner does not reach these helpers and
+is not credited for that execution. Nine models have 36 actual profile joins;
+Fargo adds four distinct named-owner joins. Source-verifier provenance remains
+separate from unchanged guarded installed runtime receipts.
+
+Subleq, Forbin, Fargo, Boolfuck and Packlang close their completion rows using
+accepted accounting packets, current source qualifications and forty actual
+historical API/CLI success leaves (320 finite rows). Those successes retain their
+original wheel provenance; current catalog, constructor, canonical protocol,
+retirement and failure joins remain separate. Fargo's changed test comparator
+has an explicit execution-qualified exception. Forbin's native closure-cycle
+key transport remains unsupported; canonical workspace envelopes round-trip.
+Packlang retains its finite scalar scope. Grammar, provider, host-allocation and
+raw-closure limits remain explicit. Evidence: `notes/migration-closure-batch3-final`.
+Completion rows: 111 closed, six open; six accounting reviews remain pending.
+The combined branch referee receipt is retained with this batch; the final
+whole-migration referee remains pending.
+
+Brainfuck retains all 1,670 original oracle invocations and seven existing
+tail/hint cases. The independent transition engine is unchanged; its final
+wrapper exposes full allocated tape and control state. Bounds remain 200,
+with the old wrap-tail's exact 257 limit and three post-halt idles. The existing
+medium owner retains its old body; no nodes or bands change.
+
+Fifty-six fresh installed leaves pass on Python 3.12.11–final 3.15.0. Raw,
+prepared, VM and debugger each match 29,492 boundaries, seventeen constructor
+refusals, 225 active failures, 23,569 successful steps and 89 live cap-200 runs.
+All four workspace parts, full IO, readonly code/brackets and retained captures
+are checked; the corpus peak is 26 bits. Each version checks 1,677 bounded
+public calls, 1,588 finite ordinary calls, 96 actual masks and sixteen physical
+fault histories. The ordinary API is compiled: its IO/Result checks provide
+zero raw-history boundaries. The installed mask witness is 16 bits; the
+separate 14-bit native witness belongs to the repository owner.
+
+All 29,492 raw snapshots round-trip per version. Twenty-four representative
+workers, four cap workers, four ordinary workers and three proof workers yield
+140 children and 196 startup markers overall under the 952-file guard. The
+strict saved reader, full relocation and 28 corruption controls pass; result
+mutations also change saved stdout. V1's empty-views assertion failed on the
+real VM; V2 derives the declared ind/ptr/tape text and pointer independently.
+All 56 leaves were rerun, with 172.70s active time and unchanged 60s caps. Native
+and generator code are unchanged. Brainfuck's bounded accounting review is
+complete; arbitrary syntax, allocation and provider universality remain open.
+Accounting reviews pending: 5; completion joins remain separate.
+
+Streetcode retains all 511 original one-row cases, the existing junction and
+four constructor refusals, with caps 48/17 and three post-halt idles. The old
+fast oracle and medium owner body remain; five helpers add no nodes or bands.
+The bounded model covers these rows and junction, not arbitrary geometry.
+
+Sixty-four installed leaves pass on Python 3.12.11–final 3.15.0. Raw, prepared,
+VM and debugger each match 8,182 boundaries, 6,852 successful steps, 212 halts
+and 182 failures including four constructors. All six workspace components,
+full IO and retained captures are checked; the measured peak is 113 bits.
+Each version checks 516 bounded public calls and 398 finite ordinary calls;
+118 ordinary cases are explicitly inapplicable. Compiled graph and memo data
+remain readonly sidecars with changed-future controls.
+
+The packet checks 140 populated erasures, four honest stopped no-ops, four
+canonical positives, twenty physical fault histories and four repeated EOF
+histories. Two prepared siblings retain independent histories. Representative,
+cap and proof workers yield 124 children and 188 startup markers overall under
+the 952-file guard. The whole original hook constructs 518 machines; the whole
+medium owner constructs 526. Its repository run passes in 1.67 seconds.
+The strict saved reader, relocation and thirty corruption controls pass;
+stdout is changed alongside result mutations. All 64 leaves took 125.71 seconds
+with unchanged 60-second caps. Native and generator code are unchanged.
+Accounting reviews pending: 4; completion joins remain separate.
+
+Chicken retains its 102 original case families and all 128 existing reference
+cases, unchanged individual caps and three post-halt idles. The independent
+cell/instruction model checks 1,047 modeled boundaries, including three
+constructor refusals; each native route checks the remaining 1,044. All four
+workspace parts, full IO, captures and raw keys are checked; the measured
+corpus peak is 221 bits. Unified code/data cells remain mutable. Input cursor
+is readonly after construction; stopped-state erasures include honest no-ops.
+
+Sixty installed leaves pass on Python 3.12.11–final 3.15.0. Each version checks
+128 bounded and 127 finite ordinary calls, 72 workspace masks, forty readonly
+cursor controls and 32 physical histories. Sixteen constructor failures retry
+the same port; sixteen terminal writer failures commit state before raising
+and cannot retry. All 1,044 raw snapshots round-trip. All 128 bounded workers,
+eight cap/ordinary profile workers, three proof workers and two children from
+each complete old/new owner yield 572 children and 632 startup markers overall.
+The whole original owner constructs 107 parent machines; its expanded version
+constructs 245. The existing fast owner and all original assertions remain;
+no nodes, bands, native or generator code change.
+
+The first 60-run packet failed the reader's exact map-path check despite
+identical map bytes. The launcher now uses the frozen bundle's map path;
+all sixty leaves were rerun in 155.37 seconds with unchanged 60-second caps.
+The strict reader, relocation and 23 corruption controls pass, including
+coupled stdout mutations. Allocation beyond the model's existing 512-cell
+refusal, arbitrary parser/numeric behavior and provider universality remain
+unclaimed. Accounting reviews pending: 3; completion joins remain separate.
+
+Malbolge retains all 27 original greeting cases and their fault control, with
+five focused cases, cap 128 and three post-halt idles. Its independent model
+checks 510 observations: 506 native captures and four constructor refusals,
+with 26 halts and two live caps. All six workspace parts, full IO, raw keys,
+charge and retained captures are checked. Logical memory has 59,049 words;
+accounting pages and cycle-key chunks remain distinct representations.
+
+Sixty-eight fresh installed leaves pass on Python 3.12.11–final 3.15.0 under
+the unchanged 952-file guard. Each of four wire leaves replays all 32 cases
+and 506 captures; only transport is partitioned into [0,128), [128,256),
+[256,384), [384,506), covering every capture exactly once per version.
+Two same-factory prepared siblings retain independent full histories; four
+physical failure histories retain exact state, IO and charge. Six populated
+erasures remain live. The 128 real workers and eight separate forbidden-import
+controls yield 204 startup markers overall; proof imports exit 87 after valid
+startup. No synthetic worker or collected-node credit is claimed.
+
+The complete existing medium owner executes the 32-case accounting hook on
+all four versions within its unchanged five-second band, using real pinned
+pytest wheel payloads. The registered semantic owner reaches only the old
+27-case greeting and receives no new accounting credit. No nodes, caps, bands,
+native or generator code change.
+
+The saved reader, full relocation, 26 original corruptions and two separately
+bound wire-window corruptions pass. The old/new
+comparison predicates agree on 2,551 actual pairs, including eleven negative
+controls. V1's bounded timer failure and V2's whole-wire timeout remain retained;
+neither supplies V3 outcome credit. Evidence: `notes/malbolge-accounting-final`.
+Finite corpus accounting is complete; arbitrary grammar, allocation and provider
+universality remain unclaimed. Accounting reviews pending: 2; completion
+reconciliation remains separate.
+
+Object disoriented retains all 376 original normal cases and five constructor
+sources, cap 512 and three post-halt idles. Forty-eight installed leaves pass
+on Python 3.12.11–final 3.15.0. Each native route matches 16,112 boundaries,
+14,662 successful steps and 27 active failures; the corpus peak is 199 bits.
+All six workspace components, IO, readonly compiler data, retained captures
+and complete raw keys are checked. A populated all-six witness costs 47 bits.
+
+Raw/prepared syntax checks attempt five constructors. VM/debugger and public
+APIs reject `dmain.orzzz` during path preflight, before IO or construction;
+the other four reach constructors. Worker receipts prove per-source child
+counts 1/1/0/1/1. This corrects V2's failed 26-child assumption without crediting
+a parent refusal as a constructor. Each version checks 381 bounded and 381
+ordinary public calls, 24 populated erasures, four readonly-future controls,
+four typed-IO controls, one typed-result control and sixteen physical histories.
+Two same-factory siblings retain complete independent state histories.
+
+All 16,112 raw snapshots round-trip per version. Twenty-one normal workers,
+four syntax workers and four cap/profile workers per version yield 116
+children and 164 startup markers overall under the 952-file guard. The exact
+old hook constructs 384 machines; all 23 complete medium-owner parameters run.
+The saved reader, relocation and 28 corruption controls pass; result edits
+also change saved stdout. All 48 leaves take 485.88 seconds at unchanged
+60-second caps. No nodes, bands, native or generator code change. Arbitrary
+syntax, allocation and providers remain unclaimed. Accounting reviews pending:
+1; completion joins remain separate.
+
+Packlang now compares every retained capture/key value and original hash at
+each later boundary. Genuine old-frame `cached_hash` corruptions, including
+0/False aliasing, pass the old hash-only check and fail the stronger check;
+canonical/restored positives and two same-factory histories pass. The existing
+medium owner constructs 1,140 machines, retaining its original body and all
+1,132 cases at cap 48. Expected-only plans reuse scalar shapes; every actual
+field/type is reread. V3–V5 Python 3.14 timing failures remain recorded; V6
+passes alone in 4.23 seconds against the unchanged five-second limit.
+
+All 48 fresh V6 installed leaves pass in 123.22 seconds. Their saved result
+payloads match V3 across all 48 leaves, excluding volatile guard PID inventories.
+The strict reader, two relocation positives and 34 negative controls pass.
+The 9,167 raw boundaries, 126-bit peak, 100 children and 148 startup markers
+remain unchanged. This strengthens the existing finite scalar scope; broader
+Packlang syntax and host behavior remain unclaimed.

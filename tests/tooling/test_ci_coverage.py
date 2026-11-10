@@ -1,6 +1,8 @@
 """Coverage shards retain branch evidence and cannot fail open."""
 
+import json
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -53,7 +55,7 @@ def test_combining_shards_retains_every_branch(tmp_path) -> None:
     assert (2, 4) in expected
 
 
-def test_coverage_gate_requires_success_and_both_artifacts() -> None:
+def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
     shard = jobs["coverage-tests"]
     assert shard["strategy"]["matrix"]["shard"] == [0, 1]
@@ -74,6 +76,54 @@ def test_coverage_gate_requires_success_and_both_artifacts() -> None:
     jobs = yaml.safe_load((ROOT / ".github/workflows/weekly.yml").read_text())["jobs"]
     versions = jobs["slow"]["strategy"]["matrix"]["python-version"]
     assert sorted([*versions, "3.14"]) == ["3.12", "3.13", "3.14", "3.15"]
+    full = jobs["slow"]
+    assert full["timeout-minutes"] == 45
+    assert full["strategy"]["matrix"]["shard"] == [0, 1]
+    full_command = next(
+        step["run"]
+        for step in full["steps"]
+        if step.get("name") == "Test one full-suite shard"
+    )
+    assert '--marker ""' in full_command
+    serial_nodes = full["env"]["CI_SERIAL_NODES"].split()
+    regular = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    assert serial_nodes == regular["jobs"]["test"]["env"]["CI_SERIAL_NODES"].split()
+    assert '--exclude-node "$node"' in full_command
+    assert '"${excluded[@]}"' in full_command
+    assert "--shards 2" in full_command
+    assert "--manifest notes/ci/weekly.shard.json" in full_command
+    assert "-p scripts.ci.shard --duration-output" in full_command
+    serial = next(
+        step
+        for step in full["steps"]
+        if step.get("name") == "Check witnesses without competing workers"
+    )
+    assert serial["if"] == "${{ !cancelled() && matrix.shard == 0 }}"
+    assert '-n 0 -m ""' in serial["run"]
+    assert 'test-durations-serial.json "${nodes[@]}"' in serial["run"]
+    census = jobs["shard-completeness"]
+    assert census["needs"] == "slow"
+    assert census["if"] == "always()"
+    assert census["steps"][0]["run"] == 'test "$RESULT" = success'
+    assert census["strategy"]["matrix"]["python-version"] == versions
+    assert census["steps"][-1]["run"].endswith('--marker "" --shards 2')
+    upload = next(
+        step["with"]
+        for step in full["steps"]
+        if "actions/upload-artifact@" in step.get("uses", "")
+        and "weekly.shard.json" in step["with"]["path"]
+    )
+    download = next(
+        step["with"]
+        for step in census["steps"]
+        if "actions/download-artifact@" in step.get("uses", "")
+    )
+    assert (
+        upload["name"]
+        == "test-durations-${{ matrix.python-version }}-${{ matrix.shard }}"
+    )
+    assert download["pattern"] == "test-durations-${{ matrix.python-version }}-*"
+    assert upload["if-no-files-found"] == "error"
     scan = jobs["deadcode-scan"]
     assert scan["strategy"]["matrix"]["shard"] == [0, 1, 2, 3]
     command = next(
@@ -85,6 +135,34 @@ def test_coverage_gate_requires_success_and_both_artifacts() -> None:
     assert "--exclude-node" not in command
     assert "--cov-branch" in command
     assert "--duration-output notes/ci/test-durations.json" in command
+    arguments = shlex.split(command.split(" -- ", 1)[1])
+    timings = tmp_path / "durations.json"
+    arguments[arguments.index("--duration-output") + 1] = str(timings)
+    arguments[arguments.index("-n") + 1] = "0"
+    probe = tmp_path / "test_probe.py"
+    probe.write_text("def test_probe():\n    assert True\n")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            *arguments,
+            "--collect-only",
+            "-o",
+            "addopts=",
+            str(probe),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "COVERAGE_FILE": str(tmp_path / ".coverage")},
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    receipt = json.loads(timings.with_suffix(".json.meta.json").read_text())
+    assert receipt["exitstatus"] == 0
+    assert len(receipt["collected"]) == 1
     gate = jobs["deadcode"]
     assert gate["needs"] == "deadcode-scan"
     assert gate["steps"][0]["run"] == 'test "$SHARD_RESULT" = success'

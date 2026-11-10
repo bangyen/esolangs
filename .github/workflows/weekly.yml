@@ -33,8 +33,8 @@ permissions:
 jobs:
   slow:
     runs-on: ubuntu-latest
-    # The band is 7m46s locally at two workers; CI is slower per core, and a
-    # timeout that trips on an ordinary run is worse than no timeout.
+    # Run 42665501725 reached 45m on 3.13 with a workspace proof unfinished.
+    # Partition the whole collection; the referee below requires every node.
     timeout-minutes: 45
     strategy:
       # One failing interpreter should not cancel the evidence from the
@@ -43,6 +43,15 @@ jobs:
       matrix:
         # Python 3.14 runs the full corpus in deadcode-scan below.
         python-version: ["3.12", "3.13", "3.15"]
+        shard: [0, 1]
+    # Band overruns in run 42675320187 match per-push CI's serial cohort.
+    # Keep those bands and execute the same witnesses without workers.
+    env:
+      CI_SERIAL_NODES: >-
+        src/esolangs/languages/blindfolded_arithmetic/tests/test_blindfolded_arithmetic.py::test_ip_is_the_next_instructions_source_offset
+        tests/proofs/test_workspace_formulas.py::test_execution_and_workspace_formulas_hold[Malbolge-2]
+        src/esolangs/languages/flowchart/tests/test_boolean_flowchart.py::test_constant_lookup_reads_without_deque_or_selector[0]
+        src/esolangs/languages/flowchart/tests/test_boolean_flowchart.py::test_constant_lookup_reads_without_deque_or_selector[1]
 
     steps:
     - uses: actions/checkout@v7
@@ -60,21 +69,31 @@ jobs:
     # fast tests unexercised at these interpreters for a week, and they are
     # the cheap part of the bill.
     #
-    # Bare `pytest` is also what makes this the *only* runner that sees the
-    # `weekly` marker.  `scripts/verify/gate.py` appends `-m "not weekly"` on a
-    # --full run and `-m "not slow"` otherwise, so the `weekly` probes run
-    # here and nowhere else.
+    # The empty marker retains slow and weekly probes; the local gate
+    # excludes weekly probes even with --full.
     #
-    - name: Test with pytest (full suite, including the slow band)
-      run: uv run python -m pytest -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
+    - name: Test one full-suite shard
+      run: |
+        read -r -a nodes <<< "$CI_SERIAL_NODES"
+        excluded=()
+        for node in "${nodes[@]}"; do excluded+=(--exclude-node "$node"); done
+        uv run python scripts/ci/shard.py shard --marker "" --durations snapshot.json --shard ${{ matrix.shard }} --shards 2 --manifest notes/ci/weekly.shard.json "${excluded[@]}" -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
+
+    - name: Check witnesses without competing workers
+      if: ${{ !cancelled() && matrix.shard == 0 }}
+      run: |
+        read -r -a nodes <<< "$CI_SERIAL_NODES"
+        uv run python -m pytest -q -n 0 -m "" -p scripts.ci.shard --duration-output notes/ci/test-durations-serial.json "${nodes[@]}"
 
     - name: Retain measured test durations
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: test-durations-${{ matrix.python-version }}
+        name: test-durations-${{ matrix.python-version }}-${{ matrix.shard }}
         path: |
           notes/ci/test-durations*.json*
+          notes/ci/weekly.shard.json
+        if-no-files-found: error
 
     - name: Retain worker and verification logs
       if: always()
@@ -86,6 +105,35 @@ jobs:
           notes/benchmarks/*.log
         if-no-files-found: ignore
         retention-days: 14
+
+  shard-completeness:
+    needs: slow
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.15"]
+    steps:
+    - name: Require successful source jobs
+      env:
+        RESULT: ${{ needs.slow.result }}
+      run: test "$RESULT" = success
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Set up Python
+      uses: ./.github/actions/setup
+      with:
+        python-version: ${{ matrix.python-version }}
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: test-durations-${{ matrix.python-version }}-*
+        path: shard-evidence
+    - name: Require complete selection and execution
+      run: uv run python checks/check_shard_manifests.py shard-evidence --marker "" --shards 2
 
   # Generation *time* is the one axis the per-PR gate cannot judge: it is
   # machine- and load-dependent, and a threshold loose enough not to flake on
@@ -203,7 +251,7 @@ jobs:
         uv run python scripts/ci/shard.py shard --marker ""
         --shard ${{ matrix.shard }} --shards 4
         --manifest notes/ci/deadcode.shard.json --
-        -q -n 4 --cov --cov-branch --cov-report=
+        -q -n 4 -p scripts.ci.shard --cov --cov-branch --cov-report=
         --duration-output notes/ci/test-durations.json
     - name: Retain measured test durations
       if: always()
