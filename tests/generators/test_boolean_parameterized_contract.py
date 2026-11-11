@@ -6,11 +6,12 @@ import pytest
 
 import esolangs
 from esolangs.generation.helpers import runs
-from esolangs.registry import LANGUAGES
+from esolangs.registry import LANGUAGES, resolve
+from tests.support.generator_support import generator_for
 from tests.support.pick import languages
 
 _PARAMETERIZED = [
-    (language.id, language.backend.generate)
+    (language.id, generator_for(language.name))
     for language in LANGUAGES.values()
     if language.parameterized and language.backend is not None
 ]
@@ -36,7 +37,7 @@ def test_generators_spell_their_own_runs(language: str, gen) -> None:
 def test_parameterized_generators_embed_each_input_once(language, gen, n) -> None:
     table = "0" * (1 << n)
     template = gen(table)
-    spec = LANGUAGES[esolangs.resolve(language)].backend.template
+    spec = LANGUAGES[resolve(language)].backend.template
     assert spec is not None
     spans = runs(template, spec.char, spec.bindings(template, n))
     assert len(spans) == n, (language, n, spans)
@@ -57,7 +58,7 @@ class TestGeneratorEdgePaths:
     @pytest.mark.parametrize("name", languages(parameterized=True)[:2])
     def test_parameterized_validation(self, name: str) -> None:
         """A template generator rejects malformed truth tables."""
-        generate = LANGUAGES[name].backend.generate
+        generate = generator_for(name)
         assert generate is not None
         with pytest.raises(ValueError, match="power-of-two"):
             generate("011")

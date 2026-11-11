@@ -18,7 +18,7 @@ sub-protocol.  :func:`run_until_halt` proves nothing.
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable
 from functools import cache
 from typing import Any, Protocol, cast, runtime_checkable
 
@@ -41,31 +41,28 @@ from esolangs._cycles import (
 from esolangs._cycles import (
     run_until_halt_or_value_growth as run_until_halt_or_value_growth,
 )
-from esolangs.artifacts import ProgramArtifact
 from esolangs.exceptions import ArgumentError, InterpreterLimitError
 from esolangs.exceptions import EsolangError as _EsolangError
-from esolangs.registry import LANGUAGES, resolve
+from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._capabilities import IpShape as IpShape
-from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._drive import finalize
 from esolangs.runtime._execution import (
     check_seed_for,
     interpreter_errors,
     interpreter_module,
-    prepare_call,
 )
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._lifecycle import Completion, CompletionReport
-from esolangs.runtime._machine import MachinePreparation
-from esolangs.runtime._program import Program
-from esolangs.runtime._source import ProgramSource, check_scale_for, effective_scale
+from esolangs.runtime._prepared import PreparedProgram, prepare_program
+from esolangs.runtime._source import ProgramSource
 from esolangs.runtime._state import WorkspaceSnapshot
 from esolangs.runtime._traits import trait, traits
 from esolangs.runtime._validate import check_seed, check_whole
+from esolangs.runtime._vm_protocol import VM as VM
 from esolangs.runtime._vm_views import machine_views
 from esolangs.runtime.io import ScriptedIO
-from esolangs.settings import DialectSettings, dialect_options, effective_settings
+from esolangs.settings import DialectSettings
 
 
 def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
@@ -90,120 +87,6 @@ def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
     return vm.output
 
 
-@runtime_checkable
-class VM(Protocol):
-    """A step-capable interpreter wrapper.
-
-    ``ip``/``memory``/``stack`` are language-shaped.
-    """
-
-    def step(self) -> None:
-        """Execute one command, advancing the machine."""
-
-    @property
-    def halted(self) -> bool:
-        """Whether the machine has finished executing."""
-
-    @property
-    def output(self) -> str:
-        """Everything the machine has written so far."""
-
-    @property
-    def ip(self) -> int | tuple[int, ...] | None:
-        """The current code/instruction position, language-shaped.
-
-        An index, a coordinate tuple, or ``None`` once the agent is
-        consumed.  Tuple arity is unstable within a run (a language may
-        change shape to ``None`` or ``()``, or grow and shrink), so size
-        nothing to the initial arity;
-        :meth:`~esolangs.debugger.Debugger.break_at` checks kind, not arity.
-        For grid languages the leading components are row then column, never
-        x then y; others report a tuple without being grids, and
-        ``describe(...)["state_model"]`` separates them.
-        """
-
-    @property
-    def memory(self) -> list[int]:
-        """The addressable cells, or ``[]`` where there is no such store."""
-
-    @property
-    def ptr(self) -> int | None:
-        """The tape pointer, where the machine has one.
-
-        ``None`` where there is no such thing to point with: a stack, a
-        grid, a register file.  Not every tape machine spells it the same
-        way (a property here, a plain attribute there), so the adapter
-        reads it by ``getattr`` and the protocol only promises the read.
-        """
-
-    @property
-    def stack(self) -> list[object]:
-        """The stack, or ``[]`` where the language has none."""
-
-    @property
-    def ip_shape(self) -> IpShape:
-        """How to read :attr:`ip` as a place in the source, if at all.
-
-        ``"offset"`` (default) counts characters; ``"grid"`` is row, column,
-        then heading; ``"line"`` starts with a line number; ``"opaque"`` is
-        a real position that is not a place in the source.  Every tuple
-        ``ip`` declares one of the last three
-        (``test_a_positional_ip_says_what_it_counts``): a frame stack or
-        a depth and cursor all look like ``(row, col)``.
-        """
-
-    @property
-    def views(self) -> tuple[tuple[str, str], ...]:
-        """The machine's own named state, as ``(name, text)`` pairs.
-
-        Derived from its public property descriptors, so it cannot drift.
-        """
-
-    @property
-    def self_halts(self) -> bool:
-        """Whether the program can reach a halt of its own.
-
-        ``False`` where the *language* has no halt: bound the run.  It
-        does not promise a program runs forever -- a read can run out of
-        input and end the program, and another language runs forever.
-        No tally of carriers here; ``[n for n in
-        list_languages() if describe(n)["self_halts"]]`` cannot drift.
-        """
-
-    @property
-    def dumps_on_the_post_halt_step(self) -> bool:
-        """Whether the output arrives on the step *after* the halt.
-
-        A caller stopping at ``halted`` holds ``""``; one more ``step()``
-        writes what ``run`` writes.
-        """
-
-    @property
-    def eof_is_a_value(self) -> bool:
-        """Whether a read past the end of the input yields a value here.
-
-        The norm raises :class:`~esolangs.exceptions.InputExhaustedError`;
-        ``True`` marks the languages that take a value instead, so an
-        underfed program answers a different row.  Some are neither: a
-        flag may be ``True`` yet the run halts on the read; another may be
-        ``False`` yet the read *ends* the program.  A cyclic reader
-        (``input_shape`` ``char_stream_cyclic``, Clockwise) never reaches an
-        end to underfeed.  Every other language reading stdin, swept one line
-        short, matches its flag.
-        """
-
-    @property
-    def steppable_to_answer(self) -> bool:
-        """Whether stepping this language ever reaches the answer.
-
-        ``False`` where ``describe(n)["steppable_to_answer"]`` is false:
-        the answer is the render after the walk is proven periodic (three
-        million steps leave ``output`` empty).  Distinct from
-        ``self_halts``, which a language carries while still writing its
-        answer.  Use :func:`esolangs.run`.
-        """
-
-
 class _DelegatingVM:
     """Wrap a registered interpreter, copying its exposed memory and stack."""
 
@@ -212,28 +95,21 @@ class _DelegatingVM:
     def __init__(
         self,
         language: str,
-        program: Program,
+        program: PreparedProgram,
         stdin: InputSource = "",
         *,
-        scale: int | None = None,
-        settings: DialectSettings | None = None,
         seed: int | None = None,
+        catalog: Catalog | None = None,
+        io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
     ) -> None:
+        from esolangs.registry._catalog import get_catalog
+
+        catalog = get_catalog(catalog)
         self.language = language
-        self._io = ScriptedIO(stdin)
-        self._capabilities = LANGUAGES[language].runtime.capabilities
-        module = interpreter_module(language)
-        code, options = prepare_call(
-            language,
-            program,
-            ExecutionContext(
-                scale=scale, seed=seed, reproducible=True, settings=settings
-            ),
-        )
-        preparation = LANGUAGES[language].runtime.machine_preparation
-        prepare = cast(MachinePreparation, getattr(module, preparation))
+        self._io = io_factory(stdin)
+        self._capabilities = catalog.languages[language].runtime.capabilities
         try:
-            self._machine = prepare(code, options)(self._io)
+            self._machine = program._factory(seed=seed)(self._io)  # noqa: SLF001
         except Exception as error:
             # Initializers can print/read before construction fails.
             # Refusals with no observed IO keep their unavailable observation.
@@ -397,10 +273,13 @@ def _capture_workspace(vm: VM) -> WorkspaceSnapshot:
 
 
 @cache
-def machine_traits(language: str) -> dict[str, bool]:
+def machine_traits(language: str, *, catalog: Catalog | None = None) -> dict[str, bool]:
     """Return the language's declared driving traits without loading execution."""
-    name = resolve(language)
-    return traits(LANGUAGES[name].runtime.capabilities)
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    name = catalog.resolve(language)
+    return traits(catalog.languages[name].runtime.capabilities)
 
 
 @runtime_checkable
@@ -424,6 +303,52 @@ class SnapshotVM(VM, Protocol):
         """
 
 
+def _make_vm(
+    language: str,
+    program: ProgramSource,
+    *,
+    stdin: InputSource = "",
+    scale: int | None = None,
+    settings: DialectSettings | None = None,
+    seed: int | None = None,
+    catalog: Catalog | None = None,
+    io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
+    prepared: PreparedProgram | None = None,
+) -> VM:
+    """Prepare a scoped VM with an invocation-owned input/output factory."""
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    from esolangs.runtime._input import check_input
+
+    name = catalog.resolve(language)
+    check_seed(seed)
+    check_seed_for(name, seed, catalog=catalog)
+    check_input(stdin)
+    if prepared is None:
+        prepared = prepare_program(
+            name,
+            program,
+            settings=settings,
+            scale=scale,
+            catalog=catalog,
+            module_loader=interpreter_module,
+        )
+    with interpreter_errors(
+        f"the {name} interpreter recursed deeper than CPython's stack "
+        "limit allows while loading this program",
+        language=name,
+    ):
+        return _DelegatingVM(
+            name,
+            prepared,
+            stdin,
+            seed=seed,
+            catalog=catalog,
+            io_factory=io_factory,
+        )
+
+
 def make_vm(
     language: str,
     program: ProgramSource,
@@ -432,6 +357,7 @@ def make_vm(
     scale: int | None = None,
     settings: DialectSettings | None = None,
     seed: int | None = None,
+    catalog: Catalog | None = None,
 ) -> VM:
     """Return a step-and-inspect wrapper around ``language``'s interpreter.
 
@@ -439,30 +365,18 @@ def make_vm(
     resolves case-insensitively via
     :func:`~esolangs.registry.resolve`.  A name outside the registry raises
     :class:`UnknownLanguageError`. Text and raster use the same step interface. The
-    program and ``stdin`` are checked as :func:`esolangs.run` checks them (an
-    unfilled template otherwise runs to a confident ``'0'``), as are ``scale``
-    and ``settings``. A seed overrides reproducible stepping's language default;
+    program, ``stdin``, ``scale`` and ``settings`` are checked as
+    :func:`esolangs.run` checks them. TemplateArtifact must be filled first;
+    literal text is interpreted without template guessing. A seed overrides
+    reproducible stepping's language default;
     the checked value is what reaches the interpreter.
     """
-    from esolangs import _check_program
-
-    name = resolve(language)
-    check_seed(seed)
-    check_seed_for(name, seed)
-    record = isinstance(program, ProgramArtifact)
-    settings = effective_settings(name, program, settings)
-    dialect_options(name, settings)
-    scale = effective_scale(name, program, scale)
-    source = _check_program(name, program, stdin)
-    if not record:
-        settings = effective_settings(name, source, settings)
-    scale = effective_scale(name, source, scale)
-    check_scale_for(name, scale)
-    with interpreter_errors(
-        f"the {name} interpreter recursed deeper than CPython's stack "
-        "limit allows while loading this program",
-        language=name,
-    ):
-        return _DelegatingVM(
-            name, source, stdin, scale=scale, settings=settings, seed=seed
-        )
+    return _make_vm(
+        language,
+        program,
+        stdin=stdin,
+        scale=scale,
+        settings=settings,
+        seed=seed,
+        catalog=catalog,
+    )

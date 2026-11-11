@@ -14,14 +14,14 @@ folding_ignored = "the Horner read takes every input; an ignored one still doubl
 folding_constant = "reads and resets n inputs, then prints the constant: 19n + 27 characters"
 
 [generator_sizes]
-"00000001" = { commands = 54, commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
-"00001100" = { commands = 54, commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
-"00110110" = { commands = 54, commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
-"0110" = { commands = 32, commands_by_row = { "0" = 20, "1" = 24, "2" = 28, "3" = 32 }, source_units = 284 }
-"01101001" = { commands = 54, commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
-"0110100110010110" = { commands = 92, commands_by_row = { "0" = 32, "1" = 36, "2" = 40, "3" = 44, "4" = 48, "5" = 52, "6" = 56, "7" = 60, "8" = 64, "9" = 68, "10" = 72, "11" = 76, "12" = 80, "13" = 84, "14" = 88, "15" = 92 }, source_units = 772 }
-"1101001101101101" = { commands = 92, commands_by_row = { "0" = 32, "1" = 36, "2" = 40, "3" = 44, "4" = 48, "5" = 52, "6" = 56, "7" = 60, "8" = 64, "9" = 68, "10" = 72, "11" = 76, "12" = 80, "13" = 84, "14" = 88, "15" = 92 }, source_units = 772 }
-"11111110" = { commands = 54, commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
+"00000001" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
+"00001100" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
+"00110110" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
+"0110" = { commands_by_row = { "0" = 20, "1" = 24, "2" = 28, "3" = 32 }, source_units = 284 }
+"01101001" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
+"0110100110010110" = { commands_by_row = { "0" = 32, "1" = 36, "2" = 40, "3" = 44, "4" = 48, "5" = 52, "6" = 56, "7" = 60, "8" = 64, "9" = 68, "10" = 72, "11" = 76, "12" = 80, "13" = 84, "14" = 88, "15" = 92 }, source_units = 772 }
+"1101001101101101" = { commands_by_row = { "0" = 32, "1" = 36, "2" = 40, "3" = 44, "4" = 48, "5" = 52, "6" = 56, "7" = 60, "8" = 64, "9" = 68, "10" = 72, "11" = 76, "12" = 80, "13" = 84, "14" = 88, "15" = 92 }, source_units = 772 }
+"11111110" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
 
 [ablations]
 archive_refs = [
@@ -59,10 +59,11 @@ rule = "parity"
 size = 772
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.movesum.generator:movesum"
+construction = "esolangs.languages.movesum.generator:movesum_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.movesum.generator:movesum_request"
 
 [resource_evidence.execution]
 expression = "4T + 6n + 4"
@@ -70,8 +71,6 @@ exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.movesum.generator:movesum"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
@@ -80,8 +79,6 @@ exact = false
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.movesum.generator:movesum"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]

@@ -8,17 +8,16 @@ admitted = 2026-10-15T16:41:19-04:00
 [proof_status]
 labels = ["linear lookup"]
 qualification = "Horner's rule reads each bit with `??` and doubles by `*`; `[b>` holds exactly when the row is below change point `b`, so writes run from the last change point down and each row keeps the nearest one above it; past 15 inputs `???` puts the high bits in the index slot's string, and a guard per `2^15`-row block reloads the index"
-definitions = ["k = min(n,15); wide = 5 through n=15, otherwise 29", "E = 5T+6n-5 through n=15, otherwise T+2^17+2^(n-15)+n+143", "tokens = E through n=15, otherwise 5T+10·2^(n-15)+n+134"]
 
 [generator_sizes]
-"00000001" = { commands = 19, commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 19 }, source_units = 30 }
-"00001100" = { commands = 20, commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 24, "5" = 24, "6" = 20, "7" = 20 }, source_units = 38 }
-"00110110" = { commands = 22, commands_by_row = { "0" = 38, "1" = 38, "2" = 34, "3" = 34, "4" = 30, "5" = 26, "6" = 26, "7" = 22 }, source_units = 54 }
-"0110" = { commands = 14, commands_by_row = { "0" = 22, "1" = 18, "2" = 18, "3" = 14 }, source_units = 31 }
-"01101001" = { commands = 23, commands_by_row = { "0" = 43, "1" = 39, "2" = 39, "3" = 35, "4" = 31, "5" = 27, "6" = 27, "7" = 23 }, source_units = 62 }
-"0110100110010110" = { commands = 34, commands_by_row = { "0" = 74, "1" = 70, "2" = 70, "3" = 66, "4" = 62, "5" = 58, "6" = 58, "7" = 54, "8" = 54, "9" = 50, "10" = 50, "11" = 46, "12" = 42, "13" = 38, "14" = 38, "15" = 34 }, source_units = 113 }
-"1101001101101101" = { commands = 34, commands_by_row = { "0" = 74, "1" = 74, "2" = 70, "3" = 66, "4" = 62, "5" = 62, "6" = 58, "7" = 58, "8" = 54, "9" = 50, "10" = 50, "11" = 46, "12" = 42, "13" = 42, "14" = 38, "15" = 34 }, source_units = 113 }
-"11111110" = { commands = 19, commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 19 }, source_units = 30 }
+"00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 19 }, source_units = 30 }
+"00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 24, "5" = 24, "6" = 20, "7" = 20 }, source_units = 38 }
+"00110110" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 34, "3" = 34, "4" = 30, "5" = 26, "6" = 26, "7" = 22 }, source_units = 54 }
+"0110" = { commands_by_row = { "0" = 22, "1" = 18, "2" = 18, "3" = 14 }, source_units = 31 }
+"01101001" = { commands_by_row = { "0" = 43, "1" = 39, "2" = 39, "3" = 35, "4" = 31, "5" = 27, "6" = 27, "7" = 23 }, source_units = 62 }
+"0110100110010110" = { commands_by_row = { "0" = 74, "1" = 70, "2" = 70, "3" = 66, "4" = 62, "5" = 58, "6" = 58, "7" = 54, "8" = 54, "9" = 50, "10" = 50, "11" = 46, "12" = 42, "13" = 38, "14" = 38, "15" = 34 }, source_units = 113 }
+"1101001101101101" = { commands_by_row = { "0" = 74, "1" = 74, "2" = 70, "3" = 66, "4" = 62, "5" = 62, "6" = 58, "7" = 58, "8" = 54, "9" = 50, "10" = 50, "11" = 46, "12" = 42, "13" = 42, "14" = 38, "15" = 34 }, source_units = 113 }
+"11111110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 19 }, source_units = 30 }
 
 [catalogue]
 sharing_exempt = "threshold chain over the Horner index; no subtable is drawn"
@@ -60,7 +59,7 @@ rule = "parity"
 size = 6835
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.what.generator:what"
+construction = "esolangs.languages.what.generator:what_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -69,40 +68,52 @@ seed = 1847
 size = 5276
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.what.generator:what"
+construction = "esolangs.languages.what.generator:what_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.what.generator:what_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.what.tests.formulas:_commands"
+# Alternating answers, row 0: every test true, 5 a row; other blocks 1.
+cases = [
+    { through = 15, expression = "5T+6n-5" },
+    { expression = "T+2^17+2^(n-15)+n+143" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.what.generator:what"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: alternating answers, every conditional true, the first row", formula = "E" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: alternating answers, every conditional true, the first row" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.what.proof_formulas:workspace"
+# Tape, row-independent string and counters; k = min(n, 15) low inputs.
+# Horner's retained prefixes add n(n-1) bits over the zero tape;
+# the neighbouring ASCII answer adds five. No index copy remains.
+# Above n=15, the fixed cost is 256 + 15·14 + 29 + bl(31) = 500.
+cases = [
+    { through = 15, expression = "261+n(n-1)+bl(5T+6n-5)+2bl(2n-1)" },
+    { expression = "500+8(n-15)+bl(5T+10·2^(n-15)+n+134)+bl(2n-1)" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.what.generator:what"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: tape and cursors", formula = "256 + k(k-1) + wide + 8(n-k) + bl(tokens) + bl(2k-1+2[n>15]) + bl(2n-1)" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: tape and cursors" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.what.tests.formulas:_characters"
+# Every changed row costs seven characters and its decimal address.
+# A 15-input block's guard adds 23+h characters. The h=n-15 label
+# bits also add three characters each outside the blocks.
+cases = [
+    { through = 15, expression = "7(T-1)+digits_sum(T)+7n" },
+    { expression = "2^(n-15)(7(2^15-1)+digits_sum(2^15)+22+n-15)+164+3(n-15)" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 20, 21, 22]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.what.generator:what"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}: bounded low-row literals plus n-15 bits per high-block label", formula = "S" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}: decimal row addresses and high-block labels" }
 
 [semantic_evidence]
 version = 1
@@ -120,5 +131,5 @@ source = { unit = "chars", value = 38 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.what.generator:what"
+construction = "esolangs.languages.what.generator:what_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Past the <=15-input return, low is15 and high is positive. Remove min and the empty-prefix alternative on that branch. High-block sources remain identical at16/17 inputs, with native output controls; all bounds and pins stay unchanged."

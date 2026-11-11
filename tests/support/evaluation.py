@@ -12,7 +12,9 @@ from time import monotonic
 from typing import cast
 
 import esolangs
-from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
+import esolangs.operations.source as _source_operations
+import esolangs.runtime._execution as _execution_runtime
+from esolangs.artifacts import Artifact, TemplateArtifact
 from esolangs.exceptions import (
     ArgumentError,
     EsolangError,
@@ -21,12 +23,13 @@ from esolangs.exceptions import (
     TemplateError,
 )
 from esolangs.generation.helpers import MOST_INPUTS
-from esolangs.registry import LANGUAGES, resolve
-from esolangs.runtime._answers import (
+from esolangs.operations.boolean_io import (
     encode_inputs,
     read_answer,
 )
+from esolangs.registry import LANGUAGES, resolve
 from esolangs.runtime._execution import check_signal_timeout
+from esolangs.runtime._input import InputSource
 from esolangs.runtime._isolated import check_limits
 from esolangs.runtime._program import Program
 from esolangs.runtime._source import ProgramSource, check_scale_for
@@ -93,7 +96,7 @@ def _prepare[T](call: Callable[[], T], deadline: float | None, *, isolated: bool
         if reader.is_alive():
             raise ExecutionTimeoutError("evaluation timed out during preparation")
     else:
-        esolangs._run(capture, "", ScriptedIO(""), bound)
+        _execution_runtime.run_guard(capture, "", ScriptedIO(""), bound)
     _remaining(deadline, None)
     if errors:
         raise errors[0]
@@ -181,18 +184,12 @@ def _iter_evaluate(
         timeout, terminating=terminating, isolated=isolated, total=total_timeout
     )
     deadline = None if total_timeout is None else started + total_timeout
-    record = (
-        program if isinstance(program, (ProgramArtifact, TemplateArtifact)) else None
-    )
     program = _prepare(
-        lambda: esolangs._read_source(name, program),
+        lambda: _source_operations.read_artifact(name, program),
         deadline,
         isolated=isolated,
     )
-    if record is not None:
-        program = record
-    else:
-        settings = effective_settings(name, program, settings)
+    settings = effective_settings(name, program, settings)
     if parameterized and not isinstance(program, TemplateArtifact):
         raise TemplateError(
             "evaluation needs a TemplateArtifact with explicit bindings"
@@ -281,10 +278,17 @@ def _row_answerer(
     scale: int | None,
     max_output: int | None,
     max_memory: int | None,
+    io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
 ) -> Callable[[Program | Artifact, str, float | None], str]:
     """Return the call that turns one row's source, stdin and bound into its bit."""
     if not terminating:
-        run = esolangs.run
+        from tests.support.execution import run_observed
+
+        run = (
+            esolangs.run
+            if io_factory is ScriptedIO
+            else partial(run_observed, io_factory=io_factory)
+        )
         return lambda source, stdin, bound: read_answer(
             name,
             run(
@@ -310,7 +314,7 @@ def _row_answerer(
 
             proof = termination_result_isolated(
                 name,
-                esolangs._check_program(name, source, stdin),
+                _source_operations._check_program(name, source, stdin).source,
                 stdin,
                 cast("float", bound),
                 settings=settings,
@@ -318,7 +322,9 @@ def _row_answerer(
                 max_memory=max_memory,
             )
         else:
-            proof = _termination_result(name, source, stdin, bound, settings=settings)
+            proof = _termination_result(
+                name, source, stdin, bound, settings=settings, io_factory=io_factory
+            )
         return halts_is if proof.decision.halts else diverges_is
 
     return answer

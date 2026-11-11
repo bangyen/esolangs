@@ -13,8 +13,13 @@ from typing import Any, cast
 
 from esolangs.registry import LANGUAGES
 
-from .resource_description import parse_descriptions
-from .resource_formula import expression_formula
+from .resource_description import formula_record, parse_descriptions, source_terms
+from .resource_formula import (
+    TermProvider,
+    arity_cases,
+    case_formula,
+    expression_formula,
+)
 
 PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
 COLUMNS = frozenset({"execution", "workspace", "scaling"})
@@ -46,8 +51,6 @@ class ResourceBound:
     arities: tuple[int, ...]
     first: int
     unit: str
-    witnesses: str
-    construction: str
 
 
 def _arities(value: object) -> tuple[int, ...]:
@@ -62,7 +65,7 @@ def _arities(value: object) -> tuple[int, ...]:
     return tuple(value)
 
 
-def _provider(language: str, reference: object) -> Formula:
+def _provider(language: str, reference: object) -> Callable[..., object]:
     """Resolve only an owned, explicitly named formula provider."""
     if not isinstance(reference, str):
         raise ValueError("resource provider must be a module:function reference")
@@ -77,7 +80,7 @@ def _provider(language: str, reference: object) -> Formula:
         or provider.__name__ != function
     ):
         raise ValueError("resource provider is not an owned function")
-    return cast(Formula, provider)
+    return provider
 
 
 def parse_bounds(language: str, data: dict[str, Any]) -> dict[str, ResourceBound]:
@@ -88,23 +91,26 @@ def parse_bounds(language: str, data: dict[str, Any]) -> dict[str, ResourceBound
         raise ValueError("resource evidence requires a Boolean generator")
     generate = backend.generate
     construction = f"{generate.__module__}:{generate.__name__}"
+    if data["construction"] != construction:
+        raise ValueError("resource construction does not match its backend")
     found = {}
     for column in COLUMNS & data.keys():
         if not getattr(descriptions, column).bounded:
             continue
-        row = data[column]
+        row = formula_record(data, column)
         required = {
             "exact",
             "arities",
             "first",
             "unit",
-            "witnesses",
-            "construction",
             "description",
         }
         if not isinstance(row, dict) or set(row) not in (
             required | {"expression"},
+            required | {"expression", "source_terms"},
             required | {"provider"},
+            required | {"cases"},
+            required | {"cases", "source_terms"},
         ):
             raise ValueError("invalid resource bound fields")
         arities = _arities(row["arities"])
@@ -136,25 +142,26 @@ def parse_bounds(language: str, data: dict[str, Any]) -> dict[str, ResourceBound
             "pixels",
         }:
             raise ValueError("scaling bounds require an emitted source unit")
-        if row["witnesses"] != "tests.proofs.measurement:tables":
-            raise ValueError("resource witnesses must retain the execution corpus")
-        if row["construction"] != construction:
-            raise ValueError("resource construction does not match its backend")
         formula: Formula
+        names: frozenset[str] = frozenset()
+        terms = None
+        if "source_terms" in row:
+            names, reference = source_terms(row["source_terms"])
+            terms = names, cast(TermProvider, _provider(language, reference))
         if "expression" in row:
             if not isinstance(row["expression"], str):
                 raise ValueError("resource expression must be text")
-            formula = expression_formula(row["expression"])
+            formula = expression_formula(row["expression"], terms)
+        elif "cases" in row:
+            formula = case_formula(arity_cases(row["cases"], names), terms)
         else:
-            formula = _provider(language, row["provider"])
+            formula = cast(Formula, _provider(language, row["provider"]))
         found[column] = ResourceBound(
             formula,
             exact,
             arities,
             row["first"],
             unit,
-            row["witnesses"],
-            construction,
         )
     if not {"execution", "workspace"} <= found.keys():
         raise ValueError("resource evidence requires execution and workspace bounds")

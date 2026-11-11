@@ -11,14 +11,14 @@ labels = ["tree"]
 qualification = "the first bit of each input byte is read into b and branched on, the other seven are discarded at the head of the next block; equal subtables share one block, laid out in topological chains so every jump is a forward odd label, and a constant subtable reads its remaining bits and prints the answer byte"
 
 [generator_sizes]
-"00000001" = { commands = 46, commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 85 }
-"00001100" = { commands = 46, commands_by_row = { "0" = 45, "1" = 45, "2" = 45, "3" = 45, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 84 }
-"00110110" = { commands = 49, commands_by_row = { "0" = 48, "1" = 48, "2" = 49, "3" = 49, "4" = 48, "5" = 49, "6" = 46, "7" = 49 }, source_units = 120 }
-"0110" = { commands = 40, commands_by_row = { "0" = 40, "1" = 39, "2" = 37, "3" = 40 }, source_units = 74 }
-"01101001" = { commands = 50, commands_by_row = { "0" = 50, "1" = 49, "2" = 48, "3" = 51, "4" = 47, "5" = 50, "6" = 51, "7" = 50 }, source_units = 101 }
-"0110100110010110" = { commands = 62, commands_by_row = { "0" = 60, "1" = 59, "2" = 58, "3" = 61, "4" = 58, "5" = 61, "6" = 62, "7" = 61, "8" = 57, "9" = 60, "10" = 61, "11" = 60, "12" = 61, "13" = 60, "14" = 59, "15" = 62 }, source_units = 130 }
-"1101001101101101" = { commands = 61, commands_by_row = { "0" = 58, "1" = 58, "2" = 58, "3" = 61, "4" = 56, "5" = 56, "6" = 59, "7" = 59, "8" = 57, "9" = 60, "10" = 57, "11" = 58, "12" = 58, "13" = 58, "14" = 58, "15" = 61 }, source_units = 153 }
-"11111110" = { commands = 46, commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 85 }
+"00000001" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 85 }
+"00001100" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 45, "3" = 45, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 84 }
+"00110110" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 49, "3" = 49, "4" = 48, "5" = 49, "6" = 46, "7" = 49 }, source_units = 120 }
+"0110" = { commands_by_row = { "0" = 40, "1" = 39, "2" = 37, "3" = 40 }, source_units = 74 }
+"01101001" = { commands_by_row = { "0" = 50, "1" = 49, "2" = 48, "3" = 51, "4" = 47, "5" = 50, "6" = 51, "7" = 50 }, source_units = 101 }
+"0110100110010110" = { commands_by_row = { "0" = 60, "1" = 59, "2" = 58, "3" = 61, "4" = 58, "5" = 61, "6" = 62, "7" = 61, "8" = 57, "9" = 60, "10" = 61, "11" = 60, "12" = 61, "13" = 60, "14" = 59, "15" = 62 }, source_units = 130 }
+"1101001101101101" = { commands_by_row = { "0" = 58, "1" = 58, "2" = 58, "3" = 61, "4" = 56, "5" = 56, "6" = 59, "7" = 59, "8" = 57, "9" = 60, "10" = 57, "11" = 58, "12" = 58, "13" = 58, "14" = 58, "15" = 61 }, source_units = 153 }
+"11111110" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 85 }
 
 [ablations]
 archive_refs = [
@@ -58,10 +58,11 @@ rule = "parity"
 size = 130
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.nandypants.generator:nandypants"
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
 [resource_evidence.execution]
 expression = "12n + 18"
@@ -69,19 +70,16 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.nandypants.generator:nandypants"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.nandypants.proof_formulas:workspace"
+expression = "bl(R-1) + bl(n) + 16 - C"
+source_terms = { names = ["R", "C"], provider = "esolangs.languages.nandypants.proof_formulas:workspace_terms" }
 exact = false
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.nandypants.generator:nandypants"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}", formula = "bl(L-1) + bl(n) + 16" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: R tokens, C marks the constant prefix" }
 
 [resource_evidence.scaling]
 qualitative = { growth = "linear", text = "Θ(T / log T) blocks of O(log T) digits" }

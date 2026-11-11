@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from string import Formatter
 from typing import Any, NamedTuple
 
+from .resource_formula import arity_cases, describe_cases, source_term_names
+
 COLUMNS = frozenset({"scaling", "execution", "workspace"})
 SCALING_CLASSES = frozenset(
     {"linear", "linear, time n log", "T log T", "measured", "open", "lower bound"}
@@ -55,6 +57,38 @@ def _growth(column: str, value: object) -> str:
     return value
 
 
+def source_terms(value: object) -> tuple[frozenset[str], str]:
+    """Read source term declarations without importing their provider."""
+    if (
+        not isinstance(value, dict)
+        or set(value) != {"names", "provider"}
+        or not isinstance(value["provider"], str)
+    ):
+        raise ValueError("invalid resource source term declaration")
+    return source_term_names(value["names"]), value["provider"]
+
+
+def formula_record(data: dict[str, Any], column: str) -> dict[str, Any]:
+    """Resolve a formula shared by two claims with separate scopes and units."""
+    row: dict[str, Any] = data[column]
+    if "formula_ref" not in row:
+        return row
+    reference = row["formula_ref"]
+    formula_fields = {"expression", "cases", "source_terms"}
+    if (
+        not isinstance(reference, str)
+        or reference not in COLUMNS - {column}
+        or set(row) & (formula_fields | {"provider", "qualitative"})
+    ):
+        raise ValueError("invalid resource formula reference")
+    owner = data[reference]
+    if "formula_ref" in owner or len(set(owner) & {"expression", "cases"}) != 1:
+        raise ValueError("resource formula reference needs a direct expression owner")
+    return {key: value for key, value in row.items() if key != "formula_ref"} | {
+        key: owner[key] for key in formula_fields & owner.keys()
+    }
+
+
 def _description(column: str, row: dict[str, Any]) -> ResourceDescription:
     """Validate and render one quantitative or qualitative resource claim."""
     if "qualitative" in row:
@@ -73,10 +107,18 @@ def _description(column: str, row: dict[str, Any]) -> ResourceDescription:
         )
     raw = row.get("description")
     fields = {"growth", "claim", "template"}
-    if not isinstance(raw, dict) or set(raw) != (
-        fields if "expression" in row else fields | {"formula"}
+    kinds = {"expression", "cases", "provider"} & row.keys()
+    if (
+        len(kinds) != 1
+        or not isinstance(raw, dict)
+        or set(raw) != (fields | {"formula"} if "provider" in kinds else fields)
     ):
         raise ValueError("invalid resource description fields")
+    names: frozenset[str] = frozenset()
+    if "source_terms" in row:
+        if "provider" in kinds:
+            raise ValueError("resource source terms require an expression or cases")
+        names, _ = source_terms(row["source_terms"])
     if not isinstance(raw["claim"], str) or raw["claim"] not in {
         "worst",
         "at most",
@@ -85,20 +127,24 @@ def _description(column: str, row: dict[str, Any]) -> ResourceDescription:
         raise ValueError("invalid resource claim kind")
     if raw["claim"] in {"worst", "exact"} and not row.get("exact"):
         raise ValueError("exact resource claim needs an exactness check")
-    formula = row.get("expression", raw.get("formula"))
     unit = row.get("unit")
     first = row.get("first")
     template = raw["template"]
     if (
-        not isinstance(formula, str)
-        or not formula
-        or not isinstance(unit, str)
+        not isinstance(unit, str)
         or not unit
         or type(first) is not int
         or first < 1
         or not isinstance(template, str)
     ):
         raise ValueError("invalid resource description values")
+    formula = (
+        describe_cases(arity_cases(row["cases"], names), first, unit)
+        if "cases" in row
+        else row.get("expression", raw.get("formula"))
+    )
+    if not isinstance(formula, str) or not formula:
+        raise ValueError("invalid resource description formula")
     placeholders = set()
     try:
         for _, field, spec, conversion in Formatter().parse(template):
@@ -126,14 +172,16 @@ def parse_descriptions(data: dict[str, Any]) -> ResourceDescriptions:
     """Validate every resource description without importing formula providers."""
     if (
         not isinstance(data, dict)
-        or set(data) != COLUMNS | {"version"}
+        or set(data) != COLUMNS | {"version", "construction"}
         or type(data["version"]) is not int
-        or data["version"] != 1
+        or data["version"] != 2
+        or not isinstance(data["construction"], str)
+        or not data["construction"]
         or any(not isinstance(data[c], dict) for c in COLUMNS)
     ):
         raise ValueError("invalid resource descriptions schema")
     return ResourceDescriptions(
-        _description("scaling", data["scaling"]),
-        _description("execution", data["execution"]),
-        _description("workspace", data["workspace"]),
+        _description("scaling", formula_record(data, "scaling")),
+        _description("execution", formula_record(data, "execution")),
+        _description("workspace", formula_record(data, "workspace")),
     )

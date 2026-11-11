@@ -6,19 +6,18 @@ backlinks = 3
 admitted = 2026-08-30T07:59:49-04:00
 
 [proof_status]
-definitions = ["F = 7 + M_(n-1), M_1 = 23, M_t = 2M_(t-1) + 8 + bl(t): inline expression bound"]
 labels = ["tree"]
 qualification = "finite folded layout"
 
 [generator_sizes]
-"00000001" = { commands = 15, commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
-"00001100" = { commands = 14, commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 21 }
-"00110110" = { commands = 15, commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
-"0110" = { commands = 12, commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 16 }
-"01101001" = { commands = 15, commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
-"0110100110010110" = { commands = 18, commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 30 }
-"1101001101101101" = { commands = 48, commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 48, "5" = 48, "6" = 48, "7" = 48, "8" = 48, "9" = 48, "10" = 48, "11" = 48, "12" = 48, "13" = 48, "14" = 48, "15" = 48 }, source_units = 81 }
-"11111110" = { commands = 17, commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17 }, source_units = 27 }
+"00000001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
+"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 21 }
+"00110110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 16 }
+"01101001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
+"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 30 }
+"1101001101101101" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 48, "5" = 48, "6" = 48, "7" = 48, "8" = 48, "9" = 48, "10" = 48, "11" = 48, "12" = 48, "13" = 48, "14" = 48, "15" = 48 }, source_units = 81 }
+"11111110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17 }, source_units = 27 }
 
 [catalogue]
 sharing_local = "_definition_program"  # intern expressions into definitions
@@ -72,7 +71,7 @@ rule = "parity"
 size = 80
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.fargo.generator:fargo"
+construction = "esolangs.languages.fargo.generator:fargo_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -81,40 +80,46 @@ seed = 1847
 size = 1810
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.fargo.generator:fargo"
+construction = "esolangs.languages.fargo.generator:fargo_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.fargo.generator:fargo_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.fargo.proof_formulas:execution"
+# The stated execution bound, evaluated for n and the program.
+#
+# Commands = 7 + expanded tokens + 2 per executed shared-name reference
+# (reference token and frame finish).  A block of size s >= 2 costs at most
+# 4 + 2c(s/2) tokens with its four references named, so c(s) <= 9s - 12.
+expression = "9T - 5"
 exact = false
 arities = [1, 2, 3, 7]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.fargo.generator:fargo"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: each expanded token runs once, plus 2 per executed shared-name reference", formula = "9T - 5" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: each expanded token runs once, plus 2 per executed shared-name reference" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.fargo.proof_formulas:workspace"
+expression = "18D + (1-D)*(16(L-3)+bl(L)+11)"
+source_terms = { names = ["D"], provider = "esolangs.languages.fargo.proof_formulas:workspace_terms" }
 exact = false
 arities = [6]
 first = 6
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.fargo.generator:fargo"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: one frame's tokens, pending calls; lone $ bounded by 18 bits", formula = "max(16(L-3)+bl(L)+11, 18)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: D marks the false literal" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.fargo.tests.formulas:_chars"
+# Each additional input doubles the prior expression and adds
+# 8+bl(t) characters at input t. Sum the doubling recurrence.
+cases = [
+    { through = 1, expression = "14" },
+    { expression = "15T/2-1+weighted_bit_sum(n-1)" },
+]
 exact = false
 arities = [2, 3, 4, 5, 6, 7]
 first = 2
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.fargo.generator:fargo"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: inline Davio form", formula = "F" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: inline Davio form" }
 
 [semantic_evidence]
 version = 1

@@ -1,12 +1,28 @@
 """Runtime and compiler capabilities for bit~."""
 
-from esolangs.generation.wrap import wrap_chars
 from esolangs.languages.bit_tilde.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend, Shape
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
 from esolangs.runtime._definition import RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import GenerationRequest
+    from esolangs.generation.wrap import wrap_chars
+    from esolangs.registry._backend import BooleanBackend, Shape
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.bit_tilde.generator", "bit_tilde_request"
+        ),
+        layout_width=False,
+        # Not a tree: planted entries a Horner jump addresses.
+        shape=Shape.LOOKUP,
+        wrap=wrap_chars,
+    )
+
 
 LANGUAGE = Language(
     "bit~",
@@ -17,14 +33,7 @@ LANGUAGE = Language(
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.bit_tilde.generator", "bit_tilde", ("truth_table",)
-        ),
-        # Not a tree: planted entries a Horner jump addresses.
-        shape=Shape.LOOKUP,
-        wrap=wrap_chars,
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(
         input_shape="char_stream",
     ),

@@ -20,6 +20,7 @@ Decisions:
     ``c`` first costs a line an input and saves nothing per node.
 """
 
+from collections.abc import Sequence
 from string import ascii_letters
 
 from esolangs.generation.decision import DecisionNode, reduced_diagram
@@ -27,9 +28,11 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
     short_name,
 )
+from esolangs.generation.requests import GenerationRequest
+from esolangs.runtime._program import Program
 
 
-def _layout(root: int, nodes: list[DecisionNode]) -> list[tuple[int, str]]:
+def _layout(root: int, nodes: Sequence[DecisionNode]) -> list[tuple[int, str]]:
     """Return the placement order as ``(node, mode)``, mode ``o``, ``z`` or ``b``.
 
     The mode names the child that follows the node (``b``: neither does).
@@ -96,3 +99,8 @@ def between(truth_table: str) -> str:
         if mode == "b":
             lines.append(f"|{start[one]}|f.")
     return "\n".join(lines)
+
+
+def between_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    return between(request.table)

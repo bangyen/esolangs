@@ -10,14 +10,14 @@ labels = ["parameterized tree"]
 qualification = "the inputs are stored once and each node loads its bit with `L`; a subtree already emitted is reached by `goto`, so only the distinct subtables are laid out"
 
 [generator_sizes]
-"00000001" = { commands = 33, commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 30, "5" = 30, "6" = 34, "7" = 33 }, source_units = 83 }
-"00001100" = { commands = 30, commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 29, "5" = 29, "6" = 30, "7" = 30 }, source_units = 68 }
-"00110110" = { commands = 34, commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 33, "5" = 32, "6" = 34, "7" = 34 }, source_units = 101 }
-"0110" = { commands = 23, commands_by_row = { "0" = 21, "1" = 21, "2" = 23, "3" = 23 }, source_units = 64 }
-"01101001" = { commands = 33, commands_by_row = { "0" = 32, "1" = 32, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 33, "7" = 33 }, source_units = 101 }
-"0110100110010110" = { commands = 47, commands_by_row = { "0" = 45, "1" = 45, "2" = 47, "3" = 47, "4" = 47, "5" = 47, "6" = 46, "7" = 46, "8" = 48, "9" = 48, "10" = 47, "11" = 47, "12" = 45, "13" = 45, "14" = 47, "15" = 47 }, source_units = 144 }
-"1101001101101101" = { commands = 46, commands_by_row = { "0" = 42, "1" = 42, "2" = 46, "3" = 46, "4" = 43, "5" = 43, "6" = 42, "7" = 42, "8" = 46, "9" = 46, "10" = 47, "11" = 47, "12" = 42, "13" = 42, "14" = 46, "15" = 46 }, source_units = 153 }
-"11111110" = { commands = 34, commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 30, "5" = 30, "6" = 34, "7" = 34 }, source_units = 83 }
+"00000001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 30, "5" = 30, "6" = 34, "7" = 33 }, source_units = 83 }
+"00001100" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 29, "5" = 29, "6" = 30, "7" = 30 }, source_units = 68 }
+"00110110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 33, "5" = 32, "6" = 34, "7" = 34 }, source_units = 101 }
+"0110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 23, "3" = 23 }, source_units = 64 }
+"01101001" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 33, "7" = 33 }, source_units = 101 }
+"0110100110010110" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 47, "3" = 47, "4" = 47, "5" = 47, "6" = 46, "7" = 46, "8" = 48, "9" = 48, "10" = 47, "11" = 47, "12" = 45, "13" = 45, "14" = 47, "15" = 47 }, source_units = 144 }
+"1101001101101101" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 46, "3" = 46, "4" = 43, "5" = 43, "6" = 42, "7" = 42, "8" = 46, "9" = 46, "10" = 47, "11" = 47, "12" = 42, "13" = 42, "14" = 46, "15" = 46 }, source_units = 153 }
+"11111110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 30, "5" = 30, "6" = 34, "7" = 34 }, source_units = 83 }
 
 [ablations]
 archive_refs = [
@@ -60,7 +60,7 @@ seed = 1847
 size = 3885
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.ram0.generator:ram0"
+construction = "esolangs.languages.ram0.generator:ram0_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -68,10 +68,11 @@ rule = "parity"
 size = 557
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.ram0.generator:ram0"
+construction = "esolangs.languages.ram0.generator:ram0_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.ram0.generator:ram0_request"
 
 [resource_evidence.execution]
 expression = "n^2 + 7n + 4"
@@ -79,29 +80,27 @@ exact = true
 arities = [3, 6]
 first = 3
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.ram0.generator:ram0"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}, one root-to-leaf path" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.ram0.proof_formulas:workspace"
+expression = "bl(R)+2+(1-C)*(n+2max(1,bl(n-1))+bit_sum(n))"
+source_terms = { names = ["C", "R"], provider = "esolangs.languages.ram0.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 6]
 first = 3
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.ram0.generator:ram0"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}, S the token count", formula = "1 + n + bl(S) + 2max(1,bl(n-1)) + Σ_{a<n} max(1,bl(a))" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: R tokens, C marks constants" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.ram0.tests.formulas:_chars"
+# B is the base token count, P the unequal-half residual cap. At
+# five-digit addresses each shared node may need two additional tokens.
+expression = "2(B+2P·min(1,max(0,B-9998)))-1+(2P+1)(digits((B+2P·min(1,max(0,B-9998)))+1)-1)"
+source_terms = { names = ["B", "P"], provider = "esolangs.languages.ram0.tests.formulas:scaling_terms" }
 exact = false
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.ram0.generator:ram0"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: tokens per distinct subtable", formula = "C" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: tokens per distinct subtable" }
 
 [semantic_evidence]
 version = 1

@@ -5,7 +5,7 @@ import json
 import pytest
 
 import esolangs
-from esolangs import DialectSettings, ProgramArtifact
+from esolangs import ProgramArtifact
 from tests.support.dialect_support import CASES
 from tests.support.evaluation import _evaluate
 from tests.support.reference import REFERENCE
@@ -22,7 +22,7 @@ def test_restored_isolated_execution(language) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("choices", [None, DialectSettings()])
+@pytest.mark.parametrize("choices", [None, esolangs.Language("brainfuck").settings()])
 def test_default_settings_distinction(choices) -> None:
     document = esolangs.dump_program(
         REFERENCE, ProgramArtifact("+.", REFERENCE, choices)
@@ -81,6 +81,17 @@ def test_document_argument_and_invalid_settings() -> None:
         esolangs.load_program("Brainfuck", b"{}")
     with pytest.raises(esolangs.ArgumentError):
         esolangs.dump_program("Brainfuck", "+.", settings={})
+
+    from tests.support.pick import first
+
+    language = first(source_kind="raster", boolean_generator=True)
+    source = esolangs.generate(
+        language, "01", settings=esolangs.Language(language).settings()
+    )
+    document = json.loads(esolangs.dump_program(language, source))
+    document["settings"] = None
+    with pytest.raises(esolangs.ProgramError, match="conflicting PNG"):
+        esolangs.load_program(language, json.dumps(document))
 
 
 def test_template_kind_requires_parameterized_language() -> None:

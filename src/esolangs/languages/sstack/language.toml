@@ -10,14 +10,14 @@ labels = ["tree"]
 qualification = "each input byte is compared with stacked '1' and '0', then popped before descent; the empty test stack ends both one-shot loops; a constant subtree reads its remaining inputs and prints; repeated residuals use guarded labels"
 
 [generator_sizes]
-"00000001" = { commands = 17, commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 16, "5" = 16, "6" = 17, "7" = 17 }, source_units = 78 }
-"00001100" = { commands = 16, commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 75 }
-"00110110" = { commands = 21, commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 17, "5" = 17, "6" = 21, "7" = 21 }, source_units = 123 }
-"0110" = { commands = 15, commands_by_row = { "0" = 11, "1" = 11, "2" = 15, "3" = 15 }, source_units = 69 }
-"01101001" = { commands = 17, commands_by_row = { "0" = 17, "1" = 17, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 17, "7" = 17 }, source_units = 147 }
-"0110100110010110" = { commands = 27, commands_by_row = { "0" = 23, "1" = 23, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 23, "7" = 23, "8" = 27, "9" = 27, "10" = 23, "11" = 23, "12" = 23, "13" = 23, "14" = 27, "15" = 27 }, source_units = 303 }
-"1101001101101101" = { commands = 28, commands_by_row = { "0" = 27, "1" = 27, "2" = 28, "3" = 28, "4" = 23, "5" = 23, "6" = 23, "7" = 23, "8" = 24, "9" = 24, "10" = 28, "11" = 28, "12" = 27, "13" = 27, "14" = 28, "15" = 28 }, source_units = 222 }
-"11111110" = { commands = 21, commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 16, "5" = 16, "6" = 21, "7" = 21 }, source_units = 96 }
+"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 16, "5" = 16, "6" = 17, "7" = 17 }, source_units = 78 }
+"00001100" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 75 }
+"00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 17, "5" = 17, "6" = 21, "7" = 21 }, source_units = 123 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 15, "3" = 15 }, source_units = 69 }
+"01101001" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 17, "7" = 17 }, source_units = 147 }
+"0110100110010110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 23, "7" = 23, "8" = 27, "9" = 27, "10" = 23, "11" = 23, "12" = 23, "13" = 23, "14" = 27, "15" = 27 }, source_units = 303 }
+"1101001101101101" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 28, "3" = 28, "4" = 23, "5" = 23, "6" = 23, "7" = 23, "8" = 24, "9" = 24, "10" = 28, "11" = 28, "12" = 27, "13" = 27, "14" = 28, "15" = 28 }, source_units = 222 }
+"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 16, "5" = 16, "6" = 21, "7" = 21 }, source_units = 96 }
 
 [ablations]
 archive_refs = [
@@ -59,7 +59,7 @@ seed = 1847
 size = 13658
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.sstack.generator:sstack"
+construction = "esolangs.languages.sstack.generator:sstack_request"
 
 [[evidence.anchors]]
 arity = 12
@@ -68,7 +68,7 @@ seed = 1847
 size = 53351
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.sstack.generator:sstack"
+construction = "esolangs.languages.sstack.generator:sstack_request"
 
 [[evidence.anchors]]
 arity = 16
@@ -76,10 +76,11 @@ rule = "parity"
 size = 16617
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.sstack.generator:sstack"
+construction = "esolangs.languages.sstack.generator:sstack_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.sstack.generator:sstack_request"
 
 [resource_evidence.execution]
 expression = "7n + 3"
@@ -87,19 +88,16 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sstack.generator:sstack"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, six a tree node plus guarded dispatch" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.sstack.proof_formulas:workspace"
+expression = "6n+12+bl(K)+bl(n)"
+source_terms = { names = ["K"], provider = "esolangs.languages.sstack.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sstack.generator:sstack"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}, K commands: n stacked input bytes", formula = "6n + 12 + bl(K) + bl(n)" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: K parsed commands" }
 
 [resource_evidence.scaling]
 expression = "24T-9"
@@ -107,8 +105,6 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sstack.generator:sstack"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: 21 a node, 3 a leaf, 12 prologue" }
 
 [semantic_evidence]
@@ -127,5 +123,5 @@ source = { unit = "chars", value = 75 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.sstack.generator:sstack"
+construction = "esolangs.languages.sstack.generator:sstack_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Keep the public arity validated at entry instead of validating it again after constructing a shared candidate. Independent private constructors retain their checks. Emitted programs and all numeric proof scopes remain unchanged."

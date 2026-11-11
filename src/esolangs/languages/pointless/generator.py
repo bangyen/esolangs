@@ -22,8 +22,11 @@ Size:
 """
 
 import re
+from collections.abc import Sequence
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.requests import GenerationRequest
+from esolangs.runtime._program import Program
 
 _OUT = 50  # cell 50 holds "0", cell 51 holds "1"
 _X = 52  # level d's character and bit cell is 52 + 2d, its flag 53 + 2d
@@ -53,7 +56,7 @@ def _setup(n: int) -> str:
 class _Functions:
     """The body of every distinct subtable, children named before parents."""
 
-    def __init__(self, ids: list[list[int]], n: int) -> None:
+    def __init__(self, ids: Sequence[Sequence[int]], n: int) -> None:
         self._ids = ids
         self._n = n
         self.bodies: dict[str, str] = {}
@@ -170,3 +173,8 @@ def _expand(functions: dict[str, str], declared: set[str], key: str) -> str:
 
 #: A call in a body, ``"name"``; names hold no quote.
 _CALL = re.compile(r'"([^"]*)"')
+
+
+def pointless_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    return pointless(request.table)

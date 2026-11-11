@@ -10,17 +10,16 @@ backlinks = 90
 [proof_status]
 labels = ["tree"]
 qualification = "shared trees/formulas or a conditional packet tree; signed 32-bit multiplication extracts the answer"
-definitions = ["W = bl(n)+6n+2b+1 constant, bl(n)+5n+6+2b(S+2n+2) expression, bl(n)+34n+67+2b(n+2) lookup, bl(n)+n+1+2b(S+n+2) diagram"]
 
 [generator_sizes]
-"00000001" = { commands = 26, commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 26 }
-"00001100" = { commands = 22, commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 22 }
-"00110110" = { commands = 28, commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 28 }
-"0110" = { commands = 20, commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20 }, source_units = 20 }
-"01101001" = { commands = 30, commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 30 }
-"0110100110010110" = { commands = 40, commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 40 }
-"1101001101101101" = { commands = 60, commands_by_row = { "0" = 40, "1" = 52, "2" = 40, "3" = 52, "4" = 40, "5" = 52, "6" = 40, "7" = 52, "8" = 40, "9" = 60, "10" = 40, "11" = 60, "12" = 40, "13" = 60, "14" = 40, "15" = 60 }, source_units = 62 }
-"11111110" = { commands = 27, commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 27 }
+"00000001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 26 }
+"00001100" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 22 }
+"00110110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 28 }
+"0110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20 }, source_units = 20 }
+"01101001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 30 }
+"0110100110010110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 40 }
+"1101001101101101" = { commands_by_row = { "0" = 40, "1" = 52, "2" = 40, "3" = 52, "4" = 40, "5" = 52, "6" = 40, "7" = 52, "8" = 40, "9" = 60, "10" = 40, "11" = 60, "12" = 40, "13" = 60, "14" = 40, "15" = 60 }, source_units = 62 }
+"11111110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 27 }
 
 [ablations]
 archive_refs = [
@@ -62,7 +61,7 @@ rule = "parity"
 size = 100
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.false.generator:false"
+construction = "esolangs.languages.false.generator:false_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -71,10 +70,11 @@ seed = 1847
 size = 604
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.false.generator:false"
+construction = "esolangs.languages.false.generator:false_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.false.generator:false_request"
 
 [resource_evidence.execution]
 expression = "9T/2 + 5n - 7"
@@ -82,19 +82,17 @@ exact = false
 arities = [4, 6]
 first = 4
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.false.generator:false"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: formula budget or diagram path" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.false.tests.formulas:workspace"
+# A cached expression call can nest inside its parent's frame. Allow two frames per input.
+expression = "A*(34n+67+2bl(L)*(n+2))+B*(5n+6+2bl(L)*(S+2n+2))+C*(n+1+2bl(L)*(S+n+2))+(1-A-B-C)*(6n+1+2bl(L))+bl(n)"
+source_terms = { names = ["A", "B", "C", "S"], provider = "esolangs.languages.false.tests.formulas:workspace_terms" }
 exact = false
 arities = [3, 4, 5, 6, 8, 9]
 first = 3
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.false.generator:false"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}, b = bl(L), S stores: the build's stack, variables, frames", formula = "W" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}. A/B lookup routes, C cached lambda, S non-input stores" }
 
 [resource_evidence.scaling]
 expression = "9T/2+5n-7"
@@ -102,8 +100,6 @@ exact = false
 arities = [4, 6]
 first = 4
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.false.generator:false"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15" }
 
 [semantic_evidence]
@@ -130,5 +126,5 @@ source = { unit = "chars", value = 22 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.false.generator:false"
+construction = "esolangs.languages.false.generator:false_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Each recursive expression state has2**len(positions) rows, so the <=6-variable disjunct is already covered by the <=512-row guard. Remove only that redundant disjunct; split choices and emitted programs are unchanged."

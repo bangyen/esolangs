@@ -10,17 +10,15 @@ bf_derivative = true
 labels = ["tree"]
 qualification = "native numeric reads feed a flag-dispatched tree; known-zero children omit their dead flag, and one result cell is printed"
 
-definitions = ["P = 4n^2+8n+5-6⌊n/2⌋: affine loops", "B = ⌊(3n^2+3)/4⌋+20n+4: shared-form admission"]
-
 [generator_sizes]
-"00000001" = { commands = 33, commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 20, "5" = 20, "6" = 26, "7" = 33 }, source_units = 33 }
-"00001100" = { commands = 35, commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 39, "5" = 39, "6" = 35, "7" = 35 }, source_units = 45 }
-"00110110" = { commands = 57, commands_by_row = { "0" = 26, "1" = 26, "2" = 36, "3" = 36, "4" = 42, "5" = 49, "6" = 51, "7" = 57 }, source_units = 86 }
-"0110" = { commands = 28, commands_by_row = { "0" = 14, "1" = 14, "2" = 21, "3" = 28 }, source_units = 28 }
-"01101001" = { commands = 49, commands_by_row = { "0" = 20, "1" = 20, "2" = 27, "3" = 34, "4" = 34, "5" = 41, "6" = 49, "7" = 49 }, source_units = 41 }
-"0110100110010110" = { commands = 86, commands_by_row = { "0" = 26, "1" = 26, "2" = 33, "3" = 40, "4" = 40, "5" = 47, "6" = 55, "7" = 55, "8" = 47, "9" = 54, "10" = 62, "11" = 62, "12" = 70, "13" = 70, "14" = 78, "15" = 86 }, source_units = 54 }
-"1101001101101101" = { commands = 73, commands_by_row = { "0" = 48, "1" = 48, "2" = 58, "3" = 65, "4" = 67, "5" = 67, "6" = 64, "7" = 64, "8" = 68, "9" = 75, "10" = 68, "11" = 74, "12" = 56, "13" = 56, "14" = 66, "15" = 73 }, source_units = 184 }
-"11111110" = { commands = 37, commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 25, "5" = 25, "6" = 31, "7" = 37 }, source_units = 37 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 20, "5" = 20, "6" = 26, "7" = 33 }, source_units = 33 }
+"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 39, "5" = 39, "6" = 35, "7" = 35 }, source_units = 45 }
+"00110110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 36, "3" = 36, "4" = 42, "5" = 49, "6" = 51, "7" = 57 }, source_units = 86 }
+"0110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 21, "3" = 28 }, source_units = 28 }
+"01101001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 27, "3" = 34, "4" = 34, "5" = 41, "6" = 49, "7" = 49 }, source_units = 41 }
+"0110100110010110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 33, "3" = 40, "4" = 40, "5" = 47, "6" = 55, "7" = 55, "8" = 47, "9" = 54, "10" = 62, "11" = 62, "12" = 70, "13" = 70, "14" = 78, "15" = 86 }, source_units = 54 }
+"1101001101101101" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 58, "3" = 65, "4" = 67, "5" = 67, "6" = 64, "7" = 64, "8" = 68, "9" = 75, "10" = 68, "11" = 74, "12" = 56, "13" = 56, "14" = 66, "15" = 73 }, source_units = 184 }
+"11111110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 25, "5" = 25, "6" = 31, "7" = 37 }, source_units = 37 }
 
 [ablations]
 archive_refs = [
@@ -64,7 +62,7 @@ rule = "parity"
 size = 132
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.painfuck.generator:painfuck"
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -73,20 +71,25 @@ seed = 1847
 size = 10156
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.painfuck.generator:painfuck"
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.painfuck.tests.formulas:_execution"
+# The exhaustive three-input maximum, then the three proved form bounds.
+cases = [
+    { through = 1, expression = "25" },
+    { through = 2, expression = "47" },
+    { through = 3, expression = "62" },
+    { expression = "max(22n,4n²+8n+5-6⌊n/2⌋,⌊(3n²+3)/4⌋+20n+4)" },
+]
 exact = true
 arities = [3, 6]
 first = 3
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.painfuck.generator:painfuck"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} at n=3, then max(P,B,22n): affine, admitted banks or inline", formula = "62" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}: affine, admitted banks or inline" }
 
 [resource_evidence.workspace]
 expression = "2n + 5 + 3bl(n) + (n+1)bl(L)"
@@ -94,8 +97,6 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.painfuck.generator:painfuck"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: 2n + 2 cells, loop stack ≤ n" }
 
 [resource_evidence.scaling]
@@ -104,8 +105,6 @@ exact = false
 arities = [4, 7]
 first = 4
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.painfuck.generator:painfuck"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15" }
 
 [semantic_evidence]
@@ -130,6 +129,6 @@ source = { unit = "chars", value = 45 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.painfuck.generator:painfuck"
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
 seed = 0
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Reuse the public validated arity when checking affine form. Whole constants already returned, so a successful affine form cannot have all-zero coefficients. No private helper contract or emitted program changes."

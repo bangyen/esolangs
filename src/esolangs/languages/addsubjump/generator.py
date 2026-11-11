@@ -15,6 +15,8 @@ Decisions:
     them, so equal cells cannot share a word and a constant run costs a cell each.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import (
     _ASCII_ONE,
     _ASCII_ZERO,
@@ -23,6 +25,8 @@ from esolangs.generation.helpers import (
     input_weights,
     stored_inputs,
 )
+from esolangs.generation.requests import GenerationRequest
+from esolangs.runtime._program import Program
 
 #: The ``d`` operand of every instruction: cell 7, the last word of the
 #: first data block, which nothing writes, so ``*d > 0`` never holds and the
@@ -137,7 +141,7 @@ class _PackedBuilder:
     function's locals.
     """
 
-    def __init__(self, truth_table: str, weights: list[int]) -> None:
+    def __init__(self, truth_table: str, weights: Sequence[int]) -> None:
         self.truth_table = truth_table
         self.weights = weights
         essential = sum(bool(weight) for weight in weights)
@@ -291,7 +295,7 @@ class _PackedBuilder:
         return " ".join(map(str, memory))
 
 
-def _packed_build(truth_table: str, weights: list[int]) -> str:
+def _packed_build(truth_table: str, weights: Sequence[int]) -> str:
     """Decode packed essential rows while consuming every original input."""
     return _PackedBuilder(truth_table, weights).build()
 
@@ -404,3 +408,8 @@ def _addsubjump_ordered(
     build(0, root)
 
     return " ".join(map(str, _memory(instructions, values, targets, [*named, *values])))
+
+
+def addsubjump_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    return addsubjump(request.table)

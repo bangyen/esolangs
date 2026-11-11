@@ -1,16 +1,43 @@
 """Runtime and compiler capabilities for INTERCAL."""
 
 from esolangs.languages.intercal.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend, TemplateSpec
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Example, Language
+from esolangs.registry._language import (
+    BackendDefinition,
+    DeferredBackend,
+    Example,
+    Language,
+)
 from esolangs.runtime._definition import RuntimeSpec
 
 PAIR = ("#0", "#1")
 
 
 TEMPLATE_CHAR = "@"
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend, TemplateSpec
+    from esolangs.registry._functions import FunctionRef
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.intercal.generator", "intercal_request"
+        ),
+        layout_width=True,
+        same_layout=FunctionRef(
+            "esolangs.languages.intercal.generator",
+            "_same_layout",
+            ("template", "_plain", "layout"),
+        ),
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.intercal.generator", "intercal_balance_request"
+        ),
+        template=TemplateSpec(pair=PAIR, char=TEMPLATE_CHAR),
+    )
 
 
 LANGUAGE = Language(
@@ -24,24 +51,7 @@ LANGUAGE = Language(
         random=True,
         empty_program="INTERCAL program is insufficiently or excessively polite (E099)",
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.intercal.generator",
-            "intercal",
-            ("truth_table", "width"),
-        ),
-        same_layout=FunctionRef(
-            "esolangs.languages.intercal.generator",
-            "_same_layout",
-            ("template", "_plain", "layout"),
-        ),
-        balance=FunctionRef(
-            "esolangs.languages.intercal.generator",
-            "balance_intercal",
-            ("_table", "default"),
-        ),
-        template=TemplateSpec(pair=PAIR, char=TEMPLATE_CHAR),
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_pattern=r"(?s)^(_\n|I)\n$",
         answer_values=("_\n", "I"),

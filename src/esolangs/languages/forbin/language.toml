@@ -8,17 +8,17 @@ admitted = 2026-08-14T11:00:53-04:00
 [proof_status]
 labels = ["finite lookup"]
 qualification = "the last b inputs, b = 3..7 raced by length, paint a block of `2**b` table entries as one call's literal argument list, and each of them halves the callee's parameter window with one multi-assignment, so the first parameter ends up holding the addressed entry"
-definitions = ["G = max(bl(h+1), max_{j<h} bl(j+1) + max(1, bl(h-1-j)) + 11), h = max(n-3, 0), the loop cursor"]
+definitions = ["G = peak loop cursor width at depth max(n-3,0)"]
 
 [generator_sizes]
-"00000001" = { commands = 2, commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
-"00001100" = { commands = 2, commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 147 }
-"00110110" = { commands = 2, commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
-"0110" = { commands = 2, commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 131 }
-"01101001" = { commands = 2, commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
-"0110100110010110" = { commands = 4, commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 246 }
-"1101001101101101" = { commands = 4, commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 246 }
-"11111110" = { commands = 2, commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
+"00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
+"00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 147 }
+"00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
+"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 131 }
+"01101001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
+"0110100110010110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 246 }
+"1101001101101101" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 246 }
+"11111110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
 
 
 [schemes]
@@ -69,7 +69,7 @@ seed = 1847
 size = 3111
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.forbin.generator:forbin"
+construction = "esolangs.languages.forbin.generator:forbin_request"
 
 [[evidence.anchors]]
 arity = 12
@@ -78,10 +78,11 @@ seed = 1847
 size = 10224
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.forbin.generator:forbin"
+construction = "esolangs.languages.forbin.generator:forbin_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.forbin.generator:forbin_request"
 
 [resource_evidence.execution]
 expression = "2 max(n - 3, 0) + 2"
@@ -89,29 +90,28 @@ exact = true
 arities = [3, 8]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.forbin.generator:forbin"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.forbin.proof_formulas:workspace"
+expression = "21+2bl(n)+(1-C)*(9n-1+G)"
+source_terms = { names = ["C", "G"], provider = "esolangs.languages.forbin.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 8]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.forbin.generator:forbin"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for n ≤ 48: bindings and loop state", formula = "9n + 20 + 2bl(n) + G" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for n ≤ 48: constant C and loop state G" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.forbin.tests.formulas:_chars"
+# The seven-input block route bounds the size before the race. G
+# prices the shift register. Above the 52 one-letter names, the longest
+# selector and table names use two letters.
+expression = "16n+2+max(0,n-51)+G+2^max(0,n-7)(24+min(1,max(0,n-50))+2^(min(n,7)+1))+max(0,2^max(0,n-7)-2^51)"
+source_terms = { names = ["G"], provider = "esolangs.languages.forbin.tests.formulas:scaling_terms" }
 exact = [2, 3, 12, 13]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 2
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.forbin.generator:forbin"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, n = 2..134: two an entry, distinct blocks", formula = "N" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, n=2..134" }
 
 [semantic_evidence]
 version = 1
@@ -135,5 +135,5 @@ source = { unit = "chars", value = 147 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.forbin.generator:forbin"
+construction = "esolangs.languages.forbin.generator:forbin_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Project essential inputs once per public block-size race and reuse the projection for both natural and narrow spellings. Clamp candidate block sizes to the retained arity before deduplication. The legacy private _build wrapper still validates arbitrary direct calls. No emitted program, numerical bound, pin or Size anchor changes."

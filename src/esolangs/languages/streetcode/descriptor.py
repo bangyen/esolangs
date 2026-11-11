@@ -1,11 +1,28 @@
 """Runtime and compiler capabilities for Streetcode."""
 
 from esolangs.languages.streetcode.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
+from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.streetcode.generator", "streetcode_request"
+        ),
+        layout_width=True,
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.streetcode.generator", "streetcode_balance_request"
+        ),
+        grid=True,
+    )
+
 
 LANGUAGE = Language(
     "Streetcode",
@@ -15,20 +32,10 @@ LANGUAGE = Language(
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
         category="grid_based",
-        split=True,
+        source_policy=LineSourcePolicy(),
         empty_program="Streetcode program cannot be empty",
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.streetcode.generator",
-            "streetcode",
-            ("truth_table", "width"),
-        ),
-        balance=FunctionRef(
-            "esolangs.languages.streetcode.generator", "_balance", ("table", "default")
-        ),
-        grid=True,
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(
         input_shape="char_stream",
     ),

@@ -38,7 +38,9 @@ from esolangs.generation.helpers import (
     read_at,
     subtree_ids,
 )
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
+from esolangs.runtime._program import Program
 
 # Fewest table rows a subtree must span for the stacked layout to draw it once.
 _SHARE_ROWS = 8
@@ -496,7 +498,11 @@ def _flowchart_render(cells: dict[tuple[int, int], str]) -> str:
 
 
 def _shareable(
-    ids: list[list[int]], counts: list[Counter[int]], depth: int, lo: int, hi: int
+    ids: Sequence[Sequence[int]],
+    counts: list[Counter[int]],
+    depth: int,
+    lo: int,
+    hi: int,
 ) -> int | None:
     """Return the subtree id if the span is drawn once and shared, else None.
 
@@ -510,7 +516,7 @@ def _shareable(
     return sid if sid >= 2 and counts[depth][sid] > 1 else None
 
 
-def _occurrences(ids: list[list[int]]) -> Counter[int]:
+def _occurrences(ids: Sequence[Sequence[int]]) -> Counter[int]:
     """Count repeated drawings, one-branch first.
 
     Stop at each shared root: a path may jump only once.
@@ -972,3 +978,15 @@ def _balance(table: str, default: str) -> str:
         ),
         key=balance_score,
     )
+
+
+def flowchart_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return flowchart(request.table, request.width)
+    return flowchart(request.table)
+
+
+def flowchart_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(request.table, request.text_source())

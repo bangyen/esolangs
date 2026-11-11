@@ -11,14 +11,14 @@ labels = ["parameterized tree"]
 qualification = "—"
 
 [generator_sizes]
-"00000001" = { commands = 304, commands_by_row = { "0" = 335, "1" = 326, "2" = 327, "3" = 318, "4" = 326, "5" = 317, "6" = 313, "7" = 304 }, source_units = 118 }
-"00001100" = { commands = 330, commands_by_row = { "0" = 301, "1" = 308, "2" = 310, "3" = 317, "4" = 314, "5" = 321, "6" = 323, "7" = 330 }, source_units = 113 }
-"00110110" = { commands = 348, commands_by_row = { "0" = 301, "1" = 310, "2" = 319, "3" = 328, "4" = 328, "5" = 337, "6" = 339, "7" = 348 }, source_units = 137 }
-"0110" = { commands = 320, commands_by_row = { "0" = 300, "1" = 309, "2" = 311, "3" = 320 }, source_units = 103 }
-"01101001" = { commands = 344, commands_by_row = { "0" = 303, "1" = 312, "2" = 318, "3" = 327, "4" = 320, "5" = 329, "6" = 335, "7" = 344 }, source_units = 130 }
-"0110100110010110" = { commands = 382, commands_by_row = { "0" = 306, "1" = 315, "2" = 321, "3" = 330, "4" = 323, "5" = 332, "6" = 341, "7" = 350, "8" = 341, "9" = 350, "10" = 360, "11" = 369, "12" = 362, "13" = 371, "14" = 373, "15" = 382 }, source_units = 177 }
-"1101001101101101" = { commands = 396, commands_by_row = { "0" = 306, "1" = 315, "2" = 322, "3" = 331, "4" = 329, "5" = 338, "6" = 347, "7" = 356, "8" = 349, "9" = 358, "10" = 363, "11" = 372, "12" = 374, "13" = 383, "14" = 387, "15" = 396 }, source_units = 197 }
-"11111110" = { commands = 336, commands_by_row = { "0" = 305, "1" = 314, "2" = 314, "3" = 323, "4" = 316, "5" = 325, "6" = 327, "7" = 336 }, source_units = 119 }
+"00000001" = { commands_by_row = { "0" = 335, "1" = 326, "2" = 327, "3" = 318, "4" = 326, "5" = 317, "6" = 313, "7" = 304 }, source_units = 118 }
+"00001100" = { commands_by_row = { "0" = 301, "1" = 308, "2" = 310, "3" = 317, "4" = 314, "5" = 321, "6" = 323, "7" = 330 }, source_units = 113 }
+"00110110" = { commands_by_row = { "0" = 301, "1" = 310, "2" = 319, "3" = 328, "4" = 328, "5" = 337, "6" = 339, "7" = 348 }, source_units = 137 }
+"0110" = { commands_by_row = { "0" = 300, "1" = 309, "2" = 311, "3" = 320 }, source_units = 103 }
+"01101001" = { commands_by_row = { "0" = 303, "1" = 312, "2" = 318, "3" = 327, "4" = 320, "5" = 329, "6" = 335, "7" = 344 }, source_units = 130 }
+"0110100110010110" = { commands_by_row = { "0" = 306, "1" = 315, "2" = 321, "3" = 330, "4" = 323, "5" = 332, "6" = 341, "7" = 350, "8" = 341, "9" = 350, "10" = 360, "11" = 369, "12" = 362, "13" = 371, "14" = 373, "15" = 382 }, source_units = 177 }
+"1101001101101101" = { commands_by_row = { "0" = 306, "1" = 315, "2" = 322, "3" = 331, "4" = 329, "5" = 338, "6" = 347, "7" = 356, "8" = 349, "9" = 358, "10" = 363, "11" = 372, "12" = 374, "13" = 383, "14" = 387, "15" = 396 }, source_units = 197 }
+"11111110" = { commands_by_row = { "0" = 305, "1" = 314, "2" = 314, "3" = 323, "4" = 316, "5" = 325, "6" = 327, "7" = 336 }, source_units = 119 }
 
 [catalogue]
 folding_constant_local = "_program"  # direct constant input-discard sequence
@@ -62,7 +62,7 @@ rule = "and"
 size = 703
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.home_row.generator:home_row"
+construction = "esolangs.languages.home_row.generator:home_row_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -71,7 +71,7 @@ seed = 1847
 size = 5241
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.home_row.generator:home_row"
+construction = "esolangs.languages.home_row.generator:home_row_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -79,10 +79,11 @@ rule = "parity"
 size = 4773
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.home_row.generator:home_row"
+construction = "esolangs.languages.home_row.generator:home_row_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.home_row.generator:home_row_request"
 
 [resource_evidence.execution]
 expression = "9T/2 + 10n + 284"
@@ -90,19 +91,20 @@ exact = true
 arities = [2, 3, 5]
 first = 2
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.home_row.generator:home_row"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: every leaf run, all weights set" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.home_row.proof_formulas:workspace"
+# Index, flags and cursor: ``n + 49 + bl(S)``, S the worst program length.
+#
+# A negated setter's cell reaches -1, one bit more.  The reversed twin is
+# picked only on a shorter program, yet one still reaches the top bit length
+# of S: a long run of equal pairs at the front.
+expression = "n + 49 + bl(6T+10n+61)"
 exact = true
 arities = [2, 3, 4, 5, 6]
 first = 2
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.home_row.generator:home_row"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: index cell, four flags, cursor, a -1 setter cell", formula = "n + 49 + bl(6T+10n+61)" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: index cell, four flags, cursor, a -1 setter cell" }
 
 [resource_evidence.scaling]
 expression = "6T + 10n + 61"
@@ -110,8 +112,6 @@ exact = true
 arities = [2, 3, 5]
 first = 2
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.home_row.generator:home_row"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: pairs" }
 
 [semantic_evidence]
@@ -130,5 +130,5 @@ source = { unit = "chars", value = 113 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.home_row.generator:home_row"
+construction = "esolangs.languages.home_row.generator:home_row_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Whole constants return before projection, so the remaining essential-input list is nonempty. Remove its unreachable one-input fallback and nullable last-input branch; both normal and negated private builds keep their constant support."

@@ -1,12 +1,37 @@
 """Runtime and compiler capabilities for Befunge."""
 
 from esolangs.languages.befunge.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend, Shape
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Example, Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.registry._language import (
+    BackendDefinition,
+    DeferredBackend,
+    Example,
+    Language,
+)
+from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
 
 MAX_INPUTS = 13
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend, Shape
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        max_inputs=MAX_INPUTS,
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.befunge.generator", "befunge_request"
+        ),
+        layout_width=True,
+        # Not a tree: reads a packed grid cell with ``g``.
+        shape=Shape.LOOKUP,
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.befunge.generator", "befunge_balance_request"
+        ),
+        no_wrap="a row is a grid row and the lookup table is indexed by column",
+        grid=True,
+    )
 
 
 LANGUAGE = Language(
@@ -18,24 +43,10 @@ LANGUAGE = Language(
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
         random=True,
-        split=True,
+        source_policy=LineSourcePolicy(),
         empty_program="Befunge program cannot be empty",
     ),
-    backend=BooleanBackend(
-        max_inputs=MAX_INPUTS,
-        entrypoint=FunctionRef(
-            "esolangs.languages.befunge.generator", "befunge", ("truth_table", "width")
-        ),
-        # Not a tree: reads a packed grid cell with ``g``.
-        shape=Shape.LOOKUP,
-        balance=FunctionRef(
-            "esolangs.languages.befunge.generator",
-            "balance_befunge",
-            ("truth_table", "default"),
-        ),
-        no_wrap="a row is a grid row and the lookup table is indexed by column",
-        grid=True,
-    ),
+    backend=DeferredBackend(_backend),
     # ``.`` writes the digit and a trailing space, so the committed
     # answer carries it and the sweep strips it.
     example=Example(expected="0 "),

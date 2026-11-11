@@ -1,12 +1,28 @@
 """Runtime and compiler capabilities for Interprogck8."""
 
 from esolangs.languages.interprogck8.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
+from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
 
 MAX_INPUTS = 40
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import GenerationRequest
+    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        restrictions=(
+            f"at most {MAX_INPUTS} inputs, past any table that fits in memory"
+        ),
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.interprogck8.generator", "interprogck8_request"
+        ),
+        layout_width=False,
+        no_wrap="a newline adds a line and moves every DownAccLines landing",
+    )
 
 
 LANGUAGE = Language(
@@ -17,18 +33,8 @@ LANGUAGE = Language(
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
         category="register_based",
-        split=True,
+        source_policy=LineSourcePolicy(),
         random=True,
     ),
-    backend=BooleanBackend(
-        restrictions=(
-            f"at most {MAX_INPUTS} inputs, past any table that fits in memory"
-        ),
-        entrypoint=FunctionRef(
-            "esolangs.languages.interprogck8.generator",
-            "interprogck8",
-            ("truth_table",),
-        ),
-        no_wrap="a newline adds a line and moves every DownAccLines landing",
-    ),
+    backend=DeferredBackend(_backend),
 )

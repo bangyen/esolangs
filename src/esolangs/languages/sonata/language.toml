@@ -29,14 +29,14 @@ archive_context = { audited = "2026-11-02" }
 folding_constant_local = "_RULES"  # no essential input: the setup rule leaves @#c
 
 [generator_sizes]
-"00000001" = { commands = 9, commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 9 }, source_units = 92 }
-"00001100" = { commands = 8, commands_by_row = { "0" = 5, "1" = 5, "2" = 6, "3" = 6, "4" = 7, "5" = 7, "6" = 8, "7" = 8 }, source_units = 94 }
-"00110110" = { commands = 13, commands_by_row = { "0" = 6, "1" = 7, "2" = 8, "3" = 9, "4" = 10, "5" = 11, "6" = 12, "7" = 13 }, source_units = 100 }
-"0110" = { commands = 8, commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8 }, source_units = 108 }
-"01101001" = { commands = 9, commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 9 }, source_units = 92 }
-"0110100110010110" = { commands = 11, commands_by_row = { "0" = 7, "1" = 8, "2" = 8, "3" = 9, "4" = 8, "5" = 9, "6" = 9, "7" = 10, "8" = 8, "9" = 9, "10" = 9, "11" = 10, "12" = 9, "13" = 10, "14" = 10, "15" = 11 }, source_units = 97 }
-"1101001101101101" = { commands = 22, commands_by_row = { "0" = 7, "1" = 8, "2" = 9, "3" = 10, "4" = 11, "5" = 12, "6" = 13, "7" = 14, "8" = 15, "9" = 16, "10" = 17, "11" = 18, "12" = 19, "13" = 20, "14" = 21, "15" = 22 }, source_units = 112 }
-"11111110" = { commands = 9, commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 9 }, source_units = 92 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 9 }, source_units = 92 }
+"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 6, "3" = 6, "4" = 7, "5" = 7, "6" = 8, "7" = 8 }, source_units = 94 }
+"00110110" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 8, "3" = 9, "4" = 10, "5" = 11, "6" = 12, "7" = 13 }, source_units = 100 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8 }, source_units = 108 }
+"01101001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 9 }, source_units = 92 }
+"0110100110010110" = { commands_by_row = { "0" = 7, "1" = 8, "2" = 8, "3" = 9, "4" = 8, "5" = 9, "6" = 9, "7" = 10, "8" = 8, "9" = 9, "10" = 9, "11" = 10, "12" = 9, "13" = 10, "14" = 10, "15" = 11 }, source_units = 97 }
+"1101001101101101" = { commands_by_row = { "0" = 7, "1" = 8, "2" = 9, "3" = 10, "4" = 11, "5" = 12, "6" = 13, "7" = 14, "8" = 15, "9" = 16, "10" = 17, "11" = 18, "12" = 19, "13" = 20, "14" = 21, "15" = 22 }, source_units = 112 }
+"11111110" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 9 }, source_units = 92 }
 
 [schemes]
 folds_without_tree = true
@@ -65,7 +65,7 @@ rule = "parity"
 size = 97
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.sonata.generator:sonata"
+construction = "esolangs.languages.sonata.generator:sonata_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -74,10 +74,11 @@ seed = 1847
 size = 667
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.sonata.generator:sonata"
+construction = "esolangs.languages.sonata.generator:sonata_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.sonata.generator:sonata_request"
 
 [resource_evidence.execution]
 expression = "T + n + 3 - min(1,(n-2)^2)"
@@ -85,8 +86,6 @@ exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "steps"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sonata.generator:sonata"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: index, strips, halt" }
 
 [resource_evidence.workspace]
@@ -95,19 +94,19 @@ exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sonata.generator:sonata"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the string at its longest, an index of T - 1 units beside the table" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.sonata.tests.formulas:_chars"
+# Full-support nonsymmetric doubling attains through six inputs.
+# The n=1 identity stays on doubling: symmetric_weights requires m>=2.
+# A projection costs 2**m+2n+2m+80, plus21 if n=2. Pair packing
+# from m=7 instead costs <=2**(m-1)+2n+2m+115, below this ceiling.
+expression = "T+4n+101-21min(1,(n-2)^2)"
 exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 5]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sonata.generator:sonata"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: exact n=1..6, upper bound thereafter", formula = "T+4n+101-21min(1,(n-2)^2)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: exact n=1..6, upper bound thereafter" }
 
 [semantic_evidence]
 version = 1

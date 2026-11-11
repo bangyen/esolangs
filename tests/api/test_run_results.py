@@ -12,6 +12,7 @@ from esolangs.registry import LANGUAGES
 from esolangs.results import Completion, CompletionReport, ExecutionResult
 from esolangs.runtime.io import ScriptedIO
 from tests.support.certification_barrier import guarded_worker
+from tests.support.execution import run_observed
 from tests.support.pick import first, one_where
 from tests.support.reference import REFERENCE
 
@@ -40,7 +41,7 @@ def test_result_counts_unicode_characters_and_preserves_unread_input(route):
 
 
 @pytest.mark.parametrize("route", _ROUTES)
-def test_result_retains_a_caught_eof(route, monkeypatch):
+def test_result_retains_a_caught_eof(route):
     name = first(
         boolean_generator=True,
         parameterized=False,
@@ -59,8 +60,7 @@ def test_result_retains_a_caught_eof(route, monkeypatch):
                 attempts.append(True)
                 raise
 
-    monkeypatch.setattr(esolangs, "ScriptedIO", ObservedIO)
-    native = esolangs.run(name, source)
+    native = run_observed(name, source, io_factory=ObservedIO)
     assert (native.input_position, native.input_reads) == (0, 0)
     assert attempts, "the EOF control did not perform a read"
     assert native.input_past_end == len(attempts)

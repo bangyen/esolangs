@@ -28,6 +28,7 @@ Decisions:
 """
 
 import re
+from collections.abc import Sequence
 from itertools import product
 
 from esolangs.generation.helpers import (
@@ -37,6 +38,7 @@ from esolangs.generation.helpers import (
     input_weights,
     subtree_ids,
 )
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width, run_widths
 from esolangs.generation.wrap import (
     _join_tokens,
@@ -50,6 +52,7 @@ from esolangs.languages.packlang.wrapping import (
     _PACKLANG_LEXEME,
     _packlang,
 )
+from esolangs.runtime._program import Program
 
 __all__ = ["packlang"]
 
@@ -210,7 +213,7 @@ def balance_packlang(_table: str, default: str) -> str:
 
 
 def _painted(
-    painted: str, weights: list[int], *, runs: bool, block: int, flip: bool = False
+    painted: str, weights: Sequence[int], *, runs: bool, block: int, flip: bool = False
 ) -> str:
     """Return a program painting ``painted``'s ones into an array.
 
@@ -291,7 +294,7 @@ def _paint_blocks(
     return remaps, painting, filled
 
 
-def _counter(first: str, second: str, weights: list[int]) -> tuple[list[str], str]:
+def _counter(first: str, second: str, weights: Sequence[int]) -> tuple[list[str], str]:
     """Read inputs into a value, and name the register holding it.
 
     Each step doubles the register read so far into its partner and adds
@@ -365,3 +368,21 @@ def _folded(statements: list[str]) -> list[str]:
         else:
             lines.append(statement)
     return lines
+
+
+def packlang_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return packlang(
+            request.table,
+            request.width,
+            literal_policy=request.options.text("literal_policy"),
+        )
+    return packlang(
+        request.table, literal_policy=request.options.text("literal_policy")
+    )
+
+
+def packlang_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return balance_packlang(request.table, request.text_source())

@@ -36,6 +36,7 @@ Decisions:
     area 29-33% off at n=8 only, under 8% at n=10 and 0% at n=9, 11, 12.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 
@@ -50,7 +51,9 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
+from esolangs.runtime._program import Program
 
 _Node = tuple[int, int]
 _Grid = dict[tuple[int, int], str]
@@ -148,7 +151,7 @@ def _back_parity(truth_table: str, n: int) -> str | None:
     return "\n".join([*rows, "*"])
 
 
-def _back_htree(table: str, weights: list[int], base: int = _FOLD_BASE) -> str:
+def _back_htree(table: str, weights: Sequence[int], base: int = _FOLD_BASE) -> str:
     r"""Fold the decision tree into an H-tree of combs, under a row of load.
 
     A subtree of at most ``base`` levels is the plain comb (``+\>``
@@ -296,7 +299,7 @@ def _back_pointer_walk(frm: int, to: int) -> list[str]:
 def _back_load(
     order: list[int],
     cells: list[int],
-    weights: list[int],
+    weights: Sequence[int],
     levels: int,
     n: int,
 ) -> list[str]:
@@ -341,7 +344,7 @@ class _BackContext:
     n: int
     vertical: bool = False
     shared: set[_Node] = field(default_factory=set)
-    ids: list[list[int]] = field(default_factory=list)
+    ids: Sequence[Sequence[int]] = field(default_factory=list)
     grid: _Grid = field(default_factory=dict)
     where: dict[_Node, tuple[int, int]] = field(default_factory=dict)
     next_row: int = 1
@@ -459,7 +462,7 @@ def _back_ordered(
     truth_table: str,
     perm: tuple[int, ...],
     width: int | None = None,
-    weights: list[int] | None = None,
+    weights: Sequence[int] | None = None,
 ) -> str:
     r"""Build one Back template, loading its inputs in ``perm`` order.
 
@@ -548,3 +551,15 @@ def _balance(table: str, default: str) -> str:
         if len(reduced) > 1 << base
     )
     return min(candidates, key=balance_score)
+
+
+def back_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return back(request.table, request.width)
+    return back(request.table)
+
+
+def back_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(request.table, request.text_source())

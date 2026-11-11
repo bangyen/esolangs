@@ -2,9 +2,11 @@
 
 import random
 from itertools import product
+from types import MappingProxyType
 
 from esolangs.generation import helpers
 from esolangs.generation.algebraic import AffineForm, affine_form, parity_bias
+from esolangs.generation.decision import decision_layers, reduced_diagram
 from esolangs.generation.lookup import binary_weights
 from tests.support.witness_tables import witnesses
 
@@ -24,6 +26,7 @@ def test_dependencies_exhaustive() -> None:
     assert parity_bias("0") == 0
     assert parity_bias("1") == 1
     for n in range(1, 5):
+        perm = tuple(reversed(range(n)))
         forms = {
             "".join(
                 str(
@@ -41,17 +44,29 @@ def test_dependencies_exhaustive() -> None:
         for table in tables:
             dependencies = _oracle(table, n)
             assert helpers.essential_inputs(table, n) == dependencies
+            assert helpers.stored_inputs(table, perm) == {perm[i] for i in dependencies}
             form = forms.get(table)
             assert affine_form(table, n) == form
             assert parity_bias(table) == (
                 form.bias if form is not None and all(form.coefficients) else None
             )
+            layers = decision_layers(table)
+            nodes, root = reduced_diagram(table, n)
+            assert len(layers.children) == n
             lookup = helpers.input_weights(table, n)
             assert isinstance(lookup, helpers.WeightedLookup)
             assert (
-                binary_weights([i in dependencies for i in range(n)]) == lookup.weights
+                tuple(binary_weights([i in dependencies for i in range(n)]))
+                == lookup.weights
             )
             for row, bit in zip(product((0, 1), repeat=n), table, strict=True):
+                layered, reduced = layers.root, root
+                for level, selector in enumerate(row):
+                    layered = layers.children[level][layered][selector]
+                while reduced > 1:
+                    node = nodes[reduced]
+                    reduced = node.one if row[node.level] else node.zero
+                assert str(layered) == str(reduced) == bit
                 assert (
                     lookup.table[
                         sum(w * b for w, b in zip(lookup.weights, row, strict=True))
@@ -68,6 +83,7 @@ def test_dependencies_exhaustive() -> None:
             assert (symmetric is not None) == expected
             if symmetric is not None:
                 assert isinstance(symmetric, helpers.WeightedLookup)
+                assert isinstance(symmetric.weights, tuple)
                 for row, bit in zip(product((0, 1), repeat=n), table, strict=True):
                     index = sum(
                         w * b for w, b in zip(symmetric.weights, row, strict=True)
@@ -103,6 +119,12 @@ def test_dependencies_late_witnesses_and_ignored_inputs() -> None:
 
 def test_dependency_fallback_has_positive_control(monkeypatch) -> None:
     original = helpers._residual_ids
+    diagram = original("1010", 2)
+    assert diagram.levels == ((3,), (2,), (1, 0))
+    assert isinstance(diagram.children, MappingProxyType)
+    assert diagram.children == {2: (1, 0), 3: (2, 2)}
+    assert isinstance(diagram.constants, MappingProxyType)
+    assert diagram.constants == {0: 0, 1: 1, 2: None, 3: None}
     calls = []
 
     def record(table, n):
@@ -131,4 +153,7 @@ def test_dependency_scan_has_linear_character_budget() -> None:
     for n in (8, 10, 12):
         table = Metered("01" * (1 << (n - 1)))
         assert helpers.essential_inputs(table, n) == [n - 1]
+        assert table.scanned <= 4 * len(table)
+        table.scanned = 0
+        assert helpers.stored_inputs(table, tuple(reversed(range(n)))) == {0}
         assert table.scanned <= 4 * len(table)

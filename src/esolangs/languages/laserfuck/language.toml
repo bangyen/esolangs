@@ -16,14 +16,14 @@ labels = ["finite lookup"]
 qualification = "weighted arms select one of `2**n` prewritten cells, cleaned in one sweep"
 
 [generator_sizes]
-"00000001" = { commands = 1574, commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
-"00001100" = { commands = 1568, commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
-"00110110" = { commands = 1575, commands_by_row = { "0" = 1562, "1" = 1562, "2" = 1566, "3" = 1566, "4" = 1568, "5" = 1572, "6" = 1573, "7" = 1575 }, source_units = 406 }
-"0110" = { commands = 1277, commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
-"01101001" = { commands = 1578, commands_by_row = { "0" = 1564, "1" = 1568, "2" = 1569, "3" = 1571, "4" = 1571, "5" = 1573, "6" = 1574, "7" = 1578 }, source_units = 547 }
-"0110100110010110" = { commands = 1881, commands_by_row = { "0" = 1858, "1" = 1862, "2" = 1863, "3" = 1865, "4" = 1865, "5" = 1867, "6" = 1868, "7" = 1872, "8" = 1869, "9" = 1871, "10" = 1872, "11" = 1876, "12" = 1874, "13" = 1878, "14" = 1879, "15" = 1881 }, source_units = 1287 }
-"1101001101101101" = { commands = 1878, commands_by_row = { "0" = 1857, "1" = 1857, "2" = 1861, "3" = 1865, "4" = 1861, "5" = 1861, "6" = 1865, "7" = 1865, "8" = 1865, "9" = 1869, "10" = 1870, "11" = 1872, "12" = 1870, "13" = 1870, "14" = 1874, "15" = 1878 }, source_units = 958 }
-"11111110" = { commands = 1573, commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
+"00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
+"00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
+"00110110" = { commands_by_row = { "0" = 1562, "1" = 1562, "2" = 1566, "3" = 1566, "4" = 1568, "5" = 1572, "6" = 1573, "7" = 1575 }, source_units = 406 }
+"0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
+"01101001" = { commands_by_row = { "0" = 1564, "1" = 1568, "2" = 1569, "3" = 1571, "4" = 1571, "5" = 1573, "6" = 1574, "7" = 1578 }, source_units = 547 }
+"0110100110010110" = { commands_by_row = { "0" = 1858, "1" = 1862, "2" = 1863, "3" = 1865, "4" = 1865, "5" = 1867, "6" = 1868, "7" = 1872, "8" = 1869, "9" = 1871, "10" = 1872, "11" = 1876, "12" = 1874, "13" = 1878, "14" = 1879, "15" = 1881 }, source_units = 1287 }
+"1101001101101101" = { commands_by_row = { "0" = 1857, "1" = 1857, "2" = 1861, "3" = 1865, "4" = 1861, "5" = 1861, "6" = 1865, "7" = 1865, "8" = 1865, "9" = 1869, "10" = 1870, "11" = 1872, "12" = 1870, "13" = 1870, "14" = 1874, "15" = 1878 }, source_units = 958 }
+"11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
 
 [catalogue]
 sharing_exempt = "a leaf retires by its path's bits, so equal subtables differ as text; a lookup above sixty-four entries"
@@ -75,7 +75,7 @@ seed = 1847
 size = 548
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [[evidence.anchors]]
 arity = 5
@@ -84,7 +84,7 @@ seed = 1847
 size = 1640
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [[evidence.anchors]]
 arity = 6
@@ -93,7 +93,7 @@ seed = 1847
 size = 4241
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -102,7 +102,7 @@ seed = 1847
 size = 15387
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [[evidence.anchors]]
 arity = 16
@@ -110,7 +110,7 @@ rule = "and"
 size = 984713
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [[evidence.anchors]]
 arity = 8
@@ -118,40 +118,47 @@ rule = "zero"
 size = 36
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.laserfuck.proof_formulas:execution"
+# The constant ring takes ten steps a pass and skips its final reflection.
+expression = "C*(n+491+X) + (1-C)*(T+296n+682 + min(1,max(0,n-6))*(10T-240n-680))"
+source_terms = { names = ["C", "X"], provider = "esolangs.languages.laserfuck.proof_formulas:execution_terms" }
 exact = true
 arities = [5, 6, 7]
 first = 5
 unit = "steps"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for n = 5, 6, then 11T+56n+2 at seed 2; other headings add at most 2", formula = "T+296n+682" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} seed 2. C constant, X +x. Other headings add at most 2" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.laserfuck.proof_formulas:workspace"
+# Tree to n=6; then last-onehot/all-ones attains the 3T-cell peak.
+cases = [
+    { through = 6, expression = "8n+27" },
+    { expression = "12T+n+7+2bl(n)" },
+]
 exact = true
 arities = [5, 6, 7]
 first = 5
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} at n = 5, 6, then 12T+n+7+2bl(n)", formula = "8n+27" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.laserfuck.tests.formulas:_cells"
+# N = max(T, 3)(12n + 32) to n = 6, then 3(11T + 52n + 3).
+#
+# The tree's worst is parity ending on a one: every node distinct.
+cases = [
+    { through = 6, expression = "max(T,3)(12n+32)" },
+    { expression = "3(11T+52n+3)" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.laserfuck.generator:laserfuck"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: a tree to n = 6, then three rows", formula = "N" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; tree then lookup" }
 
 [semantic_evidence]
 version = 1

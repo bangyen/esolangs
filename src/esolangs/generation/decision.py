@@ -2,16 +2,46 @@
 
 from collections.abc import Callable, Mapping
 from itertools import pairwise
+from types import MappingProxyType
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 
 
+def saturated_residual_levels(n: int) -> int:
+    """Count terminal-side internal levels whose subtables fit their positions."""
+    if n <= 1:
+        return 0
+    # With h inputs left, saturation means h+2^h <= n. Only the
+    # largest possible power of two can cross n once h is added.
+    highest = n.bit_length() - 1
+    return highest - (n < highest + (1 << highest))
+
+
+def residual_count_bound(n: int, *, include_constants: bool = True) -> int:
+    """Sum distinct subtable caps over internal levels, before reduction."""
+    if n <= 1:
+        return n
+
+    # Excluding the two constant subtables moves only the h=1, n=2
+    # tie, where the count is unchanged.
+    saturated = saturated_residual_levels(n)
+
+    # Shallower levels use their position caps. Only build the small
+    # towers at the saturated end, where their exponents are at most n.
+    prefix = (1 << (n - saturated)) - 1
+    tail = sum(1 << (1 << h) for h in range(1, saturated + 1))
+    return prefix + tail - (0 if include_constants else 2 * saturated)
+
+
 class DecisionLayers(NamedTuple):
-    """Root id and ordered child maps, retaining constants at each input layer."""
+    """Immutable child maps in physical input order, including constant layers."""
 
     root: int
-    children: list[dict[int, tuple[int, int]]]
+    children: tuple[Mapping[int, tuple[int, int]], ...]
+
+
+_FOLD_CHUNK = 256
 
 
 def decision_layers(truth_table: str) -> DecisionLayers:
@@ -19,6 +49,7 @@ def decision_layers(truth_table: str) -> DecisionLayers:
 
     Constants retain their layers: deciding which reads to omit or drain
     belongs to the emitter. Only the first copy of each parent is expanded.
+    Results are read-only; emitters own labels, reads and layout state.
     """
     ids = subtree_ids(truth_table)
     layers = []
@@ -31,9 +62,9 @@ def decision_layers(truth_table: str) -> DecisionLayers:
             if node not in layer:
                 layer[node] = (under[2 * block], under[2 * block + 1])
                 following.extend((2 * block, 2 * block + 1))
-        layers.append(layer)
+        layers.append(MappingProxyType(layer))
         frontier = following
-    return DecisionLayers(ids[0][0], layers)
+    return DecisionLayers(ids[0][0], tuple(layers))
 
 
 def fold_subtables[V](
@@ -41,22 +72,84 @@ def fold_subtables[V](
     terminals: Mapping[str, V],
     branch: Callable[[V, V], V],
 ) -> V:
-    """Fold distinct subtables once, using emitter-owned terminals and branches."""
+    """Fold in left-first order with linear analysis and emitter-owned branches."""
     _validate_truth_table(truth_table)
     if "0" not in terminals or "1" not in terminals:
         raise ValueError("subtable folding requires both Boolean leaves")
-    return _fold_subtable(truth_table, dict(terminals), branch)
+    text_memo = dict(terminals)
+    if len(truth_table) <= _FOLD_CHUNK or truth_table in text_memo:
+        return _fold_text(truth_table, text_memo, branch)
+    return _fold_indexed(truth_table, text_memo, branch)
 
 
-def _fold_subtable[V](table: str, memo: dict[str, V], branch: Callable[[V, V], V]) -> V:
-    """Resolve one subtable without retaining a recursive closure after the fold."""
+def _fold_text[V](table: str, memo: dict[str, V], branch: Callable[[V, V], V]) -> V:
     if table not in memo:
         half = len(table) // 2
         memo[table] = branch(
-            _fold_subtable(table[:half], memo, branch),
-            _fold_subtable(table[half:], memo, branch),
+            _fold_text(table[:half], memo, branch),
+            _fold_text(table[half:], memo, branch),
         )
     return memo[table]
+
+
+def _fold_indexed[V](
+    table: str, text_memo: dict[str, V], branch: Callable[[V, V], V]
+) -> V:
+    """Intern large spans, leaving bounded-size chunks to the text fold."""
+    span = _FOLD_CHUNK
+    chunks: dict[str, int] = {}
+    level = []
+    for start in range(0, len(table), span):
+        chunk = table[start : start + span]
+        level.append(chunks.setdefault(chunk, len(chunks)))
+    base = tuple(chunks)
+    pairs: dict[tuple[int, int], int] = {}
+    children: list[tuple[int, int]] = []
+    while len(level) > 1:
+        halves = iter(level)
+        level = []
+        for pair in zip(halves, halves, strict=True):
+            node = pairs.get(pair)
+            if node is None:
+                node = pairs[pair] = len(base) + len(children)
+                children.append(pair)
+            level.append(node)
+    memo: dict[int, V] = {}
+    for text, value in text_memo.items():
+        size = len(text)
+        if size <= span or size & (size - 1):
+            continue
+        try:
+            parts = [
+                chunks[text[start : start + span]]
+                for start in range(0, len(text), span)
+            ]
+            while len(parts) > 1:
+                halves = iter(parts)
+                parts = [pairs[pair] for pair in zip(halves, halves, strict=True)]
+        except KeyError:
+            continue
+        memo[parts[0]] = value
+    return _fold_node(level[0], base, children, memo, text_memo, branch)
+
+
+def _fold_node[V](
+    node: int,
+    base: tuple[str, ...],
+    children: list[tuple[int, int]],
+    memo: dict[int, V],
+    text_memo: dict[str, V],
+    branch: Callable[[V, V], V],
+) -> V:
+    if node < len(base):
+        return _fold_text(base[node], text_memo, branch)
+    if node not in memo:
+        zero, one = children[node - len(base)]
+        memo[node] = branch(
+            _fold_node(zero, base, children, memo, text_memo, branch),
+            _fold_node(one, base, children, memo, text_memo, branch),
+        )
+    return memo[node]
 
 
 class DecisionNode(NamedTuple):
@@ -67,7 +160,7 @@ class DecisionNode(NamedTuple):
     one: int
 
 
-def reduced_diagram(truth_table: str, n: int) -> tuple[list[DecisionNode], int]:
+def reduced_diagram(truth_table: str, n: int) -> tuple[tuple[DecisionNode, ...], int]:
     """Return a reduced Shannon DAG and root for a validated n-input table.
 
     Constants have ids 0/1; other nodes follow their children, level by level
@@ -90,7 +183,7 @@ def reduced_diagram(truth_table: str, n: int) -> tuple[list[DecisionNode], int]:
                 found = index[key] = len(nodes)
                 nodes.append(DecisionNode(*key))
             ids.append(found)
-    return nodes, ids[0]
+    return tuple(nodes), ids[0]
 
 
 type DecisionKey = tuple[int, int]
@@ -100,7 +193,7 @@ type DecisionRef = tuple[DecisionKey, bool]
 class ComplementedDiagram(NamedTuple):
     """Level/subtree keys and references carrying an output-complement bit."""
 
-    nodes: dict[DecisionKey, tuple[int, DecisionRef, DecisionRef]]
+    nodes: Mapping[DecisionKey, tuple[int, DecisionRef, DecisionRef]]
     root: DecisionRef
 
 
@@ -142,4 +235,4 @@ def complemented_diagram(truth_table: str) -> ComplementedDiagram:
                 refs[key] = (key, False)
                 made[depth, zero, one] = key
                 nodes[key] = (depth, zero, one)
-    return ComplementedDiagram(nodes, resolve((0, ids[0][0])))
+    return ComplementedDiagram(MappingProxyType(nodes), resolve((0, ids[0][0])))

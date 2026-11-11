@@ -10,14 +10,14 @@ labels = ["linear lookup"]
 qualification = "one 128-row array block, painted inside the `If` that selects it"
 
 [generator_sizes]
-"00000001" = { commands = 34, commands_by_row = { "0" = 11, "1" = 12, "2" = 17, "3" = 18, "4" = 27, "5" = 28, "6" = 33, "7" = 34 }, source_units = 297 }
-"00001100" = { commands = 16, commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10, "4" = 15, "5" = 15, "6" = 16, "7" = 16 }, source_units = 241 }
-"00110110" = { commands = 37, commands_by_row = { "0" = 14, "1" = 15, "2" = 20, "3" = 21, "4" = 30, "5" = 31, "6" = 36, "7" = 37 }, source_units = 327 }
-"0110" = { commands = 16, commands_by_row = { "0" = 9, "1" = 10, "2" = 15, "3" = 16 }, source_units = 240 }
-"01101001" = { commands = 37, commands_by_row = { "0" = 14, "1" = 15, "2" = 20, "3" = 21, "4" = 30, "5" = 31, "6" = 36, "7" = 37 }, source_units = 327 }
-"0110100110010110" = { commands = 80, commands_by_row = { "0" = 21, "1" = 22, "2" = 27, "3" = 28, "4" = 37, "5" = 38, "6" = 43, "7" = 44, "8" = 57, "9" = 58, "10" = 63, "11" = 64, "12" = 73, "13" = 74, "14" = 79, "15" = 80 }, source_units = 441 }
-"1101001101101101" = { commands = 78, commands_by_row = { "0" = 19, "1" = 20, "2" = 25, "3" = 26, "4" = 35, "5" = 36, "6" = 41, "7" = 42, "8" = 55, "9" = 56, "10" = 61, "11" = 62, "12" = 71, "13" = 72, "14" = 77, "15" = 78 }, source_units = 420 }
-"11111110" = { commands = 34, commands_by_row = { "0" = 11, "1" = 12, "2" = 17, "3" = 18, "4" = 27, "5" = 28, "6" = 33, "7" = 34 }, source_units = 297 }
+"00000001" = { commands_by_row = { "0" = 11, "1" = 12, "2" = 17, "3" = 18, "4" = 27, "5" = 28, "6" = 33, "7" = 34 }, source_units = 297 }
+"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10, "4" = 15, "5" = 15, "6" = 16, "7" = 16 }, source_units = 241 }
+"00110110" = { commands_by_row = { "0" = 14, "1" = 15, "2" = 20, "3" = 21, "4" = 30, "5" = 31, "6" = 36, "7" = 37 }, source_units = 327 }
+"0110" = { commands_by_row = { "0" = 9, "1" = 10, "2" = 15, "3" = 16 }, source_units = 240 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 15, "2" = 20, "3" = 21, "4" = 30, "5" = 31, "6" = 36, "7" = 37 }, source_units = 327 }
+"0110100110010110" = { commands_by_row = { "0" = 21, "1" = 22, "2" = 27, "3" = 28, "4" = 37, "5" = 38, "6" = 43, "7" = 44, "8" = 57, "9" = 58, "10" = 63, "11" = 64, "12" = 73, "13" = 74, "14" = 79, "15" = 80 }, source_units = 441 }
+"1101001101101101" = { commands_by_row = { "0" = 19, "1" = 20, "2" = 25, "3" = 26, "4" = 35, "5" = 36, "6" = 41, "7" = 42, "8" = 55, "9" = 56, "10" = 61, "11" = 62, "12" = 71, "13" = 72, "14" = 77, "15" = 78 }, source_units = 420 }
+"11111110" = { commands_by_row = { "0" = 11, "1" = 12, "2" = 17, "3" = 18, "4" = 27, "5" = 28, "6" = 33, "7" = 34 }, source_units = 297 }
 
 [schemes]
 folds_without_tree = true
@@ -65,7 +65,7 @@ rule = "and"
 size = 659
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.packlang.generator:packlang"
+construction = "esolangs.languages.packlang.generator:packlang_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -73,7 +73,7 @@ rule = "and"
 size = 796
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.packlang.generator:packlang"
+construction = "esolangs.languages.packlang.generator:packlang_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -82,40 +82,45 @@ seed = 1847
 size = 6677
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.packlang.generator:packlang"
+construction = "esolangs.languages.packlang.generator:packlang_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.packlang.generator:packlang_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.packlang.proof_formulas:execution"
+expression = "C*(n+2) + (1-C)*(19T/2-n-5 + min(1,max(0,n-7))*(1210-605T/64))"
+source_terms = { names = ["C"], provider = "esolangs.languages.packlang.proof_formulas:execution_terms" }
 exact = false
 arities = [3, 7]
 first = 3
 unit = "steps"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.packlang.generator:packlang"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} for n = 3..7, then 3T/64 + 1205 - n", formula = "19T/2 - n - 5" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, with C set for a direct constant" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.packlang.proof_formulas:workspace"
+# The constant package frame holds the names, character and its cursor.
+expression = "C*(159+bl(n+1))+(1-C)*(min(T,128)+2n+min(n,7)+192+16min(1,max(0,n-7))+bl(L))+2bl(n)"
+source_terms = { names = ["C"], provider = "esolangs.languages.packlang.proof_formulas:execution_terms" }
 exact = false
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.packlang.generator:packlang"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: one frame, array", formula = "min(T,128) + 2n + min(n,7) + 192 + 16[n>7] + bl(L) + 2bl(n)" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}. C marks the direct constant" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.packlang.tests.formulas:_chars"
+# Each block races singles against fill with punches. The longest
+# addresses give each option its largest write cost. For 128 rows, the
+# singles cost 743, a fill costs 742, and each block adds a 14-character
+# frame before its index digits. Folded lines reserve another 16 per block.
+cases = [
+    { through = 7, expression = "97+digits(T)+67n+(digits_sum(T)+max(9(T/2+1)-digits_sum(T/2-1),29+digits(T)+9max(0,T/2-2)-digits_sum(min(T,T/2+2))))+3ceil((37+(digits_sum(T)+max(9(T/2+1)-digits_sum(T/2-1),29+digits(T)+9max(0,T/2-2)-digits_sum(min(T,T/2+2)))))/56)" },
+    { expression = "109+2digits(2^(n-7)-1)+67n+757·2^(n-7)+digits_sum(2^(n-7))+3ceil((21+773·2^(n-7)+digits_sum(2^(n-7)))/56)" },
+]
 exact = false
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.packlang.generator:packlang"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: one write per differing row", formula = "N" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: one write per differing row" }
 
 [semantic_evidence]
 version = 1

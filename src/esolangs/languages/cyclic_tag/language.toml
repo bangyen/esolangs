@@ -7,17 +7,16 @@ backlinks = 91
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it; AND/NOR use a two-bit marker and a single one continuation"
-definitions = ["E = T+n+2 below n=3, otherwise T+n+3", "W = 8T+9+bl(T+n) at n=1, otherwise 8T+17+bl(T+n)"]
 
 [generator_sizes]
-"00000001" = { commands = 14, commands_by_row = { "0" = 6, "1" = 7, "2" = 8, "3" = 9, "4" = 10, "5" = 11, "6" = 12, "7" = 14 }, source_units = 28 }
-"00001100" = { commands = 9, commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }
-"00110110" = { commands = 13, commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 10, "5" = 10, "6" = 11, "7" = 13 }, source_units = 28 }
-"0110" = { commands = 8, commands_by_row = { "0" = 5, "1" = 5, "2" = 6, "3" = 8 }, source_units = 16 }
-"01101001" = { commands = 12, commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 9, "4" = 9, "5" = 11, "6" = 12, "7" = 12 }, source_units = 28 }
-"0110100110010110" = { commands = 22, commands_by_row = { "0" = 7, "1" = 7, "2" = 8, "3" = 10, "4" = 10, "5" = 12, "6" = 13, "7" = 13, "8" = 14, "9" = 16, "10" = 17, "11" = 17, "12" = 19, "13" = 19, "14" = 20, "15" = 22 }, source_units = 50 }
-"1101001101101101" = { commands = 21, commands_by_row = { "0" = 6, "1" = 7, "2" = 9, "3" = 9, "4" = 11, "5" = 12, "6" = 12, "7" = 13, "8" = 15, "9" = 15, "10" = 16, "11" = 18, "12" = 18, "13" = 19, "14" = 21, "15" = 21 }, source_units = 48 }
-"11111110" = { commands = 13, commands_by_row = { "0" = 5, "1" = 6, "2" = 7, "3" = 8, "4" = 9, "5" = 10, "6" = 11, "7" = 13 }, source_units = 25 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 8, "3" = 9, "4" = 10, "5" = 11, "6" = 12, "7" = 14 }, source_units = 28 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }
+"00110110" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 10, "5" = 10, "6" = 11, "7" = 13 }, source_units = 28 }
+"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 6, "3" = 8 }, source_units = 16 }
+"01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 9, "4" = 9, "5" = 11, "6" = 12, "7" = 12 }, source_units = 28 }
+"0110100110010110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 8, "3" = 10, "4" = 10, "5" = 12, "6" = 13, "7" = 13, "8" = 14, "9" = 16, "10" = 17, "11" = 17, "12" = 19, "13" = 19, "14" = 20, "15" = 22 }, source_units = 50 }
+"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 9, "3" = 9, "4" = 11, "5" = 12, "6" = 12, "7" = 13, "8" = 15, "9" = 15, "10" = 16, "11" = 18, "12" = 18, "13" = 19, "14" = 21, "15" = 21 }, source_units = 48 }
+"11111110" = { commands_by_row = { "0" = 5, "1" = 6, "2" = 7, "3" = 8, "4" = 9, "5" = 10, "6" = 11, "7" = 13 }, source_units = 25 }
 
 [catalogue]
 folding_constant_local = "cyclic_tag"  # empty production deletes inputs and a literal bit
@@ -60,7 +59,7 @@ rule = "and"
 size = 534
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag"
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
 [[evidence.anchors]]
 arity = 16
@@ -68,30 +67,35 @@ rule = "and"
 size = 131110
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag"
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.cyclic_tag.proof_formulas:execution"
+# AND's extra continuation wins from three inputs.
+cases = [
+    { through = 2, expression = "T+n+2" },
+    { expression = "T+n+3" },
+]
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "steps"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: indexed marker and at most one named continuation", formula = "E" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: indexed marker and at most one named continuation" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.cyclic_tag.proof_formulas:workspace"
+# The queue peaks at T+1 bits; a marker10 adds one from two inputs.
+cases = [
+    { through = 1, expression = "8T+9+bl(T+n)" },
+    { expression = "8T+17+bl(T+n)" },
+]
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: queue, production pointer and output latch", formula = "W" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: queue, production pointer and output latch" }
 
 [resource_evidence.scaling]
 expression = "3T + 2n + 1"
@@ -99,8 +103,6 @@ exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, weighted padding" }
 
 [semantic_evidence]

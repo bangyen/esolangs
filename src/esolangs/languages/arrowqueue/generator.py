@@ -30,6 +30,7 @@ Decisions:
     loop, so no output flip either; no loop-less mirror exists.
 """
 
+from collections.abc import Sequence
 from math import isqrt
 
 from esolangs.generation.helpers import (
@@ -40,7 +41,9 @@ from esolangs.generation.helpers import (
     read_at,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
+from esolangs.runtime._program import Program
 
 #: Each input's cell: ``~`` pushes a down heading, ``.`` nothing.
 
@@ -144,7 +147,7 @@ def _program(truth_table: str, width: int | None = None) -> str:
     return "\n".join(row.rstrip() for row in rows)
 
 
-def _four_column_cascade(table: str, weights: list[int]) -> str:
+def _four_column_cascade(table: str, weights: Sequence[int]) -> str:
     """Prepend a down marker to route the selector along column0."""
     # Shift input stages left; a clockwise detour lands down at column 1.
     stages = (row[1:] for w in weights for row in (_STAGE if w else _IGNORED_NARROW))
@@ -304,3 +307,15 @@ def _balance(table: str, default: str) -> str:
     if constant_output(table) is not None:
         return default
     return min([default, *_folds(table)], key=balance_score)
+
+
+def arrowqueue_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return arrowqueue(request.table, request.width)
+    return arrowqueue(request.table)
+
+
+def arrowqueue_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(request.table, request.text_source())

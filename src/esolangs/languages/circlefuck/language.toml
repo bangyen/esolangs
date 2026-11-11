@@ -12,17 +12,17 @@ bf_derivative = true
 [proof_status]
 labels = ["linear lookup"]
 qualification = "the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits at the ring's end; `}` deletes the cell under the pointer and slides the digits down into it, so counting the index out against one `}` apiece leaves the entry it names under the pointer"
-definitions = ["E = (2n+13)T+68n+232+2C from n=3, otherwise (2n+13)T+94n+89+2S; C=source[n+1], S=sum(source[1:n+1]); source=parsed bytes", "B = sum of initial tape-byte bit widths; h = halt @ offset"]
+definitions = ["U = parsed byte n+1 from n=3, otherwise the sum of parsed bytes 1 through n", "B = sum of initial tape-byte bit widths; h = halt @ offset"]
 
 [generator_sizes]
-"00000001" = { commands = 626, commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
-"00001100" = { commands = 633, commands_by_row = { "0" = 573, "1" = 580, "2" = 591, "3" = 598, "4" = 608, "5" = 615, "6" = 626, "7" = 633 }, source_units = 122 }
-"00110110" = { commands = 712, commands_by_row = { "0" = 576, "1" = 596, "2" = 615, "3" = 635, "4" = 653, "5" = 673, "6" = 692, "7" = 712 }, source_units = 137 }
-"0110" = { commands = 596, commands_by_row = { "0" = 552, "1" = 575, "2" = 573, "3" = 596 }, source_units = 114 }
-"01101001" = { commands = 626, commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
-"0110100110010110" = { commands = 715, commands_by_row = { "0" = 639, "1" = 661, "2" = 659, "3" = 681, "4" = 657, "5" = 679, "6" = 677, "7" = 699, "8" = 655, "9" = 677, "10" = 675, "11" = 697, "12" = 673, "13" = 695, "14" = 693, "15" = 715 }, source_units = 165 }
-"1101001101101101" = { commands = 964, commands_by_row = { "0" = 645, "1" = 667, "2" = 688, "3" = 710, "4" = 730, "5" = 752, "6" = 773, "7" = 795, "8" = 814, "9" = 836, "10" = 857, "11" = 879, "12" = 899, "13" = 921, "14" = 942, "15" = 964 }, source_units = 179 }
-"11111110" = { commands = 626, commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
+"00000001" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
+"00001100" = { commands_by_row = { "0" = 573, "1" = 580, "2" = 591, "3" = 598, "4" = 608, "5" = 615, "6" = 626, "7" = 633 }, source_units = 122 }
+"00110110" = { commands_by_row = { "0" = 576, "1" = 596, "2" = 615, "3" = 635, "4" = 653, "5" = 673, "6" = 692, "7" = 712 }, source_units = 137 }
+"0110" = { commands_by_row = { "0" = 552, "1" = 575, "2" = 573, "3" = 596 }, source_units = 114 }
+"01101001" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
+"0110100110010110" = { commands_by_row = { "0" = 639, "1" = 661, "2" = 659, "3" = 681, "4" = 657, "5" = 679, "6" = 677, "7" = 699, "8" = 655, "9" = 677, "10" = 675, "11" = 697, "12" = 673, "13" = 695, "14" = 693, "15" = 715 }, source_units = 165 }
+"1101001101101101" = { commands_by_row = { "0" = 645, "1" = 667, "2" = 688, "3" = 710, "4" = 730, "5" = 752, "6" = 773, "7" = 795, "8" = 814, "9" = 836, "10" = 857, "11" = 879, "12" = 899, "13" = 921, "14" = 942, "15" = 964 }, source_units = 179 }
+"11111110" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
 
 [catalogue]
 folding_constant_local = "circlefuck"  # read into an executed cell and print the tail
@@ -73,7 +73,7 @@ seed = 1847
 size = 1541
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.circlefuck.generator:circlefuck"
+construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -81,7 +81,7 @@ rule = "parity"
 size = 423
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.circlefuck.generator:circlefuck"
+construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 
 [[evidence.anchors]]
 arity = 16
@@ -89,40 +89,42 @@ rule = "and"
 size = 753
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.circlefuck.generator:circlefuck"
+construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.circlefuck.proof_formulas:execution"
+expression = "(2n+13)T + 68n + 232 + 2U + min(1,max(0,3-n))*(26n-143)"
+source_terms = { names = ["U"], provider = "esolangs.languages.circlefuck.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.circlefuck.generator:circlefuck"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} to n=7: indexed deletion and clamped reads", formula = "E" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} to n=7, with U the reader tally" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.circlefuck.proof_formulas:workspace"
+# On bit inputs each writable bank loses five bits before the index can grow.
+expression = "B+bl(R-1)+bl(A)+bl(n)+1"
+source_terms = { names = ["B", "R", "A"], provider = "esolangs.languages.circlefuck.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.circlefuck.generator:circlefuck"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: tape and cursors", formula = "B + bl(L-1) + bl(h) + bl(n) + 1" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B is initial tape bits, R its extent and A the data origin" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.circlefuck.tests.formulas:_chars"
+# Each index cell after the first adds a deleter. The batch uses ceil(n/7) cells.
+cases = [
+    { through = 2, expression = "T+52n+10" },
+    { expression = "T+34n+27+(⌈n/7⌉-1)(149(⌈n/7⌉-2)+4(n-7⌈n/7⌉+79))/2" },
+]
 exact = true
 arities = [1, 2, 3, 5, 8, 9]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.circlefuck.generator:circlefuck"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the table, batched clamped reads, digit-cell walks", formula = "N" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, clamped reads, digit-cell walks" }
 
 [semantic_evidence]
 version = 1

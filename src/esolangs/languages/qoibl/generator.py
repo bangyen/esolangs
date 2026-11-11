@@ -19,13 +19,17 @@ Decisions:
     and the program is the same under either.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
     grid_width,
     input_weights,
 )
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score, wrap_space_delimited
+from esolangs.runtime._program import Program
 
 __all__ = ["qoibl"]
 
@@ -97,7 +101,7 @@ def _source(truth_table: str) -> str:
     )
 
 
-def _program(truth_table: str, weights: list[int], *, negated: bool) -> str:
+def _program(truth_table: str, weights: Sequence[int], *, negated: bool) -> str:
     """Return the unwrapped program; ``negated`` reads each input complemented.
 
     Complementing every input reverses the row order, so the negated build
@@ -137,7 +141,7 @@ def _fit(program: str, width: int | None) -> str:
 
 
 def _read_statements(
-    weights: list[int],
+    weights: Sequence[int],
     power: str,
     row: str,
     zero: str,
@@ -256,3 +260,15 @@ def balance_qoibl(table: str, default: str) -> str:
     literal = max(map(len, default.split()))
     widths = [(2 * len(default) + a * literal) ** 0.5 for a in (0, 3, 6)]
     return min((qoibl(table, round(width)) for width in widths), key=balance_score)
+
+
+def qoibl_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return qoibl(request.table, request.width)
+    return qoibl(request.table)
+
+
+def qoibl_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return balance_qoibl(request.table, request.text_source())

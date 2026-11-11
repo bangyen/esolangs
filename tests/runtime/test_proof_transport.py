@@ -11,7 +11,7 @@ import esolangs
 from esolangs.debugger import make_debugger
 from esolangs.registry import LANGUAGES
 from esolangs.results import ExecutionResult
-from esolangs.runtime._isolated import _decode, termination_result_isolated
+from esolangs.runtime._isolated import termination_result_isolated
 from esolangs.runtime._lifecycle import BoundaryCycle
 from esolangs.runtime._proof import BranchProof, CycleDecision
 from esolangs.runtime._result_wire import (
@@ -23,6 +23,7 @@ from esolangs.runtime._termination import _termination_result
 from esolangs.vm import _capture_observation, make_vm
 from tests.support.certification_barrier import guarded_worker
 from tests.support.reference import REFERENCE
+from tests.support.worker_response import _decode
 
 
 def _request(name, bit):
@@ -136,14 +137,18 @@ def test_actual_termination_workers_retain_every_halt_and_cycle():
 
     def check_worker(case):
         name, source, stdin, native = case
-        worker = termination_result_isolated(
-            name, source.source, stdin, 5, settings=source.settings
-        )
+        worker = termination_result_isolated(name, source, stdin, 5)
         assert worker == native, (name, source, stdin)
         return worker
 
     with guarded_worker(expected=len(cases)), ThreadPoolExecutor(max_workers=4) as pool:
         assert len(list(pool.map(check_worker, cases))) == len(cases)
+
+    template = esolangs.TemplateArtifact(
+        "$", REFERENCE, esolangs.TemplateBindings(setters=((">", "<"),))
+    )
+    with pytest.raises(esolangs.TemplateError, match="fill the template"):
+        termination_result_isolated(REFERENCE, template, "", 5)
 
 
 @pytest.mark.medium
@@ -181,13 +186,15 @@ def test_actual_branch_workers_retain_the_complete_graph():
 
 @pytest.mark.medium
 def test_proof_deadlines_keep_output_without_claiming_divergence():
-    source = "+.[>+]"
+    source = ",.+[>+]"
     with pytest.raises(esolangs.ExecutionTimeoutError) as native:
-        _termination_result(REFERENCE, source, "", 0.01)
-    assert native.value.partial_output == "\x01"
+        _termination_result(REFERENCE, source, "A", 0.01)
+    assert native.value.partial_output == "A"
+    assert native.value.execution == ExecutionResult("A", 1, 1, 0)
     with pytest.raises(esolangs.ExecutionTimeoutError) as worker:
-        termination_result_isolated(REFERENCE, source, "", 1, max_output=1)
-    assert worker.value.partial_output == "\x01"
+        termination_result_isolated(REFERENCE, source, "A", 1, max_output=1)
+    assert worker.value.partial_output == "A"
+    assert worker.value.execution is None
 
 
 def test_wire_decisions_require_proof_and_matching_counts():

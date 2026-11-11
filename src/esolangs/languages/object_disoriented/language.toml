@@ -8,17 +8,16 @@ admitted = 2026-10-15T11:05:46-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "a node keeps its input bit in `t` and its negation in `a`, via reader B and a negation object that is a 1 until a 1 bit calls it; each bit object calls its branch only on a 1; constant subtables fold, and a repeated branch is a class written once"
-definitions = ["c = 3 + the `n` and `d` letters", "F = Σ_{j<2n+3} (bl(c) + p_j + 3(bl(6⌈j/2⌉+9)+1)) + 4bl(6n+9) + 5; p_j = 4 even j, else bl(16n+40)", "H = bl(c) + bl(16n+40) + 3(bl(6n+9)+1): reader frame", "M = (n+1)(4bl(c)+8) + 6n + 9"]
 
 [generator_sizes]
-"00000001" = { commands = 262, commands_by_row = { "0" = 126, "1" = 126, "2" = 126, "3" = 126, "4" = 186, "5" = 186, "6" = 246, "7" = 262 }, source_units = 174 }
-"00001100" = { commands = 200, commands_by_row = { "0" = 126, "1" = 126, "2" = 126, "3" = 126, "4" = 188, "5" = 188, "6" = 200, "7" = 200 }, source_units = 159 }
-"00110110" = { commands = 260, commands_by_row = { "0" = 172, "1" = 172, "2" = 188, "3" = 188, "4" = 232, "5" = 248, "6" = 248, "7" = 260 }, source_units = 215 }
-"0110" = { commands = 184, commands_by_row = { "0" = 156, "1" = 172, "2" = 172, "3" = 184 }, source_units = 151 }
-"01101001" = { commands = 262, commands_by_row = { "0" = 218, "1" = 234, "2" = 234, "3" = 246, "4" = 234, "5" = 246, "6" = 246, "7" = 262 }, source_units = 199 }
-"0110100110010110" = { commands = 336, commands_by_row = { "0" = 280, "1" = 296, "2" = 296, "3" = 308, "4" = 296, "5" = 308, "6" = 308, "7" = 324, "8" = 296, "9" = 308, "10" = 308, "11" = 324, "12" = 308, "13" = 324, "14" = 324, "15" = 336 }, source_units = 247 }
-"1101001101101101" = { commands = 338, commands_by_row = { "0" = 236, "1" = 236, "2" = 294, "3" = 310, "4" = 248, "5" = 248, "6" = 264, "7" = 264, "8" = 294, "9" = 310, "10" = 310, "11" = 322, "12" = 264, "13" = 264, "14" = 322, "15" = 338 }, source_units = 287 }
-"11111110" = { commands = 260, commands_by_row = { "0" = 128, "1" = 128, "2" = 128, "3" = 128, "4" = 188, "5" = 188, "6" = 248, "7" = 260 }, source_units = 178 }
+"00000001" = { commands_by_row = { "0" = 126, "1" = 126, "2" = 126, "3" = 126, "4" = 186, "5" = 186, "6" = 246, "7" = 262 }, source_units = 174 }
+"00001100" = { commands_by_row = { "0" = 126, "1" = 126, "2" = 126, "3" = 126, "4" = 188, "5" = 188, "6" = 200, "7" = 200 }, source_units = 159 }
+"00110110" = { commands_by_row = { "0" = 172, "1" = 172, "2" = 188, "3" = 188, "4" = 232, "5" = 248, "6" = 248, "7" = 260 }, source_units = 215 }
+"0110" = { commands_by_row = { "0" = 156, "1" = 172, "2" = 172, "3" = 184 }, source_units = 151 }
+"01101001" = { commands_by_row = { "0" = 218, "1" = 234, "2" = 234, "3" = 246, "4" = 234, "5" = 246, "6" = 246, "7" = 262 }, source_units = 199 }
+"0110100110010110" = { commands_by_row = { "0" = 280, "1" = 296, "2" = 296, "3" = 308, "4" = 296, "5" = 308, "6" = 308, "7" = 324, "8" = 296, "9" = 308, "10" = 308, "11" = 324, "12" = 308, "13" = 324, "14" = 324, "15" = 336 }, source_units = 247 }
+"1101001101101101" = { commands_by_row = { "0" = 236, "1" = 236, "2" = 294, "3" = 310, "4" = 248, "5" = 248, "6" = 264, "7" = 264, "8" = 294, "9" = 310, "10" = 310, "11" = 322, "12" = 264, "13" = 264, "14" = 322, "15" = 338 }, source_units = 287 }
+"11111110" = { commands_by_row = { "0" = 128, "1" = 128, "2" = 128, "3" = 128, "4" = 188, "5" = 188, "6" = 248, "7" = 260 }, source_units = 178 }
 
 [ablations]
 archive_refs = [
@@ -57,7 +56,7 @@ rule = "parity"
 size = 439
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.object_disoriented.generator:object_disoriented"
+construction = "esolangs.languages.object_disoriented.generator:object_disoriented_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -65,7 +64,7 @@ rule = "majority"
 size = 999
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.object_disoriented.generator:object_disoriented"
+construction = "esolangs.languages.object_disoriented.generator:object_disoriented_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -73,10 +72,11 @@ rule = "and"
 size = 671
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.object_disoriented.generator:object_disoriented"
+construction = "esolangs.languages.object_disoriented.generator:object_disoriented_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.object_disoriented.generator:object_disoriented_request"
 
 [resource_evidence.execution]
 expression = "76n + 34"
@@ -84,29 +84,30 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.object_disoriented.generator:object_disoriented"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: one tree path, 76 ops a level" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.object_disoriented.tests.formulas:_workspace"
+# Frames alternate short and branch bodies. B returns before branch descent.
+expression = "(6n+8)bl(C)+(n+2)bl(16n+40)+8bl(6n+9)+6bit_stride(15,6,n+1)+24n+68+bl(n)"
+source_terms = { names = ["C"], provider = "esolangs.languages.object_disoriented.tests.formulas:workspace_terms" }
 exact = false
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.object_disoriented.generator:object_disoriented"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, c code ids, 2n+4 frames", formula = "F + H + M + bl(6n+9) + bl(n) + 14" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}. C counts built-ins and each object or class form" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.object_disoriented.tests.formulas:_chars"
+cases = [
+    { through = 1, expression = "min(24T+56,H)" },
+    { through = 8, expression = "H" },
+    { expression = "min(24T+56,H)" },
+]
+source_terms = { names = ["H"], provider = "esolangs.languages.object_disoriented.tests.formulas:scaling_terms" }
 exact = [2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.object_disoriented.generator:object_disoriented"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} to n = 8, at most min(24T+56, S)", formula = "D" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, exact n=2..8" }
 
 [semantic_evidence]
 version = 1

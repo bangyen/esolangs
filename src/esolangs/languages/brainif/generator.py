@@ -19,7 +19,7 @@ Decisions:
     node before one of its children (:func:`_chains`), dropping that goto.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from itertools import count, pairwise
 from typing import NamedTuple
 
@@ -33,6 +33,8 @@ from esolangs.generation.helpers import (
     input_weights,
     read_at,
 )
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.runtime._program import Program
 
 
 def _resolve(lines: list[str], width: int | None = None) -> str:
@@ -466,7 +468,7 @@ class _Strip:
     bit instead, which is what stops that level's loop.
     """
 
-    def __init__(self, cells: str, weights: list[int]) -> None:
+    def __init__(self, cells: str, weights: Sequence[int]) -> None:
         """Place the markers and fix the alphabet; ``weights[i]`` is ``m_i``.
 
         An ignored input weighs 0 and only steps the pointer.  Levels ``i < j``
@@ -551,7 +553,7 @@ def _emit_strip_cells(out: _Lines, strip: _Strip, size: int) -> None:
 
 
 def _emit_linear_read(
-    out: _Lines, strip: _Strip, weights: list[int], size: int, i: int
+    out: _Lines, strip: _Strip, weights: Sequence[int], size: int, i: int
 ) -> None:
     """Emit input ``i``'s read and the walk its zero branch takes."""
     far, after = f"far_{i}", f"after_{i}"
@@ -595,7 +597,7 @@ def _emit_linear_output(out: _Lines, strip: _Strip) -> None:
     out.add("")
 
 
-def _brainif_linear(truth_table: str, weights: list[int] | None = None) -> str:
+def _brainif_linear(truth_table: str, weights: Sequence[int] | None = None) -> str:
     """Emit a linear spatial lookup for BrainIf.
 
     One cell an entry, carrying its bit *and* its parity -- ``{0, 1}`` even,
@@ -666,3 +668,15 @@ def _emit_loop(lines: list[str], strip: _Strip, level: int, size: int) -> None:
 def _balance(_table: str, default: str) -> str:
     """Return the DAG; the full and small zero-jump trees never won (n=1..8)."""
     return default
+
+
+def brainif_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return brainif(request.table, request.width)
+    return brainif(request.table)
+
+
+def brainif_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(request.table, request.text_source())

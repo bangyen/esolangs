@@ -14,6 +14,7 @@ Decisions:
     by index has no subtrees to share.
 """
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import (
@@ -22,6 +23,8 @@ from esolangs.generation.helpers import (
     read_at,
     symmetric_weights,
 )
+from esolangs.generation.requests import GenerationRequest
+from esolangs.runtime._program import Program
 
 #: Bits an index digit carries: seven is the widest power of two a byte can
 #: also count out (:func:`_deleter` plants that many in the digit below).
@@ -97,7 +100,7 @@ def circlefuck(truth_table: str) -> str:
     return min(plain, _counted(n, *symmetric), key=len)
 
 
-def _counted(n: int, weights: list[int], table: str) -> str:
+def _counted(n: int, weights: Sequence[int], table: str) -> str:
     """Count the essential bits into one digit and delete that many entries.
 
     A symmetric table has m + 1 count entries for m essential inputs
@@ -121,3 +124,8 @@ def _deleter(digit: int) -> str:
     if digit == 0:
         return "[-<}]"
     return f"[-<{'+' * (1 << _DIGIT_BITS)}{_deleter(digit - 1)}>]"
+
+
+def circlefuck_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    return circlefuck(request.table)

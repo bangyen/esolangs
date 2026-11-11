@@ -8,17 +8,17 @@ admitted = 2026-08-13T16:00:01-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "—"
-definitions = ["K(i) = bits of the ith key's value, exact", "G = the program's ( count", "N = 1 + n + min(G, ⌊T/24⌋)"]
+definitions = ["K(i) = bits of the ith key's value, exact", "G = the program's ( count"]
 
 [generator_sizes]
-"00000001" = { commands = 132, commands_by_row = { "0" = 108, "1" = 108, "2" = 108, "3" = 108, "4" = 118, "5" = 118, "6" = 132, "7" = 132 }, source_units = 132 }
-"00001100" = { commands = 102, commands_by_row = { "0" = 79, "1" = 79, "2" = 79, "3" = 79, "4" = 92, "5" = 92, "6" = 102, "7" = 102 }, source_units = 102 }
-"00110110" = { commands = 152, commands_by_row = { "0" = 112, "1" = 112, "2" = 112, "3" = 112, "4" = 129, "5" = 129, "6" = 142, "7" = 152 }, source_units = 152 }
-"0110" = { commands = 102, commands_by_row = { "0" = 82, "1" = 82, "2" = 92, "3" = 102 }, source_units = 102 }
-"01101001" = { commands = 181, commands_by_row = { "0" = 121, "1" = 121, "2" = 131, "3" = 141, "4" = 140, "5" = 150, "6" = 161, "7" = 181 }, source_units = 181 }
-"0110100110010110" = { commands = 312, commands_by_row = { "0" = 166, "1" = 166, "2" = 176, "3" = 186, "4" = 185, "5" = 195, "6" = 206, "7" = 226, "8" = 194, "9" = 204, "10" = 215, "11" = 235, "12" = 230, "13" = 250, "14" = 272, "15" = 312 }, source_units = 312 }
-"1101001101101101" = { commands = 254, commands_by_row = { "0" = 156, "1" = 156, "2" = 170, "3" = 170, "4" = 167, "5" = 167, "6" = 181, "7" = 181, "8" = 182, "9" = 182, "10" = 209, "11" = 219, "12" = 203, "13" = 203, "14" = 244, "15" = 254 }, source_units = 254 }
-"11111110" = { commands = 132, commands_by_row = { "0" = 99, "1" = 99, "2" = 99, "3" = 99, "4" = 106, "5" = 106, "6" = 116, "7" = 132 }, source_units = 132 }
+"00000001" = { commands_by_row = { "0" = 108, "1" = 108, "2" = 108, "3" = 108, "4" = 118, "5" = 118, "6" = 132, "7" = 132 }, source_units = 132 }
+"00001100" = { commands_by_row = { "0" = 79, "1" = 79, "2" = 79, "3" = 79, "4" = 92, "5" = 92, "6" = 102, "7" = 102 }, source_units = 102 }
+"00110110" = { commands_by_row = { "0" = 112, "1" = 112, "2" = 112, "3" = 112, "4" = 129, "5" = 129, "6" = 142, "7" = 152 }, source_units = 152 }
+"0110" = { commands_by_row = { "0" = 82, "1" = 82, "2" = 92, "3" = 102 }, source_units = 102 }
+"01101001" = { commands_by_row = { "0" = 121, "1" = 121, "2" = 131, "3" = 141, "4" = 140, "5" = 150, "6" = 161, "7" = 181 }, source_units = 181 }
+"0110100110010110" = { commands_by_row = { "0" = 166, "1" = 166, "2" = 176, "3" = 186, "4" = 185, "5" = 195, "6" = 206, "7" = 226, "8" = 194, "9" = 204, "10" = 215, "11" = 235, "12" = 230, "13" = 250, "14" = 272, "15" = 312 }, source_units = 312 }
+"1101001101101101" = { commands_by_row = { "0" = 156, "1" = 156, "2" = 170, "3" = 170, "4" = 167, "5" = 167, "6" = 181, "7" = 181, "8" = 182, "9" = 182, "10" = 209, "11" = 219, "12" = 203, "13" = 203, "14" = 244, "15" = 254 }, source_units = 254 }
+"11111110" = { commands_by_row = { "0" = 99, "1" = 99, "2" = 99, "3" = 99, "4" = 106, "5" = 106, "6" = 116, "7" = 132 }, source_units = 132 }
 
 [catalogue]
 sharing_local = "_three_x_emit"  # defer repeated blocks behind flags
@@ -66,7 +66,7 @@ rule = "parity"
 size = 2351
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.three_x.generator:three_x"
+construction = "esolangs.languages.three_x.generator:three_x_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -74,7 +74,7 @@ rule = "and"
 size = 472
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.three_x.generator:three_x"
+construction = "esolangs.languages.three_x.generator:three_x_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -83,10 +83,11 @@ seed = 1847
 size = 9050
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.three_x.generator:three_x"
+construction = "esolangs.languages.three_x.generator:three_x_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.three_x.generator:three_x_request"
 
 [resource_evidence.execution]
 expression = "L"
@@ -94,29 +95,28 @@ exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.three_x.generator:three_x"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the all-ones row enters every guard, no loop repeats" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.three_x.tests.formulas:_three_x"
+# One guard leaves a three-bit item. Shared blocks admit at most floor(T/24) flag names.
+expression = "n*bl(L)+bl(2n-1)+3G+2n+2K+6bl(n+min(G,floor(T/24)))+9+S+3(1+n+min(G,floor(T/24)))"
+source_terms = { names = ["G", "K", "S"], provider = "esolangs.languages.three_x.tests.formulas:workspace_terms" }
 exact = false
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.three_x.generator:three_x"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "n·bl(L) + bl(2n-1) + 3G + 2n + 2K(N) + 6bl(N-1) + 9 + Σ_{i≤N}(K(i)+3)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. G counts guards, K is the last key width and S sums the admitted key widths" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.three_x.tests.formulas:_chars"
+# A split costs more than a leaf under the fixed assignment. The
+# rank-r key uses 1+3bl(r) characters, and each input read/scaler adds
+# 23 more. Summing over the tree weights each key by its level width.
+expression = "13T+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+2"
 exact = false
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.three_x.generator:three_x"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: the plain tree under fixed keys", formula = "K" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: the plain tree under fixed keys" }
 
 [semantic_evidence]
 version = 1

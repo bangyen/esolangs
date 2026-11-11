@@ -1,11 +1,44 @@
 """Runtime and compiler capabilities for Bitdeque."""
 
 from esolangs.languages.bitdeque.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend, TemplateSpec
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
 from esolangs.runtime._definition import RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend, TemplateSpec
+    from esolangs.registry._functions import FunctionRef
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.bitdeque.generator", "bitdeque_request"
+        ),
+        layout_width=True,
+        same_layout=FunctionRef(
+            "esolangs.languages.bitdeque.generator",
+            "_same_layout",
+            ("template", "plain", "layout"),
+        ),
+        # Space-delimited, but ``GOTO`` and its target must stay on one line.
+        wrap=FunctionRef(
+            "esolangs.languages.bitdeque.generator", "_bitdeque", ("program", "width")
+        ),
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.bitdeque.generator", "bitdeque_balance_request"
+        ),
+        template=TemplateSpec(
+            setters=FunctionRef(
+                "esolangs.languages.bitdeque.generator",
+                "bitdeque_setters",
+                ("template", "n"),
+            )
+        ),
+    )
+
 
 LANGUAGE = Language(
     "Bitdeque",
@@ -16,32 +49,7 @@ LANGUAGE = Language(
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.bitdeque.generator",
-            "bitdeque",
-            ("truth_table", "width"),
-        ),
-        same_layout=FunctionRef(
-            "esolangs.languages.bitdeque.generator",
-            "_same_layout",
-            ("template", "plain", "layout"),
-        ),
-        # Space-delimited, but ``GOTO`` and its target must stay on one line.
-        wrap=FunctionRef(
-            "esolangs.languages.bitdeque.generator", "_bitdeque", ("program", "width")
-        ),
-        balance=FunctionRef(
-            "esolangs.languages.bitdeque.generator", "_balance", ("_table", "default")
-        ),
-        template=TemplateSpec(
-            setters=FunctionRef(
-                "esolangs.languages.bitdeque.generator",
-                "bitdeque_setters",
-                ("template", "n"),
-            )
-        ),
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
         note="Bitdeque has no output instruction and dumps its deque at "

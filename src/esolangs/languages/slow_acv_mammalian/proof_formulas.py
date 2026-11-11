@@ -141,59 +141,48 @@ def _plan(n: int) -> _Plan:
     return _Plan(table, window, jump, prologue, base, levels, weights)
 
 
-def execution(n: int, program: str) -> int:
-    """E: first jump, prologue, per-level lists on the all-ones path, tail."""
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """Measure the literal seed or the all-essential plan's component paths."""
     if "LEAPFROG" not in program and program:
-        return n + 3 + program.split().count("SEED")
+        return {"C": 1, "S": program.split().count("SEED"), "J": 0, "P": 0, "V": 0}
     plan = _plan(n)
-    levels = sum(r["lvl"] for r in plan.levels)
-    return plan.jump + plan.prologue + levels + _ROUTE_OUT + _DISPATCH + 9
+    return {
+        "C": 0,
+        "S": 0,
+        "J": plan.jump,
+        "P": plan.prologue,
+        "V": sum(r["lvl"] for r in plan.levels),
+    }
 
 
-def _tokens(n: int) -> int:
-    """Program tokens: the first window, prologue, levels and tail."""
-    plan = _plan(n)
-    levels = sum(r["len"] for r in plan.levels)
-    return plan.window + plan.prologue + levels + _ROUTE_OUT + _DISPATCH + 2
-
-
-def characters(n: int, _: str) -> int:
-    """V: leaf slots and gaps exactly, every other token at its list bound.
-
-    A slot is 5 unit + 19 characters (a guard SPRINT ends it; another replaces
-    a gap SEED at each block start) and the rest of the table SEEDs, so the
-    table is at most 20 T + 5 table; the jump, prologue and levels count 5 per
-    token plus 4 more for each non-SEED one.
-    """
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Price the all-essential plan's token and non-SEED counts."""
     plan = _plan(n)
     pools = min(n, 5) - 1
-    delta = sum(8 << k for k in range(1, pools + 1))
+    delta = 16 * ((1 << pools) - 1)
     chunks = _window(plan.table)[1]
-    head = 5 * (plan.window - plan.table) + 4 * (2 * chunks + 4)
-    non_seed = 2 * delta + 2 * (6 + 2 * pools) + 3 * (6 + 2 * pools)
-    non_seed += _raise(plan.base)
-    body = 5 * plan.prologue + 4 * non_seed
-    for r in plan.levels:
-        body += 5 * r["len"] + 4 * (r["pn"] + r["arm"] + r["z"])
-    tail = 9 * (_ROUTE_OUT + _DISPATCH + 2)
-    return head + 20 * (1 << n) + 5 * plan.table + body + tail
+    return {
+        "W": plan.window,
+        "P": plan.prologue,
+        "Q": sum(r["len"] for r in plan.levels),
+        "C": chunks,
+        "U": 2 * delta + 5 * (6 + 2 * pools) + _raise(plan.base),
+        "M": sum(r["pn"] + r["arm"] + r["z"] for r in plan.levels),
+    }
 
 
-def workspace(n: int, program: str) -> int:
-    """B: 8 bits a cell on arrays 0 and 16, the pools' zeros, heads, counters.
-
-    Array 0 ends holding its sum over 254 plus four small cells a level (the
-    plant, the input bit, the launder, the tuning byte) and one more; array 16
-    its sum over 238 plus two a level and four; both only grow.
-    """
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """Measure constant seed heads or the generic plan's token and bank widths."""
     if "LEAPFROG" not in program and program:
         seeds = program.split().count("SEED")
-        heads = sum((k * seeds).bit_length() for k in range(1, 24))
-        return 6 * n + heads + 9 + (n + seeds + 3).bit_length() + n.bit_length()
+        return {
+            "C": 1,
+            "S": seeds,
+            "K": sum((k * seeds).bit_length() for k in range(1, 24)),
+            "N": 0,
+            "A": 0,
+        }
     plan = _plan(n)
-    length = _tokens(n)
-    banked = plan.base + sum(plan.weights)
-    cells = length // 254 + 4 * n + 1 + banked // 238 + 2 * n + 4
-    pools = sum(2 * (8 << k) + 16 for k in range(1, min(n, 5)))
-    bl = int.bit_length
-    return 8 * 23 + 8 * cells + pools + 16 + bl(length) + bl(length + 256) + 6 + bl(n)
+    levels = sum(r["len"] for r in plan.levels)
+    length = plan.window + plan.prologue + levels + _ROUTE_OUT + _DISPATCH + 2
+    return {"C": 0, "S": 0, "K": 0, "N": length, "A": plan.base + sum(plan.weights)}

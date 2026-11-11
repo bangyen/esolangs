@@ -9,7 +9,7 @@ from tests.interpreters.runner import run_program
 from tests.support.raises import assert_rejected_with_hint
 
 
-def test_wiki_echo_and_command_order() -> None:
+def test_wiki_echo_and_command_order(monkeypatch) -> None:
     from esolangs.languages.unary.tests.oracle_checks import check_raw_unary
 
     check_raw_unary()
@@ -17,6 +17,18 @@ def test_wiki_echo_and_command_order() -> None:
     assert run_program(run, "0" * 108, "Z") == "Z"
     assert run_program(run, "0" * 84) == "\x01"
     assert run_program(run, "0" * 92) == "ÿ"
+
+    from esolangs.compressed import CompressedText
+    from esolangs.languages.unary import interpreter
+    from tests.support.prepared_support import check_image_reuse
+
+    check_image_reuse(
+        "Unary",
+        CompressedText.from_chunks(("0" * 108,)),
+        interpreter,
+        "decode",
+        monkeypatch,
+    )
 
 
 @pytest.mark.parametrize("code", ["", "0", " \n\t"])

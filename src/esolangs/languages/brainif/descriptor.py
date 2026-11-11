@@ -1,31 +1,40 @@
 """Runtime and compiler capabilities for BrainIf."""
 
 from esolangs.languages.brainif.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
+from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.brainif.generator", "brainif_request"
+        ),
+        layout_width=True,
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.brainif.generator", "brainif_balance_request"
+        ),
+        no_wrap="each line is one instruction and goto targets are line numbers",
+    )
+
 
 LANGUAGE = Language(
     "BrainIf",
     RuntimeSpec(
         "brainif",
         category="tape_based",
-        split=True,
+        source_policy=LineSourcePolicy(),
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.brainif.generator", "brainif", ("truth_table", "width")
-        ),
-        balance=FunctionRef(
-            "esolangs.languages.brainif.generator", "_balance", ("_table", "default")
-        ),
-        no_wrap="each line is one instruction and goto targets are line numbers",
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(
         input_shape="char_stream",
     ),

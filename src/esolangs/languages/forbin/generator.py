@@ -28,7 +28,7 @@ Decisions:
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from itertools import count, islice
 from string import ascii_letters
 
@@ -41,8 +41,10 @@ from esolangs.generation.helpers import (
     short_name,
     subtree_ids,
 )
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
+from esolangs.runtime._program import Program
 
 _FORBIN_ALPHABET = ascii_letters
 _FORBIN_RESERVED = {"for", "in", "main", "out", "return"}
@@ -128,7 +130,7 @@ def forbin(truth_table: str, width: int | None = None) -> str:
 
 
 def _build_projected(
-    weights: list[int], table: str, width: int | None, bits: int
+    weights: Sequence[int], table: str, width: int | None, bits: int
 ) -> str:
     """Build one register size, reusing the projection across the race."""
     if width is not None:
@@ -164,7 +166,7 @@ def _wrapped(program: str, width: int) -> str:
     return wrap_space_delimited(" ".join(tokens), width)
 
 
-def _reads(weights: list[int], names: _Names) -> str:
+def _reads(weights: Sequence[int], names: _Names) -> str:
     """Return the one assignment that reads every input's low bit.
 
     An input of weight 0 is ignored: its low bit goes to the scratch name.
@@ -333,3 +335,15 @@ def _balance(table: str, default: str) -> str:
     )
     rows = _join_tokens(spaced, width, "").split("\n")
     return "\n".join(row.rstrip() for row in rows)
+
+
+def forbin_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return forbin(request.table, request.width)
+    return forbin(request.table)
+
+
+def forbin_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(request.table, request.text_source())

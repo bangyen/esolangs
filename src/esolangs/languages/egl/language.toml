@@ -8,18 +8,17 @@ admitted = 2026-09-13T09:46:59-04:00
 [proof_status]
 labels = ["finite lookup"]
 qualification = "a boustrophedon table has three rows per block; binary weights walk horizontally or down whole blocks; symmetric tables retain the count reader"
-definitions = ["F = 3T+25n+digits(T)+8 through n=3; 2T+c+5r+25n+digits(c)+digits(3r)+1 beyond; c = 2^min(n,floor((n+3)/2)), r = T/c", "E = 3T+85n+5 through n=3; 2T+c+5r+85n-1 beyond, with c,r as in F", "W = 3T+2n+10+bl(L-d-3)+bl(L-d-9)+2bl(n) through n=3, d = digits(T); wh+7+2b(w-1)+2b(h-1)+2b(B)+2b(n) beyond; w,h declared dimensions, B body length, b(x) = max(1,bl(x))"]
 
 
 [generator_sizes]
-"00000001" = { commands = 270, commands_by_row = { "0" = 261, "1" = 264, "2" = 264, "3" = 267, "4" = 264, "5" = 267, "6" = 267, "7" = 270 }, source_units = 94 }
-"00001100" = { commands = 186, commands_by_row = { "0" = 179, "1" = 179, "2" = 182, "3" = 182, "4" = 183, "5" = 183, "6" = 186, "7" = 186 }, source_units = 70 }
-"00110110" = { commands = 281, commands_by_row = { "0" = 268, "1" = 271, "2" = 272, "3" = 275, "4" = 274, "5" = 277, "6" = 278, "7" = 281 }, source_units = 105 }
-"0110" = { commands = 183, commands_by_row = { "0" = 177, "1" = 180, "2" = 180, "3" = 183 }, source_units = 67 }
-"01101001" = { commands = 271, commands_by_row = { "0" = 262, "1" = 265, "2" = 265, "3" = 268, "4" = 265, "5" = 268, "6" = 268, "7" = 271 }, source_units = 95 }
-"0110100110010110" = { commands = 358, commands_by_row = { "0" = 346, "1" = 349, "2" = 349, "3" = 352, "4" = 349, "5" = 352, "6" = 352, "7" = 355, "8" = 349, "9" = 352, "10" = 352, "11" = 355, "12" = 352, "13" = 355, "14" = 355, "15" = 358 }, source_units = 122 }
-"1101001101101101" = { commands = 384, commands_by_row = { "0" = 366, "1" = 369, "2" = 370, "3" = 373, "4" = 372, "5" = 375, "6" = 376, "7" = 379, "8" = 371, "9" = 374, "10" = 375, "11" = 378, "12" = 377, "13" = 380, "14" = 381, "15" = 384 }, source_units = 148 }
-"11111110" = { commands = 272, commands_by_row = { "0" = 263, "1" = 266, "2" = 266, "3" = 269, "4" = 266, "5" = 269, "6" = 269, "7" = 272 }, source_units = 96 }
+"00000001" = { commands_by_row = { "0" = 261, "1" = 264, "2" = 264, "3" = 267, "4" = 264, "5" = 267, "6" = 267, "7" = 270 }, source_units = 94 }
+"00001100" = { commands_by_row = { "0" = 179, "1" = 179, "2" = 182, "3" = 182, "4" = 183, "5" = 183, "6" = 186, "7" = 186 }, source_units = 70 }
+"00110110" = { commands_by_row = { "0" = 268, "1" = 271, "2" = 272, "3" = 275, "4" = 274, "5" = 277, "6" = 278, "7" = 281 }, source_units = 105 }
+"0110" = { commands_by_row = { "0" = 177, "1" = 180, "2" = 180, "3" = 183 }, source_units = 67 }
+"01101001" = { commands_by_row = { "0" = 262, "1" = 265, "2" = 265, "3" = 268, "4" = 265, "5" = 268, "6" = 268, "7" = 271 }, source_units = 95 }
+"0110100110010110" = { commands_by_row = { "0" = 346, "1" = 349, "2" = 349, "3" = 352, "4" = 349, "5" = 352, "6" = 352, "7" = 355, "8" = 349, "9" = 352, "10" = 352, "11" = 355, "12" = 352, "13" = 355, "14" = 355, "15" = 358 }, source_units = 122 }
+"1101001101101101" = { commands_by_row = { "0" = 366, "1" = 369, "2" = 370, "3" = 373, "4" = 372, "5" = 375, "6" = 376, "7" = 379, "8" = 371, "9" = 374, "10" = 375, "11" = 378, "12" = 377, "13" = 380, "14" = 381, "15" = 384 }, source_units = 148 }
+"11111110" = { commands_by_row = { "0" = 263, "1" = 266, "2" = 266, "3" = 269, "4" = 266, "5" = 269, "6" = 269, "7" = 272 }, source_units = 96 }
 
 [ablations]
 archive_refs = [
@@ -66,7 +65,7 @@ rule = "parity"
 size = 288
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.egl.generator:egl"
+construction = "esolangs.languages.egl.generator:egl_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -74,7 +73,7 @@ rule = "and"
 size = 284
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.egl.generator:egl"
+construction = "esolangs.languages.egl.generator:egl_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -83,40 +82,44 @@ seed = 1847
 size = 1936
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.egl.generator:egl"
+construction = "esolangs.languages.egl.generator:egl_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.egl.generator:egl_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.egl.proof_formulas:execution"
+# The worst row paints T-1 ones and takes every guard.
+expression = "(1+R)*(3T+85n+5+min(1,max(0,n-3))*(-T+2^min(n,floor((n+3)/2))+5T/2^min(n,floor((n+3)/2))-6))+R"
+source_terms = { names = ["R"], provider = "esolangs.languages.egl.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.egl.generator:egl"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; at most 2E+1 with wrapping newlines", formula = "E default" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. R marks wrapping with additional no-ops" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.egl.proof_formulas:workspace"
+# Small grids retain the original cursor offsets. Large grids use a seven-bit guard allowance.
+expression = "(1-G)*(3T+2n+10+bl(L-digits(T)-3)+bl(L-digits(T)-9))+G*(W*H+7+2max(1,bl(W-1))+2max(1,bl(H-1))+2max(1,bl(B)))+2bl(n)"
+source_terms = { names = ["G", "W", "H", "B"], provider = "esolangs.languages.egl.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.egl.generator:egl"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: grid, one counter frame and cursors", formula = "W" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. G marks the grid route, W and H are its dimensions, and B counts body characters" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.egl.tests.formulas:_chars"
+# Every input matters in the off-diagonal zero witness. Ignored reads
+# reduce the grid and replace a weighted guard by x.
+cases = [
+    { through = 3, expression = "3T+25n+digits(T)+8" },
+    { expression = "2T+2^⌊(n+3)/2⌋+5·2^(n-⌊(n+3)/2⌋)+25n+digits(2^⌊(n+3)/2⌋)+digits(3·2^(n-⌊(n+3)/2⌋))+1" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.egl.generator:egl"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: full binary layout with T-1 painted ones", formula = "F" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: T-1 painted ones" }
 
 [semantic_evidence]
 version = 1

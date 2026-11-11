@@ -8,17 +8,16 @@ admitted = 2026-10-15T13:25:54-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs"
-definitions = ["E = 7 at n=1, 4n+4 from n=2", "W = 24/64/112 at n=2/3/4; 2n^2+34n-61+bl(2n-1) from n=5"]
 
 [generator_sizes]
-"00000001" = { commands = 8, commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 17 }
-"00001100" = { commands = 10, commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 10 }
-"00110110" = { commands = 16, commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 22 }
-"0110" = { commands = 12, commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 12 }
-"01101001" = { commands = 14, commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 14 }
-"0110100110010110" = { commands = 16, commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 16 }
-"1101001101101101" = { commands = 12, commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 42 }
-"11111110" = { commands = 12, commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 21 }
+"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 17 }
+"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 10 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 22 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 12 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 14 }
+"0110100110010110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 16 }
+"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 42 }
+"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 21 }
 
 [catalogue]
 sharing_exempt = "a deeper function literal needs a whole-stack roll to reuse"
@@ -64,7 +63,7 @@ rule = "and"
 size = 136
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.one_i.generator:one_i"
+construction = "esolangs.languages.one_i.generator:one_i_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -73,30 +72,43 @@ seed = 1847
 size = 3294
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.one_i.generator:one_i"
+construction = "esolangs.languages.one_i.generator:one_i_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.one_i.generator:one_i_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.one_i.proof_formulas:execution"
+# Four commands per branch level, then a twelve-command arithmetic tail.
+cases = [
+    { through = 1, expression = "7" },
+    { expression = "4n+4" },
+]
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.one_i.generator:one_i"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: four a branch level, twelve in an arithmetic tail", formula = "E" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: four a branch level, twelve in an arithmetic tail" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.one_i.proof_formulas:workspace"
+# Two retained functions per level, a 17-bit constant tail, and one frame.
+#
+# A maximal mixed OR/XOR tree has length 9T/2-6. Its rightmost offsets
+# need n+2 bits through the third branch, n+3 after that. The root's zero
+# offset costs one bit; each function's tag costs sixteen. The terminal
+# constant frame needs three command bits; its stack is two bits larger
+# than the four-command-bit arithmetic tail. Small offset boundaries are explicit.
+cases = [
+    { through = 2, expression = "24" },
+    { through = 3, expression = "64" },
+    { through = 4, expression = "112" },
+    { expression = "2n²+34n-61+bl(2n-1)" },
+]
 exact = true
 arities = [2, 3, 4, 5, 6, 7, 8, 9]
 first = 2
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.one_i.generator:one_i"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: default frame, stack and input position", formula = "W" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: default frame, stack and input position" }
 
 [resource_evidence.scaling]
 expression = "9T/2 - 6"
@@ -104,8 +116,6 @@ exact = true
 arities = [2, 3, 6]
 first = 2
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.one_i.generator:one_i"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
 
 [semantic_evidence]

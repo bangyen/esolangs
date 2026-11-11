@@ -20,7 +20,8 @@ from esolangs.exceptions import (
     InterpreterLimitError,
     ProgramError,
 )
-from esolangs.registry import INTERPRETERS, LANGUAGES
+from esolangs.outcomes import ExecutionOutcome, _capture_outcome
+from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._lifecycle import CompletionReport
@@ -117,21 +118,28 @@ def run_under_alarm[T](
             )
 
 
-def interpreter_module(name: str) -> ModuleType:
+def interpreter_module(name: str, *, catalog: Catalog | None = None) -> ModuleType:
     """Return the canonical language's interpreter module."""
-    return importlib.import_module(INTERPRETERS[name])
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    return importlib.import_module(catalog.interpreters[name])
 
 
-def run_prepared(
+@_capture_outcome
+def execute_prepared(
     name: str,
     run_fn: Callable[..., Any],
     program: RunnerProgram,
     io_obj: ScriptedIO,
     timeout: float | None,
-) -> ExecutionResult:
+    *,
+    catalog: Catalog | None = None,
+) -> ExecutionOutcome:
     """Execute prepared source and retain output, input usage and declared reports."""
-    import esolangs
+    from esolangs.registry._catalog import get_catalog
 
+    catalog = get_catalog(catalog)
     with interpreter_errors(
         f"the {name} interpreter recursed deeper than CPython's stack "
         "limit allows on this program; the program is well formed, and "
@@ -140,24 +148,27 @@ def run_prepared(
         io_obj,
         language=name,
     ):
-        value = esolangs._run(run_fn, program, io_obj, timeout)  # noqa: SLF001
+        value = run_guard(run_fn, program, io_obj, timeout)
         if not isinstance(value, CompletionReport):
             raise InterpreterLimitError(
                 "completion runner returned no completion report",
                 hint="check the declared completion entry point",
             )
-        capabilities = LANGUAGES[name].runtime.capabilities
+        capabilities = catalog.languages[name].runtime.capabilities
         if not capabilities.accepts_native(value.kind):
             raise InterpreterLimitError(
                 "completion report disagrees with declared policy",
                 hint="check the descriptor and native completion runner",
             )
-    return ExecutionResult(
-        io_obj.getvalue(),
-        io_obj.position(),
-        io_obj.reads,
-        io_obj.past_end,
-        value,
+    return ExecutionOutcome(
+        "completed",
+        ExecutionResult(
+            io_obj.getvalue(),
+            io_obj.position(),
+            io_obj.reads,
+            io_obj.past_end,
+            value,
+        ),
     )
 
 
@@ -216,9 +227,14 @@ def _value_error_hint(message: str, language: str | None) -> str:
     return "check the operands and input against the language's syntax"
 
 
-def _seed_refusal(name: str) -> ArgumentError:
+def _seed_refusal(name: str, *, catalog: Catalog | None = None) -> ArgumentError:
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
     random_languages = ", ".join(
-        language for language, lang in sorted(LANGUAGES.items()) if lang.runtime.random
+        language
+        for language, lang in sorted(catalog.languages.items())
+        if lang.runtime.random
     )
     alternatives = (
         f"the languages that draw are {random_languages}"
@@ -234,29 +250,49 @@ def _seed_refusal(name: str) -> ArgumentError:
     )
 
 
-def check_seed_for(name: str, seed: int | None) -> None:
+def check_seed_for(
+    name: str, seed: int | None, *, catalog: Catalog | None = None
+) -> None:
     """Refuse a seed for a language that draws nothing, before any input."""
-    if seed is not None and not LANGUAGES[name].runtime.random:
-        raise _seed_refusal(name)
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    if seed is not None and not catalog.languages[name].runtime.random:
+        raise _seed_refusal(name, catalog=catalog)
 
 
 def prepare_call(
     name: str,
     program: Program,
     context: ExecutionContext,
+    *,
+    catalog: Catalog | None = None,
 ) -> tuple[RunnerProgram, dict[str, Any]]:
     """Prepare source shape and options for a runner or machine constructor."""
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
     code = (
         program.splitlines()
-        if LANGUAGES[name].runtime.split and isinstance(program, str)
+        if catalog.languages[name].runtime.split and isinstance(program, str)
         else program
     )
+    return code, execution_options(name, context, catalog=catalog)
+
+
+def execution_options(
+    name: str, context: ExecutionContext, *, catalog: Catalog | None = None
+) -> dict[str, Any]:
+    """Bind invocation choices and fresh RNG state without reshaping source."""
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
     options: dict[str, Any] = {}
     if context.scale is not None:
         options["scale"] = context.scale
-    runtime = LANGUAGES[name].runtime
+    runtime = catalog.languages[name].runtime
     if context.seed is not None and not runtime.random:
-        raise _seed_refusal(name)
+        raise _seed_refusal(name, catalog=catalog)
     if runtime.random and (context.seed is not None or context.reproducible):
         try:
             options["rng"] = Seeded(
@@ -267,8 +303,8 @@ def prepare_call(
                 ArgumentError(str(exc)),
                 ("use a supported seed value, for example the integer seed=0"),
             ) from exc
-    options.update(dialect_options(name, context.settings))
-    return code, options
+    options.update(dialect_options(name, context.settings, catalog=catalog))
+    return options
 
 
 @contextmanager
@@ -339,3 +375,15 @@ def interpreter_errors(
         if error is original:
             raise
         raise error from original
+
+
+def run_guard[T](
+    run_fn: Callable[..., T],
+    program: RunnerProgram,
+    io_obj: ScriptedIO,
+    timeout: float | None,
+) -> T:
+    """Return ``run_fn``'s result, applying the wall-clock guard when set."""
+    if timeout is None:
+        return run_fn(program, io_obj)
+    return run_under_alarm(run_fn, program, io_obj, timeout)

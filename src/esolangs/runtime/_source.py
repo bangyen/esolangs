@@ -6,7 +6,7 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
 from esolangs.compressed import CompressedText
@@ -17,12 +17,16 @@ from esolangs.runtime._program import Program
 from esolangs.runtime._validate import check_scale
 from esolangs.runtime.source_hints import syntax_error, with_hint
 
+if TYPE_CHECKING:
+    from esolangs.registry._catalog import Catalog
+
+
 type ProgramSource = Program | Artifact | bytes | os.PathLike[str] | IO[str] | IO[bytes]
 
 
 @dataclass(frozen=True, slots=True)
 class _FileSource:
-    """A bounded file snapshot retaining file newline semantics."""
+    """A bounded file snapshot retaining its filename for errors."""
 
     path: str
     content: bytes
@@ -71,8 +75,8 @@ def _read_container(
 
 
 def text_source(source: ProgramSource | _FileSource) -> str:
-    """Load UTF-8 source; only Paths lose one trailing newline."""
-    value, path = _read_container(source)
+    """Decode UTF-8 source without changing line endings or terminators."""
+    value, _path = _read_container(source)
     if isinstance(value, bytes) and value.startswith(b"\x1f\x8b"):
         value = CompressedText(value)
     if isinstance(value, CompressedText):
@@ -92,17 +96,14 @@ def text_source(source: ProgramSource | _FileSource) -> str:
             "pass text source or UTF-8 bytes; use pathlib.Path for a text filename",
             error_type=ProgramError,
         )
+    return value
+
+
+def native_text_source(source: ProgramSource | _FileSource) -> str:
+    """Normalize native text line endings and remove one file terminator."""
     return (
-        value.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n")
-        if path
-        else value
+        text_source(source).replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n")
     )
-
-
-def literal_text_source(source: ProgramSource | _FileSource) -> str:
-    """Preserve file command line feeds, including the last byte."""
-    value, _path = _read_container(source)
-    return text_source(value)
 
 
 def compressed_text_source(source: ProgramSource | _FileSource) -> str | CompressedText:
@@ -133,37 +134,60 @@ _SOURCE_LOADERS: dict[
     SourceLoader, Callable[[ProgramSource | _FileSource], Program]
 ] = {
     SourceLoader.TEXT: text_source,
-    SourceLoader.VERBATIM: literal_text_source,
+    SourceLoader.VERBATIM: text_source,
     SourceLoader.COMPRESSED: compressed_text_source,
     SourceLoader.RASTER: raster_source,
 }
 
 
-def source_for(language: str, source: ProgramSource | _FileSource) -> Program:
+def source_for(
+    language: str,
+    source: ProgramSource | _FileSource,
+    *,
+    catalog: Catalog | None = None,
+    native: bool = False,
+) -> Program:
     """Decode containers using declared policy without importing an interpreter."""
-    from esolangs.registry import LANGUAGES, resolve
+    from esolangs.registry._catalog import get_catalog
 
-    return _SOURCE_LOADERS[LANGUAGES[resolve(language)].runtime.source_loader](source)
+    catalog = get_catalog(catalog)
+
+    loader = catalog.languages[catalog.resolve(language)].runtime.source_loader
+    if native and loader is SourceLoader.TEXT:
+        return native_text_source(source)
+    return _SOURCE_LOADERS[loader](source)
 
 
-def effective_scale(language: str, program: object, scale: int | None) -> int | None:
-    """Prefer an explicit scale, then a record or native raster's metadata."""
-    if scale is None and isinstance(program, (ProgramArtifact, Raster)):
-        from esolangs.registry import resolve
+def effective_scale(
+    language: str, program: object, scale: int | None, *, catalog: Catalog | None = None
+) -> int | None:
+    """Prefer an explicit scale, then the program artifact's metadata."""
+    from esolangs.registry._catalog import get_catalog
 
-        if program.language is None or program.language == resolve(language):
-            return program.scale
+    catalog = get_catalog(catalog)
+    if (
+        scale is None
+        and isinstance(program, ProgramArtifact)
+        and catalog.resolve(program.language) == catalog.resolve(language)
+    ):
+        return program.scale
     return scale
 
 
-def check_scale_for(language: str, scale: int | None) -> None:
+def check_scale_for(
+    language: str, scale: int | None, *, catalog: Catalog | None = None
+) -> None:
     """Validate scale using the interpreter's declared capability."""
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
     if scale is None:
         return
-    from esolangs.registry import LANGUAGES, resolve
 
     check_scale(scale)
-    if not LANGUAGES[resolve(language)].runtime.capabilities.supports_scale:
+    if not catalog.languages[
+        catalog.resolve(language)
+    ].runtime.capabilities.supports_scale:
         raise with_hint(
             ArgumentError("scale is only supported for raster interpreters"),
             ("omit scale for text languages; apply it only to raster source"),

@@ -8,7 +8,6 @@ bf_derivative = true
 [proof_status]
 labels = ["tree", "cap"]
 qualification = "complemented-byte decision tree; constants decrement the final byte before a fixed loop; projections and conjunction guards avoid flags"
-definitions = ["W = max t + bl(n) + bl(n+k): (k,t) = (0,8) (2,8) (3,8) (4,10) (5,17), n+k ≤ 9"]
 evidence = "docs/limitations.md#unary"
 
 [proof_status.audit]
@@ -19,10 +18,10 @@ evidence = "docs/limitations.md#unary"
 
 
 [generator_sizes]
-"00" = { commands = 1, commands_by_row = { "0" = 1, "1" = 1 }, source_units = 13 }
+"00" = { commands_by_row = { "0" = 1, "1" = 1 }, source_units = 13 }
 "0001" = { commands_by_row = { "0" = 4, "1" = 7, "2" = 4 }, commands_by_row_nulls = [3], source_units = 27452351 }
 "01" = { commands_by_row = { "0" = 2 }, commands_by_row_nulls = [1], source_units = 887 }
-"10" = { commands = 3, commands_by_row = { "1" = 3 }, commands_by_row_nulls = [0], source_units = 6839 }
+"10" = { commands_by_row = { "1" = 3 }, commands_by_row_nulls = [0], source_units = 6839 }
 "11" = { commands_by_row = {}, commands_by_row_nulls = [0, 1], source_units = 6903 }
 
 [ablations]
@@ -61,7 +60,7 @@ rule = "parity"
 size = 887
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.unary.generator:unary"
+construction = "esolangs.languages.unary.generator:unary_request"
 
 [[evidence.anchors]]
 arity = 2
@@ -69,7 +68,7 @@ rule = "and"
 size = 27452351
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.unary.generator:unary"
+construction = "esolangs.languages.unary.generator:unary_request"
 
 [[evidence.anchors]]
 arity = 2
@@ -78,10 +77,11 @@ seed = 1847
 size = 109
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.unary.generator:unary"
+construction = "esolangs.languages.unary.generator:unary_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.unary.generator:unary_request"
 
 [resource_evidence.execution]
 expression = "max(n, min(n + 4, 8))"
@@ -89,8 +89,6 @@ exact = true
 arities = [3, 4, 5, 6, 7, 8]
 first = 3
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.unary.generator:unary"
 description = { growth = "unmeasured", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: at most nine commands, the last ] never run" }
 
 [resource_evidence.workspace]
@@ -99,9 +97,7 @@ exact = true
 arities = [2, 3, 4, 5, 6, 7, 8]
 first = 2
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.unary.generator:unary"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the programs of at most nine commands", formula = "W" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {unit} past n={previous}: {formula}", formula = "tape and cursor peaks among admitted nine-command shapes" }
 
 [resource_evidence.scaling]
 qualitative = { growth = "lower bound", text = "worst source length at least 2**T - 1; zero-count encoding" }

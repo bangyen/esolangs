@@ -8,17 +8,16 @@ admitted = 2026-10-15T12:24:04-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "shared residuals read every input depth; a fixed helper stores all code before the root runs"
-definitions = ["F = N(170+4u)+400+u+6n, u is the length of the base-89 name for node N-1", "N = Σ_h min(2^(n-h), 2^2^h), the most distinct subtables", "G = 96n+161+bl(n+1)+bl(n) for constants; otherwise 8(R+26+2B+3A+2H+K)+10+bl(P-1)+bl(n). R/P=word characters/count; A/B=payload name/body lengths; H=helper body length; K=longest key; payload excludes helper/dummy."]
 
 [generator_sizes]
-"00000001" = { commands = 293, commands_by_row = { "0" = 279, "1" = 279, "2" = 279, "3" = 279, "4" = 286, "5" = 286, "6" = 293, "7" = 293 }, source_units = 970 }
-"00001100" = { commands = 286, commands_by_row = { "0" = 279, "1" = 279, "2" = 279, "3" = 279, "4" = 286, "5" = 286, "6" = 286, "7" = 286 }, source_units = 911 }
-"00110110" = { commands = 345, commands_by_row = { "0" = 338, "1" = 338, "2" = 338, "3" = 338, "4" = 345, "5" = 345, "6" = 345, "7" = 345 }, source_units = 1246 }
-"0110" = { commands = 226, commands_by_row = { "0" = 226, "1" = 226, "2" = 226, "3" = 226 }, source_units = 806 }
-"01101001" = { commands = 293, commands_by_row = { "0" = 293, "1" = 293, "2" = 293, "3" = 293, "4" = 293, "5" = 293, "6" = 293, "7" = 293 }, source_units = 1088 }
-"0110100110010110" = { commands = 360, commands_by_row = { "0" = 360, "1" = 360, "2" = 360, "3" = 360, "4" = 360, "5" = 360, "6" = 360, "7" = 360, "8" = 360, "9" = 360, "10" = 360, "11" = 360, "12" = 360, "13" = 360, "14" = 360, "15" = 360 }, source_units = 1370 }
-"1101001101101101" = { commands = 438, commands_by_row = { "0" = 431, "1" = 431, "2" = 438, "3" = 438, "4" = 431, "5" = 431, "6" = 431, "7" = 431, "8" = 438, "9" = 438, "10" = 438, "11" = 438, "12" = 431, "13" = 431, "14" = 438, "15" = 438 }, source_units = 1666 }
-"11111110" = { commands = 293, commands_by_row = { "0" = 279, "1" = 279, "2" = 279, "3" = 279, "4" = 286, "5" = 286, "6" = 293, "7" = 293 }, source_units = 970 }
+"00000001" = { commands_by_row = { "0" = 279, "1" = 279, "2" = 279, "3" = 279, "4" = 286, "5" = 286, "6" = 293, "7" = 293 }, source_units = 970 }
+"00001100" = { commands_by_row = { "0" = 279, "1" = 279, "2" = 279, "3" = 279, "4" = 286, "5" = 286, "6" = 286, "7" = 286 }, source_units = 911 }
+"00110110" = { commands_by_row = { "0" = 338, "1" = 338, "2" = 338, "3" = 338, "4" = 345, "5" = 345, "6" = 345, "7" = 345 }, source_units = 1246 }
+"0110" = { commands_by_row = { "0" = 226, "1" = 226, "2" = 226, "3" = 226 }, source_units = 806 }
+"01101001" = { commands_by_row = { "0" = 293, "1" = 293, "2" = 293, "3" = 293, "4" = 293, "5" = 293, "6" = 293, "7" = 293 }, source_units = 1088 }
+"0110100110010110" = { commands_by_row = { "0" = 360, "1" = 360, "2" = 360, "3" = 360, "4" = 360, "5" = 360, "6" = 360, "7" = 360, "8" = 360, "9" = 360, "10" = 360, "11" = 360, "12" = 360, "13" = 360, "14" = 360, "15" = 360 }, source_units = 1370 }
+"1101001101101101" = { commands_by_row = { "0" = 431, "1" = 431, "2" = 438, "3" = 438, "4" = 431, "5" = 431, "6" = 431, "7" = 431, "8" = 438, "9" = 438, "10" = 438, "11" = 438, "12" = 431, "13" = 431, "14" = 438, "15" = 438 }, source_units = 1666 }
+"11111110" = { commands_by_row = { "0" = 279, "1" = 279, "2" = 279, "3" = 279, "4" = 286, "5" = 286, "6" = 293, "7" = 293 }, source_units = 970 }
 
 [ablations]
 archive_refs = [
@@ -60,7 +59,7 @@ seed = 1847
 size = 33170
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.quassaunt.generator:quassaunt"
+construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -68,40 +67,42 @@ rule = "parity"
 size = 3062
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.quassaunt.generator:quassaunt"
+construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.quassaunt.proof_formulas:execution"
+# The full diagram attains the store-path ceiling without any seven-word chain savings.
+expression = "C*(26(residuals(n)+2)+15n+66)+(1-C)*(n+2)+2Q"
+source_terms = { names = ["C", "Q"], provider = "esolangs.languages.quassaunt.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "steps"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.quassaunt.generator:quassaunt"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: store loop, then one path", formula = "26N + 15n + 66" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks shared stores and Q counts concatenations" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.quassaunt.proof_formulas:workspace"
+# The raw frame retains the extra literal words and concatenate commands introduced by cuts.
+expression = "8R+(1-C)*(8(n+1)+bl(n+1)+1)+C*(8(26+2B+3A+2H+K)+10+bl(W-1))+bl(n)"
+source_terms = { names = ["C", "R", "B", "A", "H", "K", "W"], provider = "esolangs.languages.quassaunt.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.quassaunt.generator:quassaunt"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: frames, stack, globals, locals and input", formula = "G" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C shared stores, R characters, W words, A names, B bodies, H helper, K longest key" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.quassaunt.tests.formulas:_chars"
+# The internal residual cap plus both constant leaves bounds stored
+# triples. W is the longest bijective name over the generator's alphabet.
+expression = "(residuals(n)+2)(170+4W)+400+W+6n"
+source_terms = { names = ["W"], provider = "esolangs.languages.quassaunt.tests.formulas:scaling_terms" }
 exact = false
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.quassaunt.generator:quassaunt"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: bounded names and nodes", formula = "F" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: bounded names and nodes" }
 
 [semantic_evidence]
 version = 1

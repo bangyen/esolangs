@@ -1,11 +1,31 @@
 """Runtime and compiler capabilities for Clockwise."""
 
 from esolangs.languages.clockwise.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend, Shape
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
-from esolangs.runtime._definition import RuntimeSpec
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
+from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend, Shape
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.clockwise.generator", "clockwise_request"
+        ),
+        layout_width=True,
+        # Not a tree: a countdown stops on the entry's own column.
+        shape=Shape.LOOKUP,
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.clockwise.generator", "clockwise_balance_request"
+        ),
+        no_wrap="a row is a ring row; the walk's turns sit at fixed cells",
+        grid=True,
+    )
+
 
 LANGUAGE = Language(
     "Clockwise",
@@ -15,23 +35,10 @@ LANGUAGE = Language(
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
-        split=True,
+        source_policy=LineSourcePolicy(),
         empty_program="Clockwise program cannot be empty",
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.clockwise.generator",
-            "clockwise",
-            ("truth_table", "width"),
-        ),
-        # Not a tree: a countdown stops on the entry's own column.
-        shape=Shape.LOOKUP,
-        balance=FunctionRef(
-            "esolangs.languages.clockwise.generator", "_balance", ("table", "default")
-        ),
-        no_wrap="a row is a ring row; the walk's turns sit at fixed cells",
-        grid=True,
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(
         input_shape="char_stream_cyclic",
         note="Clockwise reads all its input bits in one go, so they go "

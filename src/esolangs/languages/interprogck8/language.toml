@@ -17,14 +17,14 @@ qualification = "a read's 1 arm hops to the far child, short inside a cluster an
 definitions = ["R = the program's lines"]
 
 [generator_sizes]
-"00000001" = { commands = 37, commands_by_row = { "0" = 49, "1" = 49, "2" = 49, "3" = 49, "4" = 43, "5" = 43, "6" = 43, "7" = 37 }, source_units = 983 }
-"00001100" = { commands = 43, commands_by_row = { "0" = 49, "1" = 49, "2" = 49, "3" = 49, "4" = 37, "5" = 37, "6" = 43, "7" = 43 }, source_units = 1000 }
-"00110110" = { commands = 140, commands_by_row = { "0" = 137, "1" = 137, "2" = 125, "3" = 125, "4" = 140, "5" = 134, "6" = 134, "7" = 140 }, source_units = 1605 }
-"0110" = { commands = 51, commands_by_row = { "0" = 51, "1" = 45, "2" = 45, "3" = 51 }, source_units = 723 }
-"01101001" = { commands = 176, commands_by_row = { "0" = 188, "1" = 182, "2" = 182, "3" = 188, "4" = 176, "5" = 182, "6" = 182, "7" = 176 }, source_units = 1375 }
-"0110100110010110" = { commands = 157, commands_by_row = { "0" = 242, "1" = 233, "2" = 233, "3" = 242, "4" = 227, "5" = 236, "6" = 236, "7" = 227, "8" = 157, "9" = 163, "10" = 163, "11" = 157, "12" = 157, "13" = 151, "14" = 151, "15" = 157 }, source_units = 2327 }
-"1101001101101101" = { commands = 270, commands_by_row = { "0" = 331, "1" = 331, "2" = 349, "3" = 331, "4" = 273, "5" = 273, "6" = 258, "7" = 258, "8" = 272, "9" = 260, "10" = 260, "11" = 272, "12" = 270, "13" = 270, "14" = 276, "15" = 270 }, source_units = 3080 }
-"11111110" = { commands = 43, commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 37, "5" = 37, "6" = 37, "7" = 43 }, source_units = 989 }
+"00000001" = { commands_by_row = { "0" = 49, "1" = 49, "2" = 49, "3" = 49, "4" = 43, "5" = 43, "6" = 43, "7" = 37 }, source_units = 983 }
+"00001100" = { commands_by_row = { "0" = 49, "1" = 49, "2" = 49, "3" = 49, "4" = 37, "5" = 37, "6" = 43, "7" = 43 }, source_units = 1000 }
+"00110110" = { commands_by_row = { "0" = 137, "1" = 137, "2" = 125, "3" = 125, "4" = 140, "5" = 134, "6" = 134, "7" = 140 }, source_units = 1605 }
+"0110" = { commands_by_row = { "0" = 51, "1" = 45, "2" = 45, "3" = 51 }, source_units = 723 }
+"01101001" = { commands_by_row = { "0" = 188, "1" = 182, "2" = 182, "3" = 188, "4" = 176, "5" = 182, "6" = 182, "7" = 176 }, source_units = 1375 }
+"0110100110010110" = { commands_by_row = { "0" = 242, "1" = 233, "2" = 233, "3" = 242, "4" = 227, "5" = 236, "6" = 236, "7" = 227, "8" = 157, "9" = 163, "10" = 163, "11" = 157, "12" = 157, "13" = 151, "14" = 151, "15" = 157 }, source_units = 2327 }
+"1101001101101101" = { commands_by_row = { "0" = 331, "1" = 331, "2" = 349, "3" = 331, "4" = 273, "5" = 273, "6" = 258, "7" = 258, "8" = 272, "9" = 260, "10" = 260, "11" = 272, "12" = 270, "13" = 270, "14" = 276, "15" = 270 }, source_units = 3080 }
+"11111110" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 37, "5" = 37, "6" = 37, "7" = 43 }, source_units = 989 }
 
 [catalogue]
 sharing_exempt = "a stop sits on one column, so two parents cannot land on one child"
@@ -69,7 +69,7 @@ seed = 1847
 size = 160984
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
+construction = "esolangs.languages.interprogck8.generator:interprogck8_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -77,7 +77,7 @@ rule = "parity"
 size = 143940
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
+construction = "esolangs.languages.interprogck8.generator:interprogck8_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -85,7 +85,7 @@ rule = "and"
 size = 8160
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
+construction = "esolangs.languages.interprogck8.generator:interprogck8_request"
 
 [[evidence.anchors]]
 arity = 8
@@ -93,10 +93,11 @@ rule = "zero"
 size = 44
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
+construction = "esolangs.languages.interprogck8.generator:interprogck8_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.interprogck8.generator:interprogck8_request"
 
 [resource_evidence.execution]
 provider = "esolangs.languages.interprogck8.tests.formulas:_steps"
@@ -104,19 +105,17 @@ exact = true
 arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, n = 3..12; at most F to n = 34: max of generic and parity walks", formula = "F" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}, n=3..12; ceiling to n=34: {formula}", formula = "maximum of the generic layout walk and parity walk" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.interprogck8.proof_formulas:workspace"
+# The slot and caller frame each hold up to 33 characters, plus a four-bit index.
+expression = "7+bl(R)+bl(2n)+532(1-C)"
+source_terms = { names = ["R", "C"], provider = "esolangs.languages.interprogck8.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 4, 5, 6]
 first = 3
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: accumulator, line cursor, input cursor, slot and frame bodies", formula = "bl(R) + bl(2n) + 543" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. R counts lines and C marks direct constants" }
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.interprogck8.tests.formulas:_chars"
@@ -124,9 +123,7 @@ exact = true
 arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, n = 3..10; at most beyond", formula = "F" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}, n=3..10; ceiling beyond: {formula}", formula = "cluster and flight layout costs" }
 
 [semantic_evidence]
 version = 1
@@ -149,6 +146,6 @@ source = { unit = "chars", value = 1000 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.interprogck8.generator:interprogck8"
+construction = "esolangs.languages.interprogck8.generator:interprogck8_request"
 seed = 0
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Reject a private flight request when free+n-3 exceeds ceiling80; (32,52) formerly returned a negative column. Public general/parity gates already stay below this floor. Valid sources, numeric bounds, pins and Size anchors are unchanged. Existing column invariants cover general arities through40 and parity through31."

@@ -8,8 +8,8 @@ scratch (bytes consumed whole).  Node ``i`` sets ``flag_i``; ``[+`` on the bit
 clears it and runs the one-side (which clears the flag); ``[+`` on the flag runs
 the zero-side only if the flag survived.  Every flag is 0 again on return.
 An ignored input is read into scratch and the tree and the gates run over
-the essential ones.  Constant subtrees fold to a leaf as in
-``helpers.decision_tree_body``; a ``"1"`` leaf flips R, and one leaf executes,
+the essential ones.  Constant subtrees fold to a leaf; a ``"1"`` leaf
+flips R, and one leaf executes,
 so R flips at most once.  From n=4,
 two-input cofactors normalize to shared AND/XOR gates; input flips and output
 bias distinguish their functions without extra flags.  Affine tables stream
@@ -38,6 +38,7 @@ Decisions:
     that rises with arity ([ablations.popcount_stream]).
 """
 
+from collections.abc import Sequence
 from typing import Literal
 
 from esolangs.generation.algebraic import affine_form
@@ -48,8 +49,10 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import ContinuationCost as _Cost
 from esolangs.generation.shared_flag import flag_tree_body
+from esolangs.runtime._program import Program
 
 type _Kind = Literal["and", "xor"]
 type _Normal = tuple[_Kind | None, int, bool, bool, int | None]
@@ -169,7 +172,7 @@ class _Emitter:
         self.move(cell)
         self.emit("[+]")
 
-    def read_inputs(self, weights: list[int]) -> None:
+    def read_inputs(self, weights: Sequence[int]) -> None:
         """Read one byte per weight, an ignored one entirely into scratch.
 
         An essential input's value bit goes to the next cell pair.
@@ -421,3 +424,8 @@ def _boolfuck_tree(truth_table: str) -> str:
     out.printer()
 
     return "".join(out.out)
+
+
+def boolfuck_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    return boolfuck(request.table)

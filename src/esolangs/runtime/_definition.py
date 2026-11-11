@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
+    from esolangs._dialect import DialectSchema
     from esolangs.runtime._capabilities import MachineCapabilities
 
 
@@ -27,28 +28,77 @@ class SourceLoader(StrEnum):
     RASTER = "raster"
 
 
+@dataclass(frozen=True, slots=True)
+class TextSourcePolicy:
+    """Lossless UTF-8 text; explicit native adapters trim or append one terminator."""
+
+    kind: ClassVar[SourceKind] = SourceKind.TEXT
+    loader: ClassVar[SourceLoader] = SourceLoader.TEXT
+    split: ClassVar[bool] = False
+    compressed: ClassVar[bool] = False
+    file_newline: ClassVar[bool] = True
+
+
+@dataclass(frozen=True, slots=True)
+class LineSourcePolicy(TextSourcePolicy):
+    """Decoded text is passed to the interpreter as source lines."""
+
+    split: ClassVar[bool] = True
+
+
+@dataclass(frozen=True, slots=True)
+class VerbatimSourcePolicy(TextSourcePolicy):
+    """Preserve every source newline when importing and exporting files."""
+
+    loader: ClassVar[SourceLoader] = SourceLoader.VERBATIM
+    file_newline: ClassVar[bool] = False
+
+
+@dataclass(frozen=True, slots=True)
+class CompressedSourcePolicy(TextSourcePolicy):
+    """Preserve compressed text storage and use gzip for native exports."""
+
+    loader: ClassVar[SourceLoader] = SourceLoader.COMPRESSED
+    compressed: ClassVar[bool] = True
+
+
+@dataclass(frozen=True, slots=True)
+class RasterSourcePolicy:
+    """Decode native PNG files into pixels for a raster interpreter."""
+
+    kind: ClassVar[SourceKind] = SourceKind.RASTER
+    loader: ClassVar[SourceLoader] = SourceLoader.RASTER
+    split: ClassVar[bool] = False
+    compressed: ClassVar[bool] = False
+    file_newline: ClassVar[bool] = True
+
+
+type SourcePolicy = (
+    TextSourcePolicy
+    | LineSourcePolicy
+    | VerbatimSourcePolicy
+    | CompressedSourcePolicy
+    | RasterSourcePolicy
+)
+
+
 @dataclass(frozen=True)
 class RuntimeSpec:
     """Interpreter, source representation and language-defined runtime choices."""
 
     interpreter: str | None = None
-    #: Pass the interpreter one string per source line.
-    split: bool = False
-    path_like_source: bool = False
-    source_kind: SourceKind = SourceKind.TEXT
-    compressed_source: bool = False
-    source_loader: SourceLoader = field(default=SourceLoader.TEXT, kw_only=True)
-    #: Text exports append a terminator unless every LF is a command.
-    file_newline: bool = True
+    source_policy: SourcePolicy = field(default_factory=TextSourcePolicy, kw_only=True)
     #: One defaulted keyword per supported dialect setting.
     dialect: Callable[..., Any] | None = None
-    dialect_values: Mapping[str, tuple[int | str, ...]] | None = None
+    dialect_schema: DialectSchema | None = None
     random: bool = False
     #: Seed for reproducible stepping; ordinary runs retain real randomness.
     reproducible_seed: int = 0
     #: What an exhausted read does instead of raising EOFError.
     eof: str = ""
     underfed_raises: bool = False
+    #: Whether programs can read stdin. Used for CLI input diagnostics.
+    reads_stdin: bool = field(default=True, kw_only=True)
     #: Error raised when the specification rejects an empty program.
     empty_program: str = ""
     category: str = "other"
@@ -56,36 +106,53 @@ class RuntimeSpec:
     completion_entrypoint: str = field(kw_only=True)
     #: Typed preparation hook in the interpreter module.
     machine_preparation: str = field(kw_only=True)
-    #: Defaults for every dialect choice; absent only without a dialect.
-    dialect_defaults: Mapping[str, int | str] | None = None
 
     #: Explicit machine traits and optional debug surface.
     capabilities: MachineCapabilities = field(kw_only=True)
 
     def __post_init__(self) -> None:
         """Require lifecycle declarations and exact dialect defaults."""
-        if not isinstance(self.source_loader, SourceLoader):
-            raise ValueError("source loader must be a declared policy")
+        if type(self.source_policy) not in (
+            TextSourcePolicy,
+            LineSourcePolicy,
+            VerbatimSourcePolicy,
+            CompressedSourcePolicy,
+            RasterSourcePolicy,
+        ):
+            raise ValueError("source must use a declared policy")
         if self.capabilities is None:
             raise TypeError("runtime capabilities must be declared")
         for name in ("machine_preparation", "completion_entrypoint"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.isidentifier():
                 raise ValueError(f"runtime {name} must name a declared entry point")
-        choices = self.dialect_values or {}
         if self.dialect is None:
-            if self.dialect_defaults is not None or choices:
+            if self.dialect_schema is not None:
                 raise ValueError("dialect metadata requires a validator")
-            return
-        if (
-            not choices
-            or self.dialect_defaults is None
-            or self.dialect_defaults.keys() != choices.keys()
-        ):
-            raise ValueError("dialect defaults must match declared dialect choices")
-        for key, value in self.dialect_defaults.items():
-            if not any(
-                type(value) is type(choice) and value == choice
-                for choice in choices[key]
-            ):
-                raise ValueError(f"default for {key} must be a declared dialect choice")
+        elif self.dialect_schema is None or not self.dialect_schema.choices:
+            raise ValueError("dialect validator requires an explicit schema")
+
+    @property
+    def split(self) -> bool:
+        """Return the source policy's split."""
+        return self.source_policy.split
+
+    @property
+    def source_kind(self) -> SourceKind:
+        """Return the source policy's source kind."""
+        return self.source_policy.kind
+
+    @property
+    def compressed_source(self) -> bool:
+        """Return the source policy's compressed source."""
+        return self.source_policy.compressed
+
+    @property
+    def source_loader(self) -> SourceLoader:
+        """Return the source policy's source loader."""
+        return self.source_policy.loader
+
+    @property
+    def file_newline(self) -> bool:
+        """Return the source policy's file newline."""
+        return self.source_policy.file_newline

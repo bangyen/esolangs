@@ -9,14 +9,14 @@ labels = ["parameterized tree"]
 qualification = "equal-width input programs leave one selector apiece; each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate"
 
 [generator_sizes]
-"00000001" = { commands = 31, commands_by_row = { "0" = 15, "1" = 23, "2" = 15, "3" = 31, "4" = 15, "5" = 23, "6" = 15, "7" = 31 }, source_units = 52 }
-"00001100" = { commands = 17, commands_by_row = { "0" = 24, "1" = 24, "2" = 17, "3" = 17, "4" = 24, "5" = 24, "6" = 17, "7" = 17 }, source_units = 44 }
-"00110110" = { commands = 31, commands_by_row = { "0" = 24, "1" = 31, "2" = 24, "3" = 31, "4" = 24, "5" = 31, "6" = 24, "7" = 31 }, source_units = 74 }
-"0110" = { commands = 22, commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22 }, source_units = 47 }
-"01101001" = { commands = 35, commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35 }, source_units = 88 }
-"0110100110010110" = { commands = 44, commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 153 }
-"1101001101101101" = { commands = 38, commands_by_row = { "0" = 45, "1" = 37, "2" = 45, "3" = 45, "4" = 45, "5" = 44, "6" = 45, "7" = 38, "8" = 45, "9" = 37, "10" = 45, "11" = 45, "12" = 45, "13" = 44, "14" = 45, "15" = 38 }, source_units = 148 }
-"11111110" = { commands = 31, commands_by_row = { "0" = 15, "1" = 23, "2" = 15, "3" = 31, "4" = 15, "5" = 23, "6" = 15, "7" = 31 }, source_units = 52 }
+"00000001" = { commands_by_row = { "0" = 15, "1" = 23, "2" = 15, "3" = 31, "4" = 15, "5" = 23, "6" = 15, "7" = 31 }, source_units = 52 }
+"00001100" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 17, "3" = 17, "4" = 24, "5" = 24, "6" = 17, "7" = 17 }, source_units = 44 }
+"00110110" = { commands_by_row = { "0" = 24, "1" = 31, "2" = 24, "3" = 31, "4" = 24, "5" = 31, "6" = 24, "7" = 31 }, source_units = 74 }
+"0110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22 }, source_units = 47 }
+"01101001" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35 }, source_units = 88 }
+"0110100110010110" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 153 }
+"1101001101101101" = { commands_by_row = { "0" = 45, "1" = 37, "2" = 45, "3" = 45, "4" = 45, "5" = 44, "6" = 45, "7" = 38, "8" = 45, "9" = 37, "10" = 45, "11" = 45, "12" = 45, "13" = 44, "14" = 45, "15" = 38 }, source_units = 148 }
+"11111110" = { commands_by_row = { "0" = 15, "1" = 23, "2" = 15, "3" = 31, "4" = 15, "5" = 23, "6" = 15, "7" = 31 }, source_units = 52 }
 
 [ablations]
 archive_refs = [
@@ -56,7 +56,7 @@ rule = "parity"
 size = 3675
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.underload.generator:underload"
+construction = "esolangs.languages.underload.generator:underload_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -64,7 +64,7 @@ rule = "and"
 size = 157
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.underload.generator:underload"
+construction = "esolangs.languages.underload.generator:underload_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -73,10 +73,11 @@ seed = 1847
 size = 6118
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.underload.generator:underload"
+construction = "esolangs.languages.underload.generator:underload_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.underload.generator:underload_request"
 
 [resource_evidence.execution]
 expression = "10n + 3 + 2⌊(n-1)/2⌋"
@@ -84,8 +85,6 @@ exact = true
 arities = [3, 6]
 first = 3
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.underload.generator:underload"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: n slots, 9 a level, carries" }
 
 [resource_evidence.workspace]
@@ -94,19 +93,25 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.underload.generator:underload"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: spliced program, stack" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.underload.tests.formulas:scaling"
+# F: 153 at n = 4, then 5n + 31T/4 - 3: 7 a node over 5-input halves of <= 241.
+#
+# The plain composition is always a candidate, so a node is at most 7 plus
+# its halves.  241 is the worst 5-input subtree: every ordered pair of
+# 4-input halves whose plain sum passes 234 was built (6.2M); 161 is the
+# exhaustive n = 4 worst.
+cases = [
+    { through = 3, expression = "5n+⌊31T/4⌋-3" },
+    { through = 4, expression = "153" },
+    { expression = "5n+31T/4-3" },
+]
 exact = false
 arities = [4, 5, 6, 7]
 first = 4
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.underload.generator:underload"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: 241 a five-input half", formula = "F" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: 241 a five-input half" }
 
 [semantic_evidence]
 version = 1
@@ -124,5 +129,5 @@ source = { unit = "chars", value = 44 }
 scale = 1
 budget = 10
 band = "fast"
-construction = "esolangs.languages.underload.generator:underload"
+construction = "esolangs.languages.underload.generator:underload_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: correctness repair: one-character !/* setters replace padded space/~ and the padded four-character pair. ()(~)$(!)* drops or concatenates the optional tilde, then appends ! to build ! or ~!. All widths below5 use this builder; no input padding remains. All12720 n1..3 variant rows pass; 276 default templates are byte-identical, with all8 pins and3 Size anchors unchanged. Default proofs/scopes and balanced example remain unchanged. Width1 XOR123->115chars; exhaustive n3 narrow total43620->40572. Width4 now constructs selectors instead of embedding the illegal padded pair. Both preserve the three-column floor and template provenance."

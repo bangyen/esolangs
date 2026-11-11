@@ -4,10 +4,22 @@ A valid table has ``2**n`` entries, so ``n`` is recovered from the length
 and the generators take no ``n`` parameter.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from itertools import pairwise
+from types import MappingProxyType
 from typing import NamedTuple
 
+from esolangs._bindings import MARK as MARK
+from esolangs._bindings import MOST_INPUTS as MOST_INPUTS
+from esolangs._bindings import TEMPLATE_CHAR as TEMPLATE_CHAR
+from esolangs._bindings import Setters as Setters
+from esolangs._bindings import check_setters as check_setters
+from esolangs._bindings import fill_runs as fill_runs
+from esolangs._bindings import mark as mark
+from esolangs._bindings import mark_runs as mark_runs
+from esolangs._bindings import runs as runs
+from esolangs._bindings import unmark as unmark
 from esolangs.exceptions import TruthTableError
 from esolangs.generation.lookup import prefix_counts as _prefix_counts
 from esolangs.generation.lookup import symmetric_outputs as _symmetric_outputs
@@ -64,8 +76,8 @@ def constant_span_test(truth_table: str) -> Callable[[int, int], bool]:
     return constant
 
 
-def subtree_ids(truth_table: str) -> list[list[int]]:
-    """Return an id for every subtable, equal ones at a level sharing one.
+def subtree_ids(truth_table: str) -> tuple[tuple[int, ...], ...]:
+    """Return immutable subtable ids, equal ones at a level sharing one.
 
     ``ids[d][k]`` names the ``k``-th subtable of ``2**(n - d)`` rows:
     ``ids[0]`` is the whole table, ``ids[n]`` its rows.  A constant subtable
@@ -75,13 +87,15 @@ def subtree_ids(truth_table: str) -> list[list[int]]:
     quasi-reduced decision diagram, interned rather than searched), in O(T).
     """
     n = _validate_truth_table(truth_table)
-    level = [1 if bit == "1" else 0 for bit in truth_table]
+    # The list comprehension avoids resuming a generator for each leaf.
+    level = tuple([1 if bit == "1" else 0 for bit in truth_table])
     ids = [level]
     fresh = 2
     for _ in range(n):
         seen: dict[tuple[int, int], int] = {}
         above: list[int] = []
-        for zero, one in zip(level[::2], level[1::2], strict=True):
+        children = iter(level)
+        for zero, one in zip(children, children, strict=True):
             if zero == one and zero < 2:  # two equal constants stay one
                 above.append(zero)
                 continue
@@ -89,14 +103,14 @@ def subtree_ids(truth_table: str) -> list[list[int]]:
                 seen[zero, one] = fresh
                 fresh += 1
             above.append(seen[zero, one])
-        level = above
+        level = tuple(above)
         ids.append(level)
     ids.reverse()
-    return ids
+    return tuple(ids)
 
 
 def subtree_slot(
-    ids: list[list[int]], level: int, block: int, *, skip: bool
+    ids: Sequence[Sequence[int]], level: int, block: int, *, skip: bool
 ) -> tuple[int, int, tuple[int, int]]:
     """Name the subtree at ``block`` of ``level`` for a shared tree's lookup.
 
@@ -112,6 +126,7 @@ def subtree_slot(
     return level, block, (level, key) if key >= 2 else (-1, key)
 
 
+@dataclass(frozen=True, slots=True, init=False, eq=False, repr=False)
 class SubtreeDiagram:
     """The reduced diagram by subtree id, for a tree that hands a share down.
 
@@ -123,18 +138,27 @@ class SubtreeDiagram:
     per id, so each is O(1) a node amortized for a fixed ``depth``.
     """
 
+    root: int
+    halves: Mapping[int, tuple[int, int]]
+    level: Mapping[int, int]
+    _reach: dict[tuple[int, int], bool] = field(init=False)
+    _counts: dict[tuple[int, int], dict[int, int]] = field(init=False)
+
     def __init__(self, truth_table: str) -> None:
-        """Intern ``truth_table``'s subtrees and index each node's halves."""
-        self.ids = subtree_ids(truth_table)
-        self.halves: dict[int, tuple[int, int]] = {}
-        self.level: dict[int, int] = {}
-        for depth, (row, under) in enumerate(pairwise(self.ids)):
+        """Intern subtrees and retain the read-only node index."""
+        ids = subtree_ids(truth_table)
+        halves: dict[int, tuple[int, int]] = {}
+        level: dict[int, int] = {}
+        for depth, (row, under) in enumerate(pairwise(ids)):
             for block, key in enumerate(row):
-                if key >= 2 and key not in self.halves:
-                    self.halves[key] = (under[2 * block], under[2 * block + 1])
-                    self.level[key] = depth
-        self._reach: dict[tuple[int, int], bool] = {}
-        self._counts: dict[tuple[int, int], dict[int, int]] = {}
+                if key >= 2 and key not in halves:
+                    halves[key] = (under[2 * block], under[2 * block + 1])
+                    level[key] = depth
+        object.__setattr__(self, "root", ids[0][0])
+        object.__setattr__(self, "halves", MappingProxyType(halves))
+        object.__setattr__(self, "level", MappingProxyType(level))
+        object.__setattr__(self, "_reach", {})
+        object.__setattr__(self, "_counts", {})
 
     def reaches(self, key: int, target: int) -> bool:
         """Whether node ``target`` is ``key`` or lies below it."""
@@ -246,129 +270,6 @@ def _validate_shape(truth_table: str) -> int:
     return n
 
 
-#: One ``(zero, one)`` pair per input, in name order: what a template's
-#: runs are filled with.  Each pair is equal width, checked by
-#: :func:`check_setters`, so the constant-width convention is a property
-#: of the object rather than of every caller.
-Setters = tuple[tuple[str, str], ...]
-
-
-def check_setters(setters: Sequence[tuple[str, str]]) -> Setters:
-    """Return ``setters`` as a tuple, refusing a pair of unequal width."""
-    checked = tuple((zero, one) for zero, one in setters)
-    for i, (zero, one) in enumerate(checked):
-        if len(zero) != len(one):
-            raise ValueError(
-                f"input {i}'s setters differ in width ({len(zero)} against "
-                f"{len(one)}), so the program's length would carry the bit"
-            )
-    return checked
-
-
-#: The character a public template spells its inputs with, unless a
-#: language declares another: outside every embedding language's alphabet.
-TEMPLATE_CHAR = "$"
-
-
-#: The first of the private-use characters a template is spelled with
-#: while it is wrapped: input ``i`` is a run of ``chr(MARK + i)``, so a
-#: wrapper sees every input as its own unbreakable token, even beside the
-#: next, and the marks become the language's character afterwards.
-MARK = 0xE000
-
-#: The most inputs a template can carry marks for.
-MOST_INPUTS = 64
-
-
-def mark(i: int) -> str:
-    """Return the character input ``i`` is spelled with while wrapping."""
-    return chr(MARK + i)
-
-
-def mark_runs(template: str, char: str, setters: Setters) -> str:
-    """Return the template as a wrapper is handed it.
-
-    Runs of ``char`` are each as long as their input's setters, so no
-    separator is needed; each is re-spelled as its own :func:`mark`, the form
-    a wrapper keeps whole.  ``char`` is the *language's* template character
-    and cannot default to :data:`TEMPLATE_CHAR`: a language may embed on a
-    character the global template uses, so scanning for the global one
-    found an operator and read it as a one-character run.
-    """
-    out, position = [], 0
-    for i, (start, end) in enumerate(runs(template, char, setters)):
-        out.append(template[position:start] + mark(i) * (end - start))
-        position = end
-    return "".join(out) + template[position:]
-
-
-def unmark(text: str, char: str, inputs: int) -> str:
-    """Return ``text`` with every input's mark replaced by ``char``."""
-    return text.translate({MARK + i: char for i in range(inputs)})
-
-
-def runs(text: str, char: str, setters: Setters) -> list[tuple[int, int]]:
-    """Return the ``[start, end)`` of each input's run in ``text``.
-
-    Runs are consumed left to right in setter widths, and every ``char``
-    must belong to one; a width-zero setter (an ignored input) has
-    an empty run where the previous ended.
-    """
-    widths = [len(zero) for zero, _one in setters]
-    spans: list[tuple[int, int]] = []
-    position = 0
-    for i, width in enumerate(widths):
-        if width == 0:
-            spans.append((position, position))
-            continue
-        start = text.find(char, position)
-        if start < 0:
-            raise ValueError(
-                f"template has {i} run(s) of {char!r}, setters name {len(widths)}"
-            )
-        end = start + width
-        if text[start:end] != char * width:
-            raise ValueError(
-                f"input {i}'s run of {char!r} at {start} is shorter than its "
-                f"setter width {width}"
-            )
-        spans.append((start, end))
-        position = end
-    stray = text.find(char, position)
-    if stray >= 0:
-        raise ValueError(
-            f"{char!r} at {stray} belongs to no input: {len(widths)} setter(s), "
-            f"more runs than that"
-        )
-    return spans
-
-
-def fill_runs(
-    text: str,
-    char: str,
-    setters: Setters,
-    bits: Sequence[int],
-    *,
-    spans: Sequence[tuple[int, int]] | None = None,
-) -> str:
-    """Fill runs; supplied spans must already be validated for this source."""
-    if len(bits) != len(setters):
-        raise ValueError(f"expected {len(setters)} bits, got {len(bits)}")
-    out: list[str] = []
-    position = 0
-    for (start, end), (zero, one), bit in zip(
-        runs(text, char, setters) if spans is None else spans,
-        setters,
-        bits,
-        strict=True,
-    ):
-        out.append(text[position:start])
-        out.append(one if bit else zero)
-        position = end
-    out.append(text[position:])
-    return "".join(out)
-
-
 def permute_truth_table(truth_table: str, perm: tuple[int, ...]) -> str:
     """Rewrite ``truth_table`` so level ``k`` splits on original input ``perm[k]``.
 
@@ -381,13 +282,19 @@ def permute_truth_table(truth_table: str, perm: tuple[int, ...]) -> str:
     return read_at(truth_table, perm, len(perm))
 
 
-def _residual_ids(
-    truth_table: str, n: int
-) -> tuple[list[list[int]], dict[int, tuple[int, int]], dict[int, int | None]]:
+class ResidualDiagram(NamedTuple):
+    """Ordered node IDs per depth, their children and their constant values."""
+
+    levels: tuple[tuple[int, ...], ...]
+    children: Mapping[int, tuple[int, int]]
+    constants: Mapping[int, int | None]
+
+
+def _residual_ids(truth_table: str, n: int) -> ResidualDiagram:
     """Canonical residual IDs, children and constant values in O(T) RAM work."""
-    levels: list[list[int]] = [[] for _ in range(n + 1)]
+    levels: list[tuple[int, ...]] = [()] * (n + 1)
     ids = [1 if bit == "1" else 0 for bit in truth_table]
-    levels[n] = list(dict.fromkeys(ids))
+    levels[n] = tuple(dict.fromkeys(ids))
     children: dict[int, tuple[int, int]] = {}
     constants: dict[int, int | None] = {0: 0, 1: 1}
     serial = 2
@@ -404,9 +311,11 @@ def _residual_ids(
                 )
                 serial += 1
             parents.append(names[pair])
-        levels[k] = list(names.values())
+        levels[k] = tuple(names.values())
         ids = parents
-    return levels, children, constants
+    return ResidualDiagram(
+        tuple(levels), MappingProxyType(children), MappingProxyType(constants)
+    )
 
 
 def essential_inputs(truth_table: str, n: int) -> list[int]:
@@ -502,10 +411,10 @@ class WeightedLookup(NamedTuple):
     """Index ``table`` by the sum of weights for set inputs, first input first.
 
     Zero-weight inputs still belong to the reader; projection never licenses
-    skipping their reads. Weights remain lists for existing emitter contracts.
+    skipping their reads.
     """
 
-    weights: list[int]
+    weights: tuple[int, ...]
     table: str
 
 
@@ -519,7 +428,7 @@ def input_weights(truth_table: str, n: int) -> WeightedLookup:
     weights = [0] * n
     for rank, i in enumerate(essential):
         weights[i] = 1 << (len(essential) - 1 - rank)
-    return WeightedLookup(weights, read_at(truth_table, essential, n))
+    return WeightedLookup(tuple(weights), read_at(truth_table, essential, n))
 
 
 def symmetric_weights(truth_table: str, n: int) -> WeightedLookup | None:
@@ -535,20 +444,18 @@ def symmetric_weights(truth_table: str, n: int) -> WeightedLookup | None:
     outputs = _symmetric_outputs(read_at(truth_table, essential, n), len(essential))
     if outputs is None:
         return None
-    weights = [int(i in essential) for i in range(n)]
+    weights = tuple(int(i in essential) for i in range(n))
     return WeightedLookup(weights, outputs)
 
 
 def stored_inputs(truth_table: str, perm: tuple[int, ...]) -> set[int]:
     """Return the *stream* inputs a decision tree over ``perm`` has to keep.
 
-    A level whose halves agree is never tested, so its read is discarded.
-    The fold is computed in *level* space over the permuted table, the
-    reads run in *stream* order, so the answer is translated back through
-    ``perm``; mixing the frames stores the wrong bits.
+    Analyze the permuted table in O(T), then map essential levels through
+    ``perm`` to their positions in the original input stream.
     """
     n = _validate_truth_table(truth_table)
-    return {perm[k] for k in range(n) if _depends_on(truth_table, 1 << (n - 1 - k))}
+    return {perm[k] for k in essential_inputs(truth_table, n)}
 
 
 def in_input_order(
@@ -568,104 +475,6 @@ def move_text(start: int, target: int, right: str, left: str) -> str:
     """
     delta = target - start
     return right * delta if delta >= 0 else left * -delta
-
-
-def decision_tree_body(
-    truth_table: str,
-    right: str,
-    left: str,
-    perm: tuple[int, ...],
-    start: int,
-    *,
-    binary_leaves: bool = False,
-    result: int | None = None,
-) -> tuple[str, int]:
-    """Return the decision tree alone, and the cell it leaves the pointer on.
-
-    The reads above it and the print below it are the caller's.  Split out
-    for a caller that pays per maximal run rather than per character, and
-    so wants to fold the ASCII offsets the reads and the print would
-    otherwise spend 48 characters on each.
-    ``binary_leaves`` transfers the final bit directly into the answer.
-    """
-    n = _validate_truth_table(truth_table)
-
-    cells: list[str] = []
-    pos = start
-
-    def move(target: int) -> None:
-        nonlocal pos
-        cells.append(move_text(pos, target, right, left))
-        pos = target
-
-    result = 2 * n if result is None else result
-    is_constant = constant_span_test(truth_table)
-    ids = subtree_ids(truth_table)
-
-    def set_result() -> None:
-        """Add one to the answer cell."""
-        move(result)
-        cells.append("+")
-
-    def constant(i: int, combo: int) -> str | None:
-        """Return the shared value of the subtree at ``(i, combo)``, else None."""
-        span = 2 ** (n - i)
-        return truth_table[combo] if is_constant(combo, combo + span) else None
-
-    def branch(i: int, combo: int) -> None:
-        """Emit one side of node ``i``: a leaf when constant, else a subtree."""
-        value = constant(i + 1, combo)
-        if value is None:
-            move(2 * perm[i + 1])
-            node(i + 1, combo)
-        elif value == "1":
-            set_result()
-
-    def node(i: int, combo: int) -> None:
-        """Emit node ``i``: test ``b_i``, run one side, leave both cells zero.
-
-        No later node reads ``b_i``, so an untested one may stay set.
-        """
-        bit = 2 * perm[i]
-        one = combo | (1 << (n - 1 - i))
-        below = ids[i + 1]
-        if below[combo >> (n - 1 - i)] == below[one >> (n - 1 - i)]:
-            branch(i, combo)  # halves agree: b_i cannot matter, so no test
-            return
-        if binary_leaves and i == n - 1:
-            if truth_table[combo] == truth_table[combo + 1]:
-                if truth_table[combo] == "1":
-                    set_result()
-                return
-            move(bit)
-            if truth_table[combo] == "1":
-                set_result()
-                move(bit)
-            cells.append("[-")
-            move(result)
-            cells.append("+" if truth_table[combo + 1] == "1" else "-")
-            move(bit)
-            cells.append("]")
-            return
-        flag = bit + 1
-        move(flag)
-        cells.append("+")  # flag = 1, pending
-        move(bit)
-        cells.append("[-")  # one-side: if b_i, and clear it so this ] exits
-        move(flag)
-        cells.append("-")  # the one-side ran, so the zero-side must not
-        branch(i, one)
-        move(bit)
-        cells.append("]")
-        move(flag)
-        cells.append("[-")  # zero-side: the flag survived, so b_i was 0
-        branch(i, combo)
-        move(flag)
-        cells.append("]")
-
-    move(2 * perm[0])
-    node(0, 0)
-    return "".join(cells), pos
 
 
 def same_up_to_wrapping(template: str, plain: str) -> bool:

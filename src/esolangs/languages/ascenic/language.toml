@@ -8,7 +8,6 @@ admitted = 2026-10-15T15:04:44-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "Horner's rule by built `-2` constants makes each row's code `base + 2r`; `LT t`, `ADDS` at every change point adds 1 to codes below `t`, so the parity answers; straight-line code, no jump; named parity sums retained bits instead"
-definitions = ["L = 2T+6n+5-(n mod 2), a = 8n-5, c = 8n+3: the mirrored scan's lines, last push, base"]
 
 [proof_status.audit]
 totality = "Total"
@@ -17,14 +16,14 @@ output_size = "Language lower bound"
 evidence = "docs/proofs/index.md#ascenic-bound"
 
 [generator_sizes]
-"00000001" = { commands = 26, commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 813 }
-"00001100" = { commands = 23, commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 641 }
-"00110110" = { commands = 32, commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 1201 }
-"0110" = { commands = 8, commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8 }, source_units = 112 }
-"01101001" = { commands = 10, commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 161 }
-"0110100110010110" = { commands = 12, commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 214 }
-"1101001101101101" = { commands = 49, commands_by_row = { "0" = 49, "1" = 49, "2" = 49, "3" = 49, "4" = 49, "5" = 49, "6" = 49, "7" = 49, "8" = 49, "9" = 49, "10" = 49, "11" = 49, "12" = 49, "13" = 49, "14" = 49, "15" = 49 }, source_units = 2473 }
-"11111110" = { commands = 26, commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 825 }
+"00000001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 813 }
+"00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 641 }
+"00110110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 1201 }
+"0110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8 }, source_units = 112 }
+"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 161 }
+"0110100110010110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 214 }
+"1101001101101101" = { commands_by_row = { "0" = 49, "1" = 49, "2" = 49, "3" = 49, "4" = 49, "5" = 49, "6" = 49, "7" = 49, "8" = 49, "9" = 49, "10" = 49, "11" = 49, "12" = 49, "13" = 49, "14" = 49, "15" = 49 }, source_units = 2473 }
+"11111110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 825 }
 
 [catalogue]
 sharing_exempt = "threshold scan over the Horner row code; no subtable is drawn"
@@ -66,7 +65,7 @@ rule = "parity"
 size = 616
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.ascenic.generator:ascenic"
+construction = "esolangs.languages.ascenic.generator:ascenic_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -75,7 +74,7 @@ seed = 1847
 size = 1176242
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.ascenic.generator:ascenic"
+construction = "esolangs.languages.ascenic.generator:ascenic_request"
 
 [[evidence.anchors]]
 arity = 8
@@ -83,10 +82,11 @@ rule = "zero"
 size = 263
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.ascenic.generator:ascenic"
+construction = "esolangs.languages.ascenic.generator:ascenic_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.ascenic.generator:ascenic_request"
 
 [resource_evidence.execution]
 expression = "2T + 7n + 1 - 2⌊n/2⌋"
@@ -94,29 +94,26 @@ exact = true
 arities = [2, 3, 5]
 first = 2
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.ascenic.generator:ascenic"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: one pair flipped, two lines a change" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.ascenic.proof_formulas:workspace"
+# Take the larger of the forward and mirrored scans. The mirror needs one extra sign bit.
+expression = "C*(bl(2n+1)+1+S)+(1-C)*max(bl(2T+7n+3-2floor(n/2))+max(bl(10n-7-4floor(n/2))+bl(10n-5-4floor(n/2))+n+1,bl((2T+10n-3-4floor(n/2))*(2T+10n-2-4floor(n/2)))),bl(2T+5n+5+2floor(n/2))+max(bl(8n-5)+bl(8n-3)+n+2,bl((2T+8n+1)*(2T+8n+2))))+bl(2n-1)"
+source_terms = { names = ["C", "S"], provider = "esolangs.languages.ascenic.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 4, 5, 6, 7]
 first = 3
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.ascenic.generator:ascenic"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} from n = 3: index, stack, cursor", formula = "bl(L) + max(bl(a)+bl(a+2)+n+2, bl((c+2T-2)(c+2T-1))) + bl(2n-1)" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks a constant and S marks the extra LT flag for constant one" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.ascenic.tests.formulas:_chars"
+# Flipping the first alternating pair keeps every input and loses one change point.
+expression = "2T²+(16n+44+4(n-2⌊n/2⌋))T+floor((48n²+(203+24(n-2⌊n/2⌋))n-98+39(n-2⌊n/2⌋))/2)"
 exact = [2, 3, 4, 5, 6, 7]
 arities = [2, 3, 4, 5, 6, 7]
 first = 2
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.ascenic.generator:ascenic"
-description = { growth = "lower bound", claim = "worst", template = "{claim} {formula} {unit} from n = 2: generated Θ(T**2), N the size of the alternating table with its first pair flipped ([summary](#ascenic-bound))", formula = "N" }
+description = { growth = "lower bound", claim = "worst", template = "{claim} {formula} {unit} from n = 2: generated Θ(T**2) on the alternating table with its first pair flipped ([summary](#ascenic-bound))" }
 
 [semantic_evidence]
 version = 1

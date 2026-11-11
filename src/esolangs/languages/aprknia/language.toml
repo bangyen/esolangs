@@ -13,14 +13,14 @@ qualification = "ASCII parity leaves retain quotient24; a fresh zero pair and po
 sharing_exempt = "no names or jumps but loops: code runs once per place it is written"
 
 [generator_sizes]
-"00000001" = { commands = 53, commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 43, "5" = 43, "6" = 53, "7" = 53 }, source_units = 83 }
-"00001100" = { commands = 48, commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 47, "5" = 47, "6" = 48, "7" = 48 }, source_units = 82 }
-"00110110" = { commands = 59, commands_by_row = { "0" = 38, "1" = 38, "2" = 44, "3" = 44, "4" = 51, "5" = 51, "6" = 59, "7" = 59 }, source_units = 125 }
-"0110" = { commands = 41, commands_by_row = { "0" = 33, "1" = 33, "2" = 41, "3" = 41 }, source_units = 62 }
-"01101001" = { commands = 53, commands_by_row = { "0" = 46, "1" = 46, "2" = 54, "3" = 54, "4" = 57, "5" = 57, "6" = 53, "7" = 53 }, source_units = 143 }
-"0110100110010110" = { commands = 77, commands_by_row = { "0" = 59, "1" = 59, "2" = 67, "3" = 67, "4" = 70, "5" = 70, "6" = 66, "7" = 66, "8" = 70, "9" = 70, "10" = 66, "11" = 66, "12" = 69, "13" = 69, "14" = 77, "15" = 77 }, source_units = 305 }
-"1101001101101101" = { commands = 71, commands_by_row = { "0" = 55, "1" = 55, "2" = 61, "3" = 61, "4" = 56, "5" = 56, "6" = 62, "7" = 62, "8" = 64, "9" = 64, "10" = 72, "11" = 72, "12" = 65, "13" = 65, "14" = 71, "15" = 71 }, source_units = 267 }
-"11111110" = { commands = 59, commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 47, "5" = 47, "6" = 59, "7" = 59 }, source_units = 97 }
+"00000001" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 43, "5" = 43, "6" = 53, "7" = 53 }, source_units = 83 }
+"00001100" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 47, "5" = 47, "6" = 48, "7" = 48 }, source_units = 82 }
+"00110110" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 44, "3" = 44, "4" = 51, "5" = 51, "6" = 59, "7" = 59 }, source_units = 125 }
+"0110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 41, "3" = 41 }, source_units = 62 }
+"01101001" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 54, "3" = 54, "4" = 57, "5" = 57, "6" = 53, "7" = 53 }, source_units = 143 }
+"0110100110010110" = { commands_by_row = { "0" = 59, "1" = 59, "2" = 67, "3" = 67, "4" = 70, "5" = 70, "6" = 66, "7" = 66, "8" = 70, "9" = 70, "10" = 66, "11" = 66, "12" = 69, "13" = 69, "14" = 77, "15" = 77 }, source_units = 305 }
+"1101001101101101" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 61, "3" = 61, "4" = 56, "5" = 56, "6" = 62, "7" = 62, "8" = 64, "9" = 64, "10" = 72, "11" = 72, "12" = 65, "13" = 65, "14" = 71, "15" = 71 }, source_units = 267 }
+"11111110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 47, "5" = 47, "6" = 59, "7" = 59 }, source_units = 97 }
 
 [ablations]
 archive_refs = [
@@ -59,10 +59,11 @@ rule = "parity"
 size = 305
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.aprknia.generator:aprknia"
+construction = "esolangs.languages.aprknia.generator:aprknia_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.aprknia.generator:aprknia_request"
 
 [resource_evidence.execution]
 expression = "18n + 5"
@@ -70,8 +71,6 @@ exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.aprknia.generator:aprknia"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
@@ -80,8 +79,6 @@ exact = false
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.aprknia.generator:aprknia"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: quotient guards retain two extra bits per completed one arm" }
 
 [resource_evidence.scaling]
@@ -90,8 +87,6 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.aprknia.generator:aprknia"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: one at-most22-command node per branch" }
 
 [semantic_evidence]

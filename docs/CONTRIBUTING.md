@@ -49,10 +49,11 @@ helpers under `tests/`. Tests enforce a 1,200-line file cap and fewer than
 10,000 non-contract cases. Focused regression coverage may exceed source line
 counts; it needs no compensating refactor of unrelated tests.
 
-Tests have CPU-time bands: fast (default, 1 s), medium (5 s), slow and weekly.
-Exceeding the band fails. Rerun suite duration failures alone: rotating
-failures can be machine load; a test still over budget alone needs speeding
-up or the appropriate band. CI scales the ceilings.
+Tests have scheduling bands: fast (default), medium, slow and weekly. Every
+run retains hard hang deadlines. `just test-costs` checks the existing 1 s
+fast and 5 s medium cost bounds separately, serially and without coverage;
+the dedicated weekly serial cost jobs record environment, timings and completion.
+Correctness runs retain all selected witnesses without cost-band failures.
 
 The Brainfuck/Boolfuck/Subleq cost/fault pilot (0.80–1.08 s/cohort) retained
 independent oracles and rejected inert checks. One injected output-fault class
@@ -192,8 +193,8 @@ check these; public API Google `Raises:` sections are checked too.
 Generator docstrings use prose, then `Size:`, `Raises:`, `Decisions:`.
 `Size:` needs a measured anchor in the exact machine-read form
 `n=10 random 1847: 1,118 chars` or `n=16 and: 1,443,471 chars`.
-Tests regenerate anchors: update figures when size changes and preserve the
-syntax. List `GeneratorCapError` wherever generation may refuse a table,
+Store figures in `language.toml` evidence; `just docs` renders their docstring
+views. Tests independently regenerate emitted programs and check the figures. List `GeneratorCapError` wherever generation may refuse a table,
 with a `[[generator_triggers]]` case. Do not duplicate docstring figures
 elsewhere in the generator; helper-specific figures belong beside the helper.
 

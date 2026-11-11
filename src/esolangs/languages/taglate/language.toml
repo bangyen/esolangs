@@ -11,17 +11,16 @@ admitted = 2026-08-07T14:43:11-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "—"
-definitions = ["C = 5T/2+12n²+7n+13 literal-seed command tokens", "Q = 7T/4+17n+20 queue bits after all reads", "B = bootstrap setup tokens before the first h", "A = total bootstrap-layout command tokens"]
 
 [generator_sizes]
-"00000001" = { commands = 162, commands_by_row = { "0" = 132, "1" = 132, "2" = 132, "3" = 132, "4" = 190, "5" = 174, "6" = 166, "7" = 162 }, source_units = 195 }
-"00001100" = { commands = 82, commands_by_row = { "0" = 98, "1" = 98, "2" = 90, "3" = 90, "4" = 86, "5" = 86, "6" = 82, "7" = 82 }, source_units = 107 }
-"00110110" = { commands = 158, commands_by_row = { "0" = 180, "1" = 156, "2" = 144, "3" = 136, "4" = 182, "5" = 170, "6" = 162, "7" = 158 }, source_units = 195 }
-"0110" = { commands = 81, commands_by_row = { "0" = 105, "1" = 93, "2" = 85, "3" = 81 }, source_units = 106 }
-"01101001" = { commands = 162, commands_by_row = { "0" = 156, "1" = 144, "2" = 136, "3" = 132, "4" = 194, "5" = 174, "6" = 166, "7" = 162 }, source_units = 195 }
-"0110100110010110" = { commands = 269, commands_by_row = { "0" = 227, "1" = 215, "2" = 207, "3" = 203, "4" = 271, "5" = 251, "6" = 243, "7" = 239, "8" = 273, "9" = 253, "10" = 245, "11" = 241, "12" = 293, "13" = 281, "14" = 273, "15" = 269 }, source_units = 320 }
-"1101001101101101" = { commands = 273, commands_by_row = { "0" = 247, "1" = 223, "2" = 211, "3" = 207, "4" = 283, "5" = 259, "6" = 247, "7" = 239, "8" = 261, "9" = 249, "10" = 241, "11" = 237, "12" = 313, "13" = 289, "14" = 277, "15" = 273 }, source_units = 320 }
-"11111110" = { commands = 158, commands_by_row = { "0" = 192, "1" = 160, "2" = 144, "3" = 136, "4" = 186, "5" = 170, "6" = 162, "7" = 158 }, source_units = 195 }
+"00000001" = { commands_by_row = { "0" = 132, "1" = 132, "2" = 132, "3" = 132, "4" = 190, "5" = 174, "6" = 166, "7" = 162 }, source_units = 195 }
+"00001100" = { commands_by_row = { "0" = 98, "1" = 98, "2" = 90, "3" = 90, "4" = 86, "5" = 86, "6" = 82, "7" = 82 }, source_units = 107 }
+"00110110" = { commands_by_row = { "0" = 180, "1" = 156, "2" = 144, "3" = 136, "4" = 182, "5" = 170, "6" = 162, "7" = 158 }, source_units = 195 }
+"0110" = { commands_by_row = { "0" = 105, "1" = 93, "2" = 85, "3" = 81 }, source_units = 106 }
+"01101001" = { commands_by_row = { "0" = 156, "1" = 144, "2" = 136, "3" = 132, "4" = 194, "5" = 174, "6" = 166, "7" = 162 }, source_units = 195 }
+"0110100110010110" = { commands_by_row = { "0" = 227, "1" = 215, "2" = 207, "3" = 203, "4" = 271, "5" = 251, "6" = 243, "7" = 239, "8" = 273, "9" = 253, "10" = 245, "11" = 241, "12" = 293, "13" = 281, "14" = 273, "15" = 269 }, source_units = 320 }
+"1101001101101101" = { commands_by_row = { "0" = 247, "1" = 223, "2" = 211, "3" = 207, "4" = 283, "5" = 259, "6" = 247, "7" = 239, "8" = 261, "9" = 249, "10" = 241, "11" = 237, "12" = 313, "13" = 289, "14" = 277, "15" = 273 }, source_units = 320 }
+"11111110" = { commands_by_row = { "0" = 192, "1" = 160, "2" = 144, "3" = 136, "4" = 186, "5" = 170, "6" = 162, "7" = 158 }, source_units = 195 }
 
 [catalogue]
 sharing_exempt = "indexed table reduction, with no subtable branch"
@@ -65,7 +64,7 @@ seed = 1847
 size = 4454
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.taglate.generator:taglate"
+construction = "esolangs.languages.taglate.generator:taglate_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -73,7 +72,7 @@ rule = "parity"
 size = 4454
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.taglate.generator:taglate"
+construction = "esolangs.languages.taglate.generator:taglate_request"
 
 [[evidence.anchors]]
 arity = 9
@@ -82,30 +81,31 @@ seed = 1847
 size = 2673
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.taglate.generator:taglate"
+construction = "esolangs.languages.taglate.generator:taglate_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.taglate.generator:taglate_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.taglate.proof_formulas:execution"
+# Nibble 15 at offset zero adds fourteen parity turns.
+expression = "5T/2+12n^2+7n+69-4max(0,3-n)-75max(0,2-n)+B"
+source_terms = { names = ["B"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
 exact = true
 arities = [3, 4, 5]
 first = 3
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.taglate.generator:taglate"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: literal seed; bootstrap at most B+C+56", formula = "C+56" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}, with B bootstrap commands before the first read" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.taglate.proof_formulas:workspace"
+# Bootstrap cells are seven bits. The optional affine rebuild peaks below the literal seed.
+expression = "max(floor(7T/4)+17n+20-6max(0,2-n),7B)+bl((1-C)*(5T/2+12n^2+7n+13-27max(0,2-n))+C*R)+bl(n)"
+source_terms = { names = ["B", "C", "R"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 4, 5]
 first = 3
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.taglate.generator:taglate"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: literal seed; bootstrap at most max(Q,7B,28)+bl(A)+bl(n)", formula = "Q+bl(C)+bl(n)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks bootstrap layouts, B counts setup commands and R counts their tokens" }
 
 [resource_evidence.scaling]
 expression = "3T+12n²+17n+12"
@@ -113,8 +113,6 @@ exact = true
 arities = [3, 5]
 first = 3
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.taglate.generator:taglate"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: nibble leaves" }
 
 [semantic_evidence]

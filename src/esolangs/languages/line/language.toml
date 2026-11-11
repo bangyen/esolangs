@@ -18,14 +18,14 @@ qualification = "small loaded trees and projected inline readers preserve totali
 evidence = "docs/proofs/line-sharing.md"
 
 [generator_sizes]
-"00000001" = { commands = 14, commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 14, "7" = 14 }, source_units = 155127 }
-"00001100" = { commands = 13, commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 132957 }
-"00110110" = { commands = 15, commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 14, "5" = 14, "6" = 15, "7" = 15 }, source_units = 258957 }
-"0110" = { commands = 10, commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10 }, source_units = 112407 }
-"01101001" = { commands = 14, commands_by_row = { "0" = 14, "1" = 14, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 14, "7" = 14 }, source_units = 339687 }
-"0110100110010110" = { commands = 13, commands_by_row = { "0" = 11, "1" = 12, "2" = 13, "3" = 12, "4" = 14, "5" = 13, "6" = 12, "7" = 13, "8" = 15, "9" = 14, "10" = 13, "11" = 14, "12" = 12, "13" = 13, "14" = 14, "15" = 13 }, source_units = 817600 }
-"1101001101101101" = { commands = 19, commands_by_row = { "0" = 18, "1" = 18, "2" = 19, "3" = 19, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 19, "9" = 19, "10" = 20, "11" = 20, "12" = 18, "13" = 18, "14" = 19, "15" = 19 }, source_units = 687177 }
-"11111110" = { commands = 15, commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 13, "5" = 13, "6" = 15, "7" = 15 }, source_units = 190647 }
+"00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 14, "7" = 14 }, source_units = 155127 }
+"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 132957 }
+"00110110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 14, "5" = 14, "6" = 15, "7" = 15 }, source_units = 258957 }
+"0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10 }, source_units = 112407 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 14, "7" = 14 }, source_units = 339687 }
+"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 12, "2" = 13, "3" = 12, "4" = 14, "5" = 13, "6" = 12, "7" = 13, "8" = 15, "9" = 14, "10" = 13, "11" = 14, "12" = 12, "13" = 13, "14" = 14, "15" = 13 }, source_units = 817600 }
+"1101001101101101" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 19, "3" = 19, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 19, "9" = 19, "10" = 20, "11" = 20, "12" = 18, "13" = 18, "14" = 19, "15" = 19 }, source_units = 687177 }
+"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 13, "5" = 13, "6" = 15, "7" = 15 }, source_units = 190647 }
 
 
 [ablations]
@@ -71,7 +71,7 @@ rule = "parity"
 size = 1892800
 unit = "pixels"
 scale = 1
-construction = "esolangs.languages.line.generator:line"
+construction = "esolangs.languages.line.generator:line_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -79,7 +79,7 @@ rule = "and"
 size = 1691200
 unit = "pixels"
 scale = 1
-construction = "esolangs.languages.line.generator:line"
+construction = "esolangs.languages.line.generator:line_request"
 
 [[evidence.anchors]]
 arity = 8
@@ -88,30 +88,32 @@ seed = 1847
 size = 23976000
 unit = "pixels"
 scale = 1
-construction = "esolangs.languages.line.generator:line"
+construction = "esolangs.languages.line.generator:line_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.line.generator:line_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.line.proof_formulas:execution"
+# Keep small trees within 5n; inline trees and folds within 3n+4.
+cases = [
+    { through = 5, expression = "5n" },
+    { expression = "3n+4" },
+]
 exact = [3, 5]
 arities = [1, 2, 3, 5, 6, 8]
 first = 1
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.line.generator:line"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} through n = 5, 3n + 4 beyond; balanced layouts retain 5n", formula = "5n default" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} by default, with balanced layouts retaining the first bound" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.line.proof_formulas:workspace"
+# The tape widths sum to n·bl(n-1)-2^bl(n-1)+2: zero costs one bit.
+expression = "2n+1+bl(3n-2)+bl(n-1)+bl(2n-1)+(n·bl(n-1)-2^bl(n-1)+2)"
 exact = true
 arities = [5]
 first = 5
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.line.generator:line"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} from n=5", formula = "n + 1 + bl(3n-2) + bl(n-1) + bl(2n-1) + Σ_{c<n} (max(1,bl(c)) + 1)" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} from n=5" }
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.line.tests.formulas:_pixels"
@@ -119,9 +121,7 @@ exact = false
 arities = [6, 7]
 first = 6
 unit = "pixels"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.line.generator:line"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} from n=6: projected tree envelope", formula = "F" }
+description = { growth = "linear", claim = "at most", template = "{claim} {unit} from n={first}: {formula}", formula = "Pareto boxes over projected input sets" }
 
 [semantic_evidence]
 version = 1

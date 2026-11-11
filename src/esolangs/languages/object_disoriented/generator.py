@@ -24,11 +24,13 @@ Decisions:
     class code from being mistaken for a path by the API.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from itertools import count, product
 from string import ascii_letters, digits
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.requests import GenerationRequest
+from esolangs.runtime._program import Program
 
 #: ``I`` is the bit 1; ``N`` is 1 until a 1 bit calls it.
 _HEADER = "dI.fpzrzzzdN.fpzcbsrzzzdB.iiiiiiicitclN.pftprtzzdmain.ozozolI.olI.ozozoz"
@@ -62,7 +64,7 @@ def object_disoriented(truth_table: str) -> str:
 
 
 def _body(
-    ids: list[list[int]],
+    ids: Sequence[Sequence[int]],
     n: int,
     depth: int,
     k: int,
@@ -74,7 +76,9 @@ def _body(
     return "cflB.atft" + obj(depth + 1, 2 * k + 1) + "fa" + obj(depth + 1, 2 * k)
 
 
-def _program(ids: list[list[int]], n: int, names: dict[tuple[int, int], str]) -> str:
+def _program(
+    ids: Sequence[Sequence[int]], n: int, names: dict[tuple[int, int], str]
+) -> str:
     """The tree, each branch in ``names`` a class written once and used by name."""
     first: list[dict[int, int]] = [{} for _ in ids]
     for depth, level in enumerate(ids):
@@ -95,7 +99,7 @@ def _program(ids: list[list[int]], n: int, names: dict[tuple[int, int], str]) ->
     return "".join(out) + " "
 
 
-def _shared_names(ids: list[list[int]], n: int) -> dict[tuple[int, int], str]:
+def _shared_names(ids: Sequence[Sequence[int]], n: int) -> dict[tuple[int, int], str]:
     """Name each branch written as an object at least twice, when shorter.
 
     Top-down, so a use counts once per text the parent's body is written in;
@@ -139,3 +143,8 @@ def _shared_names(ids: list[list[int]], n: int) -> dict[tuple[int, int], str]:
             below.setdefault(one, [0, 0])[0] += texts
         uses = below
     return names
+
+
+def object_disoriented_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    return object_disoriented(request.table)

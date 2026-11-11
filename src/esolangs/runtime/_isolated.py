@@ -16,10 +16,11 @@ from time import monotonic, sleep
 from typing import Any, TextIO, cast
 
 from esolangs import exceptions
-from esolangs.artifacts import ProgramArtifact
+from esolangs.artifacts import Artifact, ProgramArtifact
 from esolangs.compressed import CompressedText
+from esolangs.outcomes import ExecutionOutcome, _capture_outcome, _failed_outcome
 from esolangs.raster import Pixel, Raster, Rows
-from esolangs.registry import resolve
+from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._input import InputSource, read_input
 from esolangs.runtime._json import canonical_integer, worker_dumps, worker_loads
@@ -35,9 +36,14 @@ from esolangs.runtime._result_wire import (
 from esolangs.runtime._source import ProgramSource, effective_scale
 from esolangs.runtime._validate import check_timeout, check_whole
 from esolangs.runtime.source_hints import with_hint
-from esolangs.settings import DialectSettings, dialect_options, effective_settings
+from esolangs.settings import (
+    DialectSettings,
+    _settings_for,
+    dialect_options,
+    effective_settings,
+)
 
-type _WorkerResult = ExecutionResult | TerminationResult
+type _WorkerResponse = ExecutionOutcome | TerminationResult
 
 type _RasterRuns = tuple[tuple[int, tuple[tuple[int, Pixel], ...]], ...]
 
@@ -59,6 +65,7 @@ _REQUEST_FIELDS = frozenset(
         "max_steps",
         "integer_max_steps",
         "termination",
+        "execution_timeout",
     }
 )
 
@@ -141,7 +148,12 @@ def _error_from_wire(result: dict[str, Any], partial: str) -> exceptions.Esolang
     error.partial_output = partial
     error.__notes__ = list(result["notes"])
     if isinstance(error, exceptions.ExecutionTimeoutError):
-        if result["bound"] not in ("timeout", "max_steps"):
+        if result["bound"] not in (
+            "timeout",
+            "max_steps",
+            "execution_timeout",
+            "total_timeout",
+        ):
             raise ValueError("invalid timeout bound")
         error.bound = result["bound"]
     if result["execution"] is not None:
@@ -151,7 +163,7 @@ def _error_from_wire(result: dict[str, Any], partial: str) -> exceptions.Esolang
     return error
 
 
-def _decode(text: str, *, expired: bool) -> _WorkerResult:
+def _decode_outcome(text: str, *, expired: bool) -> _WorkerResponse:
     error: exceptions.EsolangError
     output: list[str] = []
     result: dict[str, Any] | None = None
@@ -178,14 +190,14 @@ def _decode(text: str, *, expired: bool) -> _WorkerResult:
             "isolated execution exceeded its deadline"
         )
         error.partial_output = partial
-        raise error
+        return _failed_outcome(error)
     if result is None and not malformed:
         error = exceptions.InterpreterLimitError(
             "isolated interpreter exited without a result",
             hint="check the worker exit status and available system resources",
         )
         error.partial_output = partial
-        raise error
+        return _failed_outcome(error)
     try:
         if malformed or result is None:
             raise ValueError("invalid isolated stream")
@@ -204,12 +216,13 @@ def _decode(text: str, *, expired: bool) -> _WorkerResult:
             execution = decode_result(result["result"], result["execution"])
             if execution.completion is None:
                 raise ValueError("worker omitted output completion")
-            return execution
+            return ExecutionOutcome("completed", execution)
     except (TypeError, ValueError, KeyError) as cause:
         error = exceptions.InterpreterLimitError("invalid isolated execution result")
         error.partial_output = partial
-        raise error from cause
-    raise error
+        error.__cause__ = cause
+        return _failed_outcome(error)
+    return _failed_outcome(error)
 
 
 #: The worker's output-cap message, which also tells the parent the cap hit.
@@ -258,7 +271,24 @@ def _limit_memory(max_memory: int) -> None:
     resource.setrlimit(resource.RLIMIT_AS, (ceiling, hard))
 
 
-def run_isolated_result(
+def _check_worker_runtime(name: str, catalog: Catalog) -> None:
+    """Refuse scoped declarations that the fresh worker cannot reproduce."""
+    from esolangs.registry._catalog import get_catalog
+
+    default = get_catalog().languages.get(name)
+    selected = catalog.languages[name]
+    if (
+        default is None
+        or selected.id != default.id
+        or selected.runtime != default.runtime
+    ):
+        raise exceptions.ArgumentError(
+            "isolated execution requires a runtime declared in the installed catalog"
+        )
+
+
+@_capture_outcome
+def execute_isolated(
     language: str,
     program: ProgramSource,
     stdin: InputSource = "",
@@ -270,38 +300,43 @@ def run_isolated_result(
     max_memory: int | None = None,
     settings: DialectSettings | None = None,
     max_steps: int | None = None,
-) -> ExecutionResult:
+    execution_timeout: float | None = None,
+    catalog: Catalog | None = None,
+) -> ExecutionOutcome:
     """Return a result from a subprocess; the deadline includes loading and startup.
 
     Works on Windows and worker threads. Errors retain their public class,
     notes and output; timeout kills and reaps the child.
     A blocked caller-owned stream read may finish in the background after timeout.
     """
-    import esolangs
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    from esolangs.operations.source import _check_program
 
     check_limits(max_output, max_memory, isolated=True)
     if max_steps is not None:
         check_whole(max_steps, "max_steps")
     check_timeout(timeout)
+    check_timeout(execution_timeout)
     if timeout is None:
         raise with_hint(
             exceptions.ArgumentError("isolated execution requires a finite timeout"),
             ("set a positive finite timeout, for example timeout=5.0"),
         )
-    name = resolve(language)
-    scale = effective_scale(name, program, scale)
-    settings = effective_settings(name, program, settings)
-    record = isinstance(program, ProgramArtifact)
-    dialect_options(name, settings)
+    name = catalog.resolve(language)
+    _check_worker_runtime(name, catalog)
+    scale = effective_scale(name, program, scale, catalog=catalog)
+    settings = effective_settings(name, program, settings, catalog=catalog)
+    dialect_options(name, settings, catalog=catalog)
     deadline = monotonic() + timeout
     box: list[str | BaseException] = []
 
     def prepare() -> None:
         try:
-            source = esolangs._check_program(name, program, stdin)  # noqa: SLF001
-            retained = (
-                settings if record else effective_settings(name, source, settings)
-            )
+            artifact = _check_program(name, program, stdin, catalog=catalog)
+            source = artifact.source
+            retained = effective_settings(name, artifact, settings, catalog=catalog)
             box.append(
                 worker_dumps(
                     _request_wire(
@@ -310,14 +345,12 @@ def run_isolated_result(
                         read_input(stdin),
                         settings=retained,
                         seed=seed,
-                        scale=scale
-                        if scale is not None
-                        else source.scale
-                        if isinstance(source, Raster)
-                        else None,
+                        scale=effective_scale(name, artifact, scale, catalog=catalog),
                         max_memory=max_memory,
                         max_output=max_output,
                         max_steps=max_steps,
+                        execution_timeout=execution_timeout,
+                        catalog=catalog,
                     )
                 )
             )
@@ -339,17 +372,22 @@ def run_isolated_result(
         raise request
     with _timeout_named(timeout):
         result = _launch(request, remaining, max_output=max_output)
-    if not isinstance(result, ExecutionResult) or result.completion is None:
-        error = exceptions.InterpreterLimitError(
-            "isolated worker omitted execution metadata"
-        )
-        error.partial_output = (
-            result.output
-            if isinstance(result, ExecutionResult)
-            else result.observation.output
-        )
-        raise error
-    return result
+    if isinstance(result, ExecutionOutcome):
+        if (
+            isinstance(result.error, exceptions.ExecutionTimeoutError)
+            and result.bound == "timeout"
+        ):
+            result.error.args = (f"execution exceeded the {timeout}-second timeout",)
+        return result
+    error = exceptions.InterpreterLimitError(
+        "isolated worker omitted execution metadata"
+    )
+    error.partial_output = (
+        result.output
+        if isinstance(result, ExecutionResult)
+        else result.observation.output
+    )
+    return _failed_outcome(error)
 
 
 @contextmanager
@@ -367,7 +405,7 @@ def _timeout_named(timeout: float) -> Iterator[None]:
 
 def _launch(
     request: str, timeout: float, *, max_output: int | None = None
-) -> _WorkerResult:
+) -> _WorkerResponse:
     """Run one JSON request, killing and reaping on deadline."""
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(sys.path)
@@ -389,7 +427,7 @@ def _launch(
         if remaining <= 0:
             child.kill()
             output, _stderr = child.communicate()
-            return _decode(output, expired=True)
+            return _decode_outcome(output, expired=True)
         if max_output is not None:
             return _bounded_output(child, request, remaining)
         expired = False
@@ -403,12 +441,12 @@ def _launch(
             child.kill()
             child.communicate()
             raise
-    return _decode(output, expired=expired)
+    return _decode_outcome(output, expired=expired)
 
 
 def _bounded_output(
     child: subprocess.Popen[str], request: str, timeout: float
-) -> _WorkerResult:
+) -> _WorkerResponse:
     """Read bounded worker records; kill and reap on an output limit or deadline."""
     records: Queue[str | BaseException | None] = Queue(maxsize=16)
     stopped = Event()
@@ -478,7 +516,7 @@ def _bounded_output(
         child.kill()
         child.wait()
         reader.join()
-    return _decode("".join(output), expired=expired)
+    return _decode_outcome("".join(output), expired=expired)
 
 
 def _source_transport(source: Program) -> dict[str, Any]:
@@ -508,9 +546,14 @@ def _request_wire(
     max_output: int | None = None,
     max_steps: int | None = None,
     termination: bool = False,
+    execution_timeout: float | None = None,
+    catalog: Catalog | None = None,
 ) -> dict[str, Any]:
     """Encode one complete worker request, including unavailable options."""
-    choices = dialect_options(name, settings)
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    choices = dialect_options(name, settings, catalog=catalog)
     return {
         "language": name,
         **_source_transport(source),
@@ -532,34 +575,49 @@ def _request_wire(
         "max_steps": hex(max_steps) if max_steps is not None else None,
         "integer_max_steps": max_steps is not None,
         "termination": termination,
+        "execution_timeout": execution_timeout,
     }
 
 
 def termination_result_isolated(
     name: str,
-    source: Program,
+    source: Program | Artifact,
     stdin: str,
     timeout: float,
     *,
     settings: DialectSettings | None = None,
     max_output: int | None = None,
     max_memory: int | None = None,
+    catalog: Catalog | None = None,
 ) -> TerminationResult:
     """Retain worker IO and exact proof evidence; a deadline remains undecided."""
+    from esolangs.operations.source import _check_program
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    name = catalog.resolve(name)
+    _check_worker_runtime(name, catalog)
     check_memory(max_memory, isolated=True)
+    retained = effective_settings(name, source, settings, catalog=catalog)
+    artifact = _check_program(name, source, stdin, catalog=catalog)
     request = worker_dumps(
         _request_wire(
             name,
-            source,
+            artifact.source,
             stdin,
-            settings=settings,
+            settings=retained,
+            scale=artifact.scale,
             max_output=max_output,
             max_memory=max_memory,
             termination=True,
+            catalog=catalog,
         )
     )
     with _timeout_named(timeout):
-        result = _launch(request, timeout, max_output=max_output)
+        response = _launch(request, timeout, max_output=max_output)
+        result = (
+            response.unwrap() if isinstance(response, ExecutionOutcome) else response
+        )
     if not isinstance(result, TerminationResult):
         error = exceptions.InterpreterLimitError(
             "termination worker omitted decision evidence"
@@ -596,17 +654,13 @@ def _exit_with_parent() -> None:
     Thread(target=watch, daemon=True).start()
 
 
-def _worker() -> None:
-    """Serve one request, restoring patched IO classes for in-process callers."""
-    import esolangs
-    from esolangs import vm
+def _worker(*, catalog: Catalog | None = None) -> None:
+    """Serve one request with invocation-owned streaming I/O."""
+    from esolangs.registry._catalog import get_catalog
 
-    native_io, vm_io = esolangs.ScriptedIO, vm.ScriptedIO  # type: ignore[attr-defined]
-    try:
-        _serve_request()
-    finally:
-        esolangs.ScriptedIO = native_io  # type: ignore[attr-defined]
-        vm.ScriptedIO = vm_io  # type: ignore[attr-defined]
+    catalog = get_catalog(catalog)
+
+    _serve_request(catalog=catalog)
 
 
 def _read_request(stream: TextIO) -> dict[str, Any]:
@@ -656,6 +710,7 @@ def _read_request(stream: TextIO) -> dict[str, Any]:
         value = request[key]
         if value is not None and (type(value) is not int or value < 1):
             raise ValueError("invalid worker size")
+    check_timeout(request["execution_timeout"])
     if request["raster"]:
         _check_raster_request(request["program"])
     elif not isinstance(request["program"], str):
@@ -689,10 +744,43 @@ def _check_raster_request(runs: Any) -> None:
                 raise ValueError("invalid worker raster pixel")
 
 
-def _serve_request() -> None:
+def _failure_wire(
+    error: BaseException, execution_timeout: float | None
+) -> dict[str, Any]:
+    """Encode one retained failure for the worker's validated wire protocol."""
+    args: tuple[object, ...] = error.args
+    if isinstance(error, exceptions.UnknownLanguageError):
+        args = (error.language, error.suggestions)
+    elif isinstance(error, exceptions.InputExhaustedError):
+        args = (error.reads, error.supplied, error.unit)
+    observation = getattr(error, "execution", None)
+    if (
+        isinstance(error, exceptions.ExecutionTimeoutError)
+        and error.bound == "timeout"
+        and execution_timeout is not None
+    ):
+        error.bound = "execution_timeout"
+    return {
+        "error": type(error).__name__,
+        "args": args,
+        "notes": getattr(error, "__notes__", []),
+        "execution": encode_result(observation) if observation is not None else None,
+        **(
+            {"bound": error.bound}
+            if isinstance(error, exceptions.ExecutionTimeoutError)
+            else {}
+        ),
+        "output_limit": isinstance(error, exceptions.InterpreterLimitError)
+        and str(error) == _OUTPUT_LIMIT,
+    }
+
+
+def _serve_request(*, catalog: Catalog | None = None) -> None:
     """Stream live output and validated execution or termination metadata."""
-    import esolangs
-    from esolangs import vm
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    import esolangs.operations.execution as _execution_operations
     from esolangs.runtime.io import ScriptedIO
 
     request = _read_request(sys.stdin)
@@ -721,68 +809,11 @@ def _serve_request() -> None:
                     hint="reduce output or raise max_output if the output is needed",
                 )
 
-    # The worker swaps the IO class process-wide so program output streams
-    # to the parent. ScriptedIO is deliberately absent from __all__; the
-    # ignore marks this patch as intentional, not a typo.
-    esolangs.ScriptedIO = StreamingIO  # type: ignore[attr-defined]
-    vm.ScriptedIO = StreamingIO  # type: ignore[attr-defined]
     # Release a small reserve before reporting allocation failure under RLIMIT_AS.
     reserve = bytearray(65_536)
-    try:
-        if request["max_memory"] is not None:
-            try:
-                _limit_memory(request["max_memory"])
-            except (OSError, OverflowError, ValueError) as error:
-                raise exceptions.InterpreterLimitError(
-                    f"cannot enforce memory limit: {error}"
-                ) from error
-        program = request["program"]
-        if request["compressed"]:
-            program = CompressedText(base64.b64decode(program, validate=True))
-        if request["raster"]:
-            program = Raster(_raster_rows(program))
-        settings = DialectSettings(
-            **{
-                key: int(value, 16) if key in request["integer_settings"] else value
-                for key, value in request["settings"].items()
-            }
-        )
-        # The parent already decoded and checked runnable source.
-        program = esolangs.ProgramArtifact(program, request["language"], settings)
-        if request["termination"]:
-            from esolangs.runtime._termination import _termination_result
 
-            proved = _termination_result(
-                request["language"],
-                program,
-                request["stdin"],
-                None,
-                settings=settings,
-            )
-            result = proved.observation
-        else:
-            result = esolangs._run_result(  # noqa: SLF001 - same result route as public run
-                request["language"],
-                program,
-                stdin=request["stdin"],
-                timeout=None,
-                seed=int(request["seed"], 16)
-                if request["integer_seed"]
-                else request["seed"],
-                scale=request["scale"],
-                settings=settings,
-                max_steps=request["max_steps"],
-            )
-        try:
-            message = {"result": result.output, "execution": encode_result(result)}
-            if request["termination"]:
-                message["termination"] = encode_decision(proved.decision)
-            send(message)
-        except (TypeError, ValueError) as encoding_error:
-            raise exceptions.InterpreterLimitError(
-                "cannot transport execution evidence"
-            ) from encoding_error
-    except (MemoryError, exceptions.EsolangError) as error:
+    def send_failure(error: BaseException) -> None:
+        nonlocal reserve
         # ``run`` translates an in-process MemoryError; here it is the cap.
         cause: BaseException | None = error
         while cause is not None and not isinstance(cause, MemoryError):
@@ -799,29 +830,79 @@ def _serve_request() -> None:
                 }
             )
             return
-        args: tuple[object, ...] = error.args
-        if isinstance(error, exceptions.UnknownLanguageError):
-            args = (error.language, error.suggestions)
-        elif isinstance(error, exceptions.InputExhaustedError):
-            args = (error.reads, error.supplied, error.unit)
-        observation = getattr(error, "execution", None)
-        send(
+        send(_failure_wire(error, request["execution_timeout"]))
+
+    try:
+        if request["max_memory"] is not None:
+            try:
+                _limit_memory(request["max_memory"])
+            except (OSError, OverflowError, ValueError) as error:
+                raise exceptions.InterpreterLimitError(
+                    f"cannot enforce memory limit: {error}"
+                ) from error
+        program = request["program"]
+        if request["compressed"]:
+            program = CompressedText(base64.b64decode(program, validate=True))
+        if request["raster"]:
+            program = Raster(_raster_rows(program))
+        settings = _settings_for(
+            request["language"],
             {
-                "error": type(error).__name__,
-                "args": args,
-                "notes": getattr(error, "__notes__", []),
-                "execution": encode_result(observation)
-                if observation is not None
-                else None,
-                **(
-                    {"bound": error.bound}
-                    if isinstance(error, exceptions.ExecutionTimeoutError)
-                    else {}
-                ),
-                "output_limit": isinstance(error, exceptions.InterpreterLimitError)
-                and str(error) == _OUTPUT_LIMIT,
-            }
+                key: int(value, 16) if key in request["integer_settings"] else value
+                for key, value in request["settings"].items()
+            },
+            catalog=catalog,
         )
+        # The parent already decoded and checked runnable source.
+        program = ProgramArtifact(
+            program,
+            request["language"],
+            settings,
+            request["scale"] if request["termination"] else None,
+        )
+        if request["termination"]:
+            from esolangs.runtime._termination import _termination_result
+
+            proved = _termination_result(
+                request["language"],
+                program,
+                request["stdin"],
+                None,
+                settings=settings,
+                catalog=catalog,
+                io_factory=StreamingIO,
+            )
+            result = proved.observation
+        else:
+            outcome = _execution_operations._execute_invocation(  # noqa: SLF001 - same outcome route as public execute
+                request["language"],
+                program,
+                stdin=request["stdin"],
+                timeout=request["execution_timeout"],
+                seed=int(request["seed"], 16)
+                if request["integer_seed"]
+                else request["seed"],
+                scale=request["scale"],
+                settings=settings,
+                max_steps=request["max_steps"],
+                catalog=catalog,
+                io_factory=StreamingIO,
+            )
+            if outcome.error is not None:
+                send_failure(outcome.error)
+                return
+            result = outcome.observation
+        try:
+            message = {"result": result.output, "execution": encode_result(result)}
+            if request["termination"]:
+                message["termination"] = encode_decision(proved.decision)
+            send(message)
+        except (TypeError, ValueError) as encoding_error:
+            raise exceptions.InterpreterLimitError(
+                "cannot transport execution evidence"
+            ) from encoding_error
+    except (MemoryError, exceptions.EsolangError) as error:
+        send_failure(error)
 
 
 if __name__ == "__main__":

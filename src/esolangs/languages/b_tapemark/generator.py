@@ -25,6 +25,7 @@ Size:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import isqrt
 
@@ -34,10 +35,12 @@ from esolangs.generation.helpers import (
     grid_width,
     input_weights,
 )
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark.dialect import (
     validate_swap_marker,
 )
+from esolangs.runtime._program import Program
 
 #: The stage, row by row, with its run of ``|`` left out.  The two ``*``
 #: copy a ``\`` and a ``%`` onto the blank grid beside the pointer, ``-``
@@ -200,7 +203,7 @@ class _Builder:
 
 
 def _b_tapemark_narrow(
-    table: str, depth: int, weights: list[int], swap_marker: str = "new"
+    table: str, depth: int, weights: Sequence[int], swap_marker: str = "new"
 ) -> str:
     """Narrow layout: copy on a staircase, compares vertical, indices horizontal.
 
@@ -288,7 +291,7 @@ def _b_tapemark_program(
     # stage crosses no ``|``: it still reads and still steps the pointer once,
     # so the climb and tail stay a stage per input.  A constant keeps all.
     weights, painted = input_weights(truth_table, depth)
-    full = [1 << (depth - 1 - i) for i in range(depth)]
+    full = tuple(1 << (depth - 1 - i) for i in range(depth))
     if not any(weights):
         painted, weights = truth_table, full
     size = len(painted)
@@ -464,4 +467,24 @@ def _balance(table: str, default: str, *, swap_marker: str = "new") -> str:
             *_closed_forms(table, swap_marker),
         ],
         key=balance_score,
+    )
+
+
+def b_tapemark_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return b_tapemark(
+            request.table,
+            request.width,
+            swap_marker=request.options.text("swap_marker"),
+        )
+    return b_tapemark(request.table, swap_marker=request.options.text("swap_marker"))
+
+
+def b_tapemark_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(
+        request.table,
+        request.text_source(),
+        swap_marker=request.options.text("swap_marker"),
     )

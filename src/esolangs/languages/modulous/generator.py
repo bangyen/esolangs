@@ -18,6 +18,7 @@ Decisions:
 """
 
 import re
+from collections.abc import Sequence
 from math import isqrt
 
 from esolangs.generation.helpers import (
@@ -27,6 +28,7 @@ from esolangs.generation.helpers import (
     input_weights,
     symmetric_weights,
 )
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import (
     _BRACKET_LITERAL,
@@ -34,6 +36,7 @@ from esolangs.generation.wrap import (
     balance_score,
     wrap_space_delimited,
 )
+from esolangs.runtime._program import Program
 
 # Characters around the table in its literal push: ``[PSH STR "`` opens it
 # (10 chars) and ``"]`` closes the literal (2 chars).
@@ -88,7 +91,7 @@ def modulous(truth_table: str, width: int | None = None) -> str:
     return _pair_lookup(*projected, width)
 
 
-def _pair_lookup(weights: list[int], table: str, width: int | None) -> str:
+def _pair_lookup(weights: Sequence[int], table: str, width: int | None) -> str:
     """Select a pair by high bits, then decode its last input without rereading."""
     # 00/11 are already ASCII answers; 01/10 encode as ASCII 2/3.
     codes = {"00": "0", "11": "1", "01": "2", "10": "3"}
@@ -108,7 +111,7 @@ def _pair_lookup(weights: list[int], table: str, width: int | None) -> str:
     return _fit(program + "[PRT STR][END]", packed, width)
 
 
-def _lookup(weights: list[int], truth_table: str, width: int | None) -> str:
+def _lookup(weights: Sequence[int], truth_table: str, width: int | None) -> str:
     """Return the literal push, the weighted reads and the discard walk."""
     # Local tails win through weight4. With at most four essential inputs,
     # unrolling8 also removes the counter/walk:37 chars saved;16 loses22.
@@ -191,3 +194,15 @@ def _balance(table: str, default: str) -> str:
     centre = _chunked_columns(size, list(map(len, suffix)))
     candidates.extend(modulous(table, centre + offset) for offset in (-3, -1, 1, 3))
     return min(candidates, key=balance_score)
+
+
+def modulous_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return modulous(request.table, request.width)
+    return modulous(request.table)
+
+
+def modulous_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(request.table, request.text_source())

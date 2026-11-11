@@ -155,7 +155,7 @@ def test_bitdeque_filled_template_is_one_width() -> None:
     example = _embedding()["Bitdeque"]
     assert example.fill is not None
     for n in (4, 5):
-        template = example.generator(_tables(n)[0])
+        template = example.emit(_tables(n)[0])
         lengths = {
             len(example.fill(template, list(bits)))
             for bits in itertools.product((0, 1), repeat=n)
@@ -167,7 +167,9 @@ def test_bitdeque_filled_template_is_one_width() -> None:
 def test_constant_native_and_short_loads_keep_all_slots() -> None:
     from esolangs.languages.bitdeque.generator import bitdeque_setters
     from esolangs.languages.bitdeque.interpreter import _Machine
-    from esolangs.languages.bitdeque.proof_formulas import workspace
+    from scripts.docs.resource_evidence import resource_bounds
+
+    workspace = resource_bounds("Bitdeque")["workspace"].formula
 
     for n in range(1, 13):
         for bit in "01":

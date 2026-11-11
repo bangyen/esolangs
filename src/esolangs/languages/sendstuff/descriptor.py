@@ -1,14 +1,26 @@
 """Runtime and compiler capabilities for SendStuff."""
 
-from esolangs.generation.wrap import TokenWrapper
 from esolangs.languages.sendstuff.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
 from esolangs.runtime._definition import RuntimeSpec
 
-_wrap = TokenWrapper(r"[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]")
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import GenerationRequest
+    from esolangs.generation.wrap import TokenWrapper
+    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    _wrap = TokenWrapper(r"[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]")
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.sendstuff.generator", "sendstuff_request"
+        ),
+        layout_width=False,
+        wrap=_wrap,
+    )
 
 
 LANGUAGE = Language(
@@ -21,11 +33,6 @@ LANGUAGE = Language(
         category="other",
         eof="an exhausted Input or InputNumber sends nothing, as the spec says",
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.sendstuff.generator", "sendstuff", ("truth_table",)
-        ),
-        wrap=_wrap,
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(input_shape="char_stream"),
 )

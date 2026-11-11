@@ -2,6 +2,7 @@
 
 import random
 from collections.abc import Iterator
+from types import MappingProxyType
 
 import pytest
 
@@ -113,14 +114,14 @@ class TestAddSubJump:
         analyze = boolean._residual_ids
 
         def flipped_constants(table: str, n: int):
-            levels, children, constants = analyze(table, n)
-            return (
-                levels,
-                children,
-                {
-                    key: None if value is None else 1 - value
-                    for key, value in constants.items()
-                },
+            diagram = analyze(table, n)
+            return diagram._replace(
+                constants=MappingProxyType(
+                    {
+                        key: None if value is None else 1 - value
+                        for key, value in diagram.constants.items()
+                    }
+                )
             )
 
         monkeypatch.setattr(boolean, "_residual_ids", flipped_constants)
@@ -311,7 +312,9 @@ def test_five_input_all_essential_table_pins_its_balanced_size() -> None:
 
 def _check_native_constants() -> None:
     from esolangs.languages.addsubjump.interpreter import _Machine
-    from esolangs.languages.addsubjump.proof_formulas import workspace
+    from scripts.docs.resource_evidence import resource_bounds
+
+    workspace = resource_bounds("AddSubJump")["workspace"].formula
 
     for n, bit, _options, program in constant_programs("AddSubJump", range(1, 13)):
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):

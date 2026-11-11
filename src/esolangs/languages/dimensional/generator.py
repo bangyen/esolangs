@@ -25,6 +25,7 @@ Decisions:
 """
 
 import re
+from collections.abc import Sequence
 from itertools import groupby, pairwise
 from math import isqrt
 
@@ -34,11 +35,13 @@ from esolangs.generation.helpers import (
     input_weights,
 )
 from esolangs.generation.lookup import change_points
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import (
     _DIMENSIONAL_COMMAND,
     wrap_program,
 )
+from esolangs.runtime._program import Program
 
 __all__ = ["dimensional"]
 
@@ -101,7 +104,7 @@ def _program(truth_table: str, width: int | None = None) -> str:
     return wrap_program(program, "dimensional", width)
 
 
-def _index_reads(weights: list[int]) -> str:
+def _index_reads(weights: Sequence[int]) -> str:
     """Read in order; the first essential bit needs no zero-index doubling."""
     first = next((i for i, weight in enumerate(weights) if weight), None)
     return "".join(
@@ -110,7 +113,7 @@ def _index_reads(weights: list[int]) -> str:
     )
 
 
-def _packed(truth_table: str, weights: list[int]) -> str | None:
+def _packed(truth_table: str, weights: Sequence[int]) -> str | None:
     """Pack two entries a cell; the last input is not read but decoded.
 
     The cell for a doubled index holds 0, 1, 2, 3 for (low, high) = (0,0),
@@ -227,3 +230,15 @@ def _balance(table: str, default: str) -> str:
     tokens = re.findall(_DIMENSIONAL_COMMAND, default)
     width = balanced_token_width(tokens, minimum=2)
     return _program(table, width)
+
+
+def dimensional_request(request: GenerationRequest) -> Program:
+    """Emit source through the declared generation request interface."""
+    if request.width is not None:
+        return dimensional(request.table, request.width)
+    return dimensional(request.table)
+
+
+def dimensional_balance_request(request: BalanceRequest) -> Program:
+    """Lay out source through the declared balance request interface."""
+    return _balance(request.table, request.text_source())

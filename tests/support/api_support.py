@@ -14,6 +14,25 @@ SIGNATURES: dict[str, str] = json.loads(
 
 
 PUBLIC_MEMBERS = {
+    esolangs.Catalog: {
+        "languages",
+        "by_id",
+        "by_folded",
+        "by_boolean",
+        "runners",
+        "interpreters",
+        "resolve",
+        "bind",
+        "with_language",
+    },
+    esolangs.ExecutionLimits: {
+        "execution_timeout",
+        "total_timeout",
+        "max_steps",
+        "max_output",
+        "max_memory",
+    },
+    esolangs.ExecutionOutcome: {"status", "observation", "error", "bound", "unwrap"},
     esolangs.ExecutionResult: {
         "output",
         "steps",
@@ -24,12 +43,24 @@ PUBLIC_MEMBERS = {
         "count",
         "index",
     },
+    esolangs.PreparedProgram: {
+        "artifact",
+        "catalog",
+        "language",
+        "run",
+        "make_vm",
+        "execute",
+    },
     esolangs.ProgramArtifact: {"source", "language", "settings", "scale"},
     esolangs.TemplateArtifact: {"source", "language", "bindings", "settings", "fill"},
     esolangs.TemplateBindings: {"char", "setters", "inputs", "fill"},
     esolangs.Language: {
+        "catalog",
+        "settings",
         "from_source",
         "from_file",
+        "execute",
+        "prepare",
         "describe",
         "dump_program",
         "encode_inputs",
@@ -42,15 +73,11 @@ PUBLIC_MEMBERS = {
     },
     esolangs.Raster: {
         "from_png",
-        "language",
         "rows",
-        "scale",
-        "settings",
-        "tagged",
         "to_png",
         "upscaled",
     },
-    esolangs.DialectSettings: {"options"},
+    esolangs.DialectSettings: {"language", "options"},
     debugger_api.Debugger: {
         "break_at",
         "break_on_cell",

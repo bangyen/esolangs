@@ -1,10 +1,29 @@
 """Runtime and compiler capabilities for Collatz Multiverse."""
 
 from esolangs.languages.collatz_multiverse.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Language
+from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
 from esolangs.runtime._definition import RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.collatz_multiverse.generator",
+            "collatz_multiverse_request",
+        ),
+        layout_width=True,
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.collatz_multiverse.generator",
+            "collatz_multiverse_balance_request",
+        ),
+        no_wrap="each line is one complete register assignment",
+    )
+
 
 LANGUAGE = Language(
     "Collatz Multiverse",
@@ -15,17 +34,5 @@ LANGUAGE = Language(
         capabilities=CAPABILITIES,
         category="register_based",
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.collatz_multiverse.generator",
-            "collatz_multiverse",
-            ("truth_table", "width"),
-        ),
-        balance=FunctionRef(
-            "esolangs.languages.collatz_multiverse.generator",
-            "balance_collatz_multiverse",
-            ("truth_table", "default"),
-        ),
-        no_wrap="each line is one complete register assignment",
-    ),
+    backend=DeferredBackend(_backend),
 )

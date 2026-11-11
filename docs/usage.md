@@ -91,22 +91,28 @@ One kind of language needs a different call:
 Both carry explicit `.source`, language and dialect settings; raster programs
 also retain scale. `TemplateArtifact.fill(bits)` returns a runnable record.
 `run`, `instantiate`, `dump_program` and `save_program` accept records;
-`load_program` restores them, including template bindings. Unfilled templates
-cannot run. `Language` binds language-specific operations; saving uses the
-top-level `save_program` function.
+`load_program` restores them, including template bindings. Template artifacts
+must be filled before execution. `Language` binds language-specific operations;
+saving uses the top-level `save_program` function.
 
 `save_program(record, path, gzip=True)` compresses native text exports;
-`generate --gzip` does the same on the CLI. Both retain native file newlines.
+`generate --gzip` does the same on the CLI. API exports are lossless by default;
+CLI generation uses native file terminators.
 Use `dump_program` to preserve dialect settings and template bindings on disk.
 
 `Language.from_source(source)` declares runnable source explicitly, including
-text that resembles a filename. `Language.from_file(path)` reads native source
-with file newline handling and retains embedded dialect settings and scale.
+text that resembles a filename. `Language.from_file(path)` preserves decoded text
+exactly and retains embedded dialect settings and scale. Use `normalize=True`
+on import or `save_program(..., normalize=True)` on export for native file
+terminators. Direct `run(Path(...))` is lossless; strings are always source.
+The CLI explicitly loads native files with newline normalization.
 Both return `ProgramArtifact`; parsing still happens when the program executes.
 
 `generate` and `load_program` return artifacts; `instantiate` returns a filled
 `ProgramArtifact`. `run` returns `ExecutionResult`.
 Extract `.source` for native source operations and `.output` for output text.
+Raw rasters and compressed text contain payload only. Artifacts own language,
+settings and scale; `Language(...).from_file(...)` retains native PNG metadata.
 Source is a string, `Raster`, or `CompressedText` (Unary).
 
 `str()` of a `Raster` is a summary, not source; of a `CompressedText`, the
@@ -132,7 +138,72 @@ assert bf.read_answer(result.output) == "1"
 info = bf.describe()
 ```
 
-It also binds `instantiate`; use the package functions across languages.
+`prepared = bf.prepare(program)` loads source once. Use `prepared.run(stdin=...)`
+or `prepared.make_vm(stdin=...)` for fresh IO, machine state and randomness on
+each invocation. In-process runtime plans retain parsed data for native and
+stepped runs, binding fresh randomness for each invocation. Other hooks may still parse during machine construction.
+Isolated workers prepare their own source.
+These language-owned plans retain parsed source:
+
+- Subleq: initial memory image.
+- Decleq: initial memory image.
+- S*bleq: initial memory image.
+- IEBEL: validated instructions and source lines.
+- CreativeScript v2: commands, source offsets and variable slots.
+- Freestajlo: resolved instructions and source end.
+- Thue: rewrite rules and initial text.
+- Befunge: validated initial playfield.
+- brainfuck: source loop map and a lazily compiled native view.
+- Boolfuck: source loop map.
+- Monotonic Boolfuck: source loop map.
+- Bitwise Cyclic Tag: program bits, initial data and source offsets.
+- Cyclic tag: productions, initial queue and source offsets.
+- NQ: instructions with guard targets compiled for the selected dialect.
+- BASICER: numbered instructions and line index.
+- Basicfuck: compiled operations and tape bounds.
+- Between: instructions and nested operands.
+- CARP: validated register instructions.
+- SStack: operations and resolved bracket targets.
+- SwitchCase: cases and read-only arm maps.
+- Crement: initial instructions, copied on self-modification.
+- Fackward: persistent source stack and nested blocks.
+- HQ9+ with headers: compiled instructions and workspace size.
+- lol waht i cant edit talk pages: parsed statements.
+- REFRACTRAN: initial integer and fractions.
+- Retrograde: commands and paired braces.
+- Rubic: commands and paired loops.
+- SendStuff: expanded commands and their targets.
+- What!?: linked tokens.
+- ArrowQueue, Back and Balik: padded source grids.
+- Dig: padded initial grid with per-run writes.
+- Fish: initial codebox with per-run writes.
+- Super SNUSP, thisthat and LaserFuck: grid and entry points.
+- Clockwise: padded source and input detection.
+- A Painter Ant: normalized instructions for periodic execution.
+- Aprknia, Qrain, Smallfuck, Unsquare, Dimensional, FALSE and Home Row: source and jump targets.
+- EGL: validated dimensions, commands and loop targets.
+
+`Language` also binds `instantiate`; use package functions across languages.
+
+`bf.execute(program, limits=ExecutionLimits(max_steps=10_000))` returns an
+`ExecutionOutcome`: `completed`, `rejected`, `input_exhausted`, `fault` or `limit`.
+Its `.observation` retains output and input counters; `.unwrap()` returns the
+completed result or raises the original error. Prepared programs also expose
+`execute`. Native, cooperative and worker execution return the same internal
+outcome; `run` raises from it.
+
+`ExecutionLimits.execution_timeout` excludes acquisition; `total_timeout`
+includes acquisition, worker startup and execution. A total deadline, output
+cap or memory cap selects isolation. Prepared-program acquisition happens before
+`execute`; cooperative deadlines cannot interrupt preparation or one command.
+An isolated call without an explicit total deadline retains the 30-second default.
+
+`Catalog` owns immutable declarations and lookup indexes. Construct one from
+`esolangs.registry.CATALOG.languages.values()`; `with_language(record)` returns
+a new scope. Use `catalog.bind(name)` or `Language(name, catalog=catalog)`.
+Package operations and VM/debugger factories also accept `catalog=`.
+Subprocess isolation requires runtime declarations matching the installed
+catalog; native and cooperative execution use the supplied declarations.
 
 ### Balance and scale
 
@@ -175,12 +246,16 @@ Functions:
 Types:
 
 - `esolangs.Artifact` -- `ProgramArtifact[Program] | TemplateArtifact`
+- `esolangs.Catalog` -- own a frozen declaration set; derived indexes share the same scope
 - `esolangs.CompressedText` -- validated UTF-8 gzip source; len counts expanded characters
-- `esolangs.DialectSettings` -- explicit overrides; omitted choices retain each language's defaults
+- `esolangs.DialectSettings` -- validated overrides bound to one language schema
+- `esolangs.ExecutionLimits` -- execution time excludes acquisition; total time includes worker startup
+- `esolangs.ExecutionOutcome` -- one completed result or failed observation, retaining its original error
 - `esolangs.ExecutionResult` -- output, stdin usage and explicit completion evidence
 - `esolangs.InputSource` -- `str | bytes | IO[str] | IO[bytes]`
-- `esolangs.Language` -- bind a canonical language name to the package's existing functions
+- `esolangs.Language` -- bind a canonical language name to one immutable catalog
 - `esolangs.LanguageInfo` -- what `describe` returns, as a type a caller can annotate with
+- `esolangs.PreparedProgram` -- loaded source and bound runtime; every invocation owns its IO and RNG
 - `esolangs.Program` -- `str | Raster | CompressedText`
 - `esolangs.ProgramArtifact` -- runnable source with its language and retained dialect choices
 - `esolangs.ProgramSource` -- `Program | Artifact | bytes | PathLike[str] | IO[str] | IO[bytes]`
@@ -294,8 +369,9 @@ answer bit.
 Some languages embed their inputs in the program. For these, `generate`
 returns a template with one ordered `$` run per input, exactly as long as
 its replacement. Fill it with `esolangs.instantiate(language, template, bits)`.
-Running an unfilled template is refused. `esolangs list --details` marks
-these languages `tmpl`.
+Running a `TemplateArtifact` is refused until it is filled. Literal source is
+interpreted directly, including placeholder-like characters.
+`esolangs list --details` marks these languages `tmpl`.
 
 ## Reading the answer
 
@@ -320,8 +396,10 @@ including the languages it does not affect (`"none"`).
 ## Dialect settings
 
 `describe(language)["dialect_settings"]` lists a language's choices and
-defaults. Pass `settings=DialectSettings(expression_syntax="postfix")` to
-`generate`, `run` or `make_debugger`. On the CLI, use `--settings JSON` or the repeatable `--set KEY=VALUE`.
+defaults. Create overrides with
+`esolangs.Language("Alight").settings(expression_syntax="postfix")`, then pass
+them as `settings=` to `generate`, `run` or `make_debugger`. On the CLI, use
+`--settings JSON` or the repeatable `--set KEY=VALUE`.
 
 A generated program retains its settings. Plain text saved to a file does
 not, so `run` needs them again; `dump_program` keeps them.

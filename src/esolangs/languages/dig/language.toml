@@ -11,14 +11,14 @@ labels = ["tree"]
 qualification = "ordered primitive lookups or a direct complementary-residual parity chain"
 
 [generator_sizes]
-"00000001" = { commands = 28, commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 22, "5" = 22, "6" = 28, "7" = 28 }, source_units = 113 }
-"00001100" = { commands = 22, commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 70 }
-"00110110" = { commands = 32, commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 190 }
-"0110" = { commands = 48, commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48 }, source_units = 53 }
-"01101001" = { commands = 96, commands_by_row = { "0" = 96, "1" = 96, "2" = 96, "3" = 96, "4" = 96, "5" = 96, "6" = 96, "7" = 96 }, source_units = 97 }
-"0110100110010110" = { commands = 144, commands_by_row = { "0" = 144, "1" = 144, "2" = 144, "3" = 144, "4" = 144, "5" = 144, "6" = 144, "7" = 144, "8" = 144, "9" = 144, "10" = 144, "11" = 144, "12" = 144, "13" = 144, "14" = 144, "15" = 144 }, source_units = 141 }
-"1101001101101101" = { commands = 129, commands_by_row = { "0" = 123, "1" = 125, "2" = 127, "3" = 129, "4" = 123, "5" = 125, "6" = 127, "7" = 129, "8" = 123, "9" = 125, "10" = 127, "11" = 129, "12" = 123, "13" = 125, "14" = 127, "15" = 129 }, source_units = 230 }
-"11111110" = { commands = 28, commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 22, "5" = 22, "6" = 28, "7" = 28 }, source_units = 113 }
+"00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 22, "5" = 22, "6" = 28, "7" = 28 }, source_units = 113 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 70 }
+"00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 190 }
+"0110" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48 }, source_units = 53 }
+"01101001" = { commands_by_row = { "0" = 96, "1" = 96, "2" = 96, "3" = 96, "4" = 96, "5" = 96, "6" = 96, "7" = 96 }, source_units = 97 }
+"0110100110010110" = { commands_by_row = { "0" = 144, "1" = 144, "2" = 144, "3" = 144, "4" = 144, "5" = 144, "6" = 144, "7" = 144, "8" = 144, "9" = 144, "10" = 144, "11" = 144, "12" = 144, "13" = 144, "14" = 144, "15" = 144 }, source_units = 141 }
+"1101001101101101" = { commands_by_row = { "0" = 123, "1" = 125, "2" = 127, "3" = 129, "4" = 123, "5" = 125, "6" = 127, "7" = 129, "8" = 123, "9" = 125, "10" = 127, "11" = 129, "12" = 123, "13" = 125, "14" = 127, "15" = 129 }, source_units = 230 }
+"11111110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 22, "5" = 22, "6" = 28, "7" = 28 }, source_units = 113 }
 
 [catalogue]
 sharing_local = "_dig_indexed_shared"  # indexed six-input leaf classes
@@ -74,7 +74,7 @@ rule = "parity"
 size = 405
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.dig.generator:dig"
+construction = "esolangs.languages.dig.generator:dig_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -83,40 +83,39 @@ seed = 1847
 size = 7097
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.dig.generator:dig"
+construction = "esolangs.languages.dig.generator:dig_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.dig.generator:dig_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.dig.proof_formulas:execution"
+expression = "C*(48R-48+P)+(1-C)*max(125+(74+18(n-2floor(n/2)))*2^(floor(n/2)-3),I)"
+source_terms = { names = ["C", "R", "P", "I"], provider = "esolangs.languages.dig.proof_formulas:execution_terms" }
 exact = false
 arities = [7, 8, 9, 10, 11, 12]
 first = 7
 unit = "commands"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.dig.generator:dig"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n={previous}; H includes the indexed caps", formula = "max(H,48n-48)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n={previous}. C parity, R core, P discards, I indexed" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.dig.proof_formulas:workspace"
+expression = "8R*W+bl(R-1)+bl(X)+bl(2n-1)+bl(n)+M"
+source_terms = { names = ["R", "W", "X", "M"], provider = "esolangs.languages.dig.proof_formulas:workspace_terms" }
 exact = true
 arities = [5]
 first = 5
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.dig.generator:dig"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n={previous}: byte grid, coordinates, halt latch and derived transient maxima; equality at n=5", formula = "W" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n={previous}. R×W grid, X column, M auxiliary bits" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.dig.tests.formulas:_cells"
+# Every two inputs map each side s to 2s+1, from 35 by 27 at n=7
+# and 55 by 35 at n=8. The indexed decoder is smaller at n=7..9.
+expression = "((56-20(n-2⌊n/2⌋))·2^⌊(n-7)/2⌋-1)((36-8(n-2⌊n/2⌋))·2^⌊(n-7)/2⌋-1)"
 exact = [10]
 arities = [7, 8, 10]
 first = 7
 unit = "cells"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.dig.generator:dig"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the dense table", formula = "A" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the dense table" }
 
 [semantic_evidence]
 version = 1

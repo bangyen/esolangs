@@ -6,12 +6,33 @@ from math import isqrt
 
 import esolangs
 from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs
+from esolangs.registry import resolve
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import _capture_workspace
 from tests.support.evaluation import _DEFAULT, _Default, _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import parity, row_bits
+
+
+def generator_for(language: str):
+    """Bind default dialect choices while exercising the typed backend."""
+    from functools import wraps
+
+    from esolangs.generation.requests import GenerationRequest, Options
+    from esolangs.registry import LANGUAGES
+
+    lang = LANGUAGES[resolve(language)]
+    assert lang.backend is not None
+    operation = lang.backend.generate
+    schema = lang.runtime.dialect_schema
+    options = Options(tuple(schema.defaults.items())) if schema else Options()
+
+    @wraps(operation)
+    def emit(table: str):
+        return operation(GenerationRequest(table, options=options))
+
+    return emit
 
 
 def assert_every_row(
@@ -53,7 +74,7 @@ def assert_proved_resource_cap(name: str) -> None:
     from esolangs.registry import LANGUAGES
     from tests.proofs._roadmap import load
 
-    lang = LANGUAGES[esolangs.resolve(name)]
+    lang = LANGUAGES[resolve(name)]
     row = load().by_name().get(lang.name)
     assert row is not None
     assert row.totality == "Cap"
@@ -65,7 +86,7 @@ def probe_table(name: str, default: str = "0110") -> str:
     """Use a compact executable witness when a proved cap forbids the corpus."""
     from esolangs.registry import LANGUAGES
 
-    lang = LANGUAGES[esolangs.resolve(name)]
+    lang = LANGUAGES[resolve(name)]
     if load_certification(lang).benchmark_tables:
         assert_proved_resource_cap(name)
         return next(
@@ -137,10 +158,9 @@ def assert_an_ignored_input_costs(name: str, n: int, cost: int) -> None:
     indexed by the essential inputs still reads the ignored one; it used to
     grow as much as a real input, the table doubled over the bit.
     """
-    from esolangs.registry import LANGUAGES
 
     inner = "".join(str(int(row.bit_count() == 1)) for row in range(2**n))
-    build = LANGUAGES[name].backend.generate
+    build = generator_for(name)
     assert build is not None
     for at in (0, n // 2, n):
         low = n - at

@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 import esolangs
-from esolangs import _check_program
 from esolangs.debugger import make_debugger
+from esolangs.operations.source import _check_program
 from tests.support.evaluation import _evaluate
 from tests.support.pick import languages
 from tests.support.reference import REFERENCE
@@ -103,7 +103,7 @@ def test_nonseekable_streams_are_read_once_from_the_current_position() -> None:
             return self.value
 
     program, stdin = Stream(b",.,."), Stream("\n\x00")
-    assert _check_program(REFERENCE, program, stdin) == ",.,."
+    assert _check_program(REFERENCE, program, stdin).source == ",.,."
     assert stdin.reads == 0
     assert esolangs.run(REFERENCE, ",.,.", stdin=stdin).output == "\n\x00"
     assert (program.reads, stdin.reads) == (1, 1)
@@ -119,10 +119,17 @@ def test_binary_stdin_uses_the_same_unicode_character_stream(stdin: Any) -> None
     assert esolangs.run(REFERENCE, ",.", stdin=stdin).output == "é"
 
 
-def test_path_loading_retains_existing_newline_normalization(tmp_path: Path) -> None:
+def test_path_loading_is_lossless_with_explicit_native_normalization(
+    tmp_path: Path,
+) -> None:
     path = tmp_path / "source.txt"
     path.write_bytes(b"+,\r\n.\r\n")
-    assert _check_program(REFERENCE, path) == "+,\n."
+    api = esolangs.Language(REFERENCE)
+    assert api.from_file(path).source == "+,\r\n.\r\n"
+    assert api.from_file(path, normalize=True).source == "+,\n."
+    esolangs.save_program(api.from_file(path), path)
+    assert path.read_bytes() == b"+,\r\n.\r\n"
+    assert _check_program(REFERENCE, path).source == "+,\r\n.\r\n"
     assert esolangs.run(REFERENCE, path, stdin="Q").output == "Q"
 
 

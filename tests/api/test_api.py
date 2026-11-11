@@ -5,8 +5,11 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 import esolangs
-from esolangs import _check_program, debugger
+import esolangs.operations.execution as _execution_operations
+import esolangs.runtime._execution as _execution_runtime
+from esolangs import debugger
 from esolangs.exceptions import EsolangError, UnknownLanguageError
+from esolangs.operations.source import _check_program
 from esolangs.registry import LANGUAGES
 from esolangs.runtime._capabilities import MachineCapabilities
 from esolangs.runtime._context import ExecutionContext
@@ -29,7 +32,7 @@ def test_list_languages() -> None:
     assert names == sorted(names)
 
 
-def test_seed_hint_tracks_registered_random_languages(monkeypatch) -> None:
+def test_seed_hint_tracks_registered_random_languages() -> None:
     from esolangs.registry import Language
     from esolangs.runtime import _execution
 
@@ -55,14 +58,19 @@ def test_seed_hint_tracks_registered_random_languages(monkeypatch) -> None:
             ),
         ),
     }
-    monkeypatch.setattr(_execution, "LANGUAGES", registered)
+    catalog = esolangs.Catalog(registered.values())
     with pytest.raises(
         esolangs.ArgumentError, match="the languages that draw are Draws"
     ):
-        _execution.prepare_call(REFERENCE, "", ExecutionContext(seed=1))
+        _execution.prepare_call(
+            REFERENCE, "", ExecutionContext(seed=1), catalog=catalog
+        )
     del registered["Draws"]
+    catalog = esolangs.Catalog(registered.values())
     with pytest.raises(esolangs.ArgumentError, match="no registered language draws"):
-        _execution.prepare_call(REFERENCE, "", ExecutionContext(seed=1))
+        _execution.prepare_call(
+            REFERENCE, "", ExecutionContext(seed=1), catalog=catalog
+        )
 
 
 @pytest.mark.parametrize(
@@ -104,7 +112,7 @@ def test_deliberate_error_keeps_partial_output(monkeypatch: pytest.MonkeyPatch) 
         io.print_str("before")
         raise error
 
-    monkeypatch.setattr(esolangs, "_run", stop)
+    monkeypatch.setattr(_execution_runtime, "run_guard", stop)
     with pytest.raises(EsolangError) as caught:
         esolangs.run(REFERENCE, "+")
     assert caught.value is error
@@ -258,25 +266,29 @@ def test_isolated_execution_loads_a_path_in_worker_thread(tmp_path) -> None:
 
 def test_isolated_seed_is_forwarded(monkeypatch) -> None:
     from esolangs.results import ExecutionResult
+    from esolangs.runtime._lifecycle import HALTED_REPORT
 
     seen = []
 
     def execute(language, program, stdin, timeout, **kwargs):
         seen.append((language, program, stdin, timeout, kwargs))
-        return ExecutionResult("result", 0, 0, 0)
+        return esolangs.ExecutionOutcome(
+            "completed", ExecutionResult("result", 0, 0, 0, HALTED_REPORT)
+        )
 
-    monkeypatch.setattr(esolangs, "_run_isolated_result", execute)
-    assert esolangs.run(REFERENCE, "+.", isolated=True, seed=7).output == "result"
+    monkeypatch.setattr(_execution_operations, "_execute_isolated", execute)
+    name = next(name for name, lang in LANGUAGES.items() if lang.runtime.random)
+    assert esolangs.run(name, "+.", isolated=True, seed=7).output == "result"
     ((language, program, stdin, timeout, kwargs),) = seen
-    assert (language, program, stdin, timeout) == (REFERENCE, "+.", "", 30.0)
+    assert (language, program, stdin, timeout) == (name, "+.", "", 30.0)
     assert kwargs["seed"] == 7
 
 
 def test_runnable_guard_refuses_non_source_values() -> None:
-    from esolangs import _check_runnable
+    from esolangs.operations.source import _check_program
 
     with pytest.raises(esolangs.ProgramError, match="got int"):
-        _check_runnable(REFERENCE, 7)
+        _check_program(REFERENCE, 7)
 
 
 def test_default_answer_contract_reads_the_final_bit() -> None:
@@ -287,7 +299,7 @@ def test_isolated_worker_requires_a_deadline() -> None:
     from esolangs.runtime import _isolated
 
     with pytest.raises(esolangs.ArgumentError, match="finite timeout"):
-        _isolated.run_isolated_result(REFERENCE, "+.", timeout=None)
+        _isolated.execute_isolated(REFERENCE, "+.", timeout=None).unwrap()
 
 
 def test_bound_language_runs_a_boolean_workflow() -> None:
@@ -296,7 +308,7 @@ def test_bound_language_runs_a_boolean_workflow() -> None:
     assert language.describe()["name"] == language.name
     program = language.generate("0110", balance=True)
     stdin = language.encode_inputs([0, 1], truth_table="0110")
-    assert _check_program(language.name, program, stdin) == program.source
+    assert _check_program(language.name, program, stdin).source == program.source
     assert language.read_answer(language.run(program, stdin=stdin).output) == "1"
     assert _evaluate(language.name, program, inputs=2) == "0110"
 

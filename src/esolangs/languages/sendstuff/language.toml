@@ -8,17 +8,17 @@ admitted = 2026-10-15T12:02:36-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail"
-definitions = ["N_d = 1 + Σ_{j>d} V_j + V_d - 4, the node index of the last depth-d Input", "V_j = 4b + min(2^j - b, 2^(s/2)), b = min(2^j, 2^s - 2^(s/2)), s = 2^(n-j)"]
+definitions = ["H = largest residual label id", "A = definition characters by layer", "J = reference characters by layer"]
 
 [generator_sizes]
-"00000001" = { commands = 14, commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 182 }
-"00001100" = { commands = 11, commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 181 }
-"00110110" = { commands = 14, commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 210 }
-"0110" = { commands = 10, commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 156 }
-"01101001" = { commands = 14, commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 182 }
-"0110100110010110" = { commands = 18, commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 208 }
-"1101001101101101" = { commands = 18, commands_by_row = { "0" = 15, "1" = 15, "2" = 18, "3" = 18, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 15, "13" = 15, "14" = 18, "15" = 18 }, source_units = 250 }
-"11111110" = { commands = 14, commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 182 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 182 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 181 }
+"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 210 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 156 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 182 }
+"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 208 }
+"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 18, "3" = 18, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 15, "13" = 15, "14" = 18, "15" = 18 }, source_units = 250 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 182 }
 
 [ablations]
 archive_refs = [
@@ -62,7 +62,7 @@ rule = "parity"
 size = 398
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.sendstuff.generator:sendstuff"
+construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -71,40 +71,42 @@ seed = 1847
 size = 4091
 unit = "chars"
 scale = 1
-construction = "esolangs.languages.sendstuff.generator:sendstuff"
+construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 
 [resource_evidence]
-version = 1
+version = 2
+construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 
 [resource_evidence.execution]
-provider = "esolangs.languages.sendstuff.proof_formulas:execution"
+expression = "U*(n+1+R) + (1-U)*(4n+2)"
+source_terms = { names = ["U", "R"], provider = "esolangs.languages.sendstuff.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "steps"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sendstuff.generator:sendstuff"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n=1, 4 at n=1; unary readers n+1/n+3, constants n+2", formula = "4n+2" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: unary U adds R sends" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.sendstuff.proof_formulas:workspace"
+# Anonymous roots preserve parser order, so include every other snapshot index.
+expression = "U*(10+bl(n+R))+(1-U)*(10n+12+W)+bl(n)"
+source_terms = { names = ["U", "R", "W"], provider = "esolangs.languages.sendstuff.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 4, 5, 6, 7]
 first = 3
 unit = "bits"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sendstuff.generator:sendstuff"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}, N_d by V_j: pending frames", formula = "10n + 12 + bl(n) + Σ_{d<n} bl(N_d)" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. U marks unary readers, R counts their extra sends and W sums frame index widths" }
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.sendstuff.tests.formulas:_chars"
+# The fixed macros and leaves cost 113 plus two read-index widths.
+# The root label uses the widest residual id. Definitions and the
+# references they carry are priced independently by depth.
+expression = "113+2digits(n)+digits(H)+A+J"
+source_terms = { names = ["A", "H", "J"], provider = "esolangs.languages.sendstuff.tests.formulas:scaling_terms" }
 exact = false
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "characters"
-witnesses = "tests.proofs.measurement:tables"
-construction = "esolangs.languages.sendstuff.generator:sendstuff"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: one definition a distinct subtable, longest ids", formula = "C" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: distinct subtables and references" }
 
 [semantic_evidence]
 version = 1

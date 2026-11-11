@@ -51,9 +51,21 @@ def test_program_repeats_until_a_lone_nor() -> None:
     assert not machine.halted
 
 
-def test_whitespace_is_skipped_and_bad_source_is_rejected() -> None:
+def test_whitespace_is_skipped_and_bad_source_is_rejected(monkeypatch) -> None:
     assert _out(" L\n V ", "3") == "6"
     with pytest.raises(ValueError, match="unknown command"):
         _out("Lx", "1")
     with pytest.raises(ValueError, match="no command"):
         _out(" ")
+
+    from esolangs.languages.nor_machine import interpreter
+    from tests.support.prepared_support import check_image_reuse
+
+    check_image_reuse(
+        "NOR machine",
+        " L V ",
+        interpreter,
+        "_parse",
+        monkeypatch,
+        cases=(("1", "2"), ("3", "6"), ("-1", "-2")),
+    )

@@ -1,11 +1,35 @@
 """Runtime and compiler capabilities for Algebraic Programming Language."""
 
 from esolangs.languages.algebraic_programming_language.lifecycle import CAPABILITIES
-from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._contracts import BooleanContract
-from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import Example, Language
+from esolangs.registry._language import (
+    BackendDefinition,
+    DeferredBackend,
+    Example,
+    Language,
+)
 from esolangs.runtime._definition import RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.algebraic_programming_language.generator",
+            "algebraic_programming_language_request",
+        ),
+        layout_width=True,
+        balance=OperationRef[BalanceRequest, Program](
+            "esolangs.languages.algebraic_programming_language.generator",
+            "algebraic_programming_language_balance_request",
+        ),
+        no_wrap="a line with '=' defines, one without runs",
+    )
+
 
 LANGUAGE = Language(
     "Algebraic Programming Language",
@@ -16,19 +40,7 @@ LANGUAGE = Language(
         capabilities=CAPABILITIES,
         category="variable_based",
     ),
-    backend=BooleanBackend(
-        entrypoint=FunctionRef(
-            "esolangs.languages.algebraic_programming_language.generator",
-            "algebraic_programming_language",
-            ("truth_table", "width"),
-        ),
-        balance=FunctionRef(
-            "esolangs.languages.algebraic_programming_language.generator",
-            "balance_apl",
-            ("table", "default"),
-        ),
-        no_wrap="a line with '=' defines, one without runs",
-    ),
+    backend=DeferredBackend(_backend),
     contract=BooleanContract(
         note="an executed line prints its result, so the answer ends in a newline",
     ),
