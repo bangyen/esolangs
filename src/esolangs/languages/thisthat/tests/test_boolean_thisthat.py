@@ -2,6 +2,7 @@
 
 import random
 from itertools import pairwise
+from unittest.mock import patch
 
 import pytest
 
@@ -11,9 +12,11 @@ from esolangs.languages.thisthat.generator import _Builder, _tree, thisthat
 from esolangs.languages.thisthat.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
+from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
+    assert_saved_rows,
     assert_shared_program,
     constant_programs,
     evaluate_generated,
@@ -263,6 +266,28 @@ def test_larger_narrow_layout_retains_linear_area_construction(n: int) -> None:
 
 
 def test_narrow_strip_counts_kept_inputs() -> None:
+    from esolangs.languages.thisthat import generator as boolean
+
+    language = esolangs.Language("thisthat")
+    witnesses = construction_boundaries(language.name)[
+        "narrow_strip_essential_arity_cutoff"
+    ]
+    for witness in witnesses:
+        n, table = witness.arity, witness.table()
+        with patch.object(boolean, "_strip_tree", wraps=boolean._strip_tree) as strip:
+            artifact = language.generate(table, width=1)
+        assert strip.call_count == int(n == 3)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+
+    for witness in construction_boundaries(language.name)["tiny_stream_arity_cutoff"]:
+        table = witness.table()
+        with patch.object(
+            boolean, "_stream_tree", wraps=boolean._stream_tree
+        ) as stream:
+            artifact = language.generate(table, width=1)
+        assert stream.call_count == int(witness.arity == 2)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+
     table = "01101001" * 2  # four inputs, the first ignored
     source = esolangs.generate("thisthat", table, width=1).source
     assert max(map(len, source.splitlines())) <= 9

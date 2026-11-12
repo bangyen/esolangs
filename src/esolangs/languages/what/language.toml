@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+flat_index_to_labelled_blocks = { tables = [{ arity = 15, rule = "and" }, { arity = 16, rule = "and" }], benchmark = false, test = "test_boolean_what.py::test_a_table_past_the_low_input_cap_labels_its_blocks" }
+
 [curation]
 backlinks = 0
 admitted = 2026-10-15T16:41:19-04:00
@@ -73,6 +76,14 @@ construction = "esolangs.languages.what.generator:what_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.what.generator:what_request"
+
+[resource_evidence.sparse]
+# Parsing alone takes ~0.8s at n=16 and ~1.8s at n=17 per row.
+# The n=17 cases took 11.5s execution and 5.7s workspace.
+provider = "esolangs.languages.what.tests.resource_witnesses:sparse_rows"
+arities = [16, 17]
+columns = ["execution", "workspace"]
+bands = { "16" = "medium", "17" = "weekly" }
 
 [resource_evidence.execution]
 # Alternating answers, row 0: every test true, 5 a row; other blocks 1.

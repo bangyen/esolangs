@@ -193,9 +193,14 @@ completed result or raises the original error. Prepared programs also expose
 outcome; `run` raises from it.
 
 `ExecutionLimits.execution_timeout` excludes acquisition; `total_timeout`
-includes acquisition, worker startup and execution. A total deadline, output
-cap or memory cap selects isolation. Prepared-program acquisition happens before
-`execute`; cooperative deadlines cannot interrupt preparation or one command.
+includes acquisition, worker startup and execution. Set `preparation_timeout`
+to bound acquisition, worker startup and the source preparation hook independently
+of execution. It selects isolation when source needs preparing. A total deadline,
+output cap or memory cap also selects isolation. In-process `PreparedProgram.execute`
+uses the existing preparation. An isolated call prepares again in its worker.
+`PreparedProgram.evaluate(bits)` can reuse a generated stdin program across rows.
+An execution deadline selects isolation, including with a step budget, so it
+can interrupt an individual step.
 An isolated call without an explicit total deadline retains the 30-second default.
 
 `Catalog` owns immutable declarations and lookup indexes. Construct one from
@@ -233,7 +238,7 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
 Functions:
 
 - `esolangs.describe` -- return a structured description of `language`
-- `esolangs.dump_program` -- return version-1 JSON preserving source, choices, and template setters
+- `esolangs.dump_program` -- return version-1 JSON preserving source, choices, and Boolean bindings
 - `esolangs.encode_inputs` -- return the stdin that feeds `bits` to a `language` program
 - `esolangs.generate` -- return an immutable program or template computing `truth_table`
 - `esolangs.instantiate` -- fill a parameterized generator's template with `bits`
@@ -246,10 +251,11 @@ Functions:
 Types:
 
 - `esolangs.Artifact` -- `ProgramArtifact[Program] | TemplateArtifact`
+- `esolangs.BooleanEvaluation` -- answer with the observed IO and, for termination answers, a proof
 - `esolangs.Catalog` -- own a frozen declaration set; derived indexes share the same scope
 - `esolangs.CompressedText` -- validated UTF-8 gzip source; len counts expanded characters
 - `esolangs.DialectSettings` -- validated overrides bound to one language schema
-- `esolangs.ExecutionLimits` -- execution time excludes acquisition; total time includes worker startup
+- `esolangs.ExecutionLimits` -- preparation, execution and whole-invocation budgets
 - `esolangs.ExecutionOutcome` -- one completed result or failed observation, retaining its original error
 - `esolangs.ExecutionResult` -- output, stdin usage and explicit completion evidence
 - `esolangs.InputSource` -- `str | bytes | IO[str] | IO[bytes]`
@@ -369,6 +375,8 @@ answer bit.
 Some languages embed their inputs in the program. For these, `generate`
 returns a template with one ordered `$` run per input, exactly as long as
 its replacement. Fill it with `esolangs.instantiate(language, template, bits)`.
+Portable JSON stores each slot's start and end offsets alongside its setters.
+Older JSON without offsets is restored from the placeholder runs.
 Running a `TemplateArtifact` is refused until it is filled. Literal source is
 interpreted directly, including placeholder-like characters.
 `esolangs list --details` marks these languages `tmpl`.
@@ -454,8 +462,10 @@ returns output on halt. When either bound expires it raises
 
 - `max_steps` selects cooperative stepping. It steps all languages on
   Windows and worker threads.
-- Without isolation, deadlines are checked between steps; loading and an
-  individual step cannot be interrupted.
+- A timeout selects a worker and can interrupt an individual step. Without
+  `isolated=True` it bounds execution; with it, it also bounds acquisition and
+  worker startup. Workers require runtime declarations matching the installed
+  catalog; without an explicit total deadline they retain the 30-second default.
 - Text and image-based languages share the VM and debugger.
 - Command bounds combine with isolation, output/memory caps and seeds.
 - A language whose `describe()["steppable_to_answer"]` is false (A Painter
@@ -562,8 +572,8 @@ regex, instead.
 Version 2.0 changes the default return types: `generate` and `load_program`
 return `ProgramArtifact | TemplateArtifact`, `instantiate` returns a runnable
 `ProgramArtifact`, and `run` returns `ExecutionResult`. `Language` methods use
-these same defaults. Existing serialized documents and CLI source/output formats
-remain compatible.
+these same defaults. Portable template records require `spans`, and gzip records
+require `limits` (which may be null). Unknown PNG metadata versions are rejected.
 
 The 1.x source facade is removed. Retain artifacts through generation, filling
 and execution; use `.source` for native measurements and portable JSON to

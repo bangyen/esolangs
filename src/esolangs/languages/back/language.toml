@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+comb_to_fold_race = { tables = [{ arity = 5, rule = "dense" }, { arity = 6, rule = "dense" }], benchmark = false, test = "test_boolean_back.py::TestParameterizedBack::test_area_is_linear_where_the_comb_is_not" }
+
 [curation]
 backlinks = 1
 admitted = 2020-07-10T04:13:12-04:00
@@ -79,6 +82,7 @@ construction = "esolangs.languages.back.generator:back_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.back.generator:back_request"
+witnesses = "esolangs.languages.back.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Folded-area selection restricts n=8/9 combs to 114/218 rows.

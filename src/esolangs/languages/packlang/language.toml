@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+package_name_width_floor = { tables = [{ arity = 3, rule = "dense" }], benchmark = false, test = "test_boolean_packlang.py::test_binary_digits_block_bounds_cost_their_binary_digits" }
+aligned_block_scan_past_four_inputs = { tables = [{ arity = 4, rule = "dense" }, { arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_packlang.py::test_binary_digits_block_bounds_cost_their_binary_digits" }
+
 [curation]
 backlinks = 4
 admitted = 2026-09-08T20:07:30-04:00
@@ -87,6 +91,7 @@ construction = "esolangs.languages.packlang.generator:packlang_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.packlang.generator:packlang_request"
+witnesses = "esolangs.languages.packlang.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "C*(n+2) + (1-C)*(19T/2-n-5 + min(1,max(0,n-7))*(1210-605T/64))"

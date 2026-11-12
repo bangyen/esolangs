@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+majority_pair_admission = { tables = [{ arity = 3, rule = "majority" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_hot.py::test_three_input_corpus_size" }
+
 [curation]
 backlinks = 11
 admitted = 2026-10-16T17:25:38-04:00
@@ -74,6 +77,7 @@ construction = "esolangs.languages.hot.generator:hot_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.hot.generator:hot_request"
+witnesses = "esolangs.languages.hot.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # [ablations.majority_pair_rule] uses fewer rewrites; other witnesses attain the tree bound.

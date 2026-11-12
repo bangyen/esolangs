@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+constant_ascii_counter_cutoff = { tables = [{ arity = 1, rule = "one" }, { arity = 2, rule = "one" }], benchmark = false, test = "test_boolean_brainfuck.py::test_affine_stream_all_small_coefficients_within_ledger" }
+literal_counter_arity_cutoff = { tables = [{ arity = 1, rule = "and" }, { arity = 2, rule = "and" }], benchmark = false, test = "test_boolean_brainfuck.py::test_literal_counter_consumes_inputs_within_revised_bounds[2]" }
+
 [curation]
 backlinks = 2031
 
@@ -91,6 +95,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
+witnesses = "esolangs.languages.brainfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "75n + 49"

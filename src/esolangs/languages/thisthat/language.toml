@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+tiny_stream_arity_cutoff = { tables = [{ arity = 2, rule = "dense" }, { arity = 3, rule = "dense" }], benchmark = false, test = "test_boolean_thisthat.py::test_narrow_strip_counts_kept_inputs" }
+narrow_strip_essential_arity_cutoff = { tables = [{ arity = 3, rule = "dense" }, { arity = 4, rule = "dense" }], benchmark = false, test = "test_boolean_thisthat.py::test_narrow_strip_counts_kept_inputs" }
+
 [curation]
 backlinks = 6
 admitted = 2026-09-27T20:34:26-04:00
@@ -82,6 +86,7 @@ construction = "esolangs.languages.thisthat.generator:thisthat_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.thisthat.generator:thisthat_request"
+witnesses = "esolangs.languages.thisthat.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "C*(2n+5) + (1-C)*((32+16*(n-2floor(n/2)))*2^floor(n/2)-29)"

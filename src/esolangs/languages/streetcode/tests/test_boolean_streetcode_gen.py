@@ -2,8 +2,11 @@
 
 import itertools
 import random
+from dataclasses import replace
 from importlib import import_module
 from itertools import pairwise
+from math import isqrt
+from unittest.mock import patch
 
 import pytest
 
@@ -11,10 +14,11 @@ import esolangs
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.streetcode import generator as boolean
 from esolangs.runtime.io import ScriptedIO
+from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import three_input_corpus_size
+from tests.support.generator_support import assert_saved_rows, three_input_corpus_size
 from tests.support.witness_tables import row_bits
 
 run_streetcode = _runner("streetcode", lines=True)
@@ -240,6 +244,35 @@ def test_balance_folds_the_lookup_into_strips(row: int) -> None:
 def test_balance_fold_target_uses_the_western_margin() -> None:
     """The fold's target squares the span east of the first used column."""
 
+    language = esolangs.Language("Streetcode")
+    records = construction_boundaries(language.name)
+    for witness in records["balanced_stacked_fold_cutoff"]:
+        n, table = witness.arity, witness.table()
+        with patch.object(
+            boolean, "_streetcode_folded", wraps=boolean._streetcode_folded
+        ) as fold:
+            artifact = language.generate(table, balance=True)
+        assert [call.kwargs.get("tall", False) for call in fold.call_args_list] == (
+            [False] if n == 5 else [False, True]
+        )
+        assert_saved_rows(
+            language, artifact, table, (0, 1, len(table) // 2, len(table) - 1)
+        )
+
+    for witness in records["balanced_room_starts_folding"]:
+        n, table = witness.arity, witness.table()
+        piece = boolean._ROOM_PIECE * isqrt(len(table))
+        rooms = boolean._streetcode_mouths(n, 0, [0] * n, piece)
+        pieces = [len(boolean._room_pieces(room, piece)) - 1 for _, room, _ in rooms]
+        assert pieces == ([1] * n if n == 7 else [3, *([1] * (n - 1))])
+        source = boolean._streetcode_folded(
+            boolean._streetcode_flat(table, n, piece), tall=True
+        )
+        artifact = replace(language.generate(table, balance=True), source=source)
+        assert_saved_rows(
+            language, artifact, table, (0, 1, len(table) // 2, len(table) - 1)
+        )
+
     parity = "".join(str(index.bit_count() & 1) for index in range(64))
     program = str(esolangs.generate("Streetcode", parity, balance=True).source)
     rows = program.splitlines()
@@ -376,3 +409,38 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 def test_three_input_corpus_size() -> None:
     assert three_input_corpus_size("Streetcode") == 227464
+
+
+def test_tree_yields_to_shared_kerb() -> None:
+    language = esolangs.Language("Streetcode")
+    records = construction_boundaries(language.name)
+    for witness in records["tree_to_shared_kerb"]:
+        n, table = witness.arity, witness.table()
+        flat = boolean._streetcode_shared_kerb(boolean._streetcode_flat(table, n))
+        candidates = boolean._tree_shapes(table, n, hallway=False)
+        if n == 3:
+            assert len(candidates) == 1
+            assert flat not in candidates
+        elif n == 4:
+            assert len(candidates) == 2
+            assert candidates[-1] == flat
+        else:
+            assert candidates == [flat]
+        artifact = language.generate(table)
+        assert (artifact.source == flat) == (n >= 4)
+        assert_saved_rows(
+            language, artifact, table, (0, 1, len(table) // 2, len(table) - 1)
+        )
+
+    for witness in records["tree_cache_size_and_flat_area_floor"]:
+        n, table = witness.arity, witness.table()
+        with patch.object(
+            boolean, "_streetcode_tree_memo", wraps=boolean._streetcode_tree_memo
+        ) as memo:
+            artifact = language.generate(table)
+        assert any(args == (table,) for args, _ in memo.call_args_list) == (n == 4)
+        flat = boolean._streetcode_shared_kerb(boolean._streetcode_flat(table, n))
+        assert (artifact.source == flat) == (witness.rule == "dense")
+        assert_saved_rows(
+            language, artifact, table, (0, 1, len(table) // 2, len(table) - 1)
+        )

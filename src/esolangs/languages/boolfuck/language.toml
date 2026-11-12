@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+constant_batched_read_cutoff = { tables = [{ arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_boolfuck.py::test_program_stays_within_the_command_bound[00000000]" }
+normalized_gate_admission = { tables = [{ arity = 3, rule = "dense" }, { arity = 4, rule = "dense" }], benchmark = false, test = "test_boolean_boolfuck_gates.py::test_four_input_table_keeps_its_gate_size" }
+
 [deep_arities]
 # Normalized gates start at four; both three-rung parity windows need
 # fourteen.
@@ -100,6 +104,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
+witnesses = "esolangs.languages.boolfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "4n^2 + 30n + 8"

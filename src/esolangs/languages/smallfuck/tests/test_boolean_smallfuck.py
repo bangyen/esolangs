@@ -2,14 +2,16 @@
 
 import random
 from itertools import pairwise
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs import run as execute
+from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.debugger import make_vm
 from esolangs.generation.anf import anf_coefficients
-from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs, in_input_order
+from esolangs.generation.helpers import in_input_order
 from esolangs.generation.lookup import constant_output
 from esolangs.languages.smallfuck import generator as boolean
 from esolangs.languages.smallfuck.generator import (
@@ -24,7 +26,9 @@ from esolangs.languages.smallfuck.interpreter import run
 from esolangs.registry import LANGUAGES
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import _capture_workspace
+from scripts.docs.evidence import construction_boundaries
 from tests.support.generator_support import (
+    assert_saved_rows,
     assert_shared_program,
     measure_run,
     multiple_tables,
@@ -49,6 +53,18 @@ def test_first_eight_tables_through_three_inputs(n: int) -> None:
 
 
 def test_setters_are_equal_width_and_embedded_once() -> None:
+    language = esolangs.Language("Smallfuck")
+    for witness in construction_boundaries(language.name)[
+        "embedded_setter_width_floor"
+    ]:
+        table = witness.table()
+        floor = len(PAIR[0])
+        for width in (floor - 1, floor):
+            with patch.object(boolean, "_narrow", wraps=boolean._narrow) as narrow:
+                artifact = language.generate(table, width=width)
+            assert narrow.call_count == int(width < floor)
+            assert_saved_rows(language, artifact, table, range(len(table)))
+
     _check_constants()
     assert len(PAIR[0]) == len(PAIR[1]) == 4
     for n in range(1, 8):
@@ -64,6 +80,15 @@ def test_source_growth_is_linear() -> None:
 
 def test_constant_arms_and_banded_results_shrink_the_tree() -> None:
     """Pin the Davio source premium at small arities and execute its mixed term."""
+    language = esolangs.Language("Smallfuck")
+    for witness in construction_boundaries(language.name)[
+        "constant_one_off_walk_cell_cutoff"
+    ]:
+        table = witness.table()
+        artifact = language.generate(table)
+        assert artifact.source.startswith(">>*<<") == (witness.arity == 3)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+
     assert len(smallfuck("0001")) == 79
     assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 30627
     for code in range(256):
@@ -145,7 +170,7 @@ def test_shared_residual_executes_within_ledger() -> None:
     assert_shared_program(
         "Smallfuck",
         table,
-        plain,
+        plain.source,
         1396,
         lambda p: len(p) + len(p).bit_length() + (3 * 8).bit_length() + 1,
     )
@@ -159,7 +184,7 @@ def test_complemented_shared_arm_contributes_its_constant_first() -> None:
         table, tuple(range(4)), shared_blocks=repeated_blocks(table)
     )
     for row, expected in enumerate(table):
-        assert run_filled(run, forced, [PAIR] * 4, row, 4) == expected
+        assert run_filled(run, forced.source, [PAIR] * 4, row, 4) == expected
     assert_shared_program(
         "Smallfuck",
         table,
@@ -198,7 +223,7 @@ def test_multiple_residuals_preserve_bands_and_native_bounds(
     )
     width = len(table) // 2
     _check_completed_rows(
-        template, limit, n, table, range(half * width, (half + 1) * width)
+        template.source, limit, n, table, range(half * width, (half + 1) * width)
     )
 
 
@@ -234,7 +259,7 @@ def test_multiple_residuals_reduce_tiled_cap_program_within_ledger() -> None:
         _smallfuck_tree(table, perm),
         _smallfuck_tree(table, perm, shared_blocks=repeated_blocks(table)),
     ]
-    previous = min((p for p, c in forms if c <= bound), key=len)
+    previous = min((p.source for p, c in forms if c <= bound), key=len)
     ignored = ((1 << (n - 6)) - 1) << 3
     rows = [
         (prefix << (n - 3)) | suffix | padding
@@ -268,7 +293,7 @@ def test_all_two_input_complement_pairs_and_ignored_prefixes(swap_suffix, half) 
     assert {code for code, _ in pairs} == set(range(1, 8))
     template, limit = _smallfuck_tree(ordered, perm, paired_roots=pairs)
     _check_completed_rows(
-        template, limit, n, table, range(half * 128, (half + 1) * 128)
+        template.source, limit, n, table, range(half * 128, (half + 1) * 128)
     )
 
 
@@ -309,7 +334,10 @@ def test_one_pair_keeps_completed_constant_paths_and_fixed_code_bits(word) -> No
     template, _ = _smallfuck_tree(table, (0, 1, 2, 3), paired_roots=pairs)
     for row, expected in enumerate(table):
         program = fill_runs(
-            template, TEMPLATE_CHAR, [PAIR] * 4, [int(bit) for bit in f"{row:04b}"]
+            template.source,
+            TEMPLATE_CHAR,
+            [PAIR] * 4,
+            [int(bit) for bit in f"{row:04b}"],
         )
         assert execute("Smallfuck", program).output == expected
 
@@ -325,7 +353,7 @@ def test_davio_weights_use_spare_band_cells(
             _smallfuck_tree("0110", (0, 1), band=4)
     rng = random.Random(8)
     table = "".join(rng.choice("01") for _ in range(1 << n))
-    template = in_input_order(table, _smallfuck_ordered)
+    template = in_input_order(table, _smallfuck_ordered).source
     for row in range(0, 1 << n, max(1, (1 << n) // 16)):
         assert run_filled(run, template, [PAIR] * n, row, n) == table[row]
 

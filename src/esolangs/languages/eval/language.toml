@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+one_to_two_stack_lookup_cutoff = { tables = [{ arity = 5, rule = "dense" }, { arity = 6, rule = "dense" }], benchmark = false, test = "test_boolean_eval.py::TestEvalBoolean::test_two_stack_build_computes_its_table" }
+
 [curation]
 backlinks = 3
 admitted = 2020-07-10T17:59:42-04:00
@@ -76,6 +79,7 @@ construction = "esolangs.languages.eval.generator:eval_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.eval.generator:eval_request"
+witnesses = "esolangs.languages.eval.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "L+1"

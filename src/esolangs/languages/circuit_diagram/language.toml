@@ -25,6 +25,13 @@ labels = ["tree"]
 qualification = "complete residual folds with counted atomic definitions or the primitive pool cap"
 evidence = "docs/proofs/circuit-diagram-sharing.md"
 
+[construction_boundaries]
+narrow_output_margin_retry = { tables = [{ arity = 3, rule = "and" }], benchmark = false, test = "test_boolean_circuit_diagram.py::TestCircuitDiagramLayoutGuards::test_narrow_gate_groups_preserve_every_small_table" }
+default_model_race_cutoff = { tables = [{ arity = 3, rule = "dense" }, { arity = 4, rule = "dense" }], benchmark = false, test = "test_boolean_circuit_diagram.py::test_balance_matches_the_every_width_sweep" }
+balanced_h_and_pool_admission = { tables = [{ arity = 7, rule = "dense" }, { arity = 8, rule = "dense" }, { arity = 9, rule = "dense" }], benchmark = false, test = "test_boolean_circuit_diagram.py::test_balance_matches_the_every_width_sweep" }
+single_atom_to_prefix_pool = { tables = [{ arity = 8, rule = "dense" }, { arity = 9, rule = "dense" }], benchmark = false, test = "test_boolean_circuit_diagram_pool.py::test_public_dense_candidates_beat_minterms_without_relaxing_contracts" }
+parity_ladder_controls = { tables = [{ arity = 7, rule = "parity" }, { arity = 8, rule = "parity" }], benchmark = true }
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 127 }
 "00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 120 }
@@ -119,9 +126,26 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 
+[[evidence.anchors]]
+arity = 8
+rule = "dense"
+size = 52057
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+
+[[evidence.anchors]]
+arity = 9
+rule = "dense"
+size = 106751
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+corpus = "esolangs.languages.circuit_diagram.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 expression = "2n + 1"

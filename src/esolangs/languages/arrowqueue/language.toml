@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+folded_strip_height_cutoff = { tables = [{ arity = 4, rule = "parity" }], benchmark = false, test = "test_boolean_arrowqueue.py::TestParameterizedArrowQueue::test_every_input_is_the_same_one_cell[0110]" }
+small_to_full_constant_ring = { tables = [{ arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_arrowqueue.py::test_constant_balance_and_setters_off_path" }
+
 [curation]
 backlinks = 3
 admitted = 2026-08-12T18:39:04-04:00
@@ -67,6 +71,7 @@ construction = "esolangs.languages.arrowqueue.generator:arrowqueue_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.arrowqueue.generator:arrowqueue_request"
+witnesses = "esolangs.languages.arrowqueue.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "11T + 32n + 92"

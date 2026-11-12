@@ -2,6 +2,7 @@
 
 import math
 import random
+from unittest.mock import patch
 
 import pytest
 
@@ -9,6 +10,7 @@ import esolangs
 from esolangs import run
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.befunge import generator as boolean
 from esolangs.languages.befunge.generator import (
     _BOUND_NARROW,
     _BOUND_PACKED,
@@ -20,7 +22,13 @@ from esolangs.languages.befunge.generator import (
 )
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from tests.support.generator_support import constant_layouts, constant_runs
+from scripts.docs.evidence import construction_boundaries
+from tests.support.generator_support import (
+    assert_saved_rows,
+    constant_layouts,
+    constant_runs,
+)
+from tests.support.witness_tables import row_bits
 
 
 @pytest.mark.parametrize("inputs", [1, 4, 13])
@@ -57,6 +65,18 @@ def test_befunge_keeps_a_header_that_already_fits() -> None:
 
 @pytest.mark.medium
 def test_befunge_default_uses_a_single_nibble_data_row() -> None:
+    language = esolangs.Language("Befunge")
+    for witness in construction_boundaries(language.name)[
+        "natural_layout_to_nibble_cutoff"
+    ]:
+        table = witness.table()
+        with patch.object(
+            boolean, "_natural_befunge", wraps=boolean._natural_befunge
+        ) as natural:
+            artifact = language.generate(table)
+        assert natural.call_count == int(witness.arity == 1)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+
     _check_one_row_nibbles()
     # Eight inputs use sixty-four four-bit cells below a straight header.
     rows = befunge(_seeded(8)).splitlines()
@@ -73,8 +93,18 @@ def test_native_data_row_limit_switches_to_six_bit_packing() -> None:
 
 @pytest.mark.parametrize("width", [None, 1])
 def test_befunge_refuses_a_table_larger_than_the_torus(width: int | None) -> None:
-    with pytest.raises(ValueError, match="at most thirteen inputs"):
-        befunge("01" * 8192, width)
+    language = esolangs.Language("Befunge")
+    admitted, refused = construction_boundaries("Befunge")["torus_input_cap"]
+    table = admitted.table()
+    artifact = language.generate(table, width=width)
+    restored = language.load_program(language.dump_program(artifact))
+    prepared = language.prepare(restored)
+    for row in (0, 1, len(table) // 2, len(table) - 1):
+        result = prepared.evaluate(row_bits(row, admitted.arity))
+        assert result.bit == table[row]
+        assert result.observation.input_reads == admitted.arity
+    with pytest.raises(esolangs.GeneratorCapError, match="at most thirteen inputs"):
+        language.generate(refused.table(), width=width)
 
 
 def test_single_digit_bound_reclaims_a_column() -> None:
@@ -119,6 +149,23 @@ def test_packed_ascii_lookup_controls_and_balance(inputs: int, kind: str) -> Non
             run("Befunge", program, stdin=stdin, max_steps=500).output.strip()
             == table[row]
         )
+
+
+def test_width_one_and_balance_cross_the_packing_cutoff() -> None:
+    for witness in construction_boundaries("Befunge")[
+        "wide_parity_to_mandatory_packing"
+    ]:
+        n, table = witness.arity, witness.table()
+        language = esolangs.Language("Befunge")
+        for options in ({"width": 1}, {"balance": True}):
+            artifact = language.generate(table, **options)
+            # Parity can use a one-column sum through ten inputs only.
+            assert (max(map(len, artifact.source.splitlines())) == 1) == (n == 10)
+            restored = language.load_program(language.dump_program(artifact))
+            prepared = language.prepare(restored)
+            for row in (0, 5, 6, 479, 480, len(table) - 1):
+                result = prepared.evaluate(row_bits(row, n))
+                assert result.bit == table[row]
 
 
 def test_befunge_balance_rejects_oversized_table() -> None:

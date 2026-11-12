@@ -7,10 +7,15 @@ from typing import cast
 import esolangs.runtime._execution as _execution_runtime
 from esolangs._cycles import _BranchingStepMachine, _halt_or_cycle_result, _unwrap
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
-from esolangs.exceptions import EsolangError, InterpreterLimitError
+from esolangs.exceptions import (
+    EsolangError,
+    ExecutionTimeoutError,
+    InterpreterLimitError,
+)
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._input import InputSource
+from esolangs.runtime._prepared import PreparedProgram
 from esolangs.runtime._program import Program
 from esolangs.runtime._proof import (
     BranchProof,
@@ -18,9 +23,10 @@ from esolangs.runtime._proof import (
     checked_decision,
     checked_termination,
 )
+from esolangs.runtime._vm_protocol import VM
 from esolangs.runtime.io import ScriptedIO
 from esolangs.settings import DialectSettings, dialect_options
-from esolangs.vm import VM, _capture_observation, _make_vm
+from esolangs.vm import _capture_observation, _make_vm
 
 
 def _observe_branch_path(machine: VM, proof: BranchProof) -> None:
@@ -62,23 +68,37 @@ def _termination_result(
     stdin: str,
     bound: float | None,
     *,
+    max_steps: int | None = None,
     settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
     io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
+    prepared: PreparedProgram | None = None,
 ) -> TerminationResult:
     """Retain live IO and proof evidence without taking a post-halt dump step."""
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    dialect_options(name, settings, catalog=catalog)
+    if prepared is None:
+        dialect_options(name, settings, catalog=catalog)
 
     def _drive(*_args: object) -> TerminationResult:
         factory = partial(
             _make_vm, settings=settings, catalog=catalog, io_factory=io_factory
         )
-        machine = factory(name, source, stdin=stdin)
+        machine = factory(name, source, stdin=stdin, prepared=prepared)
         try:
-            decision = _halt_or_cycle_result(machine)
+            try:
+                decision = (
+                    _halt_or_cycle_result(machine)
+                    if max_steps is None
+                    else _halt_or_cycle_result(machine, max_steps)
+                )
+            except ExecutionTimeoutError:
+                raise
+            except TimeoutError as error:
+                failure = ExecutionTimeoutError(str(error))
+                failure.bound = "max_steps"
+                raise failure from error
             try:
                 checked_decision(decision)
             except ValueError:

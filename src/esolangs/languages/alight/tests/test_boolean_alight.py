@@ -1,11 +1,11 @@
 """Alight generator tests."""
 
 import random
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
-from esolangs import run
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.alight import generator as boolean
 from esolangs.languages.alight.generator import (
@@ -18,9 +18,14 @@ from esolangs.languages.alight.interpreter import _Machine
 from esolangs.languages.alight.interpreter import run as alight_run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
+from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_an_ignored_input_costs
+from tests.support.execution import run_observed as run
+from tests.support.generator_support import (
+    assert_an_ignored_input_costs,
+    assert_saved_rows,
+)
 
 
 @pytest.mark.medium
@@ -305,3 +310,29 @@ def _check_native_constants(syntax: str, update: str, bit: str) -> None:
         sum(len(esolangs.generate("Alight", f"{v:08b}").source) for v in range(256))
         == 24154
     )
+
+
+def test_flat_lookup_packs_pairs_at_six_essential_inputs() -> None:
+    language = esolangs.Language("Alight")
+    records = construction_boundaries(language.name)
+    for witness in records["flat_lookup_pair_packing"]:
+        n, table = witness.arity, witness.table()
+        with patch.object(
+            boolean, "_packed_lookup", wraps=boolean._packed_lookup
+        ) as pack:
+            artifact = language.generate(table)
+        assert pack.call_count == int(n == 6)
+        assert_saved_rows(
+            language, artifact, table, (0, 1, len(table) // 2, len(table) - 1)
+        )
+
+    for witness in records["narrow_literal_chunk_cutoff"]:
+        table = witness.table()
+        for width, entries in ((62, 15), (63, 32)):
+            with patch.object(
+                boolean, "_alight_chunk", wraps=boolean._alight_chunk
+            ) as chunk:
+                artifact = language.generate(table, width=width)
+            chunk.assert_called_once_with(len(table), width)
+            assert _alight_chunk(len(table), width) == entries
+            assert_saved_rows(language, artifact, table, (0, 1, 16, 31))

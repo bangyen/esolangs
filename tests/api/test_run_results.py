@@ -113,6 +113,8 @@ def _replay_periodic(name, source, stdin, native):
     assert not debugger.halted
     assert debugger.result == native._replace(output="", completion=None, steps=end)
     assert native.output
+    bounded = esolangs.run(name, source, stdin=stdin, max_steps=end)
+    assert bounded == native._replace(steps=end)
 
 
 def test_periodic_result_retains_cycle_evidence_in_a_worker():
@@ -140,14 +142,14 @@ def test_periodic_result_retains_cycle_evidence_in_a_worker():
                         if LANGUAGES[name].parameterized
                         else esolangs.encode_inputs(name, bits, truth_table=table)
                     )
-                    native = esolangs.run(name, source, stdin=stdin, timeout=5)
+                    native = run_observed(name, source, stdin=stdin, timeout=5)
                     assert esolangs.read_answer(name, native.output) == expected
                     _replay_periodic(name, source, stdin, native)
                     cases.append((name, source, stdin, native))
     assert len(cases) == 72
     for name in names:
         source = esolangs.ProgramArtifact("", name)
-        native = esolangs.run(name, source, timeout=5)
+        native = run_observed(name, source, timeout=5)
         assert native.completion.cycle.commands_per_pass == 0
         _replay_periodic(name, source, "", native)
         cases.append((name, source, "", native))
@@ -211,14 +213,19 @@ def test_public_record_is_immutable_and_the_old_import_is_retired():
     for retired in (
         "esolangs.runtime._result",
         "esolangs.compat",
+        "esolangs.languages.between.definition",
         "esolangs.tagged",
         "esolangs.generation.raster_lookup",
     ):
         with pytest.raises(ModuleNotFoundError) as missing:
             import_module(retired)
         assert missing.value.name == retired
-    from esolangs import _cycles, vm
+    from esolangs import _cycles, debugger, vm
+    from esolangs.runtime import _vm_protocol
 
+    assert debugger.VM is _vm_protocol.VM
+    assert not hasattr(vm, "VM")
+    assert not hasattr(vm, "IpShape")
     for retired in (
         "_AffineMachine",
         "_branch_search",

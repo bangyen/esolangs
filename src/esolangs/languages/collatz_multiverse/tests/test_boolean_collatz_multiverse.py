@@ -2,6 +2,7 @@
 
 import random
 from collections import Counter
+from unittest.mock import patch
 
 import pytest
 
@@ -22,10 +23,12 @@ from esolangs.languages.collatz_multiverse.generator import (
     collatz_multiverse,
 )
 from esolangs.runtime.io import ScriptedIO
+from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner, assert_runner_rows
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
+    assert_saved_rows,
     measure_run,
     three_input_corpus_size,
 )
@@ -152,6 +155,17 @@ class TestCollatzMultiverse:
 
     def test_numbered_constants_narrow_complete_statements(self) -> None:
         """The narrow candidate changes source and actually reduces columns."""
+        language = esolangs.Language("Collatz Multiverse")
+        for witness in construction_boundaries(language.name)[
+            "width_rotation_order_cutoff"
+        ]:
+            n, table = witness.arity, witness.table()
+            with patch.object(boolean, "_cm_build", wraps=boolean._cm_build) as build:
+                artifact = language.generate(table, width=1)
+            orders = {tuple(call.args[2]) for call in build.call_args_list}
+            assert orders == ({(0, 1)} if n == 2 else {(0, 1, 2), (2, 0, 1)})
+            assert_saved_rows(language, artifact, table, range(len(table)))
+
         plain = boolean.collatz_multiverse("01101001")
         narrow = boolean.collatz_multiverse("01101001", 1)
         assert "negativeOne" not in narrow
@@ -320,6 +334,9 @@ def test_layout_sizes(table: str, width: int | None, size: int) -> None:
 @pytest.mark.parametrize("family", ["and", "or", "parity"])
 @pytest.mark.parametrize("invert", [False, True])
 def test_named_routes_improve_the_four_row_lookup(family: str, *, invert: bool) -> None:
+    if family == "and" and not invert:
+        _check_endpoint_chunk_cutoff()
+
     n = 7
     table = "".join(
         str(
@@ -342,6 +359,22 @@ def test_named_routes_improve_the_four_row_lookup(family: str, *, invert: bool) 
     assert len(program) < 0.9 * len(unfolded)
     for row in (0, 1, 42, 85, 126, 127):
         assert run_collatz_multiverse(program, row_bits(row, n)) == table[row]
+
+
+def _check_endpoint_chunk_cutoff() -> None:
+    language = esolangs.Language("Collatz Multiverse")
+    witnesses = construction_boundaries(language.name)["endpoint_chunk_width"]
+    for witness in witnesses:
+        n, table = witness.arity, witness.table()
+        with patch.object(boolean, "_cm_build", wraps=boolean._cm_build) as build:
+            artifact = language.generate(table)
+        wide_endpoint = n == 7 and witness.rule == "and"
+        assert {call.kwargs["chunk"] for call in build.call_args_list} == {
+            8 if wide_endpoint else 4
+        }
+        assert_saved_rows(
+            language, artifact, table, (0, 1, len(table) // 2, len(table) - 1)
+        )
 
 
 @pytest.mark.parametrize("n", [1, 3, 4, 5, 6, 8, 12])

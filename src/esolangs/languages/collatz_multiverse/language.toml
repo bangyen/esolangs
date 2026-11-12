@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+width_rotation_order_cutoff = { tables = [{ arity = 2, rule = "and" }, { arity = 3, rule = "and" }], benchmark = false, test = "test_boolean_collatz_multiverse.py::TestCollatzMultiverse::test_numbered_constants_narrow_complete_statements" }
+endpoint_chunk_width = { tables = [{ arity = 6, rule = "and" }, { arity = 7, rule = "and" }, { arity = 7, rule = "majority" }], benchmark = false, test = "test_boolean_collatz_multiverse.py::test_named_routes_improve_the_four_row_lookup" }
+
 [curation]
 backlinks = 2
 admitted = 2026-08-13T21:46:33-04:00
@@ -104,6 +108,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+witnesses = "esolangs.languages.collatz_multiverse.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Every unhosted line runs once. The decoder has up to 16 distinct four-row cells.

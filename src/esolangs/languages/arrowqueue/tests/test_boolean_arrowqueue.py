@@ -1,15 +1,19 @@
 """Covers :mod:`esolangs.languages.arrowqueue.generator`."""
 
 import random
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
-from esolangs.generation.helpers import TEMPLATE_CHAR, runs
+from esolangs._bindings import TEMPLATE_CHAR, runs
+from esolangs.languages.arrowqueue import generator
 from esolangs.languages.arrowqueue.descriptor import PAIR
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
+from tests.support.generator_support import assert_saved_rows
 from tests.support.witness_tables import row_bits
 
 
@@ -68,13 +72,15 @@ class TestParameterizedArrowQueue:
             rows = generators.arrowqueue(table).count("\n") + 1
             assert rows <= bound, f"{table}: {rows} > {bound}"
         witness = "1" * (width - 2) + "01"
-        assert _program(witness).count("\n") + 1 == bound
+        assert _program(witness).source.count("\n") + 1 == bound
 
     @pytest.mark.parametrize("table", ["0110", "0110100110010110" * 2])
     def test_every_input_is_the_same_one_cell(self, table: str) -> None:
         """Both routes spell every input as one cell, ``.`` against ``~``."""
         from esolangs.languages.arrowqueue import generator as generators
 
+        if table == "0110":
+            _check_strip_height_cutoff()
         n = len(table).bit_length() - 1
         template = generators.arrowqueue(table)
         setters = (PAIR,) * n
@@ -107,6 +113,26 @@ class TestParameterizedArrowQueue:
             assert got == table[combo], f"inputs {bits}"
 
 
+def _check_strip_height_cutoff() -> None:
+    language = esolangs.Language("ArrowQueue")
+    for witness in construction_boundaries(language.name)["folded_strip_height_cutoff"]:
+        table = witness.table()
+        n = witness.arity
+        # Parity ends in a zero after a one. Its folded tail uses one row per entry.
+        height = 3 + n * len(generator._STAGE) + len(generator._MIDDLE) + len(table)
+        assert generator._folded(table, height) is None
+        folded = generator._folded(table, height - 1)
+        assert folded is not None
+        template = esolangs.TemplateArtifact(
+            folded.source,
+            language.name,
+            esolangs.TemplateBindings(setters=(PAIR,) * n),
+            spans=folded.spans,
+        )
+        assert_saved_rows(language, template, table, range(len(table)))
+        assert_saved_rows(language, language.generate(table), table, range(len(table)))
+
+
 @pytest.mark.medium
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_balance_and_setters_off_path(bit: str) -> None:
@@ -120,6 +146,27 @@ def test_constant_balance_and_setters_off_path(bit: str) -> None:
     for options in ({}, {"width": 1}, {"width": 5}, {"width": 6}, {"balance": True}):
         program = esolangs.generate("ArrowQueue", table, **options)
         assert _evaluate("ArrowQueue", program, inputs=n) == table
+
+    if bit == "1":
+        language = esolangs.Language("ArrowQueue")
+        witnesses = construction_boundaries("ArrowQueue")["small_to_full_constant_ring"]
+        for witness in witnesses:
+            with patch.object(
+                generator, "_constant_ring", wraps=generator._constant_ring
+            ) as ring:
+                artifact = language.generate(witness.table())
+            assert ring.call_count == (2 if witness.arity == 3 else 0)
+            restored = language.load_program(language.dump_program(artifact))
+            for row in range(1 << witness.arity):
+                result = language.evaluate(
+                    restored,
+                    row_bits(row, witness.arity),
+                    limits=esolangs.ExecutionLimits(max_steps=200),
+                )
+                assert result.bit == "1"
+                assert result.observation.input_reads == 0
+                assert result.termination is not None
+                assert result.termination.cycle is not None
 
 
 def test_ring_pops_rdlu_then_sustains() -> None:

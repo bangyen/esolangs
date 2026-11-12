@@ -2,6 +2,7 @@
 
 import itertools
 import random
+from dataclasses import replace
 from math import isqrt
 from unittest.mock import patch
 
@@ -18,9 +19,10 @@ from esolangs.languages.thue.interpreter import run as run_thue
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import Seeded
 from scripts.benchmark import WrittenState
+from scripts.docs.evidence import construction_boundaries
 from tests.generators.reader_support import _TABLES
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import constant_programs
+from tests.support.generator_support import assert_saved_rows, constant_programs
 from tests.support.witness_tables import row_bits as _bits
 from tests.support.witness_tables import witnesses
 
@@ -52,6 +54,30 @@ def _execute(table: str, row: int, width: int | None) -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("width", [1, 9, 10, 13])
 def test_narrow_sources_execute_every_three_input_table(width: int) -> None:
+    if width == 1:
+        language = esolangs.Language("Thue")
+        cases = construction_boundaries(language.name)[
+            "narrow_constant_layout_arity_cutoff"
+        ]
+        for witness in cases:
+            table = witness.table()
+            with patch.object(boolean, "_tables", wraps=boolean._tables) as layouts:
+                artifact = language.generate(table, width=1)
+            assert layouts.call_count == int(witness.arity == 3)
+            assert_saved_rows(language, artifact, table, range(len(table)))
+
+        for witness in construction_boundaries(language.name)[
+            "narrow_constant_chunk_cutoff"
+        ]:
+            table = witness.table()
+            with patch.object(
+                boolean, "_chunk_marker", wraps=boolean._chunk_marker
+            ) as marker:
+                artifact = language.generate(table, width=8)
+            assert marker.called == (witness.arity == 7)
+            assert max(map(len, artifact.source.splitlines())) == 8
+            assert_saved_rows(language, artifact, table, (0, len(table) - 1))
+
     for table in witnesses(3):
         floor = max(map(len, thue(table, 1).splitlines()))
         assert max(map(len, thue(table, width).splitlines())) <= max(width, floor)
@@ -317,6 +343,8 @@ def test_width_requests_keep_their_exact_size(
 @pytest.mark.medium
 def test_an_exactly_repeated_block_builds_below_the_block_alone() -> None:
     """Four copies of a 2^10-row block at n=12 build near the block's own lookup."""
+    _check_shared_lookup_execution_budget()
+
     rng = random.Random(7)
     block = "".join(rng.choice("01") for _ in range(1 << 10))
     table = block * 4
@@ -326,6 +354,24 @@ def test_an_exactly_repeated_block_builds_below_the_block_alone() -> None:
         io = ScriptedIO("".join(f"{bit}\n" for bit in _bits(row, 12)))
         run_thue(program, io, Seeded(0))
         assert io.getvalue() == table[row], row
+
+
+def _check_shared_lookup_execution_budget() -> None:
+    language = esolangs.Language("Thue")
+    records = construction_boundaries(language.name)
+    for witness in records["shared_lookup_execution_budget"]:
+        parity = witness.table()
+        assert boolean._shared_layout(parity, None, (), witness.arity) is None
+        table = parity * 2  # One ignored leading input funds the expansion sweep.
+        rounds = "K" * witness.arity + "S"
+        shared = boolean._shared_layout(parity, rounds, (), witness.arity + 1)
+        assert shared is not None
+        rejected = language.generate(parity)
+        assert_saved_rows(language, rejected, parity, (0, 1, len(parity) - 1))
+        admitted = language.generate(table)
+        rows = (0, 1, len(parity), len(table) - 1)
+        assert_saved_rows(language, admitted, table, rows)
+        assert_saved_rows(language, replace(admitted, source=shared), table, rows)
 
 
 @pytest.mark.medium

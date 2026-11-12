@@ -9,10 +9,11 @@ from esolangs.exceptions import ArgumentError, EsolangError, ExecutionTimeoutErr
 from esolangs.outcomes import ExecutionOutcome, _failed_outcome
 from esolangs.results import Completion, CompletionReport, ExecutionResult
 from esolangs.runtime._validate import _argument_repr, check_timeout, check_whole
+from esolangs.runtime._vm_protocol import VM
 from esolangs.vm import (
-    VM,
     _capture_observation,
     _capture_result,
+    _DelegatingVM,
     complete_vm,
     run_until_halt,
 )
@@ -78,7 +79,7 @@ class ExecutionController:
     def self_halts(self) -> bool:
         """Whether a program in this language can reach a halt of its own.
 
-        See :attr:`~esolangs.vm.VM.self_halts`; a pointer, since copies drifted once.
+        See :attr:`~esolangs.debugger.VM.self_halts`; copies drifted once.
         """
         return self.vm.self_halts
 
@@ -96,7 +97,7 @@ class ExecutionController:
     def steppable_to_answer(self) -> bool:
         """Whether stepping this language ever reaches the answer.
 
-        See :attr:`~esolangs.vm.VM.steppable_to_answer`.
+        See :attr:`~esolangs.debugger.VM.steppable_to_answer`.
         """
         return self.vm.steppable_to_answer
 
@@ -104,7 +105,7 @@ class ExecutionController:
     def eof_is_a_value(self) -> bool:
         """Whether a read past the end of the input yields a value here.
 
-        See :attr:`~esolangs.vm.VM.eof_is_a_value`.
+        See :attr:`~esolangs.debugger.VM.eof_is_a_value`.
         """
         return self.vm.eof_is_a_value
 
@@ -188,9 +189,33 @@ class ExecutionController:
             return "breakpoint"
         return "max_steps"
 
+    def _periodic_execution(
+        self, vm: _DelegatingVM, max_steps: int, timeout: float | None
+    ) -> ExecutionOutcome:
+        deadline = None if timeout is None else monotonic() + timeout
+
+        def step() -> None:
+            if deadline is not None and monotonic() >= deadline:
+                raise ExecutionTimeoutError(
+                    f"execution exceeded the {timeout}-second timeout"
+                )
+            if self._steps >= max_steps:
+                error = ExecutionTimeoutError(
+                    "execution stopped at the max_steps bound"
+                )
+                error.bound = "max_steps"
+                raise error
+            self.step()
+
+        report = vm._complete_periodic(step)  # noqa: SLF001
+        result = _capture_observation(vm, report)._replace(steps=self._steps)
+        return ExecutionOutcome("completed", result)
+
     def _execute(self, *, max_steps: int, timeout: float | None) -> ExecutionOutcome:
         """Finish a non-interactive invocation, retaining faults and bound stops."""
         try:
+            if isinstance(self.vm, _DelegatingVM) and not self.steppable_to_answer:
+                return self._periodic_execution(self.vm, max_steps, timeout)
             reason = self.run(max_steps=max_steps, timeout=timeout)
         except EsolangError as fault:
             fault.partial_output = self.output

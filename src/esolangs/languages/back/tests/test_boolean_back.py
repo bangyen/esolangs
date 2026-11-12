@@ -2,18 +2,21 @@
 
 import random
 from itertools import pairwise, permutations
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs import run as execute
+from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.debugger import make_vm
-from esolangs.generation.helpers import TEMPLATE_CHAR, permute_truth_table, runs
+from esolangs.generation.helpers import permute_truth_table
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.generator import _back_ordered
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import _capture_workspace
 from scripts.benchmark import WrittenState
+from scripts.docs.evidence import construction_boundaries
 from tests.proofs.deep.execution import run_to_answer
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import count_steps
@@ -120,7 +123,7 @@ class TestParameterizedBack:
         monkeypatch.setattr(generator, "_FOLD_BASE", 1)
         for value in range(256):
             table = format(value, "08b")
-            program = _back_htree(table, [1, 1, 1])
+            program = _back_htree(table, [1, 1, 1]).source
             for row in range(8):
                 bits = [(row >> (2 - i)) & 1 for i in range(3)]
                 assert self.run_back(self.instantiate(program, bits), 3) == table[row]
@@ -132,8 +135,8 @@ class TestParameterizedBack:
             lambda table: [[0] * len(layer) for layer in analyze(table)],
         )
         for program in (
-            _back_ordered("0001", (0, 1)),
-            _back_htree("0001", [1, 1]),
+            _back_ordered("0001", (0, 1)).source,
+            _back_htree("0001", [1, 1]).source,
         ):
             assert (
                 "".join(
@@ -147,6 +150,32 @@ class TestParameterizedBack:
         """Rudin-Shapiro shares nothing: the comb is 3n + 5 wide, the fold is not."""
         from esolangs.generation.helpers import grid_area
         from esolangs.languages.back import generator as generators
+
+        language = esolangs.Language("Back")
+        fold = generators._back_htree
+        candidates = []
+
+        def observe(*args, **kwargs):
+            layout = fold(*args, **kwargs)
+            candidates.append(layout.source)
+            return layout
+
+        for witness in construction_boundaries("Back")["comb_to_fold_race"]:
+            n, table = witness.arity, witness.table()
+            candidates.clear()
+            with patch.object(generators, "_back_htree", side_effect=observe):
+                artifact = language.generate(table)
+            assert len(candidates) == int(n == 6)
+            restored = language.load_program(language.dump_program(artifact))
+            for row in (0, 1, len(table) // 2, len(table) - 1):
+                bits = row_bits(row, n)
+                result = language.evaluate(restored, bits)
+                assert result.bit == table[row]
+                assert result.observation.input_reads == 0
+                for source in candidates:
+                    assert (
+                        self.run_back(self.instantiate(source, bits), n) == table[row]
+                    )
 
         n = 12
         table = "".join(
@@ -232,7 +261,7 @@ class TestParameterizedBack:
             order = tuple(range(n))
             if table in ("01101001", "00010111", "01111110", "10010110"):
                 order = tuple(reversed(order))
-            assert generators.back(table) == _back_ordered(table, order), table
+            assert generators.back(table) == _back_ordered(table, order).source, table
 
     def test_reordering_pays_a_walk_and_keeps_name_order(self) -> None:
         """A permuted load spends rows on the walk, and keeps its runs in name order."""
@@ -241,7 +270,7 @@ class TestParameterizedBack:
             n = (len(table) - 1).bit_length()
             for perm in permutations(range(n)):
                 permuted = permute_truth_table(table, perm)
-                built = _back_ordered(permuted, perm)
+                built = _back_ordered(permuted, perm).source
                 assert built.count(TEMPLATE_CHAR) == n, (table, perm)
                 walked += built.count("<")
         # A non-identity order has to step the pointer back at some point;
@@ -318,7 +347,7 @@ def test_descending_loader_walks_permuted_cells_in_name_order() -> None:
 
     table = "00010011"
     order = (2, 0, 1)
-    template = _back_ordered(permute_truth_table(table, order), order, 1)
+    template = _back_ordered(permute_truth_table(table, order), order, 1).source
     runner = TestParameterizedBack()
     for row, expected in enumerate(table):
         bits = list(map(int, f"{row:03b}"))
@@ -411,7 +440,7 @@ def test_a_permuting_generator_changes_its_drawing() -> None:
             n = 3
             builds: dict[str, set[int]] = {}
             for perm in permutations(range(n)):
-                built = build(permute_truth_table(table, perm), perm)
+                built = build(permute_truth_table(table, perm), perm).source
                 builds.setdefault(_drawing(built), set()).add(len(built))
             checked += 1
             # The orders must not all collapse onto one drawing, or the

@@ -3,6 +3,7 @@
 import importlib
 import random
 import re
+from unittest.mock import patch
 
 import pytest
 
@@ -13,8 +14,13 @@ from esolangs.languages.laserfuck import generator as boolean
 from esolangs.languages.laserfuck.generator import MARGIN
 from esolangs.languages.laserfuck.tests.runners import run_laserfuck
 from esolangs.runtime.io import ScriptedIO
+from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import measure_run, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_saved_rows,
+    measure_run,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import row_bits, witnesses
 
 
@@ -30,6 +36,19 @@ class TestLaserFuck:
     def test_weighted_table_executes_every_row(self) -> None:
         """The default route computes dense tables at every initial heading."""
         module = importlib.import_module("esolangs.languages.laserfuck.generator")
+        language = esolangs.Language("LaserFuck")
+        for witness in construction_boundaries("LaserFuck")["tree_to_weighted_lookup"]:
+            n, table = witness.arity, witness.table()
+            artifact = language.generate(table)
+            weighted = module._laserfuck_weighted(table)
+            assert (artifact.source == weighted) == (n == 7)
+            restored = language.load_program(language.dump_program(artifact))
+            prepared = language.prepare(restored)
+            for row in (0, 1, len(table) // 2, len(table) - 1):
+                result = prepared.evaluate(row_bits(row, n))
+                assert result.bit == table[row]
+                assert result.observation.input_reads == n
+
         for n in (5, 6):
             size = 1 << n
             tables = (
@@ -348,6 +367,21 @@ class TestLaserFuck:
 
     def test_a_narrow_width_beats_the_old_floor(self) -> None:
         """Standing blocks on end reaches widths the flat reader cannot."""
+        language = esolangs.Language("laserfuck")
+        witnesses = construction_boundaries(language.name)[
+            "four_column_fallback_cutoff"
+        ]
+        for witness in witnesses:
+            table = witness.table()
+            with patch.object(
+                boolean,
+                "_laserfuck_four_columns",
+                wraps=boolean._laserfuck_four_columns,
+            ) as route:
+                artifact = language.generate(table, width=1)
+            assert route.call_count == int(witness.arity == 2)
+            assert_saved_rows(language, artifact, table, range(len(table)))
+
         for table, floor in (("0110", 18), ("01101001", 24)):
             program = boolean.laserfuck(table, floor).split("\n")
             assert max(len(line) for line in program) <= floor

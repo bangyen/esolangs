@@ -1,8 +1,10 @@
 """Reusable preparation must isolate source acquisition, state and randomness."""
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from io import BytesIO
 from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 
@@ -31,6 +33,15 @@ def _check_preparation_consumes_source_once_and_keeps_fresh_invocations():
     assert bounded.input_position == bounded.input_reads == 1
     assert bounded.steps == 3
     assert prepared.run(stdin="A").output == "B"
+
+    language = esolangs.Language(REFERENCE)
+    with pytest.raises(esolangs.ProgramError, match="program or template artifact"):
+        language.evaluate(",.", [0])
+    generated = language.prepare(esolangs.generate(REFERENCE, "0110"))
+    with pytest.raises(esolangs.ArgumentError, match="expects 2 bits"):
+        generated.evaluate([0])
+    assert generated.evaluate([0, 1]).bit == "1"
+    assert generated.evaluate([1, 1]).bit == "0"
 
 
 def _check_prepared_isolation_preserves_the_same_observation():
@@ -105,11 +116,55 @@ def _check_prepared_factory_owns_state_and_input():
     assert second_io.getvalue() == "["
 
 
+def _check_prepared_source_options_and_lines_are_reused():
+    from esolangs._dialect import DialectSchema
+    from esolangs.runtime._definition import LineSourcePolicy
+
+    declaration = LANGUAGES[REFERENCE]
+    schema = DialectSchema(declaration.name, {"increment": (1, 2)}, {"increment": 1})
+    validated = []
+
+    def validate(increment=1):
+        validated.append(increment)
+
+    runtime = replace(
+        declaration.runtime,
+        source_policy=LineSourcePolicy(),
+        dialect=validate,
+        dialect_schema=schema,
+    )
+    catalog = esolangs.Catalog([replace(declaration, runtime=runtime)])
+    module = ModuleType("prepared_source_control")
+
+    def execute(lines, io, increment):
+        assert lines.pop() == "last"
+        io.print_str(lines.pop() * increment)
+        return HALTED_REPORT
+
+    setattr(module, runtime.completion_entrypoint, execute)
+    api = esolangs.Language(REFERENCE, catalog=catalog)
+    prepared = prepare_program(
+        REFERENCE,
+        "first\r\nlast\r\n",
+        settings=api.settings(increment=2),
+        catalog=catalog,
+        module_loader=lambda *_args, **_kwargs: module,
+    )
+    assert validated
+    validated.clear()
+    assert prepared.run().output == "firstfirst"
+    assert prepared.run().output == "firstfirst"
+    assert validated == []
+
+
 @pytest.mark.medium
 def test_prepared_invocations_own_source_state_and_randomness(monkeypatch):
     _check_uniform_outcomes_and_phase_limits()
+    with monkeypatch.context() as patch:
+        _check_preparation_timeout(patch)
     _check_outcomes_are_the_internal_boundary(monkeypatch)
     _check_prepared_factory_owns_state_and_input()
+    _check_prepared_source_options_and_lines_are_reused()
     _check_preparation_consumes_source_once_and_keeps_fresh_invocations()
     _check_prepared_isolation_preserves_the_same_observation()
     _check_prepared_failures_retain_partial_observations()
@@ -163,6 +218,34 @@ def _check_uniform_outcomes_and_phase_limits():
         assert stopped.status == "limit"
         assert stopped.bound == "execution_timeout"
         assert stopped.observation.completion is None
+    from esolangs.operations import execution
+
+    with patch.object(
+        execution, "_execute_isolated", wraps=execution._execute_isolated
+    ) as worker:
+        stopped = prepared.execute(
+            limits=esolangs.ExecutionLimits(max_steps=3, execution_timeout=3),
+        )
+    assert worker.call_args is not None
+    assert worker.call_args.kwargs["execution_timeout"] == 3
+    assert worker.call_args.kwargs["max_steps"] == 3
+    assert stopped.status == "limit"
+    assert stopped.bound == "max_steps"
+    assert stopped.observation.steps == 3
+    stopped = prepared.execute(
+        limits=esolangs.ExecutionLimits(max_steps=10**9, execution_timeout=0.01),
+    )
+    assert stopped.status == "limit"
+    assert stopped.bound == "execution_timeout"
+    assert stopped.observation.completion is None
+    with ThreadPoolExecutor(max_workers=1) as threads:
+        stopped = threads.submit(
+            prepared.execute,
+            limits=esolangs.ExecutionLimits(execution_timeout=0.01, total_timeout=3),
+        ).result(timeout=5)
+    assert stopped.status == "limit"
+    assert stopped.bound == "execution_timeout"
+    assert stopped.observation.completion is None
     stopped = prepared.execute(limits=esolangs.ExecutionLimits(total_timeout=0.02))
     assert stopped.status == "limit"
     assert stopped.bound == "total_timeout"
@@ -179,6 +262,57 @@ def _check_uniform_outcomes_and_phase_limits():
             esolangs.ExecutionLimits(**kwargs)
     with pytest.raises(esolangs.ArgumentError, match="completion evidence"):
         esolangs.ExecutionOutcome("completed", esolangs.ExecutionResult("", 0, 0, 0))
+
+
+def _check_preparation_timeout(monkeypatch):
+    from threading import Event
+
+    from esolangs.runtime import _isolated
+
+    api = esolangs.Language(REFERENCE)
+    phase_limits = esolangs.ExecutionLimits(preparation_timeout=1, total_timeout=4)
+    for steps in (None, 10):
+        limits = replace(phase_limits, max_steps=steps)
+        assert api.execute(",+.", stdin="A", limits=limits).unwrap().output == "B"
+    prepared = api.prepare(",+.")
+    tiny_budget = esolangs.ExecutionLimits(preparation_timeout=0.001)
+    assert prepared.execute(stdin="A", limits=tiny_budget).unwrap().output == "B"
+
+    release = Event()
+
+    class Blocked:
+        def read(self):
+            release.wait()
+            return "+."
+
+    try:
+        stopped = api.execute(Blocked(), limits=tiny_budget)
+    finally:
+        release.set()
+    assert stopped.bound == "preparation_timeout"
+    assert stopped.observation.steps is None
+
+    spawn = _isolated.subprocess.Popen
+    children = []
+
+    def slow_parser(argv, **options):
+        patch = (
+            "from time import sleep; "
+            "from esolangs.runtime import _prepared; "
+            "_prepared.prepare_program = lambda *a, **kw: sleep(10); "
+        )
+        child = spawn([*argv[:-1], patch + argv[-1]], **options)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(_isolated.subprocess, "Popen", slow_parser)
+    stopped = api.execute("+.", limits=phase_limits)
+    assert stopped.bound == "preparation_timeout"
+    assert stopped.observation.output == ""
+    assert len(children) == 1
+    assert children[0].poll() is not None
+    stopped = api.execute("+.", limits=replace(phase_limits, total_timeout=0.1))
+    assert stopped.bound == "total_timeout"
 
 
 def _check_outcomes_are_the_internal_boundary(monkeypatch):

@@ -19,7 +19,13 @@ from dataclasses import dataclass
 from math import isqrt
 from typing import TYPE_CHECKING
 
-from esolangs.generation.helpers import MARK, MOST_INPUTS, mark
+from esolangs._bindings import MARK, MOST_INPUTS, mark
+from esolangs.generation.template import (
+    InputSlot,
+    TemplateLayout,
+    TemplateToken,
+    layout_tokens,
+)
 from esolangs.generation.token_balance import (
     CELL_ASPECT,
     balanced_token_width,
@@ -112,7 +118,7 @@ def _span(length: int, cell: int) -> int:
     return max(1, cells)
 
 
-#: One input's mark run (:func:`~esolangs.generation.helpers.mark`), one token:
+#: One input's mark run (:func:`~esolangs._bindings.mark`), one token:
 #: a break inside would land inside the setter.  Adjacent runs are two tokens.
 _RUN = "|".join(f"{re.escape(mark(i))}+" for i in range(MOST_INPUTS))
 
@@ -145,6 +151,23 @@ def wrap_chars(program: str, width: int) -> str:
     if not _MARK_PATTERN.search(program):
         return "\n".join(program[i : i + width] for i in range(0, len(program), width))
     return _join_tokens(_tokens(program, r"[\s\S]"), width, separator="")
+
+
+def wrap_character_slots(layout: TemplateLayout, width: int) -> TemplateLayout:
+    """Fold a single line with one-character slots and translate their offsets."""
+    spans = tuple(
+        (offset, offset + 1)
+        for start, _ in layout.spans
+        for offset in (start + start // width,)
+    )
+    return TemplateLayout(wrap_chars(layout.source, width), spans)
+
+
+def balance_character_slots(layout: TemplateLayout) -> TemplateLayout:
+    """Balance one-character slots using the same whole-token fit as text."""
+    width = balanced_token_width(list(layout.source))
+    fitted = wrap_character_slots(layout, width)
+    return min(layout, fitted, key=lambda candidate: balance_score(candidate.source))
 
 
 def _join_tokens(tokens: list[str], width: int, separator: str) -> str:
@@ -206,6 +229,47 @@ class TokenWrapper:
     def __call__(self, program: str, width: int) -> str:
         """Wrap ``program`` to ``width`` between tokens."""
         return wrap_tokens(program, width, self.pattern)
+
+    def _template_tokens(self, layout: TemplateLayout) -> list[TemplateToken] | None:
+        tokens: list[TemplateToken] = []
+        for fragment in layout.fragments():
+            if isinstance(fragment, InputSlot):
+                tokens.append(fragment)
+                continue
+            literal = re.findall(self.pattern, fragment)
+            if "".join(literal) != fragment:
+                return None
+            tokens.extend(literal)
+        return tokens
+
+    def wrap_template(self, layout: TemplateLayout, width: int) -> TemplateLayout:
+        """Fold between complete tokens, including the template's slots."""
+        tokens = self._template_tokens(layout)
+        return layout if tokens is None else layout_tokens(tokens, width, separator="")
+
+    def fit_template(
+        self, layout: TemplateLayout, *, minimum: int = 1, maximum: int | None = None
+    ) -> TemplateLayout:
+        """Choose a token fit while preserving each input slot."""
+        tokens = self._template_tokens(layout)
+        if tokens is None:
+            return layout
+        width = balanced_token_width(
+            [
+                "x" * len(token) if isinstance(token, InputSlot) else token
+                for token in tokens
+            ],
+            minimum=minimum,
+            maximum=maximum,
+        )
+        return layout_tokens(tokens, width, separator="")
+
+    def balance_template(self, layout: TemplateLayout) -> TemplateLayout:
+        """Compare the original and the fitted layout."""
+        fitted = self.fit_template(layout)
+        return min(
+            layout, fitted, key=lambda candidate: balance_score(candidate.source)
+        )
 
 
 _dimensional = TokenWrapper(_DIMENSIONAL_COMMAND)

@@ -14,6 +14,13 @@ generation_time = "Linear"
 output_size = "Linear"
 evidence = "docs/proofs/index.md#exceptions-and-walls"
 
+[construction_boundaries]
+natural_layout_to_nibble_cutoff = { tables = [{ arity = 1, rule = "parity" }, { arity = 2, rule = "parity" }], benchmark = false, test = "test_befunge_wrap.py::test_befunge_default_uses_a_single_nibble_data_row" }
+torus_input_cap = { tables = [{ arity = 13, rule = "dense" }, { arity = 14, rule = "dense" }], benchmark = false, test = "test_befunge_wrap.py::test_befunge_refuses_a_table_larger_than_the_torus" }
+wide_parity_to_mandatory_packing = { tables = [{ arity = 10, rule = "parity" }, { arity = 11, rule = "parity" }], benchmark = false, test = "test_befunge_wrap.py::test_width_one_and_balance_cross_the_packing_cutoff" }
+nibble_index_controls = { tables = [{ arity = 2, rule = "parity" }, { arity = 7, rule = "parity" }], benchmark = true }
+nibble_to_packed_index = { tables = [{ arity = 8, rule = "parity" }, { arity = 9, rule = "parity" }], benchmark = true }
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 25 }
 "00001100" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 26 }
@@ -91,6 +98,8 @@ construction = "esolangs.languages.befunge.generator:befunge_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.befunge.generator:befunge_request"
+witnesses = "esolangs.languages.befunge.tests.resource_witnesses:resource_tables"
+corpus = "esolangs.languages.befunge.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 # Natural projections or one-row nibbles through eight, then six-bit decode.

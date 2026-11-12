@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+compact_width_one_arity_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_minsky_swap.py::TestParameterizedMinskySwap::test_short_rmsn_public_floor" }
+
 [curation]
 backlinks = 9
 admitted = 2020-07-25T21:13:52-04:00
@@ -93,6 +96,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
+witnesses = "esolangs.languages.minsky_swap.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The maximal native commands before the post-halt dump.

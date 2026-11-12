@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+individual_to_batched_input_reader = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_circlefuck.py::test_constant_reads_into_spent_code_and_prints_a_literal_tail" }
+
 [deep_arities]
 workspace = 6
 
@@ -94,6 +97,7 @@ construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
+witnesses = "esolangs.languages.circlefuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "(2n+13)T + 68n + 232 + 2U + min(1,max(0,3-n))*(26n-143)"

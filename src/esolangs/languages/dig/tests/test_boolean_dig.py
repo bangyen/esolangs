@@ -3,6 +3,8 @@
 import importlib
 import random
 from collections.abc import Iterable
+from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 
@@ -16,10 +18,15 @@ from esolangs.languages.dig.generator import _shared as indexed
 from esolangs.languages.dig.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
+from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_constant_output, constant_programs
+from tests.support.generator_support import (
+    assert_constant_output,
+    assert_saved_rows,
+    constant_programs,
+)
 from tests.support.witness_tables import row_bits
 
 run_dig = _runner("dig", lines=True, newline=True)
@@ -85,6 +92,16 @@ class TestDig:
     @pytest.mark.medium
     def test_alternating_layout_executes_every_row(self) -> None:
         """The alternating-axis tree computes two dense wide tables."""
+        language = esolangs.Language("Dig")
+        for witness in construction_boundaries("Dig")[
+            "default_tree_to_alternating_race"
+        ]:
+            table = witness.table()
+            with patch.object(boolean, "_dig_grid", wraps=boolean._dig_grid) as grid:
+                artifact = language.generate(table)
+            assert grid.call_count == int(witness.arity == 4)
+            restored = language.load_program(language.dump_program(artifact))
+            _check_rows(restored.source.splitlines(), table, 220)
         for n in (5, 6):
             size = 1 << n
             tables = (
@@ -347,6 +364,21 @@ class TestDig:
                 table[row >> (low + 1) << low | row & ((1 << low) - 1)]
                 for row in range(2 * len(table))
             )
+
+        language = esolangs.Language("Dig")
+        records = construction_boundaries(language.name)
+        for witness in records["alternating_ignored_input_before_kept_level"]:
+            inner = witness.table()
+            for table, skips in ((inner, [0, 0, 0]), (ignore(inner, 1), [0, 1, 0])):
+                n = len(table).bit_length() - 1
+                assert layout._dig_leaf_inputs(table, n)[2] == skips
+                artifact = language.generate(table)
+                rows = (0, 1, len(table) // 4, len(table) // 2, len(table) - 1)
+                assert_saved_rows(language, artifact, table, rows)
+                alternating = boolean._dig_alternating(table, n)
+                for row in rows:
+                    bits = [str(bit) for bit in row_bits(row, n)]
+                    assert run_dig(alternating, bits) == table[row]
 
         six, seven, eight = (
             "".join(str((row * 73 + row // 3) & 1) for row in range(size))
@@ -631,6 +663,33 @@ def test_indexed_sharing_admits_full_input_controls(
 
 
 def test_indexed_sharing_builds_four_classes_at_nine_inputs() -> None:
+    language = esolangs.Language("Dig")
+    records = construction_boundaries(language.name)
+    for witness in records["indexed_decoder_leaf_arity_cutoff"]:
+        table = witness.table()
+        with patch.object(
+            indexed, "_indexed_build", wraps=indexed._indexed_build
+        ) as build:
+            artifact = language.generate(table)
+        assert build.call_count == int(witness.arity == 7)
+        assert_saved_rows(
+            language, artifact, table, (0, 1, len(table) // 2, len(table) - 1)
+        )
+
+    for witness in records["indexed_decoder_class_label_cap"]:
+        dense = witness.table()
+        for classes in (10, 11):
+            blocks = [dense[i : i + 64] for i in range(0, 64 * classes, 64)]
+            assert len(set(blocks)) == classes
+            table = "".join(blocks[i % classes] for i in range(len(dense) // 64))
+            artifact = language.generate(table)
+            indexed_source = indexed._dig_indexed_shared(table, witness.arity)
+            assert (indexed_source is not None) == (classes == 10)
+            rows = (i + offset for i in range(0, len(table), 64) for offset in (0, 63))
+            if indexed_source is not None:
+                artifact = replace(artifact, source=indexed_source)
+            assert_saved_rows(language, artifact, table, rows)
+
     blocks = ("01" * 32, "0011" * 16, "00001111" * 8, "0" * 64)
     table = "".join(blocks[int(c)] for c in "01230123")
     assert indexed._dig_indexed_shared(table, 9) is not None

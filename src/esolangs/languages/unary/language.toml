@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+unrolled_input_cap = { tables = [{ arity = 9, rule = "zero" }, { arity = 10, rule = "zero" }], benchmark = false, test = "test_boolean_unary.py::test_compressed_budget_admits_nine_reads_but_blocks_raw_export" }
+
 [curation]
 backlinks = 63
 bf_derivative = true
@@ -82,6 +85,7 @@ construction = "esolangs.languages.unary.generator:unary_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.unary.generator:unary_request"
+corpus = "esolangs.languages.unary.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 expression = "max(n, min(n + 4, 8))"

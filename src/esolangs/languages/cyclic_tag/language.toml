@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+endpoint_and_marker_cutoff = { tables = [{ arity = 2, rule = "and" }, { arity = 3, rule = "and" }], benchmark = false, test = "test_boolean_cyclic_tag.py::test_constant_uses_one_empty_production_and_deletes_each_embedded_input" }
+
 [curation]
 backlinks = 91
 
@@ -19,7 +22,7 @@ qualification = "weighted zero padding advances the cyclic rule pointer to the i
 "11111110" = { commands_by_row = { "0" = 5, "1" = 6, "2" = 7, "3" = 8, "4" = 9, "5" = 10, "6" = 11, "7" = 13 }, source_units = 25 }
 
 [catalogue]
-folding_constant_local = "cyclic_tag"  # empty production deletes inputs and a literal bit
+folding_constant_local = "_layout"  # empty production deletes inputs and a literal bit
 
 [schemes]
 folds_without_tree = true
@@ -72,6 +75,7 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
+witnesses = "esolangs.languages.cyclic_tag.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # AND's extra continuation wins from three inputs.

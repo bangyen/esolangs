@@ -45,9 +45,10 @@ extend a shallow clone with `git fetch --unshallow`.
 The gate checks generated docs, pre-commit, mypy, pytest, dead definitions,
 size baselines, deep proofs and exception leaks. Out-of-scope steps stay in
 CI; `test-full` runs them locally. Delete unused helpers or move test-only
-helpers under `tests/`. Tests enforce a 1,200-line file cap and fewer than
-10,000 non-contract cases. Focused regression coverage may exceed source line
-counts; it needs no compensating refactor of unrelated tests.
+helpers under `tests/`. Tests enforce a 1,200-line file cap, fewer than
+10,000 non-contract cases, and test code below its source: `tests/` +
+`src/**/tests` < `src`, `tests/tooling` < `scripts`. Per-language oracle and
+accounting modules count apart under a ceiling that only drops.
 
 Tests have scheduling bands: fast (default), medium, slow and weekly. Every
 run retains hard hang deadlines. `just test-costs` checks the existing 1 s
@@ -107,7 +108,8 @@ languages; stalled rows remain open on the [roadmap](roadmap.md).
 | `snapshot.json` | collection dates and slow-test durations |
 
 Each package's `language.toml` owns its data. Aggregators read only their
-section and skip absent files or sections.
+section and skip absent files or sections. Resource evidence can name an owned
+`witnesses` provider, a replacement `corpus`, or bounded `sparse` row cases.
 
 Optional `certification.py` owns its `CERTIFICATION = CertificationSpec(...)`
 verification policy. Checks load it separately; runtime descriptors and
@@ -115,7 +117,7 @@ ordinary execution do not import certification modules.
 
 | Kind | Sections | Meaning |
 | --- | --- | --- |
-| Gates | `proof_status`, `evidence`, `resource_evidence`, `generator_sizes`, `catalogue`, `schemes`, `deep_arities` | claims consumed by checks; wrong data fails |
+| Gates | `proof_status`, `evidence`, `resource_evidence`, `generator_sizes`, `construction_boundaries`, `catalogue`, `schemes`, `deep_arities` | claims consumed by checks; wrong data fails |
 | Reference | `curation` | census facts; no gate |
 | Record | `ablations`, `interpreter_ablations` | pinned historical records or measured replays; source cites `[ablations.<key>]` rather than duplicating figures (tested) |
 
@@ -357,3 +359,7 @@ Width, wrapping and balancing preserve answers and input consumption.
 Exercise constants, ignored inputs and every construction switch on both sides,
 including the supported arity boundary. Keep expensive boundary witnesses in
 language-owned tests; shared small-input checks do not establish their coverage.
+Name their tables in `[construction_boundaries]`. Use `benchmark = true` for
+tables also pinned by the default source-size sweep. Otherwise name the owned
+pytest node in `test`. Run `uv run python -m checks.check_construction_witnesses`
+to verify that every declared test executes and uses its tables.

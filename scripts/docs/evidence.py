@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import random
+import re
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -12,8 +14,30 @@ from typing import Any
 from esolangs.registry import LANGUAGES
 
 PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
-_RULES = frozenset({"parity", "and", "or", "majority", "zero", "random"})
+_RULES = frozenset(
+    {"parity", "and", "or", "majority", "zero", "one", "random", "dense"}
+)
+SOURCE_ANCHOR = re.compile(
+    r"n=(\d+)\s+(parity|and|or|majority|zero|one|dense|random\s+-?\d+):\s*"
+    r"([\d,]+)\s+(chars|codels|pixels)"
+)
 _UNITS = frozenset({"chars", "codels", "pixels"})
+
+
+def dense(n: int, key: bytes | None = None) -> str:
+    """A deterministic pseudo-random table, the worst case to fold.
+
+    With ``key`` every arity extends the one below it; without, each
+    arity draws its own bits.
+    """
+    digest = hashlib.sha256(key or f"dense:{n}".encode()).digest()
+    bits: list[str] = []
+    block = 0
+    while len(bits) < 1 << n:
+        digest = hashlib.sha256(digest + bytes([block & 255])).digest()
+        bits.extend(str(byte & 1) for byte in digest)
+        block += 1
+    return "".join(bits[: 1 << n])
 
 
 @dataclass(frozen=True)
@@ -43,6 +67,8 @@ class TableWitness:
     def table(self) -> str:
         """Return the witness in MSB-first row order."""
         n = self.arity
+        if self.rule == "dense":
+            return dense(n)
         if self.rule == "random":
             return format(random.Random(self.seed).getrandbits(1 << n), f"0{1 << n}b")
         rules: dict[str, Callable[[int], int]] = {
@@ -51,9 +77,87 @@ class TableWitness:
             "or": lambda ones: ones > 0,
             "majority": lambda ones: 2 * ones > n,
             "zero": lambda _: 0,
+            "one": lambda _: 1,
         }
         rule = rules[self.rule]
         return "".join(str(int(rule(row.bit_count()))) for row in range(1 << n))
+
+
+@dataclass(frozen=True)
+class ConstructionBoundary:
+    """A construction's tables and its owned pytest node, if any."""
+
+    witnesses: tuple[TableWitness, ...]
+    benchmark: bool
+    test: str | None
+
+
+def construction_boundaries(
+    language: str, *, benchmark_only: bool = False
+) -> dict[str, tuple[TableWitness, ...]]:
+    """Read named witnesses, optionally retaining only benchmark controls."""
+    return {
+        label: record.witnesses
+        for label, record in construction_records(language).items()
+        if not benchmark_only or record.benchmark
+    }
+
+
+def construction_records(language: str) -> dict[str, ConstructionBoundary]:
+    """Read a language's construction witnesses and their executable checks."""
+    path = PACKAGES / LANGUAGES[language].id / "language.toml"
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    records = data.get("construction_boundaries", {})
+    if not isinstance(records, dict):
+        raise ValueError(f"{path}: construction boundaries must be named")
+    found = {}
+    measured: set[TableWitness] = set()
+    for label, record in records.items():
+        if (
+            not label.isidentifier()
+            or not isinstance(record, dict)
+            or set(record) - {"test"} != {"tables", "benchmark"}
+            or type(record["benchmark"]) is not bool
+            or not isinstance(record["tables"], list)
+            or not record["tables"]
+        ):
+            raise ValueError(f"{path}: invalid construction boundary {label!r}")
+        test = (
+            _owned_boundary_test(path, label, record.get("test"))
+            if "test" in record or not record["benchmark"]
+            else None
+        )
+        rows = record["tables"]
+        witnesses: list[TableWitness] = []
+        for row in rows:
+            if not isinstance(row, dict) or set(row) - {"seed"} != {"arity", "rule"}:
+                raise ValueError(f"{path}: invalid boundary witness for {label}")
+            witness = TableWitness(row["arity"], row["rule"], row.get("seed"))
+            if witness in witnesses or (record["benchmark"] and witness in measured):
+                raise ValueError(f"{path}: repeated boundary witness {witness}")
+            witnesses.append(witness)
+        if record["benchmark"]:
+            measured.update(witnesses)
+        found[label] = ConstructionBoundary(tuple(witnesses), record["benchmark"], test)
+    return found
+
+
+def _owned_boundary_test(fragment: Path, label: str, reference: object) -> str:
+    if isinstance(reference, str):
+        filename, separator, selector = reference.partition("::")
+        relative = Path(filename)
+        owner = fragment.parent / "tests"
+        if (
+            separator
+            and selector
+            and not relative.is_absolute()
+            and ".." not in relative.parts
+            and relative.suffix == ".py"
+            and (owner / relative).is_file()
+        ):
+            root = PACKAGES.parents[2]
+            return f"{(owner / relative).relative_to(root).as_posix()}::{selector}"
+    raise ValueError(f"{fragment}: boundary {label!r} needs an owned pytest node")
 
 
 @dataclass(frozen=True)
@@ -130,7 +234,6 @@ def render_source_anchors(source: str, anchors: tuple[SourceAnchor, ...]) -> str
     duplicated or undeclared witnesses instead of manufacturing an anchor.
     """
     import ast
-    import re
     import tokenize
     from io import StringIO
 
@@ -141,10 +244,6 @@ def render_source_anchors(source: str, anchors: tuple[SourceAnchor, ...]) -> str
         t
         for t in tokenize.generate_tokens(StringIO(source).readline)
         if t.type == tokenize.STRING
-    )
-    pattern = re.compile(
-        r"n=(\d+)\s+(parity|and|or|majority|zero|random\s+-?\d+):\s*"
-        r"([\d,]+)\s+(chars|codels|pixels)"
     )
     expected = {(a.witness.arity, a.witness.name, a.unit): a for a in anchors}
     seen = set()
@@ -161,7 +260,7 @@ def render_source_anchors(source: str, anchors: tuple[SourceAnchor, ...]) -> str
             + match[0][end - match.start() :]
         )
 
-    refreshed = pattern.sub(replace, token.string)
+    refreshed = SOURCE_ANCHOR.sub(replace, token.string)
     if seen != set(expected):
         raise ValueError(f"missing source anchors: {set(expected) - seen}")
     lines = source.splitlines(keepends=True)

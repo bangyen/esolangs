@@ -13,11 +13,13 @@ from esolangs.languages.brainif import generator as boolean
 from esolangs.languages.brainif.generator import _brainif_tree, _Strip
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
+from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
+    assert_saved_rows,
     evaluate_generated,
 )
 from tests.support.witness_tables import witnesses
@@ -170,6 +172,17 @@ def test_brainif_zero_landing_executes_all_small_tables(width: int) -> None:
 
 
 def test_brainif_zero_landing_output_floor_and_corpus_size() -> None:
+    language = esolangs.Language("brainif")
+    witnesses = construction_boundaries(language.name)["zero_jump_fallback_cutoff"]
+    for witness in witnesses:
+        table = witness.table()
+        with patch.object(
+            boolean, "_brainif_zero_jumps", wraps=boolean._brainif_zero_jumps
+        ) as route:
+            artifact = language.generate(table, width=1)
+        assert route.call_count == int(witness.arity == 2)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+
     program = boolean.brainif("0110", 1)
     assert max(map(len, program.splitlines())) == 12
     assert len(program) == 818
@@ -194,6 +207,22 @@ def test_brainif_zero_landing_public_and_larger_samples(width: int) -> None:
 
 
 def test_brainif_unpruned_large_tree_uses_spatial_fallback() -> None:
+    language = esolangs.Language("BrainIf")
+    witnesses = construction_boundaries("BrainIf")["tree_to_width_lookup"]
+    for witness in witnesses:
+        n, table = witness.arity, witness.table()
+        with patch.object(
+            boolean, "_brainif_linear", wraps=boolean._brainif_linear
+        ) as lookup:
+            artifact = language.generate(table, width=80)
+        assert lookup.call_count == int(n == 5)
+        restored = language.load_program(language.dump_program(artifact))
+        prepared = language.prepare(restored)
+        for row in (0, 1, len(table) // 2, len(table) - 1):
+            result = prepared.evaluate([int(bit) for bit in f"{row:0{n}b}"])
+            assert result.bit == table[row]
+            assert result.observation.input_reads == n
+
     table = "".join(str(row.bit_count() % 2) for row in range(32))
     program = _brainif_tree(table, 1, prune=False)
     for row in [0, 1, 7, 13, 31]:

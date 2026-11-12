@@ -1,17 +1,19 @@
 """Generator round-trip checks for the development suite."""
 
 import random
+from collections.abc import Iterable
 from itertools import pairwise
 from math import isqrt
 
 import esolangs
-from esolangs.generation.helpers import TEMPLATE_CHAR, fill_runs
+from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.registry import resolve
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import _capture_workspace
 from tests.support.evaluation import _DEFAULT, _Default, _evaluate
 from tests.support.event_io import ReadFirstIO
+from tests.support.execution import run_observed
 from tests.support.witness_tables import parity, row_bits
 
 
@@ -20,6 +22,7 @@ def generator_for(language: str):
     from functools import wraps
 
     from esolangs.generation.requests import GenerationRequest, Options
+    from esolangs.generation.template import TemplateLayout
     from esolangs.registry import LANGUAGES
 
     lang = LANGUAGES[resolve(language)]
@@ -30,7 +33,8 @@ def generator_for(language: str):
 
     @wraps(operation)
     def emit(table: str):
-        return operation(GenerationRequest(table, options=options))
+        program = operation(GenerationRequest(table, options=options))
+        return program.source if isinstance(program, TemplateLayout) else program
 
     return emit
 
@@ -45,8 +49,47 @@ def assert_every_row(
     for row in range(len(table)):
         bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
         stdin = esolangs.encode_inputs(language, bits)
-        got = esolangs.run(language, program, stdin=stdin, timeout=5).output
+        got = run_observed(language, program, stdin=stdin, timeout=5).output
         assert esolangs.read_answer(language, got) == table[row], (table, row)
+
+
+def assert_saved_rows(
+    language: esolangs.Language,
+    program: esolangs.Artifact,
+    table: str,
+    rows: Iterable[int],
+) -> None:
+    """Check selected answers and input consumption after portable restoration."""
+    document = language.dump_program(program)
+    restored = language.load_program(document)
+    assert language.dump_program(restored) == document
+    template = isinstance(restored, esolangs.TemplateArtifact)
+    prepared = None if template else language.prepare(restored)
+    termination = language.describe()["answer_mode"] == "termination"
+    limits = esolangs.ExecutionLimits(max_steps=200_000) if termination else None
+    n = len(table).bit_length() - 1
+    for row in rows:
+        bits = row_bits(row, n)
+        result = (
+            language.evaluate(restored, bits, limits=limits)
+            if prepared is None
+            else prepared.evaluate(bits, limits=limits)
+        )
+        assert result.bit == table[row], (language.name, row)
+        if template:
+            assert result.observation.input_reads == 0
+            assert result.observation.input_position == 0
+        else:
+            stdin = language.encode_inputs(bits)
+            assert (
+                len(stdin.rstrip("\n"))
+                <= result.observation.input_position
+                <= len(stdin)
+            )
+        if termination:
+            assert result.termination is not None
+        else:
+            assert result.observation.completion is not None
 
 
 def assert_native_rows(

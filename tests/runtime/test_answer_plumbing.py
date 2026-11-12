@@ -10,6 +10,7 @@ import pytest
 import esolangs
 import esolangs.debugger as debugger_api
 from tests.support.evaluation import _evaluate
+from tests.support.execution import run_observed
 from tests.support.generator_support import evaluate_generated, probe_table
 from tests.support.pick import first, languages
 from tests.support.reference import REFERENCE
@@ -99,14 +100,14 @@ class TestATemplateCarriesItsSetters:
             )
 
     def test_a_fill_with_the_wrong_number_of_bits_is_refused(self) -> None:
-        from esolangs.generation.helpers import fill_runs
+        from esolangs._bindings import fill_runs
 
         with pytest.raises(ValueError, match="expected 2 bits"):
             fill_runs("$$", "$", (("a", "b"), ("c", "d")), [1])
 
     def test_marks_are_read_off_the_languages_own_char(self) -> None:
         """The regression: ``$`` can be an operator rather than a template slot."""
-        from esolangs.generation.helpers import mark, mark_runs
+        from esolangs._bindings import mark, mark_runs
 
         pairs = (("xx", "yy"), ("p", "q"))
         # ``$`` here is ordinary text, exactly as a mingle operator would be.
@@ -116,7 +117,7 @@ class TestATemplateCarriesItsSetters:
 
     def test_a_zero_width_setter_has_an_empty_run(self) -> None:
         """An input spelled as nothing on both branches fills to nothing."""
-        from esolangs.generation.helpers import fill_runs, runs
+        from esolangs._bindings import fill_runs, runs
 
         pairs = (("", ""), ("xx", "yy"), ("", ""))
         assert runs("a$$b", "$", pairs) == [(0, 0), (1, 3), (3, 3)]
@@ -210,7 +211,7 @@ class TestExamplePathsWorkFromAnywhere:
         """The advertised package resource executes after changing directory."""
         example = files("esolangs") / esolangs.describe(REFERENCE)["examples"][0]
         monkeypatch.chdir(tmp_path)
-        assert esolangs.run(REFERENCE, example, stdin="1\n0\n", timeout=20).output
+        assert run_observed(REFERENCE, example, stdin="1\n0\n", timeout=20).output
 
 
 class TestWhatHappensWhenAProgramIsUnderfed:
@@ -230,7 +231,7 @@ class TestWhatHappensWhenAProgramIsUnderfed:
         n = len(table).bit_length() - 1
         short = esolangs.encode_inputs(name, list(probe[1][: n - 1])) if n > 1 else ""
         try:
-            output = esolangs.run(name, program, stdin=short, timeout=10).output
+            output = run_observed(name, program, stdin=short, timeout=10).output
         except esolangs.InputExhaustedError:
             return "raised", None
         except esolangs.EsolangError:

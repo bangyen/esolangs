@@ -65,7 +65,7 @@ _REQUEST_FIELDS = frozenset(
         "max_steps",
         "integer_max_steps",
         "termination",
-        "execution_timeout",
+        "report_prepared",
     }
 )
 
@@ -301,6 +301,7 @@ def execute_isolated(
     settings: DialectSettings | None = None,
     max_steps: int | None = None,
     execution_timeout: float | None = None,
+    preparation_timeout: float | None = None,
     catalog: Catalog | None = None,
 ) -> ExecutionOutcome:
     """Return a result from a subprocess; the deadline includes loading and startup.
@@ -309,16 +310,63 @@ def execute_isolated(
     notes and output; timeout kills and reaps the child.
     A blocked caller-owned stream read may finish in the background after timeout.
     """
+    result = _invoke_worker(
+        language,
+        program,
+        stdin,
+        timeout,
+        seed=seed,
+        scale=scale,
+        max_output=max_output,
+        max_memory=max_memory,
+        settings=settings,
+        max_steps=max_steps,
+        execution_timeout=execution_timeout,
+        preparation_timeout=preparation_timeout,
+        catalog=catalog,
+    )
+    if isinstance(result, ExecutionOutcome):
+        return result
+    error = exceptions.InterpreterLimitError(
+        "isolated worker omitted execution metadata"
+    )
+    error.partial_output = (
+        result.output
+        if isinstance(result, ExecutionResult)
+        else result.observation.output
+    )
+    return _failed_outcome(error)
+
+
+def _invoke_worker(
+    language: str,
+    program: ProgramSource,
+    stdin: InputSource,
+    timeout: float,
+    *,
+    seed: int | None = None,
+    scale: int | None = None,
+    max_output: int | None = None,
+    max_memory: int | None = None,
+    settings: DialectSettings | None = None,
+    max_steps: int | None = None,
+    execution_timeout: float | None = None,
+    preparation_timeout: float | None = None,
+    catalog: Catalog | None = None,
+    termination: bool = False,
+) -> _WorkerResponse:
+    """Acquire source and enforce phase budgets for execution or proof."""
+    from esolangs.operations.source import _check_program
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    from esolangs.operations.source import _check_program
 
     check_limits(max_output, max_memory, isolated=True)
     if max_steps is not None:
         check_whole(max_steps, "max_steps")
     check_timeout(timeout)
     check_timeout(execution_timeout)
+    check_timeout(preparation_timeout)
     if timeout is None:
         raise with_hint(
             exceptions.ArgumentError("isolated execution requires a finite timeout"),
@@ -329,7 +377,16 @@ def execute_isolated(
     scale = effective_scale(name, program, scale, catalog=catalog)
     settings = effective_settings(name, program, settings, catalog=catalog)
     dialect_options(name, settings, catalog=catalog)
-    deadline = monotonic() + timeout
+    started = monotonic()
+    deadline = started + timeout
+    preparation_deadline = (
+        None if preparation_timeout is None else started + preparation_timeout
+    )
+    acquisition_deadline = (
+        deadline
+        if preparation_deadline is None
+        else min(deadline, preparation_deadline)
+    )
     box: list[str | BaseException] = []
 
     def prepare() -> None:
@@ -349,7 +406,11 @@ def execute_isolated(
                         max_memory=max_memory,
                         max_output=max_output,
                         max_steps=max_steps,
-                        execution_timeout=execution_timeout,
+                        report_prepared=(
+                            preparation_deadline is not None
+                            or execution_timeout is not None
+                        ),
+                        termination=termination,
                         catalog=catalog,
                     )
                 )
@@ -361,9 +422,11 @@ def execute_isolated(
     # bounds acquisition without transferring or closing their handles.
     reader = Thread(target=prepare, daemon=True)
     reader.start()
-    reader.join(max(0.0, deadline - monotonic()))
-    remaining = deadline - monotonic()
-    if reader.is_alive() or remaining <= 0:
+    reader.join(max(0.0, acquisition_deadline - monotonic()))
+    now = monotonic()
+    if reader.is_alive() or now >= acquisition_deadline:
+        if preparation_deadline is not None and preparation_deadline < deadline:
+            raise _preparation_expired()
         raise exceptions.ExecutionTimeoutError(
             "execution timed out while loading input"
         )
@@ -371,23 +434,23 @@ def execute_isolated(
     if isinstance(request, BaseException):
         raise request
     with _timeout_named(timeout):
-        result = _launch(request, remaining, max_output=max_output)
-    if isinstance(result, ExecutionOutcome):
-        if (
-            isinstance(result.error, exceptions.ExecutionTimeoutError)
-            and result.bound == "timeout"
-        ):
-            result.error.args = (f"execution exceeded the {timeout}-second timeout",)
-        return result
-    error = exceptions.InterpreterLimitError(
-        "isolated worker omitted execution metadata"
-    )
-    error.partial_output = (
-        result.output
-        if isinstance(result, ExecutionResult)
-        else result.observation.output
-    )
-    return _failed_outcome(error)
+        if preparation_deadline is None and execution_timeout is None:
+            result = _launch(request, deadline - now, max_output=max_output)
+        else:
+            result = _launch(
+                request,
+                deadline - now,
+                max_output=max_output,
+                preparation_deadline=preparation_deadline,
+                execution_timeout=execution_timeout,
+            )
+    if (
+        isinstance(result, ExecutionOutcome)
+        and isinstance(result.error, exceptions.ExecutionTimeoutError)
+        and result.bound == "timeout"
+    ):
+        result.error.args = (f"execution exceeded the {timeout}-second timeout",)
+    return result
 
 
 @contextmanager
@@ -403,13 +466,26 @@ def _timeout_named(timeout: float) -> Iterator[None]:
         raise
 
 
+def _preparation_expired() -> exceptions.ExecutionTimeoutError:
+    error = exceptions.ExecutionTimeoutError("execution timed out during preparation")
+    error.bound = "preparation_timeout"
+    return error
+
+
 def _launch(
-    request: str, timeout: float, *, max_output: int | None = None
+    request: str,
+    timeout: float,
+    *,
+    max_output: int | None = None,
+    preparation_deadline: float | None = None,
+    execution_timeout: float | None = None,
 ) -> _WorkerResponse:
     """Run one JSON request, killing and reaping on deadline."""
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(sys.path)
     deadline = monotonic() + timeout
+    report_prepared = preparation_deadline is not None or execution_timeout is not None
+    streaming = max_output is not None or report_prepared
     with subprocess.Popen(  # fixed executable and code, no shell.
         [
             sys.executable,
@@ -418,7 +494,7 @@ def _launch(
         ],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE if max_output is None else subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL if streaming else subprocess.PIPE,
         text=True,
         encoding="utf-8",
         env=env,
@@ -428,7 +504,15 @@ def _launch(
             child.kill()
             output, _stderr = child.communicate()
             return _decode_outcome(output, expired=True)
-        if max_output is not None:
+        if report_prepared:
+            return _bounded_output(
+                child,
+                request,
+                remaining,
+                preparation_deadline=preparation_deadline,
+                execution_timeout=execution_timeout,
+            )
+        if streaming:
             return _bounded_output(child, request, remaining)
         expired = False
         try:
@@ -445,7 +529,12 @@ def _launch(
 
 
 def _bounded_output(
-    child: subprocess.Popen[str], request: str, timeout: float
+    child: subprocess.Popen[str],
+    request: str,
+    timeout: float,
+    *,
+    preparation_deadline: float | None = None,
+    execution_timeout: float | None = None,
 ) -> _WorkerResponse:
     """Read bounded worker records; kill and reap on an output limit or deadline."""
     records: Queue[str | BaseException | None] = Queue(maxsize=16)
@@ -478,45 +567,94 @@ def _bounded_output(
     reader = Thread(target=transfer, daemon=True)
     deadline = monotonic() + timeout
     reader.start()
-    output: list[str] = []
-    expired = False
-    limited = False
     try:
-        while True:
-            if monotonic() >= deadline:
-                expired = True
-                break
-            try:
-                record = records.get(timeout=max(0.0, deadline - monotonic()))
-            except Empty:
-                expired = True
-                break
-            if record is None:
-                break
-            if isinstance(record, BaseException):
-                raise record
-            output.append(record)
-            try:
-                message = worker_loads(record)
-                limited = (
-                    isinstance(message, dict) and message.get("output_limit") is True
-                )
-            except ValueError:
-                break
-            if limited:
-                break
-        # A complete verdict must still leave the worker within its deadline.
-        if not expired and not limited:
-            try:
-                child.wait(timeout=max(0.0, deadline - monotonic()))
-            except subprocess.TimeoutExpired:
-                expired = True
+        return _read_worker_output(
+            child, records, deadline, preparation_deadline, execution_timeout
+        )
     finally:
         stopped.set()
         child.kill()
         child.wait()
         reader.join()
-    return _decode_outcome("".join(output), expired=expired)
+
+
+def _read_worker_output(
+    child: subprocess.Popen[str],
+    records: Queue[str | BaseException | None],
+    deadline: float,
+    preparation_deadline: float | None,
+    execution_timeout: float | None,
+) -> _WorkerResponse:
+    """Read the worker stream under the active phase deadline."""
+    output: list[str] = []
+    expired = False
+    limited = False
+    execution_deadline = None
+    awaiting_prepared = (
+        preparation_deadline is not None or execution_timeout is not None
+    )
+
+    while True:
+        active_deadline = min(
+            phase
+            for phase in (deadline, preparation_deadline, execution_deadline)
+            if phase is not None
+        )
+        try:
+            now = monotonic()
+            if now >= active_deadline:
+                raise Empty
+            record = records.get(timeout=active_deadline - now)
+        except Empty:
+            if preparation_deadline is not None and preparation_deadline < deadline:
+                raise _preparation_expired() from None
+            expired = True
+            break
+        if record is None:
+            break
+        if isinstance(record, BaseException):
+            raise record
+        try:
+            message = worker_loads(record)
+        except ValueError:
+            output.append(record)
+            break
+        if (
+            awaiting_prepared
+            and isinstance(message, dict)
+            and message.keys() == {"prepared"}
+            and message["prepared"] is True
+        ):
+            awaiting_prepared = False
+            preparation_deadline = None
+            if execution_timeout is not None:
+                execution_deadline = monotonic() + execution_timeout
+            continue
+        output.append(record)
+        limited = isinstance(message, dict) and message.get("output_limit") is True
+        if limited:
+            break
+    # A complete verdict must still leave the worker within its deadline.
+    if not expired and not limited:
+        try:
+            child.wait(timeout=max(0.0, active_deadline - monotonic()))
+        except subprocess.TimeoutExpired:
+            if preparation_deadline is not None and preparation_deadline < deadline:
+                raise _preparation_expired() from None
+            expired = True
+    result = _decode_outcome("".join(output), expired=expired)
+    if (
+        expired
+        and execution_deadline is not None
+        and execution_deadline < deadline
+        and isinstance(result, ExecutionOutcome)
+        and isinstance(result.error, exceptions.ExecutionTimeoutError)
+    ):
+        result.error.bound = "execution_timeout"
+        result.error.args = (
+            f"execution exceeded the {execution_timeout}-second timeout",
+        )
+    return result
 
 
 def _source_transport(source: Program) -> dict[str, Any]:
@@ -546,7 +684,7 @@ def _request_wire(
     max_output: int | None = None,
     max_steps: int | None = None,
     termination: bool = False,
-    execution_timeout: float | None = None,
+    report_prepared: bool = False,
     catalog: Catalog | None = None,
 ) -> dict[str, Any]:
     """Encode one complete worker request, including unavailable options."""
@@ -575,7 +713,7 @@ def _request_wire(
         "max_steps": hex(max_steps) if max_steps is not None else None,
         "integer_max_steps": max_steps is not None,
         "termination": termination,
-        "execution_timeout": execution_timeout,
+        "report_prepared": report_prepared,
     }
 
 
@@ -588,36 +726,27 @@ def termination_result_isolated(
     settings: DialectSettings | None = None,
     max_output: int | None = None,
     max_memory: int | None = None,
+    max_steps: int | None = None,
+    execution_timeout: float | None = None,
+    preparation_timeout: float | None = None,
     catalog: Catalog | None = None,
 ) -> TerminationResult:
     """Retain worker IO and exact proof evidence; a deadline remains undecided."""
-    from esolangs.operations.source import _check_program
-    from esolangs.registry._catalog import get_catalog
-
-    catalog = get_catalog(catalog)
-    name = catalog.resolve(name)
-    _check_worker_runtime(name, catalog)
-    check_memory(max_memory, isolated=True)
-    retained = effective_settings(name, source, settings, catalog=catalog)
-    artifact = _check_program(name, source, stdin, catalog=catalog)
-    request = worker_dumps(
-        _request_wire(
-            name,
-            artifact.source,
-            stdin,
-            settings=retained,
-            scale=artifact.scale,
-            max_output=max_output,
-            max_memory=max_memory,
-            termination=True,
-            catalog=catalog,
-        )
+    response = _invoke_worker(
+        name,
+        source,
+        stdin,
+        timeout,
+        settings=settings,
+        max_output=max_output,
+        max_memory=max_memory,
+        max_steps=max_steps,
+        execution_timeout=execution_timeout,
+        preparation_timeout=preparation_timeout,
+        catalog=catalog,
+        termination=True,
     )
-    with _timeout_named(timeout):
-        response = _launch(request, timeout, max_output=max_output)
-        result = (
-            response.unwrap() if isinstance(response, ExecutionOutcome) else response
-        )
+    result = response.unwrap() if isinstance(response, ExecutionOutcome) else response
     if not isinstance(result, TerminationResult):
         error = exceptions.InterpreterLimitError(
             "termination worker omitted decision evidence"
@@ -710,7 +839,8 @@ def _read_request(stream: TextIO) -> dict[str, Any]:
         value = request[key]
         if value is not None and (type(value) is not int or value < 1):
             raise ValueError("invalid worker size")
-    check_timeout(request["execution_timeout"])
+    if type(request["report_prepared"]) is not bool:
+        raise ValueError("invalid worker preparation flag")
     if request["raster"]:
         _check_raster_request(request["program"])
     elif not isinstance(request["program"], str):
@@ -744,9 +874,7 @@ def _check_raster_request(runs: Any) -> None:
                 raise ValueError("invalid worker raster pixel")
 
 
-def _failure_wire(
-    error: BaseException, execution_timeout: float | None
-) -> dict[str, Any]:
+def _failure_wire(error: BaseException) -> dict[str, Any]:
     """Encode one retained failure for the worker's validated wire protocol."""
     args: tuple[object, ...] = error.args
     if isinstance(error, exceptions.UnknownLanguageError):
@@ -754,12 +882,6 @@ def _failure_wire(
     elif isinstance(error, exceptions.InputExhaustedError):
         args = (error.reads, error.supplied, error.unit)
     observation = getattr(error, "execution", None)
-    if (
-        isinstance(error, exceptions.ExecutionTimeoutError)
-        and error.bound == "timeout"
-        and execution_timeout is not None
-    ):
-        error.bound = "execution_timeout"
     return {
         "error": type(error).__name__,
         "args": args,
@@ -830,7 +952,7 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                 }
             )
             return
-        send(_failure_wire(error, request["execution_timeout"]))
+        send(_failure_wire(error))
 
     try:
         if request["max_memory"] is not None:
@@ -860,6 +982,19 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
             settings,
             request["scale"] if request["termination"] else None,
         )
+        prepared = None
+        if request["report_prepared"]:
+            from esolangs.runtime._prepared import prepare_program
+
+            prepared = prepare_program(
+                request["language"],
+                program,
+                settings=settings,
+                scale=request["scale"],
+                catalog=catalog,
+                bind_machine=True,
+            )
+            send({"prepared": True})
         if request["termination"]:
             from esolangs.runtime._termination import _termination_result
 
@@ -868,9 +1003,11 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                 program,
                 request["stdin"],
                 None,
+                max_steps=request["max_steps"],
                 settings=settings,
                 catalog=catalog,
                 io_factory=StreamingIO,
+                prepared=prepared,
             )
             result = proved.observation
         else:
@@ -878,7 +1015,6 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                 request["language"],
                 program,
                 stdin=request["stdin"],
-                timeout=request["execution_timeout"],
                 seed=int(request["seed"], 16)
                 if request["integer_seed"]
                 else request["seed"],
@@ -887,6 +1023,7 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                 max_steps=request["max_steps"],
                 catalog=catalog,
                 io_factory=StreamingIO,
+                prepared=prepared,
             )
             if outcome.error is not None:
                 send_failure(outcome.error)
