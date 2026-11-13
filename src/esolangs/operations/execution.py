@@ -1,6 +1,7 @@
 """Execute source through native, cooperative or isolated routes."""
 
 from collections.abc import Callable
+from typing import Any
 
 from esolangs.exceptions import ArgumentError, ExecutionTimeoutError
 from esolangs.limits import ExecutionLimits
@@ -30,6 +31,17 @@ from esolangs.vm import _make_vm
 _ISOLATED_TIMEOUT = 30.0
 
 
+def default_total(total: float | None, execution: float | None) -> float:
+    """Return the worker's whole-invocation deadline.
+
+    Absent a total, loading gets 30 seconds on top of the execution budget; a
+    flat 30 cut ``run(timeout=33)`` short at 30.0 seconds.
+    """
+    if total is not None:
+        return total
+    return _ISOLATED_TIMEOUT + (0.0 if execution is None else execution)
+
+
 @_capture_outcome
 def _execute_bounded(
     language: str,
@@ -38,7 +50,6 @@ def _execute_bounded(
     *,
     max_steps: int,
     settings: DialectSettings | None = None,
-    timeout: float | None = None,
     scale: int | None = None,
     seed: int | None = None,
     catalog: "Catalog | None" = None,
@@ -50,7 +61,6 @@ def _execute_bounded(
 
     catalog = get_catalog(catalog)
     check_whole(max_steps, "max_steps")
-    check_timeout(timeout)
     controller = ExecutionController(
         _make_vm(
             language,
@@ -64,7 +74,7 @@ def _execute_bounded(
             prepared=prepared,
         )
     )
-    return controller._execute(max_steps=max_steps, timeout=timeout)  # noqa: SLF001
+    return controller._execute(max_steps=max_steps)  # noqa: SLF001
 
 
 def run(
@@ -76,10 +86,10 @@ def run(
     seed: int | None = None,
     isolated: bool = False,
     max_steps: int | None = None,
-    scale: int | None = None,
     max_output: int | None = None,
     max_memory: int | None = None,
     settings: DialectSettings | None = None,
+    scale: int | None = None,
     catalog: "Catalog | None" = None,
 ) -> ExecutionResult:
     """Execute ``program`` and return output, input usage and completion evidence.
@@ -94,18 +104,18 @@ def run(
             Boolean validation; binary is decoded as UTF-8.  Build a
             Boolean-generated program's stdin with :func:`encode_inputs`,
             which validates the bits.
-        timeout: Wall-clock seconds (None: unbounded). Without ``isolated``,
-            bounds execution in a worker, with a 30-second total deadline; the
-            catalog must match installed runtimes. With ``isolated``, bounds the
-            whole worker invocation, including acquisition and startup.
+        timeout: Wall-clock seconds of execution (None: unbounded), run in a
+            worker: ``ExecutionLimits.execution_timeout``.  It bounds reading
+            the program and stdin separately; worker startup and source
+            preparation get 30 seconds on top.  The catalog must match
+            installed runtimes.
         seed: Integer fixing the languages that draw
             (``describe(language)["random"]``); the rest refuse it.
         isolated: Run in a subprocess whose deadline covers startup and
-            loading (``timeout``, or 30 seconds when None); works on Windows
+            loading (30 seconds plus any ``timeout``); works on Windows
             and in worker threads. Can combine with ``max_steps``.
         max_steps: Cooperative stepping bound, for text and raster programs;
             with ``timeout``, a worker also enforces the execution deadline.
-        scale: Raster scale factor; detected when None.
         max_output: Isolated output cap in Unicode characters (zero allowed);
             the prefix is kept.
         max_memory: Linux worker virtual address space cap in bytes, including
@@ -113,6 +123,7 @@ def run(
             parent is not capped.
         settings: Dialect choices.  Artifacts retain their own; these
             override individual ones.  Plain source uses these.
+        scale: Raster scale factor; detected when None.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -135,7 +146,7 @@ def run(
         MissingDependencyError: The language needs an uninstalled extra
             (``esolangs[image]`` for PNG).
     """
-    return _execute_invocation(
+    return _run_result(
         language,
         program,
         stdin=stdin,
@@ -148,7 +159,43 @@ def run(
         max_memory=max_memory,
         settings=settings,
         catalog=catalog,
-    ).unwrap()
+    )
+
+
+def _run_result(
+    language: str,
+    program: ProgramSource,
+    *,
+    timeout: float | None,
+    isolated: bool,
+    **options: Any,
+) -> ExecutionResult:
+    """Map ``run``'s short options onto an invocation and raise its error.
+
+    Shared with ``PreparedProgram.run``, which kept passing ``timeout`` as the
+    whole-call deadline: ``+[]`` with timeout=0.5 never stopped.
+    """
+    check_timeout(timeout)
+    # Before the ``or`` below, which turned isolated=[] into a plain False.
+    check_flag(isolated, "isolated")
+    # timeout is ExecutionLimits.execution_timeout under its short name; with
+    # isolated, it used to bound the whole invocation instead.
+    outcome = _execute_invocation(
+        language,
+        program,
+        execution_timeout=timeout,
+        isolated=isolated or timeout is not None,
+        **options,
+    )
+    if isinstance(outcome.error, ExecutionTimeoutError):
+        # The worker's own deadline is the default total, which run(isolated=True)
+        # without a timeout reported as "timeout", a parameter never passed.
+        error = outcome.error
+        if error.bound == "timeout":
+            error.bound = "total_timeout"
+        elif error.bound == "execution_timeout":
+            error.bound = "timeout"
+    return outcome.unwrap()
 
 
 @_capture_outcome
@@ -187,16 +234,13 @@ def _execute_invocation(
     check_limits(max_output, max_memory, isolated=isolated)
     if max_steps is not None:
         check_whole(max_steps, "max_steps")
-    timed_worker = timeout is not None and not isolated
-    if timed_worker:
-        execution_timeout, timeout, isolated = timeout, None, True
     if isolated:
         if io_factory is not ScriptedIO:
             raise ArgumentError("custom I/O factories require in-process execution")
-        deadline = _ISOLATED_TIMEOUT if timeout is None else timeout
+        deadline = default_total(timeout, execution_timeout)
         # Every option defaults to None, so passing them unconditionally
         # matches the old per-combination cascade exactly.
-        outcome = _execute_isolated(
+        return _execute_isolated(
             language,
             program,
             stdin,
@@ -211,17 +255,12 @@ def _execute_invocation(
             preparation_timeout=preparation_timeout,
             catalog=catalog,
         )
-        if timed_worker and outcome.bound == "execution_timeout":
-            assert isinstance(outcome.error, ExecutionTimeoutError)
-            outcome.error.bound = "timeout"
-        return outcome
     if max_steps is not None:
         return _execute_bounded(
             language,
             program,
             stdin,
             max_steps=max_steps,
-            timeout=timeout,
             scale=scale,
             settings=settings,
             seed=seed,
@@ -242,7 +281,7 @@ def _execute_invocation(
 
     check_input(stdin)
     return prepared._execute_native(  # noqa: SLF001
-        stdin, timeout=timeout, seed=seed, io_factory=io_factory
+        stdin, seed=seed, io_factory=io_factory
     )
 
 

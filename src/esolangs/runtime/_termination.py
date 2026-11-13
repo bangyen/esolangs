@@ -66,7 +66,6 @@ def _termination_result(
     name: str,
     source: Program | Artifact,
     stdin: str,
-    bound: float | None,
     *,
     max_steps: int | None = None,
     settings: DialectSettings | None = None,
@@ -107,9 +106,9 @@ def _termination_result(
                 _observe_branch_path(machine, decision.branches)
             return TerminationResult(_capture_observation(machine), decision)
         except EsolangError as error:
-            if error.execution is None:
-                error.execution = _capture_observation(machine)
-            error.partial_output = error.execution.output
+            if error.observation is None:
+                error.observation = _capture_observation(machine)
+            error.partial_output = error.observation.output
             raise
 
     argument = (
@@ -117,7 +116,7 @@ def _termination_result(
         if isinstance(source, (ProgramArtifact, TemplateArtifact))
         else source
     )
-    verdict = _execution_runtime.run_guard(_drive, argument, ScriptedIO(""), bound)
+    verdict = _execution_runtime.invoke(_drive, argument, ScriptedIO(""))
     try:
         return checked_termination(verdict)
     except ValueError as error:
@@ -128,6 +127,6 @@ def _termination_result(
         if isinstance(verdict, TerminationResult) and isinstance(
             verdict.observation, ExecutionResult
         ):
-            failure.execution = verdict.observation._replace(completion=None)
-            failure.partial_output = failure.execution.output
+            failure.observation = verdict.observation._replace(completion=None)
+            failure.partial_output = failure.observation.output
         raise failure from error

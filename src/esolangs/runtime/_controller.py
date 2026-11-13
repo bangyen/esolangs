@@ -55,7 +55,7 @@ class ExecutionController:
         return self.vm.output
 
     @property
-    def result(self) -> ExecutionResult:
+    def observation(self) -> ExecutionResult:
         """Current output and input usage, with completion only after finalization.
 
         Steps count successful calls through this controller while active;
@@ -122,7 +122,7 @@ class ExecutionController:
         except EsolangError as exc:
             self._faulted = True
             exc.partial_output = self.output
-            exc.execution = self.result._replace(completion=None)
+            exc.observation = self.observation._replace(completion=None)
             raise
         if active:
             self._faulted = False
@@ -177,7 +177,7 @@ class ExecutionController:
                 except EsolangError as exc:
                     self._faulted = True
                     exc.partial_output = self.output
-                    exc.execution = self.result._replace(completion=None)
+                    exc.observation = self.observation._replace(completion=None)
                     raise
                 self._record()
                 if self._accept_stop():
@@ -190,15 +190,9 @@ class ExecutionController:
         return "max_steps"
 
     def _periodic_execution(
-        self, vm: _DelegatingVM, max_steps: int, timeout: float | None
+        self, vm: _DelegatingVM, max_steps: int
     ) -> ExecutionOutcome:
-        deadline = None if timeout is None else monotonic() + timeout
-
         def step() -> None:
-            if deadline is not None and monotonic() >= deadline:
-                raise ExecutionTimeoutError(
-                    f"execution exceeded the {timeout}-second timeout"
-                )
             if self._steps >= max_steps:
                 error = ExecutionTimeoutError(
                     "execution stopped at the max_steps bound"
@@ -211,16 +205,16 @@ class ExecutionController:
         result = _capture_observation(vm, report)._replace(steps=self._steps)
         return ExecutionOutcome("completed", result)
 
-    def _execute(self, *, max_steps: int, timeout: float | None) -> ExecutionOutcome:
+    def _execute(self, *, max_steps: int) -> ExecutionOutcome:
         """Finish a non-interactive invocation, retaining faults and bound stops."""
         try:
             if isinstance(self.vm, _DelegatingVM) and not self.steppable_to_answer:
-                return self._periodic_execution(self.vm, max_steps, timeout)
-            reason = self.run(max_steps=max_steps, timeout=timeout)
+                return self._periodic_execution(self.vm, max_steps)
+            reason = self.run(max_steps=max_steps)
         except EsolangError as fault:
             fault.partial_output = self.output
-            observation = fault.execution or _capture_observation(self.vm)
-            fault.execution = observation._replace(steps=self._steps)
+            observation = fault.observation or _capture_observation(self.vm)
+            fault.observation = observation._replace(steps=self._steps)
             return _failed_outcome(fault)
         if reason == "halted":
             return ExecutionOutcome(
@@ -228,14 +222,10 @@ class ExecutionController:
             )
         if reason == "breakpoint":
             raise ArgumentError("invocation execution cannot stop at a breakpoint")
-        error = ExecutionTimeoutError(
-            f"execution exceeded the {timeout}-second timeout"
-            if reason == "timeout"
-            else f"execution stopped at the {reason} bound"
-        )
+        error = ExecutionTimeoutError(f"execution stopped at the {reason} bound")
         error.partial_output = self.output
-        error.bound = "timeout" if reason == "timeout" else "max_steps"
-        error.execution = _capture_observation(self.vm)._replace(steps=self._steps)
+        error.bound = "max_steps"
+        error.observation = _capture_observation(self.vm)._replace(steps=self._steps)
         return _failed_outcome(error)
 
     def _stop(self, deadline: float | None) -> bool:

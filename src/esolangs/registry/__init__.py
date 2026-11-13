@@ -9,7 +9,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-from esolangs._bindings import Setters, mark_runs, unmark
+from esolangs._bindings import Setters
 from esolangs.exceptions import TemplateError, UnknownLanguageError
 from esolangs.registry._catalog import Catalog, get_catalog
 from esolangs.registry._language import Language
@@ -21,7 +21,6 @@ __all__ = [
     "CATALOG",
     "INTERPRETERS",
     "LANGUAGES",
-    "RUNNERS",
     "SUGGESTION_CUTOFF",
     "Catalog",
     "Generator",
@@ -46,7 +45,6 @@ if TYPE_CHECKING:
     from esolangs.registry._table import LANGUAGES as LANGUAGES
 
     BY_BOOLEAN: Mapping[str, Language]
-    RUNNERS: Mapping[str, tuple[str, bool]]
     INTERPRETERS: Mapping[str, str]
 
 
@@ -57,14 +55,13 @@ def __getattr__(name: str) -> Any:
         from esolangs.registry._backend import Generator
 
         value = Generator
-    elif name in {"CATALOG", "LANGUAGES", "BY_BOOLEAN", "RUNNERS", "INTERPRETERS"}:
+    elif name in {"CATALOG", "LANGUAGES", "BY_BOOLEAN", "INTERPRETERS"}:
         catalog = get_catalog()
         value = {
             "CATALOG": catalog,
             "LANGUAGES": catalog.languages,
-            "BY_BOOLEAN": catalog.by_boolean,
-            "RUNNERS": catalog.runners,
-            "INTERPRETERS": catalog.interpreters,
+            "BY_BOOLEAN": catalog._by_boolean,  # noqa: SLF001
+            "INTERPRETERS": catalog._interpreters,  # noqa: SLF001
         }[name]
     else:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -115,7 +112,7 @@ def _template(
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    name = catalog.by_id.get(language_id)
+    name = catalog._by_id.get(language_id)  # noqa: SLF001
     if name is None:
         return None
     backend = catalog.languages[name].backend
@@ -144,32 +141,17 @@ def render_template(
     language_id: str,
     slots: str,
     n: int,
-    width: int | None = None,
     *,
     catalog: Catalog | None = None,
 ) -> tuple[str, str, Setters]:
-    """Return the public template for a generator's slot-marked output.
-
-    ``(text, char, setters)``: each input a run of the language's character
-    as long as its setter.  With a ``width`` each input is marked and the
-    wrapper breaks every run of the same length the same way, so the wrapped
-    template is the wrapped form of every program it fills to.
-    """
+    """Return ``(text, char, setters)`` for a generator's laid-out slots."""
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
     char = template_char(language_id, catalog=catalog)
     if char is None:
         raise _reads_inputs(language_id)
-    setters = template_setters(language_id, slots, n, catalog=catalog)
-    if width is None:
-        return slots, char, setters
-    from esolangs.generation.wrap import wrap_program
-
-    wrapped = wrap_program(
-        mark_runs(slots, char, setters), language_id, width, catalog=catalog
-    )
-    return unmark(wrapped, char, n), char, setters
+    return slots, char, template_setters(language_id, slots, n, catalog=catalog)
 
 
 def parameterized_ids(*, catalog: Catalog | None = None) -> frozenset[str]:

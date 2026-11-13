@@ -30,9 +30,8 @@ def check_origin(
     canonical = catalog.resolve(origin)
     if canonical != language:
         raise ProgramError(
-            f"this program was generated for {canonical}, so running it as "
-            f"{language} would read it as {language} source -- which may well run, "
-            "and answer nonsense"
+            f"this program was generated for {canonical}, not {language}; read "
+            f"as {language} source it may well run, and answer nonsense"
         )
 
 
@@ -100,7 +99,11 @@ def read_artifact(
         # Source-kind checking still belongs to the selected language's loader.
         source = source_for(name, record.source, catalog=catalog)
         return ProgramArtifact(source, name, record.settings, record.scale)
-    source = source_for(name, value, catalog=catalog, native=file and normalize)
+    # Re-wrap file bytes so a decoding error names the file, not its bytes.
+    named = (
+        _FileSource(str(program), value) if file and isinstance(value, bytes) else value
+    )
+    source = source_for(name, named, catalog=catalog, native=file and normalize)
     return ProgramArtifact(source, name)
 
 

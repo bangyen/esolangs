@@ -38,7 +38,9 @@ def _check_preparation_consumes_source_once_and_keeps_fresh_invocations():
     with pytest.raises(esolangs.ProgramError, match="program or template artifact"):
         language.evaluate(",.", [0])
     generated = language.prepare(esolangs.generate(REFERENCE, "0110"))
-    with pytest.raises(esolangs.ArgumentError, match="expects 2 bits"):
+    with pytest.raises(
+        esolangs.ArgumentError, match="has 2 inputs, but 1 bit was given"
+    ):
         generated.evaluate([0])
     assert generated.evaluate([0, 1]).bit == "1"
     assert generated.evaluate([1, 1]).bit == "0"
@@ -55,7 +57,7 @@ def _check_prepared_failures_retain_partial_observations():
         with pytest.raises(esolangs.InputExhaustedError) as caught:
             prepared.run(**options)
         assert caught.value.partial_output == "\x00"
-        observed = caught.value.execution
+        observed = caught.value.observation
         assert observed.output == "\x00"
         assert observed.input_reads == 0
         assert observed.input_past_end == 1
@@ -256,10 +258,17 @@ def _check_uniform_outcomes_and_phase_limits():
         {"max_steps": True},
         {"max_output": -1},
         {"max_memory": 0},
+        {"max_memory": -1},
         {"total_timeout": float("inf")},
+        {"execution_timeout": 0},
+        {"preparation_timeout": 0},
     ):
-        with pytest.raises(esolangs.ArgumentError):
+        # Each names its own field; all three timeouts said "timeout".
+        with pytest.raises(esolangs.ArgumentError, match=f"^{next(iter(kwargs))} "):
             esolangs.ExecutionLimits(**kwargs)
+    # run said "non-negative" for -1 while refusing 0.
+    with pytest.raises(esolangs.ArgumentError, match="max_memory must be a positive"):
+        esolangs.run(REFERENCE, "+", isolated=True, max_memory=-1)
     with pytest.raises(esolangs.ArgumentError, match="completion evidence"):
         esolangs.ExecutionOutcome("completed", esolangs.ExecutionResult("", 0, 0, 0))
 
@@ -334,7 +343,7 @@ def _check_outcomes_are_the_internal_boundary(monkeypatch):
 
     fault = esolangs.HaltError("same fault", hint="retain this note")
     observed = esolangs.ExecutionResult("prefix", 1, 1, 0, steps=2)
-    fault.execution, fault.partial_output = observed, observed.output
+    fault.observation, fault.partial_output = observed, observed.output
     from esolangs.outcomes import _failed_outcome
 
     failed = _failed_outcome(fault)
@@ -349,4 +358,29 @@ def _check_outcomes_are_the_internal_boundary(monkeypatch):
     assert response.status == "limit"
     assert response.observation == esolangs.ExecutionResult("prefix", None, None, None)
     assert response.observation.completion is None
-    assert response.error.execution is None
+    assert response.error.observation is None
+
+
+@pytest.mark.medium
+def test_an_execution_budget_outlasts_the_default_total() -> None:
+    """``run(timeout=33)`` stopped at the flat 30-second total, worded "30.0"."""
+    from esolangs.operations import execution
+
+    with patch.object(execution, "_ISOLATED_TIMEOUT", 3.0):
+        stopped = esolangs.Language(REFERENCE).execute(
+            "+[]", limits=esolangs.ExecutionLimits(execution_timeout=4.0)
+        )
+        assert stopped.bound == "execution_timeout"
+        with pytest.raises(esolangs.ExecutionTimeoutError, match=r"4\.0-second") as e:
+            esolangs.run(REFERENCE, "+[]", timeout=4.0, isolated=True)
+        assert e.value.bound == "timeout"
+        # The default total said "timeout", a parameter never passed.
+        with pytest.raises(esolangs.ExecutionTimeoutError) as e:
+            esolangs.run(REFERENCE, "+[]", isolated=True)
+        assert e.value.bound == "total_timeout"
+    # PreparedProgram.run passed timeout as the whole-call deadline, in process:
+    # this never stopped.
+    stuck = esolangs.Language(REFERENCE).prepare("+[]")
+    with pytest.raises(esolangs.ExecutionTimeoutError, match=r"1\.0-second") as e:
+        stuck.run(timeout=1.0)
+    assert e.value.bound == "timeout"

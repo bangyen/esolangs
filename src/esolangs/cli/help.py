@@ -66,7 +66,7 @@ commands:
   Catalog:
     list [--details] [--json] [--generator | --interpreter-only]
          [--grep REGEX] [--source-kind KIND] [--input-shape SHAPE]
-         [--answer-mode MODE] [--inputs N] [--proof-status STATUS]
+         [--answer-mode MODE] [--inputs N]
                                 list languages matching their capabilities
     describe [--json] [--spec] <language>
                                 print how that language reads its input and
@@ -115,7 +115,7 @@ example:
     "list": """usage: esolangs list [--details] [--json]
                      [--generator | --interpreter-only] [--grep REGEX]
                      [--source-kind KIND] [--input-shape SHAPE]
-                     [--answer-mode MODE] [--inputs N] [--proof-status STATUS]
+                     [--answer-mode MODE] [--inputs N]
 
 List matching languages, one per line. Filters combine with AND; filter on
 other facts with `list --json --details | jq`.
@@ -128,6 +128,7 @@ options:
                 ex     a committed program beside its language modules
                 int    interpreter-only: a classic kept for coverage, with
                        no generator, so `generate` refuses it
+              then `max-inputs=N` and any table-dependent restriction
   --json      print a JSON array: names, or capability records with --details
   --generator restrict to languages with a Boolean generator
   --interpreter-only restrict to languages without a Boolean generator
@@ -140,9 +141,6 @@ options:
               output, dump, or termination
   --inputs N  generators whose declared cap permits N inputs (N >= 0);
               table-dependent restrictions can still refuse generation
-  --proof-status STATUS
-              linear, linear-time-n-log, T-log-T, measured, open, or lower-bound;
-              describes size and generation time, not totality
   --grep REGEX
               select languages whose spec (`describe --spec`) matches,
               case-insensitively
@@ -150,8 +148,8 @@ options:
 examples:
   esolangs list --generator --details
   esolangs list --source-kind text --input-shape char_stream --answer-mode output
-  esolangs list --inputs 8 --proof-status linear --details
-  esolangs list --json --details | jq -r '.[] | select(.shape == "lookup") | .name'
+  esolangs list --inputs 8 --details
+  esolangs list --json --details | jq -r '.[]|select(.generator_shape=="lookup").name'
 """,
     "generate": """usage: esolangs generate [--width [N] | --balance] [--bits BITS]
                          [--scale N] [--settings JSON] [--set KEY=VALUE]
@@ -167,7 +165,8 @@ says (one input per line, adjacent bit characters, and so on).
 
 Some languages instead return a *template*: their generators embed the
 inputs in the code rather than reading them, leaving a run of `$` per input
-as long as the code that will replace it.  Running one unfilled is refused.
+as long as the code that will replace it.  The API refuses to run one
+unfilled, but its printed text is plain source that would run as written.
 `esolangs list --details` marks them `tmpl`; pass --bits to get a runnable
 program instead of the template.
 
@@ -183,8 +182,8 @@ options:
                one dialect override without JSON, repeatable and applied
                after --settings.
   --plain      export compressed text as ordinary source text.  Without it,
-               compressed text is written as gzip and a raster as PNG --
-               binary bytes, so redirect them to a file.
+               compressed text is written as gzip.  A raster is always PNG
+               -- binary bytes, so redirect it to a file.
   --gzip       export any text program as gzip; excludes --plain.
                Raster programs retain PNG and reject this option.
   --balance    pick the layout fitting the smallest on-screen square: text
@@ -234,11 +233,11 @@ bug in esolangs), 120 stdout closed early, 124 time/step budget exhausted,
 130 interrupted.
 
 options:
-  --isolated         run in a subprocess; portable deadline, default 30 seconds.
+  --isolated         run in a subprocess, by default with a 30-second deadline.
   --max-output N     cap isolated output in Unicode characters (including zero).
-  --max-memory BYTES cap Linux worker address space; requires --isolated.
+  --max-memory BYTES cap worker address space (Linux only); requires --isolated.
   --max-steps N      bound commands cooperatively; combines with isolation and seed.
-  --timeout SECONDS  stop the run after this long rather than hanging.
+  --timeout SECONDS  stop the run after this long, in a worker subprocess.
                      Unbounded by default.
   --scale N          override detected raster scale; 1 preserves native pixels.
   -s, --settings JSON    dialect overrides; describe lists supported settings.

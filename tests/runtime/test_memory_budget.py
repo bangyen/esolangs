@@ -58,7 +58,7 @@ def test_worker_memory_failure_retains_protocol(
     _worker()
     with pytest.raises(esolangs.InterpreterLimitError, match=message) as caught:
         _decode(capsys.readouterr().out, expired=False)
-    assert caught.value.execution is None
+    assert caught.value.observation is None
 
 
 def test_cli_invalid_budget_precedes_path_reads(capsys) -> None:
@@ -101,7 +101,7 @@ def test_worker_reports_a_translated_memory_error_as_the_cap(
     def explode(*_args: object, **_kwargs: object) -> None:
         raise MemoryError
 
-    monkeypatch.setattr(_execution_runtime, "run_guard", explode)
+    monkeypatch.setattr(_execution_runtime, "invoke", explode)
     monkeypatch.setattr(
         sys,
         "stdin",

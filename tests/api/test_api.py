@@ -106,13 +106,11 @@ def test_deliberate_error_keeps_partial_output(monkeypatch: pytest.MonkeyPatch) 
 
     error = EsolangError("stop")
 
-    def stop(
-        _runner: object, _program: object, io: ScriptedIO, _timeout: object
-    ) -> None:
+    def stop(_runner: object, _program: object, io: ScriptedIO) -> None:
         io.print_str("before")
         raise error
 
-    monkeypatch.setattr(_execution_runtime, "run_guard", stop)
+    monkeypatch.setattr(_execution_runtime, "invoke", stop)
     with pytest.raises(EsolangError) as caught:
         esolangs.run(REFERENCE, "+")
     assert caught.value is error
@@ -168,7 +166,7 @@ def test_describe_structured_summary() -> None:
     info = esolangs.describe(REFERENCE)
     assert info["name"] == REFERENCE
     assert info["state_model"] == "tape"
-    assert info["shape"] == "tree"
+    assert info["generator_shape"] == "tree"
     assert info["boolean_generator"] is True
     assert info["wiki_url"] == "https://esolangs.org/wiki/brainfuck"
 
@@ -195,11 +193,11 @@ def test_shape_is_the_generator_axis() -> None:
     for name in esolangs.list_languages():
         facts = esolangs.describe(name)
         if facts["boolean_generator"]:
-            assert facts["shape"] in {"tree", "reducing", "lookup"}, name
+            assert facts["generator_shape"] in {"tree", "reducing", "lookup"}, name
         else:
-            assert facts["shape"] is None, name
+            assert facts["generator_shape"] is None, name
     shapes = {
-        esolangs.describe(n)["shape"]
+        esolangs.describe(n)["generator_shape"]
         for n in esolangs.list_languages()
         if esolangs.describe(n)["boolean_generator"]
     }

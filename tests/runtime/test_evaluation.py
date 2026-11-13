@@ -33,7 +33,7 @@ def test_evaluate_files(name: str, tmp_path: Path, *, gzip: bool) -> None:
     path = tmp_path / "source"
     if gzip and esolangs.describe(name)["source_kind"] == "raster":
         with pytest.raises(esolangs.ProgramError, match="rasters use PNG"):
-            esolangs.save_program(program, path, gzip=True)
+            esolangs.save_program(name, program, path, gzip=True)
         assert not path.exists()
         return
     inputs = len(table).bit_length() - 1
@@ -53,14 +53,14 @@ def test_evaluate_files(name: str, tmp_path: Path, *, gzip: bool) -> None:
         for row, expected in enumerate(table):
             bits = [row >> shift & 1 for shift in reversed(range(inputs))]
             esolangs.save_program(
-                esolangs.instantiate(name, restored, bits), path, gzip=gzip
+                name, esolangs.instantiate(name, restored, bits), path, gzip=gzip
             )
             loaded = esolangs.Language(name).from_file(
                 path, settings=program.settings, normalize=True
             )
             assert answer(loaded, "", 30) == expected
         return
-    esolangs.save_program(program, path, gzip=gzip)
+    esolangs.save_program(name, program, path, gzip=gzip)
     assert _evaluate(name, path, inputs=inputs) == table
 
 
@@ -133,7 +133,7 @@ def test_termination_output_limit_is_not_a_divergence_verdict() -> None:
             with pytest.raises(esolangs.ExecutionTimeoutError) as stopped:
                 source.evaluate([1], limits=esolangs.ExecutionLimits(max_steps=0))
             assert stopped.value.bound == "max_steps"
-            assert stopped.value.execution is not None
+            assert stopped.value.observation is not None
     # Which termination languages print moves with the registry; each one
     # either answers or names the limit, never a divergence.
     assert "answer" in outcomes
@@ -275,7 +275,7 @@ def test_loading_errors_keep_their_public_type_under_a_deadline(isolated) -> Non
         _evaluate(REFERENCE, b"\xff", inputs=1, isolated=isolated, total_timeout=5)
 
 
-@pytest.mark.parametrize("budget", [0, True, float("inf"), 0.00001])
+@pytest.mark.parametrize("budget", [0, True, float("inf")])
 def test_invalid_total_deadlines(budget) -> None:
     with pytest.raises(esolangs.ArgumentError):
         _evaluate(REFERENCE, ",.", inputs=1, total_timeout=budget)

@@ -19,10 +19,9 @@ from esolangs.runtime._result_wire import (
     encode_decision,
     encode_result,
 )
-from esolangs.runtime._termination import _termination_result
 from esolangs.vm import _capture_observation, make_vm
 from tests.support.certification_barrier import guarded_worker
-from tests.support.execution import run_observed
+from tests.support.execution import run_observed, termination_observed
 from tests.support.reference import REFERENCE
 from tests.support.worker_response import _decode
 
@@ -51,25 +50,25 @@ def _replay_termination(name, source, stdin, result):
         assert not debugger.halted
         debugger.step()
     assert debugger.halted is decision.halts
-    assert debugger.result.steps == decision.commands
+    assert debugger.observation.steps == decision.commands
     assert _capture_observation(debugger.vm) == result.observation
     assert result.observation.completion is None
     if decision.cycle is not None:
         assert decision.cycle.commands_per_pass == 1
         assert decision.cycle.repeat_pass == decision.commands
         assert debugger.snapshot() == retained == decision.cycle.state
-        assert debugger.result.completion is None
+        assert debugger.observation.completion is None
     else:
         # A halting proof has not requested a post-halt output dump.
         assert (
-            debugger.result.completion is None
+            debugger.observation.completion is None
         ) is debugger.dumps_on_the_post_halt_step
         native = run_observed(name, source, stdin=stdin, timeout=5)
         debugger.step()
-        completed = debugger.result
+        completed = debugger.observation
         assert completed == native._replace(steps=decision.commands)
         debugger.step()
-        assert debugger.result == completed
+        assert debugger.observation == completed
 
 
 @pytest.mark.medium
@@ -102,7 +101,7 @@ def test_actual_termination_workers_retain_every_halt_and_cycle():
                     if lang.parameterized
                     else esolangs.encode_inputs(name, bits, truth_table=table)
                 )
-                native = _termination_result(name, source, stdin, 5)
+                native = termination_observed(name, source, stdin, 5)
                 assert native.decision.halts is (
                     lang.contract.answer_values[int(answer)] == "halts"
                 )
@@ -160,7 +159,7 @@ def test_actual_branch_workers_retain_the_complete_graph():
             continue
         source, stdin = _request(name, 1)
         try:
-            native = _termination_result(name, source, stdin, 5)
+            native = termination_observed(name, source, stdin, 5)
         except TimeoutError as error:
             if "cannot be safely forked" not in str(error):
                 raise
@@ -189,13 +188,13 @@ def test_actual_branch_workers_retain_the_complete_graph():
 def test_proof_deadlines_keep_output_without_claiming_divergence():
     source = ",.+[>+]"
     with pytest.raises(esolangs.ExecutionTimeoutError) as native:
-        _termination_result(REFERENCE, source, "A", 0.01)
+        termination_observed(REFERENCE, source, "A", 0.01)
     assert native.value.partial_output == "A"
-    assert native.value.execution == ExecutionResult("A", 1, 1, 0)
+    assert native.value.observation == ExecutionResult("A", 1, 1, 0)
     with pytest.raises(esolangs.ExecutionTimeoutError) as worker:
         termination_result_isolated(REFERENCE, source, "A", 1, max_output=1)
     assert worker.value.partial_output == "A"
-    assert worker.value.execution is None
+    assert worker.value.observation is None
 
 
 def test_wire_decisions_require_proof_and_matching_counts():

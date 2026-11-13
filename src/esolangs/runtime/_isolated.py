@@ -157,8 +157,8 @@ def _error_from_wire(result: dict[str, Any], partial: str) -> exceptions.Esolang
             raise ValueError("invalid timeout bound")
         error.bound = result["bound"]
     if result["execution"] is not None:
-        error.execution = decode_result(partial, result["execution"])
-        if error.execution.completion is not None:
+        error.observation = decode_result(partial, result["execution"])
+        if error.observation.completion is not None:
             raise ValueError("failed execution cannot declare completion")
     return error
 
@@ -233,9 +233,15 @@ def check_memory(max_memory: int | None, *, isolated: bool) -> None:
     """Validate a Linux worker address-space budget in bytes before acquisition."""
     if max_memory is None:
         return
-    check_whole(max_memory, "max_memory")
-    if max_memory == 0:
-        raise exceptions.ArgumentError("max_memory must be a positive integer, got 0")
+    if (
+        isinstance(max_memory, bool)
+        or not isinstance(max_memory, int)
+        or max_memory <= 0
+    ):
+        # check_whole said "non-negative" while refusing 0.
+        raise exceptions.ArgumentError(
+            f"max_memory must be a positive integer, got {max_memory!r}"
+        )
     if not isolated:
         raise exceptions.ArgumentError("max_memory requires isolated=True")
     # A local, not ``sys.platform`` inline: mypy narrows that per host and
@@ -382,10 +388,14 @@ def _invoke_worker(
     preparation_deadline = (
         None if preparation_timeout is None else started + preparation_timeout
     )
-    acquisition_deadline = (
-        deadline
-        if preparation_deadline is None
-        else min(deadline, preparation_deadline)
+    # The execution budget also bounds acquisition: a caller's blocking stdin
+    # otherwise waited out the 30-second default total (run(timeout=2) took
+    # 32 s), while worker startup stays uncharged.
+    execution_deadline = (
+        None if execution_timeout is None else started + execution_timeout
+    )
+    acquisition_deadline = min(
+        d for d in (deadline, preparation_deadline, execution_deadline) if d is not None
     )
     box: list[str | BaseException] = []
 
@@ -425,11 +435,14 @@ def _invoke_worker(
     reader.join(max(0.0, acquisition_deadline - monotonic()))
     now = monotonic()
     if reader.is_alive() or now >= acquisition_deadline:
-        if preparation_deadline is not None and preparation_deadline < deadline:
+        if preparation_deadline == acquisition_deadline < deadline:
             raise _preparation_expired()
-        raise exceptions.ExecutionTimeoutError(
+        error = exceptions.ExecutionTimeoutError(
             "execution timed out while loading input"
         )
+        if execution_deadline == acquisition_deadline < deadline:
+            error.bound = "execution_timeout"
+        raise error
     request = box[0]
     if isinstance(request, BaseException):
         raise request
@@ -881,7 +894,7 @@ def _failure_wire(error: BaseException) -> dict[str, Any]:
         args = (error.language, error.suggestions)
     elif isinstance(error, exceptions.InputExhaustedError):
         args = (error.reads, error.supplied, error.unit)
-    observation = getattr(error, "execution", None)
+    observation = getattr(error, "observation", None)
     return {
         "error": type(error).__name__,
         "args": args,
@@ -1002,7 +1015,6 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                 request["language"],
                 program,
                 request["stdin"],
-                None,
                 max_steps=request["max_steps"],
                 settings=settings,
                 catalog=catalog,

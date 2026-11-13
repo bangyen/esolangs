@@ -73,6 +73,9 @@ class TestNonTextInputIsRefusedNotCrashed:
         assert result.returncode == 2
         assert "not text" in result.stderr
         assert "Traceback" not in result.stderr
+        # It named the file by its bytes: 100 KB of stderr for a 100 KB file.
+        assert str(path) in result.stderr
+        assert len(result.stderr) < 500
 
     def test_binary_stdin_is_refused(self) -> None:
         """A program's binary output piped into `read-answer`."""
@@ -135,7 +138,7 @@ class TestReadingTheProgramFileIsBounded:
     def test_an_ordinary_program_still_reads(self, tmp_path: Path) -> None:
         """The guard is worth nothing if it costs the normal path."""
         path = tmp_path / "p.txt"
-        esolangs.save_program(esolangs.generate(REFERENCE, "0110"), path)
+        esolangs.save_program(REFERENCE, esolangs.generate(REFERENCE, "0110"), path)
         result = run_cli("run", REFERENCE, str(path), stdin="10")
         assert result.returncode == 0
         assert result.stdout.strip() == "1"

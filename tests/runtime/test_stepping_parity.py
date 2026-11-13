@@ -59,19 +59,28 @@ def _check_row(name: str, artifact: esolangs.Artifact, table: str, row: int) -> 
         stdin = esolangs.encode_inputs(name, bits, truth_table=table)
     runtime = LANGUAGES[name].runtime
     seed = runtime.reproducible_seed if runtime.random else None
-    want = esolangs.run(name, program, stdin=stdin, seed=seed, timeout=30)
+    want = esolangs.run(name, program, stdin=stdin, seed=seed, max_steps=_STEP_BUDGET)
     vm = debugger_api.make_vm(name, program, stdin=stdin, seed=seed)
     steps = _drive_steps(vm)
     got = _capture_result(vm)
-    assert got == want, ("execution observations", name, table, row, got, want)
+    # A step-bounded run reports its count; the stepped capture does not, and
+    # the debugger check below pins the count against the stepper's.
+    assert got == want._replace(steps=None), (
+        "execution observations",
+        name,
+        table,
+        row,
+        got,
+        want,
+    )
     debugger = debugger_api.make_debugger(name, program, stdin=stdin, seed=seed)
     assert debugger.run(max_steps=steps) == "halted", (name, table, row, steps)
-    assert debugger.result == want._replace(steps=steps), (
+    assert debugger.observation == want._replace(steps=steps), (
         "source steps",
         name,
         table,
         row,
-        debugger.result,
+        debugger.observation,
         steps,
     )
     assert esolangs.read_answer(name, got.output) == table[row], (name, table, row)
@@ -149,14 +158,16 @@ class TestSteppingReachesTheSameAnswer:
             control.setattr(sys.modules[__name__], "_capture_result", corrupt_reads)
             with pytest.raises(AssertionError, match="execution observations"):
                 _check_row(REFERENCE, esolangs.generate(REFERENCE, "01"), "01", 1)
-        result_property = debugger_api.Debugger.result
+        result_property = debugger_api.Debugger.observation
 
         def corrupt_steps(debugger):
             result = result_property.__get__(debugger)
             return result._replace(steps=result.steps + 1)
 
         with monkeypatch.context() as control:
-            control.setattr(debugger_api.Debugger, "result", property(corrupt_steps))
+            control.setattr(
+                debugger_api.Debugger, "observation", property(corrupt_steps)
+            )
             with pytest.raises(AssertionError, match="source steps"):
                 _check_row(REFERENCE, esolangs.generate(REFERENCE, "01"), "01", 1)
         with monkeypatch.context() as control:

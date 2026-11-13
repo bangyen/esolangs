@@ -21,7 +21,7 @@ which were otherwise readable only from Python.
 
 Exit codes: **2** is a usage error (unknown command, option, or language;
 nothing ran), **1** is the program's own failure (read past its input, halted
-on an invalid operation, was a template), and **124** is a run stopped by
+on an invalid operation, printed no readable answer), and **124** is a run stopped by
 ``--timeout``, after timeout(1), from every command that takes one.  124 is
 distinct from 1 so the three languages whose answer *is* a timeout are not
 confused with a crash.  Only an unexpected error reaches the terminal as a
@@ -47,7 +47,7 @@ from esolangs import (
     list_languages,
     read_answer,
 )
-from esolangs.artifacts import Artifact, ProgramArtifact
+from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
 from esolangs.cli.args import (
     _check_count,
     _errors,
@@ -74,10 +74,10 @@ from esolangs.cli.hints import (
 from esolangs.cli.io import _read_stdin
 from esolangs.cli.run import _run
 from esolangs.compressed import CompressedText
-from esolangs.exceptions import EsolangError
+from esolangs.exceptions import EsolangError, ProgramError
 from esolangs.raster import png
 from esolangs.registry import LANGUAGES, Language, resolve
-from esolangs.registry._contracts import AnswerMode, InputShape, ProofStatus, SourceForm
+from esolangs.registry._contracts import AnswerMode, InputShape, SourceForm
 from esolangs.registry._describe import _spec
 from esolangs.runtime._program import Program
 
@@ -113,12 +113,16 @@ _CATALOG_FILTERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "--source-kind": ("source_kind", get_args(SourceForm.__value__)),
     "--answer-mode": ("answer_mode", get_args(AnswerMode.__value__)),
     "--input-shape": ("input_shape", (*get_args(InputShape.__value__), "template")),
-    "--proof-status": ("proof_status", get_args(ProofStatus.__value__)),
 }
 
 
+def _input_shape(facts: LanguageInfo) -> str | None:
+    """Return the shape ``--input-shape`` filters on: ``template`` included."""
+    return "template" if facts["parameterized"] else facts["input_shape"]
+
+
 def _catalog_matches(name: str, options: dict[str, str], inputs: int | None) -> bool:
-    """Match declared interfaces, proof categories and arity caps."""
+    """Match declared interfaces and arity caps."""
     declaration = LANGUAGES[name]
     if "--source-kind" in options and options["--source-kind"] != (
         declaration.runtime.source_kind.value
@@ -128,17 +132,10 @@ def _catalog_matches(name: str, options: dict[str, str], inputs: int | None) -> 
         declaration.contract.answer_mode
     ):
         return False
-    if not options.keys() & {"--input-shape", "--proof-status"} and inputs is None:
+    if "--input-shape" not in options and inputs is None:
         return True
     facts = describe(name)
-    if "--input-shape" in options:
-        shape = "template" if facts["parameterized"] else facts["input_shape"]
-        if shape != options["--input-shape"]:
-            return False
-    if (
-        "--proof-status" in options
-        and facts["proof_status"] != options["--proof-status"]
-    ):
+    if "--input-shape" in options and _input_shape(facts) != options["--input-shape"]:
         return False
     if inputs is not None:
         cap = facts["generator_max_inputs"]
@@ -199,12 +196,12 @@ def _list(rest: list[str]) -> None:
                     {
                         "name": name,
                         "generator_scaling": facts["generator_scaling"],
-                        "proof_status": facts["proof_status"],
                         "source_kind": facts["source_kind"],
                         "state_model": facts["state_model"],
-                        "shape": facts["shape"],
+                        "generator_shape": facts["generator_shape"],
                         "answer_mode": facts["answer_mode"],
-                        "input_shape": facts["input_shape"],
+                        # The filter's value, so jq agrees with --input-shape.
+                        "input_shape": _input_shape(facts),
                         "random": facts["random"],
                         "width_effect": facts["width_effect"],
                         # The three the marker column encodes, spelled out.
@@ -229,7 +226,7 @@ def _list(rest: list[str]) -> None:
     # unexplained for anyone who ran the thing before reading about it.
     print(
         f"{'language'.ljust(width)}  gen=generator tmpl=template ex=example "
-        f"int=interpreter-only"
+        f"int=interpreter-only; then any generator cap"
     )
     for name in names:
         facts = describe(name)
@@ -248,8 +245,6 @@ def _list(rest: list[str]) -> None:
         suffix = f" max-inputs={limit}" if limit is not None else ""
         if restriction:
             suffix += f" ({restriction})"
-        if facts["proof_status"] is not None:
-            suffix += f" proof={facts['proof_status']}"
         print(f"{name.ljust(width)}  {marks}{suffix}")
 
 
@@ -367,6 +362,8 @@ def _generate(rest: list[str]) -> None:
             f"{describe(rest[0])['name']} -- "
             f"the generator retains its original layout\n"
         )
+    if "--plain" in flags and isinstance(program, Raster):
+        sys.stderr.write("note: --plain has no effect on a raster; it is PNG\n")
     binary = (
         gzip
         or isinstance(program, Raster)
@@ -382,6 +379,14 @@ def _generate(rest: list[str]) -> None:
         )
     with _errors():  # A raster renders here, and may exceed the pixel limit.
         _emit(artifact, plain="--plain" in flags, gzip=gzip)
+    if isinstance(artifact, TemplateArtifact):
+        # `run` takes the unfilled template as source and answers nonsense
+        # with exit 0, where the API refuses it (dogfood, 2.0.0).
+        sys.stderr.write(
+            f"note: this is a template with unfilled {artifact.bindings.char!r} "
+            f"input slots; fill them with: esolangs generate "
+            f"--bits <bits> {_as_argument(rest[0])} {rest[1]}\n"
+        )
 
 
 def _printable(value: object) -> str:
@@ -545,8 +550,14 @@ def _read_answer(rest: list[str]) -> None:
             f"output in: esolangs run {language} prog.txt | esolangs "
             f"read-answer {language}"
         )
-    with _errors():
-        print(read_answer(language, output))
+    try:
+        answer = read_answer(language, output)
+    except ProgramError as exc:
+        # Output with no readable answer is the program's failure, as in run.
+        _fail(exc, 1)
+    except EsolangError as exc:
+        _fail(exc)
+    print(answer)
 
 
 def main() -> None:

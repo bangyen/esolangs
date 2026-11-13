@@ -33,7 +33,7 @@ class Language:
     Methods follow the package split by who supplies the program:
     ``generate``/``instantiate`` are generator-made, ``run`` executes
     caller-supplied source, ``encode_inputs``/``read_answer`` and
-    ``dump_program``/``load_program`` are contract adapters, and
+    ``dump_program``/``load_program``/``save_program`` are contract adapters, and
     ``describe`` is catalog. ``evaluate`` runs one Boolean row.
     """
 
@@ -41,7 +41,12 @@ class Language:
     catalog: Catalog = field(default_factory=get_catalog, kw_only=True, repr=False)
 
     def __post_init__(self) -> None:
-        """Resolve the supplied name before any operation."""
+        """Resolve the supplied name before any operation.
+
+        Raises:
+            UnknownLanguageError: ``name`` is not registered.
+            ArgumentError: ``name`` is not a string.
+        """
         object.__setattr__(self, "catalog", get_catalog(self.catalog))
         object.__setattr__(self, "name", self.catalog.resolve(self.name))
 
@@ -64,9 +69,17 @@ class Language:
 
         Raises:
             TemplateError: Source is an unfilled template.
-            ProgramError: Source has an unsupported type or foreign provenance.
+            ProgramError: Source has an unsupported type, such as a program
+                artifact (pass its ``.source``).
             ArgumentError: Dialect settings are invalid for this language.
         """
+        from esolangs.exceptions import ProgramError
+
+        if isinstance(source, ProgramArtifact):
+            raise ProgramError(
+                f"from_source takes source, not a {source.language} artifact; "
+                "pass its .source"
+            )
         retained = effective_settings(self.name, source, settings, catalog=self.catalog)
         return ProgramArtifact(source, self.name, retained)
 
@@ -111,9 +124,9 @@ class Language:
         settings: DialectSettings | None = None,
         scale: int | None = None,
     ) -> PreparedProgram:
-        """Load reusable source; arguments and errors follow :func:`esolangs.run`.
+        """Load reusable source; each run or VM owns fresh IO, state and randomness.
 
-        Each run or VM owns fresh IO, machine state and randomness.
+        Arguments and errors: :func:`esolangs.run`.
         """
         return prepare_program(
             self.name,
@@ -154,7 +167,14 @@ class Language:
         *,
         limits: ExecutionLimits | None = None,
     ) -> BooleanEvaluation:
-        """Evaluate a generated row within this language's catalog."""
+        """Run one Boolean row and return its answer and execution evidence.
+
+        Raises:
+            ProgramError: ``artifact`` is not an artifact, or belongs to
+                another language.
+            ArgumentError: ``bits`` is not one 0 or 1 per input.
+            EsolangError: Any error :func:`esolangs.run` raises for the row.
+        """
         from esolangs.exceptions import ProgramError
         from esolangs.operations.evaluation import evaluate
 
@@ -190,7 +210,7 @@ class Language:
         )
 
     def dump_program(
-        self, program: Program | Artifact, *, settings: DialectSettings | None = None
+        self, program: ProgramSource, *, settings: DialectSettings | None = None
     ) -> str:
         """Return portable JSON retaining source and dialect choices.
 
@@ -207,6 +227,27 @@ class Language:
         """
         return esolangs.load_program(self.name, document, catalog=self.catalog)
 
+    def save_program(
+        self,
+        program: ProgramSource,
+        path: str | PathLike[str],
+        *,
+        gzip: bool = False,
+        normalize: bool = False,
+    ) -> None:
+        """Write a program as a native source file.
+
+        Arguments and errors: :func:`esolangs.save_program`.
+        """
+        esolangs.save_program(
+            self.name,
+            program,
+            path,
+            gzip=gzip,
+            normalize=normalize,
+            catalog=self.catalog,
+        )
+
     def execute(
         self,
         program: ProgramSource,
@@ -221,8 +262,13 @@ class Language:
         """Return completion, rejection, input exhaustion, fault or limit evidence.
 
         Total deadlines and output/memory caps select isolation. Execution
-        deadlines exclude source acquisition; total deadlines include it.
+        deadlines bound reading the program and stdin, and execution, each
+        separately; total deadlines also include worker startup.
         Use outcome.unwrap() for the exception-raising result convention.
+
+        Raises nothing deliberate: each package error is the outcome's
+        ``error``, with status ``rejected``, ``input_exhausted``, ``limit``
+        or ``fault``.
         """
         from esolangs.operations.execution import _execute_outcome
 

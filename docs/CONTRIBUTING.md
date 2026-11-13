@@ -128,7 +128,7 @@ load unchanged payloads from their group's pinned `archive_revision`; context
 and source citations remain checked.
 
 `Language` records names, interpreter, source shape, optional generator and
-typed I/O contract. `resolve` normalizes names; `RUNNERS` selects whole-source
+typed I/O contract. `resolve` normalizes names; the catalog selects whole-source
 or split-line input. Each language declares `LANGUAGE = Language(...)` in its `descriptor.py`,
 including interpreter-only entries. Callable references load implementations
 on use; generators import only descriptor definitions they use.
@@ -173,7 +173,9 @@ Start from `src/esolangs/runtime/_template.py`. Every interpreter:
   (`grapheme/interpreter.py`).
   Choose backing storage per interpreter. Require equivalent traces, isolated
   captures and resource peaks, plus native, cycle-snapshot and accounting
-  timings under the existing gates; see the [storage decision](migration-ledger.md).
+  timings under the existing 0.9 gate: Brainfuck's mutable tape reached 2.38x
+  native but 0.54x with cycle snapshots, Boolfuck's immutable set the reverse
+  (3.74x / 0.47x), so both keep their stores.
 - Follows explicit spec rules. Examples resolve omissions only consistently
   with those rules; internal consistency does not establish author intent.
   Record contradictions, justify interpretations of conflicting rules, and
@@ -196,8 +198,9 @@ Generator docstrings use prose, then `Size:`, `Raises:`, `Decisions:`.
 `Size:` needs a measured anchor in the exact machine-read form
 `n=10 random 1847: 1,118 chars` or `n=16 and: 1,443,471 chars`.
 Store figures in `language.toml` evidence; `just docs` renders their docstring
-views. Tests independently regenerate emitted programs and check the figures. List `GeneratorCapError` wherever generation may refuse a table,
-with a `[[generator_triggers]]` case. Do not duplicate docstring figures
+views. Tests independently regenerate emitted programs and check the figures. Declare `GeneratorCapError` wherever generation may refuse a table,
+as `[[evidence.raises]]` with a raising `table` or an `untriggerable` reason;
+`just docs` renders the `Raises:` entry. Do not duplicate docstring figures
 elsewhere in the generator; helper-specific figures belong beside the helper.
 
 ## What makes a generator optimization worth shipping
@@ -315,7 +318,13 @@ steps; bound each piece's upside before choosing it.
    time, as JSON. `just bounds "Name"` prints worst steps and
    written bits and witnesses. “Worst” must be
    exact; otherwise say “at most”.
-4. `just finish-language "Name"` regenerates examples, docs and size baseline,
+4. A first implementation (no outside interpreter) gets a blind
+   reimplementation: a clean-room interpreter written from the wiki page
+   alone, diffed over the generated corpus with live controls. Fix a
+   generator form the page does not license; state a reading the page leaves
+   open in the Decisions, or fence it in [limitations](limitations.md) with
+   its evidence. Record `[audits] blind_reimplementation = <date>`.
+5. `just finish-language "Name"` regenerates examples, docs and size baseline,
    runs the whole-tree `--full` gate, then CI-only checks. Quick tests alone
    do not qualify. Run this minutes-long check in the background; it reruns
    failures alone and identifies load-only failures. Missing checklist items

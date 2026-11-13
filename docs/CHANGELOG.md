@@ -1,35 +1,78 @@
 # Changelog
 
-Breaking changes are listed first. Before 1.0 a minor release may break the
+Breaking changes are listed first. Before 2.0 a minor release may break the
 public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
+
+## Unreleased
+
+- `esolangs generate` notes on stderr that an unfilled template needs
+  `--bits`, and `esolangs run` notes a template language's unfilled slot
+  character in its source; both still exit 0.
+- `list --json --details` reports `input_shape` as `"template"` for template
+  languages, the value `--input-shape` filters on; `describe` is unchanged.
+- The CLI timeout hint names the flag to raise (`--timeout` or
+  `--max-steps`); `generate --plain` notes it has no effect on a raster.
+- `load_program` given non-JSON points to `Language.from_file`;
+  `read_answer` given an `ExecutionResult` says to pass `.output`; Unary's
+  cap error says which tables fit.
 
 ## 2.0.0
 
 - **Breaking:** `generate`, `instantiate` and `load_program` return explicit
   program/template artifacts. Use `.source` for native code; retain the artifact
   when binding inputs or executing to preserve provenance and dialect settings.
-- **Breaking:** Portable template records require `spans`; gzip records require
-  `limits` (which may be null); unknown PNG metadata versions are rejected.
-- **Breaking:** A timed `run` uses a worker instead of a Unix signal, including
-  when combined with a step bound; it works from worker threads and pays worker
-  startup on each call. Use `max_steps` alone for an in-process bound.
 - **Breaking:** `run` returns `ExecutionResult`; use `.output` for printed text.
 - **Breaking:** Unfilled templates require explicit bindings and cannot execute.
   Tagged-string wrappers, inferred bindings and temporary compatibility aliases
   are removed. Fill a template with `template.fill(bits)` or `instantiate`.
   Use `dump_program` to save dialect settings and template bindings.
+- **Breaking:** Portable template records require `spans`, so template JSON
+  written by 1.x no longer loads; regenerate it. Gzip records require `limits`
+  (which may be null); unknown PNG metadata versions are rejected. Other
+  version-1 JSON, PNG and native source files written by 1.x still load.
 - **Breaking:** Strings passed to `run` are literal source. Pass a `Path` or
   use `Language.from_file(path)` to load a file. Both preserve decoded text,
   including line endings. `save_program` preserves text by default too.
   Pass `normalize=True` to `from_file` for native newline handling or to
   `save_program` to append a native terminator where permitted. The CLI
   selects native file handling.
+- **Breaking:** A timed `run` uses a worker instead of a Unix signal, including
+  when combined with a step bound; it works from worker threads and pays worker
+  startup on each call. Use `max_steps` alone for an in-process bound.
+  `run(timeout=)` (and `Language.run`, `PreparedProgram.run`) budgets
+  execution, as `ExecutionLimits.execution_timeout` does; with `isolated=True`
+  it used to bound the whole call. It still bounds reading the program and
+  stdin, but not worker startup. Without a total deadline, a worker gets 30
+  seconds plus the execution budget, reported as `bound="total_timeout"`.
 - **Breaking:** Construct dialect overrides with `Language(name).settings(...)`;
-  settings are immutable and validated against that language's schema.
+  settings are immutable and validated against that language's schema. A
+  generated artifact retains its settings, defaults included; explicit
+  settings may add a choice it does not retain, but contradicting a retained
+  one raises `ProgramError`.
+- **Breaking:** `save_program` takes the language first, as every other
+  operation does, and refuses another language's artifact;
+  `Language.save_program` binds it. Raw Whitespace text saved with
+  `normalize=True` no longer gains a trailing newline.  It now loads bytes, paths and streams as `run` and `dump_program` do.
+- **Breaking:** A bit count that does not match a template's inputs raises
+  `ArgumentError` from `instantiate` and `fill`, as it does from `evaluate`;
+  it was `TemplateError`. `Language(5)` raises `ArgumentError`, not
+  `UnknownLanguageError`. `save_program` refuses an unfilled template: its
+  native file would run with the placeholders. `read-answer` exits 1 when the
+  output holds no readable answer.
+- **Breaking:** `describe()` drops `proof_status` and `list` drops
+  `--proof-status`: the category is proof bookkeeping (109 of 114
+  generators read `linear`), and ledger changes should not change the API.
+  `generator_scaling` keeps the statement itself.
+- **Breaking:** `describe()`'s `shape` key is `generator_shape`, beside the
+  other `generator_*` facts; `list --json --details` follows.
 - **Breaking:** Raw `Raster` and `CompressedText` payloads no longer carry
   language, dialect or scale metadata; retain their enclosing artifact.
+- **Breaking:** Whitespace numeric input reads one whole line, as the
+  reference `getLine` does; a blank line, several values or trailing text
+  raise `ArgumentError`. Whitespace character output emits Unicode code points
+  (0..0x10FFFF) instead of a byte, and Super SNUSP's emits the cell modulo 256.
 - Add immutable `Catalog` scopes through `catalog=` and `Language` bindings.
   Subprocess isolation requires runtime declarations matching the installed
   catalog; native and cooperative execution use the supplied declarations.
@@ -38,24 +81,42 @@ Releases before 0.10.0 are described on the
   Source decoding is shared; parsing remains language-owned.
 - Use `Language.execute` or `PreparedProgram.execute` for an
   `ExecutionOutcome` that retains the original error and any partial
-  observation. `ExecutionLimits.execution_timeout` budgets execution.
+  observation. `ExecutionLimits.execution_timeout` budgets acquisition and
+  execution.
   `total_timeout` includes acquisition and worker startup. Bounded runs
   and the debugger share execution control.
-- Declare interpreter lifecycle, source-loading, dialect and accounting
-  capabilities independently of generator implementations.
-- Tighten worker, snapshot and persistence validation. Supported version-1
-  JSON/PNG formats with these required fields and ordinary native source files
-  remain readable.
-- Correct missing native completion-phase accounting in affected languages.
-- Complete bounded lifecycle and workspace-accounting acceptance for all 117
-  languages on Python 3.12–3.15.
-- Preserve large numeric inputs and deep cycle evidence across execution modes.
-- Fix strict balanced-growth construction for REFRACTRAN and Circuit Diagram.
+- Add `Language.evaluate(artifact, bits)`, returning `BooleanEvaluation`: the
+  answer bit with its execution evidence. Add `Language.from_source`.
+- Every `EsolangError` carries `observation`, the `ExecutionResult` up to the
+  failure where one exists.
+- `make_vm` and `make_debugger` accept `seed=`; `Debugger.observation` returns
+  the `ExecutionResult` so far.
+- Add `run --max-steps N` to the CLI; exit status 124 now means the time or
+  step budget ran out.
 - Add optional gzip text export through `save_program(..., gzip=True)` and
   `generate --gzip`. Raster exports retain PNG; compressed bytes do not redefine
   expanded program size or workspace accounting.
 - Standalone text interpreter entry points also accept gzip with their original
   newline handling.
+- Fix generated programs:
+  - Befunge programs at widths 10-11 compute every row of eight-input tables.
+  - SLOW ACV MAMMALIAN programs no longer loop forever on some eight-input
+    rows.
+  - Bleh programs reject missing input instead of printing a valid-looking
+    answer, and no longer emit a duplicate `main`.
+  - REFRACTRAN and Circuit Diagram meet their strict balanced-growth
+    construction.
+- DINAC keeps a variable's declared type across `snuval` assignments; later
+  same-type assignments and input no longer raise `HaltError`.
+- Preserve large numeric inputs and deep cycle evidence across execution modes.
+- Correct missing native completion-phase accounting in affected languages.
+- Tighten worker, snapshot and persistence validation.
+- `read-answer` accepts an answer that is a single space; an unknown language
+  in `--set` exits 2 instead of reporting an internal error.
+- Generated programs change:
+  - Basicfuck programs are up to 51% smaller for some tables.
+  - Blindfolded Arithmetic programs are 6 characters smaller (1-5%).
+  - Bleh programs are 20 characters larger (2-29%), for the input check.
 
 ## 1.6.0
 

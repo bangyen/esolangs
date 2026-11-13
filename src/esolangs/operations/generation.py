@@ -6,7 +6,6 @@ from functools import cache
 from math import isqrt
 from typing import cast
 
-from esolangs._bindings import mark_runs, unmark
 from esolangs._dialect import Scalar
 from esolangs.artifacts import (
     Artifact,
@@ -40,9 +39,20 @@ from esolangs.registry import (
     template_setters,
 )
 from esolangs.registry._catalog import Catalog
-from esolangs.runtime._validate import check_bits, check_flag, check_scale, check_width
+from esolangs.runtime._validate import (
+    check_bit_count,
+    check_bits,
+    check_flag,
+    check_scale,
+    check_width,
+)
 from esolangs.runtime.source_hints import with_hint
-from esolangs.settings import DialectSettings, dialect_options, effective_settings
+from esolangs.settings import (
+    DialectSettings,
+    _settings_for,
+    dialect_options,
+    effective_settings,
+)
 
 
 def generate(
@@ -93,6 +103,11 @@ def generate(
 
     catalog = get_catalog(catalog)
     options = dialect_options(language, settings, catalog=catalog)
+    schema = catalog.languages[catalog.resolve(language)].runtime.dialect_schema
+    if settings is None and schema is not None and schema.defaults:
+        # Record the dialect the source was written in.  A retained None reads
+        # as "unknown", so explicit settings could otherwise misread it.
+        settings = _settings_for(language, dict(schema.defaults), catalog=catalog)
     check_scale(scale)
     check_flag(balance, "balance")
     if scale != 1:
@@ -115,7 +130,11 @@ def generate(
                 catalog=catalog,
             ),
         )
-        return replace(artifact, source=artifact.source.upscaled(scale), scale=scale)
+        # Materialize the base so upscaled() checks the pixel limit now, not
+        # at the first pickle, dump or run.
+        base = artifact.source
+        _ = base.rows
+        return replace(artifact, source=base.upscaled(scale), scale=scale)
     if balance and width is not None:
         raise with_hint(
             ArgumentError("balance and width are mutually exclusive"),
@@ -188,13 +207,7 @@ def generate(
             slots if laid_out else wrap_program(slots, lang.id, width, catalog=catalog)
         )
         return ProgramArtifact(program, resolved, settings, input_arity=inputs)
-    # The generator spells each input as a run; the public template is
-    # that, wrapped with every run whole (see render_template).
-    wrap_to = None if laid_out else width
-    text, char, pairs = render_template(
-        lang.id, slots, inputs, wrap_to, catalog=catalog
-    )
-    return TemplateArtifact(text, resolved, TemplateBindings(char, pairs), settings)
+    raise ProgramError(f"{resolved}'s template generator did not return slots")
 
 
 def _backend_options(
@@ -280,19 +293,15 @@ def _generate_balanced(
             return _structured_template(
                 text, lang.id, name, default.bindings.inputs, settings, catalog
             )
+        if isinstance(default, TemplateArtifact):
+            raise ProgramError(f"{name}'s template balancer did not return slots")
         if not isinstance(text, str):
             raise ProgramError(f"{name}'s balancer did not return text")
-        if isinstance(default, TemplateArtifact):
-            text, char, pairs = render_template(
-                lang.id, text, default.bindings.inputs, catalog=catalog
-            )
-            return TemplateArtifact(text, name, TemplateBindings(char, pairs), settings)
         return ProgramArtifact(text, name, settings, input_arity=inputs)
     if isinstance(default, TemplateArtifact):
         return _balance_template(
             default,
-            lang.id,
-            catalog,
+            name,
             wrapper=None if backend.wrap_balance is not None else backend.wrap,
         )
     return ProgramArtifact(
@@ -312,13 +321,11 @@ def _character_slots(layout: TemplateLayout) -> bool:
 
 def _balance_template(
     template: TemplateArtifact,
-    language_id: str,
-    catalog: Catalog,
+    name: str,
     *,
     wrapper: Callable[[str, int], str] | None,
 ) -> TemplateArtifact:
-    """Balance source using positional slots when the wrapper supports them."""
-    bindings = template.bindings
+    """Balance source by moving positional slots with a slot-aware wrapper."""
     if template.spans and "\n" not in template.source:
         layout = TemplateLayout(template.source, template.spans)
         if wrapper is wrap_chars and _character_slots(layout):
@@ -327,13 +334,7 @@ def _balance_template(
         if isinstance(wrapper, TokenWrapper):
             balanced = wrapper.balance_template(layout)
             return replace(template, source=balanced.source, spans=balanced.spans)
-    marked = mark_runs(template.source, bindings.char, bindings.setters)
-    text = unmark(
-        balance_program(marked, language_id, catalog=catalog),
-        bindings.char,
-        bindings.inputs,
-    )
-    return replace(template, source=text, spans=None)
+    raise ProgramError(f"{name} requires a slot-aware balancer")
 
 
 def _is_template_for(
@@ -425,10 +426,10 @@ def instantiate(
     Raises:
         UnknownLanguageError: ``language`` is not registered.
         TemplateError: Nothing to fill: the language reads its inputs, the
-            template came from another language or table, is a raster, is
-            already filled, or has a different input count than ``bits``.
-        ArgumentError: A bit is not an integer 0 or 1, or an option is
-            invalid.
+            template came from another language or table, is a raster, or is
+            already filled.
+        ArgumentError: A bit is not an integer 0 or 1, ``bits`` does not
+            match the template's input count, or an option is invalid.
     """
     from esolangs.registry._catalog import get_catalog
 
@@ -482,19 +483,13 @@ def instantiate(
     bits = check_bits(bits, "bits")
     artifact = template
     inputs = artifact.bindings.inputs
-    if len(bits) != inputs:
-        given = (
-            f"{len(bits)} bit was given"
-            if len(bits) == 1
-            else f"{len(bits)} bits were given"
-        )
+    try:
+        check_bit_count(bits, inputs, f"{name} template")
+    except ArgumentError as error:
         raise with_hint(
-            TemplateError(
-                f"this {name} template has {inputs} input"
-                f"{'' if inputs == 1 else 's'}, but {given}"
-            ),
+            error,
             f"pass exactly {inputs} integer bits to instantiate(), one per input",
-        )
+        ) from None
     filled = artifact.fill(bits)
     program = wrap_program(
         filled.source, catalog.languages[name].id, width, catalog=catalog

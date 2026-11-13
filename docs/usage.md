@@ -42,7 +42,6 @@ Options, each explained in full by its command's `--help`:
 | `--input-shape SHAPE` | list | stdin interface, or template for embedded inputs |
 | `--answer-mode MODE` | list | output, dump, or termination |
 | `--inputs N` | list | declared generator cap permits N; table restrictions still apply |
-| `--proof-status STATUS` | list | ledger category for size and generation time, independent of totality |
 | `--spec` | describe | print the interpreter's own description of the language |
 
 `encode` and `read-answer` wrap `run` for one input row:
@@ -89,16 +88,30 @@ One kind of language needs a different call:
 
 `generate` returns an immutable `ProgramArtifact` or `TemplateArtifact`.
 Both carry explicit `.source`, language and dialect settings; raster programs
-also retain scale. `TemplateArtifact.fill(bits)` returns a runnable record.
+also retain scale, and a generated `ProgramArtifact` its `input_arity`, which
+`evaluate` checks `bits` against. Native files carry none of these but
+raster metadata; `save_program` refuses an unfilled template. `TemplateArtifact.fill(bits)` returns a runnable record.
 `run`, `instantiate`, `dump_program` and `save_program` accept records;
 `load_program` restores them, including template bindings. Template artifacts
-must be filled before execution. `Language` binds language-specific operations;
-saving uses the top-level `save_program` function.
+must be filled before execution. An artifact's `fill` and `evaluate` are
+`instantiate` and `Language.evaluate` with its own language and the installed
+catalog.
 
-`save_program(record, path, gzip=True)` compresses native text exports;
+`save_program(language, record, path, gzip=True)` compresses native text exports;
+gzip input loads as `run` loads it, so `gzip=False` writes it decompressed;
 `generate --gzip` does the same on the CLI. API exports are lossless by default;
 CLI generation uses native file terminators.
 Use `dump_program` to preserve dialect settings and template bindings on disk.
+
+```python
+from pathlib import Path
+
+esolangs.save_program("brainfuck", program, "xor.bf")  # native source
+esolangs.run("brainfuck", Path("xor.bf"), stdin="01")  # a str would be source
+esolangs.Language("brainfuck").from_file("xor.bf")  # back to an artifact
+text = esolangs.dump_program("brainfuck", program)  # JSON keeps settings
+esolangs.load_program("brainfuck", text)  # takes the JSON text, not a path
+```
 
 `Language.from_source(source)` declares runnable source explicitly, including
 text that resembles a filename. `Language.from_file(path)` preserves decoded text
@@ -122,7 +135,8 @@ expanded text. A `CompressedText` carries its `limits`, a
 other two cap the expanded work and the compressed file. `dump_program` and
 `load_program` round-trip all three as text. Without limits nothing is
 capped: a gzip file expands about 1000-fold, counted on construction, so
-pass `TextLimits` when the data is untrusted.
+pass `TextLimits` when the data is untrusted. A gzip file read by `from_file`
+or `run(Path(...))` carries no limits.
 
 ## Work with one language
 
@@ -192,7 +206,8 @@ completed result or raises the original error. Prepared programs also expose
 `execute`. Native, cooperative and worker execution return the same internal
 outcome; `run` raises from it.
 
-`ExecutionLimits.execution_timeout` excludes acquisition; `total_timeout`
+`ExecutionLimits.execution_timeout` bounds acquisition and execution, each
+separately, but not worker startup; `total_timeout`
 includes acquisition, worker startup and execution. Set `preparation_timeout`
 to bound acquisition, worker startup and the source preparation hook independently
 of execution. It selects isolation when source needs preparing. A total deadline,
@@ -201,11 +216,14 @@ uses the existing preparation. An isolated call prepares again in its worker.
 `PreparedProgram.evaluate(bits)` can reuse a generated stdin program across rows.
 An execution deadline selects isolation, including with a step budget, so it
 can interrupt an individual step.
-An isolated call without an explicit total deadline retains the 30-second default.
+Without a total deadline, a worker gets 30 seconds plus any execution deadline.
+`run(timeout=t)` is `execution_timeout=t`, isolated or not.
 
-`Catalog` owns immutable declarations and lookup indexes. Construct one from
-`esolangs.registry.CATALOG.languages.values()`; `with_language(record)` returns
-a new scope. Use `catalog.bind(name)` or `Language(name, catalog=catalog)`.
+`Catalog` owns immutable declarations. Build a narrower scope from the
+records in an existing one, such as
+`Catalog(Language("Brainfuck").catalog.languages.values())`;
+`with_language(record)` returns a new scope with that record added or
+replaced. Use `catalog.bind(name)` or `Language(name, catalog=catalog)`.
 Package operations and VM/debugger factories also accept `catalog=`.
 Subprocess isolation requires runtime declarations matching the installed
 catalog; native and cooperative execution use the supplied declarations.
@@ -274,9 +292,9 @@ Exceptions:
 
 - `esolangs.ArgumentError(EsolangError, ValueError)` -- an argument's value is outside what the call accepts
 - `esolangs.EsolangError(Exception)` -- base class for errors from the esolangs package
-- `esolangs.ExecutionTimeoutError(HaltError, TimeoutError)` -- a run hit its `timeout` or `max_steps` bound before the program ended
+- `esolangs.ExecutionTimeoutError(HaltError, TimeoutError)` -- a time or step budget ran out before the program ended; `bound` names it
 - `esolangs.GeneratorCapError(EsolangError, ValueError)` -- a boolean generator, such as a prime-based one, refusing too big a table
-- `esolangs.HaltError(EsolangError)` -- an interpreter halted on an invalid operation
+- `esolangs.HaltError(EsolangError)` -- a program stopped without completing: an invalid operation or a limit
 - `esolangs.InputExhaustedError(EsolangError, EOFError)` -- a program read past the end of its input
 - `esolangs.InterpreterLimitError(HaltError)` -- an interpreter hit an implementation limit running a program
 - `esolangs.MissingDependencyError(EsolangError, ImportError)` -- an optional dependency required by one language is not installed
@@ -289,11 +307,13 @@ Exceptions:
 <!-- PUBLIC-API:END -->
 
 Every `EsolangError` carries `partial_output`, the output written before
-the raise (empty when the program never ran). Some add fields:
+the raise (empty when the program never ran), and `observation`, the
+`ExecutionResult` up to the failure (None when execution was not observed;
+an `ExecutionOutcome` then holds `partial_output` with unknown counters). Some add fields:
 
 | Exception | Attributes |
 | --- | --- |
-| `ExecutionTimeoutError` | `bound`: `"timeout"` or `"max_steps"` |
+| `ExecutionTimeoutError` | `bound`: the parameter that ran out, as the caller named it: `"timeout"` or `"max_steps"` from `run`; `"execution_timeout"`, `"total_timeout"`, `"preparation_timeout"` or `"max_steps"` from `ExecutionLimits`; `"total_timeout"` when an isolated call's 30-second default total ran out |
 | `InputExhaustedError` | `reads`, the reads that succeeded; `supplied`, the input units given; `unit`, what one is (`"line"` by default) |
 | `UnknownLanguageError` | `language`, the name asked for; `suggestions`, the close registered names |
 
@@ -376,7 +396,6 @@ Some languages embed their inputs in the program. For these, `generate`
 returns a template with one ordered `$` run per input, exactly as long as
 its replacement. Fill it with `esolangs.instantiate(language, template, bits)`.
 Portable JSON stores each slot's start and end offsets alongside its setters.
-Older JSON without offsets is restored from the placeholder runs.
 Running a `TemplateArtifact` is refused until it is filled. Literal source is
 interpreted directly, including placeholder-like characters.
 `esolangs list --details` marks these languages `tmpl`.
@@ -409,8 +428,11 @@ defaults. Create overrides with
 them as `settings=` to `generate`, `run` or `make_debugger`. On the CLI, use
 `--settings JSON` or the repeatable `--set KEY=VALUE`.
 
-A generated program retains its settings. Plain text saved to a file does
-not, so `run` needs them again; `dump_program` keeps them.
+A generated program retains its settings, defaults included. Plain text
+saved to a file does not, so `run` needs them again; `dump_program` keeps
+them. Explicit `settings=` may add a choice an artifact does not retain, but
+contradicting a retained one raises `ProgramError`: the same source read in
+another dialect is another program. Pass `.source` to drop retained settings.
 
 ## Bounded execution
 
@@ -422,8 +444,9 @@ can grow faster than any timeout fires. Elsewhere, cap the process yourself.
 
 ### Isolate a run
 
-`run(language, program, stdin=stdin, isolated=True, timeout=30)` bounds subprocess startup, loading and execution on Windows and worker
-threads. A timeout kills and reaps the child; errors retain their class and
+`run(language, program, stdin=stdin, isolated=True, timeout=30)` bounds reading
+the program and stdin, and execution, but not subprocess startup; it works on
+Windows and in worker threads. A timeout kills and reaps the child; errors retain their class and
 `partial_output`.
 
 | Bound | Python | CLI | Notes |
@@ -458,19 +481,19 @@ bound separately.
 `run(language, program, stdin=stdin, max_steps=100_000, timeout=1)`
 returns output on halt. When either bound expires it raises
 `ExecutionTimeoutError` with `partial_output`; its `bound` is `"timeout"` or
-`"max_steps"`.
+`"max_steps"`, the parameter that ran out.
 
 - `max_steps` selects cooperative stepping. It steps all languages on
   Windows and worker threads.
-- A timeout selects a worker and can interrupt an individual step. Without
-  `isolated=True` it bounds execution; with it, it also bounds acquisition and
-  worker startup. Workers require runtime declarations matching the installed
-  catalog; without an explicit total deadline they retain the 30-second default.
+- A timeout selects a worker and can interrupt an individual step. It bounds
+  reading the program and stdin, and execution, not worker startup. Workers require runtime declarations matching the installed
+  catalog; without an explicit total deadline they allow 30 seconds plus the
+  execution budget.
 - Text and image-based languages share the VM and debugger.
 - Command bounds combine with isolation, output/memory caps and seeds.
 - A language whose `describe()["steppable_to_answer"]` is false (A Painter
-  Ant) answers only through `run` without `max_steps`; stepped, it never
-  halts.
+  Ant) answers only through `run`, which proves the periodic render (a
+  `max_steps` too small to prove it raises); stepped, it never halts.
 
 ## Debugging
 
@@ -553,7 +576,7 @@ shows the `gen`, `tmpl`, and `ex` markers. Fields include:
 | --- | --- |
 | `source_kind` | `"text"`, or `"raster"` for an image |
 | `state_model` | its category: register, tape, stack, grid, queue, program, variables or other |
-| `shape` | its generator’s construction growth: tree, reducing or lookup; None without a generator |
+| `generator_shape` | its generator’s construction growth: tree, reducing or lookup; None without a generator |
 | `input_shape`, `input_encoding` | how input is fed; None unless `reads_input` |
 | `answer_mode`, `answer_encoding` | where the answer lands (`"output"`, `"dump"` or `"termination"`) and its `(zero, one)` form |
 | `width_effect` | what `width` does: `"layout"`, `"wrap"` or `"none"` |
@@ -595,7 +618,7 @@ Within a major release, compatibility covers:
   ones keyword-only), and deliberate `EsolangError` exceptions;
 - CLI command names, JSON field meanings, and exit statuses: 0 success,
   1 the program broke, 2 the ask was wrong, 70 internal error, 120 stdout
-  closed early, 124 the timeout ran out, 130 interrupted;
+  closed early, 124 a time or step budget ran out, 130 interrupted;
 - existing `describe()` fields and their value types (an absent value is
   `None`; `examples` are paths relative to the package);
 - interpreter semantics for valid programs, including I/O and answers;

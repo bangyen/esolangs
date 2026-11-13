@@ -15,7 +15,7 @@ Size:
     Each command multiplies the count by eight, so growth is exponential
     in the command count.  n=1 parity: 887 chars, n=2 and: 27,452,351
     chars (n=2's ``0001``), n=2 random 1847: 109 chars.
-    n=1 constant one: 6,903 chars.
+    n=1 one: 6,903 chars.
 
 Raises:
     GeneratorCapError: the zero count passes 256 Mi (n=2's ``0110``).
@@ -128,7 +128,10 @@ def _zeros(brainfuck: str) -> int:
         count = 8 * count + "><+-.,[]".index(command)
         if count > _MAX_SOURCE:
             raise GeneratorCapError(
-                "Unary source exceeds the 256 Mi-character generation-work cap"
+                "Unary source exceeds the 256 Mi-character generation-work cap: "
+                "its length is 8 to the power of this table's Brainfuck "
+                "program length, so only tables with a very short one fit "
+                "(7 of the 16 two-input tables)"
             )
     return count
 

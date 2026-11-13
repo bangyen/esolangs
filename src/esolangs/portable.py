@@ -17,12 +17,13 @@ from esolangs.artifacts import (
     TemplateBindings,
 )
 from esolangs.compressed import CompressedText, TextLimits
-from esolangs.exceptions import ArgumentError, ProgramError
+from esolangs.exceptions import ArgumentError, ProgramError, TemplateError
 from esolangs.raster import Raster, png
 from esolangs.registry import template_char
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._json import unique_object
-from esolangs.runtime._program import Program
+from esolangs.runtime._source import ProgramSource
+from esolangs.runtime.source_hints import with_hint
 from esolangs.settings import (
     DialectSettings,
     _settings_for,
@@ -34,7 +35,8 @@ _FORMAT = "esolangs.program"
 
 
 def save_program(
-    program: Program | Artifact,
+    language: str,
+    program: ProgramSource,
     path: str | PathLike[str],
     *,
     gzip: bool = False,
@@ -53,8 +55,13 @@ def save_program(
     preserves dialect settings and template setters.
 
     Raises:
-        ArgumentError: ``gzip`` or ``normalize`` is not a Boolean flag.
-        ProgramError: The source cannot be encoded or the file cannot be written.
+        UnknownLanguageError: ``language`` is not registered.
+        ArgumentError: ``gzip`` or ``normalize`` is not a Boolean flag, or
+            ``path`` is not a str or PathLike, or is empty.
+        TemplateError: ``program`` is an unfilled template.
+        ProgramNotFoundError: ``program`` is a Path that does not exist.
+        ProgramError: The record belongs to another language, or the source
+            cannot be read or encoded or the file cannot be written.
         MissingDependencyError: A raster needs ``esolangs[image]`` for PNG.
     """
     from esolangs.registry._catalog import get_catalog
@@ -64,14 +71,40 @@ def save_program(
         raise ArgumentError("gzip must be a boolean")
     if type(normalize) is not bool:
         raise ArgumentError("normalize must be a boolean")
+    if not isinstance(path, (str, PathLike)):
+        raise ArgumentError(
+            f"path must be a str or PathLike, got {type(path).__name__}"
+        )
+    if not str(path):
+        raise ArgumentError("path must not be empty")
+    from esolangs.operations.source import check_origin, read_artifact
+
+    # The language decides the file terminator and PNG metadata; without it,
+    # normalize appended "\n" even where a trailing newline is code.
+    origin = catalog.resolve(language)
     try:
         record = (
             program
             if isinstance(program, (ProgramArtifact, TemplateArtifact))
             else None
         )
-        origin = record.language if record is not None else None
         if record is not None:
+            check_origin(origin, record.language, catalog=catalog)
+            if isinstance(record, TemplateArtifact):
+                # A native file cannot carry bindings: it reloaded as plain
+                # source and ran with its placeholders unfilled.
+                raise with_hint(
+                    TemplateError(
+                        "a template's native file would run with its "
+                        "placeholders unfilled"
+                    ),
+                    "fill it with instantiate() first, or keep the bindings "
+                    "with dump_program()",
+                )
+            program = record.source
+        elif not isinstance(program, (str, Raster, CompressedText)):
+            # Bytes, paths and streams load as run() loads them.
+            record = read_artifact(origin, program, catalog=catalog)
             program = record.source
         if isinstance(program, CompressedText):
             source = program.to_gzip()
@@ -80,15 +113,14 @@ def save_program(
                 raise ProgramError("gzip export requires text; rasters use PNG")
             source = png.write_source(
                 program.rows,
-                record.language if record is not None else None,
+                origin,
                 record.settings if record is not None else None,
                 record.scale if isinstance(record, ProgramArtifact) else None,
             )
         elif isinstance(program, str):
             ending = (
                 "\n"
-                if normalize
-                and (origin is None or catalog.languages[origin].runtime.file_newline)
+                if normalize and catalog.languages[origin].runtime.file_newline
                 else ""
             )
             source = (
@@ -99,11 +131,16 @@ def save_program(
         else:
             raise ProgramError("expected text, compressed source, or a raster")
         target = Path(path)
+        # The staged write's errors named the temporary file instead.
+        if target.is_dir():
+            raise IsADirectoryError("it is a directory")
+        if not target.parent.is_dir():
+            raise FileNotFoundError("its directory does not exist")
         with TemporaryDirectory(dir=target.parent) as temporary:
             staged = Path(temporary) / "source"
             staged.write_bytes(source)
             staged.replace(target)
-    except ProgramError:
+    except (ProgramError, TemplateError):
         raise
     except (OSError, TypeError, ValueError) as exc:
         raise ProgramError(f"cannot save program to {path!s}: {exc}") from exc
@@ -111,7 +148,7 @@ def save_program(
 
 def dump_program(
     language: str,
-    program: Program | Artifact,
+    program: ProgramSource,
     *,
     settings: DialectSettings | None = None,
     catalog: Catalog | None = None,
@@ -414,4 +451,12 @@ def load_program(
         _read_source(name, artifact, catalog=catalog)
         return artifact
     except (ValueError, TypeError) as error:
-        raise ProgramError(f"invalid portable program: {error}") from error
+        # A path or native source here is the usual mistake: the name pairs
+        # with save_program, which writes native files (dogfood, 2.0.0).
+        hint = (
+            "; load_program reads dump_program JSON text, not a path; "
+            "load a native file with Language(name).from_file(path)"
+            if isinstance(error, json.JSONDecodeError)
+            else ""
+        )
+        raise ProgramError(f"invalid portable program: {error}{hint}") from error
