@@ -1,5 +1,7 @@
 """Declared raster factories retain cached geometry and isolated run state."""
 
+from dataclasses import replace
+
 import pytest
 
 import esolangs
@@ -74,16 +76,18 @@ def test_scale_binding_preserves_graph_and_raster_execution_paths():
                 machine.step()
             assert machine.io.getvalue() == native.output
             debug = make_debugger("Line", source, stdin="1", scale=scale)
-            assert debug.run(max_steps=1000) == "halted"
+            assert (
+                debug.run(limits=esolangs.ExecutionLimits(max_steps=1000)) == "halted"
+            )
             result, snapshot = debug.observation, debug.snapshot()
-            assert result == native._replace(steps=result.steps)
+            assert result == replace(native, steps=result.steps)
             assert esolangs.run("Line", source, stdin="1", scale=scale) == native
             assert (
                 esolangs.run("Line", source, stdin="1", scale=scale, isolated=True)
                 == native
             )
             debug.step()
-            assert debug.run(max_steps=0) == "halted"
+            assert debug.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
             assert (debug.observation, debug.snapshot()) == (result, snapshot)
 
 

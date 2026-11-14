@@ -2,7 +2,7 @@
 
 # ruff: noqa: PT017 -- Exact raw/wrapped failure phases share one direct observer.
 
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 from io import StringIO
 from types import MappingProxyType
 
@@ -137,7 +137,7 @@ def actual_frame(frame):
 
 def public_type_control(actual):
     if type(actual.input_reads) is int and actual.input_reads == 1:
-        altered = actual._replace(input_reads=True)
+        altered = replace(actual, input_reads=True)
         assert altered == actual
         try:
             assert_exact(altered, actual)
@@ -168,7 +168,7 @@ def error_type(kind, raw):
         "syntax": ValueError if raw else esolangs.ProgramError,
         "halt": esolangs.HaltError,
         "limit": ValueError if raw else esolangs.InterpreterLimitError,
-        "bounded": esolangs.ExecutionTimeoutError,
+        "bounded": esolangs.ExecutionCapError,
     }[kind]
 
 
@@ -191,9 +191,10 @@ def public(case, rows, *, isolated=False, cap=None):
             "Fargo",
             esolangs.ProgramArtifact(case.source, "Fargo"),
             stdin=case.stdin,
-            max_steps=cap,
+            limits=esolangs.ExecutionLimits(
+                max_steps=cap, execution_timeout=5 if isolated else None
+            ),
             # A timeout selects a worker, which keeps its own digit limit.
-            timeout=5 if isolated else None,
             isolated=isolated,
         )
     except esolangs.EsolangError as caught:
@@ -211,8 +212,13 @@ def public(case, rows, *, isolated=False, cap=None):
             assert_exact(
                 caught.observation,
                 esolangs.ExecutionResult(
-                    row.output, row.cursor, row.reads, row.past_end, None
-                )._replace(steps=steps),
+                    row.output,
+                    row.cursor,
+                    row.reads,
+                    row.past_end,
+                    completion=None,
+                    steps=steps,
+                ),
             )
         return (
             type(caught).__name__,
@@ -224,8 +230,13 @@ def public(case, rows, *, isolated=False, cap=None):
     assert_exact(
         seen,
         esolangs.ExecutionResult(
-            row.output, row.cursor, row.reads, row.past_end, REPORT
-        )._replace(steps=steps),
+            row.output,
+            row.cursor,
+            row.reads,
+            row.past_end,
+            completion=REPORT,
+            steps=steps,
+        ),
     )
     public_type_control(seen)
     return seen
@@ -250,8 +261,8 @@ def advance_machines(machines, row, successful, routes):
                         row.cursor,
                         row.reads,
                         row.past_end,
-                        None,
-                        successful if route == 2 else None,
+                        completion=None,
+                        steps=successful if route == 2 else None,
                     ),
                 )
         else:
@@ -412,8 +423,8 @@ def check_case(
                         row.cursor,
                         row.reads,
                         row.past_end,
-                        REPORT if row.halted and row.error is None else None,
-                        successful,
+                        completion=REPORT if row.halted and row.error is None else None,
+                        steps=successful,
                     ),
                 )
         assert all(capture_matches(saved, reference) for saved, reference in held)

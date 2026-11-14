@@ -172,7 +172,7 @@ def _owned_template_boundaries(
         (esolangs, ("_recover_template",)),
         (
             getattr(esolangs, "compat", None),
-            ("generate", "instantiate", "load_program", "source_adapter"),
+            ("generate", "instantiate", "from_json", "source_adapter"),
         ),
     ):
         for name in names:
@@ -204,7 +204,7 @@ def native_png(tmp_path: Path):
 
     def encode(program):
         path = tmp_path / "source.png"
-        esolangs.save_program(program.language, program, path)
+        esolangs.to_file(program.language, program, path)
         return path.read_bytes()
 
     return encode

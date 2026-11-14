@@ -1,7 +1,15 @@
 """Acquire runnable source and validate language ownership."""
 
+from os import PathLike
+from pathlib import Path
+
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
-from esolangs.exceptions import MissingDependencyError, ProgramError, TemplateError
+from esolangs.exceptions import (
+    ArgumentError,
+    MissingDependencyError,
+    ProgramError,
+    TemplateError,
+)
 from esolangs.raster import Raster, png
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._input import InputSource, check_input
@@ -12,8 +20,8 @@ from esolangs.runtime._source import (
     _read_container,
     source_for,
 )
-from esolangs.runtime._validate import check_scale
-from esolangs.settings import dialect_options
+from esolangs.runtime._validate import check_flag, check_scale
+from esolangs.settings import DialectSettings, dialect_options, effective_settings
 
 
 def check_origin(
@@ -61,7 +69,7 @@ def read_png_artifact(
             if scale is not None:
                 check_scale(scale)
         raster = Raster.from_png(data)
-        return ProgramArtifact(raster, name, settings, scale)
+        return ProgramArtifact(raster, name, settings=settings, scale=scale)
     except (ProgramError, MissingDependencyError):
         raise
     except Exception as error:
@@ -89,16 +97,24 @@ def read_artifact(
         if isinstance(program, TemplateArtifact):
             if not isinstance(source, str):
                 raise TemplateError("template source must be text")
-            return TemplateArtifact(source, name, program.bindings, program.settings)
+            return TemplateArtifact(
+                source, name, program.bindings, settings=program.settings
+            )
         return ProgramArtifact(
-            source, name, program.settings, program.scale, program.input_arity
+            source,
+            name,
+            settings=program.settings,
+            scale=program.scale,
+            input_arity=program.input_arity,
         )
     value, file = _read_container(program)
     if isinstance(value, bytes) and value.startswith(b"\x89PNG\r\n\x1a\n"):
         record = read_png_artifact(name, value, catalog=catalog)
         # Source-kind checking still belongs to the selected language's loader.
         source = source_for(name, record.source, catalog=catalog)
-        return ProgramArtifact(source, name, record.settings, record.scale)
+        return ProgramArtifact(
+            source, name, settings=record.settings, scale=record.scale
+        )
     # Re-wrap file bytes so a decoding error names the file, not its bytes.
     named = (
         _FileSource(str(program), value) if file and isinstance(value, bytes) else value
@@ -139,3 +155,72 @@ def _check_program(
     assert isinstance(record, ProgramArtifact)
     check_input(stdin)
     return record
+
+
+def from_source(
+    language: str,
+    source: Program,
+    *,
+    settings: DialectSettings | None = None,
+    catalog: "Catalog | None" = None,
+) -> ProgramArtifact[Program]:
+    """Declare runnable source, including text that resembles a filename.
+
+    Parsing happens on execution. Use ``from_file`` to read native source.
+
+    Raises:
+        UnknownLanguageError: ``language`` is not registered.
+        TemplateError: Source is an unfilled template.
+        ProgramError: Source has an unsupported type, such as a program
+            artifact (pass its ``.source``).
+        ArgumentError: Dialect settings are invalid for this language.
+    """
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    name = catalog.resolve(language)
+    if isinstance(source, ProgramArtifact):
+        raise ProgramError(
+            f"from_source takes source, not a {source.language} artifact; "
+            "pass its .source"
+        )
+    retained = effective_settings(name, source, settings, catalog=catalog)
+    return ProgramArtifact(source, name, settings=retained)
+
+
+def from_file(
+    language: str,
+    path: "str | PathLike[str]",
+    *,
+    settings: DialectSettings | None = None,
+    normalize: bool = False,
+    catalog: "Catalog | None" = None,
+) -> ProgramArtifact[Program]:
+    """Read lossless source with retained metadata.
+
+    Gzip and PNG are detected by content. ``normalize=True`` applies the
+    language's native file newline policy.
+
+    Raises:
+        UnknownLanguageError: ``language`` is not registered.
+        ArgumentError: Settings or the path argument are invalid.
+        ProgramNotFoundError: The source file does not exist.
+        ProgramError: Source cannot be decoded or belongs to another language.
+        MissingDependencyError: PNG loading needs the image extra.
+    """
+    from esolangs.registry._catalog import get_catalog
+
+    catalog = get_catalog(catalog)
+    name = catalog.resolve(language)
+    check_flag(normalize, "normalize")
+    dialect_options(name, settings, catalog=catalog)
+    if not isinstance(path, (str, PathLike)):
+        raise ArgumentError(
+            f"path must be a str or PathLike, got {type(path).__name__}"
+        )
+    artifact = read_artifact(name, Path(path), catalog=catalog, normalize=normalize)
+    retained = effective_settings(name, artifact, settings, catalog=catalog)
+    assert isinstance(artifact, ProgramArtifact)
+    return ProgramArtifact(
+        artifact.source, name, settings=retained, scale=artifact.scale
+    )

@@ -18,7 +18,7 @@ from tests.support.pick import languages, one_where
 from tests.support.reference import REFERENCE
 
 #: A language whose input bits are not spelled 0 and 1, if one is registered.
-_SPELLED = one_where(lambda d: d["input_encoding"] != ("0", "1"), reads_input=True)
+_SPELLED = one_where(lambda d: d.input_encoding != ("0", "1"), reads_input=True)
 
 
 class TestTheStdinReaderInProcess:
@@ -120,25 +120,25 @@ class TestReadingTheProgramFileIsBounded:
 
     def test_a_character_device_is_refused_by_size(self) -> None:
         """`/dev/zero` reached 3.9 GB of resident memory and never returned."""
-        result = run_cli("run", "--timeout", "2", REFERENCE, "/dev/zero")
+        result = run_cli("run", "--execution-timeout", "2", REFERENCE, "/dev/zero")
         assert result.returncode == 2
         assert "larger than" in result.stderr
 
     @pytest.mark.slow
     def test_a_fifo_with_no_writer_is_bounded(self, tmp_path: Path) -> None:
-        """`--timeout` bounds the *run*, and this happens before one."""
+        """`--execution-timeout` bounds the *run*, and this happens before one."""
         import os
 
         fifo = tmp_path / "fifo"
         os.mkfifo(fifo)
-        result = run_cli("run", "--timeout", "2", REFERENCE, str(fifo))
+        result = run_cli("run", "--execution-timeout", "2", REFERENCE, str(fifo))
         assert result.returncode == 124
         assert "not delivering data" in result.stderr
 
     def test_an_ordinary_program_still_reads(self, tmp_path: Path) -> None:
         """The guard is worth nothing if it costs the normal path."""
         path = tmp_path / "p.txt"
-        esolangs.save_program(REFERENCE, esolangs.generate(REFERENCE, "0110"), path)
+        esolangs.to_file(REFERENCE, esolangs.generate(REFERENCE, "0110"), path)
         result = run_cli("run", REFERENCE, str(path), stdin="10")
         assert result.returncode == 0
         assert result.stdout.strip() == "1"
@@ -278,7 +278,7 @@ class TestAClosedPipeIsNotAnError:
                 "esolangs",
                 "run",
                 "--isolated",
-                "--timeout",
+                "--execution-timeout",
                 "60",
                 REFERENCE,
                 str(path),
@@ -346,19 +346,19 @@ class TestProgramFilesLoad:
             for name in languages(
                 source_kind="text", parameterized=False, answer_mode="output"
             )
-            if esolangs.describe(name)["examples"]
+            if esolangs.describe(name).examples
         ],
     )
     def test_the_committed_examples_run(
         self, name: str, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Three once failed on the newline their own file ends with."""
-        path = PACKAGE / esolangs.describe(name)["examples"][0]
+        path = PACKAGE / esolangs.describe(name).examples[0]
         stdin = esolangs.encode_inputs(name, [0, 1])
         assert call_main(["run", name, str(path)], capsys, stdin=stdin)
 
 
-@pytest.mark.parametrize("filename", ["--timeout", "--help"])
+@pytest.mark.parametrize("filename", ["--execution-timeout", "--help"])
 def test_run_flag_filename_after_separator(
     filename: str,
     tmp_path: Path,

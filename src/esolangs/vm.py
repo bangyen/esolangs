@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Hashable
 from functools import cache
-from typing import Any, Protocol, cast, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, cast, runtime_checkable
 
 import esolangs._cycles as _cycles
 from esolangs._cycles import (
@@ -43,7 +43,7 @@ from esolangs._cycles import (
 from esolangs._cycles import (
     run_until_halt_or_value_growth as run_until_halt_or_value_growth,
 )
-from esolangs.exceptions import ArgumentError, InterpreterLimitError
+from esolangs.exceptions import ArgumentError, steps_exhausted
 from esolangs.exceptions import EsolangError as _EsolangError
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
@@ -56,18 +56,21 @@ from esolangs.runtime._execution import (
 )
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._lifecycle import Completion, CompletionReport
-from esolangs.runtime._prepared import PreparedProgram, prepare_program
 from esolangs.runtime._source import ProgramSource
 from esolangs.runtime._state import WorkspaceSnapshot
 from esolangs.runtime._traits import trait, traits
 from esolangs.runtime._validate import check_seed, check_whole
-from esolangs.runtime._vm_protocol import VM as _VM
+from esolangs.runtime._vm_protocol import VM
 from esolangs.runtime._vm_views import machine_views
 from esolangs.runtime.io import ScriptedIO
 from esolangs.settings import DialectSettings
 
+if TYPE_CHECKING:
+    # A runtime import would close the cycle PreparedProgram.make_debugger opens.
+    from esolangs.runtime._prepared import PreparedProgram
 
-def complete_vm(vm: _VM, max_steps: int | None = 100_000) -> str:
+
+def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
     """Return finalized raw output after a proved halt, including a final dump.
 
     Raises on exhausted steps or an active machine that never self-halts. Repeated
@@ -78,7 +81,8 @@ def complete_vm(vm: _VM, max_steps: int | None = 100_000) -> str:
     if not vm.self_halts and not vm.halted:
         raise ArgumentError("completion requires a machine that self-halts")
     if not run_until_halt(vm, max_steps):
-        raise InterpreterLimitError("VM completion exhausted max_steps")
+        # The class and bound ``run`` raises for the same cap.
+        raise steps_exhausted("VM completion exhausted max_steps")
     # Public VMs declare the boolean trait; other attributes are caller-owned.
     finalize(
         vm,
@@ -152,7 +156,7 @@ class _DelegatingVM:
             self._io.position(),
             self._io.reads,
             self._io.past_end,
-            report,
+            completion=report,
         )
 
     @property
@@ -267,7 +271,7 @@ class _DelegatingVM:
         return trait(self._capabilities, "eof_is_a_value")
 
 
-def _capture_result(vm: _VM) -> ExecutionResult:
+def _capture_result(vm: VM) -> ExecutionResult:
     """Capture a finalized, halted VM without taking another step."""
     if not vm.halted:
         raise ArgumentError("execution result requires a halted VM")
@@ -278,16 +282,16 @@ def _capture_result(vm: _VM) -> ExecutionResult:
 
 
 def _capture_observation(
-    vm: _VM, report: CompletionReport | None = None
+    vm: VM, report: CompletionReport | None = None
 ) -> ExecutionResult:
     """Capture live IO without stepping or claiming output finalization."""
     if isinstance(vm, _DelegatingVM):
         # Use owned code; unrelated instance attributes remain caller-owned.
         return _DelegatingVM._result(vm, report)  # noqa: SLF001
-    return ExecutionResult(vm.output, None, None, None, report)
+    return ExecutionResult(vm.output, None, None, None, completion=report)
 
 
-def _capture_workspace(vm: _VM) -> WorkspaceSnapshot:
+def _capture_workspace(vm: VM) -> WorkspaceSnapshot:
     """Require a registered interpreter's declared semantic accounting model."""
     if not isinstance(vm, _DelegatingVM):
         raise TypeError("workspace accounting requires a registered VM")
@@ -312,7 +316,7 @@ def machine_traits(language: str, *, catalog: Catalog | None = None) -> dict[str
 
 
 @runtime_checkable
-class SnapshotVM(_VM, Protocol):
+class SnapshotVM(VM, Protocol):
     """A VM with the state cycle detection compares; internal.
 
     Out of the public protocol (2.0): users reach it as
@@ -343,7 +347,7 @@ def _make_vm(
     catalog: Catalog | None = None,
     io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
     prepared: PreparedProgram | None = None,
-) -> _VM:
+) -> VM:
     """Prepare a scoped VM with an invocation-owned input/output factory."""
     from esolangs.registry._catalog import get_catalog
 
@@ -355,6 +359,8 @@ def _make_vm(
     check_seed_for(name, seed, catalog=catalog)
     check_input(stdin)
     if prepared is None:
+        from esolangs.runtime._prepared import prepare_program
+
         prepared = prepare_program(
             name,
             program,
@@ -387,7 +393,7 @@ def make_vm(
     settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
-) -> _VM:
+) -> VM:
     """Return a step-and-inspect wrapper around ``language``'s interpreter.
 
     ``stdin`` is consumed verbatim using the language's input unit. The name

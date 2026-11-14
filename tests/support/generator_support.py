@@ -60,12 +60,12 @@ def assert_saved_rows(
     rows: Iterable[int],
 ) -> None:
     """Check selected answers and input consumption after portable restoration."""
-    document = language.dump_program(program)
-    restored = language.load_program(document)
-    assert language.dump_program(restored) == document
+    document = language.to_json(program)
+    restored = language.from_json(document)
+    assert language.to_json(restored) == document
     template = isinstance(restored, esolangs.TemplateArtifact)
     prepared = None if template else language.prepare(restored)
-    termination = language.describe()["answer_mode"] == "termination"
+    termination = language.describe().answer_mode == "termination"
     limits = esolangs.ExecutionLimits(max_steps=200_000) if termination else None
     n = len(table).bit_length() - 1
     for row in rows:
@@ -75,7 +75,7 @@ def assert_saved_rows(
             if prepared is None
             else prepared.evaluate(bits, limits=limits)
         )
-        assert result.bit == table[row], (language.name, row)
+        assert result.answer == table[row], (language.name, row)
         if template:
             assert result.observation.input_reads == 0
             assert result.observation.input_position == 0
@@ -258,7 +258,7 @@ def assert_shared_program(
     n = len(table).bit_length() - 1
     program = esolangs.generate(language, table)
     assert plain is None or size(program.source) < size(plain)
-    parameterized = esolangs.describe(language)["parameterized"]
+    parameterized = esolangs.describe(language).parameterized
     for row in range(len(table)) if rows is None else rows:
         expected = table[row]
         bits = [int(bit) for bit in format(row, f"0{n}b")]

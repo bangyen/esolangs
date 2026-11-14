@@ -28,8 +28,11 @@ class TestPackageSurface:
             "BooleanEvaluation",
             "Catalog",
             "CompressedText",
+            "DialectSchema",
             "DialectSettings",
             "EsolangError",
+            "ExecutionBudgetError",
+            "ExecutionCapError",
             "ExecutionLimits",
             "ExecutionOutcome",
             "ExecutionResult",
@@ -40,6 +43,7 @@ class TestPackageSurface:
             "InputSource",
             "InterpreterLimitError",
             "Language",
+            "LanguageDeclaration",
             "LanguageInfo",
             "MissingDependencyError",
             "PreparedProgram",
@@ -56,15 +60,20 @@ class TestPackageSurface:
             "TruthTableError",
             "UnknownLanguageError",
             "describe",
-            "dump_program",
             "encode_inputs",
+            "evaluate",
+            "execute",
+            "from_file",
+            "from_json",
+            "from_source",
             "generate",
             "instantiate",
             "list_languages",
-            "load_program",
+            "prepare",
             "read_answer",
             "run",
-            "save_program",
+            "to_file",
+            "to_json",
         ]
 
     def test_the_signatures_are_pinned(self) -> None:
@@ -294,8 +303,8 @@ class TestProgramObjectsRefuseMisuse:
         # save leaked FileNotFoundError and TypeError.
         for path in ("/nonexistent/dir/x.gz", 5):
             with pytest.raises(esolangs.ProgramError):
-                esolangs.CompressedText.repeated("+", 5).save(path)  # type: ignore[arg-type]
-        # save_program named its staging file, and "" read as the cwd.
+                esolangs.CompressedText.repeated("+", 5).to_file(path)  # type: ignore[arg-type]
+        # to_file named its staging file, and "" read as the cwd.
         for target, error, words in (
             (None, esolangs.ArgumentError, "str or PathLike"),
             ("", esolangs.ArgumentError, "empty"),
@@ -303,12 +312,12 @@ class TestProgramObjectsRefuseMisuse:
             (tmp_path, esolangs.ProgramError, "is a directory$"),
         ):
             with pytest.raises(error, match=words):
-                esolangs.save_program(REFERENCE, "+", target)  # type: ignore[arg-type]
-        # The name pairs with save_program, so a path is the usual mistake.
+                esolangs.to_file(REFERENCE, "+", target)  # type: ignore[arg-type]
+        # A path is the usual mistake.
         with pytest.raises(esolangs.ProgramError, match=r"not a path.*from_file"):
-            esolangs.load_program(REFERENCE, "x.bf")
+            esolangs.from_json(REFERENCE, "x.bf")
         with pytest.raises(esolangs.ProgramError) as caught:
-            esolangs.load_program(REFERENCE, "{}")
+            esolangs.from_json(REFERENCE, "{}")
         assert "from_file" not in str(caught.value)
 
     def test_an_alias_tag_is_stored_canonically(self) -> None:
@@ -401,9 +410,9 @@ class TestProgramObjectsRefuseMisuse:
     def test_memory_is_integer_cells_or_empty(self, name: str) -> None:
         """Three languages exposed tuples and instructions as ``list[int]``."""
         facts = esolangs.describe(name)
-        if not facts["examples"]:
+        if not facts.examples:
             return
-        source = (files("esolangs") / facts["examples"][0]).read_bytes()
+        source = (files("esolangs") / facts.examples[0]).read_bytes()
         try:
             vm = debugger_api.make_vm(name, source.decode())
         except (UnicodeDecodeError, esolangs.EsolangError):
@@ -411,9 +420,9 @@ class TestProgramObjectsRefuseMisuse:
         assert all(type(cell) is int for cell in vm.memory), name
 
     def test_a_portable_surrogate_is_refused_like_a_file(self) -> None:
-        document = esolangs.dump_program(REFERENCE, "+.").replace('"+."', '"+.\\ud800"')
+        document = esolangs.to_json(REFERENCE, "+.").replace('"+."', '"+.\\ud800"')
         with pytest.raises(esolangs.ProgramError, match="surrogates"):
-            esolangs.load_program(REFERENCE, document)
+            esolangs.from_json(REFERENCE, document)
 
     def test_a_debugger_needs_a_vm(self) -> None:
         vm = debugger_api.make_vm(REFERENCE, "+")
@@ -431,13 +440,13 @@ class TestProgramObjectsRefuseMisuse:
         import json
 
         document = json.loads(
-            esolangs.dump_program(
+            esolangs.to_json(
                 TEMPLATE_LANGUAGE, esolangs.generate(TEMPLATE_LANGUAGE, "0110")
             )
         )
         document["setters"] = [["\ud800", "\udfff"]] * len(document["setters"])
         with pytest.raises(esolangs.ProgramError):
-            esolangs.load_program(TEMPLATE_LANGUAGE, json.dumps(document))
+            esolangs.from_json(TEMPLATE_LANGUAGE, json.dumps(document))
 
     def test_break_at_takes_a_negative_position(self) -> None:
         """AddSubJump and Subleq halt at -8 and -1; break_at refused them."""
@@ -449,7 +458,11 @@ class TestProgramObjectsRefuseMisuse:
 
     def test_a_stepped_timeout_reads_as_an_unstepped_one(self) -> None:
         with pytest.raises(esolangs.ExecutionTimeoutError, match=r"0\.2-second"):
-            esolangs.run(REFERENCE, "+[]", timeout=0.2, max_steps=10**9)
+            esolangs.run(
+                REFERENCE,
+                "+[]",
+                limits=esolangs.ExecutionLimits(execution_timeout=0.2, max_steps=10**9),
+            )
 
     def test_settings_need_a_language(self) -> None:
         """Untagged, ``run`` ignored them silently."""
@@ -457,7 +470,7 @@ class TestProgramObjectsRefuseMisuse:
             esolangs.ProgramArtifact(
                 esolangs.Raster((((0, 0, 0),),)),
                 None,
-                esolangs.Language("brainfuck").settings(),
+                settings=esolangs.Language("brainfuck").settings(),
             )
 
     def test_an_uninspectable_predicate_is_refused(self) -> None:
@@ -481,6 +494,11 @@ class TestProgramObjectsRefuseMisuse:
         messages = set()
         for isolated in (False, True):
             with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
-                esolangs.run(REFERENCE, "+[]", timeout=0.5, isolated=isolated)
+                esolangs.run(
+                    REFERENCE,
+                    "+[]",
+                    limits=esolangs.ExecutionLimits(execution_timeout=0.5),
+                    isolated=isolated,
+                )
             messages.add(str(caught.value))
         assert messages == {"execution exceeded the 0.5-second timeout"}

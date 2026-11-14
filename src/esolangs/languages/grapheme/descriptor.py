@@ -5,7 +5,11 @@ from esolangs.languages.grapheme.dialect import INTEGER_CONVERSIONS
 from esolangs.languages.grapheme.lifecycle import CAPABILITIES
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._functions import FunctionRef
-from esolangs.registry._language import BackendDefinition, DeferredBackend, Language
+from esolangs.registry._language import (
+    BackendDefinition,
+    DeferredBackend,
+    LanguageDeclaration,
+)
 from esolangs.runtime._definition import RuntimeSpec
 
 
@@ -25,7 +29,7 @@ def _backend() -> BackendDefinition:
     )
 
 
-LANGUAGE = Language(
+LANGUAGE = LanguageDeclaration(
     "Grapheme",
     RuntimeSpec(
         "grapheme",
@@ -52,6 +56,6 @@ LANGUAGE = Language(
         alphabet=("%", "A"),
         note="input bits are spelled % and A: a line starting with A is a 1 "
         "and any other line a 0, so a 0/1 line reads as 0 and the program "
-        "answers the all-zeros row; esolangs encode spells them",
+        "answers the all-zeros row; esolangs encode-inputs spells them",
     ),
 )

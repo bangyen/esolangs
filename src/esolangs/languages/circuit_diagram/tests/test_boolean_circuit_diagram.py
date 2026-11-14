@@ -793,12 +793,12 @@ def _check_layout_admission() -> None:
 
 
 def _check_saved_layout(language, artifact, table: str) -> None:
-    restored = language.load_program(language.dump_program(artifact))
+    restored = language.from_json(language.to_json(artifact))
     prepared = language.prepare(restored)
     n = len(table).bit_length() - 1
     for row in (0, 1, len(table) // 2, len(table) - 1):
         result = prepared.evaluate(row_bits(row, n))
-        assert result.bit == table[row]
+        assert result.answer == table[row]
         assert result.observation.input_reads == n
 
 
@@ -906,7 +906,12 @@ def test_canonical_classifiers_drive_native_output(monkeypatch) -> None:
             fault.setattr(owner, name, broken)
             program = esolangs.generate("Circuit Diagram", table)
         n = len(table).bit_length() - 1
-        result = esolangs.run("Circuit Diagram", program, stdin="0" * n, max_steps=100)
+        result = esolangs.run(
+            "Circuit Diagram",
+            program,
+            stdin="0" * n,
+            limits=esolangs.ExecutionLimits(max_steps=100),
+        )
         assert (result.output, result.input_position, result.input_past_end) == (
             "1",
             n,

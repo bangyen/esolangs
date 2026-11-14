@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from time import monotonic
 from typing import Literal
 
-from esolangs.exceptions import ArgumentError, EsolangError, ExecutionTimeoutError
+from esolangs.exceptions import ArgumentError, EsolangError, steps_exhausted
+from esolangs.limits import ExecutionLimits
 from esolangs.outcomes import ExecutionOutcome, _failed_outcome
 from esolangs.results import Completion, CompletionReport, ExecutionResult
-from esolangs.runtime._validate import _argument_repr, check_timeout, check_whole
+from esolangs.runtime._validate import _argument_repr
 from esolangs.runtime._vm_protocol import VM
 from esolangs.vm import (
     _capture_observation,
@@ -18,7 +20,7 @@ from esolangs.vm import (
     run_until_halt,
 )
 
-StopReason = Literal["halted", "breakpoint", "max_steps", "timeout"]
+StopReason = Literal["halted", "breakpoint", "max_steps", "execution_timeout"]
 
 
 class ExecutionController:
@@ -73,7 +75,7 @@ class ExecutionController:
                 if self.dumps_on_the_post_halt_step
                 else Completion.HALTED
             )
-        return _capture_observation(self.vm, report)._replace(steps=self._steps)
+        return replace(_capture_observation(self.vm, report), steps=self._steps)
 
     @property
     def self_halts(self) -> bool:
@@ -122,7 +124,7 @@ class ExecutionController:
         except EsolangError as exc:
             self._faulted = True
             exc.partial_output = self.output
-            exc.observation = self.observation._replace(completion=None)
+            exc.observation = replace(self.observation, completion=None)
             raise
         if active:
             self._faulted = False
@@ -132,25 +134,44 @@ class ExecutionController:
             self._dumped = True
         self._record()
 
-    def run(
-        self, *, max_steps: int | None = None, timeout: float | None = None
-    ) -> StopReason:
+    def run(self, *, limits: ExecutionLimits | None = None) -> StopReason:
         """Execute until the machine halts, a breakpoint fires, or a bound ends it.
 
         Returns why: ``"halted"``, ``"breakpoint"``, ``"max_steps"`` or
-        ``"timeout"``.  A breakpoint that stopped the last run is suppressed
+        ``"execution_timeout"``, the last two naming the ``limits`` field that
+        ended it.  A breakpoint that stopped the last run is suppressed
         until its condition goes false.  It is checked again after the halt, and
         on the post-halt-dump languages before *and* after the dump, so
         ``"breakpoint"`` can come back with ``halted`` true and ``output`` empty
         -- another ``step()`` takes the dump, which is outside ``max_steps``.
         Bounds return rather than raise (``None`` unbounded); a fault still
         raises, with ``partial_output`` set.
-        The timeout is checked with the breakpoints, so no main thread is
+        The deadline is checked with the breakpoints, so no main thread is
         needed.  Drives the controller so observer hooks see every successful step.
+
+        Raises:
+            ArgumentError: ``limits`` is not ExecutionLimits, or sets a bound
+                other than ``max_steps`` or ``execution_timeout``: the rest
+                need an isolated worker, and a debugger steps in-process.
         """
-        if max_steps is not None:
-            check_whole(max_steps, "max_steps")
-        check_timeout(timeout)
+        selected = ExecutionLimits() if limits is None else limits
+        if not isinstance(selected, ExecutionLimits):
+            raise ArgumentError("limits must be ExecutionLimits or None")
+        for name in (
+            "preparation_timeout",
+            "total_timeout",
+            "max_output",
+            "max_memory",
+        ):
+            if getattr(selected, name) is not None:
+                raise ArgumentError(
+                    f"a debugger steps in-process and cannot enforce {name}; "
+                    "it takes max_steps and execution_timeout"
+                )
+        return self._run(selected.max_steps, selected.execution_timeout)
+
+    def _run(self, max_steps: int | None, timeout: float | None) -> StopReason:
+        """Drive to a halt, breakpoint or bound; the limits are already checked."""
         deadline = None if timeout is None else monotonic() + timeout
         self._timed_out = False
         halted = run_until_halt(self, max_steps, stop=lambda: self._stop(deadline))
@@ -177,14 +198,14 @@ class ExecutionController:
                 except EsolangError as exc:
                     self._faulted = True
                     exc.partial_output = self.output
-                    exc.observation = self.observation._replace(completion=None)
+                    exc.observation = replace(self.observation, completion=None)
                     raise
                 self._record()
                 if self._accept_stop():
                     return "breakpoint"
             return "halted"
         if self._timed_out:
-            return "timeout"
+            return "execution_timeout"
         if self._accept_stop():
             return "breakpoint"
         return "max_steps"
@@ -194,15 +215,11 @@ class ExecutionController:
     ) -> ExecutionOutcome:
         def step() -> None:
             if self._steps >= max_steps:
-                error = ExecutionTimeoutError(
-                    "execution stopped at the max_steps bound"
-                )
-                error.bound = "max_steps"
-                raise error
+                raise steps_exhausted("execution stopped at the max_steps bound")
             self.step()
 
         report = vm._complete_periodic(step)  # noqa: SLF001
-        result = _capture_observation(vm, report)._replace(steps=self._steps)
+        result = replace(_capture_observation(vm, report), steps=self._steps)
         return ExecutionOutcome("completed", result)
 
     def _execute(self, *, max_steps: int) -> ExecutionOutcome:
@@ -210,22 +227,21 @@ class ExecutionController:
         try:
             if isinstance(self.vm, _DelegatingVM) and not self.steppable_to_answer:
                 return self._periodic_execution(self.vm, max_steps)
-            reason = self.run(max_steps=max_steps)
+            reason = self._run(max_steps, None)
         except EsolangError as fault:
             fault.partial_output = self.output
             observation = fault.observation or _capture_observation(self.vm)
-            fault.observation = observation._replace(steps=self._steps)
+            fault.observation = replace(observation, steps=self._steps)
             return _failed_outcome(fault)
         if reason == "halted":
             return ExecutionOutcome(
-                "completed", _capture_result(self.vm)._replace(steps=self._steps)
+                "completed", replace(_capture_result(self.vm), steps=self._steps)
             )
         if reason == "breakpoint":
             raise ArgumentError("invocation execution cannot stop at a breakpoint")
-        error = ExecutionTimeoutError(f"execution stopped at the {reason} bound")
+        error = steps_exhausted(f"execution stopped at the {reason} bound")
         error.partial_output = self.output
-        error.bound = "max_steps"
-        error.observation = _capture_observation(self.vm)._replace(steps=self._steps)
+        error.observation = replace(_capture_observation(self.vm), steps=self._steps)
         return _failed_outcome(error)
 
     def _stop(self, deadline: float | None) -> bool:

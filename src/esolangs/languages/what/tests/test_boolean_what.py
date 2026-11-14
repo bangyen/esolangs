@@ -19,18 +19,18 @@ from tests.support.generator_support import (
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
-@pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
-def test_every_row_prints_its_answer(table: str) -> None:
+def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
-    if table == "00":
-        _check_constants()
-        _check_copyless()
-        from esolangs.languages.what import generator
+    for table in (*TABLES, "00010111", "01101001", "11101000"):
+        if table == "00":
+            _check_constants()
+            _check_copyless()
+            from esolangs.languages.what import generator
 
-        with patch.object(generator, "change_points", return_value=[]) as corrupted:
-            assert evaluate_generated("What!?", "0011") == "1111"
-            assert corrupted.called
-    assert_every_row("What!?", table)
+            with patch.object(generator, "change_points", return_value=[]) as corrupted:
+                assert evaluate_generated("What!?", "0011") == "1111"
+                assert corrupted.called
+        assert_every_row("What!?", table)
 
 
 @pytest.mark.medium
@@ -52,7 +52,12 @@ def test_a_table_past_the_low_input_cap_labels_its_blocks() -> None:
     program = esolangs.generate("What!?", table).source
     for row in (0, 32767, 32768, 65535):
         stdin = esolangs.encode_inputs("What!?", [int(b) for b in format(row, "016b")])
-        got = run("What!?", program, stdin=stdin, timeout=10).output
+        got = run(
+            "What!?",
+            program,
+            stdin=stdin,
+            limits=esolangs.ExecutionLimits(execution_timeout=10),
+        ).output
         assert esolangs.read_answer("What!?", got) == table[row], row
 
 

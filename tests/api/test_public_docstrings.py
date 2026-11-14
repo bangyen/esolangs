@@ -11,6 +11,7 @@ import re
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
@@ -23,7 +24,10 @@ from tests.support.reference import REFERENCE
 from tests.support.spec_triggers import all_triggers, run_trigger
 
 #: Exported functions with no ``Raises:``, each with the reason.
-RAISE_FREE = {"list_languages": "returns the registry's names"}
+RAISE_FREE = {
+    "list_languages": "returns the registry's names",
+    "execute": "returns each package error as the outcome's error",
+}
 
 _MISSING = Path("/nonexistent/program.b")
 
@@ -49,10 +53,10 @@ def _raises(name: str) -> set[str]:
 def _first(trait: str) -> str:
     """Return the first language with ``trait``, read off ``describe``."""
     tests = {
-        "parameterized": lambda d: d["parameterized"],
-        "no generator": lambda d: not d["boolean_generator"],
-        "termination": lambda d: d["answer_mode"] == "termination",
-        "raster": lambda d: d["source_kind"] == "raster" and d["boolean_generator"],
+        "parameterized": lambda d: d.parameterized,
+        "no generator": lambda d: not d.boolean_generator,
+        "termination": lambda d: d.answer_mode == "termination",
+        "raster": lambda d: d.source_kind == "raster" and d.boolean_generator,
     }
     return next(
         n for n in esolangs.list_languages() if tests[trait](esolangs.describe(n))
@@ -62,19 +66,22 @@ def _first(trait: str) -> str:
 def _over_cap(generate=esolangs.generate) -> object:
     """Generate one input past the smallest declared arity cap."""
     cap, name = min(
-        (d["generator_max_inputs"], n)
+        (d.generator_max_inputs, n)
         for n in esolangs.list_languages()
-        if (d := esolangs.describe(n))["generator_max_inputs"]
+        if (d := esolangs.describe(n)).generator_max_inputs
     )
     return generate(name, "01" * 2**cap)
 
 
+def _spec_trigger(expect: str) -> str:
+    """Run the first spec trigger documented to raise ``expect``."""
+    name, trigger = next((n, t) for n, t in all_triggers() if t["expect"] == expect)
+    return run_trigger(name, trigger)
+
+
 def _halting_trigger() -> str:
     """Run the first spec trigger documented to raise HaltError."""
-    name, trigger = next(
-        (n, t) for n, t in all_triggers() if t["expect"] == "HaltError"
-    )
-    return run_trigger(name, trigger)
+    return _spec_trigger("HaltError")
 
 
 def _template() -> esolangs.Artifact:
@@ -99,8 +106,8 @@ def _run_png_without_pillow() -> object:
     return _without_pillow(lambda: esolangs.run(_first("raster"), data).output)
 
 
-def _load_png_without_pillow(load=esolangs.load_program) -> object:
-    document = esolangs.dump_program(_first("raster"), _raster_png())
+def _load_png_without_pillow(load=esolangs.from_json) -> object:
+    document = esolangs.to_json(_first("raster"), _raster_png())
     return _without_pillow(lambda: load(_first("raster"), document))
 
 
@@ -110,9 +117,20 @@ def _no_docstrings(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _portable(settings: dict[str, object]) -> str:
-    document = json.loads(esolangs.dump_program(REFERENCE, "+."))
+    document = json.loads(esolangs.to_json(REFERENCE, "+."))
     document["settings"] = settings
     return json.dumps(document)
+
+
+def _png_file_without_pillow() -> object:
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "program.png"
+        path.write_bytes(_raster_png())
+        return _without_pillow(lambda: esolangs.from_file(_first("raster"), path))
+
+
+def _foreign_settings() -> esolangs.DialectSettings:
+    return esolangs.Language(_first("raster")).settings()
 
 
 R = REFERENCE
@@ -122,15 +140,90 @@ type _Probe = tuple[Callable[[], object], _Setup | None]
 #: ``(function, exception, call, setup)``: ``call`` must raise ``exception``.
 TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]] = [
     (
-        "save_program",
+        "from_source",
         x.UnknownLanguageError,
-        lambda: esolangs.save_program("No Such Language", "", "."),
+        lambda: esolangs.from_source("Nolang", "+"),
         None,
     ),
     (
-        "save_program",
+        "from_source",
         x.TemplateError,
-        lambda: esolangs.save_program(
+        lambda: esolangs.from_source(_first("parameterized"), _template()),  # type: ignore[arg-type]
+        None,
+    ),
+    (
+        "from_source",
+        x.ProgramError,
+        lambda: esolangs.from_source(R, esolangs.generate(R, "01")),  # type: ignore[arg-type]
+        None,
+    ),
+    (
+        "from_source",
+        x.ArgumentError,
+        lambda: esolangs.from_source(R, "+", settings=_foreign_settings()),
+        None,
+    ),
+    (
+        "from_file",
+        x.UnknownLanguageError,
+        lambda: esolangs.from_file("Nolang", _MISSING),
+        None,
+    ),
+    (
+        "from_file",
+        x.ArgumentError,
+        lambda: esolangs.from_file(R, 1),  # type: ignore[arg-type]
+        None,
+    ),
+    (
+        "from_file",
+        x.ProgramNotFoundError,
+        lambda: esolangs.from_file(R, _MISSING),
+        None,
+    ),
+    ("from_file", x.MissingDependencyError, _png_file_without_pillow, None),
+    (
+        "evaluate",
+        x.UnknownLanguageError,
+        lambda: esolangs.evaluate("Nolang", esolangs.generate(R, "01"), [0]),
+        None,
+    ),
+    (
+        "evaluate",
+        x.ProgramError,
+        lambda: esolangs.evaluate(R, ",.", [0]),  # type: ignore[arg-type]
+        None,
+    ),
+    (
+        "evaluate",
+        x.ArgumentError,
+        lambda: esolangs.evaluate(R, esolangs.generate(R, "0110"), [0]),
+        None,
+    ),
+    ("prepare", x.UnknownLanguageError, lambda: esolangs.prepare("Nolang", ""), None),
+    (
+        "prepare",
+        x.ArgumentError,
+        lambda: esolangs.prepare(R, "+", settings=_foreign_settings()),
+        None,
+    ),
+    ("prepare", x.ProgramError, lambda: esolangs.prepare(R, _MISSING), None),
+    (
+        "prepare",
+        x.TemplateError,
+        lambda: esolangs.prepare(_first("parameterized"), _template()),
+        None,
+    ),
+    (
+        "to_file",
+        x.UnknownLanguageError,
+        lambda: esolangs.to_file("No Such Language", "", "."),
+        None,
+    ),
+    (
+        "to_file",
+        x.TemplateError,
+        lambda: esolangs.to_file(
             _first("parameterized"),
             esolangs.generate(_first("parameterized"), "0110"),
             _MISSING,
@@ -138,28 +231,28 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         None,
     ),
     (
-        "save_program",
+        "to_file",
         x.ProgramNotFoundError,
-        lambda: esolangs.save_program("Brainfuck", _MISSING, _MISSING),
+        lambda: esolangs.to_file("Brainfuck", _MISSING, _MISSING),
         None,
     ),
     (
-        "save_program",
+        "to_file",
         x.ArgumentError,
-        lambda: esolangs.save_program("Brainfuck", "", ".", gzip=1),
+        lambda: esolangs.to_file("Brainfuck", "", ".", gzip=1),
         None,
     ),
     (
-        "save_program",
+        "to_file",
         x.ProgramError,
-        lambda: esolangs.save_program("Brainfuck", "+.", _MISSING),
+        lambda: esolangs.to_file("Brainfuck", "+.", _MISSING),
         None,
     ),
     (
-        "save_program",
+        "to_file",
         x.MissingDependencyError,
         lambda: _without_pillow(
-            lambda: esolangs.save_program(
+            lambda: esolangs.to_file(
                 _first("raster"), esolangs.generate(_first("raster"), "01"), _MISSING
             )
         ),
@@ -219,7 +312,9 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
     (
         "run",
         x.ArgumentError,
-        lambda: esolangs.run(R, "", max_steps=-1).output,
+        lambda: (
+            esolangs.run(R, "", limits=esolangs.ExecutionLimits(max_steps=-1)).output
+        ),
         None,
     ),
     ("run", x.ArgumentError, lambda: esolangs.run(R, "", seed=1).output, None),
@@ -235,19 +330,40 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
     (
         "run",
         x.ExecutionTimeoutError,
-        lambda: esolangs.run(R, "+[]", timeout=0.2).output,
+        lambda: (
+            esolangs.run(
+                R, "+[]", limits=esolangs.ExecutionLimits(execution_timeout=0.2)
+            ).output
+        ),
         None,
     ),
     (
         "run",
-        x.ExecutionTimeoutError,
-        lambda: esolangs.run(R, "+[]", max_steps=100).output,
+        x.ExecutionCapError,
+        lambda: (
+            esolangs.run(
+                R, "+[]", limits=esolangs.ExecutionLimits(max_steps=100)
+            ).output
+        ),
+        None,
+    ),
+    (
+        "run",
+        x.ExecutionCapError,
+        lambda: (
+            esolangs.run(
+                R,
+                "+[.]",
+                isolated=True,
+                limits=esolangs.ExecutionLimits(execution_timeout=5, max_output=10),
+            ).output
+        ),
         None,
     ),
     (
         "run",
         x.InterpreterLimitError,
-        lambda: esolangs.run(R, "+[.]", isolated=True, timeout=5, max_output=10).output,
+        lambda: _spec_trigger("InterpreterLimitError"),
         None,
     ),
     ("run", x.HaltError, _halting_trigger, None),
@@ -299,60 +415,60 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
     ),
     ("read_answer", x.ProgramError, lambda: esolangs.read_answer(R, "x"), None),
     (
-        "dump_program",
+        "to_json",
         x.UnknownLanguageError,
-        lambda: esolangs.dump_program("Nolang", ""),
+        lambda: esolangs.to_json("Nolang", ""),
         None,
     ),
     (
-        "dump_program",
+        "to_json",
         x.ArgumentError,
-        lambda: esolangs.dump_program(
+        lambda: esolangs.to_json(
             R, "+.", settings=esolangs.Language("brainfuck").settings(nonsense_key=1)
         ),
         None,
     ),
     (
-        "dump_program",
+        "to_json",
         x.ProgramNotFoundError,
-        lambda: esolangs.dump_program(R, _MISSING),  # type: ignore[arg-type]
+        lambda: esolangs.to_json(R, _MISSING),  # type: ignore[arg-type]
         None,
     ),
     (
-        "dump_program",
+        "to_json",
         x.MissingDependencyError,
         lambda: _without_pillow(
-            lambda: esolangs.dump_program(
+            lambda: esolangs.to_json(
                 _first("raster"), esolangs.generate(_first("raster"), "01")
             )
         ),
         None,
     ),
     (
-        "load_program",
+        "from_json",
         x.UnknownLanguageError,
-        lambda: esolangs.load_program("Nolang", "{}"),
+        lambda: esolangs.from_json("Nolang", "{}"),
         None,
     ),
     (
-        "load_program",
+        "from_json",
         x.ArgumentError,
-        lambda: esolangs.load_program(R, b"{}"),  # type: ignore[arg-type]
+        lambda: esolangs.from_json(R, b"{}"),  # type: ignore[arg-type]
         None,
     ),
     (
-        "load_program",
+        "from_json",
         x.ProgramError,
-        lambda: esolangs.load_program(R, "{}"),
+        lambda: esolangs.from_json(R, "{}"),
         None,
     ),
     (
-        "load_program",
+        "from_json",
         x.ProgramError,
-        lambda: esolangs.load_program(R, _portable({"nonsense_key": 1})),
+        lambda: esolangs.from_json(R, _portable({"nonsense_key": 1})),
         None,
     ),
-    ("load_program", x.MissingDependencyError, _load_png_without_pillow, None),
+    ("from_json", x.MissingDependencyError, _load_png_without_pillow, None),
 ]
 
 
@@ -421,7 +537,7 @@ def test_the_documented_error_is_raised(
 
 
 def test_describe_returns_documents_every_key() -> None:
-    """``describe``'s ``Returns:`` names each key the dict carries."""
+    """``describe``'s ``Returns:`` names each field."""
     doc = inspect.getdoc(esolangs.describe) or ""
     named = set(re.findall(r"``(\w+)``", "\n".join(section(doc, "Returns"))))
-    assert set(esolangs.describe(REFERENCE)) - named == set()
+    assert set(esolangs.LanguageInfo.__dataclass_fields__) - named == set()

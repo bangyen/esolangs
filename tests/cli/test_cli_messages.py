@@ -16,7 +16,7 @@ from tests.support.pick import one, one_where
 from tests.support.reference import REFERENCE
 
 #: A language whose input bits are not spelled 0 and 1, if one is registered.
-_SPELLED = one_where(lambda d: d["input_encoding"] != ("0", "1"), reads_input=True)
+_SPELLED = one_where(lambda d: d.input_encoding != ("0", "1"), reads_input=True)
 _STREAM = one(input_shape="char_stream")
 
 
@@ -28,7 +28,7 @@ class TestTheHintsStayQuietWhenTheyDoNotApply:
     ) -> None:
         """Only the message naming ``instantiate()`` gets rewritten."""
         with pytest.raises(SystemExit) as exc:
-            call_main(["encode", "Nonexistent", "10"], capsys)
+            call_main(["encode-inputs", "Nonexistent", "10"], capsys)
         assert exc.value.code == 2
         err = capsys.readouterr().err
         assert "unknown language" in err
@@ -77,8 +77,10 @@ class TestRoundSixQol:
     ) -> None:
         """`run --help` used to answer this with a `python -c` incantation."""
         for name in _SPELLED:
-            zero, one = esolangs.describe(name)["input_encoding"]
-            assert call_main(["encode", name, "10"], capsys) == f"{one}\n{zero}\n"
+            zero, one = esolangs.describe(name).input_encoding
+            assert (
+                call_main(["encode-inputs", name, "10"], capsys) == f"{one}\n{zero}\n"
+            )
 
     @pytest.mark.parametrize("stream", _STREAM)
     def test_encode_then_run_computes_the_table(
@@ -86,10 +88,10 @@ class TestRoundSixQol:
     ) -> None:
         """The pipeline the help now recommends, at an odd arity."""
         path = tmp_path / "tg.txt"
-        esolangs.save_program(stream, esolangs.generate(stream, "10010110"), path)
+        esolangs.to_file(stream, esolangs.generate(stream, "10010110"), path)
         got = ""
         for row in range(8):
-            stdin = call_main(["encode", stream, f"{row:03b}"], capsys)
+            stdin = call_main(["encode-inputs", stream, f"{row:03b}"], capsys)
             got += call_main(["run", stream, str(path)], capsys, stdin=stdin)[-1:]
         assert got == "10010110"
 
@@ -191,7 +193,7 @@ def test_truth_table_hint_and_corrected_cli_program(
     path = tmp_path / "generated.bf"
     path.write_text(program)
     bits = "01" if len(good) == 4 else "0"
-    stdin, err = call_both(["encode", REFERENCE, bits], capsys)
+    stdin, err = call_both(["encode-inputs", REFERENCE, bits], capsys)
     assert err == ""
     answer, err = call_both(["run", REFERENCE, str(path)], capsys, stdin)
     assert answer.strip() == "1"
@@ -200,17 +202,19 @@ def test_truth_table_hint_and_corrected_cli_program(
 
 def test_reader_template_hint_names_cli_encode(capsys) -> None:
     _, err = _failure(["generate", "--bits", "01", REFERENCE, "0110"], capsys)
-    assert "hint: pipe input from esolangs encode brainfuck <bits>" in err
+    assert "hint: pipe input from esolangs encode-inputs brainfuck <bits>" in err
     assert "stdin=encode_inputs" not in err
 
 
 def test_timeout_hint_names_cli_flag_and_correction_runs(tmp_path, capsys) -> None:
     path = tmp_path / "program.bf"
     path.write_text("+.")
-    _, err = _failure(["run", "--timeout", "0", REFERENCE, str(path)], capsys)
-    assert err.startswith("--timeout must be positive, got 0.0\n")
-    assert "hint: set a timeout in seconds, for example --timeout 5.0" in err
-    output, err = call_both(["run", "--timeout", "5.0", REFERENCE, str(path)], capsys)
+    _, err = _failure(["run", "--execution-timeout", "0", REFERENCE, str(path)], capsys)
+    assert err.startswith("--execution-timeout must be positive, got 0.0\n")
+    assert "hint: set a timeout in seconds, for example --execution-timeout 5.0" in err
+    output, err = call_both(
+        ["run", "--execution-timeout", "5.0", REFERENCE, str(path)], capsys
+    )
     assert output == "\x01"
     assert err == ""
     # The hint said "the bound" for both; it names the flag that raises it.
@@ -226,7 +230,7 @@ def test_cli_note_translation_preserves_multiline_diagnostic_and_api_notes() -> 
     error.add_note("hint: set timeout=5.0 or scale=1")
     error.add_note("unrelated context")
     assert _cli_error_text(error) == (
-        "bad timeout=5.0\nscale=1\nhint: set --timeout 5.0 or --scale 1"
+        "bad timeout=5.0\nscale=1\nhint: set --execution-timeout 5.0 or --scale 1"
     )
     assert error.__notes__ == ["hint: set timeout=5.0 or scale=1", "unrelated context"]
 
@@ -241,7 +245,7 @@ def test_text_generator_scale_hint_uses_cli_flag(capsys) -> None:
 _REFUSALS = {
     "removed_suggest_is_refused": ("suggest", "unknown command: suggest"),
     "encode_refuses_a_language_that_reads_nothing": (
-        "encode ArrowQueue 01",
+        "encode-inputs ArrowQueue 01",
         "reads no stdin",
     ),
     "a_repeated_option_is_refused": (

@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from esolangs.registry import Language
+    from esolangs.registry import LanguageDeclaration
 
 ROOT = Path(__file__).parents[1]
 # Support direct execution and imports of the development tools.
@@ -109,7 +109,7 @@ def {slug}_request(request: GenerationRequest) -> Program:
 
 _DESCRIPTOR = '''"""Runtime and compiler capabilities for {name}."""
 
-from esolangs.registry._language import Language
+from esolangs.registry._language import LanguageDeclaration
 from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._operations import OperationRef
 from esolangs.generation.requests import GenerationRequest
@@ -118,7 +118,7 @@ from esolangs.runtime._capabilities import DebugSpec, MachineCapabilities
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime._definition import RuntimeSpec
 
-LANGUAGE = Language(
+LANGUAGE = LanguageDeclaration(
     "{name}", RuntimeSpec(
         "{slug}", category="{category}",
         machine_preparation="prepare_machine", completion_entrypoint="_execute",
@@ -134,7 +134,7 @@ LANGUAGE = Language(
 
 _INTERPRETER_DESCRIPTOR = '''"""Runtime capabilities for {name}."""
 
-from esolangs.registry._language import Language
+from esolangs.registry._language import LanguageDeclaration
 from esolangs.runtime._capabilities import DebugSpec, MachineCapabilities
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime._definition import RuntimeSpec
@@ -150,23 +150,21 @@ LANGUAGE = Language("{name}", RuntimeSpec(
 
 _GENERATOR_TEST = '''"""Tests for the {name} Boolean generator."""
 
-import pytest
-
 import esolangs
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
-@pytest.mark.parametrize("table", [*TABLES, "00010111", "01101001", "11101000"])
-def test_every_row_prints_its_answer(table: str) -> None:
+def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
-    n = len(table).bit_length() - 1
-    program = esolangs.generate("{name}", table)
-    for row in range(len(table)):
-        bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-        stdin = esolangs.encode_inputs("{name}", bits)
-        got = esolangs.run("{name}", program, stdin=stdin, timeout=5).output
-        # The answer as the contract reads it, not the raw output.
-        assert esolangs.read_answer("{name}", got) == table[row], (table, row)
+    for table in (*TABLES, "00010111", "01101001", "11101000"):
+        n = len(table).bit_length() - 1
+        program = esolangs.generate("{name}", table)
+        for row in range(len(table)):
+            bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
+            stdin = esolangs.encode_inputs("{name}", bits)
+            got = esolangs.run("{name}", program, stdin=stdin).output
+            # The answer as the contract reads it, not the raw output.
+            assert esolangs.read_answer("{name}", got) == table[row], (table, row)
 '''
 
 
@@ -278,6 +276,77 @@ def _registered_generator(name: str) -> bool:
     return lang is not None and lang.backend is not None
 
 
+#: The smallest section each evidence parser accepts.  Copying an existing
+#: language's instead carried its pinned archive revisions (2026-11-13).
+_SKELETONS = {
+    "evidence": """[evidence]
+version = 1
+
+# One per `Size:` figure in the generator docstring.
+[[evidence.anchors]]
+arity = FILL
+rule = "FILL"  # parity, and, random (add seed = 1847), ...
+size = FILL
+unit = "chars"
+scale = 1
+construction = "{construction}"
+""",
+    "ablations": """[ablations]
+version = 1
+archive_context = {{}}
+
+[ablations.FILL_name]
+kind = "measurement"
+witness = {{ arity = FILL, rule = "FILL" }}
+source = {{ value = FILL, unit = "chars" }}
+budget = 30
+band = "fast"
+scale = 1
+audited = FILL  # the date, as 2026-11-13
+construction = "{construction}"
+notes = "FILL: what the measurement shows"
+""",
+    "semantic_evidence": """[semantic_evidence]
+version = 1
+kind = "examples"  # "model" once an independent model checks it
+contract = "interpreter.py"
+tests = ["src/esolangs/languages/{id}/tests/test_{id}.py::FILL"]
+""",
+}
+
+
+def _template(section_name: str, language_id: str) -> str:
+    """Return a paste-ready ``section_name`` skeleton for ``language_id``."""
+    construction = f"esolangs.languages.{language_id}.generator:{language_id}_request"
+    skeleton = _SKELETONS[section_name].format(
+        construction=construction, id=language_id
+    )
+    indented = "\n".join("    " + line for line in skeleton.splitlines())
+    return f"; paste this and replace each FILL:\n{indented}"
+
+
+def _workspace_row(name: str) -> list[Gap]:
+    """The workspace ledger row the runtime tests require of every language."""
+    import csv
+
+    ledger = ROOT / "tests/runtime/workspace_models.csv"
+    if not ledger.exists():  # a scaffold-only tree, as the tooling tests build
+        return []
+    with ledger.open(encoding="utf-8") as source:
+        if any(row["language"] == name for row in csv.DictReader(source)):
+            return []
+    backend = "yes" if _registered_generator(name) else "no"
+    return [
+        Gap(
+            str(ledger.relative_to(ROOT)),
+            f"add the row {name},{backend},owned-adapter,<model>: <model> is the "
+            "name its interpreter passes to workspace_model(...), and "
+            "inherited-adapter replaces owned-adapter if it reuses another "
+            "language's",
+        )
+    ]
+
+
 def _common_gaps(name: str, module: str) -> list[Gap]:
     """List the steps every language needs, generator or not."""
     gaps = []
@@ -287,6 +356,18 @@ def _common_gaps(name: str, module: str) -> list[Gap]:
         gaps.append(Gap(f"{base.relative_to(ROOT)}.py", "write the interpreter"))
     elif PLACEHOLDER in source.read_text(encoding="utf-8"):
         gaps.append(Gap(str(source.relative_to(ROOT)), "write the docstring"))
+    elif not hasattr(
+        importlib.import_module(f"esolangs.languages.{module}.interpreter"),
+        "_Machine",
+    ):
+        gaps.append(
+            Gap(
+                str(source.relative_to(ROOT)),
+                "expose the stepping machine as _Machine (an interpreter that "
+                "reuses another's subclasses or aliases it); the runtime and "
+                "lifecycle tests step it",
+            )
+        )
     needle = f"esolangs.languages.{module}.interpreter"
     tests = [
         path
@@ -343,10 +424,10 @@ def _common_gaps(name: str, module: str) -> list[Gap]:
                 "implementation as outside_implementation = { date, source }",
             )
         )
-    return gaps
+    return gaps + _workspace_row(name)
 
 
-def _generator_gaps(lang: Language) -> list[Gap]:
+def _generator_gaps(lang: LanguageDeclaration) -> list[Gap]:
     """List the steps a language with a Boolean generator needs."""
     from docs.ablations import parse_audits
     from docs.evidence import parse_anchors
@@ -363,7 +444,10 @@ def _generator_gaps(lang: Language) -> list[Gap]:
         parse_anchors(lang.name, section(metadata, "evidence") or {})
     except (ValueError, FileNotFoundError) as error:
         gaps.append(
-            Gap(str(metadata.relative_to(ROOT)), f"record source evidence: {error}")
+            Gap(
+                str(metadata.relative_to(ROOT)),
+                f"record source evidence: {error}{_template('evidence', lang.id)}",
+            )
         )
     try:
         parse_audits(lang.name, "ablations", section(metadata, "ablations") or {})
@@ -371,7 +455,8 @@ def _generator_gaps(lang: Language) -> list[Gap]:
         gaps.append(
             Gap(
                 str(metadata.relative_to(ROOT)),
-                f"record measured audit evidence: {error}",
+                "record measured audit evidence: "
+                f"{error}{_template('ablations', lang.id)}",
             )
         )
     if source.exists() and PLACEHOLDER in source.read_text(encoding="utf-8"):
@@ -459,7 +544,8 @@ def check(name: str) -> list[Gap]:
         gaps.append(
             Gap(
                 f"src/esolangs/languages/{lang.id}/language.toml",
-                f"record bounded independent semantic checks: {error}",
+                "record bounded independent semantic checks: "
+                f"{error}{_template('semantic_evidence', lang.id)}",
             )
         )
     if lang.backend is not None:
@@ -502,6 +588,10 @@ def quick_tests(name: str) -> list[str]:
         # Kiss/Sonata/SwitchCase first failed all of these inside finish's
         # 250 s gate (2026-10-21).
         "tests/interpreters/test_spec_triggers.py",
+        # A bare machine factory instead of a RuntimePlan failed only in finish.
+        "tests/runtime/test_lifecycle.py"
+        "::test_every_runtime_declares_preparation_and_capabilities",
+        "tests/api/test_language_coupling.py::test_no_file_cites_another_language",
         "tests/api/test_catalog_contracts.py::TestTheSpecIsReachable",
         "tests/interpreters/test_transition_purity.py"
         f"::test_interpreter_core_is_pure_for_its_sample[{name}]",
@@ -549,16 +639,21 @@ def quick_tests(name: str) -> list[str]:
             "tests/interpreters/test_input_convention.py"
             f"::test_running_out_of_input_reaches_the_caller[{stem}]"
         )
-    arities = []
+    # The per-push formula cases: n <= 2 and each ledger's first arity above
+    # it.  The smallest alone passed while n = 3 needed a witnesses module
+    # that finish then demanded (2026-11-13).
+    arities: set[int] = set()
     for table in ("execution", "workspace"):
         formulas = importlib.import_module(f"tests.proofs.{table}").FORMULAS
         if name in formulas:
-            arities.append(min(formulas[name][2]))
-    if arities:
-        nodes.append(
-            "tests/proofs/test_workspace_formulas.py::"
-            f"test_execution_and_workspace_formulas_hold[{name}-{min(arities)}]"
-        )
+            declared = formulas[name][2]
+            arities |= {n for n in declared if n <= 2}
+            arities |= {min((n for n in declared if n > 2), default=min(declared))}
+    nodes += [
+        "tests/proofs/test_workspace_formulas.py::"
+        f"test_execution_and_workspace_formulas_hold[{name}-{n}]"
+        for n in sorted(arities)
+    ]
     return _escaped(nodes)
 
 
@@ -663,7 +758,7 @@ def _print_bounds(name: str, max_n: int) -> None:
     # Steps feed the ledger's Execution cell, bits its Workspace cell
     # (peak written state); chars/row stays flat for an O(T) generator.
     rows = bounds(name, range(1, max_n + 1))
-    units = "pixels" if esolangs.describe(name)["source_kind"] == "raster" else "chars"
+    units = "pixels" if esolangs.describe(name).source_kind == "raster" else "chars"
     print(f"n  Execution  Workspace  {units}/row  witness tables (steps, bits)")
     for n, steps, bits, per_row, by_steps, by_bits in rows:
         print(f"{n:<2} {steps:>9}  {bits:>9}  {per_row:>9}  {by_steps} {by_bits}")
@@ -708,6 +803,8 @@ def _curation(name: str) -> dict[str, Any]:
 _CI_ONLY = (
     "generated docs",
     "dead definitions",
+    # ~40 s; a renamed test left four witnesses pointing nowhere (2026-11-13).
+    "construction witnesses",
     "exception leaks",
     "deep proofs (verify band)",
 )
@@ -782,6 +879,21 @@ def _regenerate() -> bool:
     return True
 
 
+def _lint(name: str) -> bool:
+    """Run ruff over the language's package, as ``finish``'s pre-commit will."""
+    package = f"src/esolangs/languages/{_slug(name)}"
+    for args in (["check"], ["format", "--check"]):
+        cmd = [sys.executable, "-m", "ruff", *args, package]
+        print("+ ruff", " ".join(args), package, flush=True)
+        if subprocess.run(cmd, cwd=ROOT, check=False).returncode:
+            print(
+                f"{name}: fix the lint above; `ruff check --fix {package}` and "
+                f"`ruff format {package}` repair some, docstrings need writing"
+            )
+            return False
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     """Dispatch ``start``, ``check``, ``finish`` or ``bounds``."""
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -823,6 +935,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if not _regenerate():
             return 1
+        if not _lint(args.name):
+            return 1
         quick = [sys.executable, "-m", "pytest", "-q", "-n", "0", "-m", ""]
         tests = quick_tests(args.name)
         print("+ pytest", " ".join(tests), flush=True)
@@ -843,6 +957,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(exc))
     for path in paths:
         print(f"created {path.relative_to(ROOT)}")
+    # The templates are text, not formatted code: leave the stubs as lint
+    # will want them, so the first finding is the contributor's own.
+    package = paths[0].parent
+    for flags in (["check", "--fix", "--quiet"], ["format", "--quiet"]):
+        cmd = [sys.executable, "-m", "ruff", *flags, str(package)]
+        subprocess.run(cmd, cwd=ROOT, check=False)
     implementation = (
         "interpreter" if args.interpreter_only else "interpreter and generator"
     )

@@ -1,5 +1,6 @@
 """Suffolk through the shared API, CLI and machinery."""
 
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -42,7 +43,7 @@ class TestSelfHaltsIsAWarningNotAGuarantee:
         assert "does not promise" in doc
         # The fact lives on Suffolk, not in the shared VM docstring.
         assert "Suffolk" not in doc
-        assert "does not promise" in esolangs.describe("Suffolk")["spec"]
+        assert "does not promise" in esolangs.describe("Suffolk").spec
 
 
 def test_isolated_evaluation_requires_a_deadline() -> None:
@@ -89,7 +90,15 @@ def test_documented_eof_halts_with_the_answer() -> None:
 
     program = esolangs.generate("Suffolk", "0110")
     stdin = esolangs.encode_inputs("Suffolk", [1, 0], truth_table="0110")
-    assert run("Suffolk", program, stdin=stdin, timeout=20).output == "1"
+    assert (
+        run(
+            "Suffolk",
+            program,
+            stdin=stdin,
+            limits=esolangs.ExecutionLimits(execution_timeout=20),
+        ).output
+        == "1"
+    )
 
 
 def test_suffolk_no_longer_disagrees_with_itself() -> None:
@@ -97,9 +106,20 @@ def test_suffolk_no_longer_disagrees_with_itself() -> None:
     table = "0110"
     for bits, want in (([0, 0], "0"), ([0, 1], "1"), ([1, 0], "1"), ([1, 1], "0")):
         program, stdin = _row("Suffolk", table, bits)
-        assert run("Suffolk", program, stdin=stdin, timeout=20).output == want
+        assert (
+            run(
+                "Suffolk",
+                program,
+                stdin=stdin,
+                limits=esolangs.ExecutionLimits(execution_timeout=20),
+            ).output
+            == want
+        )
         debugger = debugger_api.make_debugger("Suffolk", program, stdin=stdin)
-        assert debugger.run(max_steps=_STEP_BUDGET) == "halted"
+        assert (
+            debugger.run(limits=esolangs.ExecutionLimits(max_steps=_STEP_BUDGET))
+            == "halted"
+        )
         assert debugger.output == want
 
 
@@ -162,12 +182,12 @@ def test_native_completion_distinguishes_eof_from_an_actual_repeat(monkeypatch):
     debug = debugger_api.make_debugger("Suffolk", "<")
     assert not debug.self_halts
     assert debug.steppable_to_answer
-    assert debug.run(max_steps=3) == "max_steps"
+    assert debug.run(limits=esolangs.ExecutionLimits(max_steps=3)) == "max_steps"
     assert debug.observation.completion is None
     assert debug.observation.steps == 3
     eof = debugger_api.make_debugger("Suffolk", ",")
-    assert eof.run(max_steps=1) == "halted"
-    assert eof.observation == ended._replace(steps=1)
+    assert eof.run(limits=esolangs.ExecutionLimits(max_steps=1)) == "halted"
+    assert eof.observation == replace(ended, steps=1)
     monkeypatch.setattr(interpreter, "_execute", lambda *_args: POST_HALT_REPORT)
     with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
         esolangs.run("Suffolk", "<")

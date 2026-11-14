@@ -11,13 +11,17 @@ preclude generation. Record rejections in [limitations](limitations.md).
    `git config core.hooksPath .githooks`, then
    `uv run python scripts/verify/gate.py`.
 2. Improve a language, or check a new one's [admission](#what-makes-a-candidate-worth-adding).
-3. `just new-language "Name"` creates interpreter, generator and test stubs.
+3. `just new-language "Name" --category <category>` creates interpreter,
+   generator and test stubs; `just new-language --help` lists the categories.
    Follow [interpreter conventions](#interpreter-conventions) and the
    [Boolean I/O contract](#the-boolean-io-contract).
 4. Run `just test-quick` while editing; `just check-language "Name"` lists
-   missing integration and checks the language.
+   missing integration, then lints and tests the language.
 5. Run `just test` before committing. For a new language,
    `just finish-language "Name"` regenerates artifacts and runs the full gate.
+
+A small fix (a doc, help text, one bug) needs only steps 1 and 5:
+`just test`, then a commit with a short imperative subject.
 
 Read [Code shape](#code-shape) before refactoring and the
 [optimization gate](#what-makes-a-generator-optimization-worth-shipping)
@@ -35,7 +39,7 @@ are subcommands of `scripts/new_language.py`.
 | --- | --- |
 | `just test-quick` | inner loop |
 | `just test` | required before committing; branch-scoped gate |
-| `just test-full` | whole tree, slow tests and every local gate step; release-scale changes |
+| `just test-full` | whole tree and slow tests; release-scale changes |
 | `just test-py` | pytest, including weekly probes when selected; also scheduled in CI |
 | `just examples` / `just docs` | regenerate committed examples / generated documentation |
 
@@ -43,8 +47,10 @@ Audit archives and replays pin earlier commits. Use a full Git checkout;
 extend a shallow clone with `git fetch --unshallow`.
 
 The gate checks generated docs, pre-commit, mypy, pytest, dead definitions,
-size baselines, deep proofs and exception leaks. Out-of-scope steps stay in
-CI; `test-full` runs them locally. Delete unused helpers or move test-only
+size baselines, deep proofs and exception leaks. Generated docs, dead
+definitions, size baseline, construction witnesses, deep proofs and exception
+leaks run in CI, not in `just test` or `test-full`; run one locally with
+`uv run python scripts/verify/gate.py --only "<step>"`. Delete unused helpers or move test-only
 helpers under `tests/`. Tests enforce a 1,200-line file cap, fewer than
 10,000 non-contract cases, and test code below its source: `tests/` +
 `src/**/tests` < `src`, `tests/tooling` < `scripts`. Per-language oracle and
@@ -129,7 +135,7 @@ and source citations remain checked.
 
 `Language` records names, interpreter, source shape, optional generator and
 typed I/O contract. `resolve` normalizes names; the catalog selects whole-source
-or split-line input. Each language declares `LANGUAGE = Language(...)` in its `descriptor.py`,
+or split-line input. Each language declares `LANGUAGE = LanguageDeclaration(...)` in its `descriptor.py`,
 including interpreter-only entries. Callable references load implementations
 on use; generators import only descriptor definitions they use.
 `scripts/docs/generate.py` derives documentation and examples from the registry
@@ -188,7 +194,7 @@ Start from `src/esolangs/runtime/_template.py`. Every interpreter:
 - B-tapemark receives whole source.
 - EGL receives whole source.
 
-The interpreter module docstring is `describe()["spec"]`: prose, then
+The interpreter module docstring is `describe().spec`: prose, then
 `Commands:`, `Input/output:`, `Errors:`, `Decisions:`. `Errors:` names public
 exceptions, not internal builtins. Each needs a `[[spec_triggers]]` program
 and expected exception in `tests/cases.toml`. Convention and trigger tests
@@ -295,8 +301,8 @@ steps; bound each piece's upside before choosing it.
 
 ## Checklist
 
-1. `just new-language "Name"` asks for category (`--category` overrides;
-   `--interpreter-only` requires fame admission), creates stubs and records
+1. `just new-language "Name" --category <category>` (`--interpreter-only`
+   requires fame admission) creates stubs and records
    `[curation] unassessed = true` in `language.toml`. Replace placeholders.
 2. Repeat `just check-language "Name"` until no integration is missing.
    It names files and entries: registry, exports, contract, example, width
@@ -313,7 +319,8 @@ steps; bound each piece's upside before choosing it.
    while model coverage remains open. Purity and snapshot gates still apply.
    Optional published examples belong in `tests/cases.toml` as `[[examples]]`
    with stated output (schema: `tests/interpreters/test_published_programs.py`).
-   Bound potentially looping programs with `max_steps=10_000` or `timeout=5`.
+   Bound potentially looping programs with `ExecutionLimits(max_steps=10_000)` or
+   `ExecutionLimits(execution_timeout=5)`.
 3. `just benchmark "Name" TABLE` records source units and commands, not wall
    time, as JSON. `just bounds "Name"` prints worst steps and
    written bits and witnesses. “Worst” must be

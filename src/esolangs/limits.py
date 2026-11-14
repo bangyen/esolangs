@@ -6,7 +6,7 @@ from esolangs.exceptions import ArgumentError
 from esolangs.runtime._validate import check_timeout, check_whole
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ExecutionLimits:
     """Preparation, execution and whole-invocation budgets.
 
@@ -16,15 +16,15 @@ class ExecutionLimits:
     not worker startup; it selects isolation even with a step limit. Total, output
     and memory limits also select isolation. Memory limits require Linux. An
     isolated invocation without total_timeout gets 30 seconds plus any
-    execution_timeout.  ``run(timeout=t)`` is ``execution_timeout=t``.
+    execution_timeout.
     """
 
+    preparation_timeout: float | None = None
     execution_timeout: float | None = None
     total_timeout: float | None = None
     max_steps: int | None = None
     max_output: int | None = None
     max_memory: int | None = None
-    preparation_timeout: float | None = None
 
     def __post_init__(self) -> None:
         """Refuse invalid budgets before acquiring source or input."""

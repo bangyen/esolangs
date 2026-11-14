@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from contextlib import nullcontext
 
-from esolangs import run
+from esolangs import ExecutionLimits, run
 from esolangs.cli.args import (
     _check_count,
     _errors,
@@ -40,7 +40,7 @@ from esolangs.cli.io import (
 from esolangs.exceptions import (
     ArgumentError,
     EsolangError,
-    ExecutionTimeoutError,
+    ExecutionBudgetError,
     TemplateError,
 )
 from esolangs.registry import LANGUAGES, resolve, template_char
@@ -53,7 +53,9 @@ def _run(rest: list[str]) -> None:
     """Run a program through its interpreter and write its output."""
     rest, set_pairs = _pop_set_pairs(rest)
     value_options = {
-        "--timeout",
+        "--execution-timeout",
+        "--total-timeout",
+        "--preparation-timeout",
         "--seed",
         "--scale",
         "--max-output",
@@ -63,11 +65,13 @@ def _run(rest: list[str]) -> None:
     }
     rest, options = _pop_options(rest, value_options)
     # The value is checked here, before the positionals are counted.  It ran
-    # after, so `run --timeout brainfuck prog.txt` -- a forgotten number --
+    # after, so `run --execution-timeout brainfuck prog.txt` -- a forgotten number --
     # swallowed the language as the timeout's value and then reported
     # "missing <program-file>", sending the reader to look at the one
     # argument that was not the problem.
     timeout = _timeout_of(options)
+    total = _timeout_of(options, option="--total-timeout")
+    preparation = _timeout_of(options, option="--preparation-timeout")
     max_steps = None
     if "--max-steps" in options:
         max_steps = _integer(
@@ -75,23 +79,21 @@ def _run(rest: list[str]) -> None:
         )
         _nonnegative(max_steps, "--max-steps", options["--max-steps"])
     rest, flags = _pop_flags(rest, {"--isolated"})
-    isolated = "--isolated" in flags
-    if isolated and timeout is None:
+    # A cap selects the worker, as run(max_output=...) does; both flags
+    # exited 2 with "requires --isolated".
+    isolated = bool({"--isolated", "--max-output", "--max-memory"} & {*flags, *options})
+    if isolated and timeout is None and total is None:
         timeout = 30.0
+    # Reading the file and stdin is acquisition, which either deadline bounds.
+    waited = timeout if timeout is not None else total
     max_output = None
     if "--max-output" in options:
-        if not isolated:
-            _fail("--max-output requires --isolated")
         max_output = _integer(
             options["--max-output"], "--max-output", kind="a non-negative integer"
         )
         _nonnegative(max_output, "--max-output", options["--max-output"])
     max_memory = None
     if "--max-memory" in options:
-        # Checked by flag name, as --max-output is; the API's message said
-        # "max_memory requires isolated=True".
-        if not isolated:
-            _fail("--max-memory requires --isolated")
         max_memory = _integer(
             options["--max-memory"], "--max-memory", kind="a positive integer"
         )
@@ -121,30 +123,34 @@ def _run(rest: list[str]) -> None:
     # No Boolean-answer notes here: run takes any program, and the
     # termination contract (halt 0, diverge 1) is a generated program's,
     # stated by describe and read-answer.
-    program = _read_program(path, timeout, language=language)
-    stdin = _read_stdin(timeout, _stdin_hint(declaration))
+    program = _read_program(path, waited, language=language)
+    stdin = _read_stdin(waited, _stdin_hint(declaration))
     try:
         with (
             _unbounded_notice("run")
-            if timeout is None and max_steps is None
+            if waited is None and max_steps is None
             else nullcontext()
         ):
             output = run(
                 language,
                 program,
                 stdin=stdin,
-                timeout=timeout,
+                limits=ExecutionLimits(
+                    preparation_timeout=preparation,
+                    execution_timeout=timeout,
+                    total_timeout=total,
+                    max_steps=max_steps,
+                    max_output=max_output,
+                    max_memory=max_memory,
+                ),
                 seed=seed,
                 scale=scale,
                 isolated=isolated,
-                max_output=max_output,
-                max_memory=max_memory,
-                max_steps=max_steps,
                 settings=settings,
             ).output
     except TemplateError as exc:
         _fail(_template_hint(exc, language))
-    except ExecutionTimeoutError as exc:
+    except ExecutionBudgetError as exc:
         # Distinct from a program error's 1, following timeout(1), so a
         # script can tell "ran out of time" from "the program broke".  Those
         # shared exit 1, which made the termination languages'

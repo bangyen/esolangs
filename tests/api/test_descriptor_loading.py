@@ -25,7 +25,7 @@ from esolangs._dialect import DialectSchema
 schema = DialectSchema('detached_scope', {'mode': ('a', 'b')}, {'mode': 'a'})
 settings = esolangs.DialectSettings(schema, mode='b')
 values = [
-    esolangs.ProgramArtifact('', 'detached_scope', settings),
+    esolangs.ProgramArtifact('', 'detached_scope', settings=settings),
     esolangs.Raster((((0, 0, 0),),)),
     esolangs.CompressedText.from_chunks(['x']),
     esolangs.TemplateArtifact('$', 'detached_scope',
@@ -39,7 +39,7 @@ names = esolangs.list_languages()
 assert 'esolangs.registry._table' in sys.modules, 'catalog control did not fire'
 for name in names:
     esolangs.describe(name)
-    esolangs.Language(name).settings().options(name)
+    esolangs.Language(name).settings().options()
 def loaded():
     return sorted(m for m in sys.modules
                   if m.startswith("esolangs.languages.") and ".generator" in m)

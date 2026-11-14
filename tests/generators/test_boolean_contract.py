@@ -246,7 +246,7 @@ _LANGUAGE_SUPERLINEAR_SCALING = {
     # mutation bundle has no ``tests/proofs`` to parse it with.
     row.generator
     for row in _load_proof_status()[0]
-    if row.scaling_class == "lower bound"
+    if row.scaling_evidence == "lower bound"
 }
 _LINEAR_SCALING = sorted(
     name
@@ -298,7 +298,7 @@ def test_dense_source_stays_under_the_catalog_ceiling() -> None:
         for name in esolangs.list_languages()
         if LANGUAGES[name].backend is not None
         and not load_certification(LANGUAGES[name]).benchmark_tables
-        and esolangs.describe(name)["source_kind"] == "text"
+        and esolangs.describe(name).source_kind == "text"
     )
     # language-owners: ["Boolfuck", "SLOW ACV MAMMALIAN", "thisthat"]
     # thisthat leads at 114637 characters; SLOW ACV MAMMALIAN led at 115707

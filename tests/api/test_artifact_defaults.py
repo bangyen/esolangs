@@ -34,7 +34,7 @@ def test_default_records_execute_and_round_trip(language, monkeypatch):
         inspect.signature(backend.entrypoint)
     assert not hasattr(wrap, "takes_width")
     assert not hasattr(esolangs, "_takes_width")
-    if bound.describe()["parameterized"]:
+    if bound.describe().parameterized:
 
         def rediscovered(*_args):
             raise AssertionError("catalog generation rediscovered input slots")
@@ -61,16 +61,16 @@ def test_default_records_execute_and_round_trip(language, monkeypatch):
             program, (esolangs.ProgramArtifact, esolangs.TemplateArtifact)
         )
         assert program.language == bound.name
-        document = esolangs.dump_program(language, program)
-        restored = esolangs.load_program(language, document)
+        document = esolangs.to_json(language, program)
+        restored = esolangs.from_json(language, document)
         assert type(restored) is type(program)
-        assert esolangs.dump_program(language, restored) == document
+        assert esolangs.to_json(language, restored) == document
         assert _evaluate(language, restored, inputs=1) == "01"
         if not options:
             for bit in (0, 1):
                 result = bound.evaluate(restored, [bit])
-                assert result.bit == str(bit)
-                if bound.describe()["answer_mode"] == "termination":
+                assert result.answer == str(bit)
+                if bound.describe().answer_mode == "termination":
                     assert result.termination is not None
                 else:
                     assert result.observation.completion is not None
@@ -80,12 +80,12 @@ def test_default_records_execute_and_round_trip(language, monkeypatch):
                     assert result.observation.input_position > 0
         if isinstance(restored, esolangs.TemplateArtifact):
             with pytest.raises(esolangs.TemplateError):
-                bound.run(restored, max_steps=10)
+                bound.run(restored, limits=esolangs.ExecutionLimits(max_steps=10))
             filled = bound.instantiate(restored, [0])
             assert isinstance(filled, esolangs.ProgramArtifact)
             assert filled.language == language
         else:
-            assert bound.load_program(document) == restored
+            assert bound.from_json(document) == restored
             if not options:
                 with pytest.raises(
                     esolangs.ArgumentError, match="has 1 input, but 2 bits were given"

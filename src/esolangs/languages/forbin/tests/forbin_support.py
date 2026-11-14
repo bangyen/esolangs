@@ -2,6 +2,7 @@
 
 import contextlib
 
+from esolangs import ExecutionLimits
 from esolangs.generation.helpers import _validate_truth_table, input_weights
 from esolangs.languages.forbin.generator import _build_projected
 from esolangs.languages.forbin.interpreter import run
@@ -76,7 +77,11 @@ def check_constructor_error_observations() -> None:
             ports.append(port)
             report = _execute(source, port)
             return ExecutionResult(
-                port.getvalue(), port.position(), port.reads, port.past_end, report
+                port.getvalue(),
+                port.position(),
+                port.reads,
+                port.past_end,
+                completion=report,
             )
         if route == "vm":
             vm = make_vm("Forbin", artifact, stdin="")
@@ -84,16 +89,18 @@ def check_constructor_error_observations() -> None:
             return _capture_observation(vm, halted)
         if route == "debug":
             debugger = make_debugger("Forbin", artifact, stdin="")
-            assert debugger.run(max_steps=64) == "halted"
+            assert debugger.run(limits=ExecutionLimits(max_steps=64)) == "halted"
             return debugger.observation
         isolated = route.startswith("isolated-")
         return esolangs.run(
             "Forbin",
             artifact,
             stdin="",
-            max_steps=64 if route in ("bounded", "isolated-bounded") else None,
+            limits=ExecutionLimits(
+                max_steps=64 if route in ("bounded", "isolated-bounded") else None,
+                execution_timeout=2.0 if isolated else None,
+            ),
             isolated=isolated,
-            timeout=2.0 if isolated else None,
         )
 
     for name, source, output, fails in cases:
@@ -121,11 +128,11 @@ def check_constructor_error_observations() -> None:
                     steps = 0 if name == "step-output-eof" and counted else None
                     assert caught.value.partial_output == output
                     assert caught.value.observation == ExecutionResult(
-                        output, 0, 0, 1, None, steps
+                        output, 0, 0, 1, completion=None, steps=steps
                     )
             else:
                 assert execute(route, source) == ExecutionResult(
-                    "A", 0, 0, 0, halted, 1 if counted else None
+                    "A", 0, 0, 0, completion=halted, steps=1 if counted else None
                 )
     # Parser refusals still have no machine or observed IO, unlike initializer EOF.
     for source in ("", "main {"):
@@ -137,7 +144,7 @@ def check_constructor_error_observations() -> None:
             assert caught.value.partial_output == ""
             assert caught.value.observation is None
         with pytest.raises(ProgramError) as caught:
-            esolangs.run("Forbin", artifact, max_steps=64)
+            esolangs.run("Forbin", artifact, limits=ExecutionLimits(max_steps=64))
         assert caught.value.partial_output == ""
         assert caught.value.observation is None
     # A successful IO-free construction still has no completion observation.
@@ -146,7 +153,9 @@ def check_constructor_error_observations() -> None:
     assert not vm.halted
     assert _capture_observation(vm) == ExecutionResult("", 0, 0, 0)
     assert complete_vm(vm, max_steps=1) == ""
-    assert _capture_observation(vm, halted) == ExecutionResult("", 0, 0, 0, halted)
+    assert _capture_observation(vm, halted) == ExecutionResult(
+        "", 0, 0, 0, completion=halted
+    )
 
     def refuse(_source, _options):
         raise ProgramError("preparation refusal")

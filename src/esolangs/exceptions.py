@@ -39,28 +39,41 @@ class HaltError(EsolangError):
             self.add_note(f"hint: {hint}")
 
 
-class ExecutionTimeoutError(HaltError, TimeoutError):
-    """A time or step budget ran out before the program ended; ``bound`` names it.
+#: Said for a deadline and a step cap alike: either may mean a loop.
+_BOUND_HINT = "check loop termination and blocked input before increasing the bound"
+
+
+class ExecutionBudgetError(HaltError):
+    """A caller-set budget ran out before the program ended; ``bound`` names it.
 
     Its own subclass of :class:`HaltError`, because some languages answer by
-    terminating: running out of time is no answer.
+    terminating: running out of budget is no answer.
     """
 
-    #: The wall-clock phase or command budget that ended the invocation.
+    #: The parameter that ran out, as the caller named it.
     bound: Literal[
-        "timeout",
         "max_steps",
         "preparation_timeout",
         "execution_timeout",
         "total_timeout",
-    ] = "timeout"
+        "max_output",
+        "max_memory",
+    ]
+
+
+class ExecutionTimeoutError(ExecutionBudgetError, TimeoutError):
+    """A deadline elapsed before the program ended; ``bound`` names it."""
+
+    #: The wall-clock phase that ended the invocation.
+    bound: Literal[
+        "preparation_timeout",
+        "execution_timeout",
+        "total_timeout",
+    ] = "total_timeout"
 
     def __init__(self, *args: object) -> None:
         """Keep the timeout diagnostic and suggest checking termination first."""
-        super().__init__(
-            *args,
-            hint="check loop termination and blocked input before increasing the bound",
-        )
+        super().__init__(*args, hint=_BOUND_HINT)
 
 
 class UnknownLanguageError(EsolangError, ValueError):
@@ -185,3 +198,20 @@ class InterpreterLimitError(HaltError):
 
     The program is well formed (a recursion); distinct from a generator's cap.
     """
+
+
+class ExecutionCapError(ExecutionBudgetError):
+    """A step, output or memory cap ran out; ``bound`` names it.
+
+    Not a :class:`TimeoutError`, as no clock ran out, and not an
+    :class:`InterpreterLimitError`, which is the interpreter's own limit.
+    """
+
+    bound: Literal["max_steps", "max_output", "max_memory"] = "max_output"
+
+
+def steps_exhausted(message: str) -> ExecutionCapError:
+    """Return the error for a ``max_steps`` bound that ran out."""
+    error = ExecutionCapError(message, hint=_BOUND_HINT)
+    error.bound = "max_steps"
+    return error

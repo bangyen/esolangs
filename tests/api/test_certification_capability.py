@@ -13,16 +13,16 @@ import esolangs
 from esolangs.registry import LANGUAGES
 from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._certification import load as load_certification
-from esolangs.registry._language import Language
+from esolangs.registry._language import LanguageDeclaration
 from esolangs.runtime._definition import RuntimeSpec
 from tests.support.pick import languages
 
 
 def test_certification_facts_have_one_owner(monkeypatch):
     names = {field.name for field in fields(CertificationSpec)}
-    assert names.isdisjoint(field.name for field in fields(Language))
+    assert names.isdisjoint(field.name for field in fields(LanguageDeclaration))
     assert names.isdisjoint(field.name for field in fields(RuntimeSpec))
-    assert "certification" not in {field.name for field in fields(Language)}
+    assert "certification" not in {field.name for field in fields(LanguageDeclaration)}
     for lang in LANGUAGES.values():
         record = load_certification(lang)
         assert isinstance(record, CertificationSpec)
@@ -88,12 +88,12 @@ def test_clearing_certification_preserves_generated_source(language, monkeypatch
         and node.module is not None
         and node.module.endswith(".proof_formulas")
     }
-    before = esolangs.dump_program(language, esolangs.generate(language, "01"))
+    before = esolangs.to_json(language, esolangs.generate(language, "01"))
     path = f"esolangs.languages.{original.id}.certification"
     load_certification(original)
     if path in sys.modules:
         monkeypatch.setattr(sys.modules[path], "CERTIFICATION", CertificationSpec())
-    after = esolangs.dump_program(language, esolangs.generate(language, "01"))
+    after = esolangs.to_json(language, esolangs.generate(language, "01"))
     assert after == before
 
 
@@ -125,6 +125,7 @@ sys.meta_path.insert(0, barrier)
 import esolangs
 from unittest.mock import patch
 from esolangs.registry import LANGUAGES
+from dataclasses import replace
 from esolangs.debugger import make_debugger
 samples = json.loads(sys.argv[2])
 assert set(samples) == {n for n, l in LANGUAGES.items() if l.backend is None}
@@ -140,7 +141,7 @@ for name in esolangs.list_languages():
         termination = language.contract.answer_mode == 'termination'
         table, bit = ('00', 0) if termination else ('01', 1)
         artifact = esolangs.generate(name, table)
-        restored = esolangs.load_program(name, esolangs.dump_program(name, artifact))
+        restored = esolangs.from_json(name, esolangs.to_json(name, artifact))
         assert restored == artifact, name
         if language.parameterized:
             program = esolangs.instantiate(name, restored, [bit])
@@ -158,11 +159,12 @@ for name in esolangs.list_languages():
         assert esolangs.read_answer(name, result.output) == str(bit), name
     debugger = make_debugger(name, program, stdin=stdin, seed=seed)
     if debugger.steppable_to_answer:
-        assert debugger.run(max_steps=100_000) == 'halted', name
+        limits = esolangs.ExecutionLimits(max_steps=100_000)
+        assert debugger.run(limits=limits) == 'halted', name
         stepped += 1
         observed = debugger.observation
         assert observed.steps > 0, name
-        assert observed == result._replace(steps=observed.steps), (
+        assert observed == replace(result, steps=observed.steps), (
             name, observed, result)
         debugger.step()
         assert debugger.observation == observed, name
@@ -178,7 +180,7 @@ for name in esolangs.list_languages():
     executed.add(name)
 assert generated == sum(lang.backend is not None for lang in LANGUAGES.values()) > 0
 assert executed == set(LANGUAGES)
-assert stepped == 116 and periodic == 1, (stepped, periodic)
+assert periodic == 1 and stepped == len(LANGUAGES) - 1, (stepped, periodic)
 assert not barrier.blocked, barrier.blocked
 
 # Workers start fresh interpreters; install the guard before their first import.
@@ -194,11 +196,12 @@ def guarded_popen(command, **kwargs):
 with patch.object(_isolated.subprocess, 'Popen', guarded_popen):
     assert esolangs.run(sys.argv[1], '+.') == esolangs.run(
         sys.argv[1], '+.', isolated=True)
+    steps = {'limits': esolangs.ExecutionLimits(max_steps=4)}
     for isolated in (False, True):
         for source, options, error_type, expected in (
-            ('+[.]', {'max_steps': 4}, esolangs.ExecutionTimeoutError,
+            ('+[.]', steps, esolangs.ExecutionCapError,
              esolangs.ExecutionResult('\\x01', 0, 0, 0, steps=4)),
-            (',.,', {'stdin': 'é', 'max_steps': 4}, esolangs.InputExhaustedError,
+            (',.,', {'stdin': 'é'} | steps, esolangs.InputExhaustedError,
              esolangs.ExecutionResult('é', 1, 1, 1, steps=2)),
         ):
             try:

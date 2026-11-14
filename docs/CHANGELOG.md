@@ -7,6 +7,72 @@ Releases before 0.10.0 are described on the
 
 ## Unreleased
 
+- **Breaking:** the registry's declaration class is `LanguageDeclaration`,
+  not a second `Language`; `esolangs` exports it for `Catalog` and
+  `Catalog.with_language`. Its optional fields are keyword-only.
+- **Breaking:** `esolangs run --timeout` is `--execution-timeout`, the
+  `ExecutionLimits` field it sets. `--total-timeout` and
+  `--preparation-timeout` are new.
+- **Breaking:** optional fields are keyword-only in `ProgramArtifact`
+  (`settings`, `scale`, `input_arity`), `TemplateArtifact` (`settings`),
+  `TemplateBindings` (`char`, `setters`), `ExecutionResult` (`completion`,
+  `steps`), `ExecutionOutcome` (`error`) and `BooleanEvaluation`
+  (`termination`).
+- `DialectSchema` is exported, so `DialectSettings(schema, ...)` can be built
+  from the public surface.
+- **Breaking:** `Debugger.run` takes `limits=ExecutionLimits(...)` in place
+  of `max_steps` and `timeout`, and returns `"execution_timeout"`, not
+  `"timeout"`. It honours `max_steps` and `execution_timeout` and refuses
+  the limits that need a worker.
+- **Breaking:** `BooleanEvaluation.bit` is `.answer`, as in `read_answer`.
+- **Breaking:** `PreparedProgram` no longer takes the interpreter module as
+  a constructor argument.
+- **Breaking:** `generate`'s `scale` defaults to `None`, as `run`'s does;
+  `scale=1` still means native output.
+- Every `Language` method but `settings` is also a module-level function
+  taking the language first: `evaluate`, `execute`, `prepare`, `from_file`
+  and `from_source` are new. `Language` gains `make_vm` and `make_debugger`,
+  and `PreparedProgram` gains `make_debugger`.
+- `to_file` takes `settings=`, recorded in PNG metadata.
+- **Breaking:** `max_steps` running out raises `ExecutionCapError`, not
+  `ExecutionTimeoutError`, so it is no longer a `TimeoutError`.
+  `ExecutionTimeoutError` now means a deadline elapsed. Catch
+  `ExecutionBudgetError` for either.
+- **Breaking:** `ExecutionCapError` is no longer an `InterpreterLimitError`,
+  which now means only the interpreter's own limits. `max_output` and
+  `max_memory` need `except ExecutionCapError`.
+- **Breaking:** the `esolangs encode` command is `esolangs encode-inputs`,
+  as the API's `encode_inputs` is.
+- **Breaking:** `LanguageInfo.examples` is a tuple, not a list.
+- **Breaking:** `ExecutionLimits` and `TextLimits` take keyword arguments
+  only.
+- **Breaking:** `ExecutionResult` and `BooleanEvaluation` are frozen
+  dataclasses, not tuples: no unpacking, indexing or `_replace`; use the
+  field names and `dataclasses.replace`.
+- **Breaking:** `CompressedText.save` is `CompressedText.to_file`.
+- **Breaking:** `DialectSettings.options()` takes no language argument.
+- **Breaking:** `bound` is never `"timeout"`: the value is gone from its
+  type, and a bare `ExecutionTimeoutError` defaults to `"total_timeout"`.
+- **Breaking:** `run`, `Language.run` and `PreparedProgram.run` take
+  `limits=ExecutionLimits(...)`, as `execute` and `evaluate` do, in place of
+  `timeout`, `max_steps`, `max_output` and `max_memory`. `timeout=t` is
+  `ExecutionLimits(execution_timeout=t)`, and its `bound` is
+  `"execution_timeout"`, not `"timeout"`.
+- **Breaking:** `describe` returns a frozen `LanguageInfo` dataclass, not a
+  dict: `describe(name).answer_mode`. `dataclasses.asdict` gives the record
+  `describe --json` prints, which is unchanged.
+- **Breaking:** `save_program` is `to_file`, `dump_program` is `to_json` and
+  `load_program` is `from_json`, beside `from_file` and `from_source`.
+- **Breaking:** `esolangs run` exits 124, not 1, when `--max-output` or
+  `--max-memory` runs out, as it does for `--timeout` and `--max-steps`.
+  A worker killed before it reports the memory cap still exits 1.
+- `max_output` and `max_memory` raise `ExecutionCapError`, with `bound`
+  naming the cap. It shares the new
+  base `ExecutionBudgetError` with `ExecutionTimeoutError`, and
+  `ExecutionOutcome.bound` now names every caller-set budget.
+- `run(max_output=...)` and `run(max_memory=...)` select isolation, as
+  `ExecutionLimits` does, instead of raising `ArgumentError` without
+  `isolated=True`; `--max-output` and `--max-memory` imply `--isolated`.
 - `esolangs generate` notes on stderr that an unfilled template needs
   `--bits`, and `esolangs run` notes a template language's unfilled slot
   character in its source; both still exit 0.

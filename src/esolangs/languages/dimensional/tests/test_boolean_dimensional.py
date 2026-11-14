@@ -154,11 +154,11 @@ class TestDimensional:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
             assert ("[->4+<4[->5+<5[->4-<4]]]" in artifact.source) == (n == 7)
-            restored = language.load_program(language.dump_program(artifact))
+            restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
             for row in range(0, len(table), 5):
                 result = prepared.evaluate(row_bits(row, n))
-                assert result.bit == table[row]
+                assert result.answer == table[row]
                 assert result.observation.input_position == 2 * n - 1
         either = "0" + "1" * 127
         assert "[->4+<4[->5" not in esolangs.generate("Dimensional", either).source
@@ -170,7 +170,12 @@ class TestDimensional:
         for row, expected in enumerate(table):
             stdin = "\n".join(format(row, "04b"))
             assert (
-                run("Dimensional", program, stdin=stdin, max_steps=10_000).output
+                run(
+                    "Dimensional",
+                    program,
+                    stdin=stdin,
+                    limits=esolangs.ExecutionLimits(max_steps=10_000),
+                ).output
                 == expected
             )
 

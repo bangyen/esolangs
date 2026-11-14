@@ -66,7 +66,7 @@ def _replay_termination(name, source, stdin, result):
         native = run_observed(name, source, stdin=stdin, timeout=5)
         debugger.step()
         completed = debugger.observation
-        assert completed == native._replace(steps=decision.commands)
+        assert completed == replace(native, steps=decision.commands)
         debugger.step()
         assert debugger.observation == completed
 
@@ -124,8 +124,8 @@ def test_actual_termination_workers_retain_every_halt_and_cycle():
             decision=result.decision._replace(cycle=replace(cycle, state=("wrong",)))
         ),
         result._replace(
-            observation=result.observation._replace(
-                input_reads=result.observation.input_reads + 1
+            observation=replace(
+                result.observation, input_reads=result.observation.input_reads + 1
             )
         ),
         result._replace(
@@ -160,7 +160,7 @@ def test_actual_branch_workers_retain_the_complete_graph():
         source, stdin = _request(name, 1)
         try:
             native = termination_observed(name, source, stdin, 5)
-        except TimeoutError as error:
+        except esolangs.ExecutionCapError as error:
             if "cannot be safely forked" not in str(error):
                 raise
             refused += 1

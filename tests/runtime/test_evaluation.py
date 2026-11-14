@@ -19,9 +19,9 @@ def _kinds() -> list[str]:
     seen: dict[tuple, str] = {}
     for name in languages(boolean_generator=True):
         facts = esolangs.describe(name)
-        key = (facts["source_kind"], facts["answer_mode"], facts["parameterized"])
+        key = (facts.source_kind, facts.answer_mode, facts.parameterized)
         seen.setdefault(key, name)
-        seen.setdefault((facts["input_shape"],), name)
+        seen.setdefault((facts.input_shape,), name)
     return sorted(set(seen.values()))
 
 
@@ -31,19 +31,19 @@ def test_evaluate_files(name: str, tmp_path: Path, *, gzip: bool) -> None:
     table = probe_table(name)
     program = esolangs.generate(name, table)
     path = tmp_path / "source"
-    if gzip and esolangs.describe(name)["source_kind"] == "raster":
+    if gzip and esolangs.describe(name).source_kind == "raster":
         with pytest.raises(esolangs.ProgramError, match="rasters use PNG"):
-            esolangs.save_program(name, program, path, gzip=True)
+            esolangs.to_file(name, program, path, gzip=True)
         assert not path.exists()
         return
     inputs = len(table).bit_length() - 1
     if isinstance(program, esolangs.TemplateArtifact):
-        path.write_text(esolangs.dump_program(name, program))
-        restored = esolangs.load_program(name, path.read_text())
+        path.write_text(esolangs.to_json(name, program))
+        restored = esolangs.from_json(name, path.read_text())
         assert _evaluate(name, restored, inputs=inputs) == table
         answer = _row_answerer(
             name,
-            terminating=esolangs.describe(name)["answer_mode"] == "termination",
+            terminating=esolangs.describe(name).answer_mode == "termination",
             isolated=False,
             settings=program.settings,
             scale=None,
@@ -52,7 +52,7 @@ def test_evaluate_files(name: str, tmp_path: Path, *, gzip: bool) -> None:
         )
         for row, expected in enumerate(table):
             bits = [row >> shift & 1 for shift in reversed(range(inputs))]
-            esolangs.save_program(
+            esolangs.to_file(
                 name, esolangs.instantiate(name, restored, bits), path, gzip=gzip
             )
             loaded = esolangs.Language(name).from_file(
@@ -60,7 +60,7 @@ def test_evaluate_files(name: str, tmp_path: Path, *, gzip: bool) -> None:
             )
             assert answer(loaded, "", 30) == expected
         return
-    esolangs.save_program(name, program, path, gzip=gzip)
+    esolangs.to_file(name, program, path, gzip=gzip)
     assert _evaluate(name, path, inputs=inputs) == table
 
 
@@ -104,7 +104,7 @@ def test_isolated_row_output_limit_resets_per_row(streaming) -> None:
 
 @pytest.mark.medium
 def test_evaluation_output_overflow_retains_partial_output_and_row() -> None:
-    with pytest.raises(esolangs.InterpreterLimitError, match="output limit") as caught:
+    with pytest.raises(esolangs.ExecutionCapError, match="output limit") as caught:
         _evaluate(REFERENCE, "+" * 48 + "..", inputs=1, isolated=True, max_output=1)
     assert caught.value.partial_output == "0"
     assert any("row 0" in note for note in caught.value.__notes__)
@@ -119,7 +119,7 @@ def test_termination_output_limit_is_not_a_divergence_verdict() -> None:
         source = esolangs.generate(name, "01")
         try:
             answer = _evaluate(name, source, inputs=1, isolated=True, max_output=0)
-        except esolangs.InterpreterLimitError as error:
+        except esolangs.ExecutionCapError as error:
             outcomes.add(str(error).split(":")[0])
         else:
             assert answer == "01"
@@ -128,9 +128,9 @@ def test_termination_output_limit_is_not_a_divergence_verdict() -> None:
                 source.evaluate([bit], limits=esolangs.ExecutionLimits(max_steps=100))
                 for bit in (0, 1)
             ]
-            assert [result.bit for result in decisions] == ["0", "1"]
+            assert [result.answer for result in decisions] == ["0", "1"]
             assert {result.termination.halts for result in decisions} == {False, True}
-            with pytest.raises(esolangs.ExecutionTimeoutError) as stopped:
+            with pytest.raises(esolangs.ExecutionCapError) as stopped:
                 source.evaluate([1], limits=esolangs.ExecutionLimits(max_steps=0))
             assert stopped.value.bound == "max_steps"
             assert stopped.value.observation is not None

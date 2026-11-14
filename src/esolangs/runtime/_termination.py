@@ -1,6 +1,7 @@
 """Observe IO while proving halting or a repeated machine state."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from typing import cast
 
@@ -11,6 +12,7 @@ from esolangs.exceptions import (
     EsolangError,
     ExecutionTimeoutError,
     InterpreterLimitError,
+    steps_exhausted,
 )
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
@@ -95,9 +97,7 @@ def _termination_result(
             except ExecutionTimeoutError:
                 raise
             except TimeoutError as error:
-                failure = ExecutionTimeoutError(str(error))
-                failure.bound = "max_steps"
-                raise failure from error
+                raise steps_exhausted(str(error)) from error
             try:
                 checked_decision(decision)
             except ValueError:
@@ -127,6 +127,6 @@ def _termination_result(
         if isinstance(verdict, TerminationResult) and isinstance(
             verdict.observation, ExecutionResult
         ):
-            failure.observation = verdict.observation._replace(completion=None)
+            failure.observation = replace(verdict.observation, completion=None)
             failure.partial_output = failure.observation.output
         raise failure from error

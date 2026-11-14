@@ -54,7 +54,7 @@ def test_a_painter_ant_is_the_one_that_cannot_be_stepped() -> None:
     unsteppable = [
         n
         for n in esolangs.list_languages()
-        if not esolangs.describe(n)["steppable_to_answer"]
+        if not esolangs.describe(n).steppable_to_answer
     ]
     assert unsteppable == ["A Painter Ant"]
 
@@ -136,7 +136,7 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
     debug = esolangs.debugger.make_debugger("A Painter Ant", "P")
     assert not debug.self_halts
     assert not debug.steppable_to_answer
-    assert debug.run(max_steps=3) == "max_steps"
+    assert debug.run(limits=esolangs.ExecutionLimits(max_steps=3)) == "max_steps"
     assert debug.output == ""
     assert debug.observation.completion is None
     assert debug.observation.steps == 3
@@ -148,7 +148,7 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
 
 
 def test_a_step_bound_requires_a_periodic_witness():
-    with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
+    with pytest.raises(esolangs.ExecutionCapError) as caught:
         _execution_operations._execute_bounded(
             "A Painter Ant", "P", max_steps=1
         ).unwrap()
@@ -156,7 +156,12 @@ def test_a_step_bound_requires_a_periodic_witness():
     assert caught.value.partial_output == ""
     assert caught.value.observation.steps == 1
     assert caught.value.observation.completion is None
-    result = esolangs.run("A Painter Ant", "P", max_steps=2, isolated=True)
+    result = esolangs.run(
+        "A Painter Ant",
+        "P",
+        limits=esolangs.ExecutionLimits(max_steps=2),
+        isolated=True,
+    )
     assert result.output == "@"
     assert result.steps == 2
     assert result.completion.kind is Completion.PERIODIC

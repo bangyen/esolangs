@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pathlib
 import sys
+from dataclasses import replace
 from importlib.resources import files
 
 import pytest
@@ -59,13 +60,19 @@ def _check_row(name: str, artifact: esolangs.Artifact, table: str, row: int) -> 
         stdin = esolangs.encode_inputs(name, bits, truth_table=table)
     runtime = LANGUAGES[name].runtime
     seed = runtime.reproducible_seed if runtime.random else None
-    want = esolangs.run(name, program, stdin=stdin, seed=seed, max_steps=_STEP_BUDGET)
+    want = esolangs.run(
+        name,
+        program,
+        stdin=stdin,
+        seed=seed,
+        limits=esolangs.ExecutionLimits(max_steps=_STEP_BUDGET),
+    )
     vm = debugger_api.make_vm(name, program, stdin=stdin, seed=seed)
     steps = _drive_steps(vm)
     got = _capture_result(vm)
     # A step-bounded run reports its count; the stepped capture does not, and
     # the debugger check below pins the count against the stepper's.
-    assert got == want._replace(steps=None), (
+    assert got == replace(want, steps=None), (
         "execution observations",
         name,
         table,
@@ -74,8 +81,13 @@ def _check_row(name: str, artifact: esolangs.Artifact, table: str, row: int) -> 
         want,
     )
     debugger = debugger_api.make_debugger(name, program, stdin=stdin, seed=seed)
-    assert debugger.run(max_steps=steps) == "halted", (name, table, row, steps)
-    assert debugger.observation == want._replace(steps=steps), (
+    assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=steps)) == "halted", (
+        name,
+        table,
+        row,
+        steps,
+    )
+    assert debugger.observation == replace(want, steps=steps), (
         "source steps",
         name,
         table,
@@ -94,7 +106,7 @@ class TestTheTraitsAreReportedBeforeAMachineExists:
     )
     def test_describe_carries_each_trait(self, key: str) -> None:
         """They were VM properties only, so seventeen needed bits to read one."""
-        assert all(key in esolangs.describe(n) for n in esolangs.list_languages())
+        assert key in esolangs.LanguageInfo.__dataclass_fields__
 
     def test_describe_agrees_with_the_machine(self) -> None:
         """The class attribute and the live wrapper must not drift apart."""
@@ -102,7 +114,7 @@ class TestTheTraitsAreReportedBeforeAMachineExists:
         for name in [*names, first(self_halts=False)]:
             facts = esolangs.describe(name)
             for key, value in machine_traits(name).items():
-                assert facts[key] == value, (name, key)
+                assert getattr(facts, key) == value, (name, key)
 
 
 def _steppable_languages() -> list[str]:
@@ -110,9 +122,9 @@ def _steppable_languages() -> list[str]:
     return [
         name
         for name in esolangs.list_languages()
-        if esolangs.describe(name)["boolean_generator"]
-        and esolangs.describe(name)["steppable_to_answer"]
-        and esolangs.describe(name)["answer_mode"] != "termination"
+        if esolangs.describe(name).boolean_generator
+        and esolangs.describe(name).steppable_to_answer
+        and esolangs.describe(name).answer_mode != "termination"
     ]
 
 
@@ -152,7 +164,7 @@ class TestSteppingReachesTheSameAnswer:
 
         def corrupt_reads(vm):
             result = capture(vm)
-            return result._replace(input_reads=(result.input_reads or 0) + 1)
+            return replace(result, input_reads=(result.input_reads or 0) + 1)
 
         with monkeypatch.context() as control:
             control.setattr(sys.modules[__name__], "_capture_result", corrupt_reads)
@@ -162,7 +174,7 @@ class TestSteppingReachesTheSameAnswer:
 
         def corrupt_steps(debugger):
             result = result_property.__get__(debugger)
-            return result._replace(steps=result.steps + 1)
+            return replace(result, steps=result.steps + 1)
 
         with monkeypatch.context() as control:
             control.setattr(
@@ -186,11 +198,11 @@ class TestStepPastHaltIsSafeEverywhere:
         checked = eligible = 0
         for name in esolangs.list_languages():
             facts = esolangs.describe(name)
-            if not facts["boolean_generator"]:
+            if not facts.boolean_generator:
                 continue
-            if not facts["steppable_to_answer"] or not facts["self_halts"]:
+            if not facts.steppable_to_answer or not facts.self_halts:
                 continue
-            if facts["answer_mode"] == "termination":
+            if facts.answer_mode == "termination":
                 continue
             eligible += 1
             program, stdin = _row(name, "0110", [0, 1])
@@ -221,7 +233,7 @@ class TestTheConstructorsTakeWhatRunTakes:
     ) -> None:
         """It validated the file's contents, then passed the Path itself on."""
         example = pathlib.Path(
-            str(files("esolangs") / esolangs.describe(REFERENCE)["examples"][0])
+            str(files("esolangs") / esolangs.describe(REFERENCE).examples[0])
         )
         machine = build(REFERENCE, example, stdin="1\n0\n")
         assert machine.halted is False
@@ -229,7 +241,7 @@ class TestTheConstructorsTakeWhatRunTakes:
     def test_the_path_and_the_source_build_the_same_machine(self) -> None:
         """Reading it here must match what a caller reading it gets."""
         example = pathlib.Path(
-            str(files("esolangs") / esolangs.describe(REFERENCE)["examples"][0])
+            str(files("esolangs") / esolangs.describe(REFERENCE).examples[0])
         )
         source = example.read_text().rstrip("\n")
         from_path = _drive(debugger_api.make_vm(REFERENCE, example, stdin="1\n0\n"))

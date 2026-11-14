@@ -4,6 +4,12 @@
 [construction_boundaries]
 comb_to_fold_race = { tables = [{ arity = 5, rule = "dense" }, { arity = 6, rule = "dense" }], benchmark = false, test = "test_boolean_back.py::TestParameterizedBack::test_area_is_linear_where_the_comb_is_not" }
 
+[deep_arities]
+# The dense comb-to-fold switch lands at n=10 (x3.5, inside the route band),
+# so the difference ratio needs n=14 to read three same-parity rungs past it:
+# 4.20 there against 10.12 straddling it at n=12.
+linearity = 14
+
 [curation]
 backlinks = 1
 admitted = 2020-07-10T04:13:12-04:00
@@ -21,7 +27,6 @@ qualification = "last tested bit held in cell n; equal halves pass; pair finishe
 "0110100110010110" = { commands_by_row = { "0" = 30, "1" = 33, "2" = 33, "3" = 34, "4" = 33, "5" = 34, "6" = 34, "7" = 37, "8" = 30, "9" = 33, "10" = 33, "11" = 34, "12" = 33, "13" = 34, "14" = 34, "15" = 37 }, source_units = 256 }
 "1101001101101101" = { commands_by_row = { "0" = 40, "1" = 41, "2" = 40, "3" = 40, "4" = 42, "5" = 43, "6" = 45, "7" = 46, "8" = 43, "9" = 43, "10" = 46, "11" = 46, "12" = 48, "13" = 49, "14" = 48, "15" = 48 }, source_units = 426 }
 "11111110" = { commands_by_row = { "0" = 25, "1" = 28, "2" = 25, "3" = 29, "4" = 26, "5" = 29, "6" = 26, "7" = 29 }, source_units = 183 }
-
 
 [ablations]
 archive_refs = [

@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -231,11 +232,11 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
             assert "incidental_view" not in dict(debug.views)
             debug.step()
             result, snapshot = debug.observation, debug.snapshot()
-            assert result == native._replace(steps=steps)
+            assert result == replace(native, steps=steps)
             debug.step()
             assert debug.observation == result
             assert debug.snapshot() == snapshot
-            assert debug.run(max_steps=0) == "halted"
+            assert debug.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
             assert debug.observation == result
             assert esolangs.run(name, source, stdin=stdin, seed=seed) == native
             control.setattr(
@@ -389,13 +390,15 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
             assert debug.ip_shape == caps.debug.ip_shape
             assert debug.eof_is_a_value == caps.eof_is_a_value
             assert "incidental_view" not in dict(debug.views)
-            assert debug.run(max_steps=1000) == "halted"
+            assert (
+                debug.run(limits=esolangs.ExecutionLimits(max_steps=1000)) == "halted"
+            )
             result, snapshot = debug.observation, debug.snapshot()
-            assert result == native._replace(steps=result.steps)
+            assert result == replace(native, steps=result.steps)
             debug.step()
             assert debug.observation == result
             assert debug.snapshot() == snapshot
-            assert debug.run(max_steps=0) == "halted"
+            assert debug.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
             assert debug.observation == result
             assert esolangs.run(name, source, stdin=stdin, seed=seed) == native
             control.setattr(
@@ -410,13 +413,13 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
 def test_every_runtime_declares_preparation_and_capabilities():
     from dataclasses import replace
 
-    from esolangs.registry._language import Language
+    from esolangs.registry._language import LanguageDeclaration
     from esolangs.runtime import _lifecycle
     from esolangs.runtime._definition import RuntimeSpec
 
     assert not hasattr(_lifecycle, "completion")
     with pytest.raises(TypeError, match="runtime"):
-        Language("undeclared")
+        LanguageDeclaration("undeclared")
     with pytest.raises(TypeError, match="required keyword-only"):
         RuntimeSpec("undeclared")
     for language in LANGUAGES.values():

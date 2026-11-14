@@ -4,7 +4,8 @@ Subcommands:
     esolangs list                         list the supported languages
     esolangs describe <language>          print its input shape and where
                                           the answer lands
-    esolangs encode <language> <bits>     print the stdin those bits need
+    esolangs encode-inputs <language> <bits>
+                                          print the stdin those bits need
     esolangs generate <language> <table>  print a program computing a table
                                           (``--width N`` wraps it to N columns)
     esolangs run <language> <file>        run a program through its interpreter
@@ -22,7 +23,8 @@ which were otherwise readable only from Python.
 Exit codes: **2** is a usage error (unknown command, option, or language;
 nothing ran), **1** is the program's own failure (read past its input, halted
 on an invalid operation, printed no readable answer), and **124** is a run stopped by
-``--timeout``, after timeout(1), from every command that takes one.  124 is
+``--execution-timeout``, after timeout(1), from every command that takes one, or by
+``--max-steps``, ``--max-output`` or ``--max-memory``.  124 is
 distinct from 1 so the three languages whose answer *is* a timeout are not
 confused with a crash.  Only an unexpected error reaches the terminal as a
 traceback.
@@ -36,6 +38,7 @@ import re
 import sys
 from collections.abc import Callable, Mapping
 from contextlib import suppress
+from dataclasses import asdict
 from itertools import pairwise
 from typing import cast, get_args
 
@@ -76,7 +79,7 @@ from esolangs.cli.run import _run
 from esolangs.compressed import CompressedText
 from esolangs.exceptions import EsolangError, ProgramError
 from esolangs.raster import png
-from esolangs.registry import LANGUAGES, Language, resolve
+from esolangs.registry import LANGUAGES, LanguageDeclaration, resolve
 from esolangs.registry._contracts import AnswerMode, InputShape, SourceForm
 from esolangs.registry._describe import _spec
 from esolangs.runtime._program import Program
@@ -92,7 +95,7 @@ def describe(language: str) -> LanguageInfo:
 def _encode(rest: list[str]) -> None:
     """Print the stdin that feeds a language its input bits."""
     rest = _split_positional(rest, set())
-    _check_count("encode", rest, 2)
+    _check_count("encode-inputs", rest, 2)
     language, bits = rest[0], rest[1]
     if set(bits) - {"0", "1"} or not bits:
         _fail(f"bits must be a string of 0s and 1s, got {bits!r}")
@@ -103,7 +106,7 @@ def _encode(rest: list[str]) -> None:
 
 
 #: ``list``'s filters; every other fact is in ``list --json --details``.
-_FLAG_FILTERS: dict[str, Callable[[Language], bool]] = {
+_FLAG_FILTERS: dict[str, Callable[[LanguageDeclaration], bool]] = {
     "--generator": lambda lang: lang.has_backend,
     "--interpreter-only": lambda lang: not lang.has_backend,
 }
@@ -118,7 +121,7 @@ _CATALOG_FILTERS: dict[str, tuple[str, tuple[str, ...]]] = {
 
 def _input_shape(facts: LanguageInfo) -> str | None:
     """Return the shape ``--input-shape`` filters on: ``template`` included."""
-    return "template" if facts["parameterized"] else facts["input_shape"]
+    return "template" if facts.parameterized else facts.input_shape
 
 
 def _catalog_matches(name: str, options: dict[str, str], inputs: int | None) -> bool:
@@ -138,8 +141,8 @@ def _catalog_matches(name: str, options: dict[str, str], inputs: int | None) -> 
     if "--input-shape" in options and _input_shape(facts) != options["--input-shape"]:
         return False
     if inputs is not None:
-        cap = facts["generator_max_inputs"]
-        if not facts["boolean_generator"] or (cap is not None and cap < inputs):
+        cap = facts.generator_max_inputs
+        if not facts.boolean_generator or (cap is not None and cap < inputs):
             return False
     return True
 
@@ -195,21 +198,21 @@ def _list(rest: list[str]) -> None:
                 [
                     {
                         "name": name,
-                        "generator_scaling": facts["generator_scaling"],
-                        "source_kind": facts["source_kind"],
-                        "state_model": facts["state_model"],
-                        "generator_shape": facts["generator_shape"],
-                        "answer_mode": facts["answer_mode"],
+                        "generator_scaling": facts.generator_scaling,
+                        "source_kind": facts.source_kind,
+                        "state_model": facts.state_model,
+                        "generator_shape": facts.generator_shape,
+                        "answer_mode": facts.answer_mode,
                         # The filter's value, so jq agrees with --input-shape.
                         "input_shape": _input_shape(facts),
-                        "random": facts["random"],
-                        "width_effect": facts["width_effect"],
+                        "random": facts.random,
+                        "width_effect": facts.width_effect,
                         # The three the marker column encodes, spelled out.
-                        "boolean_generator": facts["boolean_generator"],
-                        "parameterized": facts["parameterized"],
-                        "generator_max_inputs": facts["generator_max_inputs"],
-                        "generator_restrictions": facts["generator_restrictions"],
-                        "examples": facts["examples"],
+                        "boolean_generator": facts.boolean_generator,
+                        "parameterized": facts.parameterized,
+                        "generator_max_inputs": facts.generator_max_inputs,
+                        "generator_restrictions": facts.generator_restrictions,
+                        "examples": facts.examples,
                     }
                     for name, facts in zip(names, map(describe, names), strict=True)
                 ],
@@ -234,14 +237,14 @@ def _list(rest: list[str]) -> None:
             filter(
                 None,
                 (
-                    "gen" if facts["boolean_generator"] else "int",
-                    "tmpl" if facts["parameterized"] else "",
-                    "ex" if facts["examples"] else "",
+                    "gen" if facts.boolean_generator else "int",
+                    "tmpl" if facts.parameterized else "",
+                    "ex" if facts.examples else "",
                 ),
             )
         )
-        limit = facts["generator_max_inputs"]
-        restriction = facts["generator_restrictions"]
+        limit = facts.generator_max_inputs
+        restriction = facts.generator_restrictions
         suffix = f" max-inputs={limit}" if limit is not None else ""
         if restriction:
             suffix += f" ({restriction})"
@@ -266,7 +269,7 @@ def _eaten_width_note(before: list[str]) -> str:
 def _layout_ignored(language: str, *, balance: bool) -> bool:
     """Whether ``--width``/``--balance`` cannot change ``language``'s layout."""
     backend = LANGUAGES[resolve(language)].backend
-    return describe(language)["width_effect"] == "none" and not (
+    return describe(language).width_effect == "none" and not (
         balance and backend is not None and backend.balance is not None
     )
 
@@ -359,7 +362,7 @@ def _generate(rest: list[str]) -> None:
     ):
         sys.stderr.write(
             f"note: {'--balance' if balance else '--width'} has no effect on "
-            f"{describe(rest[0])['name']} -- "
+            f"{describe(rest[0]).name} -- "
             f"the generator retains its original layout\n"
         )
     if "--plain" in flags and isinstance(program, Raster):
@@ -372,7 +375,7 @@ def _generate(rest: list[str]) -> None:
     if binary and sys.stdout.isatty():
         # Unary's gzip once landed on a terminal unannounced.
         _fail(
-            f"{describe(rest[0])['name']} generates "
+            f"{describe(rest[0]).name} generates "
             f"{'a PNG' if isinstance(program, Raster) else 'gzip'}; "
             f"redirect stdout to a file"
             + ("" if isinstance(program, Raster) else " or pass --plain")
@@ -400,38 +403,38 @@ def _printable(value: object) -> str:
 
 def _answer_sentence(facts: LanguageInfo) -> str:
     """State where the answer bit lives, in the terms a shell user needs."""
-    zero, one = map(_printable, facts["answer_encoding"])
-    mode = facts["answer_mode"]
+    zero, one = map(_printable, facts.answer_encoding)
+    mode = facts.answer_mode
     if mode == "termination":
         text = f"termination ({zero} for 0, {one} for 1)"
     elif mode == "dump":
         text = f"final-state dump ({zero} for 0, {one} for 1)"
     else:
         text = f"printed output ({zero} for 0, {one} for 1)"
-    if facts["answer_convention"]:
-        text += f"; {facts['answer_convention']}"
+    if facts.answer_convention:
+        text += f"; {facts.answer_convention}"
     return text
 
 
 def _generator_sentence(facts: LanguageInfo) -> str:
     """State what generation offers before the reader reaches the fields."""
-    if not facts["boolean_generator"]:
+    if not facts.boolean_generator:
         return "none (interpreter only)"
     parts = ["yes"]
-    if facts["parameterized"]:
+    if facts.parameterized:
         parts.append("template; fill inputs with generate --bits")
-    elif facts["reads_input"]:
+    elif facts.reads_input:
         parts.append("reads input bits from stdin")
-    if facts["generator_max_inputs"] is not None:
-        parts.append(f"max {facts['generator_max_inputs']} inputs")
-    if facts["generator_restrictions"]:
-        parts.append(str(facts["generator_restrictions"]))
+    if facts.generator_max_inputs is not None:
+        parts.append(f"max {facts.generator_max_inputs} inputs")
+    if facts.generator_restrictions:
+        parts.append(str(facts.generator_restrictions))
     return "; ".join(parts)
 
 
 def _settings_sentence(facts: LanguageInfo) -> str:
     """Spell dialect choices as names and defaults, not a Python dict."""
-    settings = facts["dialect_settings"]
+    settings = facts.dialect_settings
     if not settings:
         return "none"
     rendered = []
@@ -487,19 +490,19 @@ def _describe(rest: list[str]) -> None:
         # Verbatim, including the keys the reading layout hides: a caller
         # asking for JSON is not reading it, and a field that vanishes when
         # it is empty is the thing that makes a schema unusable.
-        print(json.dumps(facts, indent=2))
+        print(json.dumps(asdict(facts), indent=2))
         return
     # The contract first: how bits go in, where the answer comes out, and
     # whether a generator exists.  The field list below keeps the facts
     # that decide how to drive a program; ``--json`` keeps every key.
-    name = str(facts["name"])
+    name = str(facts.name)
     print(name)
-    if facts["parameterized"]:
+    if facts.parameterized:
         print(
             "input: none -- this generator embeds the bits in the program: "
             f"esolangs generate --bits <bits> {_as_argument(name)} <table>"
         )
-    elif not facts["reads_input"]:
+    elif not facts.reads_input:
         print("input: none -- this language reads no stdin")
     else:
         print(f"input: {_input_sentence(facts)}")
@@ -510,8 +513,8 @@ def _describe(rest: list[str]) -> None:
     print()
     print("details:")
     shown_facts: dict[str, object] = {
-        **facts,
-        "examples": f"{len(facts['examples'])} committed (paths in --json)",
+        **asdict(facts),
+        "examples": f"{len(facts.examples)} committed (paths in --json)",
     }
     details = [(key, shown_facts[key]) for key in _DETAIL_KEYS]
     width = max(len(key) for key, _value in details)
@@ -539,7 +542,8 @@ def _read_answer(rest: list[str]) -> None:
         _fail(
             f"{declaration.name} answers 0 if it {zero} and 1 if it {one}, so "
             f"there is no output to read; use: esolangs run "
-            f"--timeout <seconds> {declaration.name} <program-file> and observe "
+            f"--execution-timeout <seconds> {declaration.name} <program-file> "
+            "and observe "
             f"whether it halts"
         )
     output = _read_stdin(hint="; pipe a program's output in, or close stdin")
@@ -662,7 +666,7 @@ def _dispatch() -> None:
     {
         "list": _list,
         "describe": _describe,
-        "encode": _encode,
+        "encode-inputs": _encode,
         "generate": _generate,
         "run": _run,
         "read-answer": _read_answer,

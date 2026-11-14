@@ -55,27 +55,35 @@ def test_native_driver_reports_completion(language):
     else:
         expected = (
             Completion.POST_HALT
-            if esolangs.describe(language)["dumps_on_the_post_halt_step"]
+            if esolangs.describe(language).dumps_on_the_post_halt_step
             else Completion.HALTED
         )
         assert result.completion.kind is expected
 
     debugger = make_debugger(language, source, **options)
-    reason = debugger.run(max_steps=1)
+    reason = debugger.run(limits=esolangs.ExecutionLimits(max_steps=1))
     expected = debugger.observation
     for isolated in (False, True):
         with guarded_worker() if isolated else nullcontext():
             if reason == "halted":
                 assert (
                     esolangs.run(
-                        language, source, max_steps=1, isolated=isolated, **options
+                        language,
+                        source,
+                        limits=esolangs.ExecutionLimits(max_steps=1),
+                        isolated=isolated,
+                        **options,
                     )
                     == expected
                 )
             else:
-                with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
+                with pytest.raises(esolangs.ExecutionCapError) as caught:
                     esolangs.run(
-                        language, source, max_steps=1, isolated=isolated, **options
+                        language,
+                        source,
+                        limits=esolangs.ExecutionLimits(max_steps=1),
+                        isolated=isolated,
+                        **options,
                     )
                 assert caught.value.bound == "max_steps"
                 assert caught.value.observation == expected

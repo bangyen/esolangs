@@ -2,6 +2,7 @@
 
 import copy
 import json
+from dataclasses import replace
 from fractions import Fraction
 
 import pytest
@@ -57,8 +58,8 @@ def _assert_catalog_snapshot_round_trips(result, interpreter_only_samples):
                 cycle = BoundaryCycle(vm.snapshot(), 0, 1, step)
                 assert debugger.snapshot() == cycle.state
                 assert debugger.output == vm.output
-                observed = result._replace(
-                    completion=CompletionReport(Completion.PERIODIC, cycle)
+                observed = replace(
+                    result, completion=CompletionReport(Completion.PERIODIC, cycle)
                 )
                 restored = decode_result(
                     observed.output, json.loads(json.dumps(encode_result(observed)))
@@ -119,14 +120,15 @@ def test_immutable_cycle_state_survives_json(interpreter_only_samples):
         2,
         1,
         3,
-        CompletionReport(Completion.PERIODIC, BoundaryCycle(state, 1, 3, 7)),
+        completion=CompletionReport(Completion.PERIODIC, BoundaryCycle(state, 1, 3, 7)),
     )
     metadata = json.loads(json.dumps(encode_result(result)))
     assert decode_result(result.output, metadata) == result
     assert hash(decode_result(result.output, metadata).completion.cycle.state) == hash(
         state
     )
-    zero = result._replace(
+    zero = replace(
+        result,
         completion=CompletionReport(Completion.PERIODIC, BoundaryCycle(state, 0, 1, 0)),
         steps=0,
     )
@@ -157,7 +159,7 @@ def test_immutable_cycle_state_survives_json(interpreter_only_samples):
         cycle = BoundaryCycle((invalid,), 1, 3, 7)
         with pytest.raises(ValueError, match="non-finite"):
             encode_result(
-                result._replace(completion=CompletionReport(Completion.PERIODIC, cycle))
+                replace(result, completion=CompletionReport(Completion.PERIODIC, cycle))
             )
         broken = copy.deepcopy(metadata)
         broken["completion"]["cycle"]["state"] = {"tuple": [invalid]}
@@ -267,7 +269,7 @@ def test_worker_refuses_corrupt_counters_and_retains_output(counter, failure):
 
 @pytest.mark.parametrize("isolated", [False, True])
 def test_step_bound_retains_an_unfinished_observation(isolated):
-    with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
+    with pytest.raises(esolangs.ExecutionCapError) as caught:
         run_observed(REFERENCE, "+[.]", max_steps=4, isolated=isolated)
     assert caught.value.observation == ExecutionResult("\x01", 0, 0, 0, steps=4)
     assert caught.value.partial_output == "\x01"
@@ -275,7 +277,7 @@ def test_step_bound_retains_an_unfinished_observation(isolated):
 
 def test_failed_worker_cannot_claim_completion():
     metadata = encode_result(
-        ExecutionResult("", 0, 0, 0, CompletionReport(Completion.HALTED))
+        ExecutionResult("", 0, 0, 0, completion=CompletionReport(Completion.HALTED))
     )
     text = json.dumps(
         {
@@ -351,7 +353,9 @@ def test_missing_worker_observations_are_rejected_with_the_prefix(failure):
     assert caught.value.partial_output == "prefix"
     if not failure:
         execution = encode_result(
-            ExecutionResult("prefix", 0, 0, 0, CompletionReport(Completion.HALTED))
+            ExecutionResult(
+                "prefix", 0, 0, 0, completion=CompletionReport(Completion.HALTED)
+            )
         )
         success = {"result": "prefix", "execution": execution}
         streamed = json.dumps({"output": "prefix"}) + "\n"
@@ -515,14 +519,14 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
 
 def test_worker_error_requires_explicit_unavailable_observation_and_options():
     payload = {
-        "error": "ExecutionTimeoutError",
-        "args": ["deadline"],
+        "error": "ExecutionCapError",
+        "args": ["stopped"],
         "execution": None,
         "notes": ["row 1"],
         "output_limit": False,
         "bound": "max_steps",
     }
-    with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
+    with pytest.raises(esolangs.ExecutionCapError) as caught:
         _decode(json.dumps(payload), expired=False)
     assert caught.value.bound == "max_steps"
     assert caught.value.__notes__ == ["row 1"]
@@ -553,7 +557,7 @@ def test_worker_error_requires_explicit_unavailable_observation_and_options():
         (
             "InterpreterLimitError",
             ["other limit"],
-            [["isolated output limit exceeded"]],
+            [],
         ),
         (
             "UnknownLanguageError",
@@ -583,3 +587,15 @@ def test_worker_error_requires_explicit_unavailable_observation_and_options():
                 esolangs.InterpreterLimitError, match="invalid isolated"
             ):
                 _decode(json.dumps({**envelope, "args": args}), expired=False)
+    cap = {**payload, "error": "ExecutionCapError", "bound": "max_memory"}
+    with pytest.raises(esolangs.ExecutionCapError) as capped:
+        _decode(json.dumps(cap), expired=False)
+    assert capped.value.bound == "max_memory"
+    # The bound must agree with the output marker, and be a cap's.
+    for change in (
+        {"bound": "max_output"},
+        {"bound": "execution_timeout"},
+        {"args": ["isolated output limit exceeded"]},
+    ):
+        with pytest.raises(esolangs.InterpreterLimitError, match="invalid isolated"):
+            _decode(json.dumps({**cap, **change}), expired=False)

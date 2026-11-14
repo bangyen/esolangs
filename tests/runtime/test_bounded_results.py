@@ -17,7 +17,7 @@ def test_step_exhaustion_does_not_publish_a_completed_result(monkeypatch):
         raise AssertionError("bounded execution must not construct a debugger")
 
     monkeypatch.setattr(Debugger, "__init__", refuse_debugger)
-    with pytest.raises(esolangs.ExecutionTimeoutError, match="max_steps") as caught:
+    with pytest.raises(esolangs.ExecutionCapError, match="max_steps") as caught:
         _execution_operations._execute_bounded(REFERENCE, "+.[]", max_steps=10).unwrap()
     assert caught.value.partial_output == "\x01"
     assert caught.value.bound == "max_steps"
@@ -41,7 +41,10 @@ def test_custom_vm_io_fields_stay_caller_owned():
         _io = object()
 
     result = _capture_result(Custom())
-    assert result[:4] == ("custom", None, None, None)
+    assert result.output == "custom"
+    assert result.input_position is None
+    assert result.input_reads is None
+    assert result.input_past_end is None
     assert result.completion.kind is Completion.HALTED
 
 
@@ -74,12 +77,12 @@ def test_debugger_completion_does_not_count_idle_steps():
     from esolangs.debugger import make_debugger
 
     debugger = make_debugger(REFERENCE, "+.")
-    assert debugger.run(max_steps=2) == "halted"
+    assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=2)) == "halted"
     result = debugger.observation
     assert result.steps == 2
     assert result.completion.kind is Completion.HALTED
     debugger.step()
-    assert debugger.run(max_steps=0) == "halted"
+    assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
     assert debugger.observation == result
 
 
@@ -91,7 +94,7 @@ def test_post_halt_completion_stays_pending_until_dump():
         for name, lang in LANGUAGES.items()
         if lang.parameterized
         and lang.contract.answer_mode != "termination"
-        and esolangs.describe(name)["dumps_on_the_post_halt_step"]
+        and esolangs.describe(name).dumps_on_the_post_halt_step
     )
     source = esolangs.instantiate(name, esolangs.generate(name, "01"), [1])
     debugger = make_debugger(name, source)
@@ -130,7 +133,7 @@ def test_failed_dump_remains_unfinished_and_can_be_retried(monkeypatch, drive):
     from tests.support.pick import one_where
 
     name = one_where(
-        lambda info: info["answer_mode"] != "termination",
+        lambda info: info.answer_mode != "termination",
         boolean_generator=True,
         parameterized=True,
         dumps_on_the_post_halt_step=True,
@@ -138,7 +141,7 @@ def test_failed_dump_remains_unfinished_and_can_be_retried(monkeypatch, drive):
     )[0]
     source = esolangs.instantiate(name, esolangs.generate(name, "01"), [1])
     debugger = make_debugger(name, source)
-    assert debugger.run(max_steps=0) == "max_steps"
+    assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "max_steps"
     while not debugger.halted:
         assert debugger.observation.steps < 10000
         debugger.step()
@@ -155,7 +158,7 @@ def test_failed_dump_remains_unfinished_and_can_be_retried(monkeypatch, drive):
     assert debugger.observation.completion is None
     assert debugger.observation.steps == steps
     monkeypatch.setattr(debugger.vm, "step", original)
-    assert debugger.run(max_steps=0) == "halted"
+    assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
     assert debugger.observation.completion.kind is Completion.POST_HALT
     assert debugger.observation.steps == steps
     assert esolangs.read_answer(name, debugger.observation.output) == "1"

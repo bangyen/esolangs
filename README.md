@@ -19,7 +19,7 @@ that computes the table, and runs it for you.
 ```bash
 pip install esolangs
 esolangs generate brainfuck 0110 > xor.bf
-for i in 00 01 10 11; do printf $i | esolangs run --timeout 5 brainfuck xor.bf; echo " <- $i"; done
+for i in 00 01 10 11; do printf $i | esolangs run --execution-timeout 5 brainfuck xor.bf; echo " <- $i"; done
 # 0 <- 00
 # 1 <- 01
 # 1 <- 10
@@ -62,7 +62,7 @@ import esolangs
 
 program = esolangs.generate("brainfuck", "0110")
 row = program.evaluate([0, 1], limits=esolangs.ExecutionLimits(max_steps=10_000))
-assert row.bit == "1"
+assert row.answer == "1"
 ```
 
 | Call | Does |
@@ -74,15 +74,15 @@ assert row.bit == "1"
 | `describe` | Says how a language takes input and where its answer lands. |
 | `instantiate` | Fills a template: some languages put inputs in the source, so `generate` returns a template instead. |
 
-Bound a run with:
+Bound a run with `limits=esolangs.ExecutionLimits(...)`:
 
 - `max_steps`: a command count.
-- `timeout`: wall time for reading the program and stdin, and for execution, enforced in a worker on all platforms.
-- `max_output`, and `max_memory` on Linux: need `isolated=True`.
+- `execution_timeout`: wall time for reading the program and stdin, and for execution, enforced in a worker on all platforms.
+- `max_output`, and `max_memory` on Linux: each selects isolation.
 
 `evaluate` handles stdin encoding, template binding, and answer extraction.
 The row includes an execution observation and, for termination answers,
-a halt or divergence proof. Exhausting a time or step budget raises `ExecutionTimeoutError`; `max_output`, `InterpreterLimitError`.
+a halt or divergence proof. A deadline raises `ExecutionTimeoutError`; `max_steps`, `max_output` or `max_memory` raises `ExecutionCapError`. Both are `ExecutionBudgetError`s.
 Generated artifacts expose `.source` and templates expose `.fill(bits)`.
 For a custom catalog, use `Language.evaluate(artifact, bits)`.
 The [2.0 migration guide](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#compatibility) covers the changed return

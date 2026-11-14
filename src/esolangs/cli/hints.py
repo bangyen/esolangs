@@ -6,11 +6,15 @@ from collections.abc import Iterable
 from difflib import get_close_matches
 
 from esolangs import LanguageInfo
-from esolangs.exceptions import EsolangError, ExecutionTimeoutError, TemplateError
-from esolangs.registry import SUGGESTION_CUTOFF, Language
+from esolangs.exceptions import (
+    EsolangError,
+    ExecutionBudgetError,
+    TemplateError,
+)
+from esolangs.registry import SUGGESTION_CUTOFF, LanguageDeclaration
 from esolangs.runtime.source_hints import error_text
 
-#: A run stopped by its ``--timeout``, following timeout(1).  Distinct from
+#: A run stopped by its ``--execution-timeout``, following timeout(1).  Distinct from
 #: a program error's 1, which it shared. A timeout leaves termination
 #: undecided; it does not establish a Boolean answer.
 _TIMEOUT_EXIT = 124
@@ -21,8 +25,10 @@ def _exit_code(exc: EsolangError) -> int:
 
     ``run --help`` documents 124 for the timeout running out, and three of the
     five commands exited 1 on it.  ``ValueError`` is misuse, 2; else 1.
+    An output or memory cap is the same verdict -- the caller's budget ran
+    out, the answer is undecided -- and exited 1, "the program broke".
     """
-    if isinstance(exc, ExecutionTimeoutError):
+    if isinstance(exc, ExecutionBudgetError):
         return _TIMEOUT_EXIT
     return 2 if isinstance(exc, ValueError) else 1
 
@@ -32,7 +38,7 @@ def _cli_error_text(exc: BaseException) -> str:
     message = str(exc)
     notes = error_text(exc)[len(message) :]
     for parameter, flag in (
-        ("timeout=5.0", "--timeout 5.0"),
+        ("timeout=5.0", "--execution-timeout 5.0"),
         ("scale=1", "--scale 1"),
         ("omit scale", "omit --scale"),
         ("width=80", "--width 80"),
@@ -53,7 +59,7 @@ def _generate_hint(exc: EsolangError, language: str, table: str) -> str:
     message = str(exc)
     notes = _notes(exc).replace(
         "run the generated program with stdin=encode_inputs(language, bits)",
-        f"pipe input from esolangs encode {_as_argument(language)} <bits> "
+        f"pipe input from esolangs encode-inputs {_as_argument(language)} <bits> "
         "when running the generated program",
     )
     return message + _swapped_hint(language, table) + notes
@@ -75,13 +81,14 @@ def _template_hint(exc: TemplateError, language: str) -> str:
 
 #: The flag that raises each bound ``run`` can report.
 _BOUND_FLAGS = {
-    "timeout": "--timeout",
-    "total_timeout": "--timeout",
+    "execution_timeout": "--execution-timeout",
+    "total_timeout": "--total-timeout",
+    "preparation_timeout": "--preparation-timeout",
     "max_steps": "--max-steps",
 }
 
 
-def _timeout_text(exc: ExecutionTimeoutError) -> str:
+def _timeout_text(exc: ExecutionBudgetError) -> str:
     """Name the flag to raise; the API's hint says only "the bound"."""
     text = _cli_error_text(exc)
     flag = _BOUND_FLAGS.get(exc.bound)
@@ -89,7 +96,7 @@ def _timeout_text(exc: ExecutionTimeoutError) -> str:
 
 
 def _shell_hint(message: str, language: str) -> str:
-    """Re-point ``encode``'s refusal at the flag that does the same job.
+    """Re-point ``encode-inputs``'s refusal at the flag that does the same job.
 
     ``instantiate()`` is not a thing you can type at a shell; ``generate
     --bits`` is.
@@ -141,7 +148,7 @@ def _decode_note(exc: UnicodeDecodeError) -> str:
     return f"invalid UTF-8 at byte {exc.start}"
 
 
-def _stdin_hint(language: Language) -> str:
+def _stdin_hint(language: LanguageDeclaration) -> str:
     """Suggest how to finish waiting for caller-supplied input."""
     if not language.runtime.reads_stdin or not language.has_backend:
         return f"; {language.name} reads no stdin -- close it"
@@ -150,13 +157,11 @@ def _stdin_hint(language: Language) -> str:
 
 def _input_sentence(facts: LanguageInfo) -> str:
     """Describe this language's stdin in one line, with an example."""
-    if facts["input_encoding"] is None:
+    if facts.input_encoding is None:
         return "none"
     # Escaped: Unary's zero is NUL, written raw into the terminal.
-    zero, one = (
-        c if c.isprintable() else repr(c)[1:-1] for c in facts["input_encoding"]
-    )
-    shape = str(facts["input_shape"])
+    zero, one = (c if c.isprintable() else repr(c)[1:-1] for c in facts.input_encoding)
+    shape = str(facts.input_shape)
     example = f"{one}{zero}"
     if shape == "row_index":
         return 'one decimal row index, e.g. "2" for the bits 10'

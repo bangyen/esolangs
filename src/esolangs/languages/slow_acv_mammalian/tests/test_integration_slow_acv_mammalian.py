@@ -12,14 +12,18 @@ from esolangs import run
 @pytest.mark.parametrize("word", ["comment", "seed"])
 def test_mammalian_rejects_unknown_words_before_output(word) -> None:
     with pytest.raises(ValueError, match="unknown SLOW ACV MAMMALIAN command"):
-        run("SLOW ACV MAMMALIAN", f"PRONOUNCE {word}", timeout=1)
+        run(
+            "SLOW ACV MAMMALIAN",
+            f"PRONOUNCE {word}",
+            limits=esolangs.ExecutionLimits(execution_timeout=1),
+        )
 
 
 def test_partial_overrides_merge_and_validate() -> None:
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     settings = language.settings(cell_modulus=256)
     source = esolangs.ProgramArtifact(
-        "SEED " * 255 + "DIGEST PRONOUNCE", "SLOW ACV MAMMALIAN", settings
+        "SEED " * 255 + "DIGEST PRONOUNCE", "SLOW ACV MAMMALIAN", settings=settings
     )
     assert run("SLOW ACV MAMMALIAN", source).output == chr(0)
     # A choice the artifact does not retain merges in; one it does is fixed.
@@ -40,7 +44,7 @@ def test_partial_overrides_merge_and_validate() -> None:
 
 
 def test_large_integer_setting_is_rejected() -> None:
-    document = json.loads(esolangs.dump_program("SLOW ACV MAMMALIAN", "SEED"))
+    document = json.loads(esolangs.to_json("SLOW ACV MAMMALIAN", "SEED"))
     document["settings"] = {"cell_modulus": {"integer": hex(1 << 20_000)}}
     with pytest.raises(esolangs.ProgramError):
-        esolangs.load_program("SLOW ACV MAMMALIAN", json.dumps(document))
+        esolangs.from_json("SLOW ACV MAMMALIAN", json.dumps(document))

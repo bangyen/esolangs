@@ -23,14 +23,19 @@ def test_bound_template_language_runs_each_input_row() -> None:
         bits = tuple(map(int, format(row, "02b")))
         program = language.instantiate(template, bits, width=1, truth_table="0110")
         assert (
-            language.read_answer(language.run(program, max_steps=1000).output) == answer
+            language.read_answer(
+                language.run(
+                    program, limits=esolangs.ExecutionLimits(max_steps=1000)
+                ).output
+            )
+            == answer
         )
 
 
 # waits out real stdin timeouts: drives the CLI as a subprocess.
 @pytest.mark.medium
 class TestStdinCannotHangTheCommandForever:
-    """`run` read stdin to EOF before doing anything, and --timeout missed it."""
+    """`run` read stdin to EOF first, and --execution-timeout missed it."""
 
     def _run_with_open_stdin(self, args: list[str], wait: float) -> tuple[int, str]:
         """Start the CLI with stdin held open and never written."""
@@ -57,7 +62,7 @@ class TestStdinCannotHangTheCommandForever:
         path = tmp_path / "p.txt"
         path.write_text(esolangs.generate(REFERENCE, "0110").source)
         code, err = self._run_with_open_stdin(
-            ["run", "--timeout", "2", REFERENCE, str(path)], 20
+            ["run", "--execution-timeout", "2", REFERENCE, str(path)], 20
         )
         assert code == 124
         assert "no input arrived on stdin" in err
@@ -70,7 +75,7 @@ class TestStdinCannotHangTheCommandForever:
         path = tmp_path / "p.txt"
         path.write_text("+.")
         code, err = self._run_with_open_stdin(
-            ["run", "--timeout", "30", "NotALang", str(path)], 20
+            ["run", "--execution-timeout", "30", "NotALang", str(path)], 20
         )
         assert code == 2
         assert "unknown language" in err
@@ -85,7 +90,7 @@ class TestStdinCannotHangTheCommandForever:
             ).source
         )
         code, err = self._run_with_open_stdin(
-            ["run", "--timeout", "2", "RAM0", str(path)], 20
+            ["run", "--execution-timeout", "2", "RAM0", str(path)], 20
         )
         assert code == 124
         assert "RAM0 reads no stdin" in err
@@ -119,7 +124,10 @@ def test_a_dump_is_reachable_without_touching_the_wrapped_vm() -> None:
     """``Debugger.step`` returned early on ``halted``; the dump *is* that step."""
     program, _ = _row("RAM0", "0110", [0, 1])
     debugger = debugger_api.make_debugger("RAM0", program)
-    assert debugger.run(max_steps=_STEP_BUDGET) == "halted"
+    assert (
+        debugger.run(limits=esolangs.ExecutionLimits(max_steps=_STEP_BUDGET))
+        == "halted"
+    )
     assert esolangs.read_answer("RAM0", debugger.output) == "1"
     # And the step after the dump is the no-op the docstring promises,
     # so a caller who does step again is not punished for it.
@@ -131,7 +139,9 @@ def test_a_dump_is_reachable_without_touching_the_wrapped_vm() -> None:
 def test_read_answer_finds_a_dumped_answer(capsys: pytest.CaptureFixture[str]) -> None:
     """RAM0's answer is its `z` register, three lines from the end."""
     program = esolangs.instantiate("RAM0", esolangs.generate("RAM0", "0110"), [0, 1])
-    output = run("RAM0", program, timeout=20).output
+    output = run(
+        "RAM0", program, limits=esolangs.ExecutionLimits(execution_timeout=20)
+    ).output
     assert call_main(["read-answer", "RAM0"], capsys, stdin=output).strip() == "1"
 
 

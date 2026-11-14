@@ -223,6 +223,10 @@ def parse_replay(language: str, data: dict[str, Any]) -> ReplayRecord:
     )
 
 
+def _input_usage(result: ExecutionResult) -> tuple[int | None, ...]:
+    return result.input_position, result.input_reads, result.input_past_end
+
+
 def _remaining(deadline: float) -> float:
     """Fail the declared budget instead of treating an unfinished run as evidence."""
     remaining = deadline - time.monotonic()
@@ -253,7 +257,9 @@ def _baseline(
     code = (
         "import esolangs,json,sys; r=json.load(sys.stdin); "
         "p=esolangs.generate(r['language'],r['table'],balance=r['balanced']); "
-        "d=json.loads(esolangs.dump_program(r['language'],p)); "
+        # A baseline before the rename spells it dump_program.
+        "dump=getattr(esolangs,'to_json',None) or esolangs.dump_program; "
+        "d=json.loads(dump(r['language'],p)); "
         "fields=('format','version','language','settings',"
         "'kind','source','char','setters'); "
         "print(json.dumps({k:d[k] for k in fields} if d['kind']=='template' else d))"
@@ -304,15 +310,15 @@ def _baseline(
         except UnicodeEncodeError as error:
             raise AuditError("baseline template is not UTF-8") from error
         bindings = esolangs.TemplateBindings(
-            document["char"], tuple(tuple(pair) for pair in pairs)
+            char=document["char"], setters=tuple(tuple(pair) for pair in pairs)
         )
         return esolangs.TemplateArtifact(
             document["source"],
             language,
             bindings,
-            decode_settings(document["settings"], language),
+            settings=decode_settings(document["settings"], language),
         )
-    return esolangs.load_program(language, generated.stdout)
+    return esolangs.from_json(language, generated.stdout)
 
 
 def _source_size(artifact: Artifact, unit: str) -> int:
@@ -433,7 +439,7 @@ def verify_replay(language: str, record: ReplayRecord, scratch: Path) -> None:
                     )
                     if answer != table[row]:
                         raise AuditError(f"baseline answer differs at row {row}")
-                    if before[1:4] != after[1:4]:
+                    if _input_usage(before) != _input_usage(after):
                         raise AuditError(f"audit input usage differs at row {row}")
             measured = (
                 _source_size(baseline, measurement.unit)

@@ -36,9 +36,7 @@ def test_generated_program_obeys_its_table(language: str) -> None:
         random.seed(0)
         second = esolangs.generate(language, table)
         assert first == second
-        program = esolangs.load_program(
-            language, esolangs.dump_program(language, first)
-        )
+        program = esolangs.from_json(language, esolangs.to_json(language, first))
         inputs = len(table).bit_length() - 1
         assert _evaluate(language, program, inputs=inputs) == table, (
             "answers",
@@ -89,10 +87,8 @@ def test_saved_program_executes_in_a_fresh_process(language, tmp_path) -> None:
     table = probe_table(language, "00101101")
     source = esolangs.generate(language, table)
     path = tmp_path / "program"
-    if esolangs.describe(language)["parameterized"]:
-        source = esolangs.load_program(
-            language, esolangs.dump_program(language, source)
-        )
+    if esolangs.describe(language).parameterized:
+        source = esolangs.from_json(language, esolangs.to_json(language, source))
         assert (
             _evaluate(
                 language, source, inputs=len(table).bit_length() - 1, isolated=True
@@ -100,7 +96,7 @@ def test_saved_program_executes_in_a_fresh_process(language, tmp_path) -> None:
             == table
         )
         return
-    esolangs.save_program(language, source, path)
+    esolangs.to_file(language, source, path)
     assert (
         _evaluate(language, path, inputs=len(table).bit_length() - 1, isolated=True)
         == table

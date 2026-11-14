@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import wraps
 from typing import Literal
 
 from esolangs.exceptions import (
     ArgumentError,
     EsolangError,
-    ExecutionTimeoutError,
+    ExecutionBudgetError,
     InputExhaustedError,
     InterpreterLimitError,
     MissingDependencyError,
@@ -26,7 +26,7 @@ OutcomeStatus = Literal["completed", "rejected", "input_exhausted", "limit", "fa
 def _failure_status(error: EsolangError) -> OutcomeStatus:
     if isinstance(error, InputExhaustedError):
         return "input_exhausted"
-    if isinstance(error, (ExecutionTimeoutError, InterpreterLimitError)):
+    if isinstance(error, (ExecutionBudgetError, InterpreterLimitError)):
         return "limit"
     if isinstance(
         error,
@@ -52,7 +52,7 @@ class ExecutionOutcome:
 
     status: OutcomeStatus
     observation: ExecutionResult
-    error: EsolangError | None = None
+    error: EsolangError | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         """Require completion evidence or a matching unfinished failure."""
@@ -72,9 +72,9 @@ class ExecutionOutcome:
 
     @property
     def bound(self) -> str | None:
-        """The exhausted deadline or step bound, when the error declares one."""
+        """The exhausted caller-set budget, when the error declares one."""
         return (
-            self.error.bound if isinstance(self.error, ExecutionTimeoutError) else None
+            self.error.bound if isinstance(self.error, ExecutionBudgetError) else None
         )
 
     def unwrap(self) -> ExecutionResult:
@@ -89,7 +89,7 @@ def _failed_outcome(error: EsolangError) -> ExecutionOutcome:
     observation = error.observation
     if observation is None:
         observation = ExecutionResult(error.partial_output, None, None, None)
-    return ExecutionOutcome(_failure_status(error), observation, error)
+    return ExecutionOutcome(_failure_status(error), observation, error=error)
 
 
 def _capture_outcome[**P](

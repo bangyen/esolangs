@@ -97,25 +97,42 @@ class TestInProcess:
             call_main(["run", REFERENCE, str(path)], capsys)
         assert capsys.readouterr().out == "\x01"
 
-    def test_max_memory_names_the_flags(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    def test_max_memory_names_the_flag(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         path = tmp_path / "p.txt"
         path.write_text("+")
+        monkeypatch.setattr(sys, "platform", "darwin")
         with pytest.raises(SystemExit):
             call_main(["run", "--max-memory", "1000", REFERENCE, str(path)], capsys)
-        assert "--max-memory requires --isolated" in capsys.readouterr().err
+        assert "--max-memory is supported only on Linux" in capsys.readouterr().err
+
+    @pytest.mark.medium
+    def test_an_output_cap_implies_isolation(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """``--max-output`` alone exited 2 with "requires --isolated"."""
+        path = tmp_path / "p.txt"
+        path.write_text("+[.]")
+        with pytest.raises(SystemExit, match=r"^124$"):
+            call_main(["run", "--max-output", "3", REFERENCE, str(path)], capsys)
+        captured = capsys.readouterr()
+        assert captured.out == "\x01" * 3
+        assert "output limit exceeded" in captured.err
 
     def test_spec_json_is_the_spec(self, capsys: pytest.CaptureFixture[str]) -> None:
         """``--spec --json`` printed every fact, ignoring ``--spec``."""
         out = call_main(["describe", "--spec", "--json", REFERENCE], capsys)
-        assert json.loads(out) == esolangs.describe(REFERENCE)["spec"]
+        assert json.loads(out) == esolangs.describe(REFERENCE).spec
 
     def test_run_feeds_stdin(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         program = tmp_path / "prog.txt"
-        esolangs.save_program(REFERENCE, esolangs.generate(REFERENCE, "1101"), program)
+        esolangs.to_file(REFERENCE, esolangs.generate(REFERENCE, "1101"), program)
         stdin = esolangs.encode_inputs(REFERENCE, [1, 0])
         out = call_main(["run", REFERENCE, str(program)], capsys, stdin=stdin)
         assert esolangs.read_answer(REFERENCE, out) == "0"
@@ -306,8 +323,8 @@ _REFUSALS = {
     "unknown_language": ("run NoSuchLanguage prog:+", "unknown language"),
     "missing_args": ("run brainfuck", "usage: esolangs run"),
     "an_option_with_no_value_is_refused": (
-        "run brainfuck prog.b --timeout",
-        "--timeout needs a value",
+        "run brainfuck prog.b --execution-timeout",
+        "--execution-timeout needs a value",
     ),
     "removed_debug_is_refused": ("debug brainfuck prog:+", "unknown command"),
     "an_unknown_option_is_named": (
@@ -342,14 +359,17 @@ _REFUSALS = {
     ),
     "an_unknown_subcommand_is_suggested": ("lst", "did you mean list"),
     "encode_refuses_a_language_that_reads_nothing": (
-        f"encode {TEMPLATED!r} 01",
+        f"encode-inputs {TEMPLATED!r} 01",
         "reads no stdin",
     ),
     "a_repeated_option_is_refused": (
         f"generate --bits 10 --bits 01 {TEMPLATED!r} 0110",
         "more than once",
     ),
-    "encode_refuses_a_non_binary_bit_string": ("encode brainfuck 2x", "0s and 1s"),
+    "encode_refuses_a_non_binary_bit_string": (
+        "encode-inputs brainfuck 2x",
+        "0s and 1s",
+    ),
     "read_answer_says_so_when_given_nothing": (
         "read-answer brainfuck",
         "nothing on stdin",

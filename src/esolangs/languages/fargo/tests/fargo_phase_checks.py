@@ -5,6 +5,7 @@
 import sys
 from unittest.mock import patch
 
+from esolangs import ExecutionLimits
 from esolangs.runtime.io import ScriptedIO
 
 from . import oracle_checks as checker
@@ -85,8 +86,8 @@ def check_phases():
                             landed.cursor,
                             landed.reads,
                             landed.past_end,
-                            None,
-                            at - 1 if route == 2 else None,
+                            completion=None,
+                            steps=at - 1 if route == 2 else None,
                         ),
                     )
             else:
@@ -117,8 +118,8 @@ def check_phases():
                 landed.cursor,
                 landed.reads,
                 landed.past_end,
-                checker.REPORT,
-                at,
+                completion=checker.REPORT,
+                steps=at,
             ),
         )
         assert (io.getvalue(), io.position(), io.progress(), io.reads, io.past_end) == (
@@ -130,7 +131,12 @@ def check_phases():
         )
         try:
             # In-process: a timeout would move the run out of the patched writer.
-            checker.esolangs.run("Fargo", artifact, stdin=case.stdin, max_steps=64)
+            checker.esolangs.run(
+                "Fargo",
+                artifact,
+                stdin=case.stdin,
+                limits=ExecutionLimits(max_steps=64),
+            )
         except checker.esolangs.ProgramError as caught:
             assert type(caught) is checker.esolangs.ProgramError
             assert str(caught) == marker
@@ -138,8 +144,13 @@ def check_phases():
             checker.assert_exact(
                 caught.observation,
                 checker.esolangs.ExecutionResult(
-                    prior.output, landed.cursor, landed.reads, landed.past_end, None
-                )._replace(steps=at - 1),
+                    prior.output,
+                    landed.cursor,
+                    landed.reads,
+                    landed.past_end,
+                    completion=None,
+                    steps=at - 1,
+                ),
             )
         else:
             raise AssertionError("public writer refusal swallowed")

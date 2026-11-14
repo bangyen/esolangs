@@ -55,12 +55,14 @@ commands:
                                 print a program computing a truth table
                                 (--width wraps it; --bits fills a template)
   Caller-supplied (you supply the program):
-    run [--timeout S] [--isolated] [--max-output N] [--max-memory BYTES]
-        [--max-steps N] [--seed N] [--scale N] [--settings JSON]
-        [--set KEY=VALUE] <language> <file>
+    run [--execution-timeout S] [--total-timeout S] [--preparation-timeout S]
+        [--isolated] [--max-output N] [--max-memory BYTES] [--max-steps N]
+        [--seed N] [--scale N] [--settings JSON] [--set KEY=VALUE]
+        <language> <file>
                                 run a program through its interpreter
   Contract adapters (your data in, checked data out):
-    encode <language> <bits>    print the stdin that feeds those bits
+    encode-inputs <language> <bits>
+                                print the stdin that feeds those bits
     read-answer <language>      read a program's output on stdin and print
                                 the answer bit it carries
   Catalog:
@@ -75,31 +77,31 @@ commands:
 
 Language names are case-insensitive.  `esolangs <command> --help` (-h)
 describes one command in full; `--version` (-V) prints the version.  -s is
-short for --settings.  A truth table is 2^n bits, most significant first; its length
-sets the input count (0110 is two-input XOR).
+short for --settings.  A truth table is 2^n bits, most significant first; its
+length sets the input count (0110 is two-input XOR).
 
 exit codes: 0 success, 1 the program broke, 2 the ask was wrong, 70 internal
-error (a bug in esolangs), 120 stdout closed early, 124 time/step budget exhausted,
-130 interrupted.
+error (a bug in esolangs), 120 stdout closed early, 124 a budget ran out
+(time, steps, output, memory), 130 interrupted.
 
 examples:
   esolangs list
   esolangs describe brainfuck
-  esolangs encode brainfuck 10
+  esolangs encode-inputs brainfuck 10
   esolangs generate brainfuck 0110 > prog.txt
   esolangs generate --width brainfuck 10010110
-  esolangs encode brainfuck 10 | esolangs run brainfuck prog.txt \\
+  esolangs encode-inputs brainfuck 10 | esolangs run brainfuck prog.txt \\
     | esolangs read-answer brainfuck
 """
 
 
 _HELP = {
-    "encode": """usage: esolangs encode <language> <bits>
+    "encode-inputs": """usage: esolangs encode-inputs <language> <bits>
 
 Print the stdin that feeds <bits> to a <language> program, so it can be
 piped straight into `esolangs run`:
 
-    esolangs encode brainfuck 101 | esolangs run brainfuck prog.txt
+    esolangs encode-inputs brainfuck 101 | esolangs run brainfuck prog.txt
 
 Character readers take adjacent 0/1 characters. Numeric readers take
 whitespace-delimited tokens; string readers take lines. Other contracts
@@ -110,7 +112,7 @@ A language whose generator embeds the inputs in the program reads no stdin
 at all; `esolangs generate --bits` builds those.
 
 example:
-  esolangs encode brainfuck 10  # prints 10
+  esolangs encode-inputs brainfuck 10  # prints 10
 """,
     "list": """usage: esolangs list [--details] [--json]
                      [--generator | --interpreter-only] [--grep REGEX]
@@ -209,7 +211,8 @@ examples:
 {_TEMPLATE_EXAMPLE}
 {_DIALECT_EXAMPLES}
 """,
-    "run": """usage: esolangs run [--timeout S] [--isolated] [--max-output N]
+    "run": """usage: esolangs run [--execution-timeout S] [--total-timeout S]
+                    [--preparation-timeout S] [--isolated] [--max-output N]
                     [--max-memory BYTES] [--max-steps N] [--seed N]
                     [--scale N] [--settings JSON] [--set KEY=VALUE]
                     <language> <program-file>
@@ -218,10 +221,10 @@ Run a program through its interpreter and print what it writes.
 
 The program is read from <program-file>; its input is this command's stdin.
 Input is consumed verbatim using the language's character, number, or
-string reads. For generated Boolean programs, `esolangs encode` spells the
+string reads. For generated Boolean programs, `esolangs encode-inputs` spells the
 input characters, numeric tokens, or lines.
 
-    esolangs encode brainfuck 101 | esolangs run brainfuck prog.txt
+    esolangs encode-inputs brainfuck 101 | esolangs run brainfuck prog.txt
 
 Output is written verbatim, so it can be piped byte for byte; a trailing
 newline is added only when stdout is a terminal.  Whatever the program
@@ -229,16 +232,22 @@ printed before a failure is written too, then the error on stderr.
 
 exit codes: 0 ran, 1 the program broke while running, 2 the ask was wrong
 (unknown language, malformed program, unreadable file), 70 internal error (a
-bug in esolangs), 120 stdout closed early, 124 time/step budget exhausted,
-130 interrupted.
+bug in esolangs), 120 stdout closed early, 124 a budget ran out (time,
+steps, output, memory), 130 interrupted.
 
 options:
   --isolated         run in a subprocess, by default with a 30-second deadline.
-  --max-output N     cap isolated output in Unicode characters (including zero).
-  --max-memory BYTES cap worker address space (Linux only); requires --isolated.
+  --max-output N     cap output in Unicode characters (including zero); implies
+                     --isolated.
+  --max-memory BYTES cap worker address space (Linux only); implies --isolated.
   --max-steps N      bound commands cooperatively; combines with isolation and seed.
-  --timeout SECONDS  stop the run after this long, in a worker subprocess.
+  --execution-timeout SECONDS
+                     stop the run after this long, in a worker subprocess.
                      Unbounded by default.
+  --total-timeout SECONDS
+                     bound the whole invocation, worker startup included.
+  --preparation-timeout SECONDS
+                     bound loading the program, before it runs.
   --scale N          override detected raster scale; 1 preserves native pixels.
   -s, --settings JSON    dialect overrides; describe lists supported settings.
   --set KEY=VALUE    one dialect override without JSON, repeatable and applied
@@ -249,7 +258,7 @@ options:
                      nothing is refused rather than ignored.
 examples:
   printf '10' | esolangs run brainfuck prog.txt
-  printf '10' | esolangs run --timeout 5 brainfuck prog.txt
+  printf '10' | esolangs run --execution-timeout 5 brainfuck prog.txt
 """,
     "describe": """usage: esolangs describe [--json] [--spec] <language>
 
@@ -291,13 +300,13 @@ cell. `esolangs describe <language>` reports the answer convention.
 
 The languages that answer by terminating have no output to read, so they
 are refused here.  A generated program in one halts for 0 and diverges for
-1: run it with `--timeout S` and observe whether it halts.  A timeout leaves
+1: run it with `--execution-timeout S` and observe whether it halts.  A timeout leaves
 the answer undecided.  They are:
   {_TERMINATION_NAMES}
 
 examples:
   esolangs generate brainfuck 0110 > p.txt
-  esolangs encode brainfuck 10 | esolangs run brainfuck p.txt \\
+  esolangs encode-inputs brainfuck 10 | esolangs run brainfuck p.txt \\
     | esolangs read-answer brainfuck
 """,
 }

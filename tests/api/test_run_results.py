@@ -19,14 +19,25 @@ from tests.support.reference import REFERENCE
 pytestmark = pytest.mark.medium
 _ROUTES = [
     {},
-    {"max_steps": 10000},
+    {"limits": esolangs.ExecutionLimits(max_steps=10000)},
     {"isolated": True},
-    {"isolated": True, "max_steps": 10000},
+    {"isolated": True, "limits": esolangs.ExecutionLimits(max_steps=10000)},
 ]
 
 
+def _stepped(route: dict) -> bool:
+    """Whether ``route`` carries a step bound."""
+    return "limits" in route and route["limits"].max_steps is not None
+
+
+def _capped(route: dict) -> dict:
+    """Return ``route`` with a one-character output cap added."""
+    limits = route.get("limits", esolangs.ExecutionLimits())
+    return route | {"limits": replace(limits, max_output=1)}
+
+
 @pytest.mark.parametrize(
-    "route", [*_ROUTES, *(r | {"max_output": 1} for r in _ROUTES if r.get("isolated"))]
+    "route", [*_ROUTES, *(_capped(r) for r in _ROUTES if r.get("isolated"))]
 )
 def test_result_counts_unicode_characters_and_preserves_unread_input(route):
     result = esolangs.run(REFERENCE, ",.", stdin="éNEXT", **route)
@@ -35,8 +46,8 @@ def test_result_counts_unicode_characters_and_preserves_unread_input(route):
         1,
         1,
         0,
-        CompletionReport(Completion.HALTED),
-        2 if "max_steps" in route else None,
+        completion=CompletionReport(Completion.HALTED),
+        steps=2 if _stepped(route) else None,
     )
 
 
@@ -64,13 +75,13 @@ def test_result_retains_a_caught_eof(route):
     assert (native.input_position, native.input_reads) == (0, 0)
     assert attempts, "the EOF control did not perform a read"
     assert native.input_past_end == len(attempts)
-    assert esolangs.run(name, source, **route)._replace(steps=None) == native
+    assert replace(esolangs.run(name, source, **route), steps=None) == native
 
 
 @pytest.mark.parametrize(
     "name",
     one_where(
-        lambda info: info["answer_mode"] != "termination",
+        lambda info: info.answer_mode != "termination",
         boolean_generator=True,
         dumps_on_the_post_halt_step=True,
         steppable_to_answer=True,
@@ -85,14 +96,18 @@ def test_post_halt_result_includes_the_final_dump(name):
     )
     stdin = "" if LANGUAGES[name].parameterized else esolangs.encode_inputs(name, [1])
     results = [esolangs.run(name, source, stdin=stdin, **route) for route in _ROUTES]
-    assert all(result._replace(steps=None) == results[0] for result in results)
+    assert all(replace(result, steps=None) == results[0] for result in results)
     assert results[1].steps == results[3].steps
     assert results[1].steps is not None
     assert results[0].completion.kind is Completion.POST_HALT
     assert results[0].completion.cycle is None
     assert esolangs.read_answer(name, results[0].output) == "1"
     if LANGUAGES[name].parameterized:
-        assert results[0][1:4] == (0, 0, 0)
+        assert (
+            results[0].input_position,
+            results[0].input_reads,
+            results[0].input_past_end,
+        ) == (0, 0, 0)
 
 
 def _replay_periodic(name, source, stdin, native):
@@ -111,12 +126,14 @@ def _replay_periodic(name, source, stdin, native):
         debugger.step()
     assert debugger.snapshot() == first_state == cycle.state
     assert not debugger.halted
-    assert debugger.observation == native._replace(
-        output="", completion=None, steps=end
+    assert debugger.observation == replace(
+        native, output="", completion=None, steps=end
     )
     assert native.output
-    bounded = esolangs.run(name, source, stdin=stdin, max_steps=end)
-    assert bounded == native._replace(steps=end)
+    bounded = esolangs.run(
+        name, source, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=end)
+    )
+    assert bounded == replace(native, steps=end)
 
 
 def test_periodic_result_retains_cycle_evidence_in_a_worker():
@@ -157,10 +174,11 @@ def test_periodic_result_retains_cycle_evidence_in_a_worker():
         cases.append((name, source, "", native))
     assert len(cases) == 73
     name, source, stdin, native = cases[-1]
-    bad = native._replace(
+    bad = replace(
+        native,
         completion=replace(
             native.completion, cycle=replace(native.completion.cycle, state=("wrong",))
-        )
+        ),
     )
     with pytest.raises(AssertionError):
         _replay_periodic(name, source, stdin, bad)
@@ -185,17 +203,20 @@ def test_result_failures_still_raise_with_partial_output(route, source, stdin):
         len(stdin),
         len(stdin),
         1,
-        steps=2 * len(stdin) if "max_steps" in route else None,
+        steps=2 * len(stdin) if _stepped(route) else None,
     )
 
 
 def test_bound_language_returns_the_same_record():
     bound = esolangs.Language(REFERENCE)
     result = bound.run(
-        ",.", stdin="éNEXT", max_steps=2, isolated=True, max_output=1, timeout=5
+        ",.",
+        stdin="éNEXT",
+        limits=esolangs.ExecutionLimits(max_steps=2, max_output=1, execution_timeout=5),
+        isolated=True,
     )
     assert result.steps == 2
-    assert result._replace(steps=None) == esolangs.run(REFERENCE, ",.", stdin="éNEXT")
+    assert replace(result, steps=None) == esolangs.run(REFERENCE, ",.", stdin="éNEXT")
 
 
 def test_public_record_is_immutable():

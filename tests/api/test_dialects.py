@@ -27,7 +27,7 @@ def _out_of_range() -> list[tuple[str, str, int | str]]:
     """A choice outside each dialect setting of every language."""
     cases = []
     for name in esolangs.list_languages():
-        for key, item in esolangs.describe(name)["dialect_settings"].items():
+        for key, item in esolangs.describe(name).dialect_settings.items():
             choice = item["choices"][-1]
             cases.append(
                 (name, key, choice + 1 if isinstance(choice, int) else "bogus")
@@ -112,8 +112,8 @@ def test_every_dialect_declares_its_values() -> None:
         catalog = catalog.with_language(replace(original, runtime=runtime))
     one = esolangs.Language(first, catalog=catalog).settings(mode=2)
     two = esolangs.Language(second, catalog=catalog).settings(mode="right")
-    assert one.options(first) == {"mode": 2}
-    assert two.options(second) == {"mode": "right"}
+    assert one.options() == {"mode": 2}
+    assert two.options() == {"mode": "right"}
     assert entered == [2, "right"]
     for language, value in ((first, "right"), (second, 2)):
         with pytest.raises(esolangs.ArgumentError, match="choices:"):
@@ -136,7 +136,7 @@ def test_every_dialect_declares_its_values() -> None:
             ),
         )
     )
-    assert scoped.bind(first).settings(catalog="right").options(first) == {
+    assert scoped.bind(first).settings(catalog="right").options() == {
         "catalog": "right"
     }
     assert CATALOG.languages[first] is declaration
@@ -176,9 +176,9 @@ def test_settings_require_the_public_object(operation, capsys) -> None:
     assert _settings_of(
         {"--settings": '{"cell_modulus":255}'},
         ["cell_modulus=256"],
-        language=one_where(lambda info: "cell_modulus" in info["dialect_settings"])[0],
+        language=one_where(lambda info: "cell_modulus" in info.dialect_settings)[0],
     ) == esolangs.Language(
-        one_where(lambda info: "cell_modulus" in info["dialect_settings"])[0]
+        one_where(lambda info: "cell_modulus" in info.dialect_settings)[0]
     ).settings(cell_modulus=256)
 
 
@@ -214,7 +214,10 @@ def test_raster_scaling_retains_settings(balance, native_png) -> None:
     retained = restored.settings
     for scale in (1, 2):
         changed = esolangs.ProgramArtifact(
-            restored.source.upscaled(scale), raster, retained, restored.scale * scale
+            restored.source.upscaled(scale),
+            raster,
+            settings=retained,
+            scale=restored.scale * scale,
         )
         assert changed.settings is retained
     reassigned = esolangs.ProgramArtifact(restored.source, other)
@@ -234,7 +237,7 @@ def test_inherited_choices_are_checked_before_input() -> None:
     [
         esolangs.Language("brainfuck").settings(),
         esolangs.Language(
-            one_where(lambda info: "expression_syntax" in info["dialect_settings"])[0]
+            one_where(lambda info: "expression_syntax" in info.dialect_settings)[0]
         ).settings(expression_syntax="postfix"),
     ],
 )
@@ -259,9 +262,9 @@ def _contradicted() -> list[tuple[str, str, int | str]]:
     cases = []
     for name in esolangs.list_languages():
         info = esolangs.describe(name)
-        if not info["boolean_generator"] or not info["dialect_settings"]:
+        if not info.boolean_generator or not info.dialect_settings:
             continue
-        key, item = next(iter(info["dialect_settings"].items()))
+        key, item = next(iter(info.dialect_settings.items()))
         other = next(value for value in item["choices"] if value != item["default"])
         cases.append((name, key, other))
     return cases
@@ -280,7 +283,7 @@ def test_generated_programs_refuse_a_contradicting_dialect(
     for operation in (
         lambda: esolangs.run(language, artifact, settings=contrary),
         lambda: esolangs.Language(language).prepare(artifact, settings=contrary),
-        lambda: esolangs.dump_program(language, artifact, settings=contrary),
+        lambda: esolangs.to_json(language, artifact, settings=contrary),
     ):
         with pytest.raises(esolangs.ProgramError, match=f"{key}="):
             operation()
@@ -296,15 +299,12 @@ def test_every_reported_default_and_choice_is_accepted(monkeypatch) -> None:
     for language in esolangs.list_languages():
         schema = settings_api.dialect_choices(language)
         defaults = {key: item["default"] for key, item in schema.items()}
-        assert (
-            esolangs.Language(language).settings(**defaults).options(language)
-            == defaults
-        )
+        assert esolangs.Language(language).settings(**defaults).options() == defaults
         for key, item in schema.items():
             for value in item["choices"]:
                 selected = defaults | {key: value}
                 assert (
-                    esolangs.Language(language).settings(**selected).options(language)
+                    esolangs.Language(language).settings(**selected).options()
                     == selected
                 )
             choice = item["choices"][-1]

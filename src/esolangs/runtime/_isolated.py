@@ -113,7 +113,7 @@ def _error_from_wire(result: dict[str, Any], partial: str) -> exceptions.Esolang
     if not isinstance(cls, type) or not issubclass(cls, exceptions.EsolangError):
         raise ValueError("unknown isolated error kind")
     fields = {"error", "args", "notes", "execution", "output_limit"}
-    if issubclass(cls, exceptions.ExecutionTimeoutError):
+    if issubclass(cls, exceptions.ExecutionBudgetError):
         fields.add("bound")
     if set(result) != fields or not isinstance(result["args"], list):
         raise ValueError("invalid isolated error fields")
@@ -141,20 +141,24 @@ def _error_from_wire(result: dict[str, Any], partial: str) -> exceptions.Esolang
         args, options = [_counter(args[0]), _counter(args[1])], {"unit": args[2]}
     error: exceptions.EsolangError = cls(*args, **options)
     if result["output_limit"] != (
-        isinstance(error, exceptions.InterpreterLimitError)
-        and str(error) == _OUTPUT_LIMIT
+        isinstance(error, exceptions.ExecutionCapError) and str(error) == _OUTPUT_LIMIT
     ):
         raise ValueError("inconsistent isolated output-limit marker")
     error.partial_output = partial
     error.__notes__ = list(result["notes"])
     if isinstance(error, exceptions.ExecutionTimeoutError):
         if result["bound"] not in (
-            "timeout",
-            "max_steps",
             "execution_timeout",
             "total_timeout",
         ):
             raise ValueError("invalid timeout bound")
+        error.bound = result["bound"]
+    elif isinstance(error, exceptions.ExecutionCapError):
+        # The marker and the bound are two spellings of one fact.
+        if result["bound"] not in (
+            ("max_output",) if result["output_limit"] else ("max_memory", "max_steps")
+        ):
+            raise ValueError("invalid cap bound")
         error.bound = result["bound"]
     if result["execution"] is not None:
         error.observation = decode_result(partial, result["execution"])
@@ -460,7 +464,7 @@ def _invoke_worker(
     if (
         isinstance(result, ExecutionOutcome)
         and isinstance(result.error, exceptions.ExecutionTimeoutError)
-        and result.bound == "timeout"
+        and result.bound == "total_timeout"
     ):
         result.error.args = (f"execution exceeded the {timeout}-second timeout",)
     return result
@@ -474,7 +478,7 @@ def _timeout_named(timeout: float) -> Iterator[None]:
     except exceptions.ExecutionTimeoutError as error:
         # It said "isolated execution exceeded its deadline", a second
         # wording of one error for the same ``timeout=``.
-        if error.bound == "timeout":
+        if error.bound == "total_timeout":
             error.args = (f"execution exceeded the {timeout}-second timeout",)
         raise
 
@@ -902,10 +906,10 @@ def _failure_wire(error: BaseException) -> dict[str, Any]:
         "execution": encode_result(observation) if observation is not None else None,
         **(
             {"bound": error.bound}
-            if isinstance(error, exceptions.ExecutionTimeoutError)
+            if isinstance(error, exceptions.ExecutionBudgetError)
             else {}
         ),
-        "output_limit": isinstance(error, exceptions.InterpreterLimitError)
+        "output_limit": isinstance(error, exceptions.ExecutionCapError)
         and str(error) == _OUTPUT_LIMIT,
     }
 
@@ -939,7 +943,7 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
             for at in range(0, len(accepted), 4096):
                 send({"output": accepted[at : at + 4096]})
             if len(accepted) != len(text):
-                raise exceptions.InterpreterLimitError(
+                raise exceptions.ExecutionCapError(
                     _OUTPUT_LIMIT,
                     hint="reduce output or raise max_output if the output is needed",
                 )
@@ -955,12 +959,15 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
             cause = cause.__cause__
         if cause is not None:
             del reserve
+            # Without max_memory the machine ran out, not a caller's budget.
+            capped = request["max_memory"] is not None
             send(
                 {
-                    "error": "InterpreterLimitError",
+                    "error": "ExecutionCapError" if capped else "InterpreterLimitError",
                     "args": ["isolated memory limit exceeded"],
                     "notes": [],
                     "execution": None,
+                    **({"bound": "max_memory"} if capped else {}),
                     "output_limit": False,
                 }
             )
@@ -992,8 +999,8 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
         program = ProgramArtifact(
             program,
             request["language"],
-            settings,
-            request["scale"] if request["termination"] else None,
+            settings=settings,
+            scale=request["scale"] if request["termination"] else None,
         )
         prepared = None
         if request["report_prepared"]:
