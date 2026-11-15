@@ -21,10 +21,11 @@ sub-protocol.  :func:`run_until_halt` proves nothing.
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable
-from functools import cache
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Protocol, cast, runtime_checkable
 
 import esolangs._cycles as _cycles
+from esolangs._cycles import _drive_until_halt
 from esolangs._cycles import (
     run_until_halt as run_until_halt,
 )
@@ -43,18 +44,22 @@ from esolangs._cycles import (
 from esolangs._cycles import (
     run_until_halt_or_value_growth as run_until_halt_or_value_growth,
 )
-from esolangs.exceptions import ArgumentError, steps_exhausted
-from esolangs.exceptions import EsolangError as _EsolangError
+from esolangs.exceptions import ArgumentError, EsolangError, steps_exhausted
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._capabilities import IpShape as _IpShape
-from esolangs.runtime._drive import PeriodicMachine, drive_periodic, finalize
+from esolangs.runtime._drive import (
+    PeriodicMachine,
+    drive_periodic,
+    drive_until_repeat,
+    finalize,
+)
 from esolangs.runtime._execution import (
     check_seed_for,
     interpreter_errors,
     interpreter_module,
 )
-from esolangs.runtime._input import InputSource
+from esolangs.runtime._input import CheckedInput, InputSource, check_input
 from esolangs.runtime._lifecycle import Completion, CompletionReport
 from esolangs.runtime._source import ProgramSource
 from esolangs.runtime._state import WorkspaceSnapshot
@@ -62,7 +67,7 @@ from esolangs.runtime._traits import trait, traits
 from esolangs.runtime._validate import check_seed, check_whole
 from esolangs.runtime._vm_protocol import VM
 from esolangs.runtime._vm_views import machine_views
-from esolangs.runtime.io import ScriptedIO
+from esolangs.runtime.io import ScriptedIO, _scripted_io
 from esolangs.settings import DialectSettings
 
 if TYPE_CHECKING:
@@ -73,24 +78,35 @@ if TYPE_CHECKING:
 def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
     """Return finalized raw output after a proved halt, including a final dump.
 
-    Raises on exhausted steps or an active machine that never self-halts. Repeated
-    completion is safe: the post-halt step is idempotent by the VM contract.
+    An exhausted step budget retains the unfinished IO observation. Fault
+    observations include the commands completed during this call. An active
+    machine must be able to self-halt. Repeated completion is safe: the
+    post-halt step is idempotent by the VM contract.
     """
     if max_steps is not None:
-        check_whole(max_steps, "max_steps")
+        max_steps = check_whole(max_steps, "max_steps")
     if not vm.self_halts and not vm.halted:
         raise ArgumentError("completion requires a machine that self-halts")
-    if not run_until_halt(vm, max_steps):
-        # The class and bound ``run`` raises for the same cap.
-        raise steps_exhausted("VM completion exhausted max_steps")
-    # Public VMs declare the boolean trait; other attributes are caller-owned.
-    finalize(
-        vm,
-        policy=Completion.POST_HALT
-        if vm.dumps_on_the_post_halt_step
-        else Completion.HALTED,
-    )
+    steps = _drive_until_halt(vm, max_steps, on_fault=_retain_fault_steps)
+    if steps is None:
+        error = steps_exhausted("VM completion exhausted max_steps")
+        # Without a stop predicate, an active return has used the full budget.
+        error.observation = replace(_capture_observation(vm), steps=max_steps)
+        error.partial_output = error.observation.output
+        raise error
+    dump_pending = vm.dumps_on_the_post_halt_step and not _post_halt_dumped(vm)
+    try:
+        finalize(vm, policy=Completion.POST_HALT if dump_pending else Completion.HALTED)
+    except EsolangError as error:
+        _retain_fault_steps(error, steps)
+        raise
     return vm.output
+
+
+def _retain_fault_steps(error: EsolangError, steps: int) -> None:
+    """Add measured commands to an observation the VM already supplied."""
+    if error.observation is not None:
+        error.observation = replace(error.observation, steps=steps)
 
 
 @runtime_checkable
@@ -110,9 +126,11 @@ class _DelegatingVM:
         self,
         language: str,
         program: PreparedProgram,
-        stdin: InputSource = "",
+        stdin: CheckedInput = "",
         *,
         seed: int | None = None,
+        reproducible: bool = True,
+        observe_initialization: bool = False,
         catalog: Catalog | None = None,
         io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
     ) -> None:
@@ -120,30 +138,23 @@ class _DelegatingVM:
 
         catalog = get_catalog(catalog)
         self.language = language
-        self._io = io_factory(stdin)
+        self._io = _scripted_io(stdin, io_factory)
         self._capabilities = catalog.languages[language].runtime.capabilities
-        try:
-            self._machine = program._factory(seed=seed)(self._io)  # noqa: SLF001
-        except Exception as error:
-            # Initializers can print/read before construction fails.
-            # Refusals with no observed IO keep their unavailable observation.
-            if isinstance(error, _EsolangError) and error.observation is not None:
-                raise
-            observed = _DelegatingVM._result(self, None)
-            if (
-                observed.output
-                or observed.input_position
-                or observed.input_reads
-                or observed.input_past_end
-            ):
-                with interpreter_errors(
-                    f"the {language} interpreter recursed deeper than CPython's stack "
-                    "limit allows while loading this program",
-                    self._io,
-                    language=language,
-                ):
-                    raise
-            raise
+        # None denotes other completion policies.
+        self._dump_pending: bool | None = (
+            True if self._capabilities.completion is Completion.POST_HALT else None
+        )
+        with interpreter_errors(
+            f"the {language} interpreter recursed deeper than CPython's stack "
+            "limit allows while loading this program",
+            self._io,
+            language=language,
+            omit_empty_io=not observe_initialization,
+        ):
+            factory = program._factory(  # noqa: SLF001
+                seed=seed, reproducible=reproducible
+            )
+            self._machine = factory(self._io)
 
     @property
     def output(self) -> str:
@@ -171,6 +182,7 @@ class _DelegatingVM:
         ``RecursionError`` :class:`~esolangs.exceptions.InterpreterLimitError`.
         """
         try:
+            dumping = self._dump_pending and self._machine.halted
             self._machine.step()
         except Exception:
             # Translation is needed only on failure; a context per instruction
@@ -182,18 +194,27 @@ class _DelegatingVM:
                 language=self.language,
             ):
                 raise
+        if dumping:
+            self._dump_pending = False
 
-    def _complete_periodic(self, step: Callable[[], None]) -> CompletionReport:
-        """Finalize at the same pass boundary as the native driver."""
+    def _complete_repeating(self, step: Callable[[], None]) -> CompletionReport | None:
+        """Retain the declared run boundary for periodic execution."""
         machine = self._machine
-        if not isinstance(machine, _PassMachine):
-            raise ArgumentError("periodic execution requires a declared pass stride")
+        exact_repeat = self._capabilities.complete_on_exact_repeat
+        if not exact_repeat and self.steppable_to_answer:
+            return None
         with interpreter_errors(
             f"the {self.language} interpreter recursed deeper than "
             "CPython's stack limit allows on this program",
             self._io,
             language=self.language,
         ):
+            if exact_repeat:
+                return drive_until_repeat(machine, step=step)
+            if not isinstance(machine, _PassMachine):
+                raise ArgumentError(
+                    "periodic execution requires a declared pass stride"
+                )
             cycle = drive_periodic(
                 machine,
                 machine.commands_per_pass,
@@ -260,7 +281,7 @@ class _DelegatingVM:
 
     @property
     def dumps_on_the_post_halt_step(self) -> bool:
-        return trait(self._capabilities, "dumps_on_the_post_halt_step")
+        return self._dump_pending is not None
 
     @property
     def steppable_to_answer(self) -> bool:
@@ -275,10 +296,17 @@ def _capture_result(vm: VM) -> ExecutionResult:
     """Capture a finalized, halted VM without taking another step."""
     if not vm.halted:
         raise ArgumentError("execution result requires a halted VM")
+    if isinstance(vm, _DelegatingVM) and vm._dump_pending:  # noqa: SLF001
+        raise ArgumentError("execution result requires a completed post-halt dump")
     report = CompletionReport(
         Completion.POST_HALT if vm.dumps_on_the_post_halt_step else Completion.HALTED
     )
     return _capture_observation(vm, report)
+
+
+def _post_halt_dumped(vm: VM) -> bool:
+    """Whether the registered VM has recorded a successful finalization step."""
+    return isinstance(vm, _DelegatingVM) and vm._dump_pending is False  # noqa: SLF001
 
 
 def _capture_observation(
@@ -305,9 +333,8 @@ def _capture_workspace(vm: VM) -> WorkspaceSnapshot:
     return state
 
 
-@cache
 def machine_traits(language: str, *, catalog: Catalog | None = None) -> dict[str, bool]:
-    """Return the language's declared driving traits without loading execution."""
+    """Return a fresh dictionary of declared traits without loading execution."""
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
@@ -347,21 +374,53 @@ def _make_vm(
     catalog: Catalog | None = None,
     io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
     prepared: PreparedProgram | None = None,
+    observe_initialization: bool = False,
 ) -> VM:
     """Prepare a scoped VM with an invocation-owned input/output factory."""
     from esolangs.registry._catalog import get_catalog
+    from esolangs.runtime._prepared import _check_source_options
 
     catalog = get_catalog(catalog)
-    from esolangs.runtime._input import check_input
-
     name = catalog.resolve(language)
-    check_seed(seed)
-    check_seed_for(name, seed, catalog=catalog)
-    check_input(stdin)
     if prepared is None:
-        from esolangs.runtime._prepared import prepare_program
+        settings, scale = _check_source_options(
+            name, program, settings, scale, catalog=catalog
+        )
+    seed = check_seed(seed)
+    check_seed_for(name, seed, catalog=catalog)
+    return _make_checked_vm(
+        name,
+        program,
+        stdin=check_input(stdin),
+        settings=settings,
+        scale=scale,
+        seed=seed,
+        catalog=catalog,
+        io_factory=io_factory,
+        prepared=prepared,
+        observe_initialization=observe_initialization,
+    )
 
-        prepared = prepare_program(
+
+def _make_checked_vm(
+    name: str,
+    program: ProgramSource,
+    *,
+    stdin: CheckedInput,
+    seed: int | None,
+    settings: DialectSettings | None,
+    scale: int | None,
+    catalog: Catalog,
+    io_factory: Callable[[InputSource], ScriptedIO],
+    prepared: PreparedProgram | None,
+    reproducible: bool = True,
+    observe_initialization: bool = False,
+) -> VM:
+    """Load a step machine after validating invocation choices and input shape."""
+    if prepared is None:
+        from esolangs.runtime._prepared import _prepare_checked_program
+
+        prepared = _prepare_checked_program(
             name,
             program,
             settings=settings,
@@ -379,6 +438,8 @@ def _make_vm(
             prepared,
             stdin,
             seed=seed,
+            reproducible=reproducible,
+            observe_initialization=observe_initialization,
             catalog=catalog,
             io_factory=io_factory,
         )

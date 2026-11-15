@@ -2,7 +2,11 @@
 
 import json
 import re
-from typing import Any
+from typing import Any, NoReturn
+
+from esolangs.runtime.memory import format_integer, parse_integer
+
+_SURROGATES = re.compile(r"[\ud800-\udfff]")
 
 
 def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -15,6 +19,35 @@ def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _reject_json_constant(token: str) -> NoReturn:
+    """Refuse Python's nonstandard JSON numeric constants."""
+    raise ValueError(f"invalid JSON constant {token}")
+
+
+def record_loads(document: str) -> Any:
+    """Read strict records with unique object keys and arbitrary integers."""
+    return json.loads(
+        str.__str__(document),
+        object_pairs_hook=unique_object,
+        parse_int=parse_integer,
+        parse_constant=_reject_json_constant,
+    )
+
+
+def check_record_utf8(value: Any) -> None:
+    """Check text in a decoded JSON record without re-encoding its numbers."""
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str) and _SURROGATES.search(item):
+            item.encode("utf-8")
+        elif isinstance(item, dict):
+            pending.extend(item)
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+
+
 def canonical_integer(value: Any) -> int:
     """Decode exactly the hexadecimal spelling emitted by worker encoders."""
     if not isinstance(value, str) or not value.startswith(("0x", "-0x")):
@@ -25,7 +58,49 @@ def canonical_integer(value: Any) -> int:
     return decoded
 
 
-_SURROGATES = re.compile(r"[\ud800-\udfff]")
+def record_dumps(
+    value: Any, *, ensure_ascii: bool = True, sort_keys: bool = False
+) -> str:
+    """Keep persisted record integers as JSON numbers, including large ones."""
+    try:
+        return json.dumps(
+            value,
+            ensure_ascii=ensure_ascii,
+            sort_keys=sort_keys,
+            allow_nan=False,
+            separators=(",", ":"),
+        )
+    except ValueError:
+        # Persisted records have finite, shallow containers. Only their integer
+        # tokens need to bypass the decimal conversion cap.
+        def encode(item: Any) -> str:
+            if type(item) is int:
+                try:
+                    return str(item)
+                except ValueError:
+                    return format_integer(item)
+            if isinstance(item, dict):
+                keys = sorted(item) if sort_keys else item
+                return (
+                    "{"
+                    + ",".join(
+                        json.dumps(key, ensure_ascii=ensure_ascii, allow_nan=False)
+                        + ":"
+                        + encode(item[key])
+                        for key in keys
+                    )
+                    + "}"
+                )
+            if isinstance(item, (list, tuple)):
+                return "[" + ",".join(map(encode, item)) + "]"
+            return json.dumps(item, ensure_ascii=ensure_ascii, allow_nan=False)
+
+        return encode(value)
+
+
+_WORKER_TAGS = ("$python_text", "$python_object", "$python_integer")
+# Keep decimal tokens below even the smallest Python digit cap.
+_WORKER_INTEGER_BITS = 1024
 
 
 def _worker_values(value: Any) -> Any:
@@ -42,10 +117,7 @@ def _worker_values(value: Any) -> Any:
             active.remove(identity)
             if operation == "object":
                 result = dict(zip(keys, children, strict=True))
-                if len(result) == 1 and next(iter(result)) in {
-                    "$python_text",
-                    "$python_object",
-                }:
+                if len(result) == 1 and next(iter(result)) in _WORKER_TAGS:
                     values.append({"$python_object": list(map(list, result.items()))})
                 else:
                     values.append(result)
@@ -53,6 +125,8 @@ def _worker_values(value: Any) -> Any:
                 values.append(children)
         elif isinstance(item, str) and _SURROGATES.search(item):
             values.append({"$python_text": item.encode("utf-8", "surrogatepass").hex()})
+        elif type(item) is int and item.bit_length() > _WORKER_INTEGER_BITS:
+            values.append({"$python_integer": hex(item)})
         elif isinstance(item, (dict, list, tuple)):
             identity = id(item)
             if identity in active:
@@ -86,7 +160,7 @@ def _worker_key(key: Any) -> str:
 
 
 def worker_dumps(value: Any) -> str:
-    """Preserve Python code points without recursive container encoding."""
+    """Preserve Python code points and large integers in iterative JSON encoding."""
     pending: list[tuple[str, Any]] = [("value", _worker_values(value))]
     output: list[str] = []
     while pending:
@@ -117,7 +191,7 @@ def worker_dumps(value: Any) -> str:
 
 
 def worker_object(pairs: list[tuple[str, Any]]) -> Any:
-    """Decode canonical worker text tags after rejecting repeated fields."""
+    """Decode canonical worker tags after rejecting repeated fields."""
     result = unique_object(pairs)
     if set(result) == {"$python_object"}:
         entries = result["$python_object"]
@@ -126,10 +200,15 @@ def worker_object(pairs: list[tuple[str, Any]]) -> Any:
             or len(entries) != 1
             or not isinstance(entries[0], list)
             or len(entries[0]) != 2
-            or entries[0][0] not in ("$python_text", "$python_object")
+            or entries[0][0] not in _WORKER_TAGS
         ):
             raise ValueError("invalid worker object")
         return dict(entries)
+    if set(result) == {"$python_integer"}:
+        integer = canonical_integer(result["$python_integer"])
+        if integer.bit_length() <= _WORKER_INTEGER_BITS:
+            raise ValueError("noncanonical worker integer")
+        return integer
     if set(result) != {"$python_text"}:
         return result
     payload = result["$python_text"]

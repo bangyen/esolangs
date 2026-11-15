@@ -1,8 +1,11 @@
 """Execution tests for the Whitespace interpreter."""
 
+import subprocess
+import sys
+
 import pytest
 
-from esolangs import ExecutionLimits
+from esolangs import ExecutionLimits, ExecutionResult, Language, encode_inputs
 from esolangs.exceptions import (
     ArgumentError,
     HaltError,
@@ -40,6 +43,7 @@ ADD, SUB, MUL, DIV, MOD = (
 )
 STORE, RETRIEVE = T + T + S, T + T + T
 OUT_CHAR, OUT_NUM = T + L + S + S, T + L + S + T
+READ_CHAR, READ_NUM = T + L + T + S, T + L + T + T
 END = L + L + L
 
 
@@ -93,6 +97,41 @@ def test_a_read_with_no_input_halts() -> None:
     for kind in ("read_char", "read_num"):
         with pytest.raises(HaltError, match="input left"):
             _advance((0, (0,), (), (), False), [(kind, 0)], {})
+
+
+@pytest.mark.parametrize(
+    ("command", "stdin"),
+    [(READ_CHAR, "A"), (READ_CHAR, ""), (READ_NUM, "7\n"), (READ_NUM, "x\n")],
+)
+def test_missing_read_destination_fault_does_not_consume_input(command, stdin) -> None:
+    api = Language("Whitespace")
+    source = command + END
+    for options, steps in (
+        ({}, None),
+        ({"limits": ExecutionLimits(max_steps=2)}, 0),
+        ({"isolated": True}, None),
+    ):
+        outcome = api.execute(source, stdin=stdin, **options)
+        assert isinstance(outcome.error, HaltError)
+        assert str(outcome.error) == "the stack is empty, so there is no top to pop"
+        assert outcome.observation == ExecutionResult("", 0, 0, 0, steps=steps)
+
+    debugger = api.make_debugger(source, stdin=stdin)
+    snapshot = debugger.snapshot()
+    for _ in range(2):
+        with pytest.raises(HaltError, match="the stack is empty") as caught:
+            debugger.step()
+        assert debugger.snapshot() == snapshot
+        assert not debugger.halted
+        assert caught.value.observation == ExecutionResult("", 0, 0, 0, steps=0)
+
+
+def test_char_read_with_destination_still_echoes() -> None:
+    api = Language("Whitespace")
+    source = push(0) + READ_CHAR + push(0) + RETRIEVE + OUT_CHAR + END
+    result = api.run(source, stdin="A", isolated=True)
+    assert result == api.run(source, stdin="A")
+    assert (result.output, result.input_position, result.input_reads) == ("A", 1, 1)
 
 
 def test_advancing_a_done_state_is_a_no_op() -> None:
@@ -178,8 +217,58 @@ def test_character_output_uses_the_code_point_range(tmp_path) -> None:
     _check_lossless_containers(tmp_path)
 
 
+@pytest.mark.medium
+def test_cli_runs_generated_whitespace_without_an_empty_source_note(tmp_path) -> None:
+    command = [sys.executable, "-m", "esolangs"]
+    generated = subprocess.run(
+        [*command, "generate", "Whitespace", "01"],
+        capture_output=True,
+        timeout=15,
+        check=True,
+    )
+    assert generated.stdout
+    assert not generated.stdout.strip()
+    path = tmp_path / "program.ws"
+    path.write_bytes(generated.stdout)
+    for bit in (0, 1):
+        result = subprocess.run(
+            [*command, "run", "Whitespace", str(path)],
+            input=encode_inputs("Whitespace", [bit]).encode(),
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+        assert (result.stdout, result.stderr) == (str(bit).encode(), b"")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("options", "code"), [([], 1), (["--isolated"], 1), (["--max-steps", "4"], 124)]
+)
+def test_cli_rejects_surrogate_output_on_a_pipe(tmp_path, options, code) -> None:
+    source = push(65) + OUT_CHAR + push(0xD800) + OUT_CHAR + END
+    assert wrun(source).encode("utf-8", "surrogatepass") == b"A\xed\xa0\x80"
+    path = tmp_path / "surrogate.ws"
+    path.write_text(source, encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "-m", "esolangs", "run", *options, "Whitespace", str(path)],
+        input=b"",
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+    assert (result.returncode, result.stdout) == (code, b"")
+    assert b"surrogate at character 1" in result.stderr
+    assert b"UTF-8" in result.stderr
+    if code == 124:
+        assert b"omitted partial output" in result.stderr
+        assert b"execution stopped at the max_steps bound" in result.stderr
+
+
 def _check_lossless_containers(tmp_path):
+    import gzip
     import io
+    import json
 
     import esolangs
 
@@ -208,8 +297,26 @@ def _check_lossless_containers(tmp_path):
         == "A"
     )
     assert api.execute(path).unwrap().output == "A"
-    api.to_file(artifact, path, gzip=True)
-    assert api.from_file(path).source == source
+    archive = io.BytesIO()
+    with gzip.GzipFile("original.ws", "wb", fileobj=archive, mtime=123) as member:
+        member.write(source.encode())
+    data = archive.getvalue()
+    path.write_bytes(data)
+    compressed = api.from_file(path)
+    assert isinstance(compressed.source, esolangs.CompressedText)
+    assert compressed.source.to_gzip() == data
+    assert str(compressed.source) == source
+    normalized = api.from_file(path, normalize=True)
+    assert normalized == compressed
+    document = api.to_json(normalized)
+    assert document == api.to_json(path)
+    assert json.loads(document)["kind"] == "gzip"
+    restored = api.from_json(document)
+    assert restored == compressed
+    api.to_file(restored, path, gzip=True, normalize=True)
+    assert path.read_bytes() == data
+    assert api.run(compressed).output == "A"
+    assert api.run(restored).output == "A"
     assert api.run(path).output == "A"
     # Raw text names no language; normalize appended "\n", which is code here.
     esolangs.to_file("Whitespace", source, path, normalize=True)
@@ -219,7 +326,7 @@ def _check_lossless_containers(tmp_path):
 
 
 def test_numeric_reads_consume_one_complete_line() -> None:
-    read = push(65) + OUT_CHAR + push(0) + T + L + T + T
+    read = push(65) + OUT_CHAR + push(0) + READ_NUM
     code = read + push(0) + RETRIEVE + OUT_NUM + END
     valid = {"12\nQ": "12", " -12 \nQ": "-12", "+7": "7", "3\r\nQ": "3"}
     for stdin, expected in valid.items():

@@ -1,24 +1,44 @@
 """Reading a program and stdin under a bound, and writing the answer out.
 
-Both can block forever (a fifo, a pipe nobody writes to), so every read
-carries a size and a deadline, and two notices say why nothing happened.
+Input can block forever on a FIFO or pipe. Deadlines and notices say why
+nothing happened, and program files are read within a byte bound.
 """
 
 from __future__ import annotations
 
-import codecs
+import os
+import select
+import stat
 import sys
 import threading
-from collections.abc import Callable
-from contextlib import AbstractContextManager
+from collections.abc import Buffer, Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from contextvars import copy_context
+from errno import EAGAIN
+from io import BufferedReader, FileIO
+from math import ceil
+from time import monotonic, sleep
+from typing import BinaryIO, cast
 
 from esolangs.artifacts import ProgramArtifact
-from esolangs.cli.args import _fail
+from esolangs.cli.args import _abandon_output, _diagnostic, _fail
 from esolangs.cli.hints import _TIMEOUT_EXIT, _decode_note
 from esolangs.exceptions import EsolangError
 from esolangs.operations.source import _check_program
+from esolangs.registry import Catalog, get_catalog
+from esolangs.runtime._files import (
+    _BLOCK,
+    StreamReadTimeoutError,
+    _binary_snapshot,
+    _time_remaining,
+    read_snapshot,
+    stream_read_deadline,
+)
 from esolangs.runtime._program import Program
 from esolangs.runtime._source import _FileSource
+from esolangs.runtime._wait import wait_slice
+from esolangs.runtime.source_hints import source_read_error
+from esolangs.settings import DialectSettings
 
 #: How long a blocking stdin read waits before it says that it is waiting.
 #: Shorter than the run notice: a read that has not finished is far more
@@ -26,13 +46,13 @@ from esolangs.runtime._source import _FileSource
 _WAITING_NOTICE_AFTER = 3.0
 
 
-#: The most a program file may hold.  Two orders of magnitude above the
-#: largest program any generator here produces.
+#: Cap source streams without a known file size, including endless devices.
 _MAX_PROGRAM_BYTES = 1024 * 1024
+#: A gzip-native runtime allows a larger source stream for its raw export.
+_MAX_GZIP_NATIVE_PROGRAM_BYTES = 32 * _MAX_PROGRAM_BYTES
 
 
-#: How long to wait for a program file that is not delivering, when no
-#: ``--execution-timeout`` was given to bound it instead.
+#: Fallback deadline for reading a program file.
 _READ_DEADLINE = 10.0
 
 
@@ -50,7 +70,9 @@ class _DelayedNotice:
 
     def __init__(self, after: float, message: str) -> None:
         """Arm the notice to write ``message`` after ``after`` seconds."""
-        self._timer = threading.Timer(after, sys.stderr.write, args=(message,))
+        self._timer = threading.Timer(
+            after, _diagnostic, args=(message,), kwargs={"ready_only": True}
+        )
         self._timer.daemon = True
 
     def __enter__(self) -> None:
@@ -82,13 +104,46 @@ def _waiting_notice(hint: str = "") -> _DelayedNotice:
 
 
 def _read_program(
-    path: str, timeout: float | None = None, *, language: str
+    path: str,
+    timeout: float | None = None,
+    *,
+    language: str,
+    timeout_flag: str = "",
+    settings: DialectSettings | None = None,
+    catalog: Catalog | None = None,
 ) -> ProgramArtifact[Program]:
-    """Read bounded source, refusing a non-text or oversized file."""
-    try:
+    """Read a native source snapshot under the acquisition deadline."""
+    started = monotonic()
+    catalog = get_catalog(catalog)
+    gzip_native = catalog.languages[language].runtime.compressed_source
+    data = _bounded_read(
+        path,
+        timeout,
+        timeout_flag=timeout_flag,
+        max_bytes=_MAX_GZIP_NATIVE_PROGRAM_BYTES if gzip_native else _MAX_PROGRAM_BYTES,
+    )
+
+    def decode() -> ProgramArtifact[Program]:
         return _check_program(
-            language, _FileSource(path, _bounded_read(path, timeout)), normalize=True
+            language,
+            _FileSource(path, data),
+            normalize=True,
+            settings=settings,
+            catalog=catalog,
         )
+
+    try:
+        if timeout is None:
+            return decode()
+        remaining = timeout - (monotonic() - started)
+        bound = f" ({timeout_flag})" if timeout_flag else ""
+
+        def on_timeout() -> None:
+            _fail(f"gave up decoding {path} after {timeout:g}s{bound}", _TIMEOUT_EXIT)
+
+        if remaining <= 0:
+            on_timeout()
+        return _slurp_thread(decode, remaining, on_timeout=on_timeout)
     except EsolangError as exc:
         _fail(exc)
         raise  # pragma: no cover - _fail exits
@@ -96,7 +151,7 @@ def _read_program(
 
 def _note(message: str) -> None:
     """Write one advisory line to stderr, without Python's warning framing."""
-    sys.stderr.write(f"{message}\n")
+    _diagnostic(f"{message}\n")
 
 
 def _slurp_thread[SlurpT](
@@ -120,52 +175,72 @@ def _slurp_thread[SlurpT](
         except BaseException as exc:
             box.append(exc)
 
-    reader = threading.Thread(target=_slurp, daemon=True)
+    deadline = None if timeout is None else monotonic() + timeout
+    reader = threading.Thread(target=copy_context().run, args=(_slurp,), daemon=True)
     reader.start()
-    if notice is None:
-        reader.join(timeout)
-    else:
-        with notice:
-            reader.join(timeout)
+    with notice if notice is not None else nullcontext():
+        # A signal delivered to the reader may leave the main thread's join
+        # asleep even though Python must handle that signal on the main thread.
+        while reader.is_alive():
+            waited = wait_slice(deadline, monotonic())
+            if waited <= 0:
+                break
+            reader.join(waited)
     if reader.is_alive():
         on_timeout()
     # A finished thread always appended; a live one exited above.
     result = box[0]
+    if isinstance(result, StreamReadTimeoutError):
+        on_timeout()
     if isinstance(result, BaseException):
         raise result
     return result
 
 
-def _bounded_read(path: str, timeout: float | None) -> bytes:
-    """Open and read ``path``, with a size cap and a deadline.
-
-    Only acquisition runs on the daemon thread; interpreter decoding follows
-    on the caller's thread. The cap applies before any decoding.
-    """
+def _bounded_read(
+    path: str,
+    timeout: float | None,
+    *,
+    timeout_flag: str = "",
+    max_bytes: int = _MAX_PROGRAM_BYTES,
+) -> bytes:
+    """Read up to the opening file size or the stream cap, under a deadline."""
     waited = timeout if timeout is not None else _READ_DEADLINE
+    deadline = monotonic() + waited
 
     def _read_file() -> bytes:
         try:
-            with open(path, "rb") as handle:
-                return handle.read(_MAX_PROGRAM_BYTES + 1)
+            with open(path, "rb") as handle, stream_read_deadline(deadline):
+                if isinstance(handle, BufferedReader):
+                    opened = os.fstat(handle.fileno())
+                    # Pseudo-files can report a zero size and still yield data.
+                    if stat.S_ISREG(opened.st_mode) and opened.st_size > 0:
+                        _time_remaining(deadline)
+                        size = max(0, opened.st_size - handle.tell())
+                        return _binary_snapshot(
+                            handle, None, size, deadline, handle.read1
+                        )
+                result = read_snapshot(handle, size=max_bytes + 1)
+                if len(result) > max_bytes:
+                    _fail(
+                        f"{path} is larger than the {max_bytes // 1024} KiB "
+                        "program file limit"
+                    )
+                return result
+        except StreamReadTimeoutError:
+            raise
         except OSError as exc:
-            _fail(f"cannot read {path}: {exc}")
+            _fail(source_read_error(path, exc))
 
     def _on_timeout() -> None:
+        bound = f" ({timeout_flag})" if timeout_flag else ""
         _fail(
-            f"gave up reading {path} after {waited:g}s -- it is not "
+            f"gave up reading {path} after {waited:g}s{bound} -- it is not "
             f"delivering data (a FIFO with no writer, or a device)",
             _TIMEOUT_EXIT,
         )
 
-    result = _slurp_thread(_read_file, waited, on_timeout=_on_timeout)
-    if len(result) > _MAX_PROGRAM_BYTES:
-        _fail(
-            f"{path} is larger than the {_MAX_PROGRAM_BYTES // 1024} KiB this "
-            f"reads; the largest program this package generates is far under "
-            f"it, so this is almost certainly not a program"
-        )
-    return result
+    return _slurp_thread(_read_file, waited, on_timeout=_on_timeout)
 
 
 def _smuggled_bytes(text: str) -> UnicodeDecodeError | None:
@@ -194,72 +269,213 @@ def _smuggled_bytes(text: str) -> UnicodeDecodeError | None:
     return None
 
 
-def _read_stdin(timeout: float | None = None, hint: str = "") -> str:
+def _read_pipe_without_poll(
+    stream: BufferedReader, fd: int, deadline: float | None
+) -> bytes:
+    """Drain an anonymous pipe where poll is unavailable, including Windows."""
+    blocking = os.get_blocking(fd)
+    data = bytearray()
+    while True:
+        remaining = _time_remaining(deadline)
+        if blocking:
+            os.set_blocking(fd, False)
+        try:
+            chunk: bytes | None = stream.read(_BLOCK)
+        except BlockingIOError:
+            chunk = None
+        finally:
+            if blocking:
+                os.set_blocking(fd, True)
+        if chunk is None:
+            # Restore the caller's mode before waiting for more data.
+            sleep(0.01 if remaining is None else min(0.01, remaining))
+        elif not chunk:
+            return bytes(data)
+        else:
+            data.extend(chunk)
+
+
+def _read_buffered_stdin(stream: BufferedReader, deadline: float | None) -> bytes:
+    """Drain buffered bytes without holding the stdin lock across a pipe wait."""
+    raw = stream.raw
+    if not isinstance(raw, FileIO):
+        return read_snapshot(stream)
+    fd = raw.fileno()
+    mode = os.fstat(fd).st_mode
+    if stat.S_ISREG(mode):
+        return read_snapshot(stream)
+    if not hasattr(select, "poll"):
+        if stat.S_ISFIFO(mode):
+            return _read_pipe_without_poll(stream, fd, deadline)
+        return read_snapshot(raw)
+    if not os.get_blocking(fd):
+        return read_snapshot(stream)
+    poller = select.poll()
+    poller.register(fd, select.POLLIN)
+    data = bytearray()
+    while True:
+        remaining = _time_remaining(deadline)
+        timeout = None if remaining is None else min(ceil(remaining * 1000), 2**31 - 1)
+        if poller.poll(timeout):
+            # read1 consumes buffered bytes or performs at most one ready read.
+            chunk = stream.read1(_BLOCK)
+            if not chunk:
+                return bytes(data)
+            data.extend(chunk)
+
+
+def _read_stdin(
+    timeout: float | None = None,
+    hint: str = "",
+    *,
+    timeout_flag: str = "",
+    terminal_prompt: str | None = None,
+) -> str:
     """Return this command's stdin, or exit if it is not text or never comes.
 
-    ``sys.stdin.read()`` blocks until EOF, so an open, unwritten pipe hung
-    the command before ``--execution-timeout`` could apply.  The read runs on a
-    daemon thread bounded by ``--execution-timeout``, announced if still waiting; a
-    thread rather than :func:`select.select` because tests supply an
-    object with no ``fileno``.
+    Piped reads run on a daemon thread to apply deadlines and announce
+    long waits. A terminal prompt opts into interactive input.
     """
-    # None: fd 0 was closed at startup (``<&-``), an internal error, exit 70.
-    if sys.stdin is None or sys.stdin.isatty():
+    stdin = sys.stdin
+    if stdin is None or getattr(stdin, "closed", False):
         return ""
+    terminal = stdin.isatty()
+    if terminal:
+        if terminal_prompt is None:
+            return ""
+        _note(terminal_prompt)
+    deadline = None if timeout is None else monotonic() + timeout
 
     def _read_text() -> str:
+        stream = cast("BinaryIO | None", getattr(stdin, "buffer", None))
         try:
-            return sys.stdin.read()
+            with stream_read_deadline(deadline):
+                if isinstance(stream, BufferedReader):
+                    return _read_buffered_stdin(stream, deadline).decode("utf-8")
+                if stream is not None:
+                    return read_snapshot(stream).decode("utf-8")
+                return read_snapshot(stdin)
+        except StreamReadTimeoutError:
+            raise
         except UnicodeDecodeError as exc:
             _fail(f"cannot read stdin: not text ({_decode_note(exc)})")
+        except OSError as exc:
+            _fail(f"cannot read stdin: {exc}")
 
     def _on_timeout() -> None:
+        bound = f" ({timeout_flag})" if timeout_flag else ""
         _fail(
-            f"no input arrived on stdin within {timeout:g}s, and nothing "
-            f"closed it{hint}",
+            f"stdin did not reach EOF within {timeout:g}s{bound}{hint}",
             _TIMEOUT_EXIT,
         )
 
-    result = _slurp_thread(
-        _read_text, timeout, notice=_waiting_notice(hint), on_timeout=_on_timeout
-    )
-    hidden = _smuggled_bytes(result)
-    if hidden is not None:
+    # An interactive read has no deadline. Keeping it on the main thread
+    # lets Ctrl-C interrupt it without leaving a reader holding stdin's lock.
+    if terminal and timeout is None:
+        result = _read_text()
+    else:
+        result = _slurp_thread(
+            _read_text, timeout, notice=_waiting_notice(hint), on_timeout=_on_timeout
+        )
+    if (hidden := _smuggled_bytes(result)) is not None:
         _fail(f"cannot read stdin: not text ({_decode_note(hidden)})")
     return result
 
 
-def _write_output(text: str) -> None:
-    """Write program output to stdout, whatever bytes it turned out to be.
+class _StdoutError(Exception):
+    """A write or flush failed at the output destination."""
 
-    A program can print a lone surrogate (a print command emits the
-    accumulator as an unbounded character), which made ``sys.stdout.write``
-    raise a nineteen-line traceback.  When the text stream refuses, write
-    through the byte stream with ``surrogatepass``, keeping ``run --help``'s
-    verbatim promise; a stream with no ``buffer`` gets an escaped form.  A
-    stream that cannot encode a character at all (an ASCII locale) gets it
-    backslash-escaped, since ``surrogatepass`` raised again there (exit 70).
-    """
-    stream = getattr(sys.stdout, "buffer", None)
-    if stream is None:
-        # A text-only stream (an in-process StringIO) takes any str verbatim.
-        try:
-            sys.stdout.write(text)
-        except UnicodeEncodeError:
-            sys.stdout.write(text.encode("utf-8", "backslashreplace").decode("utf-8"))
+    def __init__(self, error: OSError) -> None:
+        """Retain the cause for the closed-pipe policy."""
+        self.error = error
+        super().__init__(str(error))
+
+
+class _StdoutEncodingError(Exception):
+    """Output text cannot be written as UTF-8."""
+
+
+@contextmanager
+def _complete_stdout_writes() -> Iterator[None]:
+    """Check unbuffered stdout writes without changing the text encoder."""
+    raw = getattr(sys.stdout, "buffer", None)
+    if not isinstance(raw, FileIO):
+        yield
         return
-    encoding = sys.stdout.encoding or "utf-8"
+    write = raw.write
+    attributes = vars(raw)
+    shadowed = "write" in attributes
+    previous = attributes.get("write")
+
+    def complete(data: Buffer) -> int:
+        remaining = memoryview(data).cast("B")
+        total = len(remaining)
+        while remaining:
+            written = write(remaining)
+            if not written:
+                raise BlockingIOError(
+                    EAGAIN,
+                    "write could not complete without blocking",
+                    total - len(remaining),
+                )
+            remaining = remaining[written:]
+        return total
+
+    # TextIOWrapper discards the raw write count. Guard the existing FileIO
+    # rather than replacing the wrapper and losing its encoder state.
+    attributes["write"] = complete
     try:
-        text.encode(encoding)  # Strict: ``main`` made the stream itself lenient.
-    except UnicodeEncodeError:
-        utf8 = codecs.lookup(encoding).name == "utf-8"
+        yield
+    finally:
+        if shadowed:
+            attributes["write"] = previous
+        else:
+            del attributes["write"]
+
+
+def _write_output(data: str | bytes, *, utf8: bool = True) -> None:
+    """Write data to stdout and distinguish destination errors from faults."""
+    stream = getattr(sys.stdout, "buffer", None)
+    if (
+        isinstance(data, str)
+        and utf8
+        and stream is not None
+        and not sys.stdout.isatty()
+    ):
+        try:
+            data = data.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise _StdoutEncodingError(
+                f"output contains a surrogate at character {exc.start} "
+                "and cannot be encoded as UTF-8"
+            ) from exc
+    try:
+        if isinstance(data, bytes):
+            sys.stdout.buffer.write(data)
+        else:
+            try:
+                sys.stdout.write(data)
+            except UnicodeEncodeError:
+                encoding = sys.stdout.encoding or "utf-8"
+                sys.stdout.write(
+                    data.encode(encoding, "backslashreplace").decode(encoding)
+                )
+    except KeyboardInterrupt:
+        _abandon_output(sys.stdout)
+        raise
+    except OSError as exc:
+        raise _StdoutError(exc) from exc
+
+
+def _flush_stdout() -> None:
+    """Flush buffered output while the CLI can report a destination error."""
+    try:
         sys.stdout.flush()
-        stream.write(
-            text.encode(encoding, "surrogatepass" if utf8 else "backslashreplace")
-        )
-        stream.flush()
-        return
-    sys.stdout.write(text)
+    except KeyboardInterrupt:
+        _abandon_output(sys.stdout)
+        raise
+    except OSError as exc:
+        raise _StdoutError(exc) from exc
 
 
 def _emit_partial(exc: EsolangError) -> None:
@@ -271,9 +487,13 @@ def _emit_partial(exc: EsolangError) -> None:
     """
     if not exc.partial_output:
         return
-    _write_output(exc.partial_output)
+    try:
+        _write_output(exc.partial_output)
+    except _StdoutEncodingError as error:
+        _note(f"note: omitted partial output. {error}")
+        return
     # Terminal only, as on success: a pipe got "\x01\n" for "\x01", and a
     # --max-output 3 cap 4 bytes.
     if not exc.partial_output.endswith("\n") and sys.stdout.isatty():
-        sys.stdout.write("\n")
-    sys.stdout.flush()
+        _write_output("\n")
+    _flush_stdout()

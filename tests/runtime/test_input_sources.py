@@ -1,0 +1,378 @@
+"""Execution snapshots caller-owned stdin before starting the interpreter."""
+
+import io
+import os
+import select
+from contextvars import ContextVar
+from threading import Event, Thread
+
+import pytest
+
+import esolangs
+from esolangs.runtime.io import ScriptedIO
+from esolangs.vm import complete_vm
+from tests.support.reference import REFERENCE
+
+
+@pytest.mark.parametrize("prepared", [False, True])
+@pytest.mark.parametrize("route", ["native", "bounded", "isolated", "vm", "debugger"])
+def test_invocation_uses_the_first_managed_input_reader(prepared, route) -> None:
+    events = []
+
+    class Program:
+        def read(self):
+            events.append("source")
+            return ",."
+
+    class Input:
+        @property
+        def read(self):
+            events.append("lookup")
+            value = b"A" if events.count("lookup") == 1 else b"B"
+
+            def consume():
+                events.append("read")
+                return value
+
+            return consume
+
+    api = esolangs.Language(REFERENCE)
+    target = api.prepare(Program()) if prepared else api
+    arguments = () if prepared else (Program(),)
+    stdin = Input()
+    if route == "vm":
+        output = complete_vm(target.make_vm(*arguments, stdin=stdin))
+    elif route == "debugger":
+        debugger = target.make_debugger(*arguments, stdin=stdin)
+        assert debugger.run() == "halted"
+        output = debugger.output
+    else:
+        limits = esolangs.ExecutionLimits(max_steps=2) if route == "bounded" else None
+        result = target.run(
+            *arguments, stdin=stdin, limits=limits, isolated=route == "isolated"
+        )
+        output = result.output
+        assert result.input_position == result.input_reads == 1
+
+    assert output == "A"
+    ordered = ["source", "lookup"] if prepared else ["lookup", "source"]
+    assert events == [*ordered, "read"]
+
+
+@pytest.mark.parametrize("route", ["native", "bounded", "isolated", "vm", "debugger"])
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"scale": 1}, "scale is only supported"),
+        ({"settings": object()}, "settings must be a DialectSettings"),
+        ({"seed": 1}, "seed"),
+    ],
+)
+def test_invocation_rejects_options_before_accessing_streams(route, options, message):
+    class Untouched:
+        @property
+        def read(self):
+            pytest.fail("invalid options accessed a stream")
+
+    api = esolangs.Language(REFERENCE)
+    if route == "vm":
+        invoke = api.make_vm
+    elif route == "debugger":
+        invoke = api.make_debugger
+    else:
+        invoke = api.run
+        options = options | {"isolated": route == "isolated"}
+        if route == "bounded":
+            options["limits"] = esolangs.ExecutionLimits(max_steps=2)
+
+    with pytest.raises(esolangs.ArgumentError, match=message):
+        invoke(Untouched(), stdin=Untouched(), **options)
+
+
+def test_standalone_scripted_io_binds_its_reader_once() -> None:
+    class Input:
+        calls = 0
+
+        @property
+        def read(self):
+            self.calls += 1
+            return lambda: "A" if self.calls == 1 else "B"
+
+    stdin = Input()
+    assert ScriptedIO(stdin).input_char() == ord("A")
+    assert stdin.calls == 1
+
+
+@pytest.fixture
+def nonblocking_pipe():
+    if not hasattr(select, "poll"):
+        pytest.skip("raw nonblocking pipes require poll")
+    read_fd, write_fd = os.pipe()
+    with io.FileIO(read_fd, "rb") as raw, io.FileIO(write_fd, "wb") as writer:
+        os.set_blocking(read_fd, False)
+        yield raw, writer
+
+
+@pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
+@pytest.mark.parametrize("buffered", [False, True])
+def test_nonblocking_binary_stdin_waits_for_complete_utf8(
+    nonblocking_pipe, budget, buffered
+):
+    raw, writer = nonblocking_pipe
+    would_block = Event()
+    resumed = Event()
+
+    class ObservedFile(io.FileIO):
+        def read(self, *args):
+            chunk = super().read(*args)
+            if chunk is None:
+                would_block.set()
+            return chunk
+
+        def readinto(self, *args):
+            count = super().readinto(*args)
+            if count is None:
+                would_block.set()
+            return count
+
+    def supply_rest() -> None:
+        if would_block.wait(3):
+            writer.write(b"\xa9")
+            resumed.set()
+        writer.close()
+
+    writer.write(b"\xc3")
+    feeder = Thread(target=supply_rest)
+    feeder.start()
+    try:
+        observed = ObservedFile(raw.fileno(), "rb", closefd=False)
+        with io.BufferedReader(observed) if buffered else observed as source:
+            if buffered:
+                assert source.peek(1) == b"\xc3"
+            result = esolangs.run(
+                REFERENCE, ",.", stdin=source, limits=esolangs.ExecutionLimits(**budget)
+            )
+            assert not source.closed
+            assert not os.get_blocking(source.fileno())
+    finally:
+        would_block.set()
+        feeder.join(4)
+    assert resumed.is_set()
+    assert result.output == "é"
+    assert result.input_position == result.input_reads == 1
+
+
+def test_nonblocking_text_stdin_does_not_execute_a_partial_input(nonblocking_pipe):
+    raw, writer = nonblocking_pipe
+    writer.write(b"A")
+    with io.TextIOWrapper(io.BufferedReader(raw)) as source:
+        outcome = esolangs.execute(REFERENCE, ",.", stdin=source)
+        assert isinstance(outcome.error, esolangs.ArgumentError)
+        assert "cannot detect EOF" in str(outcome.error)
+        assert outcome.observation == esolangs.ExecutionResult("", None, None, None)
+        assert not source.closed
+        writer.close()
+        os.set_blocking(raw.fileno(), True)
+        assert esolangs.run(REFERENCE, ",.", stdin=source).output == "A"
+
+
+@pytest.mark.parametrize("blocking", [False, True])
+def test_buffered_read_write_pair_reads_through_eof(nonblocking_pipe, blocking):
+    raw, writer = nonblocking_pipe
+    os.set_blocking(raw.fileno(), blocking)
+    with io.FileIO(os.devnull, "wb") as sink, io.BufferedRWPair(raw, sink) as source:
+        writer.write(b"AB")
+        writer.close()
+        assert source.read(1) == b"A"
+        assert esolangs.run(REFERENCE, ",.", stdin=source).output == "B"
+        assert not source.closed
+        assert os.get_blocking(raw.fileno()) is blocking
+
+
+@pytest.mark.parametrize("budget", [{}, {"total_timeout": 5}])
+def test_buffered_read_write_pair_refuses_partial_input(nonblocking_pipe, budget):
+    raw, writer = nonblocking_pipe
+    limits = esolangs.ExecutionLimits(**budget)
+    with io.FileIO(os.devnull, "wb") as sink, io.BufferedRWPair(raw, sink) as source:
+        writer.write(b"A")
+        outcome = esolangs.execute(REFERENCE, ",.,.", stdin=source, limits=limits)
+        assert isinstance(outcome.error, esolangs.ArgumentError)
+        assert "stream would block" in str(outcome.error)
+        assert outcome.observation == esolangs.ExecutionResult("", None, None, None)
+        writer.write(b"B")
+        writer.close()
+        assert esolangs.run(REFERENCE, ",.", stdin=source, limits=limits).output == "B"
+        assert not source.closed
+        assert not os.get_blocking(raw.fileno())
+
+
+@pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
+def test_stdin_read_access_and_managed_errors_preserve_the_boundary(budget):
+    class NoReader:
+        @property
+        def read(self):
+            raise OSError("descriptor unavailable")
+
+    class WouldBlock:
+        def read(self):
+            return None
+
+    failure = esolangs.ExecutionTimeoutError("stdin provider stopped")
+    failure.bound = "preparation_timeout"
+
+    class Managed:
+        def read(self):
+            raise failure
+
+    api = esolangs.Language(REFERENCE)
+    limits = esolangs.ExecutionLimits(**budget)
+    program = io.StringIO(",.")
+    result = api.execute(program, stdin=NoReader(), limits=limits)
+    assert isinstance(result.error, esolangs.ArgumentError)
+    assert "descriptor unavailable" in str(result.error)
+    assert program.tell() == 0
+    result = api.execute(program, stdin=WouldBlock(), limits=limits)
+    assert isinstance(result.error, esolangs.ArgumentError)
+    assert "stream would block" in str(result.error)
+    assert result.error.observation is None
+    result = api.execute(",.", stdin=Managed(), limits=limits)
+    assert result.error is failure
+    assert result.bound == "preparation_timeout"
+
+
+@pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
+@pytest.mark.parametrize("channel", ["source", "stdin"])
+def test_acquisition_failure_keeps_the_nested_error_and_its_completed_result(
+    budget, channel
+) -> None:
+    api = esolangs.Language(REFERENCE)
+    inner = api.from_source(",+.")
+    expected = api.run(inner, stdin="1")
+    assert expected.output == "2"
+    assert expected.completion is not None
+    failures = []
+
+    class Reader:
+        def read(self):
+            try:
+                return api.evaluate(inner, [1]).answer
+            except esolangs.ProgramError as failure:
+                failures.append(failure)
+                raise
+
+    reader = Reader()
+    source, stdin = (reader, "A") if channel == "source" else (",.", reader)
+    result = api.execute(source, stdin=stdin, limits=esolangs.ExecutionLimits(**budget))
+    assert len(failures) == 1
+    assert result.status == "rejected"
+    assert result.error is failures[0]
+    assert result.observation == esolangs.ExecutionResult("", None, None, None)
+    with pytest.raises(esolangs.ProgramError, match="no answer") as caught:
+        result.unwrap()
+    assert caught.value is failures[0]
+    assert caught.value.observation == expected
+    assert caught.value.partial_output == expected.output
+
+
+@pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
+def test_source_and_stdin_providers_see_caller_context(budget):
+    source_text = ContextVar("source_text", default="+.")
+    input_text = ContextVar("input_text", default="B")
+
+    class Stream:
+        def __init__(self, value):
+            self.value = value
+
+        def read(self):
+            return self.value.get()
+
+    source_token = source_text.set(",.")
+    input_token = input_text.set("A")
+    try:
+        result = esolangs.run(
+            REFERENCE,
+            Stream(source_text),
+            stdin=Stream(input_text),
+            limits=esolangs.ExecutionLimits(**budget),
+        )
+    finally:
+        input_text.reset(input_token)
+        source_text.reset(source_token)
+    assert result.output == "A"
+    assert result.input_position == result.input_reads == 1
+
+
+@pytest.mark.parametrize(
+    "bound", ["execution_timeout", "preparation_timeout", "total_timeout"]
+)
+def test_nonblocking_stdin_prefix_does_not_complete_acquisition(
+    nonblocking_pipe, bound
+):
+    raw, writer = nonblocking_pipe
+    writer.write(b"A")
+    outcome = esolangs.execute(
+        REFERENCE, ",.", stdin=raw, limits=esolangs.ExecutionLimits(**{bound: 0.2})
+    )
+    assert isinstance(outcome.error, esolangs.ExecutionTimeoutError)
+    assert outcome.bound == bound
+    assert outcome.observation == esolangs.ExecutionResult("", None, None, None)
+    writer.write(b"B")
+    writer.close()
+    assert esolangs.run(REFERENCE, ",.", stdin=raw).output == "B"
+
+
+@pytest.mark.parametrize("block", ["program", "stdin"])
+def test_expired_acquisition_does_not_start_another_read(monkeypatch, block):
+    from esolangs.runtime import _isolated
+
+    started, release = Event(), Event()
+    threads, input_reads = [], []
+    read_context = ContextVar("read_context", default=False)
+
+    def capture_thread(*args, **kwargs):
+        thread = Thread(*args, **kwargs)
+        threads.append(thread)
+        return thread
+
+    class Program(io.StringIO):
+        def read(self, *args):
+            if block == "program":
+                wait()
+            return super().read(*args)
+
+    def wait():
+        assert read_context.get()
+        started.set()
+        release.wait(3)
+
+    class Input:
+        @property
+        def read(self):
+            if block == "stdin":
+                wait()
+            return self._read
+
+        def _read(self):
+            input_reads.append(True)
+            return "A"
+
+    monkeypatch.setattr(_isolated, "Thread", capture_thread)
+    program = Program(",.")
+    token = read_context.set(True)
+    try:
+        outcome = esolangs.execute(
+            REFERENCE,
+            program,
+            stdin=Input(),
+            limits=esolangs.ExecutionLimits(total_timeout=0.2),
+        )
+        assert started.is_set()
+        assert outcome.bound == "total_timeout"
+    finally:
+        read_context.reset(token)
+        release.set()
+        for thread in threads:
+            thread.join(4)
+    assert all(not thread.is_alive() for thread in threads)
+    assert not input_reads
+    assert program.tell() == (2 if block == "program" else 0)

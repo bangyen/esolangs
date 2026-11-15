@@ -47,8 +47,7 @@ def _value_at[T](
 
 def _watch[T](histories: dict[int, list[T]], index: int, name: str) -> list[T]:
     """Register a validated slot and return its live history."""
-    check_whole(index, name)
-    return histories.setdefault(index, [])
+    return histories.setdefault(check_whole(index, name), [])
 
 
 class Debugger(_ExecutionController):
@@ -68,7 +67,18 @@ class Debugger(_ExecutionController):
         self._cell_history: dict[int, list[int | None]] = {}
         self._stack_history: dict[int, list[object]] = {}
         self._suppressed: set[int] = set()
-        self._hits: set[int] = set()
+
+    def step(self) -> None:
+        """Execute a command and rearm breakpoints whose conditions clear."""
+        super().step()
+        breakpoints = self._breakpoints
+        still_holding = {
+            index
+            for index in self._suppressed
+            if self._breakpoints is breakpoints and breakpoints[index](self.vm)
+        }
+        if self._breakpoints is breakpoints:
+            self._suppressed = still_holding
 
     @property
     def ip(self) -> int | tuple[int, ...] | None:
@@ -116,6 +126,9 @@ class Debugger(_ExecutionController):
         (Cyclic tag records the dump in its snapshot).  Every ``make_vm``
         machine has one; a hand-written VM needs ``snapshot()`` for this.
         """
+        snapshot = getattr(self.vm, "snapshot", None)
+        if not callable(snapshot):
+            raise ArgumentError("vm must provide snapshot() to inspect internal state")
         return cast(SnapshotVM, self.vm).snapshot()
 
     def break_at(self, ip: int | tuple[int, ...]) -> None:
@@ -129,13 +142,17 @@ class Debugger(_ExecutionController):
         ``break_when(lambda vm: vm.ip is None)``.
         A position never reached is accepted (the protocol has no ``len``).
         """
+        if isinstance(ip, tuple):
+            ip = tuple(tuple.__iter__(ip))
         if isinstance(ip, int) and not isinstance(ip, bool):
-            pass  # Any int: AddSubJump and Subleq halt at -8 and -1.
-        elif not (
+            ip = int.__int__(ip)  # AddSubJump and Subleq halt at -8 and -1.
+        elif (
             isinstance(ip, tuple)
             and ip
             and all(isinstance(part, int) and not isinstance(part, bool) for part in ip)
         ):
+            ip = tuple(int.__int__(part) for part in ip)
+        else:
             raise ArgumentError(
                 f"ip must be an integer or a tuple of them, got {_argument_repr(ip)}"
             )
@@ -144,8 +161,8 @@ class Debugger(_ExecutionController):
             kind = "a coordinate tuple" if isinstance(here, tuple) else "an index"
             if isinstance(here, tuple) != isinstance(ip, tuple):
                 raise ArgumentError(
-                    f"this language's ip is {kind} (currently {here!r}), so a "
-                    f"breakpoint on {_argument_repr(ip)} could never fire"
+                    f"this language's ip is {kind} (currently {_argument_repr(here)}), "
+                    f"so a breakpoint on {_argument_repr(ip)} could never fire"
                 )
         self._breakpoints.append(lambda vm: vm.ip == ip)
 
@@ -154,11 +171,12 @@ class Debugger(_ExecutionController):
 
         A non-``int`` ``value`` raises ``ArgumentError``.
         """
-        check_whole(index, "index")
+        index = check_whole(index, "index")
         if isinstance(value, bool) or not isinstance(value, int):
             raise ArgumentError(
                 f"value must be an integer, got {_argument_repr(value)}"
             )
+        value = int.__int__(value)
         self._breakpoints.append(lambda vm: _value_at(vm.memory, index) == value)
 
     def break_on_stack(self, slot: int, value: object) -> None:
@@ -166,7 +184,7 @@ class Debugger(_ExecutionController):
 
         ``value`` is unchecked: a slot holds whatever its language pushes.
         """
-        check_whole(slot, "slot")
+        slot = check_whole(slot, "slot")
         self._breakpoints.append(
             lambda vm: (
                 slot < len(vm.stack)
@@ -190,6 +208,7 @@ class Debugger(_ExecutionController):
         """Stop when ``predicate(vm)`` holds; a catch-all for the rest.
 
         Callability and arity are checked here, not from inside the run loop.
+        Breakpoints added during a callback take effect at the next check.
         """
         if not callable(predicate):
             raise ArgumentError(
@@ -214,9 +233,9 @@ class Debugger(_ExecutionController):
 
         Resuming already suppresses the last hit until its condition goes false.
         """
-        self._breakpoints.clear()
-        self._suppressed.clear()
-        self._hits.clear()
+        # Give an active callback scan a distinct list and suppression set.
+        self._breakpoints = []
+        self._suppressed = set()
 
     def watch_cell(self, index: int) -> list[int | None]:
         """Record ``memory[index]`` each step, returning the history.
@@ -247,13 +266,6 @@ class Debugger(_ExecutionController):
             for slot, stack_history in self._stack_history.items():
                 stack_history.append(_value_at(stack, slot, from_top=True))
 
-    def _accept_stop(self) -> bool:
-        """Whether a breakpoint holds; if so, suppress it until it changes."""
-        if not self._stop_requested():
-            return False
-        self._suppressed = set(self._hits)
-        return True
-
     def _stop_requested(self) -> bool:
         """Whether a breakpoint fires now: one that holds and did not already.
 
@@ -261,10 +273,16 @@ class Debugger(_ExecutionController):
         Invisible for position and value breakpoints; the whole story for
         :meth:`break_on_output`, whose ``text in vm.output`` is true forever.
         """
-        hits = {i for i, cond in enumerate(self._breakpoints) if cond(self.vm)}
-        self._suppressed &= hits
-        self._hits = hits
-        return bool(hits - self._suppressed)
+        breakpoints = self._breakpoints
+        suppressed = self._suppressed
+        hits = {
+            i
+            for i, cond in enumerate(breakpoints[:])
+            if self._breakpoints is breakpoints and cond(self.vm)
+        }
+        if self._breakpoints is breakpoints:
+            self._suppressed = hits
+        return bool(hits - suppressed)
 
 
 def make_debugger(

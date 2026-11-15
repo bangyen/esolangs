@@ -18,7 +18,7 @@ from esolangs.exceptions import (
     TemplateError,
     UnknownLanguageError,
 )
-from esolangs.results import ExecutionResult
+from esolangs.results import CompletionReport, ExecutionResult
 
 OutcomeStatus = Literal["completed", "rejected", "input_exhausted", "limit", "fault"]
 
@@ -58,12 +58,20 @@ class ExecutionOutcome:
         """Require completion evidence or a matching unfinished failure."""
         if not isinstance(self.observation, ExecutionResult):
             raise ArgumentError("an outcome requires an execution observation")
+        status: str = self.status
+        if type(status) is not str:
+            if not issubclass(type(status), str):
+                raise ArgumentError("an outcome requires a text status")
+            status = str.__str__(status)
+            object.__setattr__(self, "status", status)
         if self.error is None:
-            if self.status != "completed" or self.observation.completion is None:
+            if status != "completed" or not isinstance(
+                self.observation.completion, CompletionReport
+            ):
                 raise ArgumentError("a completed outcome requires completion evidence")
         elif (
             not isinstance(self.error, EsolangError)
-            or self.status != _failure_status(self.error)
+            or status != _failure_status(self.error)
             or self.observation.completion is not None
         ):
             raise ArgumentError(
@@ -73,9 +81,11 @@ class ExecutionOutcome:
     @property
     def bound(self) -> str | None:
         """The exhausted caller-set budget, when the error declares one."""
-        return (
-            self.error.bound if isinstance(self.error, ExecutionBudgetError) else None
-        )
+        if isinstance(self.error, ExecutionBudgetError):
+            bound = getattr(self.error, "bound", None)
+            if isinstance(bound, str):
+                return bound
+        return None
 
     def unwrap(self) -> ExecutionResult:
         """Return completion or raise the retained public error."""
@@ -89,6 +99,12 @@ def _failed_outcome(error: EsolangError) -> ExecutionOutcome:
     observation = error.observation
     if observation is None:
         observation = ExecutionResult(error.partial_output, None, None, None)
+    elif (
+        isinstance(observation, ExecutionResult) and observation.completion is not None
+    ):
+        # A nested evaluation can fail while decoding completed output. Its
+        # evidence belongs to the original error, outside this invocation.
+        observation = ExecutionResult("", None, None, None)
     return ExecutionOutcome(_failure_status(error), observation, error=error)
 
 

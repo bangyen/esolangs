@@ -1,7 +1,12 @@
 """What ``--execution-timeout`` bounds, what it costs, and the code it exits with."""
 
+import os
+import subprocess
+import sys
 import time
+from importlib import import_module
 from pathlib import Path
+from threading import Event
 
 import pytest
 
@@ -31,6 +36,180 @@ _BAD_TIMEOUTS = [
 def test_a_bad_timeout_is_refused_with_exit_2(args, message, tmp_path, capsys) -> None:
     refused = _refused(f"run {args} prog:,.", tmp_path, capsys, "1\n")
     assert message in refused
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("bound", ["max_steps", "max_output"])
+def test_large_execution_budget_matches_python(tmp_path: Path, bound: str) -> None:
+    path = _program(tmp_path, "+.")
+    magnitude = 10**4401 + 1
+    operand = " \t+1_" + "0" * 4400 + "1 "
+    options = {bound: magnitude}
+    limits = esolangs.ExecutionLimits(**options)
+    expected = esolangs.run(REFERENCE, Path(path), limits=limits).output
+    assert expected == "\x01"
+    flag = f"--{bound.replace('_', '-')}"
+    result = subprocess.run(
+        [sys.executable, "-m", "esolangs", "run", f"{flag}={operand}", REFERENCE, path],
+        env={**os.environ, "PYTHONINTMAXSTRDIGITS": "4300"},
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=10,
+        check=False,
+    )
+    assert (result.returncode, result.stdout, result.stderr) == (
+        0,
+        expected.encode(),
+        b"",
+    )
+
+
+@pytest.mark.parametrize(
+    ("options", "acquisition", "worker_total"),
+    [
+        (["--total-timeout", "10", "--execution-timeout", "5"], 5, 10),
+        (["--execution-timeout", "5"], 5, 35),
+        (["--execution-timeout", "2592000"], 6, 2592030),
+    ],
+)
+def test_cli_and_worker_share_acquisition_and_total_budgets(
+    tmp_path, capsys, monkeypatch, options, acquisition, worker_total
+) -> None:
+    from esolangs.runtime import _isolated
+
+    run_cli = import_module("esolangs.cli.run")
+    now = 100.0
+    read_program = run_cli._read_program
+
+    def read_file(path, timeout, **options):
+        nonlocal now
+        assert timeout == acquisition
+        now += 2
+        return read_program(path, timeout, **options)
+
+    def read_stdin(timeout, _hint, **_options):
+        nonlocal now
+        assert timeout == acquisition - 2
+        now += 1
+        return ""
+
+    def launch(
+        _request, deadline, *, preparation_deadline, execution_timeout, **_options
+    ):
+        assert deadline == 100 + worker_total
+        assert preparation_deadline == 106
+        assert execution_timeout == int(options[-1])
+        return esolangs.execute(REFERENCE, "+.")
+
+    monkeypatch.setattr(run_cli, "monotonic", lambda: now)
+    monkeypatch.setattr(_isolated, "monotonic", lambda: now)
+    monkeypatch.setattr(_isolated, "_launch", launch)
+    monkeypatch.setattr(run_cli, "_read_program", read_file)
+    monkeypatch.setattr(run_cli, "_read_stdin", read_stdin)
+    assert (
+        call_main(
+            [
+                "run",
+                *options,
+                "--preparation-timeout",
+                "6",
+                REFERENCE,
+                _program(tmp_path, "+."),
+            ],
+            capsys,
+        )
+        == "\x01"
+    )
+
+
+@pytest.mark.parametrize("flag", ["--total-timeout", "--preparation-timeout"])
+def test_shortest_deadline_applies_to_blocked_stdin(
+    flag, tmp_path, capsys, monkeypatch
+) -> None:
+    from esolangs.cli import io
+
+    release = Event()
+
+    def blocked():
+        release.wait(2)
+        return ""
+
+    def read_stdin(*args, **kwargs):
+        monkeypatch.setattr(io.sys.stdin, "read", blocked)
+        return io._read_stdin(*args, **kwargs)
+
+    monkeypatch.setattr("esolangs.cli.run._read_stdin", read_stdin)
+    try:
+        with pytest.raises(SystemExit, match=r"^124$"):
+            call_main(
+                [
+                    "run",
+                    flag,
+                    "0.1",
+                    "--execution-timeout",
+                    "1",
+                    REFERENCE,
+                    _program(tmp_path, "+."),
+                ],
+                capsys,
+            )
+        assert f"({flag})" in capsys.readouterr().err
+    finally:
+        release.set()
+
+
+@pytest.mark.medium
+def test_blocked_stdin_pipe_exits_without_aborting(tmp_path: Path) -> None:
+    cmd = [
+        sys.executable,
+        "-m",
+        "esolangs",
+        "run",
+        "--preparation-timeout",
+        "0.2",
+        REFERENCE,
+        _program(tmp_path, ",."),
+    ]
+    with subprocess.Popen(
+        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    ) as child:
+        try:
+            # Keep the writer open through the child's shutdown.
+            assert child.wait(timeout=10) == 124
+        finally:
+            if child.poll() is None:
+                child.kill()
+        assert child.stderr is not None
+        diagnostic = child.stderr.read()
+    assert b"--preparation-timeout" in diagnostic
+    assert b"Fatal Python error" not in diagnostic
+
+
+def test_preparation_deadline_applies_to_decoding(
+    tmp_path, capsys, monkeypatch
+) -> None:
+    release = Event()
+
+    def decode(*_args, **_kwargs):
+        release.wait(2)
+        raise AssertionError("decoding should have timed out")
+
+    monkeypatch.setattr("esolangs.cli.io._check_program", decode)
+    try:
+        with pytest.raises(SystemExit, match=r"^124$"):
+            call_main(
+                [
+                    "run",
+                    "--preparation-timeout",
+                    "0.2",
+                    REFERENCE,
+                    _program(tmp_path, "+."),
+                ],
+                capsys,
+            )
+        assert "decoding" in capsys.readouterr().err
+    finally:
+        release.set()
 
 
 class TestTimeoutValuesAreCheckedOnce:

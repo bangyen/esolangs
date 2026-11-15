@@ -1,8 +1,12 @@
 """Execution keeps the same behavior across source and input containers."""
 
+import base64
+import gzip
 import io
+import json
+import os
 from pathlib import Path
-from threading import Event
+from threading import Event, Thread
 from typing import Any
 
 import pytest
@@ -10,8 +14,10 @@ import pytest
 import esolangs
 from esolangs.debugger import make_debugger
 from esolangs.operations.source import _check_program
+from esolangs.registry import LANGUAGES
+from tests.support.cli_support import _failure
 from tests.support.evaluation import _evaluate
-from tests.support.pick import languages
+from tests.support.pick import languages, one_where
 from tests.support.reference import REFERENCE
 
 _RASTERS = languages(source_kind="raster", boolean_generator=True)
@@ -112,11 +118,202 @@ def test_nonseekable_streams_are_read_once_from_the_current_position() -> None:
     assert esolangs.run(REFERENCE, source, stdin="Z").output == "Z"
 
 
+def test_managed_program_selects_the_read_descriptor_once() -> None:
+    class Stream:
+        lookups = 0
+        reads = 0
+
+        @property
+        def read(self):
+            self.lookups += 1
+            source = "+." if self.lookups == 1 else "++."
+
+            def snapshot() -> str:
+                self.reads += 1
+                return source
+
+            return snapshot
+
+    api = esolangs.Language(REFERENCE)
+    for run in (
+        api.run,
+        lambda stream: api.prepare(stream).run(),
+        lambda stream: api.run(api.from_json(api.to_json(stream))),
+    ):
+        stream = Stream()
+        assert run(stream).output == "\x01"
+        assert (stream.lookups, stream.reads) == (1, 1)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX nonblocking pipes")
+def test_nonblocking_raw_program_waits_for_a_delayed_suffix() -> None:
+    prefix_read = Event()
+
+    class ProgramReader(io.FileIO):
+        def read(self, size=-1):
+            chunk = super().read(size)
+            if chunk == b"+":
+                prefix_read.set()
+            return chunk
+
+    read_fd, write_fd = os.pipe()
+    os.set_blocking(read_fd, False)
+    os.write(write_fd, b"+")
+
+    def publish_suffix() -> None:
+        try:
+            if prefix_read.wait(2):
+                os.write(write_fd, b".")
+        finally:
+            os.close(write_fd)
+
+    sender = Thread(target=publish_suffix)
+    sender.start()
+    try:
+        with ProgramReader(read_fd, mode="rb") as stream:
+            api = esolangs.Language(REFERENCE)
+            artifact = api.from_json(api.to_json(stream))
+            assert artifact.source == "+."
+            assert api.run(artifact).output == "\x01"
+            assert not stream.closed
+            assert not os.get_blocking(read_fd)
+    finally:
+        sender.join(3)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX nonblocking pipes")
+def test_nonblocking_text_program_refuses_before_consuming_bytes() -> None:
+    read_fd, write_fd = os.pipe()
+    try:
+        os.set_blocking(read_fd, False)
+        os.write(write_fd, b"+.")
+        with os.fdopen(read_fd, "r") as stream:
+            with pytest.raises(
+                esolangs.ProgramError, match=r"cannot detect EOF.*nonblocking"
+            ):
+                esolangs.run(REFERENCE, stream)
+            assert os.read(read_fd, 2) == b"+."
+            assert not stream.closed
+    finally:
+        os.close(write_fd)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX nonblocking pipes")
+def test_nonblocking_buffered_program_preserves_prefetched_bytes() -> None:
+    read_fd, write_fd = os.pipe()
+    with os.fdopen(read_fd, "rb") as stream:
+        with os.fdopen(write_fd, "wb") as sender:
+            os.set_blocking(read_fd, False)
+            sender.write(b"+.")
+        assert stream.peek(1) == b"+."
+        assert esolangs.run(REFERENCE, stream).output == "\x01"
+        assert not stream.closed
+
+
+def test_closed_and_would_block_streams_report_read_errors() -> None:
+    class Pending:
+        def read(self):
+            return None
+
+    closed = io.BytesIO(b"+.")
+    closed.close()
+    for source, message in ((closed, "closed"), (Pending(), "would block")):
+        with pytest.raises(
+            esolangs.ProgramError, match=f"cannot read the program stream.*{message}"
+        ):
+            esolangs.prepare(REFERENCE, source)
+
+
+@pytest.mark.parametrize(
+    "error_type", [esolangs.ExecutionTimeoutError, esolangs.ArgumentError]
+)
+@pytest.mark.parametrize("lookup", [False, True])
+def test_managed_program_stream_preserves_a_deliberate_api_error(
+    error_type: type[esolangs.EsolangError], tmp_path: Path, *, lookup: bool
+) -> None:
+    error = error_type("managed read failed")
+    bound = None
+    if isinstance(error, esolangs.ExecutionTimeoutError):
+        error.bound = bound = "preparation_timeout"
+
+    class Stream:
+        @property
+        def read(self):
+            if lookup:
+                raise error
+            return self._read
+
+        def _read(self):
+            raise error
+
+    api = esolangs.Language(REFERENCE)
+    for limits in (
+        None,
+        esolangs.ExecutionLimits(max_steps=2),
+        esolangs.ExecutionLimits(total_timeout=5),
+    ):
+        stdin = io.StringIO("A")
+        outcome = api.execute(Stream(), stdin=stdin, limits=limits)
+        assert outcome.error is error
+        assert outcome.bound == bound
+        assert stdin.tell() == 0
+    path = tmp_path / "source"
+    path.write_bytes(b"existing source")
+    for acquire in (
+        lambda: api.prepare(Stream()),
+        lambda: api.make_debugger(Stream()),
+        lambda: api.to_json(Stream()),
+        lambda: api.to_file(Stream(), path),
+    ):
+        with pytest.raises(error_type) as raised:
+            acquire()
+        assert raised.value is error
+    assert path.read_bytes() == b"existing source"
+
+
 @pytest.mark.parametrize(
     "stdin", ["é", "é".encode(), io.StringIO("é"), io.BytesIO("é".encode())]
 )
 def test_binary_stdin_uses_the_same_unicode_character_stream(stdin: Any) -> None:
     assert esolangs.run(REFERENCE, ",.", stdin=stdin).output == "é"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX path semantics")
+@pytest.mark.parametrize("suffix", ["/", "/."])
+def test_native_file_operations_keep_directory_qualified_spellings(
+    tmp_path: Path, suffix: str
+) -> None:
+    class FileName:
+        def __init__(self, spelling: str) -> None:
+            self.spelling = spelling
+            self.calls = 0
+
+        def __fspath__(self) -> str:
+            self.calls += 1
+            return self.spelling
+
+    source = tmp_path / "source"
+    source.write_bytes(b"+.")
+    api = esolangs.Language(REFERENCE)
+    assert api.from_file(source).source == "+."
+    spelling = str(source) + suffix
+    exact = FileName(spelling)
+    for load in (lambda: api.from_file(spelling), lambda: api.prepare(exact)):
+        with pytest.raises(esolangs.ProgramError, match="Not a directory") as caught:
+            load()
+        assert spelling in str(caught.value)
+    assert exact.calls == 1
+
+    compressed = esolangs.CompressedText.from_chunks(("++.",))
+    for save in (lambda target: api.to_file("++.", target), compressed.to_file):
+        for target in (spelling, FileName(spelling)):
+            with pytest.raises(esolangs.ProgramError, match="cannot save") as caught:
+                save(target)
+            assert spelling in str(caught.value)
+            if isinstance(target, FileName):
+                assert target.calls == 1
+        assert source.read_bytes() == b"+."
+    assert list(tmp_path.iterdir()) == [source]
 
 
 def test_path_loading_is_lossless_with_explicit_native_normalization(
@@ -131,6 +328,320 @@ def test_path_loading_is_lossless_with_explicit_native_normalization(
     assert path.read_bytes() == b"+,\r\n.\r\n"
     assert _check_program(REFERENCE, path).source == "+,\r\n.\r\n"
     assert esolangs.run(REFERENCE, path, stdin="Q").output == "Q"
+
+
+@pytest.mark.parametrize(
+    ("data", "message", "hint"),
+    [
+        (
+            gzip.compress(b"+.\xff", mtime=0),
+            "invalid UTF-8 at decoded byte 2",
+            "save the text program as UTF-8",
+        ),
+        (
+            gzip.compress(b"+.", mtime=0)[:-1],
+            "truncated gzip source",
+            "complete gzip file",
+        ),
+        (
+            gzip.compress(b"+.", mtime=0)[:-8] + bytes(8),
+            "CRC check failed",
+            "valid gzip file",
+        ),
+    ],
+    ids=["invalid-utf8", "truncated", "crc"],
+)
+def test_gzip_diagnostics_keep_filename_and_repair_hint(
+    data: bytes, message: str, hint: str, tmp_path: Path, capsys
+) -> None:
+    api = esolangs.Language(REFERENCE)
+    path = tmp_path / "source"
+    path.write_bytes(data)
+    for acquire in (
+        api.from_file,
+        api.prepare,
+        api.to_json,
+        lambda path: api.run(path, isolated=True),
+    ):
+        with pytest.raises(esolangs.ProgramError, match=message) as caught:
+            acquire(path)
+        assert str(path) in str(caught.value)
+        assert any(hint in note for note in caught.value.__notes__)
+    _, stderr = _failure(["run", REFERENCE, str(path)], capsys)
+    assert str(path) in stderr
+    assert message in stderr
+    assert hint in stderr
+
+    valid = gzip.compress(b"+.", mtime=0)
+    document = json.loads(api.to_json(valid))
+    document["source"] = base64.b64encode(data).decode("ascii")
+    with pytest.raises(esolangs.ProgramError, match=message) as caught:
+        api.from_json(json.dumps(document))
+    assert any(hint in note for note in caught.value.__notes__)
+    path.write_bytes(valid)
+    assert api.prepare(path).run().output == "\x01"
+
+
+@pytest.mark.parametrize("gzip_output", [False, True])
+def test_native_terminator_does_not_absorb_a_lone_cr(
+    tmp_path: Path, *, gzip_output: bool
+) -> None:
+    api = esolangs.Language(REFERENCE)
+    text = "+.\r"
+    path = tmp_path / "source"
+    for source in (text, esolangs.CompressedText.from_chunks((text,))):
+        api.to_file(source, path, gzip=gzip_output, normalize=True)
+        assert api.from_file(path, normalize=True).source == "+.\n"
+        api.to_file(source, path, gzip=gzip_output)
+        wire = path.read_bytes()
+        assert (gzip.decompress(wire) if gzip_output else wire) == text.encode()
+
+
+def test_two_byte_native_terminator_counts_toward_raw_budget(tmp_path: Path) -> None:
+    limits = esolangs.TextLimits(plain_chars=4, generation_chars=5, gzip_bytes=100)
+    compressed = esolangs.CompressedText.from_chunks(("+.\r",), limits=limits)
+    path = tmp_path / "source"
+    path.write_bytes(b"original")
+    with pytest.raises(esolangs.GeneratorCapError, match="raw text"):
+        esolangs.to_file(REFERENCE, compressed, path, normalize=True)
+    assert path.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize("spelling", ["", b"bytes", 1])
+def test_explicit_paths_are_validated_on_import_and_export(spelling) -> None:
+    class BadPath:
+        def __fspath__(self):
+            return spelling
+
+    for path in ("", BadPath()):
+        with pytest.raises(esolangs.ArgumentError, match="path"):
+            esolangs.from_file(REFERENCE, path)
+        with pytest.raises(esolangs.ArgumentError, match="path"):
+            esolangs.to_file(REFERENCE, "+.", path)
+
+
+@pytest.mark.parametrize(
+    ("spelling", "message"),
+    [
+        (".", "it is a directory"),
+        ("missing/program", "directory does not exist"),
+        pytest.param("nul\0target", "embedded null", id="embedded-null"),
+    ],
+)
+def test_invalid_export_destination_does_not_consume_source(
+    spelling: str, message: str, tmp_path: Path
+) -> None:
+    api = esolangs.Language(REFERENCE)
+    source = io.BytesIO(b"skip+.")
+    source.seek(4)
+    with pytest.raises(
+        esolangs.ArgumentError, match="settings must be a DialectSettings"
+    ):
+        api.to_file(source, tmp_path / spelling, settings=object())
+    with pytest.raises(esolangs.ProgramError, match=message):
+        api.to_file(source, tmp_path / spelling)
+    assert source.tell() == 4
+    destination = tmp_path / "program"
+    api.to_file(source, destination)
+    assert destination.read_bytes() == b"+."
+    assert api.run(destination).output == "\x01"
+
+
+def test_invalid_export_destination_does_not_open_source_path(tmp_path: Path) -> None:
+    original = tmp_path / "original"
+    original.write_bytes(b"+.")
+
+    class SourcePath:
+        calls = 0
+
+        def __fspath__(self) -> str:
+            self.calls += 1
+            return str(original)
+
+    api = esolangs.Language(REFERENCE)
+    source = SourcePath()
+    with pytest.raises(esolangs.ProgramError, match="it is a directory"):
+        api.to_file(source, tmp_path)
+    assert source.calls == 0
+    destination = tmp_path / "program"
+    api.to_file(source, destination)
+    assert source.calls == 1
+    assert destination.read_bytes() == b"+."
+
+
+def test_gzip_raster_export_refuses_before_consuming_source(tmp_path: Path) -> None:
+    api = esolangs.Language(_RASTERS[0])
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    source = io.BytesIO(pixels.to_png())
+    destination = tmp_path / "source.png"
+    with pytest.raises(esolangs.ProgramError, match="rasters use PNG"):
+        api.to_file(source, destination, gzip=True)
+    assert source.tell() == 0
+    assert not destination.exists()
+    api.to_file(source, destination)
+    assert api.from_file(destination).source == pixels
+
+
+def test_file_diagnostics_use_the_validated_path_once(tmp_path: Path) -> None:
+    class ProgramPath:
+        def __init__(self, path: Path) -> None:
+            self.path = path
+            self.reads = 0
+
+        def __fspath__(self) -> str:
+            self.reads += 1
+            assert self.reads == 1
+            return str(self.path)
+
+        def __str__(self) -> str:
+            raise RuntimeError("the path protocol supplies the filename")
+
+    source = tmp_path / "invalid.bf"
+    source.write_bytes(b"\xff")
+    api = esolangs.Language(REFERENCE)
+    for read in (api.run, api.prepare, api.to_json, api.from_file):
+        wrapped = ProgramPath(source)
+        with pytest.raises(esolangs.ProgramError, match="invalid UTF-8") as caught:
+            read(wrapped)
+        assert str(source) in str(caught.value)
+        assert wrapped.reads == 1
+
+    missing = ProgramPath(tmp_path / "missing.bf")
+    with pytest.raises(esolangs.ProgramNotFoundError, match=r"missing\.bf"):
+        api.run(missing)
+    blocked = ProgramPath(tmp_path / "missing" / "destination.bf")
+    with pytest.raises(esolangs.ProgramError, match=r"destination\.bf"):
+        api.to_file("+.", blocked)
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+@pytest.mark.parametrize(
+    "language", one_where(lambda info: LANGUAGES[info.name].runtime.compressed_source)
+)
+def test_compressed_language_honors_native_newlines(
+    tmp_path: Path, language: str, *, compressed: bool
+) -> None:
+    api = esolangs.Language(language)
+    # Put the first CRLF across gzip read chunks.
+    body = "0" * 65535 + "\r\n0\r0\n"
+    path = tmp_path / "source"
+    api.to_file(body, path, gzip=compressed, normalize=True)
+    assert str(api.from_file(path).source) == body + "\n"
+    native = api.from_file(path, normalize=True).source
+    assert isinstance(native, esolangs.CompressedText if compressed else str)
+    assert str(native) == body.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def test_source_declaration_and_export_validate_the_language_kind(
+    tmp_path: Path,
+) -> None:
+    for name, source in (
+        (_RASTERS[0], "+."),
+        (REFERENCE, esolangs.Raster((((0, 0, 0),),))),
+    ):
+        path = tmp_path / "source"
+        with pytest.raises(esolangs.ProgramError):
+            esolangs.from_source(name, source)
+        for supplied in (source, esolangs.ProgramArtifact(source, name)):
+            with pytest.raises(esolangs.ProgramError):
+                esolangs.to_file(name, supplied, path)
+            assert not path.exists()
+
+
+def test_raw_and_stream_sources_use_the_underlying_string_or_bytes() -> None:
+    class Text(str):
+        def __str__(self):
+            raise AssertionError("use the stored source text")
+
+    class Blob(bytes):
+        def startswith(self, *_args):
+            raise AssertionError("detect the underlying byte signature")
+
+        def decode(self, *_args):
+            raise AssertionError("decode the underlying bytes")
+
+    class Stream:
+        def __init__(self, source):
+            self.source = source
+            self.reads = 0
+
+        def read(self):
+            self.reads += 1
+            assert self.reads == 1
+            return self.source
+
+    api = esolangs.Language(REFERENCE)
+    expected = api.from_source("+.")
+    for source in (Text("+."), Blob(b"+.")):
+        assert api.run(source).output == "\x01"
+        stream = Stream(source)
+        assert api.run(stream).output == "\x01"
+        assert stream.reads == 1
+        assert api.from_json(api.to_json(Stream(source))) == expected
+
+
+@pytest.mark.medium
+def test_stdin_subclasses_keep_the_same_bytes_in_every_execution_route() -> None:
+    class Text(str):
+        def __getitem__(self, _key):
+            return "X"
+
+    class Blob(bytes):
+        def decode(self, *_args):
+            return "X"
+
+    for stdin in (Text("A"), Blob(b"A")):
+        for limits in (
+            None,
+            esolangs.ExecutionLimits(max_steps=10),
+            esolangs.ExecutionLimits(total_timeout=5),
+        ):
+            assert (
+                esolangs.run(REFERENCE, ",.", stdin=stdin, limits=limits).output == "A"
+            )
+
+
+@pytest.mark.parametrize("normalize", [False, True])
+def test_text_export_uses_gzip_flag_for_every_container(
+    tmp_path: Path, *, normalize: bool
+) -> None:
+    text = "+.\r\n"
+    expected = (text + ("\n" if normalize else "")).encode()
+    compressed = esolangs.CompressedText.from_chunks((text,))
+    api = esolangs.Language(REFERENCE)
+    artifact = api.from_source(compressed)
+    assert artifact.source is compressed
+    original, exported = tmp_path / "source.gz", tmp_path / "exported"
+    original.write_bytes(compressed.to_gzip())
+    for source in (text, compressed, artifact, original):
+        api.to_file(source, exported, normalize=normalize)
+        assert exported.read_bytes() == expected
+        api.to_file(source, exported, gzip=True, normalize=normalize)
+        assert gzip.decompress(exported.read_bytes()) == expected
+
+
+def test_plain_export_respects_the_raw_text_budget(tmp_path: Path) -> None:
+    limits = esolangs.TextLimits(plain_chars=1, generation_chars=2, gzip_bytes=100)
+    compressed = esolangs.CompressedText.from_chunks(("+.",), limits=limits)
+    path = tmp_path / "source"
+    path.write_bytes(b"original")
+    with pytest.raises(esolangs.GeneratorCapError, match="raw text"):
+        esolangs.to_file(REFERENCE, compressed, path)
+    assert path.read_bytes() == b"original"
+    esolangs.to_file(REFERENCE, compressed, path, gzip=True)
+    assert path.read_bytes() == compressed.to_gzip()
+
+
+def test_native_file_terminator_counts_toward_raw_export_budget(tmp_path: Path) -> None:
+    limits = esolangs.TextLimits(plain_chars=2, generation_chars=3, gzip_bytes=100)
+    compressed = esolangs.CompressedText.from_chunks(("+.",), limits=limits)
+    path = tmp_path / "source"
+    esolangs.to_file(REFERENCE, compressed, path)
+    with pytest.raises(esolangs.GeneratorCapError, match="raw text"):
+        esolangs.to_file(REFERENCE, compressed, path, normalize=True)
+    assert path.read_bytes() == b"+."
+    esolangs.to_file(REFERENCE, compressed, path, gzip=True, normalize=True)
+    assert gzip.decompress(path.read_bytes()) == b"+.\n"
 
 
 @pytest.mark.parametrize("mode", ["normal", "steps", "isolated"])

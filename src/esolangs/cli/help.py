@@ -7,10 +7,11 @@ verbatim. Capability-specific examples follow the current registry.
 
 from __future__ import annotations
 
-import json
 import shlex
 
 from esolangs.registry import LANGUAGES, SourceKind
+from esolangs.runtime._json import record_dumps
+from esolangs.runtime.memory import repr_value
 
 
 def _capability_examples() -> tuple[str, str]:
@@ -27,10 +28,10 @@ def _capability_examples() -> tuple[str, str]:
             templates = f"  esolangs generate --bits 10 {quoted} 0110"
         if not dialects and lang.runtime.dialect_schema:
             for key, values in sorted(lang.runtime.dialect_schema.choices.items()):
-                settings = shlex.quote(
-                    json.dumps({key: values[-1]}, separators=(",", ":"))
-                )
-                setting = shlex.quote(f"{key}={values[-1]}")
+                value = values[-1]
+                settings = shlex.quote(record_dumps({key: value}))
+                operand = repr_value(value) if isinstance(value, int) else value
+                setting = shlex.quote(f"{key}={operand}")
                 dialects = (
                     f"  esolangs generate --settings {settings} {quoted} 0110\n"
                     f"  esolangs generate --set {setting} {quoted} 0110"
@@ -81,7 +82,7 @@ short for --settings.  A truth table is 2^n bits, most significant first; its
 length sets the input count (0110 is two-input XOR).
 
 exit codes: 0 success, 1 the program broke, 2 the ask was wrong, 70 internal
-error (a bug in esolangs), 120 stdout closed early, 124 a budget ran out
+error (a bug in esolangs), 120 stdout unavailable, 124 a budget ran out
 (time, steps, output, memory), 130 interrupted.
 
 examples:
@@ -108,8 +109,9 @@ whitespace-delimited tokens; string readers take lines. Other contracts
 use a different alphabet, a row index, or padded input.
 `esolangs describe <language>` prints the encoding.
 
-A language whose generator embeds the inputs in the program reads no stdin
-at all; `esolangs generate --bits` builds those.
+Some generators embed the bits in source using `esolangs generate --bits`.
+Those programs need no stdin for their input bits. Handwritten programs
+follow the interpreter's input rules.
 
 example:
   esolangs encode-inputs brainfuck 10  # prints 10
@@ -137,8 +139,9 @@ options:
   --source-kind KIND
               text or raster
   --input-shape SHAPE
-              line_per_bit, char_stream, char_stream_cyclic, row_index,
-              row_number, or template (inputs embedded in source)
+              Boolean input shape: line_per_bit, char_stream,
+              char_stream_cyclic, row_index, row_number, or template
+              (generated programs embed their input bits in source)
   --answer-mode MODE
               output, dump, or termination
   --inputs N  generators whose declared cap permits N inputs (N >= 0);
@@ -165,12 +168,11 @@ XOR, 10010110 is three-input.  How the program takes its inputs and
 prints the result depends on the language; `esolangs describe <language>`
 says (one input per line, adjacent bit characters, and so on).
 
-Some languages instead return a *template*: their generators embed the
-inputs in the code rather than reading them, leaving a run of `$` per input
-as long as the code that will replace it.  The API refuses to run one
-unfilled, but its printed text is plain source that would run as written.
-`esolangs list --details` marks them `tmpl`; pass --bits to get a runnable
-program instead of the template.
+Some generators embed the inputs in source. They return a *template* with
+one placeholder run per input, as long as its replacement. Fill the template
+before running it through the Python API. The CLI prints literal source,
+which `esolangs run` interprets as written. `esolangs list --details` marks
+these generators `tmpl`. Pass --bits to print the filled program.
 
 options:
   --bits BITS  fill a template's input slots with these bits, one character
@@ -202,9 +204,8 @@ options:
                the language's newlines are semantic or it rejects them.  A
                template wraps with each input's run kept whole, so every
                row it fills to has the same breaks; a layout language lays
-               it out instead.  A bare --width takes the
-               default, so the next word is read as the language, not as a
-               width.
+               it out instead. If --width has no integer operand, it uses
+               the default. Use --width=N to make the value explicit.
 
 examples:
   esolangs generate brainfuck 0110
@@ -219,35 +220,38 @@ examples:
 
 Run a program through its interpreter and print what it writes.
 
-The program is read from <program-file>; its input is this command's stdin.
-Input is consumed verbatim using the language's character, number, or
-string reads. For generated Boolean programs, `esolangs encode-inputs` spells the
-input characters, numeric tokens, or lines.
+The program is read from <program-file>. Interpreters with input support
+receive piped stdin as UTF-8, read through EOF. They consume it verbatim
+using the language's character, number, or string reads.
+For generated Boolean programs, `esolangs encode-inputs` spells the input
+characters, numeric tokens, or lines.
 
     esolangs encode-inputs brainfuck 101 | esolangs run brainfuck prog.txt
 
-Output is written verbatim, so it can be piped byte for byte; a trailing
-newline is added only when stdout is a terminal.  Whatever the program
-printed before a failure is written too, then the error on stderr.
+Piped output is written verbatim as UTF-8. A trailing newline is added
+only when stdout is a terminal. Partial output is written before the error
+on stderr. Text containing a surrogate cannot be sent to a pipe as UTF-8.
 
-exit codes: 0 ran, 1 the program broke while running, 2 the ask was wrong
-(unknown language, malformed program, unreadable file), 70 internal error (a
-bug in esolangs), 120 stdout closed early, 124 a budget ran out (time,
-steps, output, memory), 130 interrupted.
+exit codes: 0 ran, 1 the program broke or its output cannot be encoded,
+2 the ask was wrong (unknown language, malformed program, unreadable file),
+70 internal error (a bug in esolangs), 120 stdout unavailable, 124 a budget
+ran out (time, steps, output, memory), 130 interrupted.
 
 options:
-  --isolated         run in a subprocess, by default with a 30-second deadline.
+  --isolated         run in a subprocess. The default total is 30 seconds
+                     plus any --execution-timeout.
   --max-output N     cap output in Unicode characters (including zero); implies
                      --isolated.
   --max-memory BYTES cap worker address space (Linux only); implies --isolated.
   --max-steps N      bound commands cooperatively; combines with isolation and seed.
   --execution-timeout SECONDS
-                     stop the run after this long, in a worker subprocess.
-                     Unbounded by default.
+                     bound acquisition and execution separately. Worker
+                     startup uses the total and preparation deadlines.
   --total-timeout SECONDS
-                     bound the whole invocation, worker startup included.
+                     bound acquisition, worker startup, preparation, and execution.
+                     The CLI delivers output to stdout afterward.
   --preparation-timeout SECONDS
-                     bound loading the program, before it runs.
+                     bound acquisition, worker startup, and preparation.
   --scale N          override detected raster scale; 1 preserves native pixels.
   -s, --settings JSON    dialect overrides; describe lists supported settings.
   --set KEY=VALUE    one dialect override without JSON, repeatable and applied
@@ -291,7 +295,8 @@ examples:
 """,
     "read-answer": f"""usage: esolangs read-answer <language>
 
-Read a program's output on stdin and print the answer bit it carries.
+Read a program's output on stdin through EOF and print the answer bit it
+carries. At a terminal, paste the output and send EOF when done.
 
 For most languages the answer is the last thing printed and this is barely
 more than `tail`.  For some it is not: several dump their entire final machine

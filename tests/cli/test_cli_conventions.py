@@ -1,7 +1,11 @@
 """What the CLI makes discoverable: examples, specs, usage and templates."""
 
+import json
 import pathlib
 import re
+import shlex
+import sys
+from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 
@@ -11,17 +15,17 @@ import esolangs
 from esolangs import cli
 from esolangs._dialect import DialectSchema
 from esolangs.cli.help import COMMANDS, USAGE, help_text
-from esolangs.registry import wiki_url
+from esolangs.registry import LANGUAGES, _table, wiki_url
 from esolangs.registry._backend import BooleanBackend
 from esolangs.runtime._capabilities import MachineCapabilities
 from esolangs.runtime._definition import RuntimeSpec
-from tests.support.cli_support import call_main
-from tests.support.pick import first
+from esolangs.runtime.memory import parse_integer
+from tests.support.cli_support import _failure, call_main
+from tests.support.pick import first, one_where
+from tests.support.reference import REFERENCE
 
 
 def test_help_examples_follow_remaining_capabilities(monkeypatch) -> None:
-    import shlex
-
     from esolangs.cli import help as help_module
     from esolangs.registry import LanguageDeclaration
     from esolangs.registry._backend import TemplateSpec
@@ -82,6 +86,100 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch) -> None:
     languages.clear()
     languages.clear()
     assert help_module._capability_examples() == ("", "")
+
+
+def test_catalog_displays_and_help_keep_large_integer_settings(
+    monkeypatch, capsys
+) -> None:
+    from esolangs.cli import help as help_module
+    from esolangs.cli.args import _settings_arguments, _settings_of
+
+    threshold = sys.int_info.str_digits_check_threshold
+    previous_limit = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(threshold)
+    try:
+        large = 1 << (threshold * 4)
+        original = LANGUAGES[REFERENCE]
+        scope = esolangs.Catalog(
+            [
+                replace(
+                    original,
+                    backend=replace(original.backend, max_inputs=large),
+                    runtime=replace(
+                        original.runtime,
+                        dialect=lambda mode=large: mode,
+                        dialect_schema=DialectSchema(
+                            REFERENCE, {"mode": (1, large)}, {"mode": large}
+                        ),
+                    ),
+                )
+            ]
+        )
+        monkeypatch.setattr(_table, "CATALOG", scope)
+        monkeypatch.setattr(cli, "LANGUAGES", scope.languages)
+        monkeypatch.setattr(help_module, "LANGUAGES", scope.languages)
+
+        description = call_main(["describe", REFERENCE], capsys)
+        summary = f"<integer with {large.bit_length()} bits>"
+        assert f"mode={summary}" in description
+        assert f"max-inputs={summary}" in call_main(["list", "--details"], capsys)
+        details = json.loads(
+            call_main(["describe", "--json", REFERENCE], capsys),
+            parse_int=parse_integer,
+        )
+        assert details["dialect_settings"]["mode"]["default"] == large
+        rows = json.loads(
+            call_main(["list", "--json", "--details"], capsys), parse_int=parse_integer
+        )
+        assert rows[0]["generator_max_inputs"] == large
+
+        help_commands = help_module._capability_examples()[1].splitlines()
+        json_option = shlex.split(help_commands[0])[3]
+        pair = shlex.split(help_commands[1])[3]
+        assert pair.startswith("mode=0x")
+        for settings in (
+            _settings_of(
+                _settings_arguments({"--settings": json_option}, []),
+                language=REFERENCE,
+            ),
+            _settings_of(_settings_arguments({}, [pair]), language=REFERENCE),
+        ):
+            assert settings is not None
+            assert settings.options()["mode"] == large
+    finally:
+        sys.set_int_max_str_digits(previous_limit)
+
+
+def test_set_accepts_null_as_a_declared_string_choice(monkeypatch, capsys) -> None:
+    native = esolangs.generate(REFERENCE, "01").source
+    original = LANGUAGES[REFERENCE]
+    observed = []
+
+    def build(request):
+        observed.append(request.options.text("mode"))
+        return native
+
+    runtime = replace(
+        original.runtime,
+        dialect=lambda mode="plain": mode,
+        dialect_schema=DialectSchema(
+            REFERENCE, {"mode": ("plain", "null")}, {"mode": "plain"}
+        ),
+    )
+    scope = esolangs.Catalog(
+        [replace(original, runtime=runtime, backend=BooleanBackend(entrypoint=build))]
+    )
+    monkeypatch.setattr(_table, "CATALOG", scope)
+    monkeypatch.setattr(cli, "LANGUAGES", scope.languages)
+    command = ["generate", REFERENCE, "01"]
+    set_source = call_main([*command, "--set", "mode=null"], capsys)
+    json_source = call_main([*command, "--settings", '{"mode":"null"}'], capsys)
+    assert set_source == json_source
+    assert observed == ["null", "null"]
+    _, error = _failure([*command, "--settings", '{"mode":null}'], capsys)
+    assert "invalid value for dialect setting mode: None" in error
+    result = esolangs.run(REFERENCE, set_source, stdin="1")
+    assert esolangs.read_answer(REFERENCE, result.output) == "1"
 
 
 class TestExamplesShipWithThePackage:
@@ -219,6 +317,7 @@ class TestDescribeHidesInputFieldsWithNoInput:
         """And names the flag that supplies the bits instead."""
         out = call_main(["describe", first(parameterized=True)], capsys)
         assert "input_shape" not in out
+        assert "generated programs embed the bits in source" in out
         assert "generate --bits" in out
 
     def test_a_reading_language_still_shows_them(
@@ -228,6 +327,26 @@ class TestDescribeHidesInputFieldsWithNoInput:
         out = call_main(["describe", first(input_shape="row_index")], capsys)
         assert "input_shape" in out
         assert "row_index" in out
+
+
+@pytest.mark.parametrize(
+    "language", one_where(lambda facts: bool(re.search(r"[*()]", facts.name)))
+)
+def test_describe_quotes_shell_metacharacters_in_its_spec_command(
+    capsys, language: str
+) -> None:
+    report = call_main(["describe", language], capsys)
+    command = next(
+        line.removeprefix("spec: ")
+        for line in report.splitlines()
+        if line.startswith("spec: ")
+    )
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    tool, *args = lexer
+    assert tool == "esolangs"
+    assert args == ["describe", "--spec", language]
+    assert call_main(args, capsys).strip() == esolangs.describe(language).spec.strip()
 
 
 class TestVersion:

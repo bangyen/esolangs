@@ -1,6 +1,7 @@
 """Dialect settings: public surface, provenance, evaluation and per-language rules."""
 
 import inspect
+import json
 import pickle
 from dataclasses import FrozenInstanceError
 
@@ -14,7 +15,7 @@ from esolangs.registry import CATALOG, LANGUAGES
 from esolangs.registry._functions import FunctionRef
 from esolangs.runtime import _execution
 from esolangs.vm import make_vm
-from tests.support.cli_support import call_both
+from tests.support.cli_support import _failure, call_both
 from tests.support.dialect_support import (
     Unreadable,
     foreign_settings,
@@ -165,21 +166,21 @@ def test_invalid_settings_fail_before_reading(language, settings, options) -> No
 def test_settings_require_the_public_object(operation, capsys) -> None:
     with pytest.raises(esolangs.ArgumentError, match="DialectSettings"):
         operation(REFERENCE, Unreadable(), settings={})
-    from esolangs.cli.args import _settings_of
+    from esolangs.cli.args import _settings_arguments, _settings_of
 
     for value in (2, 3):
         document = '{"cell_modulus":2,"cell_modulus":' + str(value) + "}"
-        with pytest.raises(SystemExit) as caught:
-            _settings_of({"--settings": document})
-        assert caught.value.code == 2
-        assert "duplicate field" in capsys.readouterr().err
+        _, error = _failure(
+            [operation.__name__, "--settings", document, REFERENCE, "01"], capsys
+        )
+        assert "duplicate field" in error
+    language = one_where(lambda info: "cell_modulus" in info.dialect_settings)[0]
     assert _settings_of(
-        {"--settings": '{"cell_modulus":255}'},
-        ["cell_modulus=256"],
-        language=one_where(lambda info: "cell_modulus" in info.dialect_settings)[0],
-    ) == esolangs.Language(
-        one_where(lambda info: "cell_modulus" in info.dialect_settings)[0]
-    ).settings(cell_modulus=256)
+        _settings_arguments(
+            {"--settings": '{"cell_modulus":255}'}, ["cell_modulus=256"]
+        ),
+        language=language,
+    ) == esolangs.Language(language).settings(cell_modulus=256)
 
 
 def test_cli_help_shows_literal_settings_json(capsys) -> None:
@@ -192,6 +193,24 @@ def test_cli_help_shows_literal_settings_json(capsys) -> None:
     _template, dialects = _capability_examples()
     assert dialects
     assert dialects in help_text
+
+
+@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
+def test_cli_rejects_nonstandard_json_before_applying_set(capsys, constant) -> None:
+    language = one_where(lambda info: bool(info.dialect_settings))[0]
+    key, option = next(iter(esolangs.describe(language).dialect_settings.items()))
+    command = [
+        "generate",
+        "--settings",
+        "{" + json.dumps(key) + ":" + constant + "}",
+        "--set",
+        f"{key}={option['default']}",
+        language,
+        "01",
+    ]
+    out, error = _failure(command, capsys)
+    assert not out
+    assert f"invalid JSON constant {constant}" in error
 
 
 @pytest.mark.parametrize("key", ["index_base", "eof", "input_framing"])
@@ -250,6 +269,91 @@ def test_settings_are_immutable_and_repr_rebuilds_them(
         settings._items = ()
 
 
+def test_custom_dialect_with_large_integer_choices() -> None:
+    from dataclasses import replace
+
+    value = 10**5000
+    schema = esolangs.DialectSchema(REFERENCE, {"mode": (1, value)}, {"mode": 1})
+    original = LANGUAGES[REFERENCE]
+    runtime = replace(
+        original.runtime, dialect=lambda **choices: choices, dialect_schema=schema
+    )
+    catalog = esolangs.Catalog([replace(original, runtime=runtime)])
+    bound = catalog.bind(REFERENCE)
+    settings = bound.settings(mode=value)
+    assert eval(repr(settings), {"Language": catalog.bind}) == settings
+    with pytest.raises(esolangs.ArgumentError, match=r"integer with .* bits"):
+        schema.validate({"mode": 2})
+    artifact = bound.from_source("+.", settings=settings)
+    replacement = bound.settings(mode=1)
+    for operation in (bound.run, bound.prepare):
+        with pytest.raises(
+            esolangs.ProgramError, match=r"mode=<integer with \d+ bits>, not 1"
+        ):
+            operation(artifact, settings=replacement)
+
+
+def test_dialect_settings_from_another_schema_name_the_catalog() -> None:
+    from dataclasses import replace
+
+    original = LANGUAGES[REFERENCE]
+    schema = esolangs.DialectSchema(REFERENCE, {"mode": (1, 2)}, {"mode": 1})
+    runtime = replace(
+        original.runtime, dialect=lambda **choices: choices, dialect_schema=schema
+    )
+    alternate = esolangs.Catalog([replace(original, runtime=runtime)]).bind(REFERENCE)
+    settings = alternate.settings(mode=2)
+    with pytest.raises(
+        esolangs.ArgumentError, match="different schema from this catalog"
+    ):
+        esolangs.run(REFERENCE, Unreadable(), stdin=Unreadable(), settings=settings)
+
+
+def test_dialect_keys_survive_binding_and_round_trips() -> None:
+    from dataclasses import replace
+
+    names = ("catalog", "language", "schema", "self", "K", "\N{KELVIN SIGN}")
+    schema = esolangs.DialectSchema(
+        REFERENCE, dict.fromkeys(names, (1, 2)), dict.fromkeys(names, 1)
+    )
+    original = LANGUAGES[REFERENCE]
+    runtime = replace(
+        original.runtime, dialect=lambda **choices: choices, dialect_schema=schema
+    )
+    bound = CATALOG.with_language(replace(original, runtime=runtime)).bind(REFERENCE)
+    choices = dict.fromkeys(names, 2)
+    settings = bound.settings(**choices)
+    assert settings.options() == choices
+    assert DialectSettings(schema, **choices) == settings
+    assert DialectSettings(schema=schema, self=2) == bound.settings(self=2)
+    assert eval(repr(settings), {"Language": bound.catalog.bind}) == settings
+    artifact = bound.from_source("+.", settings=settings)
+    assert bound.from_json(bound.to_json(artifact)) == artifact
+
+
+def test_dialect_schema_reports_invalid_mapping_arguments() -> None:
+    with pytest.raises(esolangs.ArgumentError, match="mappings"):
+        esolangs.DialectSchema(REFERENCE, [], {})
+    schema = esolangs.DialectSchema(REFERENCE, {}, {})
+    with pytest.raises(esolangs.ArgumentError, match="mapping"):
+        schema.validate([])
+    with pytest.raises(esolangs.ArgumentError, match="names must be strings"):
+        schema.validate({1: "left"})
+
+
+def test_dialect_schema_freezes_enum_tuple_contents() -> None:
+    class EnumTuple(tuple):
+        def __iter__(self):
+            return iter(("first", "injected"))
+
+    schema = esolangs.DialectSchema(
+        REFERENCE, {"mode": EnumTuple(("first", "second"))}, {"mode": "first"}
+    )
+    assert DialectSettings(schema, mode="second").options() == {"mode": "second"}
+    with pytest.raises(esolangs.ArgumentError, match="invalid value"):
+        DialectSettings(schema, mode="injected")
+
+
 def test_default_pickle_has_no_retained_choices() -> None:
     source = esolangs.generate(REFERENCE, "01")
     restored = pickle.loads(pickle.dumps(source))
@@ -275,18 +379,28 @@ def test_generated_programs_refuse_a_contradicting_dialect(
     language: str, key: str, other: int | str
 ) -> None:
     """An infix Alight program run as postfix misparsed instead of refusing."""
-    artifact = esolangs.generate(language, "0110")
+    bound = esolangs.Language(language)
     choices = settings_api.dialect_choices(language)
     defaults = {k: v["default"] for k, v in choices.items()}
-    assert artifact.settings == esolangs.Language(language).settings(**defaults)
-    contrary = esolangs.Language(language).settings(**{key: other})
-    for operation in (
-        lambda: esolangs.run(language, artifact, settings=contrary),
-        lambda: esolangs.Language(language).prepare(artifact, settings=contrary),
-        lambda: esolangs.to_json(language, artifact, settings=contrary),
-    ):
-        with pytest.raises(esolangs.ProgramError, match=f"{key}="):
-            operation()
+    contrary = bound.settings(**{key: other})
+    for selected in (None, bound.settings()):
+        artifact = bound.generate("0110", settings=selected)
+        assert artifact.settings == bound.settings(**defaults)
+        for operation in (bound.run, bound.prepare, bound.to_json):
+            with pytest.raises(esolangs.ProgramError, match=f"{key}="):
+                operation(artifact, settings=contrary)
+
+
+def test_balanced_generation_retains_partial_dialect_settings() -> None:
+    name = one_where(lambda info: "expression_syntax" in info.dialect_settings)[0]
+    language = esolangs.Language(name)
+    partial = language.settings(expression_syntax="postfix")
+    full = language.settings(expression_syntax="postfix", list_update="in_place")
+    artifact = language.generate("0110", balance=True, settings=partial)
+    assert artifact == language.generate("0110", balance=True, settings=full)
+    assert artifact.settings == full
+    for row, expected in enumerate("0110"):
+        assert language.evaluate(artifact, [row >> 1, row & 1]).answer == expected
 
 
 def test_every_reported_default_and_choice_is_accepted(monkeypatch) -> None:

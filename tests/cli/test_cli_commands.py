@@ -1,6 +1,9 @@
 """The subcommands that run a program and judge what it printed."""
 
 import json
+import os
+import subprocess
+import sys
 from dataclasses import asdict
 from unittest.mock import patch
 
@@ -176,3 +179,35 @@ class TestTheWidthFlagDoesNotEatTheTable:
         """The hint must not fire where the width is a width."""
         out = call_main(["generate", "--width", "20", REFERENCE, "0110"], capsys)
         assert out.strip()
+
+    @pytest.mark.medium
+    def test_large_width_matches_python_in_both_forms(self, tmp_path) -> None:
+        cap = sys.int_info.str_digits_check_threshold
+        digits = "9" * (cap + 1)
+        env = {
+            **os.environ,
+            "PYTHONINTMAXSTRDIGITS": str(cap),
+        }
+        api = esolangs.Language(REFERENCE)
+        expected = api.generate("01", width=10 ** (cap + 1) - 1)
+        path = tmp_path / "native"
+        api.to_file(expected, path, normalize=True)
+        assert api.read_answer(api.run(path, stdin="1").output) == "1"
+        native = path.read_bytes()
+        for options in (["--width", digits], [f"--width={digits}"]):
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "esolangs",
+                    "generate",
+                    *options,
+                    REFERENCE,
+                    "01",
+                ],
+                env=env,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+            assert (result.returncode, result.stdout, result.stderr) == (0, native, b"")

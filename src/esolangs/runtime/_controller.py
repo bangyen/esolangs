@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from inspect import getattr_static
 from time import monotonic
 from typing import Literal
 
@@ -16,11 +17,18 @@ from esolangs.vm import (
     _capture_observation,
     _capture_result,
     _DelegatingVM,
-    complete_vm,
-    run_until_halt,
+    _post_halt_dumped,
 )
 
 StopReason = Literal["halted", "breakpoint", "max_steps", "execution_timeout"]
+
+_DRIVER_FIELDS = (
+    "halted",
+    "output",
+    "steppable_to_answer",
+    "dumps_on_the_post_halt_step",
+)
+_MISSING = object()
 
 
 class ExecutionController:
@@ -29,8 +37,14 @@ class ExecutionController:
     def __init__(self, vm: VM) -> None:
         if isinstance(vm, type) or not callable(getattr(vm, "step", None)):
             raise ArgumentError(f"vm must be a VM, got {_argument_repr(vm)}")
+        if not isinstance(vm, _DelegatingVM):
+            for name in _DRIVER_FIELDS:
+                # Leave properties unevaluated, but accept a forwarding proxy.
+                if getattr_static(vm, name, _MISSING) is _MISSING and not hasattr(
+                    vm, name
+                ):
+                    raise ArgumentError(f"vm must be a VM with a {name} attribute")
         self.vm = vm
-        self._timed_out = False
         self._dumped = False
         self._steps = 0
         self._faulted = False
@@ -40,10 +54,6 @@ class ExecutionController:
 
     def _stop_requested(self) -> bool:
         """Whether an observer asks to stop before the next step."""
-        return False
-
-    def _accept_stop(self) -> bool:
-        """Acknowledge an observer stop after a run boundary."""
         return False
 
     @property
@@ -64,17 +74,12 @@ class ExecutionController:
         completion dump calls are excluded. Caller-owned IO counters stay None.
         """
         report = None
-        if (
-            self.halted
-            and not self._faulted
-            and self.steppable_to_answer
-            and (not self.dumps_on_the_post_halt_step or self._dumped)
-        ):
-            report = CompletionReport(
-                Completion.POST_HALT
-                if self.dumps_on_the_post_halt_step
-                else Completion.HALTED
-            )
+        if self.halted and self.steppable_to_answer:
+            if self.dumps_on_the_post_halt_step:
+                if _post_halt_dumped(self.vm) or (self._dumped and not self._faulted):
+                    report = CompletionReport(Completion.POST_HALT)
+            elif not self._faulted:
+                report = CompletionReport(Completion.HALTED)
         return replace(_capture_observation(self.vm, report), steps=self._steps)
 
     @property
@@ -118,6 +123,10 @@ class ExecutionController:
         there, and returning early cost a debugger-driven verifier 58/65.
         A fault raises with ``partial_output`` set, as :func:`esolangs.run`'s does.
         """
+        self._take_step()
+
+    def _take_step(self) -> None:
+        """Drive a command or finalization step, accounting for its effects."""
         active = not self.vm.halted
         try:
             self.vm.step()
@@ -173,60 +182,53 @@ class ExecutionController:
     def _run(self, max_steps: int | None, timeout: float | None) -> StopReason:
         """Drive to a halt, breakpoint or bound; the limits are already checked."""
         deadline = None if timeout is None else monotonic() + timeout
-        self._timed_out = False
-        halted = run_until_halt(self, max_steps, stop=lambda: self._stop(deadline))
-        if halted:
-            # Breakpoints are checked before each step, so one the final
-            # step makes true was never seen (``break_on_output`` on a
-            # program ending in ``.``).  Checked both before and after the
-            # dump step below, because the dump changes ``output``:
-            # after-only lost ``vm.halted and vm.output == ""`` on the
-            # dumping languages, before-only puts the dumped text out of reach.
-            if self._accept_stop():
+        start = self._steps
+        while not self.halted:
+            if deadline is not None and monotonic() >= deadline:
+                return "execution_timeout"
+            if self._stop_requested():
                 return "breakpoint"
-            if self.dumps_on_the_post_halt_step and not self._dumped:
-                # Cross the halt for the dumping languages, or ``run``
-                # ends with the answer one un-taken step away (the CLI
-                # printed ``output: ''`` on a correct program).  Once per
-                # debugger, not per run: it lands in every watch history,
-                # and three idle ``run()`` calls on a halted machine
-                # grew ``watch_cell`` by three.
-                try:
-                    complete_vm(self.vm, max_steps=0)
-                    self._dumped = True
-                    self._faulted = False
-                except EsolangError as exc:
-                    self._faulted = True
-                    exc.partial_output = self.output
-                    exc.observation = replace(self.observation, completion=None)
-                    raise
-                self._record()
-                if self._accept_stop():
-                    return "breakpoint"
-            return "halted"
-        if self._timed_out:
-            return "execution_timeout"
-        if self._accept_stop():
+            if deadline is not None and monotonic() >= deadline:
+                return "execution_timeout"
+            if max_steps is not None and self._steps - start >= max_steps:
+                return "max_steps"
+            self._take_step()
+        # The final command and the dump can each trigger a breakpoint.
+        if self._stop_requested():
             return "breakpoint"
-        return "max_steps"
+        if (
+            self.dumps_on_the_post_halt_step
+            and not self._dumped
+            and not _post_halt_dumped(self.vm)
+        ):
+            if deadline is not None and monotonic() >= deadline:
+                return "execution_timeout"
+            self._take_step()
+            if self._stop_requested():
+                return "breakpoint"
+        return "halted"
 
-    def _periodic_execution(
+    def _repeat_execution(
         self, vm: _DelegatingVM, max_steps: int
-    ) -> ExecutionOutcome:
+    ) -> ExecutionOutcome | None:
         def step() -> None:
             if self._steps >= max_steps:
                 raise steps_exhausted("execution stopped at the max_steps bound")
             self.step()
 
-        report = vm._complete_periodic(step)  # noqa: SLF001
+        report = vm._complete_repeating(step)  # noqa: SLF001
+        if report is None:
+            return None
         result = replace(_capture_observation(vm, report), steps=self._steps)
         return ExecutionOutcome("completed", result)
 
     def _execute(self, *, max_steps: int) -> ExecutionOutcome:
         """Finish a non-interactive invocation, retaining faults and bound stops."""
         try:
-            if isinstance(self.vm, _DelegatingVM) and not self.steppable_to_answer:
-                return self._periodic_execution(self.vm, max_steps)
+            if isinstance(self.vm, _DelegatingVM):
+                completed = self._repeat_execution(self.vm, max_steps)
+                if completed is not None:
+                    return completed
             reason = self._run(max_steps, None)
         except EsolangError as fault:
             fault.partial_output = self.output
@@ -243,10 +245,3 @@ class ExecutionController:
         error.partial_output = self.output
         error.observation = replace(_capture_observation(self.vm), steps=self._steps)
         return _failed_outcome(error)
-
-    def _stop(self, deadline: float | None) -> bool:
-        """Whether to stop before the next step: a breakpoint, or the clock."""
-        if deadline is not None and monotonic() > deadline:
-            self._timed_out = True
-            return True
-        return self._stop_requested()

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from reprlib import recursive_repr
 
+import esolangs
 from esolangs._bindings import (
     TEMPLATE_CHAR,
     Setters,
@@ -19,8 +21,13 @@ from esolangs.limits import ExecutionLimits
 from esolangs.raster import Raster
 from esolangs.results import ExecutionResult
 from esolangs.runtime._program import Program
-from esolangs.runtime._proof import CycleDecision
+from esolangs.runtime._proof import (
+    CycleDecision,
+    TerminationResult,
+    checked_termination,
+)
 from esolangs.runtime._validate import check_bit_count, check_bits, check_scale
+from esolangs.runtime.memory import repr_value
 
 __all__ = [
     "Artifact",
@@ -41,10 +48,35 @@ class BooleanEvaluation:
     observation: ExecutionResult
     termination: CycleDecision | None = field(default=None, kw_only=True)
 
+    def __post_init__(self) -> None:
+        """Require a bit backed by completed execution or a termination proof."""
+        answer = self.answer
+        if type(answer) is not str and issubclass(type(answer), str):
+            answer = str.__str__(answer)
+            object.__setattr__(self, "answer", answer)
+        if type(answer) is not str or answer not in ("0", "1"):
+            raise ArgumentError("a Boolean evaluation requires an answer bit")
+        if not isinstance(self.observation, ExecutionResult):
+            raise ArgumentError(
+                "a Boolean evaluation requires an execution observation"
+            )
+        if self.termination is not None:
+            try:
+                checked_termination(
+                    TerminationResult(self.observation, self.termination)
+                )
+            except ValueError as error:
+                raise ArgumentError(str(error)) from error
+        elif self.observation.completion is None:
+            raise ArgumentError("a Boolean evaluation requires completion evidence")
+
 
 def _origin(language: str, settings: DialectSettings | None) -> str:
     """Validate explicit provenance without consulting the language catalog."""
-    if not isinstance(language, str) or not language.strip():
+    if not isinstance(language, str):
+        raise ArgumentError("an artifact requires a language")
+    language = str.__str__(language)
+    if not language.strip():
         raise ArgumentError("an artifact requires a language")
     if settings is not None:
         if not isinstance(settings, DialectSettings):
@@ -73,6 +105,8 @@ class ProgramArtifact[Source: Program]:
             raise TemplateError("fill the template before declaring runnable source")
         if not isinstance(self.source, (str, Raster, CompressedText)):
             raise ProgramError("a program needs text, compressed source, or a raster")
+        if isinstance(self.source, str):
+            object.__setattr__(self, "source", str.__str__(self.source))
         object.__setattr__(self, "language", _origin(self.language, self.settings))
         if self.input_arity is not None and (
             type(self.input_arity) is not int or self.input_arity < 1
@@ -80,20 +114,31 @@ class ProgramArtifact[Source: Program]:
             raise ArgumentError("input_arity must be a positive integer")
         if isinstance(self.source, Raster):
             if self.scale is not None:
-                check_scale(self.scale)
+                object.__setattr__(self, "scale", check_scale(self.scale))
         elif self.scale is not None:
             raise ArgumentError("scale is only supported for raster programs")
+
+    @recursive_repr()
+    def __repr__(self) -> str:
+        """Represent source and metadata, including uncapped integer metadata."""
+        return (
+            f"{type(self).__qualname__}(source={self.source!r}, "
+            f"language={self.language!r}, settings={self.settings!r}, "
+            f"scale={repr_value(self.scale)}, "
+            f"input_arity={repr_value(self.input_arity)})"
+        )
 
     def evaluate(
         self,
         bits: list[int] | tuple[int, ...],
         *,
         limits: ExecutionLimits | None = None,
+        catalog: esolangs.Catalog | None = None,
     ) -> BooleanEvaluation:
-        """Run one Boolean row and return its answer and execution evidence."""
+        """Run a Boolean row in the supplied or installed catalog."""
         from esolangs.operations.evaluation import evaluate_artifact
 
-        return evaluate_artifact(self, bits, limits=limits)
+        return evaluate_artifact(self, bits, limits=limits, catalog=catalog)
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,12 +150,11 @@ class TemplateBindings:
 
     def __post_init__(self) -> None:
         """Freeze bindings and require equal-width alternatives."""
-        if not isinstance(self.char, str) or len(self.char) != 1:
+        if not isinstance(self.char, str) or str.__len__(self.char) != 1:
             raise TemplateError("template char must be one character")
+        object.__setattr__(self, "char", str.__str__(self.char))
         try:
             setters = check_setters(self.setters)
-            if any(not isinstance(item, str) for pair in setters for item in pair):
-                raise TemplateError("setters must be pairs of strings")
             object.__setattr__(self, "setters", setters)
         except (TypeError, ValueError) as error:
             raise TemplateError(str(error)) from error
@@ -128,9 +172,27 @@ class TemplateBindings:
         spans: Sequence[tuple[int, int]] | None = None,
     ) -> str:
         """Bind integer bits in source, refusing missing or stray runs."""
-        bits = check_bits(bits, "bits")
-        check_bit_count(bits, self.inputs, "template")
-        return fill_runs(source, self.char, self.setters, bits, spans=spans)
+        inputs = self.inputs
+        bits = check_bits(bits, "bits", allow_empty=inputs == 0)
+        check_bit_count(bits, inputs, "template")
+        if not isinstance(source, str):
+            raise TemplateError("template source must be text")
+        source = str.__str__(source)
+        try:
+            if spans is not None:
+                spans = tuple(_freeze_span(span) for span in spans)
+                validate_spans(source, self.char, self.setters, spans)
+            return fill_runs(source, self.char, self.setters, bits, spans=spans)
+        except (TypeError, ValueError) as error:
+            raise TemplateError(str(error)) from error
+
+
+def _freeze_span(span: tuple[int, int]) -> tuple[int, int]:
+    """Freeze actual tuple offsets without dispatching subclass methods."""
+    if not isinstance(span, tuple):
+        raise ValueError("template spans must be pairs of offsets")
+    start, end = tuple.__iter__(span)
+    return start, end
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,6 +211,7 @@ class TemplateArtifact:
             self.bindings, TemplateBindings
         ):
             raise TemplateError("template needs text source and TemplateBindings")
+        object.__setattr__(self, "source", str.__str__(self.source))
         object.__setattr__(self, "language", _origin(self.language, self.settings))
         try:
             if self.spans is None:
@@ -157,9 +220,13 @@ class TemplateArtifact:
                 )
                 object.__setattr__(self, "spans", spans)
             else:
+                if not isinstance(self.spans, tuple):
+                    raise ValueError("template needs one span per input")
+                spans = tuple(_freeze_span(span) for span in tuple.__iter__(self.spans))
                 validate_spans(
-                    self.source, self.bindings.char, self.bindings.setters, self.spans
+                    self.source, self.bindings.char, self.bindings.setters, spans
                 )
+                object.__setattr__(self, "spans", spans)
         except (TypeError, ValueError) as error:
             raise TemplateError(str(error)) from error
 
@@ -168,11 +235,12 @@ class TemplateArtifact:
         bits: list[int] | tuple[int, ...],
         *,
         limits: ExecutionLimits | None = None,
+        catalog: esolangs.Catalog | None = None,
     ) -> BooleanEvaluation:
-        """Run one Boolean row and return its answer and execution evidence."""
+        """Run a Boolean row in the supplied or installed catalog."""
         from esolangs.operations.evaluation import evaluate_artifact
 
-        return evaluate_artifact(self, bits, limits=limits)
+        return evaluate_artifact(self, bits, limits=limits, catalog=catalog)
 
     def fill(self, bits: list[int] | tuple[int, ...]) -> ProgramArtifact[str]:
         """Bind inputs without rescanning the immutable template's runs.
@@ -180,10 +248,17 @@ class TemplateArtifact:
         Needs no catalog, unlike :func:`esolangs.instantiate`, which also
         checks the language and table and re-wraps.
         """
-        bits = check_bits(bits, "bits")
-        check_bit_count(bits, self.bindings.inputs, f"{self.language} template")
+        inputs = self.bindings.inputs
+        bits = check_bits(bits, "bits", allow_empty=inputs == 0)
+        check_bit_count(bits, inputs, f"{self.language} template")
         return ProgramArtifact(
-            self.bindings.fill(self.source, bits, spans=self.spans),
+            fill_runs(
+                self.source,
+                self.bindings.char,
+                self.bindings.setters,
+                bits,
+                spans=self.spans,
+            ),
             self.language,
             settings=self.settings,
         )

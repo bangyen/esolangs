@@ -3,36 +3,45 @@
 from __future__ import annotations
 
 import re
+from reprlib import recursive_repr
 
-#: The address a default ``repr`` embeds, matched only where it closes the
-#: repr's ``>``: quoted text ("['x at 0xdead']", b" at 0xab") is the caller's.
-_ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+(?=>)")
+# Preserve quoted literals as a group when removing default repr addresses.
+_REPR_ADDRESS = re.compile(
+    r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")| at 0x[0-9a-fA-F]+(?=>)"""
+)
 
 _INFINITE = (float("inf"), float("-inf"))
 
 #: The longest wall-clock bound; a thread wait overflows past
 #: ``threading.TIMEOUT_MAX``; see :func:`check_timeout`.
 _TIMEOUT_CEILING = 2_592_000.0
+_ISOLATED_TIMEOUT = 30.0
 
 
+@recursive_repr(fillvalue="[...]")
 def _argument_repr(value: object) -> str:
     """Describe rejected values even beyond CPython's decimal rendering cap."""
     try:
         shown = repr(value)
     except ValueError:
         if isinstance(value, int):
+            value = int.__int__(value)
             sign = "negative " if value < 0 else ""
             return f"<{sign}integer with {value.bit_length()} bits>"
         if isinstance(value, list):
-            return "[" + ", ".join(_argument_repr(item) for item in value) + "]"
+            try:
+                items = map(_argument_repr, list.__iter__(value))
+                return "[" + ", ".join(items) + "]"
+            except RecursionError:
+                pass
         return f"<{type(value).__name__}>"
     except Exception:  # A caller's ``__repr__`` that raises (RuntimeError).
         return f"<{type(value).__name__}>"
-    if isinstance(value, str):
-        return shown  # The caller's own text, even one reading " at 0x".
+    if isinstance(value, str) or " at 0x" not in shown:
+        return shown
     # A default repr carries an address ("<object object at 0x10...>") that
     # differs per run; strip it, keeping the rest ("[<object object>]").
-    return _ADDRESS.sub("", shown)
+    return _REPR_ADDRESS.sub(r"\1", shown)
 
 
 def check_whole(value: object, name: str) -> int:
@@ -40,19 +49,34 @@ def check_whole(value: object, name: str) -> int:
     from esolangs.exceptions import ArgumentError
     from esolangs.runtime.source_hints import with_hint
 
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise with_hint(
-            ArgumentError(
-                f"{name} must be a non-negative integer, got {_argument_repr(value)}"
-            ),
-            f"use a non-negative integer, for example {name}=0; "
-            "bools and floats are not counts",
-        )
-    return value
+    if isinstance(value, int) and not isinstance(value, bool):
+        value = int.__int__(value)
+        if value >= 0:
+            return value
+    raise with_hint(
+        ArgumentError(
+            f"{name} must be a non-negative integer, got {_argument_repr(value)}"
+        ),
+        f"use a non-negative integer, for example {name}=0; "
+        "bools and floats are not counts",
+    )
 
 
-def check_seed(seed: object) -> None:
-    """Refuse a seed that is not an integer; ``None`` is allowed.
+def check_memory_size(value: object) -> int:
+    """Return the positive whole byte count shared by the limits and worker."""
+    from esolangs.exceptions import ArgumentError
+
+    if isinstance(value, int) and not isinstance(value, bool):
+        value = int.__int__(value)
+        if value > 0:
+            return value
+    raise ArgumentError(
+        f"max_memory must be a positive integer, got {_argument_repr(value)}"
+    )
+
+
+def check_seed(seed: object) -> int | None:
+    """Return the integer seed or ``None``.
 
     A float or a string otherwise reached ``random.Random``, which accepts
     both, so ``seed=1.5`` ran instead of failing like ``max_steps=1.5``.
@@ -60,13 +84,14 @@ def check_seed(seed: object) -> None:
     from esolangs.exceptions import ArgumentError
     from esolangs.runtime.source_hints import with_hint
 
-    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
-        raise with_hint(
-            ArgumentError(
-                f"seed must be an integer or None, got {_argument_repr(seed)}"
-            ),
-            "use an integer seed, for example seed=0",
-        )
+    if seed is None:
+        return None
+    if isinstance(seed, int) and not isinstance(seed, bool):
+        return int.__int__(seed)
+    raise with_hint(
+        ArgumentError(f"seed must be an integer or None, got {_argument_repr(seed)}"),
+        "use an integer seed, for example seed=0",
+    )
 
 
 def _timeout_noun(name: str) -> str:
@@ -74,13 +99,15 @@ def _timeout_noun(name: str) -> str:
     return "a timeout" if name == "timeout" else name
 
 
-def check_timeout(timeout: object, name: str = "timeout") -> None:
-    """Refuse invalid timeouts; ``None`` is allowed."""
+def check_timeout(
+    timeout: object, name: str = "timeout", *, ceiling: float = _TIMEOUT_CEILING
+) -> float | None:
+    """Return a validated timeout using the underlying numeric value."""
     from esolangs.exceptions import ArgumentError
     from esolangs.runtime.source_hints import with_hint
 
     if timeout is None:
-        return
+        return None
     if isinstance(timeout, bool) or not isinstance(timeout, int | float):
         raise with_hint(
             ArgumentError(
@@ -88,6 +115,9 @@ def check_timeout(timeout: object, name: str = "timeout") -> None:
             ),
             (f"set {_timeout_noun(name)} in seconds, for example {name}=5.0"),
         )
+    timeout = (
+        int.__int__(timeout) if isinstance(timeout, int) else float.__float__(timeout)
+    )
     if timeout != timeout or timeout in _INFINITE:
         raise with_hint(
             ArgumentError(f"{name} must be finite, got {_argument_repr(timeout)}"),
@@ -98,7 +128,7 @@ def check_timeout(timeout: object, name: str = "timeout") -> None:
             ArgumentError(f"{name} must be positive, got {_argument_repr(timeout)}"),
             (f"set {_timeout_noun(name)} in seconds, for example {name}=5.0"),
         )
-    if timeout > _TIMEOUT_CEILING:
+    if timeout > ceiling:
         # Thread waits take this bound: the CLI's source read joins with it
         # and a worker reads records with ``Queue.get``.  Both raised
         # ``OverflowError: timestamp out of range for C PyTime_t`` past
@@ -106,21 +136,22 @@ def check_timeout(timeout: object, name: str = "timeout") -> None:
         # ``get(timeout=1e300)``; a bound that long is not one anybody wants.
         raise with_hint(
             ArgumentError(
-                f"{name} must be at most {_TIMEOUT_CEILING} seconds, got "
+                f"{name} must be at most {ceiling} seconds, got "
                 f"{_argument_repr(timeout)}; a longer one does not fit "
                 "a thread wait"
             ),
             (f"set {_timeout_noun(name)} in seconds, for example {name}=5.0"),
         )
+    return timeout
 
 
-def check_width(width: object) -> None:
-    """Refuse a width that is not a positive integer."""
+def check_width(width: object) -> int | None:
+    """Return a positive integer width or the default layout request."""
     from esolangs.exceptions import ArgumentError
     from esolangs.runtime.source_hints import with_hint
 
     if width is None:
-        return
+        return None
     if isinstance(width, bool) or not isinstance(width, int):
         raise with_hint(
             ArgumentError(
@@ -128,11 +159,13 @@ def check_width(width: object) -> None:
             ),
             ("use a positive integer column width, for example width=80"),
         )
+    width = int.__int__(width)
     if width <= 0:
         raise with_hint(
             ArgumentError(f"width must be positive, got {_argument_repr(width)}"),
             ("use a positive integer column width, for example width=80"),
         )
+    return width
 
 
 def check_bit_count(bits: list[int], inputs: int, subject: str) -> None:
@@ -142,13 +175,15 @@ def check_bit_count(bits: list[int], inputs: int, subject: str) -> None:
     if len(bits) != inputs:
         given = f"{len(bits)} bit{' was' if len(bits) == 1 else 's were'} given"
         raise ArgumentError(
-            f"this {subject} has {inputs} input{'' if inputs == 1 else 's'}, "
-            f"but {given}"
+            f"this {subject} has {_argument_repr(inputs)} "
+            f"input{'' if inputs == 1 else 's'}, but {given}"
         )
 
 
-def check_bits(bits: object, what: str = "bits") -> list[int]:
-    """Return a nonempty list or tuple of integer bits, or refuse it."""
+def check_bits(
+    bits: object, what: str = "bits", *, allow_empty: bool = False
+) -> list[int]:
+    """Validate and freeze integer bits, optionally accepting a zero-input row."""
     from esolangs.exceptions import ArgumentError
     from esolangs.runtime.source_hints import with_hint
 
@@ -160,16 +195,23 @@ def check_bits(bits: object, what: str = "bits") -> list[int]:
             ),
             ("pass integer bits as a list or tuple, for example [0, 1]"),
         )
-    if not bits:
+    entries = list.__iter__(bits) if isinstance(bits, list) else tuple.__iter__(bits)
+    values = [
+        int.__int__(bit)
+        if type(bit) is not int and isinstance(bit, int) and not isinstance(bit, bool)
+        else bit
+        for bit in entries
+    ]
+    if not values and not allow_empty:
         raise with_hint(
             ArgumentError(f"{what} must not be empty; a program reads at least one"),
             ("pass integer bits as a list or tuple, for example [0, 1]"),
         )
     if any(
         isinstance(bit, bool) or not isinstance(bit, int) or bit not in (0, 1)
-        for bit in bits
+        for bit in values
     ):
-        if any(isinstance(bit, bool) for bit in bits):
+        if any(isinstance(bit, bool) for bit in values):
             # Said separately because "must be 0 or 1" reads as wrong when
             # you passed True.  Before this check `[True, False]` and
             # `[1.0, 0.0]` were accepted and selected a different row.
@@ -177,17 +219,15 @@ def check_bits(bits: object, what: str = "bits") -> list[int]:
                 ArgumentError(
                     f"{what} must be the integers 0 and 1; bools are refused on "
                     f"purpose, because True == 1 and a list of them used to be "
-                    f"accepted as a different row, got {_argument_repr(list(bits))}"
+                    f"accepted as a different row, got {_argument_repr(values)}"
                 ),
                 ("pass integer bits as a list or tuple, for example [0, 1]"),
             )
         raise with_hint(
-            ArgumentError(
-                f"{what} must each be 0 or 1, got {_argument_repr(list(bits))}"
-            ),
+            ArgumentError(f"{what} must each be 0 or 1, got {_argument_repr(values)}"),
             ("pass integer bits as a list or tuple, for example [0, 1]"),
         )
-    return list(bits)
+    return values
 
 
 #: The most cells an interpreter will grow its store to.
@@ -223,7 +263,12 @@ def check_scale(scale: object) -> int:
     from esolangs.exceptions import ArgumentError
     from esolangs.runtime.source_hints import with_hint
 
-    if isinstance(scale, bool) or not isinstance(scale, int) or scale < 1:
+    value = (
+        int.__int__(scale)
+        if isinstance(scale, int) and not isinstance(scale, bool)
+        else 0
+    )
+    if value < 1:
         raise with_hint(
             ArgumentError(
                 f"scale must be a positive integer, got {_argument_repr(scale)}"
@@ -233,7 +278,7 @@ def check_scale(scale: object) -> int:
                 "an integer replication factor"
             ),
         )
-    return scale
+    return value
 
 
 def check_flag(value: object, name: str) -> bool:

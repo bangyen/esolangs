@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from io import BytesIO
+from io import BytesIO, StringIO
 from types import ModuleType
 from unittest.mock import patch
 
@@ -15,7 +15,146 @@ from esolangs.runtime._lifecycle import HALTED_REPORT
 from esolangs.runtime._prepared import prepare_program
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import complete_vm
+from tests.support.pick import first
 from tests.support.reference import REFERENCE
+
+
+def test_unsupported_text_scale_does_not_consume_source() -> None:
+    api = esolangs.Language(REFERENCE)
+    for operation in (api.run, api.prepare, api.make_vm, api.make_debugger):
+        source = StringIO("+.")
+        with pytest.raises(esolangs.ArgumentError, match="scale is only supported"):
+            operation(source, scale=2)
+        assert source.tell() == 0
+        assert api.run(source).output == "\x01"
+
+
+def test_prepared_constructor_accepts_owner_spelling_and_refuses_invalid_types():
+    api = esolangs.Language(REFERENCE)
+    artifact = esolangs.ProgramArtifact(",+.", api.name.upper())
+    direct = esolangs.PreparedProgram(artifact, api.catalog)
+    assert direct.language == api.name
+    assert direct.run(stdin="A") == api.prepare(artifact).run(stdin="A")
+    with pytest.raises(esolangs.ProgramError, match="requires a program artifact"):
+        esolangs.PreparedProgram(artifact.source, api.catalog)
+    with pytest.raises(esolangs.ArgumentError, match="catalog must be a Catalog"):
+        esolangs.PreparedProgram(artifact, object())
+
+
+@pytest.mark.parametrize("use_id", [False, True], ids=["alias", "id"])
+@pytest.mark.parametrize("retain_settings", [False, True], ids=["plain", "settings"])
+def test_prepared_constructor_refuses_foreign_ownership(
+    *, use_id: bool, retain_settings: bool
+) -> None:
+    owner = esolangs.Language(REFERENCE)
+    declaration = owner.catalog.languages[owner.name]
+    renamed = replace(
+        declaration,
+        name="Scoped Runtime",
+        id=owner.name if use_id else "",
+        aliases=() if use_id else (owner.name,),
+    )
+    api = esolangs.Catalog([renamed]).bind(owner.name)
+    assert api.name == renamed.name
+    assert api.run(api.from_source("+.")).output == "\x01"
+    settings = owner.settings() if retain_settings else None
+    artifact = owner.from_source("+.", settings=settings)
+    assert owner.run(artifact).output == "\x01"
+    for use in (
+        lambda: api.run(artifact),
+        lambda: api.prepare(artifact),
+        lambda: esolangs.PreparedProgram(artifact, api.catalog),
+        lambda: api.to_json(artifact),
+        lambda: artifact.evaluate([1], catalog=api.catalog),
+    ):
+        with pytest.raises(esolangs.ProgramError, match="generated for"):
+            use()
+    with pytest.raises(esolangs.ProgramError, match="program language must be"):
+        api.from_json(owner.to_json(artifact))
+
+
+def test_stored_owner_slug_is_independent_of_a_lookup_alias() -> None:
+    declaration = esolangs.Language(REFERENCE).catalog.languages[REFERENCE]
+    owner = replace(declaration, name="Scoped Runtime", id="")
+    decoy = replace(
+        declaration, name="Alias Runtime", id="", aliases=("scoped-runtime",)
+    )
+    catalog = esolangs.Catalog([owner, decoy])
+    assert catalog.bind("scoped-runtime").name == decoy.name
+    api = catalog.bind(owner.name)
+    artifact = esolangs.ProgramArtifact(",.", " scoped-runtime ")
+    direct = esolangs.PreparedProgram(artifact, catalog)
+    assert direct.language == owner.name
+    assert direct.run(stdin="1").output == "1"
+    assert artifact.evaluate([1], catalog=catalog).answer == "1"
+    assert api.evaluate(artifact, [1]).answer == "1"
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("direct", [False, True], ids=["prepare", "constructor"])
+def test_prepared_gzip_keeps_export_limits_without_decoding_again(
+    tmp_path, monkeypatch, direct
+):
+    api = esolangs.Language(REFERENCE)
+    limits = esolangs.TextLimits(plain_chars=0, generation_chars=2, gzip_bytes=100)
+    source = esolangs.CompressedText.from_chunks((",.",), limits=limits)
+    document = api.to_json(esolangs.ProgramArtifact(source, api.name, input_arity=1))
+    restored = api.from_json(document)
+    reads = []
+    chunks = esolangs.CompressedText.chunks
+
+    def count_decodes(compressed):
+        if compressed is restored.source:
+            reads.append(compressed)
+        return chunks(compressed)
+
+    monkeypatch.setattr(esolangs.CompressedText, "chunks", count_decodes)
+    prepared = (
+        esolangs.PreparedProgram(restored, api.catalog)
+        if direct
+        else api.prepare(restored)
+    )
+    assert prepared.artifact.source is restored.source
+    assert api.to_json(prepared.artifact) == document
+    path = tmp_path / "source"
+    with pytest.raises(esolangs.GeneratorCapError, match="raw text"):
+        api.to_file(prepared.artifact, path)
+    assert not path.exists()
+    api.to_file(prepared.artifact, path, gzip=True)
+    assert path.read_bytes() == source.to_gzip()
+    assert prepared.run(stdin="1").output == "1"
+    assert (
+        prepared.run(stdin="1", limits=esolangs.ExecutionLimits(max_steps=2)).output
+        == "1"
+    )
+    assert prepared.run(stdin="1", isolated=True).output == "1"
+    assert complete_vm(prepared.make_vm(stdin="1"), max_steps=2) == "1"
+    assert prepared.evaluate([1]).answer == "1"
+    assert reads == [restored.source]
+
+
+def test_prepared_termination_uses_its_retained_preparation():
+    api = esolangs.Language(first(answer_mode="termination", reads_input=True))
+    prepared = api.prepare(api.generate("01"))
+    limits = esolangs.ExecutionLimits(max_steps=100, preparation_timeout=0.000001)
+    for bit in (0, 1):
+        result = prepared.evaluate([bit], limits=limits)
+        assert result.answer == str(bit)
+        assert result.termination.halts is (bit == 0)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("options", [{}, {"max_steps": 3}, {"total_timeout": 5}])
+def test_invalid_stdin_container_leaves_source_unread(options):
+    source = BytesIO(b",+.")
+    limits = esolangs.ExecutionLimits(**options)
+    api = esolangs.Language(REFERENCE)
+    rejected = api.execute(source, stdin=object(), limits=limits)
+    assert rejected.status == "rejected"
+    assert isinstance(rejected.error, esolangs.ArgumentError)
+    assert source.tell() == 0
+    assert api.run(source, stdin="A", limits=limits).output == "B"
+    assert source.tell() == 3
 
 
 def _check_preparation_consumes_source_once_and_keeps_fresh_invocations():
@@ -364,6 +503,16 @@ def _check_outcomes_are_the_internal_boundary(monkeypatch):
     assert response.observation == esolangs.ExecutionResult("prefix", None, None, None)
     assert response.observation.completion is None
     assert response.error.observation is None
+
+
+@pytest.mark.medium
+def test_longest_execution_timeout_leaves_time_for_worker_startup() -> None:
+    from esolangs.runtime._validate import _TIMEOUT_CEILING
+
+    limits = esolangs.ExecutionLimits(execution_timeout=_TIMEOUT_CEILING)
+    assert esolangs.run(REFERENCE, "+.", limits=limits).output == "\x01"
+    with pytest.raises(esolangs.ArgumentError, match="total_timeout must be at most"):
+        esolangs.ExecutionLimits(total_timeout=_TIMEOUT_CEILING + 1)
 
 
 @pytest.mark.medium

@@ -2,8 +2,7 @@
 
 from dataclasses import dataclass
 
-from esolangs.exceptions import ArgumentError
-from esolangs.runtime._validate import check_timeout, check_whole
+from esolangs.runtime._validate import check_memory_size, check_timeout, check_whole
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -26,19 +25,30 @@ class ExecutionLimits:
     max_output: int | None = None
     max_memory: int | None = None
 
+    def __repr__(self) -> str:
+        """Render bounds even beyond the decimal integer limit."""
+        from esolangs.runtime.memory import repr_value
+
+        return (
+            f"{type(self).__qualname__}("
+            f"preparation_timeout={self.preparation_timeout!r}, "
+            f"execution_timeout={self.execution_timeout!r}, "
+            f"total_timeout={self.total_timeout!r}, "
+            f"max_steps={repr_value(self.max_steps)}, "
+            f"max_output={repr_value(self.max_output)}, "
+            f"max_memory={repr_value(self.max_memory)})"
+        )
+
     def __post_init__(self) -> None:
         """Refuse invalid budgets before acquiring source or input."""
-        check_timeout(self.preparation_timeout, "preparation_timeout")
-        check_timeout(self.execution_timeout, "execution_timeout")
-        check_timeout(self.total_timeout, "total_timeout")
+        for name in ("preparation_timeout", "execution_timeout", "total_timeout"):
+            value = getattr(self, name)
+            if value is not None:
+                object.__setattr__(self, name, check_timeout(value, name))
         for name in ("max_steps", "max_output"):
             value = getattr(self, name)
             if value is not None:
-                check_whole(value, name)
+                object.__setattr__(self, name, check_whole(value, name))
         memory = self.max_memory
-        if memory is not None and (
-            isinstance(memory, bool) or not isinstance(memory, int) or memory <= 0
-        ):
-            raise ArgumentError(
-                f"max_memory must be a positive integer, got {memory!r}"
-            )
+        if memory is not None:
+            object.__setattr__(self, "max_memory", check_memory_size(memory))

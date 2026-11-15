@@ -1,7 +1,9 @@
 """What the CLI says when something is wrong, and when it stays quiet."""
 
 import io
+import shlex
 import sys
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -10,7 +12,9 @@ import pytest
 
 import esolangs
 from esolangs.cli import main
-from esolangs.cli.io import _write_output
+from esolangs.cli.hints import _timeout_text
+from esolangs.cli.io import _StdoutEncodingError, _write_output
+from esolangs.registry import LANGUAGES, _table
 from tests.support.cli_support import _failure, _refused, call_both, call_main
 from tests.support.pick import one, one_where
 from tests.support.reference import REFERENCE
@@ -18,6 +22,14 @@ from tests.support.reference import REFERENCE
 #: A language whose input bits are not spelled 0 and 1, if one is registered.
 _SPELLED = one_where(lambda d: d.input_encoding != ("0", "1"), reads_input=True)
 _STREAM = one(input_shape="char_stream")
+
+
+@pytest.mark.parametrize("bound", [None, "custom_budget", []])
+def test_unknown_budget_diagnostics_keep_their_hint(bound, monkeypatch) -> None:
+    error = esolangs.ExecutionBudgetError("budget exhausted", hint="check the bound")
+    if bound is not None:
+        monkeypatch.setattr(error, "bound", bound, raising=False)
+    assert _timeout_text(error) == "budget exhausted\nhint: check the bound"
 
 
 class TestTheHintsStayQuietWhenTheyDoNotApply:
@@ -126,51 +138,27 @@ class TestRoundSixQol:
     def test_a_pipe_still_receives_exactly_nothing(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """The note is for a terminal; piped output stays byte-exact."""
+        """The empty-source note stays on stderr."""
         empty = tmp_path / "empty.txt"
         empty.write_text("")
-        assert call_main(["run", REFERENCE, str(empty)], capsys) == ""
+        output, error = call_both(["run", REFERENCE, str(empty)], capsys)
+        assert not output
+        assert "is empty, so there was no program to run" in error
 
 
 class TestTheLastResortPaths:
     """Refusals a reader only meets when something has already gone wrong."""
 
-    def test_an_oversized_program_is_refused(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """A megabyte is far past anything this package generates."""
-        path = tmp_path / "huge.bf"
-        path.write_text("+" * (1024 * 1024 + 1))
-        with pytest.raises(SystemExit) as exc:
-            call_main(["run", REFERENCE, str(path)], capsys)
-        assert exc.value.code == 2
-        assert "larger than" in capsys.readouterr().err
-
-    def test_output_a_terminal_cannot_encode_is_written_as_bytes(self) -> None:
-        """A lone surrogate reaches the byte stream rather than raising."""
-        written: list[bytes] = []
-
-        class _Narrow(io.StringIO):
-            # utf-8, because the fallback re-encodes with ``surrogatepass``
-            # and that is only defined for the utf codecs -- an ascii
-            # stream would fail there for a different reason than the one
-            # under test.
-            encoding = "utf-8"
-            buffer = type(
-                "_Bytes",
-                (),
-                {
-                    "write": lambda _s, data: written.append(data),
-                    "flush": lambda _s: None,
-                },
-            )()
-
-            def write(self, text: str) -> int:
-                raise UnicodeEncodeError("ascii", text, 0, 1, "narrow")
-
-        with patch.object(sys, "stdout", _Narrow()):
-            _write_output("\ud800")
-        assert written, "nothing reached the byte stream"
+    def test_redirected_stdout_accepts_only_utf8_text(self) -> None:
+        buffer = io.BytesIO()
+        with (
+            io.TextIOWrapper(buffer, encoding="ascii") as stdout,
+            patch.object(sys, "stdout", stdout),
+        ):
+            _write_output("é")
+            with pytest.raises(_StdoutEncodingError, match="surrogate at character 1"):
+                _write_output("a\ud800")
+            assert buffer.getvalue() == "é".encode()
 
 
 @pytest.mark.parametrize(
@@ -204,6 +192,142 @@ def test_reader_template_hint_names_cli_encode(capsys) -> None:
     _, err = _failure(["generate", "--bits", "01", REFERENCE, "0110"], capsys)
     assert "hint: pipe input from esolangs encode-inputs brainfuck <bits>" in err
     assert "stdin=encode_inputs" not in err
+
+
+@pytest.mark.parametrize("language", one(parameterized=True))
+def test_encode_template_refusal_points_to_cli_generation(capsys, language) -> None:
+    out, err = _failure(["encode-inputs", language, "01"], capsys)
+    assert out == ""
+    assert "reads no stdin for its input bits" in err
+    assert "instantiate()" not in err
+    hint = err.split("embed them in source with: ", 1)[1]
+    assert shlex.split(hint) == [
+        "esolangs",
+        "generate",
+        "--bits",
+        "<bits>",
+        language,
+        "<table>",
+    ]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["", REFERENCE, "01"],
+        ["two", REFERENCE, "01"],
+        [REFERENCE, "01"],
+        ["--width", "2", REFERENCE, "01"],
+    ],
+)
+def test_bad_bits_are_refused_before_synthesis(capsys, monkeypatch, args) -> None:
+    def unused(*_args, **_kwargs):
+        pytest.fail("invalid --bits launched generation")
+
+    monkeypatch.setattr(esolangs, "generate", unused)
+    out, err = _failure(["generate", "--bits", *args], capsys)
+    assert out == ""
+    assert "--bits must be a string of 0s and 1s" in err
+
+
+@pytest.mark.parametrize("language", one(answer_mode="termination"))
+def test_read_answer_leaves_a_timed_out_termination_undecided(capsys, language) -> None:
+    out, err = _failure(["read-answer", language], capsys)
+    assert out == ""
+    assert "A timeout leaves the answer undecided." in err
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"answer_pattern": "("}, "invalid answer pattern"),
+        (
+            {"answer_mode": "termination", "answer_values": ("halts",)},
+            "invalid answer encoding",
+        ),
+        (
+            {"answer_mode": "termination", "answer_values": ("diverges", "halts")},
+            "answers 0 if it diverges and 1 if it halts",
+        ),
+    ],
+)
+def test_read_answer_checks_the_catalog_before_stdin(
+    monkeypatch, capsys, changes, message
+) -> None:
+    original = LANGUAGES[REFERENCE]
+    contract = replace(original.contract, **changes)
+    scope = esolangs.Catalog([replace(original, contract=contract)])
+    monkeypatch.setattr(_table, "CATALOG", scope)
+
+    def unexpected_read(*_args, **_kwargs):
+        pytest.fail("read-answer waited for input despite its catalog refusal")
+
+    monkeypatch.setattr("esolangs.cli._read_stdin", unexpected_read)
+    out, error = _failure(["read-answer", REFERENCE], capsys)
+    assert not out
+    assert message in error
+
+
+def test_read_answer_lets_a_regex_recognize_empty_output(monkeypatch, capsys) -> None:
+    original = LANGUAGES[REFERENCE]
+    contract = replace(original.contract, answer_pattern="^$", answer_values=("", "1"))
+    scope = esolangs.Catalog([replace(original, contract=contract)])
+    monkeypatch.setattr(_table, "CATALOG", scope)
+    assert scope.bind(REFERENCE).read_answer("") == "0"
+    assert call_both(["read-answer", REFERENCE], capsys) == ("0\n", "")
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_run_checks_saved_metadata_before_stdin(
+    language, tmp_path, monkeypatch, capsys
+) -> None:
+    original = LANGUAGES[language]
+    schema = esolangs.DialectSchema(language, {"mode": (1, 2)}, {"mode": 1})
+    runtime = replace(
+        original.runtime, dialect=lambda mode=1: mode, dialect_schema=schema
+    )
+    declaration = replace(original, runtime=runtime)
+    scope = esolangs.Catalog([declaration])
+    bound = scope.bind(language)
+    source = esolangs.ProgramArtifact(
+        esolangs.Raster((((0, 0, 0),),)),
+        language,
+        settings=bound.settings(mode=1),
+        scale=2,
+    )
+    path = tmp_path / "source.png"
+    bound.to_file(source, path)
+
+    def unexpected_read(*_args, **_kwargs):
+        pytest.fail("run waited for input despite invalid source metadata")
+
+    monkeypatch.setattr("esolangs.cli.run._read_stdin", unexpected_read)
+    monkeypatch.setattr(_table, "CATALOG", scope)
+    with monkeypatch.context() as no_image:
+        no_image.setattr("esolangs.raster.png._require_image", unexpected_read)
+        out, error = _failure(["run", "--set", "mode=2", language, str(path)], capsys)
+        assert not out
+        assert "mode=1, not 2" in error
+
+    capabilities = replace(runtime.capabilities, supports_scale=False)
+    no_scale = replace(declaration, runtime=replace(runtime, capabilities=capabilities))
+    monkeypatch.setattr(_table, "CATALOG", esolangs.Catalog([no_scale]))
+    out, error = _failure(["run", language, str(path)], capsys)
+    assert not out
+    assert "scale is only supported" in error
+
+
+def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsys):
+    original = LANGUAGES[REFERENCE]
+    declaration = replace(original, name="Scoped runtime", id="scoped_runtime")
+    scope = esolangs.Catalog([declaration])
+    monkeypatch.setattr(_table, "CATALOG", scope)
+    path = tmp_path / "source"
+    path.write_text(",.")
+    assert call_both(["run", declaration.name, str(path)], capsys, stdin="Q") == (
+        "Q",
+        "",
+    )
 
 
 def test_timeout_hint_names_cli_flag_and_correction_runs(tmp_path, capsys) -> None:
@@ -282,3 +406,43 @@ def test_a_bad_command_exits_2_without_the_hint(
 ) -> None:
     command, message, *stdin = case
     assert message not in _refused(command, tmp_path, capsys, *stdin)
+
+
+@pytest.mark.parametrize(
+    "language",
+    one_where(
+        lambda facts: " " in facts.name,
+        boolean_generator=True,
+        parameterized=False,
+        source_kind="text",
+        answer_mode="output",
+        reads_input=True,
+    ),
+)
+def test_generate_quotes_a_multiword_language(
+    language: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, split = _failure(["generate", *language.split(), "01"], capsys)
+    assert shlex.split(split.split("quote it as ", 1)[1]) == [language]
+
+    _, swapped = _failure(["generate", "01", language], capsys)
+    command = shlex.split(swapped.split("first: ", 1)[1])
+    assert command == ["esolangs", "generate", language, "01"]
+    path = tmp_path / "program.txt"
+    path.write_text(call_main(command[1:], capsys), encoding="utf-8")
+    for bit in (0, 1):
+        stdin = esolangs.encode_inputs(language, [bit])
+        output = call_main(["run", language, str(path)], capsys, stdin)
+        assert esolangs.read_answer(language, output) == str(bit)
+
+
+@pytest.mark.parametrize("name", ["a; echo x", "--name; echo x"])
+def test_generate_swap_suggestion_quotes_metacharacters(
+    name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, error = _failure(["generate", "--", "01", name], capsys)
+    command = error.split("first: ", 1)[1]
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    separator = ["--"] if name.startswith("-") else []
+    assert list(lexer) == ["esolangs", "generate", *separator, name, "01"]

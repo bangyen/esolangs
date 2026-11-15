@@ -12,9 +12,56 @@ from esolangs.exceptions import (
     ProgramError,
 )
 from esolangs.registry._catalog import Catalog
-from esolangs.registry._contracts import CHAR_STREAMS
+from esolangs.registry._contracts import CHAR_STREAMS, BooleanContract
 from esolangs.results import ExecutionResult
 from esolangs.runtime._validate import check_bits
+from esolangs.runtime.memory import format_integer
+
+
+def _symbol_pair(name: str, values: object, encoding: str) -> tuple[str, str]:
+    """Validate a scoped contract's two distinct spellings for the bits."""
+    if isinstance(values, tuple) and tuple.__len__(values) == 2:
+        zero, one = tuple.__iter__(values)
+        if isinstance(zero, str) and isinstance(one, str):
+            zero, one = str.__str__(zero), str.__str__(one)
+            if zero != one:
+                return zero, one
+    raise ProgramError(
+        f"{name} has an invalid {encoding}; expected two distinct strings"
+    )
+
+
+def _answer_codec(
+    name: str, contract: BooleanContract
+) -> tuple[tuple[str, str], re.Pattern[str] | None]:
+    """Validate and prepare the answer side before executing a Boolean row."""
+    if contract.answer_mode not in ("output", "dump", "termination"):
+        raise ProgramError(f"{name} has an invalid answer mode")
+    values = _symbol_pair(name, contract.answer_values, "answer encoding")
+    if contract.answer_mode == "termination":
+        if values not in (("halts", "diverges"), ("diverges", "halts")):
+            raise ProgramError(
+                f"{name} has an invalid termination answer encoding; "
+                "expected 'halts' and 'diverges'"
+            )
+        return values, None
+    source: object = contract.answer_pattern
+    if isinstance(source, re.Pattern) and isinstance(source.pattern, str):
+        return values, source
+    if not isinstance(source, str):
+        raise ProgramError(f"{name} has an invalid answer pattern; expected text")
+    source = str.__str__(source)
+    if not source:
+        if any(len(value) != 1 or value.isspace() for value in values):
+            raise ProgramError(
+                f"{name} has an invalid answer encoding. "
+                "Use one non-whitespace character per answer or set answer_pattern."
+            )
+        return values, None
+    try:
+        return values, re.compile(source)
+    except (re.error, OverflowError, RecursionError) as error:
+        raise ProgramError(f"{name} has an invalid answer pattern: {error}") from error
 
 
 def encode_inputs(
@@ -24,7 +71,7 @@ def encode_inputs(
     truth_table: str | None = None,
     catalog: "Catalog | None" = None,
 ) -> str:
-    """Return the stdin that feeds ``bits`` to a ``language`` program.
+    """Return the stdin encoding for ``bits`` under the Boolean input contract.
 
     Character readers take adjacent digits; numeric readers take tokens;
     each language spells its bits per its registered ``input_encoding`` and
@@ -43,6 +90,7 @@ def encode_inputs(
             ``truth_table``'s input count.
         TruthTableError: ``truth_table`` is not a binary string of length
             ``2**n``.
+        ProgramError: The language's input shape or alphabet is invalid.
     """
     from esolangs.registry._catalog import get_catalog
 
@@ -52,13 +100,10 @@ def encode_inputs(
     contract = lang.contract
     if lang.parameterized:
         raise ArgumentError(
-            f"{name} embeds its inputs in the program and reads no stdin, so "
-            f"there is nothing to encode; pass the bits to instantiate() "
-            f"instead"
+            f"a generated {name} program reads no stdin for its input bits; "
+            "pass the bits to instantiate() to embed them in source"
         )
-    if lang.backend is None:
-        # Deadfish, HQ9+ and Nope. have no input instruction; the registry's
-        # default contract encoded ``"1\n0\n"`` for them all the same.
+    if not lang.runtime.reads_stdin:
         raise ArgumentError(f"{name} reads no stdin, so there is nothing to encode")
     # As in ``instantiate``: a 2 or a "1" is not caught downstream; it
     # encodes as a 1 and the program silently answers another row.
@@ -66,30 +111,40 @@ def encode_inputs(
     if truth_table is not None:
         from esolangs.generation.helpers import _validate_truth_table, check_table_text
 
-        check_table_text(truth_table)
-        arity = _validate_truth_table(truth_table)
+        arity = _validate_truth_table(check_table_text(truth_table))
         if len(bits) != arity:
             raise ArgumentError(
                 f"that table has {arity} input{'' if arity == 1 else 's'}, "
                 f"but {len(bits)} bit{' was' if len(bits) == 1 else 's were'} "
                 f"given; a {name} program built from it reads {arity}"
             )
-    if contract.input_shape in {"row_index", "row_number"}:
+    shape = contract.input_shape
+    if shape in ("row_index", "row_number"):
         # A row number counts from one, for an input that must be positive.
-        row = sum(bit << (len(bits) - 1 - i) for i, bit in enumerate(bits))
-        row += contract.input_shape == "row_number"
-        try:
-            return f"{row}\n"
-        except ValueError as exc:
-            # CPython caps int->str at 4300 digits; a bare ValueError broke the
-            # every-error-is-EsolangError promise (``[1] * 15000``).
-            raise ArgumentError(
-                f"{name} reads a decimal row, and {len(bits)} bits name "
-                f"an integer too large to render as one: {exc}"
-            ) from exc
-    zero, one = contract.alphabet
+        row = int("".join("01"[bit] for bit in bits), 2)
+        return format_integer(row + (shape == "row_number")) + "\n"
+    if shape not in ("line_per_bit", "char_stream", "char_stream_cyclic"):
+        raise ProgramError(f"{name} has an invalid input shape")
+    zero, one = _symbol_pair(name, contract.alphabet, "input encoding")
+    stream = shape in CHAR_STREAMS
+    if stream:
+        # Two words form a uniquely decodable code exactly when they do not commute.
+        if zero + one == one + zero:
+            raise ProgramError(
+                f"{name} has an invalid input encoding. "
+                "The two bit values are ambiguous when concatenated."
+            )
+    elif "\n" in zero or "\n" in one:
+        raise ProgramError(
+            f"{name} has an invalid input encoding. Each bit must fit on one line."
+        )
+    elif zero.removesuffix("\r") == one.removesuffix("\r"):
+        raise ProgramError(
+            f"{name} has an invalid input encoding. "
+            "The two bit lines match after CRLF decoding."
+        )
     digits = [one if bit else zero for bit in bits]
-    if contract.input_shape in CHAR_STREAMS:
+    if stream:
         return "".join(digits)
     return "".join(f"{digit}\n" for digit in digits)
 
@@ -98,7 +153,7 @@ def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None)
     """Return the answer bit, ``"0"`` or ``"1"``, a program's ``output`` carries.
 
     Most print it (last non-whitespace character); some dump their state.
-    ``describe(language)["answer_pattern"]`` and ``answer_mode`` are the
+    ``describe(language).answer_pattern`` and ``.answer_mode`` are the
     same facts as data (a verifier that hardcoded two dumps and forgot a
     third reported a passing language as broken).
 
@@ -107,7 +162,8 @@ def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None)
         ArgumentError: The language answers by terminating: its answer is
             whether it halts, not anything printed; or ``output`` is not a
             string.
-        ProgramError: ``output`` holds no readable answer.
+        ProgramError: ``output`` holds no readable answer or the language's
+            answer contract is invalid.
     """
     from esolangs.registry._catalog import get_catalog
 
@@ -119,17 +175,31 @@ def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None)
             f"output must be a string, got {type(output).__name__}"
             + ("; pass its .output" if isinstance(output, ExecutionResult) else "")
         )
+    output = str.__str__(output)
     contract = catalog.languages[name].contract
     if contract.answer_mode == "termination":
         raise ArgumentError(
             f"{name} answers by terminating, not by printing; a timeout is undecided"
         )
-    if contract.answer_pattern:
-        found = re.findall(contract.answer_pattern, output)
-        raw = found[-1] if found else ""
+    values, pattern = _answer_codec(name, contract)
+    return _read_output_answer(name, output, values, pattern, contract.note)
+
+
+def _read_output_answer(
+    name: str,
+    output: str,
+    values: tuple[str, str],
+    pattern: re.Pattern[str] | None,
+    note: str,
+) -> str:
+    """Read output using validated encodings and the compiled pattern, if any."""
+    if pattern is not None:
+        raw = None
+        for match in pattern.finditer(output):
+            raw = match[1 if match.re.groups else 0]
     else:
-        raw = output.strip()[-1:]
-    zero, one = contract.answer_values
+        raw = output.strip()[-1:] or None
+    zero, one = values
     if raw == one:
         return "1"
     if raw == zero:
@@ -137,10 +207,10 @@ def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None)
     # The note says in plain words where the answer lives, for every language
     # that has one: "as the last character" names the mechanism, not the
     # place, for a state dump.  The regex follows for maintainers.
-    where = "in its final state" if contract.answer_pattern else "as the last character"
-    detail = f" -- {contract.note}" if contract.note else ""
-    if contract.answer_pattern:
-        detail += f" (matched with {contract.answer_pattern!r})"
+    where = "in its final state" if pattern is not None else "as the last character"
+    detail = f" -- {note}" if note else ""
+    if pattern is not None:
+        detail += f" (matched with {pattern.pattern!r})"
     raise ProgramError(
         f"{name} produced no answer this could read: expected {zero!r} or "
         f"{one!r} {where}, got {output[-40:]!r}{detail}"

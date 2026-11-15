@@ -1,13 +1,371 @@
 """Shared listing and specification contracts."""
 
+import json
 import re
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 import esolangs
+from esolangs.registry import (
+    LANGUAGES,
+    example_stems,
+    render_template,
+    template_char,
+    template_setters,
+    wiki_url,
+)
 from esolangs.runtime._execution import interpreter_module
+from esolangs.runtime.memory import parse_integer
+from esolangs.vm import machine_traits
 from tests.support.cli_support import call_main
+from tests.support.pick import first
 from tests.support.reference import REFERENCE
+
+
+def test_catalog_aliases_use_the_same_normalization_as_lookup() -> None:
+    original = LANGUAGES[REFERENCE]
+    scoped = esolangs.Catalog([replace(original, aliases=("  scoped-bf  ",))])
+    assert scoped.resolve("SCOPED-BF") == REFERENCE
+    other = replace(original, name="other", id="other", aliases=("scoped-bf",))
+    with pytest.raises(esolangs.ArgumentError, match="one owner"):
+        scoped.with_language(other)
+    for alias in (None, " "):
+        with pytest.raises(esolangs.ArgumentError, match="nonblank strings"):
+            esolangs.Catalog([replace(original, aliases=(alias,))])
+
+
+def test_only_alias_changes_keep_examples_and_proof_bounds() -> None:
+    original = LANGUAGES[REFERENCE]
+    expected = esolangs.describe(REFERENCE)
+    assert expected.examples
+    assert expected.generator_scaling
+    alias = "Scoped Reference"
+    aliased = replace(original, aliases=(alias,))
+    scoped = esolangs.Catalog([aliased]).bind(alias)
+    assert scoped.describe() == expected
+
+    no_backend = esolangs.Catalog([replace(aliased, backend=None)]).bind(alias)
+    facts = no_backend.describe()
+    assert facts.examples == ()
+    assert facts.generator_scaling is None
+
+
+def test_custom_emitter_does_not_inherit_shipped_evidence() -> None:
+    class Emitter:
+        __hash__ = None
+
+        def __eq__(self, other):
+            raise AssertionError("compared the custom emitter")
+
+        def __call__(self, _request):
+            return "+."
+
+    original = LANGUAGES[REFERENCE]
+    backend = replace(original.backend, entrypoint=Emitter())
+    scoped = esolangs.Catalog([replace(original, backend=backend)]).bind(REFERENCE)
+    facts = scoped.describe()
+    assert facts.examples == ()
+    assert facts.generator_scaling is None
+    artifact = scoped.generate("01")
+    assert scoped.run(artifact, stdin="1").output == "\x01"
+
+
+def test_catalog_identifiers_cannot_be_shadowed_by_aliases() -> None:
+    original = LANGUAGES[REFERENCE]
+    owner = replace(original, name="Private owner", id="private_owner")
+    other = replace(original, name="Another", id="another", aliases=("PRIVATE_OWNER",))
+    scoped = esolangs.Catalog([owner])
+    assert scoped.resolve("private_owner") == owner.name
+    with pytest.raises(esolangs.ArgumentError, match="one owner"):
+        scoped.with_language(other)
+
+
+def test_catalog_freezes_declaration_spellings_before_indexing() -> None:
+    class WrappedText(str):
+        __hash__ = None
+
+        def strip(self, _chars=None):
+            raise AssertionError("declaration called the string wrapper")
+
+    original = LANGUAGES[REFERENCE]
+    record = replace(
+        original,
+        name=WrappedText("Private interpreter"),
+        id=WrappedText("private_interpreter"),
+        aliases=(WrappedText("PRIVATE-ALIAS"),),
+    )
+    for scoped in (
+        esolangs.Catalog([record]),
+        esolangs.Catalog([]).with_language(record),
+    ):
+        assert scoped.resolve("private_interpreter") == "Private interpreter"
+        assert scoped.bind("private-alias").run("+.").output == "\x01"
+
+
+def test_machine_traits_return_an_independent_snapshot() -> None:
+    catalog = esolangs.Catalog([LANGUAGES[REFERENCE]])
+    api = catalog.bind(REFERENCE)
+    vm = api.make_vm("+")
+    snapshot = machine_traits(api.name, catalog=catalog)
+    snapshot["self_halts"] = not vm.self_halts
+    assert machine_traits(api.name, catalog=catalog)["self_halts"] == vm.self_halts
+    assert api.describe().self_halts == vm.self_halts
+
+
+def test_metadata_validates_inputs_without_hashing_them() -> None:
+    class WrappedName(str):
+        __hash__ = None
+
+    class UnhashableCatalog(esolangs.Catalog):
+        __hash__ = None
+
+    catalog = UnhashableCatalog([LANGUAGES[REFERENCE]])
+    name = WrappedName(REFERENCE)
+    api = catalog.bind(name)
+    assert (
+        machine_traits(name, catalog=catalog)["self_halts"] == api.describe().self_halts
+    )
+    assert example_stems(catalog=catalog)[LANGUAGES[REFERENCE].id]
+    with pytest.raises(esolangs.ArgumentError, match="catalog must be a Catalog"):
+        example_stems(catalog=[])
+
+
+def test_template_metadata_uses_the_backing_identifier() -> None:
+    class WrappedIdentifier(str):
+        __hash__ = None
+
+        def __format__(self, _specifier):
+            raise AssertionError("formatted the identifier wrapper")
+
+    identifier = WrappedIdentifier(LANGUAGES[REFERENCE].id)
+    assert template_char(identifier) is None
+    with pytest.raises(esolangs.TemplateError, match="reads its inputs"):
+        render_template(identifier, "", 1)
+    with pytest.raises(esolangs.TemplateError, match="unknown language"):
+        template_setters(identifier, "", 1)
+    with pytest.raises(esolangs.ArgumentError, match="identifier must be a string"):
+        template_char([])
+
+
+def test_bad_declaration_name_is_a_public_argument_error() -> None:
+    with pytest.raises(esolangs.ArgumentError, match="nonblank strings"):
+        replace(LANGUAGES[REFERENCE], name=42, id="")
+
+
+@pytest.mark.parametrize("identifier", ["", "private_interpreter"])
+def test_catalog_rejects_names_that_cannot_form_a_utf8_url(identifier: str) -> None:
+    with pytest.raises(esolangs.ArgumentError, match=r"language names.*UTF-8"):
+        replace(LANGUAGES[REFERENCE], name="Private\ud800", id=identifier)
+
+
+def test_unicode_catalog_name_round_trips_and_forms_a_wiki_url() -> None:
+    record = replace(LANGUAGES[REFERENCE], name="Private \N{SNAKE}", id="")
+    api = esolangs.Catalog([record]).bind(record.id)
+    assert api.describe().wiki_url.endswith("/Private_%F0%9F%90%8D")
+    program = api.generate("01")
+    restored = api.from_json(api.to_json(program))
+    assert restored == program
+    assert [api.evaluate(restored, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+
+
+def test_wiki_urls_use_utf8_backing_text() -> None:
+    class WrappedName(str):
+        def replace(self, *_args):
+            raise AssertionError("called the language name wrapper")
+
+    assert wiki_url(WrappedName("Private \N{SNAKE}")).endswith("/Private_%F0%9F%90%8D")
+    with pytest.raises(esolangs.ArgumentError, match="names must be valid UTF-8"):
+        wiki_url("Private\ud800")
+
+
+def test_boolean_text_arguments_use_string_storage() -> None:
+    class WrappedText(str):
+        __hash__ = None
+
+        def __iter__(self):
+            raise AssertionError("truth table subclass was iterated")
+
+        def strip(self, _chars=None):
+            raise AssertionError("string subclass was stripped")
+
+    api = esolangs.Language(REFERENCE)
+    bound = api.catalog.bind(WrappedText(REFERENCE))
+    assert type(bound.name) is str
+    table = WrappedText("01")
+    assert bound.encode_inputs([1], truth_table=table) == "1"
+    assert bound.read_answer(WrappedText("1\n")) == "1"
+    for balance in (False, True):
+        program = bound.generate(table, balance=balance)
+        assert program == api.generate("01", balance=balance)
+        for bit in (0, 1):
+            assert bound.evaluate(program, [bit]).answer == str(bit)
+
+
+@pytest.mark.parametrize("sequence_type", [list, tuple])
+def test_boolean_rows_use_the_sequence_contents(sequence_type: type) -> None:
+    class WrappedRow(sequence_type):
+        def __iter__(self):
+            return iter((1,))
+
+        def __len__(self):
+            return 1
+
+    api = esolangs.Language(REFERENCE)
+    row = WrappedRow([0])
+    assert api.encode_inputs(row) == "0"
+    assert api.evaluate(api.generate("01"), row).answer == "0"
+    with pytest.raises(esolangs.ArgumentError, match="must not be empty"):
+        api.encode_inputs(WrappedRow())
+
+
+def test_boolean_adapters_use_stdin_contract_without_a_generator() -> None:
+    original = LANGUAGES[REFERENCE]
+    api = esolangs.Catalog([replace(original, backend=None)]).bind(REFERENCE)
+    facts = api.describe()
+    assert not facts.boolean_generator
+    assert facts.reads_input
+    assert (facts.input_shape, facts.input_encoding) == ("char_stream", ("0", "1"))
+    with pytest.raises(esolangs.ArgumentError, match="no boolean generator"):
+        api.generate("01")
+    program = api.from_source(",.")
+    assert api.encode_inputs([1]) == "1"
+    assert api.evaluate(program, [1]).answer == "1"
+
+
+def test_read_answer_uses_the_first_group_of_the_last_match() -> None:
+    original = LANGUAGES[REFERENCE]
+    contract = replace(original.contract, answer_pattern=r"([01])([ab])")
+    scoped = esolangs.Catalog([replace(original, contract=contract)])
+    assert scoped.bind(REFERENCE).read_answer("0a, 1b") == "1"
+
+
+@pytest.mark.parametrize(
+    ("pattern", "output", "values", "expected"),
+    [
+        (
+            re.compile(
+                r"(?m)^ answer : .*? ([01]) $  # final field",
+                re.ASCII | re.IGNORECASE | re.DOTALL | re.VERBOSE,
+            ),
+            "ANSWER: continued\n1\nANSWER: next\n0\ntrailer",
+            ("0", "1"),
+            "0",
+        ),
+        (re.compile(""), "no suffix answer", ("0", ""), "1"),
+    ],
+)
+def test_compiled_answer_pattern_keeps_its_semantics_in_json(
+    monkeypatch, capsys, pattern, output, values, expected
+) -> None:
+    from esolangs import cli
+    from esolangs.registry import _table
+
+    original = LANGUAGES[REFERENCE]
+    contract = replace(original.contract, answer_pattern=pattern, answer_values=values)
+    catalog = esolangs.Catalog([replace(original, contract=contract)])
+    bound = catalog.bind(REFERENCE)
+    rendered = bound.describe().answer_pattern
+    assert isinstance(rendered, str)
+    assert rendered
+    rebuilt = re.compile(rendered)
+    assert rebuilt.flags == pattern.flags
+    assert rebuilt.findall(output) == pattern.findall(output)
+    assert bound.read_answer(output) == expected
+
+    monkeypatch.setattr(_table, "CATALOG", catalog)
+    monkeypatch.setattr(cli, "LANGUAGES", catalog.languages)
+    shown = json.loads(call_main(["describe", "--json", REFERENCE], capsys))
+    assert shown["answer_pattern"] == rendered
+    assert (
+        call_main(["read-answer", REFERENCE], capsys, stdin=output) == expected + "\n"
+    )
+
+
+def test_row_number_encodes_a_large_positive_input() -> None:
+    original = LANGUAGES[REFERENCE]
+    contract = replace(original.contract, input_shape="row_number")
+    scope = esolangs.Catalog([replace(original, contract=contract)])
+    stdin = scope.bind(REFERENCE).encode_inputs([1] * 15000)
+    assert parse_integer(stdin.strip()) == 1 << 15000
+
+
+def test_read_answer_reports_a_malformed_catalog_pattern() -> None:
+    original = LANGUAGES[REFERENCE]
+    contract = replace(original.contract, answer_pattern="wat(")
+    scoped = esolangs.Catalog([replace(original, contract=contract)])
+    with pytest.raises(esolangs.ProgramError, match="invalid answer pattern"):
+        scoped.bind(REFERENCE).read_answer("1")
+
+
+def test_scoped_description_uses_the_declared_runtime() -> None:
+    original = LANGUAGES[REFERENCE]
+    local = replace(
+        original,
+        name="Scoped runtime",
+        id="scoped_runtime",
+        runtime=replace(original.runtime, category="custom"),
+    )
+    scoped = esolangs.Catalog([local]).bind(local.name)
+    assert scoped.describe().state_model == "other"
+    assert scoped.describe().spec == esolangs.describe(REFERENCE).spec
+    assert scoped.run("+.").output == "\x01"
+
+
+def test_foreign_artifact_errors_agree_across_transports(tmp_path: Path) -> None:
+    owner = esolangs.Language(first(source_kind="raster"))
+    original = owner.catalog.languages[owner.name]
+    local = replace(original, name="Private scope", id="private_scope")
+    scoped = esolangs.Catalog([local]).bind(local.name)
+    program = scoped.generate("01", scale=2)
+    path = tmp_path / "scoped.png"
+    scoped.to_file(program, path)
+    document = scoped.to_json(program)
+    assert scoped.from_json(document) == program
+    assert scoped.from_file(path).source == program.source
+    for operation in (
+        lambda: owner.run(program),
+        lambda: owner.prepare(program),
+        lambda: owner.make_vm(program),
+        lambda: owner.make_debugger(program),
+        lambda: owner.evaluate(program, [1]),
+        lambda: owner.to_file(program, tmp_path / "copy.png"),
+        lambda: owner.to_json(program),
+        lambda: owner.run(path),
+        lambda: owner.from_file(path),
+        lambda: owner.from_json(document),
+    ):
+        with pytest.raises(esolangs.ProgramError):
+            operation()
+    with pytest.raises(esolangs.UnknownLanguageError):
+        esolangs.run(scoped.name, program)
+
+
+def test_template_with_an_unregistered_owner_raises_template_error() -> None:
+    owner = esolangs.Language(first(parameterized=True))
+    original = owner.catalog.languages[owner.name]
+    local = replace(original, name="Private template", id="private_template")
+    scoped = esolangs.Catalog([local]).bind(local.name)
+    template = scoped.generate("01")
+    assert scoped.instantiate(template, [1]) == template.fill([1])
+    result = template.evaluate([1], catalog=scoped.catalog)
+    assert result == scoped.evaluate(template, [1])
+    assert result.answer == "1"
+    with pytest.raises(esolangs.TemplateError, match="belongs to"):
+        owner.instantiate(template, [1])
+
+
+def test_program_artifact_evaluation_can_select_a_scoped_contract() -> None:
+    original = LANGUAGES[REFERENCE]
+    swapped = replace(original.contract, answer_values=("1", "0"))
+    scoped = esolangs.Catalog([replace(original, contract=swapped)]).bind(REFERENCE)
+    program = scoped.generate("01")
+    assert program.evaluate([1]).answer == "1"
+    result = program.evaluate([1], catalog=scoped.catalog)
+    assert result == scoped.evaluate(program, [1])
+    assert result.answer == "0"
+
 
 #: What a spec must not show: a private name, a raw Sphinx role, a repo path.
 _MAINTAINER = re.compile(

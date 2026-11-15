@@ -1,7 +1,14 @@
 """Portable deadlines retain answers, errors, output and worker cleanup."""
 
 import json
+import os
+import signal
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
+from queue import Queue
+from threading import Event, Thread
+from time import monotonic
 
 import pytest
 
@@ -31,17 +38,61 @@ def test_generated_xor_runs_every_row_in_a_worker(language) -> None:
 
 
 @pytest.mark.medium
-def test_timeout_retains_streamed_output() -> None:
+@pytest.mark.parametrize("bound", ["execution_timeout", "total_timeout"])
+def test_timeout_retains_streamed_output(bound) -> None:
     with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
         esolangs.run(
             REFERENCE,
             "+.[]",
-            limits=esolangs.ExecutionLimits(execution_timeout=1),
+            limits=esolangs.ExecutionLimits(**{bound: 1}),
             isolated=True,
         )
     assert caught.value.partial_output == "\x01"
     assert esolangs.run(REFERENCE, "++.", isolated=True).output == "\x02"
+    assert caught.value.bound == bound
     assert caught.value.observation is None
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("bound", ["total_timeout", "preparation_timeout"])
+def test_timeout_retains_output_already_queued(monkeypatch, spawned, bound) -> None:
+    from esolangs.runtime import _isolated
+
+    queued = Event()
+    monotonic = _isolated.monotonic
+    displacement = 0.0
+    read_output = _isolated._read_worker_output
+
+    class ObservedQueue(Queue):
+        def put(self, item, *args, **kwargs):
+            super().put(item, *args, **kwargs)
+            if isinstance(item, str) and json.loads(item).get("output_limit"):
+                queued.set()
+
+    def expire_after_output_was_queued(*args):
+        nonlocal displacement
+        assert queued.wait(3), "worker did not write output and hit its cap"
+        displacement = 10.0
+        return read_output(*args)
+
+    monkeypatch.setattr(_isolated, "Queue", ObservedQueue)
+    monkeypatch.setattr(_isolated, "monotonic", lambda: monotonic() + displacement)
+    monkeypatch.setattr(
+        _isolated, "_read_worker_output", expire_after_output_was_queued
+    )
+    outcome = esolangs.execute(
+        REFERENCE,
+        ",.[.]",
+        stdin="A",
+        limits=esolangs.ExecutionLimits(max_output=1, **{bound: 5}),
+    )
+    assert isinstance(outcome.error, esolangs.ExecutionTimeoutError)
+    assert outcome.bound == bound
+    assert outcome.error.partial_output == "A"
+    assert outcome.error.observation is None
+    assert outcome.observation == ExecutionResult("A", None, None, None)
+    assert len(spawned) == 1
+    assert spawned[0].poll() is not None
 
 
 @pytest.mark.medium
@@ -52,6 +103,52 @@ def test_input_error_retains_counts_and_output() -> None:
     assert caught.value.supplied == 0
     assert caught.value.partial_output == "\x01"
     assert caught.value.observation == ExecutionResult("\x01", 0, 0, 1)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    "budgets",
+    [
+        {},
+        {"max_steps": 5},
+        {"total_timeout": 5},
+        {"execution_timeout": 5},
+        {"preparation_timeout": 5},
+    ],
+)
+def test_syntax_rejection_preserves_known_zero_input_counters(budgets) -> None:
+    limits = esolangs.ExecutionLimits(**budgets)
+    outcome = esolangs.execute(REFERENCE, "[", limits=limits)
+    assert isinstance(outcome.error, esolangs.ProgramError)
+    assert (
+        outcome.error.observation == outcome.observation == ExecutionResult("", 0, 0, 0)
+    )
+    outcome = esolangs.execute(REFERENCE, object(), limits=limits)
+    assert isinstance(outcome.error, esolangs.ProgramError)
+    assert outcome.error.observation is None
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("flag", ["-P", "-I"])
+def test_worker_preserves_parent_import_and_stdio_options(flag, tmp_path) -> None:
+    decoy = tmp_path / "esolangs.py"
+    decoy.write_text("raise RuntimeError('local package must not be imported')\n")
+    subprocess.run(
+        [
+            sys.executable,
+            flag,
+            "-c",
+            "import esolangs; "
+            "assert esolangs.run('brainfuck', ',.', stdin='é', "
+            "isolated=True).output == 'é'; "
+            "assert esolangs.run('brainfuck', ',.', stdin='é', limits="
+            "esolangs.ExecutionLimits(execution_timeout=4)).output == 'é'",
+        ],
+        env={**os.environ, "PYTHONIOENCODING": "utf-16"},
+        cwd=tmp_path,
+        check=True,
+        timeout=10,
+    )
 
 
 @pytest.mark.parametrize("timeout", [0, float("inf")])
@@ -214,12 +311,14 @@ def test_decode_truncated_write_on_timeout() -> None:
     assert caught.value.observation is None
 
 
-def test_cancellation_kills_and_reaps_child(monkeypatch) -> None:
+def test_bulk_transport_error_kills_and_reaps_child(monkeypatch) -> None:
     from esolangs.runtime import _isolated
 
     calls = []
 
     class Child:
+        returncode = None
+
         def __enter__(self):
             return self
 
@@ -228,19 +327,174 @@ def test_cancellation_kills_and_reaps_child(monkeypatch) -> None:
 
         def communicate(self, *_args, **_kwargs):
             calls.append("communicate")
-            if len(calls) == 1:
-                raise KeyboardInterrupt
-            return "", ""
+            raise KeyboardInterrupt
 
         def kill(self):
             calls.append("kill")
+
+        def wait(self):
+            calls.append("wait")
+            self.returncode = -1
+
+        def poll(self):
+            return self.returncode
 
     monkeypatch.setattr(
         _isolated.subprocess, "Popen", lambda *_args, **_kwargs: Child()
     )
     with pytest.raises(KeyboardInterrupt):
         _isolated.execute_isolated(REFERENCE, "").unwrap()
-    assert calls == ["communicate", "kill", "communicate"]
+    assert calls == ["communicate", "kill", "wait"]
+
+
+@pytest.mark.medium
+@pytest.mark.skipif(
+    not hasattr(signal, "pthread_kill"), reason="requires POSIX thread signals"
+)
+@pytest.mark.parametrize("phase", ["source", "stdin", "bulk", "streaming"])
+def test_worker_wait_handles_sigint_sent_to_another_thread(phase) -> None:
+    code = r"""
+import signal
+import subprocess
+import sys
+import threading
+from io import StringIO
+from time import monotonic
+
+from esolangs import ExecutionLimits, Language
+from esolangs.runtime import _isolated
+
+phase, language = sys.argv[1:]
+started = []
+children = []
+release = threading.Event()
+acquisition_finished = threading.Event()
+
+def interrupt(target):
+    assert target is not None and target != threading.main_thread().ident
+
+    def send():
+        started.append(monotonic())
+        signal.pthread_kill(target, signal.SIGINT)
+
+    sender = threading.Timer(0.05, send)
+    sender.daemon = True
+    sender.start()
+
+class BlockedRead:
+    def __init__(self, text):
+        self.text = text
+
+    def read(self):
+        interrupt(threading.get_ident())
+        release.wait()
+        return self.text
+
+parked = threading.Thread(target=release.wait, daemon=True)
+parked.start()
+BaseChild = subprocess.Popen
+BaseQueue = _isolated.Queue
+BaseThread = _isolated.Thread
+
+class AcquiringThread(BaseThread):
+    def run(self):
+        try:
+            super().run()
+        finally:
+            acquisition_finished.set()
+
+class QuietChild(BaseChild):
+    def __init__(self, argv, **kwargs):
+        probe = "import sys, time; sys.stdin.readline(); time.sleep(4)"
+        super().__init__([sys.executable, "-c", probe], **kwargs)
+        children.append(self)
+
+    def communicate(self, *args, **kwargs):
+        if phase == "bulk" and (args or kwargs.get("input")):
+            interrupt(parked.ident)
+        return super().communicate(*args, **kwargs)
+
+class ObservedQueue(BaseQueue):
+    def get(self, *args, **kwargs):
+        if not started and not hasattr(self, "signal_armed"):
+            self.signal_armed = True
+            interrupt(parked.ident)
+        return super().get(*args, **kwargs)
+
+_isolated.subprocess.Popen = QuietChild
+_isolated.Queue = ObservedQueue
+if phase == "source":
+    _isolated.Thread = AcquiringThread
+program = BlockedRead(",.") if phase == "source" else ",."
+stdin = BlockedRead("A") if phase == "stdin" else StringIO("A")
+limits = ExecutionLimits(
+    total_timeout=3, max_output=1 if phase == "streaming" else None
+)
+api = Language(language)
+try:
+    api.execute(program, stdin=stdin, limits=limits)
+except KeyboardInterrupt:
+    assert len(started) == 1
+    assert monotonic() - started[0] < 1.5, "SIGINT waited for the worker deadline"
+    if phase == "source":
+        assert stdin.tell() == 0
+        release.set()
+        assert acquisition_finished.wait(1.5), "source acquisition did not finish"
+        assert stdin.tell() == 0, "cancelled source acquisition consumed stdin"
+    if phase in {"source", "stdin"}:
+        assert not children
+    else:
+        child, = children
+        assert child.poll() == -signal.SIGKILL, "worker was not killed and reaped"
+else:
+    raise AssertionError("SIGINT did not interrupt execute")
+finally:
+    release.set()
+    for child in children:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+if phase == "source":
+    _isolated.subprocess.Popen = BaseChild
+    _isolated.Queue = BaseQueue
+    _isolated.Thread = BaseThread
+    assert api.run(StringIO(",."), stdin=stdin, limits=limits).output == "A"
+    assert stdin.tell() == 1
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", code, phase, REFERENCE],
+        capture_output=True,
+        timeout=8,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr.decode()
+
+
+@pytest.mark.medium
+def test_bulk_worker_receives_a_request_larger_than_a_pipe_buffer(spawned) -> None:
+    source = "_ignored_" * 20_000 + ",."
+    assert esolangs.run(REFERENCE, source, stdin="A", isolated=True).output == "A"
+    (child,) = spawned
+    assert child.poll() == 0
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+def test_worker_reaps_if_transport_thread_start_is_interrupted(
+    monkeypatch, spawned, streaming
+) -> None:
+    from esolangs.runtime import _isolated, _worker_pipe
+
+    class InterruptedThread(Thread):
+        def start(self):
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(
+        _isolated if streaming else _worker_pipe, "Thread", InterruptedThread
+    )
+    with pytest.raises(KeyboardInterrupt):
+        _isolated._launch("{}", monotonic() + 4, max_output=1 if streaming else None)
+    (child,) = spawned
+    assert child.poll() is not None
 
 
 def test_unknown_error_reconstructs_suggestions() -> None:
@@ -405,10 +659,33 @@ def test_capped_protocol_truncated_record_retains_prefix(protocol_child) -> None
     ):
         child = protocol_child(['{"output":"prefix"}\n', malformed])
         with pytest.raises(esolangs.InterpreterLimitError) as caught:
-            _bounded_output(child, "{}", 1).unwrap()
+            _bounded_output(child, "{}", monotonic() + 1).unwrap()
         assert caught.value.partial_output == "prefix"
         assert child.killed
         assert child.reaped
+
+
+def test_broken_request_pipe_still_drains_worker_failure(protocol_child) -> None:
+    from io import StringIO
+
+    from esolangs.runtime._isolated import _bounded_output, _failure_wire
+
+    class ClosedInput(StringIO):
+        def write(self, _text):
+            raise BrokenPipeError
+
+    error = esolangs.InterpreterLimitError("worker rejected request")
+    child = protocol_child(
+        ['{"output":"prefix"}\n', worker_dumps(_failure_wire(error))]
+    )
+    child.stdin = ClosedInput()
+    with pytest.raises(
+        esolangs.InterpreterLimitError, match="worker rejected request"
+    ) as caught:
+        _bounded_output(child, "{}", monotonic() + 1).unwrap()
+    assert caught.value.partial_output == "prefix"
+    assert caught.value.observation is None
+    assert child.reaped
 
 
 def test_capped_protocol_verdict_does_not_excuse_a_lingering_worker(
@@ -428,7 +705,7 @@ def test_capped_protocol_verdict_does_not_excuse_a_lingering_worker(
 
     child.wait = wait
     with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
-        _bounded_output(child, "{}", 1).unwrap()
+        _bounded_output(child, "{}", monotonic() + 1).unwrap()
     assert caught.value.partial_output == "prefix"
     assert child.killed
     assert child.reaped
@@ -456,7 +733,7 @@ def test_isolated_row_timeout_stays_undecided(language, monkeypatch) -> None:
 def test_process_creation_consumes_the_worker_deadline(
     monkeypatch, max_output, startup
 ) -> None:
-    from esolangs.runtime import _isolated
+    from esolangs.runtime import _isolated, _worker_pipe
     from esolangs.runtime._isolated import _launch
 
     clock = [0.0]
@@ -472,8 +749,9 @@ def test_process_creation_consumes_the_worker_deadline(
         def kill(self):
             calls.append("kill")
 
-        def communicate(self, *_args, **kwargs):
-            calls.append(kwargs.get("timeout"))
+        def communicate(self, request=None):
+            if request is None:
+                calls.append(None)
             return json.dumps(
                 {
                     "result": "",
@@ -487,15 +765,22 @@ def test_process_creation_consumes_the_worker_deadline(
         clock[0] += startup
         return Child()
 
-    def bounded(_child, _request, timeout):
-        calls.append(timeout)
+    def bounded(_child, _request, deadline):
+        calls.append(deadline - clock[0])
         return esolangs.ExecutionOutcome(
             "completed", ExecutionResult("", 0, 0, 0, completion=HALTED_REPORT)
         )
 
+    wait_for_event = _worker_pipe.wait_for_event
+
+    def record_wait(event, deadline, *, clock):
+        calls.append(deadline - clock())
+        return wait_for_event(event, deadline, clock=clock)
+
     monkeypatch.setattr(_isolated, "monotonic", lambda: clock[0])
     monkeypatch.setattr(_isolated.subprocess, "Popen", spawn)
     monkeypatch.setattr(_isolated, "_bounded_output", bounded)
+    monkeypatch.setattr(_worker_pipe, "wait_for_event", record_wait)
     if startup > 1:
         with pytest.raises(esolangs.ExecutionTimeoutError):
             _launch("{}", 1, max_output=max_output).unwrap()
@@ -503,6 +788,74 @@ def test_process_creation_consumes_the_worker_deadline(
     else:
         assert _launch("{}", 1, max_output=max_output).unwrap().output == ""
         assert calls == [pytest.approx(0.6)]
+
+
+@pytest.mark.parametrize("completed_at", [2, 4, 5])
+def test_bulk_deadline_uses_the_transports_completion_time(
+    monkeypatch, completed_at
+) -> None:
+    from esolangs.runtime import _worker_pipe
+
+    clock = [0.0]
+
+    class Child:
+        def communicate(self, request):
+            assert request == "{}"
+            clock[0] = completed_at
+            return "output", ""
+
+    def wait_for_event(event, deadline, *, clock):
+        # Give the coordinator the result after transfer, even if it was late.
+        assert event.wait(timeout=1)
+        assert (deadline, clock()) == (4, completed_at)
+        return True
+
+    monkeypatch.setattr(_worker_pipe, "wait_for_event", wait_for_event)
+    assert _worker_pipe.communicate(Child(), "{}", 4, clock=lambda: clock[0]) == (
+        "output",
+        completed_at >= 4,
+    )
+
+
+@pytest.mark.parametrize(
+    ("preparation", "total", "startup", "bound"),
+    [
+        (2, 4, 0, None),
+        (2, 4, 3, "preparation_timeout"),
+        (2, 4, 5, "preparation_timeout"),
+        (4, 2, 5, "total_timeout"),
+        (2, 2, 5, "total_timeout"),
+    ],
+)
+def test_worker_startup_reports_the_first_expired_deadline(
+    monkeypatch, spawned, preparation, total, startup, bound
+) -> None:
+    from esolangs.runtime import _isolated
+
+    displacement = 0
+    spawn = _isolated.subprocess.Popen
+
+    def spawn_with_delay(*args, **kwargs):
+        nonlocal displacement
+        child = spawn(*args, **kwargs)
+        displacement = startup
+        return child
+
+    monkeypatch.setattr(_isolated, "monotonic", lambda: monotonic() + displacement)
+    monkeypatch.setattr(_isolated.subprocess, "Popen", spawn_with_delay)
+    limits = esolangs.ExecutionLimits(
+        preparation_timeout=preparation, total_timeout=total
+    )
+    outcome = esolangs.execute(REFERENCE, ",.", stdin="A", limits=limits)
+    assert outcome.bound == bound
+    if bound is None:
+        assert outcome.unwrap().output == "A"
+    else:
+        assert isinstance(outcome.error, esolangs.ExecutionTimeoutError)
+        assert outcome.error.observation is None
+        assert outcome.observation == ExecutionResult("", None, None, None)
+    assert len(spawned) == 1
+    assert spawned[0].poll() is not None
 
 
 @pytest.mark.parametrize(

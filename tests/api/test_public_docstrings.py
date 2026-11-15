@@ -41,6 +41,30 @@ def _functions() -> dict[str, Callable[..., object]]:
     }
 
 
+def _invalid_generated_source() -> None:
+    from dataclasses import replace
+
+    from esolangs.registry._backend import BooleanBackend
+
+    api = esolangs.Language(R)
+    declaration = api.catalog.languages[R]
+    amended = replace(declaration, backend=BooleanBackend(lambda _request: None))
+    scoped = esolangs.Catalog([amended]).bind(R)
+    with pytest.raises(x.TruthTableError):
+        scoped.generate("1")
+    scoped.generate("01")
+
+
+def _invalid_input_encoding() -> str:
+    from dataclasses import replace
+
+    api = esolangs.Language(R)
+    declaration = api.catalog.languages[R]
+    contract = replace(declaration.contract, alphabet=("", ""))
+    scoped = esolangs.Catalog([replace(declaration, contract=contract)])
+    return esolangs.encode_inputs(R, [1], catalog=scoped)
+
+
 def _raises(name: str) -> set[str]:
     """Return the exception names a function's ``Raises:`` lists."""
     doc = inspect.getdoc(_functions()[name]) or ""
@@ -129,6 +153,11 @@ def _png_file_without_pillow() -> object:
         return _without_pillow(lambda: esolangs.from_file(_first("raster"), path))
 
 
+def _save_missing_source() -> None:
+    with TemporaryDirectory() as folder:
+        esolangs.to_file(R, _MISSING, Path(folder) / "program.b")
+
+
 def _foreign_settings() -> esolangs.DialectSettings:
     return esolangs.Language(_first("raster")).settings()
 
@@ -200,6 +229,18 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         lambda: esolangs.evaluate(R, esolangs.generate(R, "0110"), [0]),
         None,
     ),
+    (
+        "evaluate",
+        x.TemplateError,
+        lambda: esolangs.evaluate(
+            R,
+            esolangs.TemplateArtifact(
+                "$", R, esolangs.TemplateBindings(setters=((".", "."),))
+            ),
+            [0],
+        ),
+        None,
+    ),
     ("prepare", x.UnknownLanguageError, lambda: esolangs.prepare("Nolang", ""), None),
     (
         "prepare",
@@ -230,12 +271,7 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         ),
         None,
     ),
-    (
-        "to_file",
-        x.ProgramNotFoundError,
-        lambda: esolangs.to_file("Brainfuck", _MISSING, _MISSING),
-        None,
-    ),
+    ("to_file", x.ProgramNotFoundError, _save_missing_source, None),
     (
         "to_file",
         x.ArgumentError,
@@ -246,6 +282,24 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         "to_file",
         x.ProgramError,
         lambda: esolangs.to_file("Brainfuck", "+.", _MISSING),
+        None,
+    ),
+    (
+        "to_file",
+        x.GeneratorCapError,
+        lambda: esolangs.to_file(
+            R,
+            esolangs.CompressedText.repeated(
+                "+",
+                2,
+                limits=esolangs.TextLimits(
+                    plain_chars=1,
+                    generation_chars=2,
+                    gzip_bytes=100,
+                ),
+            ),
+            _MISSING,
+        ),
         None,
     ),
     (
@@ -284,6 +338,7 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         None,
     ),
     ("generate", x.GeneratorCapError, _over_cap, None),
+    ("generate", x.ProgramError, _invalid_generated_source, None),
     (
         "instantiate",
         x.UnknownLanguageError,
@@ -401,6 +456,7 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         lambda: esolangs.encode_inputs(R, [1], truth_table="012"),
         None,
     ),
+    ("encode_inputs", x.ProgramError, _invalid_input_encoding, None),
     (
         "read_answer",
         x.UnknownLanguageError,

@@ -29,7 +29,7 @@ Options, each explained in full by its command's `--help`:
 | `-s`, `--settings JSON` | generate, run | dialect overrides as JSON |
 | `--set KEY=VALUE` | generate, run | one dialect override, repeatable, applied after `--settings` |
 | `--execution-timeout SECONDS` | run | stop the run after this long; unbounded by default |
-| `--total-timeout SECONDS` | run | bound the whole invocation, worker startup included |
+| `--total-timeout SECONDS` | run | bound input acquisition, worker startup, preparation, and execution |
 | `--preparation-timeout SECONDS` | run | bound loading the program, before it runs |
 | `--isolated` | run | run in a subprocess, 30 seconds by default |
 | `--max-output N` | run | cap output in characters; implies `--isolated` |
@@ -95,14 +95,15 @@ also retain scale, and a generated `ProgramArtifact` its `input_arity`, which
 raster metadata; `to_file` refuses an unfilled template. `TemplateArtifact.fill(bits)` returns a runnable record.
 `run`, `instantiate`, `to_json` and `to_file` accept records;
 `from_json` restores them, including template bindings. Template artifacts
-must be filled before execution. An artifact's `fill` and `evaluate` are
-`instantiate` and `Language.evaluate` with its own language and the installed
-catalog.
+must be filled before execution. `TemplateArtifact.fill` uses the retained
+bindings. An artifact's `evaluate(bits, catalog=...)` uses its own language
+and the supplied catalog, defaulting to the installed one.
 
 `to_file(language, record, path, gzip=True)` compresses native text exports;
 gzip input loads as `run` loads it, so `gzip=False` writes it decompressed;
-`generate --gzip` does the same on the CLI. API exports are lossless by default;
-CLI generation uses native file terminators.
+`generate --gzip` does the same on the CLI. API exports are lossless by default.
+CLI generation adds native terminators where needed and preserves generated
+compressed text exactly in both gzip and plain exports.
 Use `to_json` to preserve dialect settings and template bindings on disk.
 
 ```python
@@ -258,7 +259,7 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
 Functions:
 
 - `esolangs.describe` -- return a structured description of `language`
-- `esolangs.encode_inputs` -- return the stdin that feeds `bits` to a `language` program
+- `esolangs.encode_inputs` -- return the stdin encoding for `bits` under the Boolean input contract
 - `esolangs.evaluate` -- run one Boolean row and return its answer and execution evidence
 - `esolangs.execute` -- return completion, rejection, input exhaustion, fault or limit evidence
 - `esolangs.from_file` -- read lossless source with retained metadata
@@ -337,7 +338,8 @@ Catch the builtin base when a caller already does: a `ProgramError` is a
 
 ## Feeding a program
 
-Build language-specific stdin with `encode_inputs`:
+Build language-specific stdin for a generated Boolean program with
+`encode_inputs`:
 
 - Taglate:
 
@@ -397,19 +399,24 @@ Use `encode_inputs` to build stdin; it and this table use `describe`.
 [`EXAMPLES.md`](../src/esolangs/languages/EXAMPLES.md) lists each example’s
 input row and encoding.
 
-`esolangs run` passes stdin to the interpreter verbatim. It does not check
-it against the alphabet above (`ab` reads as two bits in brainfuck). Build
-stdin with `encode-inputs`, and pipe the output to `read-answer` when you want an
-answer bit.
+`esolangs run` reads piped stdin through EOF as UTF-8 for interpreters with
+input support and passes the text verbatim (`ab` reads as two bits in brainfuck).
+Piped text from `generate`, `encode-inputs`, `run`, and `read-answer` also uses UTF-8.
 
 ## Templates
 
-Some languages embed their inputs in the program. For these, `generate`
-returns a template with one ordered `$` run per input, exactly as long as
+Some Boolean generators embed the input bits in source. For these, `generate`
+returns a template with one ordered placeholder run per input, exactly as long as
 its replacement. Fill it with `esolangs.instantiate(language, template, bits)`.
-Portable JSON stores each slot's start and end offsets alongside its setters.
+Portable JSON stores the marker and each slot's offsets and setters.
+With `truth_table=`, `instantiate` checks the generated layout and setters.
+Relabeling the marker preserves this match.
 Running a `TemplateArtifact` is refused until it is filled. Literal source is
 interpreted directly, including placeholder-like characters.
+Pass the unfilled template and a row to `evaluate`. Use `run` on the filled
+program to execute the row already embedded in its source.
+Handwritten programs follow the interpreter's input rules. See
+`esolangs describe --spec <language>` for those rules.
 `esolangs list --details` marks these languages `tmpl`.
 
 ## Reading the answer
@@ -493,8 +500,10 @@ except esolangs.ExecutionCapError as exc:
 ```
 
 On the CLI: `esolangs run --isolated --execution-timeout 3 --max-output 4096 brainfuck program.txt`.
-File acquisition, stdin acquisition, and subprocess execution each use that
-bound separately.
+File acquisition, decoding, and stdin share one execution-timeout budget.
+Subprocess execution uses a fresh budget after worker preparation.
+A total deadline covers both phases and worker startup. The CLI delivers
+output to stdout afterward, at the reader's pace.
 
 ### Count steps
 
@@ -605,7 +614,7 @@ shows the `gen`, `tmpl`, and `ex` markers. Fields include:
 | `answer_mode`, `answer_encoding` | where the answer lands (`"output"`, `"dump"` or `"termination"`) and its `(zero, one)` form |
 | `width_effect` | what `width` does: `"layout"`, `"wrap"` or `"none"` |
 | `parameterized` | `generate` returns a template for `instantiate` |
-| `reads_input` | the language reads stdin |
+| `reads_input` | Boolean rows use the language's stdin encoding |
 | `random` | the interpreter draws at random, so `run(seed=...)` applies |
 
 `help(esolangs.describe)` lists every field. `name` is the display name
@@ -613,6 +622,9 @@ shows the `gen`, `tmpl`, and `ex` markers. Fields include:
 wherever a name is. `spec`, `answer_convention` and
 `generator_restrictions` are prose for people; parse `answer_pattern`, a
 regex, instead.
+
+Interpreter specs come from docstrings. Python's `-OO` strips them, so
+`describe` and `list --grep` require a Python invocation that retains them.
 
 ## Compatibility
 
@@ -642,7 +654,7 @@ Within a major release, compatibility covers:
   ones keyword-only), and deliberate `EsolangError` exceptions;
 - CLI command names, JSON field meanings, and exit statuses: 0 success,
   1 the program broke, 2 the ask was wrong, 70 internal error, 120 stdout
-  closed early, 124 a time, step, output or memory budget ran out, 130 interrupted;
+  unavailable, 124 a time, step, output or memory budget ran out, 130 interrupted;
 - existing `describe()` fields and their value types (an absent value is
   `None`; `examples` are paths relative to the package);
 - interpreter semantics for valid programs, including I/O and answers;

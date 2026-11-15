@@ -3,10 +3,10 @@
 from collections.abc import Callable
 from dataclasses import replace
 from functools import cache
-from math import isqrt
 from typing import cast
 
-from esolangs._dialect import Scalar
+from esolangs._bindings import check_setters, validate_spans
+from esolangs._dialect import DialectSchema, Scalar
 from esolangs.artifacts import (
     Artifact,
     ProgramArtifact,
@@ -14,18 +14,25 @@ from esolangs.artifacts import (
     TemplateBindings,
 )
 from esolangs.compressed import CompressedText
-from esolangs.exceptions import ArgumentError, EsolangError, ProgramError, TemplateError
-from esolangs.generation.helpers import check_table_text, same_up_to_wrapping
+from esolangs.exceptions import (
+    ArgumentError,
+    EsolangError,
+    GeneratorCapError,
+    ProgramError,
+    TemplateError,
+)
+from esolangs.generation.helpers import _validate_truth_table, check_table_text
 from esolangs.generation.requests import (
     BalanceRequest,
     GeneratedProgram,
     GenerationRequest,
     Options,
+    call_backend,
 )
-from esolangs.generation.template import TemplateLayout
-from esolangs.generation.token_balance import CELL_ASPECT
+from esolangs.generation.template import TemplateLayout, layout_fragments
 from esolangs.generation.wrap import (
     TokenWrapper,
+    _layout_compressed,
     balance_character_slots,
     balance_program,
     wrap_character_slots,
@@ -75,7 +82,7 @@ def generate(
 
     Args:
         truth_table: Binary string of length ``2**n``, MSB first.
-        width: A request, not a bound (``describe(language)["width_effect"]``):
+        width: A layout request (``describe(language).width_effect``):
             it does nothing where newlines are semantic, and a token longer
             than the width still overruns it.  A template wraps with each run
             kept whole, so every row breaks in the same places.
@@ -85,7 +92,7 @@ def generate(
             width.  A raster minimizes max(width, height) in pixels, then
             pixel area, then width.  Excludes ``width``.
         scale: Raster only; replicates pixels after layout (None: native output).
-        settings: Dialect choices; see ``describe(language)["dialect_settings"]``.
+        settings: Dialect choices from ``describe(language).dialect_settings``.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -96,21 +103,21 @@ def generate(
             with one it excludes (``balance`` with ``width``, ``scale`` for a
             text language).
         GeneratorCapError: The table exceeds the generator's cap
-            (``describe(language)["generator_max_inputs"]`` and
-            ``["generator_restrictions"]``).
+            (``describe(language).generator_max_inputs`` and
+            ``.generator_restrictions``).
+        ProgramError: The backend returned an incompatible source type.
     """
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
     options = dialect_options(language, settings, catalog=catalog)
     schema = catalog.languages[catalog.resolve(language)].runtime.dialect_schema
-    if settings is None and schema is not None and schema.defaults:
-        # Record the dialect the source was written in.  A retained None reads
-        # as "unknown", so explicit settings could otherwise misread it.
-        settings = _settings_for(language, dict(schema.defaults), catalog=catalog)
+    if schema is not None and (choices := schema.defaults | options) != options:
+        # Partial overrides still generate against the remaining defaults.
+        settings = _settings_for(language, choices, catalog=catalog)
     check_flag(balance, "balance")
     if scale is not None:
-        check_scale(scale)
+        scale = check_scale(scale)
     if scale not in (None, 1):
         if (
             catalog.languages[catalog.resolve(language)].runtime.source_kind
@@ -145,10 +152,6 @@ def generate(
                 "balance when choosing a fixed width"
             ),
         )
-    if balance:
-        return _generate_balanced(
-            language, truth_table, options, settings, catalog=catalog
-        )
     resolved = catalog.resolve(language)
     lang = catalog.languages[resolved]
     backend = lang.backend
@@ -158,31 +161,39 @@ def generate(
             f"{resolved} has no boolean generator under this repository's "
             f"generator contracts. `esolangs list --details` marks it 'int'"
         )
-    fn = backend.generate
-    check_table_text(truth_table)
-    check_width(width)
-    laid_out = width is not None and backend.layout_width
-    try:
-        schema = lang.runtime.dialect_schema
-        choices = (schema.defaults if schema is not None else {}) | options
-        generated = fn(
-            GenerationRequest(
-                truth_table,
-                width if laid_out else None,
-                Options(tuple(choices.items())),
-            )
+    truth_table = check_table_text(truth_table)
+    if balance:
+        return _generate_balanced(
+            resolved, truth_table, options, settings, catalog=catalog
         )
-    except EsolangError:
-        raise
-    except ValueError as error:
-        raise ArgumentError(str(error)) from error
-    inputs = len(truth_table).bit_length() - 1
+    width = check_width(width)
+    inputs = _validate_truth_table(truth_table)
+    backend.check_arity(resolved, inputs)
+    fn = backend.generate
+    laid_out = width is not None and backend.layout_width
+    generated = call_backend(
+        fn,
+        GenerationRequest(
+            truth_table,
+            width if laid_out else None,
+            _backend_options(schema, options),
+        ),
+    )
     if isinstance(generated, TemplateLayout):
+        if backend.template is None or lang.runtime.source_kind is SourceKind.RASTER:
+            raise ProgramError(
+                f"{resolved}'s generator returned an undeclared template"
+            )
         if width is not None and not laid_out and backend.wrap is not None:
             if backend.wrap is wrap_chars and _character_slots(generated):
                 generated = wrap_character_slots(generated, width)
             elif isinstance(backend.wrap, TokenWrapper):
-                generated = backend.wrap.wrap_template(generated, width)
+                generated = call_backend(
+                    backend.wrap.wrap_template,
+                    generated,
+                    width,
+                    char=backend.template.char,
+                )
             else:
                 raise ProgramError(f"{resolved} requires a slot-aware wrapper")
         return _structured_template(
@@ -194,32 +205,36 @@ def generate(
             catalog,
         )
     if lang.runtime.source_kind is SourceKind.RASTER:
-        if not isinstance(generated, Raster):  # pragma: no cover - registry invariant
+        if not isinstance(generated, Raster):
             raise ProgramError(f"{resolved}'s generator did not return a Raster")
         return ProgramArtifact(
             generated, resolved, settings=settings, scale=1, input_arity=inputs
         )
+    if backend.template is not None:
+        raise ProgramError(f"{resolved}'s template generator did not return slots")
     if isinstance(generated, CompressedText):
         return ProgramArtifact(
-            generated.wrapped(width), resolved, settings=settings, input_arity=inputs
+            generated
+            if laid_out
+            else _layout_compressed(generated, lang.id, width, catalog=catalog),
+            resolved,
+            settings=settings,
+            input_arity=inputs,
         )
-    slots = str(generated)
-    if not lang.parameterized:
-        program = (
-            slots if laid_out else wrap_program(slots, lang.id, width, catalog=catalog)
-        )
-        return ProgramArtifact(program, resolved, settings=settings, input_arity=inputs)
-    raise ProgramError(f"{resolved}'s template generator did not return slots")
+    if not isinstance(generated, str):
+        raise ProgramError(f"{resolved}'s generator did not return text")
+    program = (
+        generated
+        if laid_out
+        else wrap_program(generated, lang.id, width, catalog=catalog)
+    )
+    return ProgramArtifact(program, resolved, settings=settings, input_arity=inputs)
 
 
 def _backend_options(
-    language: str, options: dict[str, Scalar], *, catalog: "Catalog | None" = None
+    schema: DialectSchema | None, options: dict[str, Scalar]
 ) -> Options:
     """Return complete choices for the selected backend request."""
-    from esolangs.registry._catalog import get_catalog
-
-    catalog = get_catalog(catalog)
-    schema = catalog.languages[catalog.resolve(language)].runtime.dialect_schema
     return Options(
         tuple(((schema.defaults if schema is not None else {}) | options).items())
     )
@@ -234,13 +249,16 @@ def _structured_template(
     catalog: Catalog,
 ) -> TemplateArtifact:
     """Preserve the backend's slot positions alongside its rendered source."""
-    text, char, pairs = render_template(
-        language_id, layout.source, inputs, catalog=catalog
+    text, char, pairs = call_backend(
+        render_template, language_id, layout.source, inputs, catalog=catalog
     )
+    bindings = TemplateBindings(char=char, setters=pairs)
+    if bindings.inputs != inputs:
+        raise ProgramError(f"{name}'s template must bind all {inputs} inputs")
     return TemplateArtifact(
         text,
         name,
-        TemplateBindings(char=char, setters=pairs),
+        bindings,
         settings=settings,
         spans=layout.spans,
     )
@@ -266,36 +284,41 @@ def _generate_balanced(
     backend = lang.backend
     assert backend is not None  # the default was generated above
     balancer = backend.balance
+    choices = _backend_options(lang.runtime.dialect_schema, options)
     if isinstance(source, CompressedText):
-        return ProgramArtifact(
-            source.wrapped(max(1, isqrt(CELL_ASPECT * len(source)))),
-            name,
-            settings=settings,
-            input_arity=inputs,
-        )
+        assert isinstance(default, ProgramArtifact)
+        if balancer is None:
+            balanced = _layout_compressed(
+                source, lang.id, balance=True, catalog=catalog
+            )
+        else:
+            result = call_backend(
+                balancer,
+                BalanceRequest(truth_table, source, choices),
+            )
+            if not isinstance(result, CompressedText):
+                raise ProgramError(f"{name}'s balancer did not return CompressedText")
+            balanced = result._inherit_limits(source.limits)  # noqa: SLF001
+        return replace(default, source=balanced)
     if isinstance(source, Raster):
         if balancer is None:
             return default
-        balanced = balancer(
-            BalanceRequest(
-                truth_table, source, _backend_options(lang.id, options, catalog=catalog)
-            )
+        result = call_backend(
+            balancer,
+            BalanceRequest(truth_table, source, choices),
         )
-        if not isinstance(balanced, Raster):
+        if not isinstance(result, Raster):
             raise ProgramError(f"{name}'s balancer did not return a Raster")
         return ProgramArtifact(
-            balanced, name, settings=settings, scale=1, input_arity=inputs
+            result, name, settings=settings, scale=1, input_arity=inputs
         )
     if balancer is not None:
         balance_source: GeneratedProgram = source
         if isinstance(default, TemplateArtifact) and default.spans is not None:
             balance_source = TemplateLayout(default.source, default.spans)
-        text = balancer(
-            BalanceRequest(
-                truth_table,
-                balance_source,
-                _backend_options(lang.id, options, catalog=catalog),
-            )
+        text = call_backend(
+            balancer,
+            BalanceRequest(truth_table, balance_source, choices),
         )
         if isinstance(text, TemplateLayout) and isinstance(default, TemplateArtifact):
             return _structured_template(
@@ -340,7 +363,9 @@ def _balance_template(
             balanced = balance_character_slots(layout)
             return replace(template, source=balanced.source, spans=balanced.spans)
         if isinstance(wrapper, TokenWrapper):
-            balanced = wrapper.balance_template(layout)
+            balanced = call_backend(
+                wrapper.balance_template, layout, char=template.bindings.char
+            )
             return replace(template, source=balanced.source, spans=balanced.spans)
     raise ProgramError(f"{name} requires a slot-aware balancer")
 
@@ -351,11 +376,13 @@ def _is_template_for(
     truth_table: str,
     settings: DialectSettings | None = None,
     *,
+    width: int | None = None,
     catalog: "Catalog | None" = None,
 ) -> bool:
     """Return whether ``template`` is what ``name`` generates for the table.
 
-    Compare wrapping using the language's whitespace rules.
+    Compare wrapping using the language's whitespace rules, with slots
+    spelled in the generator's marker.
     """
     from esolangs.registry._catalog import get_catalog
 
@@ -364,24 +391,39 @@ def _is_template_for(
     if not isinstance(canonical, TemplateArtifact):
         return False
     bindings = canonical.bindings
-    expected = TemplateBindings(
-        char=bindings.char,
-        setters=template_setters(
-            catalog.languages[name].id,
-            template.source,
-            bindings.inputs,
-            catalog=catalog,
-        ),
-    )
-    if template.bindings != expected:
+    if template.bindings.inputs != bindings.inputs:
         return False
     text = template.source
+    if template.bindings.char != bindings.char:
+        spans = template.spans
+        if spans is None:
+            return False
+        text = layout_fragments(
+            TemplateLayout(text, spans).fragments(), char=bindings.char
+        ).source
+        try:
+            validate_spans(text, bindings.char, template.bindings.setters, spans)
+        except ValueError:
+            return False
+    try:
+        expected = check_setters(
+            template_setters(
+                catalog.languages[name].id, text, bindings.inputs, catalog=catalog
+            )
+        )
+    except EsolangError:
+        raise
+    except ValueError:
+        # A setter extractor can reject a caller-supplied source layout.
+        return False
+    if template.bindings.setters != expected:
+        return False
     plain = canonical.source
     if text == plain:
         return True
     backend = catalog.languages[name].backend
     assert backend is not None  # generate above refuses absent backends
-    width_aware = backend.layout_width
+    width_aware = backend.layout_width or backend.wrap is not None
 
     @cache
     def layout(width: int) -> str:
@@ -394,17 +436,59 @@ def _is_template_for(
 
     # Layouts may switch representations; their floor is a named candidate,
     # unlike whitespace wrapping, so compare that template exactly too.
+    if width_aware and width is not None and text == layout(width):
+        return True
     if width_aware and text == layout(1):
         return True
-    # A layout built for its own widest line: ArrowQueue's ``width=5`` shifts
-    # the setter column, matching neither the default nor ``layout(1)``.
+    # Reproduce a layout at its widest line. Arbitrary newlines can change
+    # a fraction or literal.
     widest = max(map(len, text.splitlines()), default=0)
     if width_aware and widest and text == layout(widest):
         return True
-    same_layout = backend.same_layout or (
-        lambda template, plain, _layout: same_up_to_wrapping(template, plain)
+    if backend.same_layout is not None:
+        matches: object = call_backend(backend.same_layout, text, plain, layout)
+        if type(matches) is not bool:
+            raise ProgramError(f"{name}'s layout matcher did not return a boolean")
+        if matches:
+            return True
+    try:
+        balanced = generate(
+            name, truth_table, balance=True, settings=settings, catalog=catalog
+        )
+    except GeneratorCapError:
+        return False
+    return (
+        isinstance(balanced, TemplateArtifact)
+        and text == balanced.source
+        and template.spans == balanced.spans
+        and template.bindings.setters == balanced.bindings.setters
     )
-    return same_layout(text, plain, layout)
+
+
+def _stdin_template_error(name: str) -> TemplateError:
+    """Explain how to supply bits to a language that reads them at runtime."""
+    return with_hint(
+        TemplateError(
+            f"{name} reads its inputs rather than embedding them, "
+            "so there is nothing to instantiate"
+        ),
+        "run the generated program with stdin=encode_inputs(language, bits)",
+    )
+
+
+def _check_template_bits(
+    name: str, bits: list[int] | tuple[int, ...], inputs: int
+) -> list[int]:
+    """Validate a row before generating or filling its template."""
+    values = check_bits(bits, "bits", allow_empty=inputs == 0)
+    try:
+        check_bit_count(values, inputs, f"{name} template")
+    except ArgumentError as error:
+        raise with_hint(
+            error,
+            f"pass exactly {inputs} integer bits to instantiate(), one per input",
+        ) from None
+    return values
 
 
 def instantiate(
@@ -421,15 +505,15 @@ def instantiate(
 
     Hand substitution fails: each language spells a set-input its own way.  A
     TemplateArtifact from :func:`generate` retains explicit bindings.
-    Retained dialect choices follow the
-    filled program; explicit ``settings`` override individual ones.
+    Retained dialect choices follow the filled program. Explicit ``settings``
+    can supply choices the template does not retain.
 
     Args:
         template: The TemplateArtifact returned by :func:`generate` or portable loading.
         bits: One integer 0 or 1 per input.
         width: As for :func:`generate`.
-        truth_table: The table ``template`` was generated from; when given,
-            a template :func:`generate` would not return for it is refused.
+        truth_table: Check whether the layout and setters match that table's
+            generated template. The placeholder marker may be relabeled.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -439,13 +523,13 @@ def instantiate(
         ArgumentError: A bit is not an integer 0 or 1, ``bits`` does not
             match the template's input count, or an option is invalid.
     """
-    from esolangs.registry._catalog import get_catalog
+    from esolangs.registry._catalog import get_catalog, resolve_origin
 
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
     settings = effective_settings(name, template, settings, catalog=catalog)
     dialect_options(name, settings, catalog=catalog)
-    check_width(width)
+    width = check_width(width)
     body = (
         template.source
         if isinstance(template, (ProgramArtifact, TemplateArtifact))
@@ -460,13 +544,7 @@ def instantiate(
             "run the raster with stdin=encode_inputs(language, bits)",
         )
     if not catalog.languages[name].parameterized:
-        raise with_hint(
-            TemplateError(
-                f"{name} reads its inputs rather than embedding them, "
-                "so there is nothing to instantiate"
-            ),
-            "run the generated program with stdin=encode_inputs(language, bits)",
-        )
+        raise _stdin_template_error(name)
     if not isinstance(template, TemplateArtifact):
         raise with_hint(
             TemplateError(
@@ -475,30 +553,23 @@ def instantiate(
             ),
             "retain generate()'s template or restore it with from_json()",
         )
-    if catalog.resolve(template.language) != name:
+    if resolve_origin(template.language, catalog=catalog) != name:
         raise TemplateError(f"template belongs to {template.language}, not {name}")
-    if truth_table is not None and not _is_template_for(
-        template, name, truth_table, settings, catalog=catalog
-    ):
-        raise with_hint(
-            TemplateError(
-                f"this is not the template generate({name!r}, {truth_table!r}) "
-                "returns, so filling it would produce a program that "
-                "does not compute that table"
-            ),
-            "regenerate the template from the intended language and truth table",
-        )
-    bits = check_bits(bits, "bits")
-    artifact = template
-    inputs = artifact.bindings.inputs
-    try:
-        check_bit_count(bits, inputs, f"{name} template")
-    except ArgumentError as error:
-        raise with_hint(
-            error,
-            f"pass exactly {inputs} integer bits to instantiate(), one per input",
-        ) from None
-    filled = artifact.fill(bits)
+    bits = _check_template_bits(name, bits, template.bindings.inputs)
+    if truth_table is not None:
+        truth_table = check_table_text(truth_table)
+        if not _is_template_for(
+            template, name, truth_table, settings, width=width, catalog=catalog
+        ):
+            raise with_hint(
+                TemplateError(
+                    f"this is not the template generate({name!r}, {truth_table!r}) "
+                    "returns, so filling it would produce a program that "
+                    "does not compute that table"
+                ),
+                "regenerate the template from the intended language and truth table",
+            )
+    filled = template.fill(bits)
     program = wrap_program(
         filled.source, catalog.languages[name].id, width, catalog=catalog
     )

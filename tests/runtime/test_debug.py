@@ -27,6 +27,119 @@ class TestRun:
         assert dbg.halted
 
 
+def test_breakpoint_predicate_is_checked_once_at_a_stop() -> None:
+    dbg = debugger_api.make_debugger(REFERENCE, "+++.")
+    positions = []
+
+    def first_check(vm):
+        positions.append(vm.ip)
+        return len(positions) == 1
+
+    dbg.break_when(first_check)
+    assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=3)) == "breakpoint"
+    assert positions == [0]
+    assert dbg.observation.steps == 0
+    assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=4)) == "halted"
+
+
+def test_breakpoint_callback_cannot_start_a_command_after_deadline(monkeypatch) -> None:
+    now = [0.0]
+    monkeypatch.setattr("esolangs.runtime._controller.monotonic", lambda: now[0])
+    dbg = debugger_api.make_debugger(REFERENCE, "+.")
+    checks = []
+
+    def slow_false(vm):
+        checks.append(vm.ip)
+        now[0] += 2.0
+        return False
+
+    dbg.break_when(slow_false)
+    assert (
+        dbg.run(limits=esolangs.ExecutionLimits(execution_timeout=1))
+        == "execution_timeout"
+    )
+    assert checks == [0]
+    assert dbg.observation == esolangs.ExecutionResult("", 0, 0, 0, steps=0)
+    dbg.clear_breakpoints()
+    assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=2)) == "halted"
+    assert dbg.output == "\x01"
+
+
+def test_manual_steps_rearm_a_breakpoint_after_leaving_it() -> None:
+    dbg = debugger_api.make_debugger(REFERENCE, "+[+]")
+    dbg.break_at(2)
+    assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=3)) == "breakpoint"
+    dbg.step()
+    assert dbg.ip == 3
+    dbg.step()
+    assert dbg.ip == 2
+    assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "breakpoint"
+
+
+@pytest.mark.parametrize("replace_breakpoint", [False, True])
+def test_breakpoint_callback_can_clear_the_breakpoint_it_hits(
+    *,
+    replace_breakpoint: bool,
+) -> None:
+    dbg = debugger_api.make_debugger(REFERENCE, "+.")
+    limits = esolangs.ExecutionLimits(max_steps=2)
+
+    def clear(vm):
+        dbg.clear_breakpoints()
+        if replace_breakpoint:
+            dbg.break_at(vm.ip)
+        return True
+
+    dbg.break_when(clear)
+    assert dbg.run(limits=limits) == "breakpoint"
+    if replace_breakpoint:
+        assert dbg.run(limits=limits) == "breakpoint"
+        assert dbg.ip == 0
+    dbg.step()
+    assert dbg.run(limits=limits) == "halted"
+    assert dbg.output == "\x01"
+
+
+def test_manual_step_can_clear_a_suppressed_breakpoint() -> None:
+    dbg = debugger_api.make_debugger(REFERENCE, "+.")
+    limits = esolangs.ExecutionLimits(max_steps=2)
+
+    def replace_after_step(vm):
+        if vm.ip == 1:
+            dbg.clear_breakpoints()
+            dbg.break_at(1)
+        return True
+
+    dbg.break_when(replace_after_step)
+    assert dbg.run(limits=limits) == "breakpoint"
+    dbg.step()
+    assert dbg.run(limits=limits) == "breakpoint"
+    assert dbg.observation.steps == 1
+    assert dbg.run(limits=limits) == "halted"
+
+
+def test_debugger_breakpoint_and_watch_counts_use_integer_storage() -> None:
+    class Index(int):
+        def __hash__(self):
+            raise AssertionError("subclass hashing must not affect a watch")
+
+        def __eq__(self, _other):
+            raise AssertionError("subclass equality must not affect a breakpoint")
+
+    dbg = debugger_api.make_debugger(REFERENCE, "+.")
+    watch = dbg.watch_cell(Index(0))
+    dbg.break_at(Index(0))
+    dbg.break_on_cell(Index(0), Index(1))
+    limits = esolangs.ExecutionLimits(max_steps=2)
+    assert dbg.run(limits=limits) == "breakpoint"
+    assert dbg.observation.steps == 0
+    assert dbg.run(limits=limits) == "breakpoint"
+    assert dbg.observation.steps == 1
+    assert watch == [1]
+    assert dbg.run(limits=limits) == "halted"
+    assert dbg.output == "\x01"
+
+
 #: Two of the nine dump-on-post-halt languages, one reader and one template:
 #: the dump step is the debugger's shared code, and test_vm_protocol already
 #: checks every language's flag against its behaviour.
@@ -93,6 +206,31 @@ class TestABreakpointAtTheHaltIsReported:
         for _ in range(4):
             dbg.run(limits=esolangs.ExecutionLimits(max_steps=300_000))
         assert len(history) == after_one
+
+    def test_an_expired_deadline_leaves_the_pending_dump_unfinished(
+        self, monkeypatch
+    ) -> None:
+        name = _DUMPERS[0]
+        source, stdin = _runnable(name)
+        dbg = debugger_api.make_debugger(name, source, stdin=stdin)
+        dbg.break_when(lambda vm: vm.halted)
+        assert (
+            dbg.run(limits=esolangs.ExecutionLimits(max_steps=300_000)) == "breakpoint"
+        )
+        assert dbg.halted
+        assert dbg.observation.completion is None
+        dbg.clear_breakpoints()
+        times = iter((0.0, 1.0))
+        monkeypatch.setattr(
+            "esolangs.runtime._controller.monotonic", lambda: next(times)
+        )
+        assert (
+            dbg.run(limits=esolangs.ExecutionLimits(execution_timeout=0.5))
+            == "execution_timeout"
+        )
+        assert dbg.observation.completion is None
+        assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
+        assert dbg.observation.completion is not None
 
 
 class TestPointerFallback:

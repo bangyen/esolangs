@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import shlex
+import sys
 from collections.abc import Iterable
+from contextlib import suppress
 from difflib import get_close_matches
 
 from esolangs import LanguageInfo
@@ -10,8 +13,9 @@ from esolangs.exceptions import (
     EsolangError,
     ExecutionBudgetError,
     TemplateError,
+    UnknownLanguageError,
 )
-from esolangs.registry import SUGGESTION_CUTOFF, LanguageDeclaration
+from esolangs.registry import LANGUAGES, SUGGESTION_CUTOFF, resolve
 from esolangs.runtime.source_hints import error_text
 
 #: A run stopped by its ``--execution-timeout``, following timeout(1).  Distinct from
@@ -41,8 +45,10 @@ def _cli_error_text(exc: BaseException) -> str:
         ("timeout=5.0", "--execution-timeout 5.0"),
         ("scale=1", "--scale 1"),
         ("omit scale", "omit --scale"),
+        ("use scale 1", "use --scale 1"),
         ("width=80", "--width 80"),
         ("seed=0", "--seed 0"),
+        ("omit seed", "omit --seed"),
         ("integer bits to instantiate()", "0/1 digits to --bits"),
     ):
         notes = notes.replace(parameter, flag)
@@ -85,14 +91,20 @@ _BOUND_FLAGS = {
     "total_timeout": "--total-timeout",
     "preparation_timeout": "--preparation-timeout",
     "max_steps": "--max-steps",
+    "max_output": "--max-output",
+    "max_memory": "--max-memory",
 }
 
 
 def _timeout_text(exc: ExecutionBudgetError) -> str:
     """Name the flag to raise; the API's hint says only "the bound"."""
-    text = _cli_error_text(exc)
-    flag = _BOUND_FLAGS.get(exc.bound)
-    return text if flag is None else text.replace("the bound", flag)
+    bound = getattr(exc, "bound", None)
+    if (
+        not isinstance(bound, str)
+        or (flag := _BOUND_FLAGS.get(str.__str__(bound))) is None
+    ):
+        return _cli_error_text(exc)
+    return str(exc) + _notes(exc).replace("the bound", flag).replace(bound, flag)
 
 
 def _shell_hint(message: str, language: str) -> str:
@@ -101,13 +113,11 @@ def _shell_hint(message: str, language: str) -> str:
     ``instantiate()`` is not a thing you can type at a shell; ``generate
     --bits`` is.
     """
-    pointer = "pass the bits to instantiate() instead"
-    if pointer not in message:
-        return message
-    head = message.split(pointer)[0]
-    return (
-        f"{head}embed them in the program instead: "
-        f"esolangs generate --bits <bits> {_as_argument(language)} <table>"
+    return message.replace(
+        "pass the bits to instantiate() to embed them in source",
+        "embed them in source with: "
+        f"esolangs generate --bits <bits> {_as_argument(language)} <table>",
+        1,
     )
 
 
@@ -126,9 +136,10 @@ def _swapped_hint(language: str, table: str) -> str:
     """
     if not _looks_like_a_table(language):
         return ""
+    separator = "-- " if table.startswith("-") else ""
     return (
         f"; {language!r} looks like a truth table -- the language comes "
-        f"first: esolangs generate {table} {language}"
+        f"first: esolangs generate {separator}{_as_argument(table)} {language}"
     )
 
 
@@ -146,13 +157,6 @@ def _did_you_mean(word: str, known: Iterable[str]) -> str:
 def _decode_note(exc: UnicodeDecodeError) -> str:
     """Describe where a decode failed, without the codec's full sentence."""
     return f"invalid UTF-8 at byte {exc.start}"
-
-
-def _stdin_hint(language: LanguageDeclaration) -> str:
-    """Suggest how to finish waiting for caller-supplied input."""
-    if not language.runtime.reads_stdin or not language.has_backend:
-        return f"; {language.name} reads no stdin -- close it"
-    return "; send the input this program needs, or close stdin"
 
 
 def _input_sentence(facts: LanguageInfo) -> str:
@@ -173,11 +177,12 @@ def _input_sentence(facts: LanguageInfo) -> str:
     return f'one line per bit, e.g. "{lines}"'
 
 
-def _as_argument(language: str) -> str:
-    """Return ``language`` spelled the way a shell needs it.
-
-    Some names contain a space (a count is pinned by
-    ``TestPrintedCommandsCanBePasted``), and ``esolangs describe --spec A
-    Painter Ant`` gave ``unexpected argument: 'Painter'``.
-    """
-    return f'"{language}"' if " " in language else language
+def _as_argument(language: str, *, encoding: str | None = None) -> str:
+    """Quote a language operand, using its ID if the name cannot be encoded."""
+    codec = encoding or sys.stderr.encoding or "utf-8"
+    try:
+        language.encode(codec)
+    except UnicodeEncodeError:
+        with suppress(UnknownLanguageError):
+            language = LANGUAGES[resolve(language)].id
+    return shlex.quote(language)

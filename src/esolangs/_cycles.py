@@ -6,6 +6,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, cast, runtime_checkable
 
+from esolangs.exceptions import EsolangError
 from esolangs.runtime._lifecycle import BoundaryCycle
 from esolangs.runtime._proof import BranchProof, CycleDecision
 from esolangs.runtime._validate import check_whole
@@ -92,15 +93,6 @@ def _unwrap(machine: object, protocol: type[Any], role: str, *, hint: str) -> ob
     )
 
 
-def _checked_unwrap(
-    machine: object, protocol: type[Any], role: str, hint: str, limit: int | None
-) -> Any:
-    """Check ``limit`` when given, then unwrap to the detector's protocol."""
-    if limit is not None:
-        check_whole(limit, "limit")
-    return _unwrap(machine, protocol, role, hint=hint)
-
-
 def _refuse_random(machine: object, proof: str) -> None:
     """Raise when ``machine`` draws: ``proof`` assumes the next lap repeats.
 
@@ -144,24 +136,55 @@ def run_until_halt_or_cycle(
 
 
 def _halt_or_cycle_result(
-    machine: _StepMachine | VM, limit: int | None = None
+    machine: _StepMachine | VM,
+    limit: int | None = None,
+    *,
+    require_branches: bool = False,
+    record_commands: Callable[[int], None] | None = None,
 ) -> CycleDecision:
     """Retain the command boundaries or complete branching evidence of a decision."""
-    return cast("CycleDecision", _drive_halt_or_cycle(machine, limit, evidence=True))
+    return cast(
+        "CycleDecision",
+        _drive_halt_or_cycle(
+            machine,
+            limit,
+            evidence=True,
+            require_branches=require_branches,
+            record_commands=record_commands,
+        ),
+    )
+
+
+class _DrawDependentHaltError(TypeError):
+    """Branch exploration found a halt that depends on a draw."""
+
+
+class _BranchingUnavailableError(TypeError):
+    """A declared random machine cannot provide branch evidence."""
+
+
+class _ProofBudgetExhaustedError(TimeoutError):
+    """The detector reached its command or branching state limit."""
 
 
 def _drive_halt_or_cycle(
-    machine: _StepMachine | VM, limit: int | None, *, evidence: bool
+    machine: _StepMachine | VM,
+    limit: int | None,
+    *,
+    evidence: bool,
+    require_branches: bool = False,
+    record_commands: Callable[[int], None] | None = None,
 ) -> bool | CycleDecision:
     """Share transitions; Boolean readers need no retained branching graph."""
+    if limit is not None:
+        limit = check_whole(limit, "limit")
     machine = cast(
         _StepMachine,
-        _checked_unwrap(
+        _unwrap(
             machine,
             _StepMachine,
             "steppable with a snapshot",
-            "pass make_vm(...) or a machine with step, halted and snapshot",
-            limit,
+            hint="pass make_vm(...) or a machine with step, halted and snapshot",
         ),
     )
     # A Debugger wraps a VM (``vm``); a VM wraps interpreter state (``_machine``).
@@ -183,12 +206,18 @@ def _drive_halt_or_cycle(
                 else result.halts
             )
         raise with_hint(
-            TypeError(
+            _DrawDependentHaltError(
                 "random machines: some draws halt this program, so whether "
                 "this run halts depends on its own draws"
             ),
             "use run_until_halt_or_all_branches_cycle for the any-draw question",
         )
+    if require_branches and not machine.halted:
+        raise _BranchingUnavailableError(
+            "termination proof for an active random machine requires branch enumeration"
+        )
+    if record_commands is not None:
+        record_commands(0)
     tortoise = machine.snapshot()
     first_step = 0
     power = 1
@@ -196,8 +225,9 @@ def _drive_halt_or_cycle(
     steps = 0
     while not machine.halted:
         if limit is not None and steps >= limit:
+            error = _ProofBudgetExhaustedError if evidence else TimeoutError
             raise with_hint(
-                TimeoutError(
+                error(
                     f"undecided after {limit} steps: "
                     "neither halted nor repeated a state"
                 ),
@@ -205,6 +235,8 @@ def _drive_halt_or_cycle(
             )
         machine.step()
         steps += 1
+        if record_commands is not None:
+            record_commands(steps)
         length += 1
         # mypy narrows `machine.halted` to Literal[False] from the loop guard
         # and won't re-widen it across `step()`; the explicit local defeats that.
@@ -241,15 +273,15 @@ def run_until_halt_or_all_branches_cycle(
     :class:`TimeoutError`.  Every state is kept, since branches merge.
     A language with no random instruction raises :class:`TypeError`.
     """
+    limit = check_whole(limit, "limit")
     machine = cast(
         _BranchingStepMachine,
-        _checked_unwrap(
+        _unwrap(
             machine,
             _BranchingStepMachine,
             "branch-enumerable",
-            "use a machine with branching_snapshot, "
+            hint="use a machine with branching_snapshot, "
             "branching_halted and branching_successors",
-            limit,
         ),
     )
     return _branch_search(machine, limit).halts
@@ -280,8 +312,9 @@ def _branch_search(
         # `>=`: a negative limit never equals a count rising from zero, so
         # the cap switched itself off and the caller hung.
         if len(seen) >= limit:
+            error = _ProofBudgetExhaustedError if evidence else TimeoutError
             raise with_hint(
-                TimeoutError(
+                error(
                     f"undecided after {limit} branching states: the reachable "
                     "graph may be unbounded"
                 ),
@@ -298,10 +331,16 @@ def _branch_search(
                 else None
             )
             return _BranchResult(halts=True, forked=forked, proof=proof)
-        successors = machine.branching_successors(state, limit - len(seen))
+        remaining = limit - len(seen)
+        successors = machine.branching_successors(state, remaining)
         if successors is None:
+            error = (
+                _ProofBudgetExhaustedError
+                if evidence and remaining == 0
+                else TimeoutError
+            )
             raise with_hint(
-                TimeoutError(
+                error(
                     "undecided: a branching transition cannot be safely forked: "
                     "it needs input or exceeds the outcome budget"
                 ),
@@ -359,16 +398,16 @@ def run_until_halt_or_ancestor(machine: _FramedMachine | VM, limit: int = 64) ->
     suite) -- and exhausting it raises :class:`TimeoutError`.  No call
     stack, or a random machine, raises :class:`TypeError`.
     """
+    limit = check_whole(limit, "limit")
     _refuse_random(machine, "replayed-ancestor")
     machine = cast(
         _FramedMachine,
-        _checked_unwrap(
+        _unwrap(
             machine,
             _FramedMachine,
             "framed",
-            "use a machine with frames and frame_entry_key; "
+            hint="use a machine with frames and frame_entry_key; "
             "otherwise try exact-state cycle detection",
-            limit,
         ),
     )
     ancestors: list[tuple[int, Hashable]] = []
@@ -484,16 +523,16 @@ def run_until_halt_or_growth(machine: _TapeMachine | VM, limit: int = 100_000) -
     never saw).  ``limit`` is in steps and raises :class:`TimeoutError`;
     no tape, or a random machine, raises :class:`TypeError`.
     """
+    limit = check_whole(limit, "limit")
     _refuse_random(machine, "tape-growth")
     machine = cast(
         _TapeMachine,
-        _checked_unwrap(
+        _unwrap(
             machine,
             _TapeMachine,
             "a tape machine",
-            "use a compatible rightward-growing tape machine; "
+            hint="use a compatible rightward-growing tape machine; "
             "otherwise try exact-state cycle detection",
-            limit,
         ),
     )
     # One record per position holds all three certificates.  ``snapshot``
@@ -637,16 +676,16 @@ def run_until_halt_or_value_growth(
     Bounded values raise :class:`TypeError`: a climbing byte wraps.  So does a
     random machine.
     """
+    limit = check_whole(limit, "limit")
     _refuse_random(machine, "value-growth")
     machine = cast(
         _AffineMachine,
-        _checked_unwrap(
+        _unwrap(
             machine,
             _AffineMachine,
             "an affine machine",
-            "use a machine with unbounded affine values; wrapping "
+            hint="use a machine with unbounded affine values; wrapping "
             "cells need exact-state cycle detection",
-            limit,
         ),
     )
     # One slack per step in a single log, and per key the last three steps
@@ -733,13 +772,29 @@ def run_until_halt(
     (what a breakpoint means).  The machine is left where it stopped.
     """
     if limit is not None:
-        check_whole(limit, "limit")
+        limit = check_whole(limit, "limit")
+    return _drive_until_halt(machine, limit, stop=stop) is not None
+
+
+def _drive_until_halt(
+    machine: _SteppableMachine | VM,
+    limit: int | None,
+    *,
+    stop: Callable[[], bool] | None = None,
+    on_fault: Callable[[EsolangError, int], None] | None = None,
+) -> int | None:
+    """Count completed commands on halt or fault, returning None on a stop."""
     steps = 0
-    while not machine.halted:
-        if stop is not None and stop():
-            return False
-        if limit is not None and steps >= limit:
-            return False
-        machine.step()
-        steps += 1
-    return True
+    try:
+        while not machine.halted:
+            if stop is not None and stop():
+                return None
+            if limit is not None and steps >= limit:
+                return None
+            machine.step()
+            steps += 1
+    except EsolangError as error:
+        if on_fault is not None:
+            on_fault(error, steps)
+        raise
+    return steps

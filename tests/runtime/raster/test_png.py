@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import base64
+import gzip
+import io
+import json
 import random
 import struct
 import zlib
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+import esolangs
 from esolangs.operations.source import read_png_artifact
 from esolangs.raster import png
 from tests.support.pick import one
+from tests.support.reference import REFERENCE
 
 #: Two wiki images, kept apart from any one language's fixtures so the codec
 #: tests outlive the language that drew them.
@@ -313,8 +320,13 @@ def test_rejects_a_malformed_palette_length() -> None:
                 reader(blob(plte))
 
 
-def test_a_corrupt_ihdr_dimension_is_refused_before_allocating() -> None:
+def test_a_corrupt_ihdr_dimension_is_refused_before_allocating(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A flipped width byte used to OOM-kill the process (SIGKILL)."""
+    from PIL import Image
+
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", None)
     data = bytearray(png.write_rgb([[(0, 0, 0)]]))
     data[16] ^= 0x80  # the IHDR width's most significant byte
     _repair_ihdr_crc(data)
@@ -435,6 +447,57 @@ def test_png_decompression_is_bounded_by_header(monkeypatch, raw_size) -> None:
     assert expanded == [(5, min(raw_size, 5))]
 
 
+def test_png_hard_pixel_limit_applies_to_export_and_precedes_inflation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from PIL import Image
+
+    raster = esolangs.Raster((((1, 2, 3), (4, 5, 6), (7, 8, 9)),))
+    data = raster.to_png()
+    api = esolangs.Language(one(source_kind="raster")[0])
+    document = api.to_json(raster)
+    path = tmp_path / "source.png"
+    path.write_bytes(data)
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1)
+
+    def unexpected_inflate(*_args: object) -> bytes:
+        pytest.fail("oversized PNG reached IDAT inflation")
+
+    monkeypatch.setattr(png, "_inflate_checked", unexpected_inflate)
+    match = r"3x1 \(3 pixels\).*2-pixel PNG limit"
+    for operation in (
+        lambda: esolangs.Raster.from_png(data),
+        lambda: api.from_file(path),
+        lambda: api.from_json(document),
+        raster.to_png,
+        lambda: png.write_grey([bytearray(3)]),
+        lambda: api.to_json(raster),
+        lambda: api.to_file(raster, path),
+    ):
+        with pytest.raises(esolangs.ProgramError, match=match):
+            operation()
+    assert path.read_bytes() == data
+    assert Image.MAX_IMAGE_PIXELS == 1
+
+
+def test_png_allows_exact_hard_limit_and_keeps_pillow_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from PIL import Image
+
+    raster = esolangs.Raster((((1, 2, 3), (4, 5, 6)),))
+    ordinary = raster.to_png()
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1)
+    assert raster.to_png() == ordinary
+    with pytest.warns(Image.DecompressionBombWarning) as warnings:
+        assert esolangs.Raster.from_png(ordinary) == raster
+    assert len(warnings) == 1
+
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", None)
+    assert esolangs.Raster.from_png(raster.to_png()) == raster
+    assert Image.MAX_IMAGE_PIXELS is None
+
+
 def test_png_rejects_missing_compressed_checksum() -> None:
     blob = _encode([bytes(4)], 1, 1, colour=2)
     chunks = bytearray(blob[:8])
@@ -444,7 +507,189 @@ def test_png_rejects_missing_compressed_checksum() -> None:
         png.read_rgb(bytes(chunks))
 
 
-def test_png_rejects_dimensions_beyond_platform_size() -> None:
+def test_png_datastream_requires_an_empty_iend() -> None:
+    blob = png.write_grey([bytearray([0])])
+    with pytest.raises(esolangs.ProgramError, match="no complete IEND"):
+        esolangs.Raster.from_png(blob[:-12])
+    with pytest.raises(esolangs.ProgramError, match="IEND chunk must be empty"):
+        esolangs.Raster.from_png(blob[:-12] + _chunk(b"IEND", b"x"))
+
+
+def test_critical_chunks_are_unique_and_ordered() -> None:
+    image = png.write_grey([bytearray([0])])
+    header, payload, trailer = [_chunk(k, b) for k, b in png._chunks(image)]
+    auxiliary = _chunk(b"aUNG", b"")
+    empty_idat = _chunk(b"IDAT", b"")
+    cases = (
+        ((auxiliary, header, payload, trailer), "IHDR must appear first"),
+        ((header, header, payload, trailer), "IHDR must appear first"),
+        ((header, trailer), "no IDAT"),
+        ((header, payload, auxiliary, empty_idat, trailer), "IDAT.*consecutive"),
+        ((header, payload, _chunk(b"AUNG", b""), trailer), "critical chunk AUNG"),
+    )
+    for chunks, message in cases:
+        with pytest.raises(esolangs.ProgramError, match=message):
+            esolangs.Raster.from_png(png._SIGNATURE + b"".join(chunks))
+    assert esolangs.Raster.from_png(
+        png._SIGNATURE + header + empty_idat + payload + auxiliary + trailer
+    ) == esolangs.Raster.from_png(image)
+
+
+def test_png_final_idat_may_have_unused_bytes() -> None:
+    image = png.write_grey([bytearray([0])])
+    data = b"".join(
+        _chunk(kind, body + b"\x00extra" if kind == b"IDAT" else body)
+        for kind, body in png._chunks(image)
+    )
+    assert esolangs.Raster.from_png(png._SIGNATURE + data) == esolangs.Raster.from_png(
+        image
+    )
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_png_metadata_stops_at_iend(language: str, tmp_path: Path) -> None:
+    expected = esolangs.Language(language).from_source(esolangs.Raster((((0, 0, 0),),)))
+    path = tmp_path / "program"
+    path.write_bytes(expected.source.to_png() + _chunk(b"esOL", b'{"version":9}'))
+    assert esolangs.from_file(language, path) == expected
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        b"",
+        b"tail",
+        b"foreign attached bytes",
+        b"foreign attached bytes" + _chunk(b"IEND", b""),
+    ],
+    ids=["ordinary", "short-tail", "long-tail", "trailing-iend"],
+)
+def test_png_metadata_writer_preserves_data_after_iend(
+    suffix: bytes, tmp_path: Path
+) -> None:
+    api = esolangs.Language(one(source_kind="raster")[0])
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    metadata = {
+        "version": 1,
+        "language": api.name,
+        "settings": None,
+        "scale": None,
+        "input_arity": 1,
+    }
+    body = json.dumps(metadata, separators=(",", ":")).encode("ascii")
+    expected = raw[:-12] + _chunk(b"esOL", body) + raw[-12:] + suffix
+    path = tmp_path / "program.png"
+    path.write_bytes(raw + suffix)
+    assert api.from_file(path) == api.from_source(pixels)
+
+    for tagged in (
+        png.write_metadata(raw + suffix, metadata),
+        png.attach_source_metadata(raw + suffix, api.name, None, None, input_arity=1),
+    ):
+        assert tagged == expected
+        path.write_bytes(tagged)
+        assert api.from_file(path) == esolangs.ProgramArtifact(
+            pixels, api.name, input_arity=1
+        )
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_named_png_damage_and_portable_wrapper_keep_repair_notes(
+    language: str, tmp_path: Path
+) -> None:
+    api = esolangs.Language(language)
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    good = pixels.to_png()
+    truncated = good[:-12]
+    path = tmp_path / "source.png"
+    path.write_bytes(truncated)
+    with pytest.raises(esolangs.ProgramError, match="no complete IEND") as native:
+        api.from_file(path)
+    assert str(path) in str(native.value)
+    assert native.value.__notes__
+
+    value = json.loads(api.to_json(pixels))
+    value["source"] = base64.b64encode(truncated).decode("ascii")
+    with pytest.raises(esolangs.ProgramError, match="no complete IEND") as portable:
+        api.from_json(json.dumps(value))
+    assert portable.value.__notes__ == native.value.__notes__
+
+    path.write_bytes(good)
+    assert api.from_file(path).source == pixels
+    with pytest.raises(
+        esolangs.ProgramError, match="requires text source"
+    ) as wrong_kind:
+        esolangs.from_file(REFERENCE, path)
+    assert str(path) in str(wrong_kind.value)
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_png_source_kind_checked_before_dependency(
+    language, tmp_path, monkeypatch
+) -> None:
+    image = png.write_grey([bytearray([0])])
+    path = tmp_path / "program"
+    path.write_bytes(image)
+    portable = json.loads(esolangs.to_json(language, image))
+    portable["language"] = REFERENCE
+    monkeypatch.setattr(png, "Image", None)
+    with pytest.raises(esolangs.MissingDependencyError):
+        esolangs.from_file(language, path)
+    for load in (
+        lambda: esolangs.from_file(REFERENCE, path),
+        lambda: esolangs.prepare(REFERENCE, image),
+        lambda: esolangs.to_json(REFERENCE, image),
+        lambda: esolangs.from_json(REFERENCE, json.dumps(portable)),
+    ):
+        with pytest.raises(esolangs.ProgramError, match="requires text source"):
+            load()
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_raster_language_names_gzip_before_decoding(
+    language: str, tmp_path: Path, monkeypatch
+) -> None:
+    api = esolangs.Language(language)
+    gzip_bytes = gzip.compress(b"+.", mtime=0)
+    compressed = esolangs.CompressedText(gzip_bytes)
+    text = esolangs.Language(REFERENCE)
+    assert text.run(compressed).output == "\x01"
+    document = json.loads(text.to_json(compressed))
+    document["language"] = language
+    path = tmp_path / "program.gz"
+    path.write_bytes(gzip_bytes)
+    message = "requires raster source, but the program is gzip text"
+
+    def unexpected_decode(*_args):
+        pytest.fail("the wrong source kind reached decoding")
+
+    monkeypatch.setattr(esolangs.CompressedText, "chunks", unexpected_decode)
+    monkeypatch.setattr(png, "read_metadata", unexpected_decode)
+    for load in (
+        lambda: api.prepare(gzip_bytes),
+        lambda: api.to_json(io.BytesIO(gzip_bytes)),
+        lambda: api.prepare(compressed),
+        lambda: api.from_source(compressed),
+        lambda: api.run(esolangs.ProgramArtifact(compressed, language)),
+    ):
+        with pytest.raises(esolangs.ProgramError, match=message) as refused:
+            load()
+        assert any("use a PNG" in note for note in refused.value.__notes__)
+    with pytest.raises(esolangs.ProgramError, match=message) as native:
+        api.from_file(path)
+    assert str(path) in str(native.value)
+    assert any("use a PNG" in note for note in native.value.__notes__)
+    with pytest.raises(esolangs.ProgramError, match=message):
+        api.from_json(json.dumps(document))
+
+
+def test_png_rejects_dimensions_beyond_platform_size(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from PIL import Image
+
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", None)
     blob = _encode([bytes(4)], 0xFFFFFFFF, 0xFFFFFFFF, depth=16, colour=6)
     with pytest.raises(ValueError, match="IHDR"):
         png.read_rgb(blob)
@@ -525,7 +770,6 @@ assert esolangs.Raster.from_png(data).rows == raster.rows
     "fields",
     [
         {"language": True},
-        {"language": "NotAnInstalledLanguage"},
         {"scale": 0},
         {"scale": True},
         {"settings": []},
@@ -544,6 +788,25 @@ def test_bad_source_metadata_is_a_program_error(fields) -> None:
     data = png.write_metadata(data, {"version": 1, **fields})
     with pytest.raises(ProgramError, match="not a readable PNG"):
         read_png_artifact(one(source_kind="raster")[0], data)
+
+
+@pytest.mark.parametrize("arity", [None, False, True, 0, -1, 1.0, "1"])
+def test_bad_native_arity_is_refused_before_decoding(arity, monkeypatch) -> None:
+    language = one(source_kind="raster")[0]
+    api = esolangs.Language(language)
+    raster = esolangs.Raster((((1, 2, 3),),))
+    document = json.loads(api.to_json(raster))
+    tagged = png.write_metadata(raster.to_png(), {"version": 1, "input_arity": arity})
+    document["source"] = base64.b64encode(tagged).decode("ascii")
+    monkeypatch.setattr(png, "Image", None)
+    for load in (
+        lambda: read_png_artifact(language, tagged),
+        lambda: api.from_json(json.dumps(document)),
+    ):
+        with pytest.raises(
+            esolangs.ProgramError, match="input_arity must be a positive integer"
+        ):
+            load()
 
 
 def test_unsupported_metadata_versions_are_rejected() -> None:
@@ -577,6 +840,7 @@ def test_duplicate_source_metadata_is_refused() -> None:
     for body in (
         b'{"version":1,"version":1}',
         b'{"version":1,"settings":{"cell_modulus":2,"cell_modulus":2}}',
+        b'{"version":1,"input_arity":1,"input_arity":2}',
     ):
         plain = png.write_rgb((((1, 2, 3),),))
         duplicate = plain[:-12] + _chunk(b"esOL", body) + plain[-12:]
@@ -594,7 +858,224 @@ def test_malformed_source_metadata_is_refused(body) -> None:
         read_png_artifact(one(source_kind="raster")[0], data)
 
 
+@pytest.mark.parametrize(
+    "encoding", ["utf-8", "utf-8-sig", "utf-16", "utf-16-le", "utf-32"]
+)
+def test_source_metadata_bytes_require_utf8(encoding: str, tmp_path: Path) -> None:
+    api = esolangs.Language(one(source_kind="raster")[0])
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    body = '{"version":1,"scale":4}'.encode(encoding)
+    data = raw[:-12] + _chunk(b"esOL", body) + raw[-12:]
+    path = tmp_path / "source.png"
+    path.write_bytes(data)
+    portable = json.loads(api.to_json(pixels))
+    portable["source"] = base64.b64encode(data).decode("ascii")
+    document = json.dumps(portable)
+
+    assert esolangs.Raster.from_png(data) == pixels
+    if encoding.startswith("utf-8"):
+        assert api.from_file(path) == api.from_json(document)
+        assert api.from_file(path).scale == 4
+    else:
+        with pytest.raises(esolangs.ProgramError, match="not a readable PNG"):
+            api.from_file(path)
+        with pytest.raises(esolangs.ProgramError, match="not a readable PNG"):
+            api.from_json(document)
+
+
+@pytest.mark.parametrize("token", ["1e5000", "NaN", "Infinity", "-Infinity"])
+def test_source_metadata_ignores_only_valid_json_extensions(
+    token: str, tmp_path: Path
+) -> None:
+    api = esolangs.Language(one(source_kind="raster")[0])
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    body = ('{"version":1,"extra":' + token + "}").encode("ascii")
+    data = raw[:-12] + _chunk(b"esOL", body) + raw[-12:]
+    path = tmp_path / "source.png"
+    path.write_bytes(data)
+    portable = json.loads(api.to_json(pixels))
+    portable["source"] = base64.b64encode(data).decode("ascii")
+    document = json.dumps(portable)
+
+    assert esolangs.Raster.from_png(data) == pixels
+    if token == "1e5000":
+        assert api.from_file(path) == api.from_json(document) == api.from_source(pixels)
+    else:
+        for load in (lambda: api.from_file(path), lambda: api.from_json(document)):
+            with pytest.raises(
+                esolangs.ProgramError, match=f"invalid JSON constant {token}"
+            ):
+                load()
+
+
 def test_metadata_writer_bounds_chunk_size() -> None:
     data = png.write_rgb((((1, 2, 3),),))
     with pytest.raises(ValueError, match="oversized"):
         png.write_metadata(data, {"version": 1, "extra": "x" * 16_384})
+
+
+def test_png_operations_use_stored_bytes() -> None:
+    first = (((1, 2, 3),),)
+    second = (((9, 8, 7),),)
+    raw = png.write_rgb(first)
+    other = png.write_rgb(second)
+    metadata = {"version": 1, "input_arity": 1}
+    alternate = {"version": 1, "input_arity": 2}
+    tagged = png.write_metadata(raw, metadata)
+
+    class AlternateBytes(bytes):
+        def __bytes__(self):
+            return substitute
+
+        def __buffer__(self, _flags):
+            return memoryview(substitute)
+
+        def __getitem__(self, key):
+            return substitute[key]
+
+    substitute = png.write_metadata(other, alternate)
+    shadowed = AlternateBytes(tagged)
+    assert png.read_metadata(substitute) == alternate
+    assert png.read_metadata(shadowed) == metadata
+    assert png.read_rgb(shadowed) == [[(1, 2, 3)]]
+    assert png.read_grey(shadowed) == png.read_grey(raw)
+    damaged = AlternateBytes(tagged[:-1])
+    with pytest.raises(ValueError, match="truncated IEND chunk CRC"):
+        png.read_metadata(damaged)
+    with pytest.raises(ValueError, match="truncated IEND chunk CRC"):
+        png.write_metadata(damaged, metadata)
+
+    substitute = other
+    assert png.attach_source_metadata(raw, None, None, None) is raw
+    plain = png.attach_source_metadata(AlternateBytes(raw), None, None, None)
+    assert type(plain) is bytes
+    assert plain == raw
+    assert png.write_metadata(AlternateBytes(raw), metadata) == tagged
+    assert png.attach_source_metadata(
+        AlternateBytes(raw), None, None, None, input_arity=1
+    ) == png.attach_source_metadata(raw, None, None, None, input_arity=1)
+
+
+@pytest.mark.parametrize("number", [float("nan"), float("inf"), float("-inf")])
+def test_metadata_writer_refuses_nonstandard_json_numbers(number: float) -> None:
+    data = png.write_rgb((((1, 2, 3),),))
+    with pytest.raises(ValueError, match="Out of range float"):
+        png.write_metadata(data, {"version": 1, "extra": [number]})
+    valid = png.write_metadata(data, {"version": 1, "extra": [1.25]})
+    assert png.read_metadata(valid) == {"version": 1, "extra": [1.25]}
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_png_writer_retains_dialect_owner(language: str, tmp_path: Path) -> None:
+    installed = esolangs.Language(language)
+    original = installed.catalog.languages[language]
+    name, alias = "Scoped Raster", "Private Drawing"
+    schema = esolangs.DialectSchema(name, {"ink": (0, 1)}, {"ink": 0})
+    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
+    declaration = replace(
+        original,
+        name=name,
+        runtime=runtime,
+        id="",
+        aliases=(alias, language),
+        backend=None,
+    )
+    api = esolangs.Catalog([declaration]).bind(name)
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    settings = api.settings(ink=1)
+    expected = esolangs.ProgramArtifact(pixels, name, settings=settings, scale=1)
+    canonical = png.attach_source_metadata(raw, name, settings, 1)
+    path = tmp_path / "source.png"
+
+    for owner, options in (
+        (None, {}),
+        (None, {"catalog": api.catalog}),
+        (name, {}),
+        ("scoped raster", {}),
+        (alias, {"catalog": api.catalog}),
+    ):
+        tagged = png.attach_source_metadata(raw, owner, settings, 1, **options)
+        assert tagged == png.write_source(pixels.rows, owner, settings, 1, **options)
+        assert tagged == canonical
+        assert png.read_metadata(tagged)["language"] == name
+        path.write_bytes(tagged)
+        assert api.from_file(path) == expected
+
+    # An installed name can be an alias in a separate catalog. An empty
+    # settings object could otherwise be silently accepted by either owner.
+    empty = api.settings()
+    path.write_bytes(
+        png.attach_source_metadata(raw, language, empty, None, catalog=api.catalog)
+    )
+    assert api.from_file(path).settings == empty
+    with pytest.raises(esolangs.ProgramError, match="generated for Scoped Raster"):
+        installed.from_file(path)
+    other = esolangs.Catalog([replace(original, aliases=(name,))])
+    with pytest.raises(esolangs.ArgumentError, match="dialect settings belong to"):
+        png.attach_source_metadata(raw, None, settings, 1, catalog=other)
+    with pytest.raises(esolangs.ArgumentError, match="catalog must be a Catalog"):
+        png.attach_source_metadata(raw, name, settings, 1, catalog=object())
+
+    unscoped = png.attach_source_metadata(raw, alias, None, None)
+    assert png.read_metadata(unscoped)["language"] == alias
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_png_writer_refuses_foreign_dialect_owner(language: str) -> None:
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    settings = esolangs.Language(REFERENCE).settings()
+    for write in (
+        lambda: png.attach_source_metadata(raw, language, settings, 1),
+        lambda: png.write_source(pixels.rows, language, settings, 1),
+    ):
+        with pytest.raises(esolangs.ArgumentError, match="dialect settings belong to"):
+            write()
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_non_ascii_dialect_metadata_uses_utf8_only_when_needed(
+    language, tmp_path
+) -> None:
+    pixels = esolangs.Raster((((0, 0, 0),),))
+    original = esolangs.Language(language).catalog.languages[language]
+    note = "é" * 4096
+    schema = esolangs.DialectSchema(language, {"note": ("é", note)}, {"note": "é"})
+    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
+    api = esolangs.Catalog([replace(original, runtime=runtime)]).bind(language)
+    path = tmp_path / "source.png"
+    ordinary = api.from_source(pixels, settings=api.settings(note="é"))
+    api.to_file(ordinary, path)
+    assert b'"note":"\\u00e9"' in path.read_bytes()
+
+    large = api.from_source(pixels, settings=api.settings(note=note))
+    api.to_file(large, path)
+    assert note.encode("utf-8") in path.read_bytes()
+    assert api.from_file(path) == large
+    assert api.from_json(api.to_json(large)) == large
+
+
+@pytest.mark.parametrize("language", one(source_kind="raster"))
+def test_declarations_cannot_persist_surrogate_metadata(language, tmp_path) -> None:
+    pixels = esolangs.Raster((((0, 0, 0),),))
+    original = esolangs.Language(language).catalog.languages[language]
+    schema = esolangs.DialectSchema(language, {"note": ("\ud800",)}, {"note": "\ud800"})
+    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
+    api = esolangs.Catalog([replace(original, runtime=runtime)]).bind(language)
+    path = tmp_path / "source.png"
+    record = api.from_source(pixels, settings=api.settings(note="\ud800"))
+    for save in (lambda: api.to_file(record, path), lambda: api.to_json(record)):
+        with pytest.raises(esolangs.ProgramError, match=r"UTF-8.*surrogates"):
+            save()
+    raw = pixels.to_png()
+    path.write_bytes(
+        raw[:-12]
+        + _chunk(b"esOL", b'{"version":1,"settings":{"note":"\\ud800"}}')
+        + raw[-12:]
+    )
+    with pytest.raises(esolangs.ProgramError, match=r"UTF-8.*surrogates"):
+        api.from_file(path)
+    assert esolangs.Raster.from_png(path.read_bytes()) == pixels

@@ -35,6 +35,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 from collections.abc import Callable, Mapping
 from contextlib import suppress
@@ -52,15 +53,20 @@ from esolangs import (
 )
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
 from esolangs.cli.args import (
+    _VALUE_OPTIONS,
+    _abandon_output,
     _check_count,
+    _decimal_integer,
+    _diagnostic,
     _errors,
-    _expand_short_options,
     _fail,
+    _normalize_options,
     _pop_flags,
     _pop_options,
     _pop_set_pairs,
     _pop_width,
     _scale_of,
+    _settings_arguments,
     _settings_of,
     _split_positional,
 )
@@ -74,15 +80,26 @@ from esolangs.cli.hints import (
     _looks_like_a_table,
     _shell_hint,
 )
-from esolangs.cli.io import _read_stdin
+from esolangs.cli.io import (
+    _complete_stdout_writes,
+    _flush_stdout,
+    _read_stdin,
+    _StdoutEncodingError,
+    _StdoutError,
+    _write_output,
+)
 from esolangs.cli.run import _run
 from esolangs.compressed import CompressedText
 from esolangs.exceptions import EsolangError, ProgramError
+from esolangs.operations.boolean_io import _answer_codec
 from esolangs.raster import png
-from esolangs.registry import LANGUAGES, LanguageDeclaration, resolve
+from esolangs.registry import LANGUAGES, LanguageDeclaration, SourceKind, get_catalog
 from esolangs.registry._contracts import AnswerMode, InputShape, SourceForm
-from esolangs.registry._describe import _spec
+from esolangs.registry._describe import _catalog_facts, _spec, _width_effect
+from esolangs.runtime._json import record_dumps
 from esolangs.runtime._program import Program
+from esolangs.runtime._source import native_file_terminator
+from esolangs.runtime._validate import _argument_repr
 
 
 def describe(language: str) -> LanguageInfo:
@@ -100,7 +117,7 @@ def _encode(rest: list[str]) -> None:
     if set(bits) - {"0", "1"} or not bits:
         _fail(f"bits must be a string of 0s and 1s, got {bits!r}")
     try:
-        sys.stdout.write(encode_inputs(language, [int(bit) for bit in bits]))
+        _write_output(encode_inputs(language, [int(bit) for bit in bits]))
     except EsolangError as exc:
         _fail(_shell_hint(_cli_error_text(exc), language))
 
@@ -119,9 +136,24 @@ _CATALOG_FILTERS: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 
 
-def _input_shape(facts: LanguageInfo) -> str | None:
+def _input_shape(declaration: LanguageDeclaration) -> str | None:
     """Return the shape ``--input-shape`` filters on: ``template`` included."""
-    return "template" if facts.parameterized else facts.input_shape
+    if declaration.parameterized:
+        return "template"
+    return declaration.contract.input_shape if declaration.runtime.reads_stdin else None
+
+
+def _display(text: str = "") -> None:
+    """Print one line of human-readable output using the stream's encoding."""
+    _write_output(text + "\n", utf8=False)
+
+
+def _metadata_json(record: object) -> str:
+    """Keep the pretty layout for ordinary records and preserve large integers."""
+    try:
+        return json.dumps(record, indent=2)
+    except ValueError:
+        return record_dumps(record)
 
 
 def _catalog_matches(name: str, options: dict[str, str], inputs: int | None) -> bool:
@@ -135,19 +167,21 @@ def _catalog_matches(name: str, options: dict[str, str], inputs: int | None) -> 
         declaration.contract.answer_mode
     ):
         return False
-    if "--input-shape" not in options and inputs is None:
-        return True
-    facts = describe(name)
-    if "--input-shape" in options and _input_shape(facts) != options["--input-shape"]:
+    if (
+        "--input-shape" in options
+        and _input_shape(declaration) != options["--input-shape"]
+    ):
         return False
     if inputs is not None:
-        cap = facts.generator_max_inputs
-        if not facts.boolean_generator or (cap is not None and cap < inputs):
+        backend = declaration.backend
+        if backend is None or (
+            backend.max_inputs is not None and backend.max_inputs < inputs
+        ):
             return False
     return True
 
 
-def _catalog_names(options: dict[str, str], flags: list[str]) -> list[str]:
+def _catalog_names(options: dict[str, str], flags: set[str]) -> list[str]:
     """Return candidates by declared capabilities, without generating a table."""
     if "--generator" in flags and "--interpreter-only" in flags:
         _fail("--generator and --interpreter-only cannot be combined")
@@ -157,7 +191,7 @@ def _catalog_names(options: dict[str, str], flags: list[str]) -> list[str]:
     inputs = None
     if "--inputs" in options:
         try:
-            inputs = int(options["--inputs"])
+            inputs = _decimal_integer(options["--inputs"])
         except ValueError:
             _fail("--inputs must be a non-negative integer")
         if inputs < 0:
@@ -166,7 +200,7 @@ def _catalog_names(options: dict[str, str], flags: list[str]) -> list[str]:
     if "--grep" in options:
         try:
             pattern = re.compile(options["--grep"], re.IGNORECASE)
-        except re.error as exc:
+        except (re.error, OverflowError, RecursionError) as exc:
             _fail(f"--grep is not a valid regular expression: {exc}")
     wanted = [_FLAG_FILTERS[flag] for flag in flags if flag in _FLAG_FILTERS]
     return [
@@ -180,7 +214,7 @@ def _catalog_names(options: dict[str, str], flags: list[str]) -> list[str]:
 
 def _list(rest: list[str]) -> None:
     """Print languages matching the requested capabilities."""
-    value_options = {"--grep", "--inputs", *_CATALOG_FILTERS}
+    value_options = _VALUE_OPTIONS["list"]
     flag_options = {"--details", "--json", *_FLAG_FILTERS}
     rest, options = _pop_options(rest, value_options)
     rest, flags = _pop_flags(rest, flag_options)
@@ -188,67 +222,59 @@ def _list(rest: list[str]) -> None:
     details = "--details" in flags
     as_json = "--json" in flags
     _check_count("list", rest, 0)
-    names = _catalog_names(options, flags)
+    with _errors():
+        names = _catalog_names(options, flags)
+    if not details:
+        if as_json:
+            _write_output(json.dumps(names, indent=2) + "\n")
+        else:
+            for name in names:
+                _display(name)
+        return
+    catalog = get_catalog()
+    records = [_catalog_facts(LANGUAGES[name], catalog=catalog) for name in names]
     if as_json:
-        if not details:
-            print(json.dumps(names, indent=2))
-            return
-        print(
-            json.dumps(
+        _write_output(
+            _metadata_json(
                 [
                     {
-                        "name": name,
-                        "generator_scaling": facts.generator_scaling,
-                        "source_kind": facts.source_kind,
-                        "state_model": facts.state_model,
-                        "generator_shape": facts.generator_shape,
-                        "answer_mode": facts.answer_mode,
+                        **facts,
                         # The filter's value, so jq agrees with --input-shape.
-                        "input_shape": _input_shape(facts),
-                        "random": facts.random,
-                        "width_effect": facts.width_effect,
-                        # The three the marker column encodes, spelled out.
-                        "boolean_generator": facts.boolean_generator,
-                        "parameterized": facts.parameterized,
-                        "generator_max_inputs": facts.generator_max_inputs,
-                        "generator_restrictions": facts.generator_restrictions,
-                        "examples": facts.examples,
+                        "input_shape": "template"
+                        if facts["parameterized"]
+                        else facts["input_shape"],
                     }
-                    for name, facts in zip(names, map(describe, names), strict=True)
+                    for facts in records
                 ],
-                indent=2,
             )
+            + "\n"
         )
         return
-    if not details:
-        for name in names:
-            print(name)
-        return
-    width = max(len(name) for name in LANGUAGES)
+    width = max((len(name) for name in LANGUAGES), default=0)
     # The legend lived in `list --help` only, so the marker columns arrived
     # unexplained for anyone who ran the thing before reading about it.
-    print(
+    _display(
         f"{'language'.ljust(width)}  gen=generator tmpl=template ex=example "
         f"int=interpreter-only; then any generator cap"
     )
-    for name in names:
-        facts = describe(name)
+    for facts in records:
+        name = facts["name"]
         marks = " ".join(
             filter(
                 None,
                 (
-                    "gen" if facts.boolean_generator else "int",
-                    "tmpl" if facts.parameterized else "",
-                    "ex" if facts.examples else "",
+                    "gen" if facts["boolean_generator"] else "int",
+                    "tmpl" if facts["parameterized"] else "",
+                    "ex" if facts["examples"] else "",
                 ),
             )
         )
-        limit = facts.generator_max_inputs
-        restriction = facts.generator_restrictions
-        suffix = f" max-inputs={limit}" if limit is not None else ""
+        limit = facts["generator_max_inputs"]
+        restriction = facts["generator_restrictions"]
+        suffix = f" max-inputs={_argument_repr(limit)}" if limit is not None else ""
         if restriction:
             suffix += f" ({restriction})"
-        print(f"{name.ljust(width)}  {marks}{suffix}")
+        _display(f"{name.ljust(width)}  {marks}{suffix}")
 
 
 def _eaten_width_note(before: list[str]) -> str:
@@ -266,10 +292,10 @@ def _eaten_width_note(before: list[str]) -> str:
     return eaten
 
 
-def _layout_ignored(language: str, *, balance: bool) -> bool:
-    """Whether ``--width``/``--balance`` cannot change ``language``'s layout."""
-    backend = LANGUAGES[resolve(language)].backend
-    return describe(language).width_effect == "none" and not (
+def _layout_ignored(declaration: LanguageDeclaration, *, balance: bool) -> bool:
+    """Whether the generator ignores ``--width`` or ``--balance``."""
+    backend = declaration.backend
+    return _width_effect(declaration) == "none" and not (
         balance and backend is not None and backend.balance is not None
     )
 
@@ -277,33 +303,67 @@ def _layout_ignored(language: str, *, balance: bool) -> bool:
 def _emit(artifact: Artifact, *, plain: bool, gzip: bool = False) -> None:
     """Write native source using the artifact's declared file convention."""
     program = artifact.source
-    if gzip and isinstance(program, str):
-        ending = "\n" if LANGUAGES[artifact.language].runtime.file_newline else ""
-        program = CompressedText.from_chunks((program, ending))
-    if isinstance(program, CompressedText):
+    if isinstance(program, str):
+        ending = (
+            native_file_terminator(program)
+            if LANGUAGES[artifact.language].runtime.file_newline
+            else ""
+        )
+        if gzip:
+            _write_output(CompressedText.from_chunks((program, ending)).to_gzip())
+        else:
+            _write_output(program + ending)
+    elif isinstance(program, CompressedText):
         if plain:
             for chunk in program.plain_chunks():
-                sys.stdout.write(chunk)
+                _write_output(chunk)
         else:
-            sys.stdout.buffer.write(program.to_gzip())
-    elif isinstance(program, Raster):
+            _write_output(program.to_gzip())
+    else:
         assert isinstance(artifact, ProgramArtifact)
-        sys.stdout.buffer.write(
+        _write_output(
             png.write_source(
-                program.rows, artifact.language, artifact.settings, artifact.scale
+                program.rows,
+                artifact.language,
+                artifact.settings,
+                artifact.scale,
+                input_arity=artifact.input_arity,
             )
         )
-    else:
-        ending = "\n" if LANGUAGES[artifact.language].runtime.file_newline else ""
-        sys.stdout.write(program + ending)
+
+
+def _generation_bits(
+    declaration: LanguageDeclaration, table: str, bits: str | None, *, gzip: bool
+) -> list[int] | None:
+    """Validate requests that can be refused without constructing source."""
+    raster = declaration.runtime.source_kind is SourceKind.RASTER
+    if not declaration.has_backend or (bits is None and not (gzip and raster)):
+        return None
+    from esolangs.generation.helpers import _validate_truth_table
+
+    inputs = _validate_truth_table(table)
+    if bits is None:
+        _fail("gzip export requires text; rasters use PNG")
+    if raster:
+        _fail("raster programs read bits from stdin and cannot be instantiated")
+    from esolangs.operations.generation import (
+        _check_template_bits,
+        _stdin_template_error,
+    )
+
+    if not declaration.parameterized:
+        raise _stdin_template_error(declaration.name)
+    return _check_template_bits(declaration.name, [int(bit) for bit in bits], inputs)
 
 
 def _generate(rest: list[str]) -> None:
     """Print a program computing a truth table."""
     from esolangs import generate, instantiate
 
-    value_options = {"--bits", "--scale", "--settings"}
+    value_options = _VALUE_OPTIONS["generate"] - {"--set"}
     flag_options = {"--balance", "--plain", "--gzip"}
+    before = rest
+    rest, width, bare = _pop_width(rest)
     rest, set_pairs = _pop_set_pairs(rest)
     rest, options = _pop_options(rest, value_options)
     rest, flags = _pop_flags(rest, flag_options)
@@ -312,61 +372,62 @@ def _generate(rest: list[str]) -> None:
     if gzip and "--plain" in flags:
         _fail("--gzip and --plain are mutually exclusive")
     scale = _scale_of(options)
-    before = list(rest)
-    rest, width, bare = _pop_width(rest)
     if balance and width is not None:
         _fail("--balance and --width are mutually exclusive")
+    bits = options.get("--bits")
+    if bits is not None and (not bits or set(bits) - {"0", "1"}):
+        _fail(f"--bits must be a string of 0s and 1s, got {bits!r}")
     rest = _split_positional(
         rest,
         set(),
         value_options | flag_options | {"--width", "--set"},
     )
     eaten = _eaten_width_note(before) if width is not None and not bare else ""
+    settings_arguments = _settings_arguments(options, set_pairs)
     _check_count("generate", rest, 2, bare_width=bare, eaten=eaten)
-    settings = _settings_of(options, set_pairs, language=rest[0])
+    language, table = rest
+    settings = _settings_of(settings_arguments, language=language)
+    catalog = get_catalog()
     try:
+        declaration = catalog.languages[catalog.resolve(language)]
+        row = _generation_bits(declaration, table, bits, gzip=gzip)
         # Widthed at both ends, and that is not a mistake.  ``generate``
         # wraps the template (or hands the width to a *layout* language,
         # which lays it out), and ``instantiate`` wraps a program
         # filled from an unwrapped template; a wrapped one fills in place.
         artifact = generate(
-            rest[0],
-            rest[1],
+            language,
+            table,
             width=width,
             balance=balance,
             scale=scale or 1,
             settings=settings,
+            catalog=catalog,
         )
-        if "--bits" in options:
-            bits = options["--bits"]
-            if set(bits) - {"0", "1"} or not bits:
-                _fail(f"--bits must be a string of 0s and 1s, got {bits!r}")
-            if isinstance(artifact.source, Raster):
-                _fail("raster programs read bits from stdin and cannot be instantiated")
+        if row is not None:
             artifact = instantiate(
-                rest[0],
+                language,
                 artifact,
-                [int(b) for b in bits],
+                row,
                 width=width,
                 settings=settings,
+                catalog=catalog,
             )
         program = artifact.source
-        if gzip and isinstance(program, Raster):
-            _fail("gzip export requires text; rasters use PNG")
         if isinstance(program, CompressedText) and "--plain" in flags:
             program.plain_chunks()  # Check the export budget before writing anything.
     except EsolangError as exc:
-        _fail(_generate_hint(exc, rest[0], rest[1]))
+        _fail(_generate_hint(exc, language, table))
     if (width is not None or bare or balance) and _layout_ignored(
-        rest[0], balance=balance
+        declaration, balance=balance
     ):
-        sys.stderr.write(
+        _diagnostic(
             f"note: {'--balance' if balance else '--width'} has no effect on "
-            f"{describe(rest[0]).name} -- "
+            f"{artifact.language} -- "
             f"the generator retains its original layout\n"
         )
     if "--plain" in flags and isinstance(program, Raster):
-        sys.stderr.write("note: --plain has no effect on a raster; it is PNG\n")
+        _diagnostic("note: --plain has no effect on a raster; it is PNG\n")
     binary = (
         gzip
         or isinstance(program, Raster)
@@ -374,21 +435,24 @@ def _generate(rest: list[str]) -> None:
     )
     if binary and sys.stdout.isatty():
         # Unary's gzip once landed on a terminal unannounced.
+        alternative = ""
+        if not isinstance(program, Raster):
+            alternative = (
+                " or replace --gzip with --plain" if gzip else " or pass --plain"
+            )
         _fail(
-            f"{describe(rest[0]).name} generates "
+            f"{artifact.language} generates "
             f"{'a PNG' if isinstance(program, Raster) else 'gzip'}; "
-            f"redirect stdout to a file"
-            + ("" if isinstance(program, Raster) else " or pass --plain")
+            f"redirect stdout to a file{alternative}"
         )
     with _errors():  # A raster renders here, and may exceed the pixel limit.
         _emit(artifact, plain="--plain" in flags, gzip=gzip)
     if isinstance(artifact, TemplateArtifact):
-        # `run` takes the unfilled template as source and answers nonsense
-        # with exit 0, where the API refuses it (dogfood, 2.0.0).
-        sys.stderr.write(
+        # Keep the original options when suggesting how to obtain runnable source.
+        _diagnostic(
             f"note: this is a template with unfilled {artifact.bindings.char!r} "
             f"input slots; fill them with: esolangs generate "
-            f"--bits <bits> {_as_argument(rest[0])} {rest[1]}\n"
+            f"--bits <bits> {shlex.join(before)}\n"
         )
 
 
@@ -397,6 +461,8 @@ def _printable(value: object) -> str:
 
     INTERCAL's zero answer ends in a newline; printed raw it split its line.
     """
+    if isinstance(value, int):
+        return _argument_repr(value)
     text = str(value)
     return text if text.isprintable() else repr(text)[1:-1]
 
@@ -426,7 +492,7 @@ def _generator_sentence(facts: LanguageInfo) -> str:
     elif facts.reads_input:
         parts.append("reads input bits from stdin")
     if facts.generator_max_inputs is not None:
-        parts.append(f"max {facts.generator_max_inputs} inputs")
+        parts.append(f"max {_argument_repr(facts.generator_max_inputs)} inputs")
     if facts.generator_restrictions:
         parts.append(str(facts.generator_restrictions))
     return "; ".join(parts)
@@ -439,9 +505,9 @@ def _settings_sentence(facts: LanguageInfo) -> str:
         return "none"
     rendered = []
     for key, option in settings.items():
-        text = f"{key}={option['default']}"
+        text = f"{key}={_printable(option['default'])}"
         if option["choices"]:
-            text += f" (choices: {', '.join(str(c) for c in option['choices'])})"
+            text += f" (choices: {', '.join(map(_printable, option['choices']))})"
         rendered.append(text)
     return "; ".join(rendered)
 
@@ -482,7 +548,10 @@ def _describe(rest: list[str]) -> None:
     if as_spec:
         with _errors():
             spec = _spec(rest[0])
-        print(json.dumps(spec) if as_json else spec)
+        if as_json:
+            _write_output(json.dumps(spec) + "\n")
+        else:
+            _display(spec)
         return
     with _errors():
         facts = describe(rest[0])
@@ -490,28 +559,29 @@ def _describe(rest: list[str]) -> None:
         # Verbatim, including the keys the reading layout hides: a caller
         # asking for JSON is not reading it, and a field that vanishes when
         # it is empty is the thing that makes a schema unusable.
-        print(json.dumps(asdict(facts), indent=2))
+        _write_output(_metadata_json(asdict(facts)) + "\n")
         return
     # The contract first: how bits go in, where the answer comes out, and
     # whether a generator exists.  The field list below keeps the facts
     # that decide how to drive a program; ``--json`` keeps every key.
     name = str(facts.name)
-    print(name)
+    operand = _as_argument(name, encoding=sys.stdout.encoding or "utf-8")
+    _display(name)
     if facts.parameterized:
-        print(
-            "input: none -- this generator embeds the bits in the program: "
-            f"esolangs generate --bits <bits> {_as_argument(name)} <table>"
+        _display(
+            "input: generated programs embed the bits in source. Fill them with "
+            f"esolangs generate --bits <bits> {operand} <table>"
         )
     elif not facts.reads_input:
-        print("input: none -- this language reads no stdin")
+        _display("input: none -- this language reads no stdin")
     else:
-        print(f"input: {_input_sentence(facts)}")
-    print(f"answer: {_answer_sentence(facts)}")
-    print(f"generator: {_generator_sentence(facts)}")
-    print(f"settings: {_settings_sentence(facts)}")
-    print(f"spec: esolangs describe --spec {_as_argument(name)}")
-    print()
-    print("details:")
+        _display(f"input: {_input_sentence(facts)}")
+    _display(f"answer: {_answer_sentence(facts)}")
+    _display(f"generator: {_generator_sentence(facts)}")
+    _display(f"settings: {_settings_sentence(facts)}")
+    _display(f"spec: esolangs describe --spec {operand}")
+    _display()
+    _display("details:")
     shown_facts: dict[str, object] = {
         **asdict(facts),
         "examples": f"{len(facts.examples)} committed (paths in --json)",
@@ -526,42 +596,48 @@ def _describe(rest: list[str]) -> None:
             if isinstance(value, tuple)
             else _printable(value)
         )
-        print(f"  {key.ljust(width)}  {shown}")
+        _display(f"  {key.ljust(width)}  {shown}")
 
 
 def _read_answer(rest: list[str]) -> None:
     """Read a program's output on stdin and print the answer bit in it."""
     rest = _split_positional(rest, set())
     _check_count("read-answer", rest, 1)
-    language = rest[0]
+    catalog = get_catalog()
     with _errors():
-        declaration = LANGUAGES[resolve(language)]
-    contract = declaration.contract
+        language = catalog.resolve(rest[0])
+        contract = catalog.languages[language].contract
+        (zero, one), _ = _answer_codec(language, contract)
     if contract.answer_mode == "termination":
-        zero, one = contract.answer_values
         _fail(
-            f"{declaration.name} answers 0 if it {zero} and 1 if it {one}, so "
+            f"{language} answers 0 if it {zero} and 1 if it {one}, so "
             f"there is no output to read; use: esolangs run "
-            f"--execution-timeout <seconds> {declaration.name} <program-file> "
-            "and observe "
-            f"whether it halts"
+            f"--execution-timeout <seconds> {_as_argument(language)} "
+            "<program-file> and observe whether it halts. "
+            "A timeout leaves the answer undecided."
         )
-    output = _read_stdin(hint="; pipe a program's output in, or close stdin")
+    eof = "Ctrl-Z then Enter" if os.name == "nt" else "Ctrl-D (twice on a partial line)"
+    output = _read_stdin(
+        hint="; pipe a program's output in, or close stdin",
+        terminal_prompt=f"Paste the program's output, then send EOF with {eof}.",
+    )
     # NQ's false answer is a space; only absent output is empty stdin.
-    if not output:
-        _fail(
-            f"nothing on stdin to read an answer out of; pipe a program's "
-            f"output in: esolangs run {language} prog.txt | esolangs "
-            f"read-answer {language}"
-        )
     try:
-        answer = read_answer(language, output)
+        answer = read_answer(language, output, catalog=catalog)
     except ProgramError as exc:
         # Output with no readable answer is the program's failure, as in run.
+        if not output:
+            language_arg = _as_argument(language)
+            _fail(
+                "nothing on stdin to read an answer out of; pipe a program's "
+                f"output in: esolangs run {language_arg} prog.txt | esolangs "
+                f"read-answer {language_arg}",
+                1,
+            )
         _fail(exc, 1)
     except EsolangError as exc:
         _fail(exc)
-    print(answer)
+    _write_output(answer + "\n")
 
 
 def main() -> None:
@@ -571,13 +647,23 @@ def main() -> None:
     terminating prints "will run until you stop it", inviting the interrupt;
     exit 130 is the shell convention for SIGINT.
 
-    ``BrokenPipeError`` likewise: ``esolangs generate ... | head`` closes the
-    pipe before the first write, which otherwise left ``Exception ignored
-    while flushing sys.stdout`` on the terminal and exit 120.
+    An unavailable stdout exits 120. An early-closing pipe is silent. Text
+    that cannot be encoded for a pipe exits 1. Stderr failures leave the
+    command's status unchanged.
 
     Anything else is a bug in this package, not the program being run, and
     exits 70 with a one-line report instead of a traceback.
     """
+    try:
+        _run_cli()
+    except KeyboardInterrupt:
+        with suppress(KeyboardInterrupt):
+            _diagnostic("interrupted\n", ready_only=True)
+        sys.exit(130)
+
+
+def _run_cli() -> None:
+    """Dispatch after configuring the process streams."""
     for stream in (sys.stdout, sys.stderr):
         # An ASCII locale (or PYTHONIOENCODING=ascii) cannot encode Forþ:
         # `list` died mid-line with exit 70.  Escape instead.
@@ -595,36 +681,32 @@ def main() -> None:
         # Started with fd 1 closed (``esolangs list >&-``): ``print`` drops
         # silently and the flush below raised AttributeError, exit 70.  The
         # same outcome as a pipe closed early, so the same exit.
-        sys.stderr.write("stdout is closed; nothing was written\n")
+        _diagnostic("stdout is closed; nothing was written\n")
         sys.exit(120)
     try:
-        try:
-            _dispatch()
-        except SystemExit:
-            # An early exit flushes here too: `debug`'s exit 1 into a closed
-            # pipe printed "Exception ignored while flushing sys.stdout".
-            sys.stdout.flush()
-            raise
-        # Flushed here, where the failure is catchable.  Python flushes
-        # stdout again during interpreter shutdown, and a pipe closed
-        # before the first write made *that* print "Exception ignored
-        # while flushing sys.stdout" after the command had otherwise
-        # finished.
-        sys.stdout.flush()
-    except KeyboardInterrupt:
-        sys.stderr.write("interrupted\n")
-        sys.exit(130)
-    except BrokenPipeError:  # pragma: no cover - needs a closed pipe
-        # Python flushes stdout at exit and would report the same error
-        # again from the interpreter's own teardown; pointing it at
-        # ``devnull`` is the documented way to stop that.
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        with _complete_stdout_writes():
+            try:
+                _dispatch()
+            except SystemExit:
+                # An early exit flushes here too: `debug`'s exit 1 into a closed
+                # pipe printed "Exception ignored while flushing sys.stdout".
+                _flush_stdout()
+                raise
+            # Flushed here, where the failure is catchable. Python flushes
+            # stdout again during interpreter shutdown.
+            _flush_stdout()
+    except _StdoutEncodingError as exc:
+        _fail(exc, 1)
+    except _StdoutError as exc:
+        _abandon_output(sys.stdout)
+        if not isinstance(exc.error, BrokenPipeError):
+            _diagnostic(f"cannot write stdout: {exc}\n")
         sys.exit(120)
     except Exception as exc:
         # Anything reaching here is a package bug (three interpreters once
         # raised ``OverflowError`` through ``main``): one line and an exit
         # code nothing else uses, not a traceback.
-        sys.stderr.write(
+        _diagnostic(
             f"internal error: {type(exc).__name__}: {exc}\n"
             f"This is a bug in esolangs, not in your program; please report "
             f"it with the command you ran.\n"
@@ -636,22 +718,24 @@ def _dispatch() -> None:
     """Dispatch the ``esolangs`` subcommands."""
     argv = sys.argv[1:]
     if not argv:
-        sys.stderr.write(USAGE)
+        _diagnostic(USAGE)
         sys.exit(2)
 
     cmd, rest = argv[0], argv[1:]
+    rest = _normalize_options(cmd, rest)
+    argv = [cmd, *rest]
     option_argv = argv[: argv.index("--")] if "--" in argv else argv
     # Accepted after a subcommand too.  The top-level help advertises it
     # without saying where it goes, and `esolangs list --version` answering
     # "unknown option" is a strange way to learn that.
     if {"--version", "-V"} & set(option_argv):
-        print(f"esolangs {__version__}")
+        _display(f"esolangs {__version__}")
         sys.exit(0)
     if cmd in ("--help", "-h", "help"):
         if rest and rest[0] not in COMMANDS:
             # `help nope` printed the usage and exited 0.
             _fail(f"unknown command: {rest[0]}{_did_you_mean(rest[0], set(COMMANDS))}")
-        sys.stdout.write(help_text(rest[0]) if rest else USAGE)
+        _write_output(help_text(rest[0]) if rest else USAGE, utf8=False)
         sys.exit(0)
     if cmd not in COMMANDS:
         # Languages and options both suggest a near miss; the subcommands
@@ -659,10 +743,9 @@ def _dispatch() -> None:
         # usage block and no hint that `list` was one letter away.
         _fail(f"unknown command: {cmd}{_did_you_mean(cmd, set(COMMANDS))}\n\n{USAGE}")
     if {"--help", "-h"} & set(option_argv[1:]):
-        sys.stdout.write(help_text(cmd))
+        _write_output(help_text(cmd), utf8=False)
         sys.exit(0)
 
-    rest = _expand_short_options(rest)
     {
         "list": _list,
         "describe": _describe,

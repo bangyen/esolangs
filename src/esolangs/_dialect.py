@@ -6,9 +6,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from difflib import get_close_matches
 from keyword import iskeyword
+from typing import cast, overload
+from unicodedata import normalize
 
 from esolangs.exceptions import ArgumentError
 from esolangs.runtime._validate import _argument_repr
+from esolangs.runtime.memory import repr_value
 
 type Scalar = int | str
 
@@ -28,17 +31,23 @@ class DialectSchema:
         defaults: Mapping[str, Scalar],
     ) -> None:
         """Freeze the schema and require a typed default for every choice."""
-        if not isinstance(language, str) or not language.strip():
+        if not isinstance(language, str) or not str.__str__(language).strip():
             raise ArgumentError("a dialect schema requires a language")
+        if not isinstance(choices, Mapping) or not isinstance(defaults, Mapping):
+            raise ArgumentError("dialect choices and defaults must be mappings")
         if choices.keys() != defaults.keys():
             raise ArgumentError("dialect defaults must match declared choices")
         frozen = {}
+        frozen_defaults = {}
         for key, declared in choices.items():
-            if not isinstance(key, str) or not key.isidentifier() or iskeyword(key):
+            if not isinstance(key, str):
                 raise ArgumentError("dialect names must be identifiers")
+            name = str.__str__(key)
+            if not name.isidentifier() or iskeyword(name) or name in frozen:
+                raise ArgumentError("dialect names must be distinct identifiers")
             if not isinstance(declared, tuple):
                 raise ArgumentError("dialect enums must be tuples")
-            values = declared
+            values = tuple(tuple.__iter__(declared))
             if not values or any(type(value) not in (int, str) for value in values):
                 raise ArgumentError(
                     "dialect choices must be nonempty integer/string enums"
@@ -52,10 +61,18 @@ class DialectSchema:
                 raise ArgumentError(
                     f"default for {key} must be a declared dialect choice"
                 )
-            frozen[key] = values
-        object.__setattr__(self, "language", language)
+            frozen[name] = values
+            frozen_defaults[name] = default
+        object.__setattr__(self, "language", str.__str__(language))
         object.__setattr__(self, "_choices", tuple(sorted(frozen.items())))
-        object.__setattr__(self, "_defaults", tuple(sorted(defaults.items())))
+        object.__setattr__(self, "_defaults", tuple(sorted(frozen_defaults.items())))
+
+    def __repr__(self) -> str:
+        return (
+            f"{type(self).__qualname__}(language={self.language!r}, "
+            f"_choices={repr_value(self._choices)}, "
+            f"_defaults={repr_value(self._defaults)})"
+        )
 
     @property
     def choices(self) -> dict[str, tuple[Scalar, ...]]:
@@ -69,8 +86,16 @@ class DialectSchema:
 
     def validate(self, choices: Mapping[str, Scalar]) -> dict[str, Scalar]:
         """Copy overrides after validating them within this language's scope."""
+        if not isinstance(choices, Mapping):
+            raise ArgumentError("dialect overrides must be a mapping")
         known = self.choices
-        for key, value in choices.items():
+        checked: dict[str, Scalar] = {}
+        for given, value in choices.items():
+            if not isinstance(given, str):
+                raise ArgumentError("dialect override names must be strings")
+            key = str.__str__(given)
+            if key in checked:
+                raise ArgumentError(f"duplicate dialect override: {key}")
             if key not in known:
                 names = sorted(known)
                 close = get_close_matches(key, names, n=1, cutoff=0.6)
@@ -84,12 +109,17 @@ class DialectSchema:
                 )
             values = known[key]
             if type(value) is not type(values[0]) or value not in values:
+                available = ", ".join(
+                    choice if isinstance(choice, str) else _argument_repr(choice)
+                    for choice in values
+                )
                 raise ArgumentError(
                     f"invalid value for dialect setting {key}: "
                     f"{_argument_repr(value)}; "
-                    f"choices: {', '.join(map(str, values))}"
+                    f"choices: {available}"
                 )
-        return dict(choices)
+            checked[key] = value
+        return checked
 
 
 @dataclass(frozen=True, slots=True, init=False, repr=False)
@@ -99,14 +129,26 @@ class DialectSettings:
     _schema: DialectSchema
     _items: tuple[tuple[str, Scalar], ...]
 
-    def __init__(self, schema: DialectSchema, **choices: Scalar) -> None:
+    @overload
+    def __init__(self, schema: DialectSchema, /, **choices: Scalar) -> None: ...
+
+    @overload
+    def __init__(self, /, *, schema: DialectSchema, **choices: Scalar) -> None: ...
+
+    def __init__(
+        self,
+        schema: DialectSchema | None = None,
+        /,
+        **choices: Scalar | DialectSchema,
+    ) -> None:
         """Freeze choices against an explicit schema; use Language.settings."""
-        if not isinstance(schema, DialectSchema):
+        # Keep the keyword constructor working when no positional schema was supplied.
+        declared = choices.pop("schema", None) if schema is None else schema
+        if not isinstance(declared, DialectSchema):
             raise ArgumentError("dialect settings require a language schema")
-        object.__setattr__(self, "_schema", schema)
-        object.__setattr__(
-            self, "_items", tuple(sorted(schema.validate(choices).items()))
-        )
+        checked = declared.validate(cast("dict[str, Scalar]", choices))
+        object.__setattr__(self, "_schema", declared)
+        object.__setattr__(self, "_items", tuple(sorted(checked.items())))
 
     @property
     def language(self) -> str:
@@ -115,7 +157,16 @@ class DialectSettings:
 
     def __repr__(self) -> str:
         """Spell the public factory that reconstructs these choices."""
-        choices = ", ".join(f"{key}={value!r}" for key, value in self._items)
+        if any(normalize("NFKC", key) != key for key, _ in self._items):
+            # Python normalizes identifiers in call syntax, but preserves dict keys.
+            items = ", ".join(
+                f"{key!r}: {repr_value(value)}" for key, value in self._items
+            )
+            choices = f"**{{{items}}}"
+        else:
+            choices = ", ".join(
+                f"{key}={repr_value(value)}" for key, value in self._items
+            )
         return f"Language({self.language!r}).settings({choices})"
 
     def options(self) -> dict[str, Scalar]:

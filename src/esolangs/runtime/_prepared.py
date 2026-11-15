@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import partial
+from functools import cache, partial
 from types import ModuleType
 from typing import Any, cast
 
 from esolangs.artifacts import BooleanEvaluation, ProgramArtifact
+from esolangs.compressed import CompressedText
 from esolangs.debugger import Debugger
+from esolangs.exceptions import InterpreterLimitError, ProgramError
 from esolangs.limits import ExecutionLimits
 from esolangs.outcomes import ExecutionOutcome
-from esolangs.registry._catalog import Catalog, get_catalog
+from esolangs.registry._catalog import Catalog, get_catalog, resolve_origin
 from esolangs.results import ExecutionResult
 from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._execution import (
@@ -21,8 +23,9 @@ from esolangs.runtime._execution import (
     interpreter_errors,
     interpreter_module,
     prepare_call,
+    runtime_hook,
 )
-from esolangs.runtime._input import InputSource
+from esolangs.runtime._input import CheckedInput, InputSource
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import (
     MachineFactory,
@@ -31,10 +34,34 @@ from esolangs.runtime._machine import (
     RuntimePlan,
 )
 from esolangs.runtime._program import Program, RunnerProgram
-from esolangs.runtime._source import ProgramSource, check_scale_for, effective_scale
+from esolangs.runtime._source import (
+    ProgramSource,
+    check_scale_for,
+    effective_scale,
+    source_for,
+)
 from esolangs.runtime._vm_protocol import VM
-from esolangs.runtime.io import ScriptedIO
+from esolangs.runtime.io import ScriptedIO, _scripted_io
 from esolangs.settings import DialectSettings, dialect_options, effective_settings
+
+
+@cache
+def _installed_plan_hooks() -> frozenset[tuple[str, str, str]]:
+    """Recognize the installed hook pairs whose native paths share a plan."""
+    from esolangs.registry._table import LANGUAGES
+
+    hooks = set()
+    for declaration in LANGUAGES.values():
+        runtime = declaration.runtime
+        if runtime.interpreter is not None:
+            hooks.add(
+                (
+                    runtime.interpreter,
+                    runtime.machine_preparation,
+                    runtime.completion_entrypoint,
+                )
+            )
+    return frozenset(hooks)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,11 +72,15 @@ class PreparedProgram:
     language-owned parsed data and bind fresh randomness for each invocation;
     other hooks may defer parsing.
     Native runners retain their own compiled representations and caches.
+    The public artifact retains compressed source and its export limits.
     """
 
     artifact: ProgramArtifact[Program]
     catalog: Catalog = field(repr=False)
     _module: ModuleType = field(init=False, repr=False, compare=False)
+    _runnable_artifact: ProgramArtifact[Program] = field(
+        init=False, repr=False, compare=False
+    )
     _code: Program | tuple[str, ...] = field(init=False, repr=False, compare=False)
     _source_options: tuple[tuple[str, Any], ...] = field(
         init=False, repr=False, compare=False
@@ -60,6 +91,35 @@ class PreparedProgram:
 
     def __post_init__(self) -> None:
         """Retain validated dialect options and immutable shaped source."""
+        from esolangs.operations.source import _check_program
+
+        if not isinstance(self.artifact, ProgramArtifact):
+            raise ProgramError("a prepared program requires a program artifact")
+        catalog = get_catalog(self.catalog)
+        origin = self.artifact.language
+        name = resolve_origin(origin, catalog=catalog)
+        artifact = _check_program(
+            name or origin,
+            self.artifact,
+            catalog=catalog,
+            preserve_compression=True,
+        )
+        check_scale_for(artifact.language, artifact.scale, catalog=catalog)
+        source = artifact.source
+        if isinstance(source, CompressedText):
+            source = source_for(artifact.language, source, catalog=catalog)
+        runnable = artifact
+        if source is not artifact.source:
+            runnable = ProgramArtifact(
+                source,
+                artifact.language,
+                settings=artifact.settings,
+                scale=artifact.scale,
+                input_arity=artifact.input_arity,
+            )
+        object.__setattr__(self, "artifact", artifact)
+        object.__setattr__(self, "catalog", catalog)
+        object.__setattr__(self, "_runnable_artifact", runnable)
         with interpreter_errors(
             f"the {self.language} interpreter recursed deeper than CPython's "
             "stack limit allows while loading this program",
@@ -69,7 +129,7 @@ class PreparedProgram:
         object.__setattr__(self, "_module", module)
         code, options = prepare_call(
             self.language,
-            self.artifact.source,
+            runnable.source,
             ExecutionContext(
                 scale=self.artifact.scale, settings=self.artifact.settings
             ),
@@ -100,18 +160,25 @@ class PreparedProgram:
         code = list(self._code) if isinstance(self._code, tuple) else self._code
         return code, self._options(seed=seed, reproducible=reproducible)
 
-    def _factory(self, *, seed: int | None = None) -> MachineFactory:
+    def _factory(
+        self, *, seed: int | None = None, reproducible: bool = True
+    ) -> MachineFactory:
         runtime = self.catalog.languages[self.language].runtime
         if isinstance(self._plan, RuntimePlan):
             return self._plan
         if isinstance(self._plan, RandomRuntimePlan):
-            options = self._options(seed=seed, reproducible=True)
+            options = self._options(seed=seed, reproducible=reproducible)
             return self._plan.bind(options.get("rng"))
-        code, options = self._call(seed=seed, reproducible=True)
+        code, options = self._call(seed=seed, reproducible=reproducible)
         prepare = cast(
-            MachinePreparation, getattr(self._module, runtime.machine_preparation)
+            MachinePreparation,
+            runtime_hook(self._module, self.language, runtime.machine_preparation),
         )
         plan = prepare(code, options)
+        if not callable(plan):
+            raise InterpreterLimitError(
+                f"{self.language}'s preparation hook returned no machine factory"
+            )
         # Keep only the read-only origin of an RNG-bound invocation plan.
         if isinstance(plan, RuntimePlan):
             if runtime.random and plan.random_source is not None:
@@ -122,29 +189,42 @@ class PreparedProgram:
 
     def _execute_native(
         self,
-        stdin: InputSource,
+        stdin: CheckedInput,
         *,
         seed: int | None,
         io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
     ) -> ExecutionOutcome:
         runtime = self.catalog.languages[self.language].runtime
-        if self._plan is None:
+        runner = runtime_hook(
+            self._module, self.language, runtime.completion_entrypoint
+        )
+        plan = self._plan
+        # A scoped hook can override either half of the installed runtime.
+        # The machine's parse plan must not replace that declared native runner.
+        if (
+            plan is not None
+            and (
+                runtime.interpreter,
+                runtime.machine_preparation,
+                runtime.completion_entrypoint,
+            )
+            not in _installed_plan_hooks()
+        ):
+            plan = None
+        if plan is None:
             code, options = self._call(seed=seed)
-        else:
-            code, options = self.artifact.source, self._options(seed=seed)
-        if isinstance(self._plan, RandomRuntimePlan):
-            runner = partial(_run_plan, self._plan.bind(options.get("rng")))
-        elif isinstance(self._plan, RuntimePlan):
-            runner = partial(_run_plan, self._plan)
-        else:
-            runner = getattr(self._module, runtime.completion_entrypoint)
             if options:
                 runner = partial(runner, **options)
+        else:
+            code = self._runnable_artifact.source
+            if isinstance(plan, RandomRuntimePlan):
+                plan = plan.bind(self._options(seed=seed).get("rng"))
+            runner = partial(_run_plan, plan)
         return execute_prepared(
             self.language,
             runner,
             code,
-            io_factory(stdin),
+            _scripted_io(stdin, io_factory),
             catalog=self.catalog,
         )
 
@@ -161,7 +241,7 @@ class PreparedProgram:
 
         return _execute_outcome(
             self.language,
-            self.artifact,
+            self._runnable_artifact,
             stdin=stdin,
             limits=limits,
             seed=seed,
@@ -180,7 +260,11 @@ class PreparedProgram:
         from esolangs.operations.evaluation import evaluate_artifact
 
         return evaluate_artifact(
-            self.artifact, bits, limits=limits, catalog=self.catalog, prepared=self
+            self._runnable_artifact,
+            bits,
+            limits=limits,
+            catalog=self.catalog,
+            prepared=self,
         )
 
     def run(
@@ -208,12 +292,28 @@ class PreparedProgram:
 
         return _make_vm(
             self.language,
-            self.artifact,
+            self._runnable_artifact,
             stdin=stdin,
             seed=seed,
             catalog=self.catalog,
             prepared=self,
         )
+
+
+def _check_source_options(
+    name: str,
+    program: ProgramSource,
+    settings: DialectSettings | None,
+    scale: int | None,
+    *,
+    catalog: Catalog,
+) -> tuple[DialectSettings | None, int | None]:
+    """Resolve explicit and retained choices before acquiring any streams."""
+    settings = effective_settings(name, program, settings, catalog=catalog)
+    scale = effective_scale(name, program, scale, catalog=catalog)
+    dialect_options(name, settings, catalog=catalog)
+    check_scale_for(name, scale, catalog=catalog)
+    return settings, scale
 
 
 def prepare_program(
@@ -227,15 +327,39 @@ def prepare_program(
     bind_machine: bool = False,
 ) -> PreparedProgram:
     """Load source once, resolving provenance and explicit execution choices."""
-    from esolangs.operations.source import _check_program
-
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
-    settings = effective_settings(name, program, settings, catalog=catalog)
-    dialect_options(name, settings, catalog=catalog)
-    scale = effective_scale(name, program, scale, catalog=catalog)
-    artifact = _check_program(name, program, catalog=catalog)
-    settings = effective_settings(name, artifact, settings, catalog=catalog)
+    settings, scale = _check_source_options(
+        name, program, settings, scale, catalog=catalog
+    )
+    return _prepare_checked_program(
+        name,
+        program,
+        settings=settings,
+        scale=scale,
+        catalog=catalog,
+        module_loader=module_loader,
+        bind_machine=bind_machine,
+    )
+
+
+def _prepare_checked_program(
+    name: str,
+    program: ProgramSource,
+    *,
+    settings: DialectSettings | None,
+    scale: int | None,
+    catalog: Catalog,
+    module_loader: Callable[..., ModuleType] = interpreter_module,
+    bind_machine: bool = False,
+) -> PreparedProgram:
+    """Load source after preflight, applying any further file metadata."""
+    from esolangs.operations.source import _check_program
+
+    artifact = _check_program(
+        name, program, settings=settings, catalog=catalog, preserve_compression=True
+    )
+    settings = artifact.settings
     scale = effective_scale(name, artifact, scale, catalog=catalog)
     check_scale_for(name, scale, catalog=catalog)
     prepared = PreparedProgram(

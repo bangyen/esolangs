@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import importlib
-import re
 import shlex
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import fields, is_dataclass
 from types import ModuleType
 from typing import Any
 
@@ -14,15 +14,17 @@ from esolangs.exceptions import (
     ArgumentError,
     EsolangError,
     InterpreterLimitError,
+    MissingDependencyError,
     ProgramError,
 )
 from esolangs.outcomes import ExecutionOutcome, _capture_outcome
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._context import ExecutionContext
-from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lifecycle import Completion, CompletionReport
 from esolangs.runtime._program import Program, RunnerProgram
 from esolangs.runtime.io import ScriptedIO
+from esolangs.runtime.memory import _hit_digit_cap
 from esolangs.runtime.randomness import Seeded
 from esolangs.runtime.source_hints import with_hint
 from esolangs.settings import dialect_options
@@ -40,7 +42,31 @@ def interpreter_module(name: str, *, catalog: Catalog | None = None) -> ModuleTy
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    return importlib.import_module(catalog._interpreters[name])  # noqa: SLF001
+    name = catalog.resolve(name)
+    module = catalog._interpreters.get(name)  # noqa: SLF001
+    if module is None:
+        raise ProgramError(f"{name} has no declared interpreter")
+    try:
+        return importlib.import_module(module)
+    except ModuleNotFoundError as error:
+        missing = error.name
+        if missing is not None and (
+            module == missing or module.startswith(f"{missing}.")
+        ):
+            raise ProgramError(
+                f"{name}'s interpreter module {module!r} is missing"
+            ) from error
+        raise MissingDependencyError(
+            f"{name}'s interpreter could not load {missing!r}"
+        ) from error
+
+
+def runtime_hook(module: ModuleType, language: str, name: str) -> Callable[..., Any]:
+    """Resolve a declared entry point when its execution route needs it."""
+    target: object = getattr(module, name, None)
+    if not callable(target):
+        raise ProgramError(f"{language}'s interpreter has no callable {name!r} hook")
+    return target
 
 
 @_capture_outcome
@@ -86,22 +112,6 @@ def execute_prepared(
             completion=value,
         ),
     )
-
-
-#: CPython's int/str digit-cap ValueError, an implementation limit.  Matched
-#: from the start: a parse error echoing source "Exceeds the limit (" is not.
-_DIGIT_CAP = re.compile(r"Exceeds the limit \(\d+ digits\) for integer string")
-
-
-def _hit_digit_cap(error: BaseException | None) -> bool:
-    """Whether CPython's digit cap raised ``error`` or anything it chains."""
-    seen: set[int] = set()
-    while error is not None and id(error) not in seen:
-        if isinstance(error, ValueError) and _DIGIT_CAP.match(str(error)):
-            return True
-        seen.add(id(error))
-        error = error.__cause__ or error.__context__
-    return False
 
 
 # Substrings of CPython's ValueError wording, mapped to the hint each
@@ -177,6 +187,52 @@ def check_seed_for(
         raise _seed_refusal(name, catalog=catalog)
 
 
+def _matches_installed_value(selected: object, installed: object) -> bool:
+    """Compare declared worker values without invoking caller equality methods."""
+    if selected is installed:
+        return True
+    if type(selected) is not type(installed):
+        return False
+    if type(installed) in (str, int, bool):
+        return selected == installed
+    if type(selected) is tuple and type(installed) is tuple:
+        return len(selected) == len(installed) and all(
+            _matches_installed_value(value, expected)
+            for value, expected in zip(selected, installed, strict=True)
+        )
+    if type(selected) is frozenset:
+        # Native completion sets contain only the installed enum members.
+        return (
+            all(type(item) is Completion for item in selected) and selected == installed
+        )
+    if is_dataclass(installed):
+        return all(
+            _matches_installed_value(
+                getattr(selected, field.name), getattr(installed, field.name)
+            )
+            for field in fields(installed)
+        )
+    # A distinct callable is unavailable in the worker. FunctionRef values
+    # match by their stored declaration fields above.
+    return False
+
+
+def check_worker_runtime(name: str, catalog: Catalog) -> None:
+    """Refuse scoped declarations that the fresh worker cannot reproduce."""
+    from esolangs.registry._table import LANGUAGES
+
+    default = LANGUAGES.get(name)
+    selected = catalog.languages[name]
+    if (
+        default is None
+        or selected.id != default.id
+        or not _matches_installed_value(selected.runtime, default.runtime)
+    ):
+        raise ArgumentError(
+            "isolated execution requires a runtime declared in the installed catalog"
+        )
+
+
 def prepare_call(
     name: str,
     program: Program,
@@ -229,6 +285,8 @@ def interpreter_errors(
     io_obj: ScriptedIO | None = None,
     *,
     language: str | None = None,
+    input_acquired: bool = False,
+    omit_empty_io: bool = False,
 ) -> Iterator[None]:
     """Translate interpreter failures, preserving public errors and prior output."""
     try:
@@ -280,14 +338,16 @@ def interpreter_errors(
         ):
             hint = _value_error_hint(str(original), language)
             error.add_note(f"hint: {hint}")
-        if io_obj is not None:
+        if io_obj is not None and error.observation is None:
             written = io_obj.getvalue()
-            error.partial_output = written
-            error.observation = ExecutionResult(
-                written, io_obj.position(), io_obj.reads, io_obj.past_end
-            )
-            if written:
-                error.add_note(f"the program printed {written[:200]!r} before this")
+            counters = io_obj.position(), io_obj.reads, io_obj.past_end
+            if not omit_empty_io or written or any(counters):
+                error.partial_output = written
+                error.observation = ExecutionResult(written, *counters)
+                if written:
+                    error.add_note(f"the program printed {written[:200]!r} before this")
+        elif input_acquired and error.observation is None:
+            error.observation = ExecutionResult(error.partial_output, 0, 0, 0)
         if error is original:
             raise
         raise error from original

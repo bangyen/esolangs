@@ -5,12 +5,33 @@ from unittest.mock import patch
 import pytest
 
 from esolangs.runtime.io import IO, ScriptedIO
+from esolangs.runtime.memory import format_integer
 from tests.interpreters.cursorless_io import PositionlessIO
 
 
 def test_input_num_reads_past_the_int_str_digit_cap() -> None:
     """Pins parse_integer: a 5001-digit token, over CPython's 4300 cap."""
     assert ScriptedIO("1" + "0" * 5000).input_num() == 10**5000
+
+
+def test_print_num_writes_past_the_int_str_digit_cap(capsys) -> None:
+    text = "1" + "0" * 5000
+    IO().print_num(10**5000)
+    assert capsys.readouterr().out == text
+    scripted = ScriptedIO("")
+    scripted.print_num(-(10**5000))
+    assert scripted.getvalue() == "-" + text
+
+
+def test_format_integer_uses_backing_value() -> None:
+    class Number(int):
+        def __str__(self) -> str:
+            return "wrapped"
+
+        __repr__ = __str__
+
+    assert format_integer(Number(42)) == "42"
+    assert format_integer(Number(10**5000)) == "1" + "0" * 5000
 
 
 def test_interactive_character_reads_preserve_the_complete_line() -> None:
@@ -161,10 +182,10 @@ def test_mixed_read_exhaustion_reports_character_offset() -> None:
 def test_line_exhaustion_counts_only_actual_line_delimiters(separator: str) -> None:
     from esolangs.exceptions import InputExhaustedError
 
-    source = ScriptedIO(f"a{separator}b\nend")
+    source = ScriptedIO(f"a{separator}b\nend{separator}")
     assert source.supplied == 2
     assert source.input_str() == f"a{separator}b"
-    assert source.input_str() == "end"
+    assert source.input_str() == f"end{separator}"
     with pytest.raises(InputExhaustedError) as error:
         source.input_str()
     assert (error.value.reads, error.value.supplied, error.value.unit) == (2, 2, "line")

@@ -12,22 +12,26 @@ from esolangs.runtime._execution import (
     check_seed_for,
     interpreter_module,
 )
-from esolangs.runtime._input import InputSource
+from esolangs.runtime._input import InputSource, check_input
 from esolangs.runtime._isolated import check_limits
 from esolangs.runtime._isolated import execute_isolated as _execute_isolated
-from esolangs.runtime._prepared import PreparedProgram, prepare_program
-from esolangs.runtime._source import ProgramSource, check_scale_for, effective_scale
+from esolangs.runtime._prepared import (
+    PreparedProgram,
+    _check_source_options,
+    _prepare_checked_program,
+    prepare_program,
+)
+from esolangs.runtime._source import ProgramSource
 from esolangs.runtime._validate import (
+    _ISOLATED_TIMEOUT,
     check_flag,
     check_seed,
     check_timeout,
     check_whole,
 )
 from esolangs.runtime.io import ScriptedIO
-from esolangs.settings import DialectSettings, dialect_options, effective_settings
-from esolangs.vm import _make_vm
-
-_ISOLATED_TIMEOUT = 30.0
+from esolangs.settings import DialectSettings
+from esolangs.vm import _make_checked_vm
 
 
 def default_total(total: float | None, execution: float | None) -> float:
@@ -39,41 +43,6 @@ def default_total(total: float | None, execution: float | None) -> float:
     if total is not None:
         return total
     return _ISOLATED_TIMEOUT + (0.0 if execution is None else execution)
-
-
-@_capture_outcome
-def _execute_bounded(
-    language: str,
-    program: ProgramSource,
-    stdin: InputSource = "",
-    *,
-    max_steps: int,
-    settings: DialectSettings | None = None,
-    scale: int | None = None,
-    seed: int | None = None,
-    catalog: "Catalog | None" = None,
-    io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
-    prepared: PreparedProgram | None = None,
-) -> ExecutionOutcome:
-    """Execute cooperatively; loading and individual steps cannot be interrupted."""
-    from esolangs.registry._catalog import get_catalog
-
-    catalog = get_catalog(catalog)
-    check_whole(max_steps, "max_steps")
-    controller = ExecutionController(
-        _make_vm(
-            language,
-            program,
-            stdin=stdin,
-            scale=scale,
-            settings=settings,
-            seed=seed,
-            catalog=catalog,
-            io_factory=io_factory,
-            prepared=prepared,
-        )
-    )
-    return controller._execute(max_steps=max_steps)  # noqa: SLF001
 
 
 def run(
@@ -108,8 +77,8 @@ def run(
             loading (30 seconds plus any ``execution_timeout``); works on
             Windows and in worker threads.  The catalog must match installed
             runtimes.
-        settings: Dialect choices.  Artifacts retain their own; these
-            override individual ones.  Plain source uses these.
+        settings: Dialect choices for plain source or choices the artifact
+            does not retain. Conflicting retained choices raise ProgramError.
         scale: Raster scale factor; detected when None.
 
     Raises:
@@ -171,18 +140,18 @@ def _execute_invocation(
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    if prepared is None or isolated:
-        settings = effective_settings(language, program, settings, catalog=catalog)
-        scale = effective_scale(language, program, scale, catalog=catalog)
-        dialect_options(language, settings, catalog=catalog)
-        check_scale_for(language, scale, catalog=catalog)
-    check_seed(seed)
-    check_seed_for(catalog.resolve(language), seed, catalog=catalog)
-    check_timeout(timeout)
+    name = catalog.resolve(language)
+    if not isolated and prepared is None:
+        settings, scale = _check_source_options(
+            name, program, settings, scale, catalog=catalog
+        )
+    seed = check_seed(seed)
+    check_seed_for(name, seed, catalog=catalog)
+    timeout = check_timeout(timeout)
     check_flag(isolated, "isolated")
-    check_limits(max_output, max_memory, isolated=isolated)
+    max_output, max_memory = check_limits(max_output, max_memory, isolated=isolated)
     if max_steps is not None:
-        check_whole(max_steps, "max_steps")
+        max_steps = check_whole(max_steps, "max_steps")
     if isolated:
         if io_factory is not ScriptedIO:
             raise ArgumentError("custom I/O factories require in-process execution")
@@ -204,34 +173,53 @@ def _execute_invocation(
             preparation_timeout=preparation_timeout,
             catalog=catalog,
         )
+    checked = check_input(stdin)
     if max_steps is not None:
-        return _execute_bounded(
-            language,
+        machine = _make_checked_vm(
+            name,
             program,
-            stdin,
-            max_steps=max_steps,
+            stdin=checked,
             scale=scale,
             settings=settings,
             seed=seed,
             catalog=catalog,
             io_factory=io_factory,
             prepared=prepared,
+            reproducible=False,
+            observe_initialization=True,
         )
+        return ExecutionController(machine)._execute(max_steps=max_steps)  # noqa: SLF001
     if prepared is None:
-        prepared = prepare_program(
-            language,
+        prepared = _prepare_checked_program(
+            name,
             program,
             settings=settings,
             scale=scale,
             catalog=catalog,
             module_loader=interpreter_module,
         )
-    from esolangs.runtime._input import check_input
-
-    check_input(stdin)
     return prepared._execute_native(  # noqa: SLF001
-        stdin, seed=seed, io_factory=io_factory
+        checked, seed=seed, io_factory=io_factory
     )
+
+
+def _execution_route(
+    limits: ExecutionLimits, *, isolated: bool, prepared: bool
+) -> tuple[bool, float | None]:
+    """Select a worker and preserve preparation limits only when needed."""
+    use_worker = isolated or any(
+        value is not None
+        for value in (
+            limits.execution_timeout,
+            limits.total_timeout,
+            limits.max_output,
+            limits.max_memory,
+        )
+    )
+    preparation_timeout = limits.preparation_timeout
+    if prepared and not use_worker:
+        preparation_timeout = None
+    return use_worker or preparation_timeout is not None, preparation_timeout
 
 
 @_capture_outcome
@@ -253,19 +241,9 @@ def _execute_outcome(
     if not isinstance(selected, ExecutionLimits):
         raise ArgumentError("limits must be ExecutionLimits or None")
     check_flag(isolated, "isolated")
-    use_worker = isolated or any(
-        value is not None
-        for value in (
-            selected.execution_timeout,
-            selected.total_timeout,
-            selected.max_output,
-            selected.max_memory,
-        )
+    use_worker, preparation_timeout = _execution_route(
+        selected, isolated=isolated, prepared=prepared is not None
     )
-    preparation_timeout = selected.preparation_timeout
-    if prepared is not None and not use_worker:
-        preparation_timeout = None
-    use_worker = use_worker or preparation_timeout is not None
     return _execute_invocation(
         language,
         program,

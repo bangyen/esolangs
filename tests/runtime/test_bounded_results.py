@@ -3,7 +3,6 @@
 import pytest
 
 import esolangs
-import esolangs.operations.execution as _execution_operations
 from esolangs.registry import LANGUAGES
 from esolangs.runtime._lifecycle import Completion
 from esolangs.vm import _capture_result, complete_vm, make_vm
@@ -18,12 +17,10 @@ def test_step_exhaustion_does_not_publish_a_completed_result(monkeypatch):
 
     monkeypatch.setattr(Debugger, "__init__", refuse_debugger)
     with pytest.raises(esolangs.ExecutionCapError, match="max_steps") as caught:
-        _execution_operations._execute_bounded(REFERENCE, "+.[]", max_steps=10).unwrap()
+        esolangs.run(REFERENCE, "+.[]", limits=esolangs.ExecutionLimits(max_steps=10))
     assert caught.value.partial_output == "\x01"
     assert caught.value.bound == "max_steps"
-    result = _execution_operations._execute_bounded(
-        REFERENCE, "+.", max_steps=2
-    ).unwrap()
+    result = esolangs.run(REFERENCE, "+.", limits=esolangs.ExecutionLimits(max_steps=2))
     assert result.output == "\x01"
     assert result.steps == 2
 
@@ -31,6 +28,84 @@ def test_step_exhaustion_does_not_publish_a_completed_result(monkeypatch):
 def test_an_active_vm_has_no_successful_result():
     with pytest.raises(esolangs.ArgumentError, match="requires a halted VM"):
         _capture_result(make_vm(REFERENCE, "+."))
+
+
+@pytest.mark.parametrize(
+    ("steps", "expected"),
+    [
+        (0, esolangs.ExecutionResult("", 0, 0, 0, steps=0)),
+        (3, esolangs.ExecutionResult("A", 1, 1, 0, steps=3)),
+    ],
+)
+def test_vm_completion_cap_preserves_observed_io(steps, expected):
+    source = ",.[]"
+    vm = make_vm(REFERENCE, source, stdin="A")
+    with pytest.raises(esolangs.ExecutionCapError) as caught:
+        complete_vm(vm, max_steps=steps)
+    bounded = esolangs.execute(
+        REFERENCE, source, stdin="A", limits=esolangs.ExecutionLimits(max_steps=steps)
+    )
+    assert caught.value.bound == bounded.bound == "max_steps"
+    assert caught.value.observation == bounded.observation == expected
+    assert caught.value.partial_output == vm.output == expected.output
+    assert complete_vm(make_vm(REFERENCE, ",.", stdin="A"), max_steps=2) == "A"
+
+
+def test_vm_completion_cap_keeps_custom_input_counters_unknown():
+    class Custom:
+        halted = False
+        self_halts = True
+        output = ""
+
+        def step(self):
+            self.output += "A"
+
+    with pytest.raises(esolangs.ExecutionCapError) as caught:
+        complete_vm(Custom(), max_steps=1)
+    assert caught.value.observation == esolangs.ExecutionResult(
+        "A", None, None, None, steps=1
+    )
+
+
+@pytest.mark.parametrize(("already_completed", "limit"), [(0, 3), (0, None), (2, 1)])
+def test_vm_completion_fault_counts_steps_completed_in_this_call(
+    already_completed, limit
+):
+    vm = make_vm(REFERENCE, ",.,", stdin="A")
+    for _ in range(already_completed):
+        vm.step()
+    with pytest.raises(esolangs.InputExhaustedError) as caught:
+        complete_vm(vm, max_steps=limit)
+    assert caught.value.partial_output == "A"
+    assert caught.value.observation == esolangs.ExecutionResult(
+        "A", 1, 1, 1, steps=2 - already_completed
+    )
+
+
+@pytest.mark.parametrize("observed", [False, True])
+def test_vm_completion_preserves_caller_owned_fault_evidence(*, observed: bool):
+    fault = esolangs.HaltError("caller fault")
+    if observed:
+        fault.observation = esolangs.ExecutionResult("A", None, None, None)
+        fault.partial_output = "A"
+
+    class Custom:
+        halted = False
+        self_halts = True
+        output = ""
+
+        def step(self):
+            if self.output:
+                raise fault
+            self.output = "A"
+
+    with pytest.raises(esolangs.HaltError) as caught:
+        complete_vm(Custom(), max_steps=None)
+    assert caught.value is fault
+    expected = (
+        esolangs.ExecutionResult("A", None, None, None, steps=1) if observed else None
+    )
+    assert fault.observation == expected
 
 
 def test_custom_vm_io_fields_stay_caller_owned():
@@ -109,6 +184,34 @@ def test_post_halt_completion_stays_pending_until_dump():
     assert esolangs.read_answer(name, debugger.observation.output) == "1"
 
 
+def test_caller_owned_vm_finalization_remains_local():
+    from esolangs.debugger import Debugger
+
+    class Custom:
+        halted = self_halts = steppable_to_answer = dumps_on_the_post_halt_step = True
+        _dump_pending = False
+        output = ""
+        calls = 0
+
+        def step(self):
+            self.output = "A"
+            self.calls += 1
+
+    vm = Custom()
+    assert complete_vm(vm, max_steps=0) == "A"
+    first, second = Debugger(vm), Debugger(vm)
+    assert first.observation == esolangs.ExecutionResult("A", None, None, None, steps=0)
+    limits = esolangs.ExecutionLimits(max_steps=0)
+    assert first.run(limits=limits) == "halted"
+    assert first.run(limits=limits) == "halted"
+    assert first.observation.completion.kind is Completion.POST_HALT
+    assert second.observation.completion is None
+    assert vm.calls == 2
+    assert second.run(limits=limits) == "halted"
+    assert second.observation == first.observation
+    assert vm.calls == 3
+
+
 def test_debugger_does_not_invent_periodic_completion():
     from esolangs.debugger import Debugger
 
@@ -125,11 +228,24 @@ def test_debugger_does_not_invent_periodic_completion():
     assert result.output == "unproven"
     assert result.completion is None
     assert result.input_position is None
+    with pytest.raises(esolangs.ArgumentError, match="must provide snapshot"):
+        Debugger(Interrupted()).snapshot()
+
+
+def test_debugger_refuses_a_step_only_object():
+    from esolangs.debugger import Debugger
+
+    class StepOnly:
+        def step(self):
+            pass
+
+    with pytest.raises(esolangs.ArgumentError, match=r"vm must be a VM.*halted"):
+        Debugger(StepOnly())
 
 
 @pytest.mark.parametrize("drive", ["step", "run"])
 def test_failed_dump_remains_unfinished_and_can_be_retried(monkeypatch, drive):
-    from esolangs.debugger import make_debugger
+    from esolangs.debugger import Debugger, make_debugger
     from tests.support.pick import one_where
 
     name = one_where(
@@ -146,19 +262,27 @@ def test_failed_dump_remains_unfinished_and_can_be_retried(monkeypatch, drive):
         assert debugger.observation.steps < 10000
         debugger.step()
     steps = debugger.observation.steps
-    original = debugger.vm.step
+    other = Debugger(debugger.vm)
+    machine = type(debugger.vm._machine)
+    original = machine.step
 
-    def fail():
+    def fail(_self):
         raise esolangs.HaltError("dump failed")
 
-    monkeypatch.setattr(debugger.vm, "step", fail)
+    monkeypatch.setattr(machine, "step", fail)
     with pytest.raises(esolangs.HaltError, match="dump failed") as caught:
         getattr(debugger, drive)()
     assert caught.value.observation == debugger.observation
     assert debugger.observation.completion is None
+    assert other.observation.completion is None
     assert debugger.observation.steps == steps
-    monkeypatch.setattr(debugger.vm, "step", original)
+    monkeypatch.setattr(machine, "step", original)
+    complete_vm(debugger.vm, max_steps=0)
+    assert other.observation.completion.kind is Completion.POST_HALT
+    assert debugger.observation.completion.kind is Completion.POST_HALT
+    watch = debugger.watch_cell(0)
     assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
+    assert watch == []
     assert debugger.observation.completion.kind is Completion.POST_HALT
     assert debugger.observation.steps == steps
     assert esolangs.read_answer(name, debugger.observation.output) == "1"

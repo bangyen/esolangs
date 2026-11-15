@@ -7,19 +7,24 @@ are written once rather than per command.
 
 from __future__ import annotations
 
-import json
+import os
+import re
+import select
+import stat
 import sys
-from collections.abc import Collection, Iterator
-from contextlib import contextmanager
-from typing import NoReturn
+from collections.abc import Callable, Collection, Iterator
+from contextlib import contextmanager, suppress
+from typing import NoReturn, TextIO
 
+from esolangs._language import Language
 from esolangs.cli.help import help_text
-from esolangs.cli.hints import _cli_error_text, _did_you_mean
+from esolangs.cli.hints import _as_argument, _cli_error_text, _did_you_mean
 from esolangs.exceptions import EsolangError
 from esolangs.registry import resolve
-from esolangs.runtime._json import unique_object
+from esolangs.runtime._json import record_loads
 from esolangs.runtime._validate import check_scale, check_timeout
-from esolangs.settings import DialectSettings, dialect_choices, settings_for
+from esolangs.runtime.memory import format_integer, parse_integer
+from esolangs.settings import DialectSettings, dialect_choices
 
 #: Flags every subcommand accepts, so a near miss on one of them is
 #: suggested by whichever subcommand it was typed after.
@@ -37,57 +42,90 @@ _ARGUMENTS = {
 }
 
 
+def _abandon_output(stream: TextIO) -> None:
+    """Keep Python's shutdown flush from retrying the failed destination."""
+    with suppress(OSError, ValueError), open(os.devnull, "wb") as sink:
+        os.dup2(sink.fileno(), stream.fileno())
+
+
+def _output_ready(stream: TextIO) -> bool:
+    """Check whether an optional notice can write without waiting on a pipe."""
+    try:
+        fd = stream.fileno()
+    except (OSError, ValueError):
+        return True  # Caller-provided streams such as StringIO have no descriptor.
+    try:
+        if hasattr(select, "poll"):
+            poller = select.poll()
+            poller.register(fd, select.POLLOUT)
+            return bool(poller.poll(0))
+        # On platforms without poll, pipe readiness cannot be checked here.
+        return not stat.S_ISFIFO(os.fstat(fd).st_mode)
+    except (OSError, ValueError):
+        return False
+
+
+def _diagnostic(message: str, *, ready_only: bool = False) -> None:
+    """Write to stderr without changing the command's outcome if it fails."""
+    stream = sys.stderr
+    if stream is None or (ready_only and not _output_ready(stream)):
+        return
+    try:
+        stream.write(message)
+        stream.flush()
+    except KeyboardInterrupt:
+        _abandon_output(stream)
+        raise
+    except OSError:
+        _abandon_output(stream)
+
+
 def _fail(message: str | BaseException, code: int = 2) -> NoReturn:
     if isinstance(message, BaseException):
         message = _cli_error_text(message)
-    sys.stderr.write(message + "\n")
+    _diagnostic(message + "\n")
     sys.exit(code)
 
 
-#: Long options that consume the next token, across every subcommand.  The
-#: short-option expansion skips the token after one of these: it is a value,
-#: even when it happens to spell ``-p``.
-_VALUE_OPTIONS = {
-    "--bits",
-    "--scale",
-    "--settings",
-    "--set",
-    "--execution-timeout",
-    "--total-timeout",
-    "--preparation-timeout",
-    "--max-output",
-    "--max-memory",
-    "--max-steps",
-    "--seed",
-    "--source-kind",
-    "--answer-mode",
-    "--input-shape",
-    "--inputs",
-}
-
 _SHORT_OPTIONS = {"-s": "--settings"}
 
+#: Required-value options, excluding the optional value on ``--width``.
+_VALUE_OPTIONS = {
+    "generate": {"--bits", "--scale", "--settings", "--set"},
+    "list": {"--grep", "--inputs", "--source-kind", "--input-shape", "--answer-mode"},
+    "run": {
+        "--execution-timeout",
+        "--total-timeout",
+        "--preparation-timeout",
+        "--seed",
+        "--scale",
+        "--max-output",
+        "--max-memory",
+        "--max-steps",
+        "--settings",
+        "--set",
+    },
+}
 
-def _expand_short_options(rest: list[str]) -> list[str]:
-    """Expand the short options before the positional separator."""
-    expanded: list[str] = []
+
+def _normalize_options(command: str, rest: list[str]) -> list[str]:
+    """Attach mandatory values so later passes cannot mistake them for flags."""
+    names = _VALUE_OPTIONS.get(command, set())
+    normalized: list[str] = []
     i = 0
     while i < len(rest):
         arg = rest[i]
         if arg == "--":
-            expanded.extend(rest[i:])
+            normalized.extend(rest[i:])
             break
-        if expanded and expanded[-1] in _VALUE_OPTIONS:
-            expanded.append(arg)
-            i += 1
-            continue
         name, sep, inline = arg.partition("=")
-        if name in _SHORT_OPTIONS:
-            expanded.append(_SHORT_OPTIONS[name] + (sep + inline if sep else ""))
-        else:
-            expanded.append(arg)
+        name = _SHORT_OPTIONS.get(name, name)
+        if name in names and not sep and i + 1 < len(rest) and rest[i + 1] != "--":
+            i += 1
+            sep, inline = "=", rest[i]
+        normalized.append(name + sep + inline)
         i += 1
-    return expanded
+    return normalized
 
 
 def _scan_values(
@@ -110,7 +148,7 @@ def _scan_values(
         elif sep:
             yield name, inline
             i += 1
-        elif i + 1 < len(rest):
+        elif i + 1 < len(rest) and rest[i + 1] != "--":
             yield name, rest[i + 1]
             i += 2
         else:
@@ -126,13 +164,9 @@ def _pop_set_pairs(rest: list[str]) -> tuple[list[str], list[str]]:
     return args, pairs
 
 
-def _is_int(value: str) -> bool:
-    """Whether ``value`` parses as an integer."""
-    try:
-        int(value)
-    except ValueError:
-        return False
-    return True
+def _integer_spelling(value: str) -> bool:
+    """Recognize the optional decimal operand of ``--width``."""
+    return re.fullmatch(r"[+-]?\d(?:_?\d)*", value.strip()) is not None
 
 
 def _split_positional(
@@ -197,20 +231,18 @@ def _check_count(
         named = f"\n\nmissing {', '.join(missing)}" if missing else ""
         _fail(f"{synopsis}{named}{eaten}")
     if len(args) > wanted:
-        # A name with spaces in it arrives as several positionals, and the
-        # complaint named whichever word landed past the count.  The
-        # resolver can match the joined words; it was never asked.
-        joined = " ".join(args)
-        try:
-            resolved = resolve(joined)
-        except EsolangError:
-            resolved = None
-        if resolved is not None:
-            _fail(
-                f"unexpected argument: {args[wanted]!r}; did you mean the "
-                f"language {resolved!r}?  Quote a name with spaces in it: "
-                f'"{resolved}"'
-            )
+        if wanted:
+            # The language comes first. Keep later operands out of its name.
+            joined = " ".join(args[: len(args) - wanted + 1])
+            try:
+                resolved = resolve(joined)
+            except EsolangError:
+                pass
+            else:
+                _fail(
+                    "language name was split across arguments; "
+                    f"quote it as {_as_argument(resolved)}"
+                )
         hint = (
             f"; --width took no value here (only an integer counts as one), so "
             f"it used the default width and {args[0]!r} was read as the language"
@@ -242,7 +274,7 @@ def _pop_width(rest: list[str]) -> tuple[list[str], int | None, bool]:
         if arg == "--width":
             _refuse_repeat(seen, "--width")
             following = rest[i + 1] if i + 1 < len(rest) else None
-            if following is None or not _is_int(following):
+            if following is None or not _integer_spelling(following):
                 # A bare ``--width`` has no value to quote, so the option
                 # itself is what a repeat report names.
                 seen["--width"] = arg
@@ -269,15 +301,22 @@ def _pop_width(rest: list[str]) -> tuple[list[str], int | None, bool]:
             continue
         width = _integer(value, "--width")
         if width <= 0:
-            _fail(f"--width must be positive, got {width}")
+            _fail(f"--width must be positive, got {format_integer(width)}")
     return args, width, bare
 
 
-def _pop_flags(rest: list[str], names: set[str]) -> tuple[list[str], list[str]]:
-    """Remove bare flags before the positional separator."""
+def _pop_flags(rest: list[str], names: set[str]) -> tuple[list[str], set[str]]:
+    """Remove bare flags before the separator, refusing repeats."""
     boundary = rest.index("--") if "--" in rest else len(rest)
-    flags = [arg for arg in rest[:boundary] if arg in names]
-    args = [arg for arg in rest[:boundary] if arg not in names]
+    flags: set[str] = set()
+    args: list[str] = []
+    for arg in rest[:boundary]:
+        if arg not in names:
+            args.append(arg)
+        elif arg in flags:
+            _fail(f"{arg} given more than once")
+        else:
+            flags.add(arg)
     return args + rest[boundary:], flags
 
 
@@ -352,10 +391,26 @@ def _errors() -> Iterator[None]:
         _fail(exc)
 
 
-def _integer(value: str, name: str, *, kind: str = "an integer") -> int:
+def _decimal_integer(value: str) -> int:
+    """Parse an int-compatible decimal operand without the host digit cap."""
+    digits = value.strip()
+    if digits and digits != value:
+        # Validate padding with int's whitespace rules before stripping it.
+        prefix, _, suffix = value.partition(digits)
+        int(prefix + "0" + suffix)
+    return parse_integer(digits)
+
+
+def _integer(
+    value: str,
+    name: str,
+    *,
+    kind: str = "an integer",
+    parse: Callable[[str], int] = _decimal_integer,
+) -> int:
     """Parse an integer with a flag-specific usage error."""
     try:
-        return int(value)
+        return parse(value)
     except ValueError:
         _fail(f"{name} must be {kind}, got {value!r}")
 
@@ -373,9 +428,10 @@ def _seed_of(options: dict[str, str]) -> int | None:
     seed is a usage error naming the flag rather than a ``ValueError`` from
     somewhere further in.
     """
-    if "--seed" not in options:
+    value = options.get("--seed")
+    if value is None:
         return None
-    return _integer(options["--seed"], "--seed", kind="a whole number")
+    return _integer(value, "--seed", kind="a whole number")
 
 
 def _scale_of(options: dict[str, str]) -> int | None:
@@ -390,10 +446,8 @@ def _scale_of(options: dict[str, str]) -> int | None:
         _fail(f"--scale must be a positive integer, got {options['--scale']!r}")
 
 
-def _set_value(key: str, raw: str, language: str) -> int | str | None:
-    """Read one ``--set`` value; the two modulus settings are integers."""
-    if raw == "null":
-        return None
+def _set_value(key: str, raw: str, language: str) -> int | str:
+    """Read one ``--set`` value using its declared scalar type."""
     schema = dialect_choices(language)
     if key in schema and type(schema[key]["choices"][0]) is int:
         try:
@@ -403,34 +457,44 @@ def _set_value(key: str, raw: str, language: str) -> int | str | None:
     return raw
 
 
-def _settings_of(
+type _SettingsArguments = tuple[dict[str, object], list[tuple[str, str]]]
+
+
+def _settings_arguments(
     options: dict[str, str],
-    set_pairs: list[str] | tuple[str, ...] = (),
-    *,
-    language: str | None = None,
-) -> DialectSettings | None:
-    """Parse dialect overrides from JSON and/or ``--set KEY=VALUE`` pairs."""
+    set_pairs: list[str],
+) -> _SettingsArguments | None:
+    """Check settings operand syntax before counting positionals."""
+    if "--settings" not in options and not set_pairs:
+        return None
     values: dict[str, object] = {}
     if "--settings" in options:
         try:
-            parsed = json.loads(options["--settings"], object_pairs_hook=unique_object)
-        except ValueError as exc:
+            parsed = record_loads(options["--settings"])
+        except (ValueError, RecursionError) as exc:
             _fail(f"--settings is not valid JSON ({exc}); pass a JSON object")
         if not isinstance(parsed, dict):
             _fail("--settings must be a JSON object")
         values.update(parsed)
-    if language is None and (values or set_pairs or "--settings" in options):
-        _fail("dialect settings require a language")
+    pairs: list[tuple[str, str]] = []
+    for pair in set_pairs:
+        key, sep, raw = pair.partition("=")
+        if not sep or not key:
+            _fail(f"--set needs KEY=VALUE, got {pair!r}")
+        pairs.append((key, raw))
+    return values, pairs
+
+
+def _settings_of(
+    arguments: _SettingsArguments | None, *, language: str
+) -> DialectSettings | None:
+    """Validate choices against the selected language's schema."""
+    if arguments is None:
+        return None
+    values, pairs = arguments
     try:
-        for pair in set_pairs:
-            key, sep, raw = pair.partition("=")
-            if not sep or not key:
-                _fail(f"--set needs KEY=VALUE, got {pair!r}")
-            assert language is not None
-            values[key] = _set_value(key, raw, language)
-        if not values and "--settings" not in options and not set_pairs:
-            return None
-        assert language is not None
-        return settings_for(language, **values)  # type: ignore[arg-type]
+        overrides = {key: _set_value(key, raw, language) for key, raw in pairs}
+        choices = values | overrides
+        return Language(language).settings(**choices)  # type: ignore[arg-type]
     except EsolangError as exc:
         _fail(str(exc))

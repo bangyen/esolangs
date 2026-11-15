@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import json
 import re
 import struct
 import sys
@@ -11,12 +10,13 @@ import zlib
 from collections.abc import Iterator, Sequence
 from typing import TYPE_CHECKING, Any
 
-from esolangs.exceptions import MissingDependencyError
-from esolangs.runtime._json import unique_object
+from esolangs.exceptions import ArgumentError, MissingDependencyError, ProgramError
+from esolangs.runtime._json import check_record_utf8, record_dumps, record_loads
 from esolangs.runtime.source_hints import syntax_error
 
 if TYPE_CHECKING:
     from esolangs.raster import Pixel, Rows
+    from esolangs.registry._catalog import Catalog
     from esolangs.settings import DialectSettings
 
 _UNLOADED = object()
@@ -43,6 +43,7 @@ def _require_image() -> Any:
 
 
 _SIGNATURE = b"\x89PNG\r\n\x1a\n"
+_REEXPORT = "restore or re-export the complete PNG image"
 
 # PNG colour type codes (IHDR byte 9).
 _GREY = 0
@@ -64,8 +65,15 @@ _COLOUR_NAMES = {
 }
 
 
+def _backing_bytes(data: bytes | bytearray) -> bytes:
+    """Read the stored payload without invoking Python subclass hooks."""
+    if isinstance(data, bytearray):
+        return bytes(bytearray.copy(data))
+    return bytes.__bytes__(data)
+
+
 def _chunks(data: bytes) -> Iterator[tuple[bytes, bytes]]:
-    """Yield ``(type, body)`` for each chunk, checking the signature first."""
+    """Yield validated chunks through the end of the PNG datastream."""
     if data[:8] != _SIGNATURE:
         raise syntax_error(
             "not a PNG file (bad signature)",
@@ -95,8 +103,15 @@ def _chunks(data: bytes) -> Iterator[tuple[bytes, bytes]]:
                     "match the data"
                 ),
             )
+        if kind == b"IEND":
+            if body:
+                raise syntax_error("PNG IEND chunk must be empty", _REEXPORT)
+            yield kind, body
+            return
         yield kind, body
         pos += 12 + length  # length + type + body + CRC
+    missing = "IHDR" if pos == len(_SIGNATURE) else "complete IEND"
+    raise syntax_error(f"PNG has no {missing} chunk", _REEXPORT)
 
 
 # Adam7's seven passes, each as (first row, first column, row step, column
@@ -147,10 +162,21 @@ def _scan_chunks(
     header = None
     palette = None
     idat = bytearray()
-    for kind, body in _chunks(data):
+    in_image_data = finished_image_data = False
+    for index, (kind, body) in enumerate(_chunks(data)):
+        if index == 0 and kind != b"IHDR":
+            raise syntax_error("PNG IHDR must appear first and only once", _REEXPORT)
+        if in_image_data and kind != b"IDAT":
+            finished_image_data = True
         if kind == b"IHDR":
+            if index != 0:
+                raise syntax_error(
+                    "PNG IHDR must appear first and only once", _REEXPORT
+                )
             header = struct.unpack(">IIBBBBB", body)
         elif kind == b"PLTE":
+            if palette is not None or in_image_data:
+                raise syntax_error("PNG PLTE must appear once before IDAT", _REEXPORT)
             # PNG allows 1..256 RGB entries.  An over-long table made
             # ``read_grey`` build a >256-byte translate table (a raw
             # ``ValueError`` from ``bytes.translate``) while ``read_rgb``
@@ -163,9 +189,15 @@ def _scan_chunks(
                 )
             palette = body
         elif kind == b"IDAT":
+            if finished_image_data:
+                raise syntax_error("PNG IDAT chunks must be consecutive", _REEXPORT)
+            in_image_data = True
             idat += body
-        elif kind == b"IEND":
-            break
+        elif kind != b"IEND" and not kind[0] & 0x20:
+            name = kind.decode("ascii", "replace")
+            raise syntax_error(f"unknown PNG critical chunk {name}", _REEXPORT)
+    if header is not None and not in_image_data:
+        raise syntax_error("PNG has no IDAT chunk", _REEXPORT)
     return header, palette, bytes(idat)
 
 
@@ -270,8 +302,25 @@ def _check_row_filters(
             offset += stride + 1
 
 
+def _check_pixel_limit(width: int, height: int, max_image_pixels: int | None) -> None:
+    """Apply Pillow's hard limit before inflating or packing PNG pixels."""
+    if max_image_pixels is None:
+        return
+    pixels = max(1, width) * max(1, height)
+    limit = 2 * max_image_pixels
+    # Above MAX_IMAGE_PIXELS itself, Pillow still permits reads with a warning.
+    if pixels > limit:
+        raise syntax_error(
+            f"PNG size {width}x{height} ({pixels} pixels) exceeds the "
+            f"{limit}-pixel PNG limit",
+            "use a smaller raster",
+            error_type=ProgramError,
+        )
+
+
 def _validate_png(
     data: bytes,
+    max_image_pixels: int | None,
 ) -> tuple[int, int, int, bytes]:
     """Validate the container and stream before Pillow allocates pixels."""
     header, palette, idat = _scan_chunks(data)
@@ -284,6 +333,7 @@ def _validate_png(
     channels = _check_header_fields(
         depth, colour, compression, filter_method, interlace
     )
+    _check_pixel_limit(width, height, max_image_pixels)
     needed = _expected_stream_size(width, height, channels, depth, interlace)
     data_stream = _inflate_checked(idat, needed, width, height, depth)
     if colour == _PALETTE and palette is None:
@@ -294,9 +344,10 @@ def _validate_png(
     return width, depth, colour, palette or b""
 
 
-def _read(data: bytes, mode: str) -> tuple[bytes, int]:
+def _read(data: bytes | bytearray, mode: str) -> tuple[bytes, int]:
     image = _require_image()
-    width, depth, colour, palette = _validate_png(data)
+    data = _backing_bytes(data)
+    width, depth, colour, palette = _validate_png(data, image.MAX_IMAGE_PIXELS)
     with image.open(io.BytesIO(data), formats=["PNG"]) as opened:
         opened.load()
         if colour == _PALETTE and max(opened.tobytes()) >= len(palette) // 3:
@@ -321,7 +372,7 @@ def read_grey(data: bytes) -> list[bytearray]:
 _RGB_RUN = re.compile(rb"(.{3})\1*", re.DOTALL)
 
 
-def _rgb_rows(data: bytes) -> Rows:
+def _rgb_rows(data: bytes | bytearray) -> Rows:
     """Decode immutable RGB rows, reusing up to 1024 pixels and row patterns."""
     raw, width = _read(data, "RGB")
     palette: dict[bytes, Pixel] = {}
@@ -358,8 +409,7 @@ def read_rgb(data: bytes) -> list[list[tuple[int, int, int]]]:
     return [list(row) for row in _rgb_rows(data)]
 
 
-def _write(mode: str, width: int, height: int, raw: bytes) -> bytes:
-    image = _require_image()
+def _write(image: Any, mode: str, width: int, height: int, raw: bytes) -> bytes:
     output = io.BytesIO()
     with image.frombytes(mode, (width, height), raw) as opened:
         opened.save(output, format="PNG")
@@ -375,7 +425,9 @@ def write_grey(pixels: list[bytearray]) -> bytes:
             "expected a non-empty 2-D greyscale image with equal-length rows",
             "provide nonempty, equal-width rows of greyscale pixels",
         )
-    return _write("L", width, height, b"".join(pixels))
+    image = _require_image()
+    _check_pixel_limit(width, height, image.MAX_IMAGE_PIXELS)
+    return _write(image, "L", width, height, b"".join(pixels))
 
 
 def write_grey_file(path: str, pixels: list[bytearray]) -> None:
@@ -394,6 +446,8 @@ def write_rgb(pixels: Sequence[Sequence[tuple[int, int, int]]]) -> bytes:
             "expected a non-empty 2-D RGB image",
             "provide nonempty, equal-width rows of RGB pixels",
         )
+    image = _require_image()
+    _check_pixel_limit(width, height, image.MAX_IMAGE_PIXELS)
     packed_rows: dict[int, tuple[Sequence[tuple[int, int, int]], bytes]] = {}
     packed_pixels: dict[int, tuple[tuple[int, int, int], bytes]] = {}
     cache_pixels = True
@@ -442,24 +496,34 @@ def write_rgb(pixels: Sequence[Sequence[tuple[int, int, int]]]) -> bytes:
         parts.append(packed)
         if immutable and len(packed_rows) < 1024:
             packed_rows[id(row)] = row, packed
-    return _write("RGB", width, height, b"".join(parts))
+    return _write(image, "RGB", width, height, b"".join(parts))
 
 
 _METADATA_CHUNK = b"esOL"
 _METADATA_LIMIT = 16_384
 
 
+class SourceMetadataSizeError(ProgramError):
+    """Source metadata exceeds the native PNG chunk budget."""
+
+
 def read_metadata(data: bytes) -> dict[str, Any] | None:
-    """Read bounded version-one source metadata."""
+    """Read bounded UTF-8 version-one source metadata."""
     found: dict[str, Any] | None = None
-    for kind, body in _chunks(data):
+    for kind, body in _chunks(_backing_bytes(data)):
         if kind != _METADATA_CHUNK:
             continue
         if found is not None or len(body) > _METADATA_LIMIT:
             raise ValueError("duplicate or oversized esolangs PNG metadata")
-        decoded = json.loads(body, object_pairs_hook=unique_object)
+        decoded = record_loads(body.decode("utf-8-sig"))
         if not isinstance(decoded, dict):
             raise ValueError("esolangs PNG metadata must be an object")
+        try:
+            check_record_utf8(decoded)
+        except UnicodeEncodeError as error:
+            raise ProgramError(
+                f"PNG metadata is not valid UTF-8 text: {error}"
+            ) from error
         found = decoded
     if found is None:
         return None
@@ -473,17 +537,35 @@ def read_metadata(data: bytes) -> dict[str, Any] | None:
 
 def write_metadata(data: bytes, metadata: dict[str, Any]) -> bytes:
     """Append source metadata before IEND; image editors may discard it."""
-    body = json.dumps(metadata, separators=(",", ":")).encode("utf-8")
+    utf8 = _utf8_metadata(metadata)
+    body = record_dumps(metadata).encode("ascii")
     if len(body) > _METADATA_LIMIT:
-        raise ValueError("oversized esolangs PNG metadata")
+        body = utf8
+    if len(body) > _METADATA_LIMIT:
+        raise SourceMetadataSizeError("oversized esolangs PNG metadata")
+    data = _backing_bytes(data)
+    # A PNG datastream can end before the last byte of its enclosing file.
+    position = len(_SIGNATURE)
+    for kind, contents in _chunks(data):
+        if kind == b"IEND":
+            break
+        position += 12 + len(contents)
     chunk = _METADATA_CHUNK + body
     return (
-        data[:-12]
+        data[:position]
         + struct.pack(">I", len(body))
         + chunk
         + struct.pack(">I", zlib.crc32(chunk) & 0xFFFFFFFF)
-        + data[-12:]
+        + data[position:]
     )
+
+
+def _utf8_metadata(metadata: dict[str, Any]) -> bytes:
+    """Validate the same Unicode scalar values as portable metadata."""
+    try:
+        return record_dumps(metadata, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise ProgramError(f"PNG metadata is not valid UTF-8 text: {error}") from error
 
 
 def write_source(
@@ -491,22 +573,65 @@ def write_source(
     language: str | None,
     settings: DialectSettings | None,
     scale: int | None,
+    *,
+    input_arity: int | None = None,
+    catalog: Catalog | None = None,
 ) -> bytes:
     """Encode pixels and explicit native source metadata without retagging."""
-    data = write_rgb(pixels)
-    if language is None and settings is None and scale is None:
-        return data
-    return write_metadata(
-        data,
-        {
-            "version": 1,
-            "language": language,
-            "settings": None
-            if settings is None
-            else {
-                key: {"integer": hex(value)} if type(value) is int else value
-                for key, value in settings._items  # noqa: SLF001
-            },
-            "scale": scale,
+    image = write_rgb(pixels)
+    try:
+        return attach_source_metadata(
+            image, language, settings, scale, input_arity=input_arity, catalog=catalog
+        )
+    except SourceMetadataSizeError as error:
+        raise ProgramError(str(error)) from error
+
+
+def attach_source_metadata(
+    data: bytes,
+    language: str | None,
+    settings: DialectSettings | None,
+    scale: int | None,
+    *,
+    input_arity: int | None = None,
+    catalog: Catalog | None = None,
+) -> bytes:
+    """Tag PNG pixels with the settings owner, resolving aliases in ``catalog``."""
+    if catalog is not None:
+        from esolangs.registry._catalog import get_catalog
+
+        catalog = get_catalog(catalog)
+    if language is None and settings is None and scale is None and input_arity is None:
+        return _backing_bytes(data)
+    if settings is not None:
+        owner = settings.language
+        if language is not None and not isinstance(language, str):
+            raise ArgumentError("PNG language must be a string")
+        spelling = owner if language is None else str.__str__(language)
+        if (
+            catalog is not None
+            or spelling.strip().casefold() != owner.strip().casefold()
+        ):
+            # A distinct spelling needs the catalog that declares the alias.
+            from esolangs.registry._catalog import get_catalog
+
+            claimed = get_catalog(catalog).resolve(spelling)
+            if claimed != owner:
+                raise ArgumentError(
+                    f"dialect settings belong to {owner}, not {claimed}"
+                )
+        language = owner
+    metadata: dict[str, Any] = {
+        "version": 1,
+        "language": language,
+        "settings": None
+        if settings is None
+        else {
+            key: {"integer": hex(value)} if type(value) is int else value
+            for key, value in settings._items  # noqa: SLF001
         },
-    )
+        "scale": scale,
+    }
+    if input_arity is not None:
+        metadata["input_arity"] = input_arity
+    return write_metadata(data, metadata)

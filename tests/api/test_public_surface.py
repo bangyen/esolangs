@@ -91,18 +91,25 @@ class TestPackageSurface:
             "make_vm",
         ]
         live = {}
+
+        def signature(function) -> str:
+            # 3.15 prints a union's `type` alias with its module path.
+            return str(inspect.signature(function)).replace(
+                "esolangs.registry._contracts.", ""
+            )
+
         for module in (esolangs, debugger_api):
             for name in module.__all__:
                 value = getattr(module, name)
                 if inspect.isfunction(value):
-                    live[f"{module.__name__}.{name}"] = str(inspect.signature(value))
+                    live[f"{module.__name__}.{name}"] = signature(value)
         for cls in PUBLIC_MEMBERS:
             for name, value in inspect.getmembers(cls):
                 function = getattr(value, "__func__", value)
                 if (name == "__init__" or not name.startswith("_")) and (
                     inspect.isfunction(function)
                 ):
-                    live[f"{cls.__name__}.{name}"] = str(inspect.signature(function))
+                    live[f"{cls.__name__}.{name}"] = signature(function)
         assert live == SIGNATURES
         for cls, members in PUBLIC_MEMBERS.items():
             assert {n for n in dir(cls) if not n.startswith("_")} == members, cls
@@ -248,9 +255,51 @@ class TestWidthIsCheckedWhereverItIsTaken:
         with pytest.raises(esolangs.ArgumentError, match="width"):
             esolangs.generate(REFERENCE, "0110", width=width)
 
+    def test_width_uses_the_integer_backing_value(self) -> None:
+        class Width(int):
+            def __le__(self, _other):
+                return False
+
+            def __int__(self):
+                raise AssertionError("integer backing value must be used")
+
+            def __radd__(self, _other):
+                raise AssertionError("layout received a width subclass")
+
+        api = esolangs.Language(REFERENCE)
+        templated = esolangs.Language(TEMPLATE_LANGUAGE)
+        template = templated.generate("01")
+        with pytest.raises(esolangs.ArgumentError, match="width must be positive"):
+            api.generate("01", width=Width(0))
+        with pytest.raises(esolangs.ArgumentError, match="width must be positive"):
+            templated.instantiate(template, [1], width=Width(0))
+        program = api.generate("01", width=Width(2))
+        assert program == api.generate("01", width=2)
+        assert api.evaluate(program, [1]).answer == "1"
+        assert templated.instantiate(template, [1], width=Width(2)) == (
+            templated.instantiate(template, [1], width=2)
+        )
+
 
 class TestBitsAreBits:
     """The container as well as the elements."""
+
+    def test_integer_subclasses_keep_their_integer_value(self) -> None:
+        class FalseOne(int):
+            def __bool__(self) -> bool:
+                return False
+
+        bit = FalseOne(1)
+        assert esolangs.encode_inputs(REFERENCE, [bit]) == "1"
+        template = esolangs.generate(TEMPLATE_LANGUAGE, "01")
+        filled = template.fill([bit])
+        assert filled == template.fill([1])
+        assert (
+            template.evaluate(
+                [bit], limits=esolangs.ExecutionLimits(max_steps=1000)
+            ).answer
+            == "1"
+        )
 
     @pytest.mark.parametrize("bits", [None, "10", {0: 1, 1: 0}, [], [1.0, 0.0]])
     def test_both_encoders_refuse_the_same_bits(self, bits: object) -> None:
@@ -400,9 +449,11 @@ class TestProgramObjectsRefuseMisuse:
         with pytest.raises(esolangs.ArgumentError, match="<Raises>"):
             esolangs.run(REFERENCE, "+", isolated=Raises())  # type: ignore[arg-type]
 
-    def test_quoted_text_in_a_container_is_kept(self) -> None:
-        with pytest.raises(esolangs.ArgumentError, match=r"\['x at 0xdead'\]"):
-            esolangs.encode_inputs(REFERENCE, ["x at 0xdead"])  # type: ignore[list-item]
+    @pytest.mark.parametrize("value", ["x's at 0xdead>", b"escaped\\x at 0xdead>"])
+    def test_quoted_text_in_a_container_is_kept(self, value: str | bytes) -> None:
+        with pytest.raises(esolangs.ArgumentError) as caught:
+            esolangs.encode_inputs(REFERENCE, [value, object()])  # type: ignore[list-item]
+        assert str(caught.value).endswith(f"[{value!r}, <object object>]")
 
     # One case per language: as a single loop it crossed the 3 s CI fast band
     # under coverage (3.24 s, runs 38923305854 and 38987549506).

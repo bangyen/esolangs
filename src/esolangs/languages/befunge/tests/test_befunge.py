@@ -1,9 +1,11 @@
 """Execution tests for the Befunge classic."""
 
 from ctypes import c_long, sizeof
+from dataclasses import replace
 
 import pytest
 
+import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.languages.befunge.interpreter import (
     _advance,
@@ -22,6 +24,42 @@ from tests.support.raises import assert_halts_with_hint, assert_rejected_with_hi
 def run_befunge(program: str, stdin: str = "", rng: object = None) -> str:
     """Run a grid program and return its captured output."""
     return run_program(run, program.splitlines(), stdin, rng=rng)
+
+
+@pytest.mark.medium
+def test_scoped_termination_keeps_public_failure_evidence() -> None:
+    api = esolangs.Language("Befunge")
+    record = api.catalog.languages[api.name]
+    contract = replace(
+        record.contract, answer_mode="termination", answer_values=("halts", "diverges")
+    )
+    scoped = esolangs.Catalog([replace(record, contract=contract)]).bind(api.name)
+    local = esolangs.ExecutionLimits(max_steps=500)
+    worker = esolangs.ExecutionLimits(max_steps=500, total_timeout=5)
+    successes = []
+    for limits in (local, worker):
+        halted = scoped.evaluate(scoped.from_source("@"), [0], limits=limits)
+        assert halted.answer == "0"
+        successes.append(halted)
+        with pytest.raises(
+            esolangs.InterpreterLimitError, match="depends on its own draws"
+        ) as stopped:
+            scoped.evaluate(scoped.from_source("?@"), [0], limits=limits)
+        assert stopped.value.observation == esolangs.ExecutionResult("", 0, 0, 0)
+        assert stopped.value.__notes__
+        with pytest.raises(
+            esolangs.InterpreterLimitError, match="cannot be safely forked"
+        ) as unforkable:
+            scoped.evaluate(scoped.from_source("&@"), [0], limits=limits)
+        assert unforkable.value.observation == esolangs.ExecutionResult("", 0, 0, 0)
+    assert successes[0] == successes[1]
+    with pytest.raises(esolangs.InterpreterLimitError, match="cannot be safely forked"):
+        scoped.evaluate(scoped.from_source("&@"), [0])
+    with pytest.raises(esolangs.ExecutionCapError, match="branching states") as capped:
+        scoped.evaluate(
+            scoped.from_source("@"), [0], limits=esolangs.ExecutionLimits(max_steps=0)
+        )
+    assert capped.value.bound == "max_steps"
 
 
 def test_string_mode_pushes_and_commas_emit() -> None:
@@ -158,6 +196,38 @@ def test_a_seeded_run_is_reproducible(monkeypatch) -> None:
     assert second.snapshot() == initial
     assert not first.halted
     reject_rng_options(prepare_machine, "invalid", "split text", [";"])
+
+
+@pytest.mark.medium
+def test_integer_subclass_seed_keeps_native_worker_and_vm_results(monkeypatch) -> None:
+    from esolangs.runtime import _execution
+
+    class Seed(int):
+        def __int__(self):
+            raise AssertionError("seed backing value must be used")
+
+    seeds = []
+
+    def receive(seed):
+        assert type(seed) is int
+        seeds.append(seed)
+        return Seeded(seed)
+
+    monkeypatch.setattr(_execution, "Seeded", receive)
+    # All four branches after ? print and halt, with a different digit each.
+    rows = ["?1.@" + " " * 73 + "@.3", "2", ".", "@"]
+    rows += [""] * 18 + ["@", ".", "4"]
+    source = "\n".join(rows)
+    api = esolangs.Language("Befunge")
+    expected = api.run(source, seed=-7)
+    assert expected.output != api.run(source, seed=-1).output
+    seeds.clear()
+    assert api.run(source, seed=Seed(-7)) == expected
+    assert api.prepare(source).run(seed=Seed(-7), isolated=True) == expected
+    vm = api.make_vm(source, seed=Seed(-7))
+    assert run_until_halt(vm, limit=8)
+    assert vm.output == expected.output
+    assert seeds.count(-7) == 2
 
 
 def test_empty_program_is_rejected() -> None:

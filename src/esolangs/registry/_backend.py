@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from enum import StrEnum
+from reprlib import recursive_repr
 
 from esolangs._bindings import TEMPLATE_CHAR, Setters, check_setters
+from esolangs.exceptions import GeneratorCapError
 from esolangs.generation.requests import (
     BalanceRequest,
     GeneratedProgram,
     GenerationRequest,
+    call_backend,
 )
 from esolangs.registry._functions import FunctionRef
 from esolangs.registry._operations import OperationRef
+from esolangs.runtime._validate import _argument_repr
+from esolangs.runtime.memory import repr_record
 
 Generator = Callable[[GenerationRequest], GeneratedProgram]
 Balancer = Callable[[BalanceRequest], GeneratedProgram]
@@ -79,6 +84,24 @@ class BooleanBackend:
     same_layout: Callable[[str, str, Callable[[int], str]], bool] | None = None
     #: ``balance(table, default)``: the squarest layout a reflow cannot find.
     balance: OperationRef[BalanceRequest, GeneratedProgram] | Balancer | None = None
+    #: Native arity check, shared with direct generator calls for its diagnostic.
+    arity_guard: Callable[[int], None] | None = None
+
+    @recursive_repr()
+    def __repr__(self) -> str:
+        return repr_record(self, fields(BooleanBackend))
+
+    def check_arity(self, language: str, inputs: int) -> None:
+        """Enforce the catalog cap before loading or calling its generator."""
+        cap = self.max_inputs
+        if cap is None or inputs <= cap:
+            return
+        if self.arity_guard is not None:
+            call_backend(self.arity_guard, inputs)
+        raise GeneratorCapError(
+            f"{language} declares max-inputs={_argument_repr(cap)}, "
+            f"got {_argument_repr(inputs)} inputs"
+        )
 
     @property
     def generate(self) -> Generator:
@@ -94,5 +117,9 @@ class BooleanBackend:
             raise TypeError("backend operations require typed request references")
         if not callable(self.entrypoint):
             raise ValueError("a Boolean backend requires a callable generator")
+        if self.max_inputs is not None and (
+            type(self.max_inputs) is not int or self.max_inputs < 1
+        ):
+            raise ValueError("max_inputs must be a positive integer")
         if self.wrap is not None and self.no_wrap:
             raise ValueError("wrap and no_wrap exclude each other")

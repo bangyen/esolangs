@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING, TypedDict
 
 from esolangs._dialect import DialectSchema, Scalar
 from esolangs._dialect import DialectSettings as DialectSettings
-from esolangs.exceptions import ArgumentError, ProgramError
+from esolangs.exceptions import ArgumentError, EsolangError, ProgramError
+from esolangs.runtime._validate import _argument_repr
 
 if TYPE_CHECKING:
     from esolangs.registry._catalog import Catalog
@@ -45,6 +46,10 @@ def dialect_options(
     runtime = catalog.languages[name].runtime
     schema = runtime.dialect_schema or DialectSchema(name, {}, {})
     if settings._schema != schema:  # noqa: SLF001 - verify the declared domain schema
+        if settings.language == name:
+            raise ArgumentError(
+                f"dialect settings for {name} use a different schema from this catalog"
+            )
         raise ArgumentError(
             f"dialect settings belong to {settings.language}, not {name}"
         )
@@ -52,6 +57,8 @@ def dialect_options(
     if runtime.dialect is not None:
         try:
             runtime.dialect(**values)
+        except EsolangError:
+            raise
         except (TypeError, ValueError) as error:
             raise ArgumentError(
                 f"invalid dialect settings for {name}: {error}"
@@ -67,22 +74,33 @@ def effective_settings(
     catalog: "Catalog | None" = None,
 ) -> DialectSettings | None:
     """Merge explicit choices over retained same-language source provenance."""
-    from esolangs.registry._catalog import get_catalog
+    from esolangs.artifacts import ProgramArtifact, TemplateArtifact
+    from esolangs.registry._catalog import get_catalog, resolve_origin
 
     catalog = get_catalog(catalog)
-    from esolangs.artifacts import ProgramArtifact, TemplateArtifact
 
     if settings is not None and not isinstance(settings, DialectSettings):
         raise ArgumentError(
             f"settings must be a DialectSettings object, got {type(settings).__name__}"
         )
     dialect_options(language, settings, catalog=catalog)
-    if not isinstance(program, (ProgramArtifact, TemplateArtifact)) or catalog.resolve(
-        program.language
+    if not isinstance(program, (ProgramArtifact, TemplateArtifact)) or resolve_origin(
+        program.language, catalog=catalog
     ) != catalog.resolve(language):
         return settings
     retained = program.settings
     dialect_options(language, retained, catalog=catalog)
+    return _merge_settings(language, retained, settings, catalog=catalog)
+
+
+def _merge_settings(
+    language: str,
+    retained: DialectSettings | None,
+    settings: DialectSettings | None,
+    *,
+    catalog: "Catalog",
+) -> DialectSettings | None:
+    """Combine validated choices that apply to the same language."""
     if retained is None:
         return settings
     if settings is None:
@@ -99,7 +117,8 @@ def effective_settings(
     )
     if conflicts:
         detail = ", ".join(
-            f"{key}={retained_values[key]!r}, not {explicit_values[key]!r}"
+            f"{key}={_argument_repr(retained_values[key])}, "
+            f"not {_argument_repr(explicit_values[key])}"
             for key in conflicts
         )
         raise ProgramError(

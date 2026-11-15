@@ -1,13 +1,83 @@
 """Catalog filters preserve capability limits across output formats."""
 
 import json
+import os
 import re
+import subprocess
+import sys
 
 import pytest
 
 import esolangs
+from esolangs import cli
+from esolangs.registry import _table
 from tests.support.cli_support import call_both
 from tests.support.pick import languages
+from tests.support.reference import REFERENCE
+
+
+def _python_cli(
+    args: list[str], *, strip_docstrings: bool
+) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        [
+            sys.executable,
+            *(["-OO"] if strip_docstrings else []),
+            "-m",
+            "esolangs",
+            *args,
+        ],
+        env={**os.environ, "PYTHONOPTIMIZE": "0"},
+        capture_output=True,
+        check=False,
+        timeout=15,
+    )
+
+
+def test_empty_catalog_lists_in_every_format(monkeypatch, capsys) -> None:
+    scope = esolangs.Catalog([])
+    monkeypatch.setattr(_table, "CATALOG", scope)
+    monkeypatch.setattr(cli, "LANGUAGES", scope.languages)
+    assert esolangs.list_languages(catalog=scope) == []
+    assert call_both(["list"], capsys) == ("", "")
+    for flags in (["--json"], ["--json", "--details"]):
+        assert call_both(["list", *flags], capsys) == ("[]\n", "")
+    text, error = call_both(["list", "--details"], capsys)
+    assert not error
+    assert text.startswith("language  gen=generator")
+    assert len(text.splitlines()) == 1
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["list", "--details"],
+        ["list", "--json", "--details"],
+        ["list", "--input-shape", "template"],
+        ["list", "--inputs", "8"],
+        ["generate", "--width", "2", REFERENCE, "01"],
+        ["generate", "--balance", REFERENCE, "01"],
+    ],
+)
+def test_metadata_commands_work_without_docstrings(args: list[str]) -> None:
+    ordinary = _python_cli(args, strip_docstrings=False)
+    stripped = _python_cli(args, strip_docstrings=True)
+    assert ordinary.returncode == stripped.returncode == 0, stripped.stderr
+    assert ordinary.stdout == stripped.stdout
+    assert ordinary.stderr == stripped.stderr
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    "args", [["list", "--grep", "."], ["describe", "--spec", REFERENCE]]
+)
+def test_spec_queries_explain_missing_docstrings(args: list[str]) -> None:
+    result = _python_cli(args, strip_docstrings=True)
+    assert result.returncode == 2
+    assert result.stdout == b""
+    assert b"docstring" in result.stderr
+    assert b"-OO" in result.stderr
 
 
 def _names(args, capsys):
@@ -22,6 +92,28 @@ def test_generator_and_interpreter_only_partition_catalog(capsys) -> None:
     assert interpreters == languages(boolean_generator=False)
     assert set(generators).isdisjoint(interpreters)
     assert sorted([*generators, *interpreters]) == esolangs.list_languages()
+
+
+@pytest.mark.medium
+def test_large_input_count_uses_declared_generator_bounds() -> None:
+    count = 10**4401 + 1
+    expected = [
+        name
+        for name in esolangs.list_languages()
+        if (facts := esolangs.describe(name)).boolean_generator
+        and (facts.generator_max_inputs is None or count <= facts.generator_max_inputs)
+    ]
+    assert expected
+    operand = "1" + "0" * 4400 + "1"
+    result = subprocess.run(
+        [sys.executable, "-m", "esolangs", "list", "--json", f"--inputs={operand}"],
+        env={**os.environ, "PYTHONINTMAXSTRDIGITS": "4300"},
+        capture_output=True,
+        timeout=10,
+        check=False,
+    )
+    assert (result.returncode, result.stderr) == (0, b"")
+    assert json.loads(result.stdout) == expected
 
 
 def test_filters_match_in_every_output_format(capsys) -> None:
@@ -52,11 +144,23 @@ def test_grep_searches_the_spec_case_insensitively(capsys) -> None:
     assert _names(["--grep", "zzz-no-spec-says-this"], capsys) == []
 
 
+@pytest.mark.parametrize("pattern", ["--help", "-h", "--version", "-V", "--set", "-s"])
+def test_grep_keeps_option_shaped_values(capsys, pattern: str) -> None:
+    expected = _names([f"--grep={pattern}"], capsys)
+    assert _names(["--grep", pattern], capsys) == expected
+
+
 def test_invalid_filters_are_usage_errors(capsys) -> None:
     cases = [
         (["--generator", "--interpreter-only"], "cannot be combined"),
         (["--grep", "("], "--grep is not a valid regular expression"),
+        (
+            ["--grep", "a{999999999999999999999999999}"],
+            "--grep is not a valid regular expression",
+        ),
+        (["--grep", "(" * 1_000 + "x" + ")" * 1_000], "--grep is not a valid"),
         (["--grep"], "--grep needs a value"),
+        (["--grep", "--", "--json"], "--grep needs a value"),
         (["--grep", "a", "--grep", "b"], "--grep given more than once"),
         (["--source-kind", "grid"], "--source-kind must be one of"),
         (["--answer-mode", "printed"], "--answer-mode must be one of"),

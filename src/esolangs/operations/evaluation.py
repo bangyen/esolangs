@@ -8,12 +8,17 @@ from esolangs.artifacts import (
     ProgramArtifact,
     TemplateArtifact,
 )
-from esolangs.exceptions import ArgumentError, ProgramError
+from esolangs.exceptions import ArgumentError, ProgramError, TemplateError
 from esolangs.limits import ExecutionLimits
-from esolangs.operations.boolean_io import encode_inputs, read_answer
-from esolangs.operations.execution import _execute_outcome
+from esolangs.operations.boolean_io import (
+    _answer_codec,
+    _read_output_answer,
+    encode_inputs,
+)
+from esolangs.operations.execution import _execute_outcome, _execution_route
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._prepared import PreparedProgram
+from esolangs.runtime._program import Program
 from esolangs.runtime._validate import check_bit_count, check_bits
 
 
@@ -26,18 +31,40 @@ def evaluate_artifact(
     prepared: PreparedProgram | None = None,
 ) -> BooleanEvaluation:
     """Bind or encode one row, then decode the answer using its contract."""
-    from esolangs.registry._catalog import get_catalog
+    from esolangs.registry._catalog import get_catalog, resolve_origin
 
     if limits is not None and not isinstance(limits, ExecutionLimits):
         raise ArgumentError("limits must be ExecutionLimits or None")
     catalog = get_catalog(catalog)
-    name = catalog.resolve(artifact.language)
-    contract = catalog.languages[name].contract
-    row = check_bits(bits, "bits")
-    program = artifact.fill(row) if isinstance(artifact, TemplateArtifact) else artifact
+    origin = artifact.language
+    name = resolve_origin(origin, catalog=catalog)
+    if name is None:
+        from esolangs.operations.source import check_origin
+
+        name = catalog.resolve(origin)
+        check_origin(name, origin, catalog=catalog)
+    declaration = catalog.languages[name]
+    contract = declaration.contract
+    values, pattern = _answer_codec(name, contract)
+    row = check_bits(
+        bits,
+        "bits",
+        allow_empty=isinstance(artifact, TemplateArtifact)
+        and artifact.bindings.inputs == 0,
+    )
+    program: ProgramArtifact[Program]
     if isinstance(artifact, TemplateArtifact):
+        if not declaration.parameterized:
+            raise TemplateError(f"{name} has no template generator")
+        program = artifact.fill(row)
         stdin = ""
     else:
+        if declaration.parameterized:
+            raise ArgumentError(
+                f"{name} embeds its inputs in the program; pass the unfilled "
+                "template to evaluate or run the filled program"
+            )
+        program = artifact
         if program.input_arity is not None:
             check_bit_count(row, program.input_arity, f"{name} program")
         stdin = encode_inputs(name, row, catalog=catalog)
@@ -51,22 +78,21 @@ def evaluate_artifact(
             catalog=catalog,
             prepared=prepared,
         ).unwrap()
-        return BooleanEvaluation(
-            read_answer(name, result.output, catalog=catalog), result
-        )
+        try:
+            answer = _read_output_answer(
+                name, result.output, values, pattern, contract.note
+            )
+        except ProgramError as error:
+            error.observation = result
+            error.partial_output = result.output
+            raise
+        return BooleanEvaluation(answer, result)
 
     selected = ExecutionLimits() if limits is None else limits
-    bounded_locally = selected.max_steps is not None and all(
-        limit is None
-        for limit in (
-            selected.preparation_timeout,
-            selected.execution_timeout,
-            selected.total_timeout,
-            selected.max_memory,
-            selected.max_output,
-        )
+    use_worker, preparation_timeout = _execution_route(
+        selected, isolated=selected.max_steps is None, prepared=prepared is not None
     )
-    if bounded_locally:
+    if not use_worker:
         from esolangs.runtime._termination import _termination_result
 
         proof = _termination_result(
@@ -90,12 +116,12 @@ def evaluate_artifact(
             max_output=selected.max_output,
             max_memory=selected.max_memory,
             execution_timeout=selected.execution_timeout,
-            preparation_timeout=selected.preparation_timeout,
+            preparation_timeout=preparation_timeout,
             catalog=catalog,
         )
     answer = "halts" if proof.decision.halts else "diverges"
     return BooleanEvaluation(
-        str(contract.answer_values.index(answer)),
+        str(values.index(answer)),
         proof.observation,
         termination=proof.decision,
     )
@@ -113,9 +139,11 @@ def evaluate(
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
-        ProgramError: ``artifact`` is not an artifact, or belongs to
-            another language.
-        ArgumentError: ``bits`` is not one 0 or 1 per input.
+        ProgramError: ``artifact`` is not an artifact, belongs to another
+            language, or that language's Boolean contract is invalid.
+        ArgumentError: ``bits`` is not one 0 or 1 per input, or an embedded
+            input requires the unfilled template.
+        TemplateError: ``artifact`` is a template for a stdin language.
         EsolangError: Any error :func:`esolangs.run` raises for the row.
     """
     from esolangs.registry._catalog import get_catalog
@@ -124,6 +152,7 @@ def evaluate(
     name = catalog.resolve(language)
     if not isinstance(artifact, (ProgramArtifact, TemplateArtifact)):
         raise ProgramError("evaluation requires a program or template artifact")
-    if catalog.resolve(artifact.language) != name:
-        raise ProgramError(f"artifact belongs to {artifact.language}, not {name}")
+    from esolangs.operations.source import check_origin
+
+    check_origin(name, artifact.language, catalog=catalog)
     return evaluate_artifact(artifact, bits, limits=limits, catalog=catalog)

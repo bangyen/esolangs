@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import sys
 from contextlib import nullcontext
+from time import monotonic
 
 from esolangs import ExecutionLimits, run
 from esolangs.cli.args import (
+    _VALUE_OPTIONS,
     _check_count,
     _errors,
     _fail,
@@ -17,15 +19,14 @@ from esolangs.cli.args import (
     _pop_set_pairs,
     _scale_of,
     _seed_of,
+    _settings_arguments,
     _settings_of,
     _split_positional,
     _timeout_of,
 )
 from esolangs.cli.hints import (
     _TIMEOUT_EXIT,
-    _as_argument,
     _exit_code,
-    _stdin_hint,
     _template_hint,
     _timeout_text,
 )
@@ -43,26 +44,30 @@ from esolangs.exceptions import (
     ExecutionBudgetError,
     TemplateError,
 )
-from esolangs.registry import LANGUAGES, resolve, template_char
+from esolangs.operations.execution import default_total
+from esolangs.registry import get_catalog
 from esolangs.runtime._execution import check_seed_for
-from esolangs.runtime._isolated import check_memory
+from esolangs.runtime._isolated import _acquisition_started_at, check_memory
+from esolangs.runtime._source import check_scale_for
+from esolangs.runtime.memory import format_integer
 from esolangs.settings import dialect_options
+
+
+def _remaining(timeout: float | None, elapsed: float, flag: str) -> float | None:
+    """Charge acquisition time to the original deadline."""
+    if timeout is None:
+        return None
+    remaining = timeout - elapsed
+    if remaining <= 0:
+        _fail(f"{flag} expired while loading the program or stdin", _TIMEOUT_EXIT)
+    return remaining
 
 
 def _run(rest: list[str]) -> None:
     """Run a program through its interpreter and write its output."""
+    started = monotonic()
     rest, set_pairs = _pop_set_pairs(rest)
-    value_options = {
-        "--execution-timeout",
-        "--total-timeout",
-        "--preparation-timeout",
-        "--seed",
-        "--scale",
-        "--max-output",
-        "--max-memory",
-        "--max-steps",
-        "--settings",
-    }
+    value_options = _VALUE_OPTIONS["run"] - {"--set"}
     rest, options = _pop_options(rest, value_options)
     # The value is checked here, before the positionals are counted.  It ran
     # after, so `run --execution-timeout brainfuck prog.txt` -- a forgotten number --
@@ -82,10 +87,26 @@ def _run(rest: list[str]) -> None:
     # A cap selects the worker, as run(max_output=...) does; both flags
     # exited 2 with "requires --isolated".
     isolated = bool({"--isolated", "--max-output", "--max-memory"} & {*flags, *options})
-    if isolated and timeout is None and total is None:
-        timeout = 30.0
-    # Reading the file and stdin is acquisition, which either deadline bounds.
-    waited = timeout if timeout is not None else total
+    worker_total = (
+        default_total(total, timeout)
+        if isolated or timeout is not None or preparation is not None
+        else total
+    )
+    # File and stdin share the tightest acquisition budget. Execution gets
+    # its own execution_timeout after the worker has prepared the program.
+    acquisition, flag = min(
+        (
+            (bound, flag)
+            for bound, flag in (
+                (worker_total, "--total-timeout"),
+                (preparation, "--preparation-timeout"),
+                (timeout, "--execution-timeout"),
+            )
+            if bound is not None
+        ),
+        default=(None, ""),
+        key=lambda pair: pair[0],
+    )
     max_output = None
     if "--max-output" in options:
         max_output = _integer(
@@ -95,10 +116,16 @@ def _run(rest: list[str]) -> None:
     max_memory = None
     if "--max-memory" in options:
         max_memory = _integer(
-            options["--max-memory"], "--max-memory", kind="a positive integer"
+            options["--max-memory"],
+            "--max-memory",
+            kind="a positive integer",
+            parse=int,
         )
         if max_memory < 1:
-            _fail(f"--max-memory must be a positive integer, got {max_memory}")
+            _fail(
+                "--max-memory must be a positive integer, got "
+                f"{format_integer(max_memory)}"
+            )
         try:
             check_memory(max_memory, isolated=isolated)
         except ArgumentError as exc:  # "max_memory is supported only on Linux"
@@ -106,30 +133,48 @@ def _run(rest: list[str]) -> None:
     rest = _split_positional(rest, set(), value_options | {"--set", "--isolated"})
     seed = _seed_of(options)
     scale = _scale_of(options)
-    if flags.count("--isolated") > 1:
-        _fail("--isolated given more than once")
+    settings_arguments = _settings_arguments(options, set_pairs)
     _check_count("run", rest, 2)
     language, path = rest
-    settings = _settings_of(options, set_pairs, language=language)
+    settings = _settings_of(settings_arguments, language=language)
+    catalog = get_catalog()
     # Resolved *before* stdin is read.  It was after, so
     # `esolangs run NotALang prog.txt` with stdin held open blocked forever
     # without ever saying the language was unknown -- the one thing it could
     # have answered without reading a byte.
     with _errors():
-        dialect_options(language, settings)
-        declaration = LANGUAGES[resolve(language)]
+        dialect_options(language, settings, catalog=catalog)
+        declaration = catalog.languages[catalog.resolve(language)]
         # Before stdin too: held open, `run --seed 1 brainfuck` hung here.
-        check_seed_for(declaration.name, seed)
+        check_seed_for(declaration.name, seed, catalog=catalog)
+        check_scale_for(declaration.name, scale, catalog=catalog)
     # No Boolean-answer notes here: run takes any program, and the
     # termination contract (halt 0, diverge 1) is a generated program's,
     # stated by describe and read-answer.
-    program = _read_program(path, waited, language=language)
-    stdin = _read_stdin(waited, _stdin_hint(declaration))
+    program = _read_program(
+        path,
+        _remaining(acquisition, monotonic() - started, flag),
+        language=declaration.name,
+        timeout_flag=flag,
+        settings=settings,
+        catalog=catalog,
+    )
     try:
+        if scale is None and program.scale is not None:
+            check_scale_for(declaration.name, program.scale, catalog=catalog)
+        stdin = ""
+        if declaration.runtime.reads_stdin:
+            stdin = _read_stdin(
+                _remaining(acquisition, monotonic() - started, flag),
+                "; send the input this program needs, or close stdin",
+                timeout_flag=flag,
+            )
+        _remaining(acquisition, monotonic() - started, flag)
         with (
             _unbounded_notice("run")
-            if waited is None and max_steps is None
-            else nullcontext()
+            if acquisition is None and max_steps is None
+            else nullcontext(),
+            _acquisition_started_at(started),
         ):
             output = run(
                 language,
@@ -147,6 +192,7 @@ def _run(rest: list[str]) -> None:
                 scale=scale,
                 isolated=isolated,
                 settings=settings,
+                catalog=catalog,
             ).output
     except TemplateError as exc:
         _fail(_template_hint(exc, language))
@@ -166,17 +212,8 @@ def _run(rest: list[str]) -> None:
     # Piped output stays byte-exact -- it gets compared and diffed -- but a
     # result with no trailing newline runs into the next shell prompt.
     if output and not output.endswith("\n") and sys.stdout.isatty():
-        sys.stdout.write("\n")
-    empty = isinstance(program.source, str) and not program.source.strip()
-    slot = template_char(declaration.id)
-    if slot is not None and isinstance(program.source, str) and slot in program.source:
-        # Hand-written source may use the character; a filled template never
-        # does, and an unfilled one runs as nonsense (dogfood, 2.0.0).
-        _note(
-            f"note: {path} contains {slot!r}, the unfilled input slot of a "
-            f"generated template; fill it with: esolangs generate --bits "
-            f"<bits> {_as_argument(language)} <table>"
-        )
+        _write_output("\n")
+    empty = isinstance(program.source, str) and not program.source
     if empty:
         # Legal, and almost never what was meant: an empty file is what you
         # get from a redirect that failed or a generate that was never run.
@@ -187,7 +224,7 @@ def _run(rest: list[str]) -> None:
     # the alternative is a blank line and no way to tell the two apart; a
     # pipe still receives exactly the empty output.
     if not output and sys.stdout.isatty():
-        sys.stderr.write(
+        _note(
             f"{language}: the program ran and printed nothing"
-            f"{' (the file is empty)' if empty else ''}\n"
+            f"{' (the file is empty)' if empty else ''}"
         )

@@ -1,12 +1,16 @@
 """Compressed transport preserves source, provenance and expanded size."""
 
 import gzip
+import os
+import stat
+from os import fspath
 from pathlib import Path
 
 import pytest
 
 import esolangs
 from esolangs.compressed import CompressedText
+from esolangs.runtime._files import explicit_path, write_staged
 from esolangs.runtime._source import text_source
 from scripts.source_units import source_units
 from tests.support.reference import REFERENCE
@@ -31,6 +35,107 @@ def test_streaming_text_round_trip_and_size(tmp_path: Path) -> None:
         CompressedText(b"")
 
 
+def test_compressed_writers_publish_only_after_success(
+    tmp_path: Path, monkeypatch
+) -> None:
+    program = CompressedText.repeated("+", 1)
+    destination = tmp_path / "source.gz"
+    destination.write_bytes(b"existing file")
+
+    def refuse_replace(staged, requested):
+        assert fspath(requested) == fspath(destination)
+        assert staged.read_bytes() == program.to_gzip()
+        raise PermissionError("replacement refused")
+
+    monkeypatch.setattr(Path, "replace", refuse_replace)
+    for save in (
+        program.to_file,
+        lambda path: esolangs.to_file(REFERENCE, program, path, gzip=True),
+    ):
+        with pytest.raises(
+            esolangs.ProgramError, match=r"source\.gz.*replacement refused"
+        ):
+            save(destination)
+        assert destination.read_bytes() == b"existing file"
+        assert list(tmp_path.iterdir()) == [destination]
+
+
+def test_compressed_writers_replace_links_without_changing_the_referent(
+    tmp_path: Path,
+) -> None:
+    program = CompressedText.repeated("+", 1)
+    original = tmp_path / "original.gz"
+    original.write_bytes(b"original")
+    destination = tmp_path / "link.gz"
+    for save in (
+        program.to_file,
+        lambda path: esolangs.to_file(REFERENCE, program, path, gzip=True),
+    ):
+        try:
+            destination.symlink_to(original)
+        except OSError as error:
+            pytest.skip(f"symlinks unavailable: {error}")
+        save(destination)
+        assert not destination.is_symlink()
+        assert destination.read_bytes() == program.to_gzip()
+        assert original.read_bytes() == b"original"
+        destination.unlink()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX permission bits")
+def test_native_writers_preserve_regular_destination_permissions(
+    tmp_path: Path,
+) -> None:
+    program = CompressedText.repeated("+", 1)
+    original = tmp_path / "private-source"
+    original.write_bytes(b"original")
+    original.chmod(0o600)
+    destination = tmp_path / "export"
+    previous_mask = os.umask(0o022)
+    try:
+        for save in (
+            program.to_file,
+            lambda path: esolangs.to_file(REFERENCE, program, path, gzip=True),
+        ):
+            destination.hardlink_to(original)
+            save(destination)
+            assert destination.read_bytes() == program.to_gzip()
+            assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+            assert original.read_bytes() == b"original"
+            assert stat.S_IMODE(original.stat().st_mode) == 0o600
+
+            destination.unlink()
+            save(destination)
+            assert stat.S_IMODE(destination.stat().st_mode) == 0o644
+
+            destination.unlink()
+            destination.symlink_to(original)
+            save(destination)
+            assert not destination.is_symlink()
+            assert stat.S_IMODE(destination.stat().st_mode) == 0o644
+            assert stat.S_IMODE(original.stat().st_mode) == 0o600
+            destination.unlink()
+    finally:
+        os.umask(previous_mask)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX permission bits")
+def test_staged_write_uses_mode_tightened_during_writing(tmp_path: Path) -> None:
+    destination = tmp_path / "export"
+    destination.write_bytes(b"old source")
+    destination.chmod(0o644)
+
+    def chunks():
+        yield b"new "
+        assert destination.read_bytes() == b"old source"
+        destination.chmod(0o600)
+        yield b"source"
+
+    write_staged(explicit_path(destination), chunks())
+    assert destination.read_bytes() == b"new source"
+    assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+
+
 @pytest.mark.parametrize(
     "data",
     [
@@ -46,6 +151,128 @@ def test_corrupt_or_non_utf8_gzip_is_a_program_error(data: bytes) -> None:
         CompressedText(data)
 
 
+@pytest.mark.parametrize("tail", [b"\xf0\x9f\xff", b"\xf0\x9f"])
+def test_invalid_utf8_offset_spans_gzip_decode_blocks(tail: bytes, monkeypatch) -> None:
+    monkeypatch.setattr("esolangs.compressed._BLOCK", 4)
+    invalid = gzip.compress(b"abc" + tail, mtime=0)
+    with pytest.raises(esolangs.ProgramError, match="invalid UTF-8 at decoded byte 3"):
+        CompressedText(invalid)
+
+
+def test_existing_gzip_counts_only_through_first_chunk_over_budget() -> None:
+    class Monitored(CompressedText):
+        def chunks(self):
+            yield "ab"
+            pytest.fail("source kept decoding after exceeding its generation-work cap")
+
+    data = gzip.compress(b"abcd", mtime=0)
+    limits = esolangs.TextLimits(plain_chars=0, generation_chars=1, gzip_bytes=100)
+    with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
+        Monitored(data, limits=limits)
+
+
+def test_gzip_cap_below_empty_member_refuses_before_acquiring_chunks() -> None:
+    class Unreadable:
+        def __iter__(self):
+            pytest.fail("an impossible gzip cap acquired the chunk provider")
+
+    limits = esolangs.TextLimits(plain_chars=0, generation_chars=0, gzip_bytes=19)
+    with pytest.raises(esolangs.ArgumentError, match="chunks must be an iterable"):
+        CompressedText.from_chunks(None, limits=limits)
+    with pytest.raises(esolangs.GeneratorCapError, match="19-byte file cap"):
+        CompressedText.from_chunks(Unreadable(), limits=limits)
+
+
+def test_empty_gzip_member_fits_exact_byte_cap() -> None:
+    limits = esolangs.TextLimits(plain_chars=0, generation_chars=0, gzip_bytes=20)
+    empty = CompressedText.from_chunks((), limits=limits)
+    assert len(empty.to_gzip()) == 20
+    assert CompressedText(empty.to_gzip(), limits=limits) == empty
+    api = esolangs.Language(REFERENCE)
+    assert api.from_json(api.to_json(empty)).source == empty
+
+
+def test_oversized_repeat_reports_the_work_cap_without_rendering() -> None:
+    cap = 10**5000
+    limits = esolangs.TextLimits(plain_chars=0, generation_chars=cap, gzip_bytes=100)
+    with pytest.raises(esolangs.GeneratorCapError, match="character work cap"):
+        CompressedText.repeated("x", cap + 1, limits=limits)
+
+
+def test_gzip_budget_and_hash_use_builtin_bytes() -> None:
+    class Buffer(bytes):
+        __hash__ = None
+
+        def __len__(self):
+            return 1
+
+        def __bytes__(self):
+            return b"unrelated"
+
+    data = gzip.compress(b"x", mtime=0)
+    buffer = Buffer(data)
+    original = CompressedText(data)
+    restored = CompressedText(buffer)
+    assert type(restored.data) is bytes
+    assert hash(restored) == hash(original)
+    assert restored.to_gzip() == data
+    limits = esolangs.TextLimits(plain_chars=1, generation_chars=1, gzip_bytes=1)
+    with pytest.raises(esolangs.GeneratorCapError, match="file cap"):
+        CompressedText(buffer, limits=limits)
+
+
+def test_compression_revalidates_budget_fields_from_a_subclass() -> None:
+    class UncheckedLimits(esolangs.TextLimits):
+        def __post_init__(self) -> None:
+            pass
+
+    limits = UncheckedLimits(plain_chars=-1, generation_chars=2, gzip_bytes=100)
+    with pytest.raises(esolangs.ArgumentError, match="nonnegative"):
+        CompressedText.from_chunks(("..",), limits=limits)
+
+
+def test_compression_uses_underlying_string_contents_and_length() -> None:
+    class Text(str):
+        def __len__(self):
+            return 100
+
+        def __str__(self):
+            return "other"
+
+        def encode(self, *_args, **_kwargs):
+            return b"other"
+
+    limits = esolangs.TextLimits(plain_chars=2, generation_chars=2, gzip_bytes=100)
+    compressed = CompressedText.from_chunks((Text("x"), Text("x")), limits=limits)
+    assert compressed == CompressedText(compressed.to_gzip(), limits=limits)
+    assert compressed == CompressedText.repeated(Text("x"), 2, limits=limits)
+    assert str(compressed) == "xx"
+
+
+@pytest.mark.medium
+def test_raw_export_cap_does_not_prevent_loading_compressed_source(
+    tmp_path: Path,
+) -> None:
+    api = esolangs.Language(REFERENCE)
+    budget = esolangs.TextLimits(plain_chars=0, generation_chars=2, gzip_bytes=100)
+    compressed = CompressedText.from_chunks(("+.",), limits=budget)
+    artifact = api.from_source(compressed)
+    assert api.prepare(artifact).run().output == "\x01"
+    for limits in (
+        None,
+        esolangs.ExecutionLimits(max_steps=2),
+        esolangs.ExecutionLimits(total_timeout=5),
+    ):
+        assert api.run(artifact, limits=limits).output == "\x01"
+    path = tmp_path / "program"
+    with pytest.raises(esolangs.GeneratorCapError, match="raw text"):
+        api.to_file(artifact, path)
+    api.to_file(artifact, path, gzip=True)
+    assert path.read_bytes() == compressed.to_gzip()
+    with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
+        CompressedText.from_chunks(("++.",), limits=budget)
+
+
 def test_wrapping_preserves_characters_and_bounds_lines() -> None:
     program = CompressedText.repeated("x", 100000)
     wrapped = program.wrapped(37)
@@ -56,6 +283,19 @@ def test_wrapping_preserves_characters_and_bounds_lines() -> None:
         program.wrapped(0)
     with pytest.raises(ValueError, match="character"):
         CompressedText.repeated("xx", 1)
+
+
+def test_wrapping_counts_the_newline_at_an_exact_width() -> None:
+    class Width(int):
+        def __int__(self) -> int:
+            return 1
+
+    limits = esolangs.TextLimits(plain_chars=3, generation_chars=3, gzip_bytes=100)
+    program = CompressedText.from_chunks(("ab",), limits=limits)
+    assert program.wrapped(Width(2)) == program.wrapped(2)
+    assert str(program.wrapped(2)) == "ab\n"
+    with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
+        program.wrapped(1)
 
 
 def test_compressed_source_retains_language_origin() -> None:

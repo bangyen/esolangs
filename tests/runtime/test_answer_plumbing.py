@@ -105,6 +105,46 @@ class TestATemplateCarriesItsSetters:
         with pytest.raises(ValueError, match="expected 2 bits"):
             fill_runs("$$", "$", (("a", "b"), ("c", "d")), [1])
 
+    def test_standalone_bindings_validate_source_and_spans(self) -> None:
+        bindings = esolangs.TemplateBindings(setters=(("+", "-"),))
+        assert bindings.fill("a$b", [1], spans=[(1, 2)]) == "a-b"
+        for source, spans in (("abc", None), ("abc", ((1, 2),)), ("a$b", ())):
+            with pytest.raises(esolangs.TemplateError):
+                bindings.fill(source, [1], spans=spans)
+
+    def test_template_freezes_text_and_tuple_subclasses(self) -> None:
+        class Text(str):
+            __hash__ = None
+
+            def __str__(self):
+                return "other"
+
+            def __len__(self):
+                return 2
+
+        class Span(tuple):
+            __hash__ = None
+
+            def __iter__(self):
+                return iter((1, 2))
+
+        bindings = esolangs.TemplateBindings(
+            char=Text("$"), setters=((Text("+"), Text("-")),)
+        )
+        spans = (Span((0, 1)),)
+        template = esolangs.TemplateArtifact(
+            Text("$"), TEMPLATED, bindings, spans=spans
+        )
+        plain = esolangs.TemplateArtifact(
+            "$", TEMPLATED, esolangs.TemplateBindings(setters=(("+", "-"),))
+        )
+        assert template == plain
+        assert hash(template) == hash(plain)
+        assert template.fill([1]).source == "-"
+        assert bindings.fill(Text("$"), [0], spans=spans) == "+"
+        with pytest.raises(esolangs.TemplateError, match="differ in width"):
+            esolangs.TemplateBindings(setters=((Text("ab"), Text("c")),))
+
     def test_a_zero_width_setter_has_an_empty_run(self) -> None:
         """An input spelled as nothing on both branches fills to nothing."""
         from esolangs._bindings import fill_runs, runs

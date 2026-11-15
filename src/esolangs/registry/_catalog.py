@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import difflib
+import re
 import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Mapping
@@ -23,6 +24,7 @@ class Catalog:
     _by_id: Mapping[str, str]
     _by_folded: Mapping[str, str]
     _by_boolean: Mapping[str, LanguageDeclaration]
+    _example_stems: Mapping[str, str]
     _runners: Mapping[str, tuple[str, bool]]
     _interpreters: Mapping[str, str]
 
@@ -35,8 +37,6 @@ class Catalog:
             ) from error
         if any(not isinstance(lang, LanguageDeclaration) for lang in records):
             raise ArgumentError("catalog entries must be LanguageDeclaration records")
-        if any(not isinstance(lang.aliases, tuple) for lang in records):
-            raise ArgumentError("catalog aliases must be immutable tuples")
         languages = {lang.name: lang for lang in records}
         if len(languages) != len(records):
             raise ArgumentError("catalog language names must be unique")
@@ -45,10 +45,12 @@ class Catalog:
             raise ArgumentError("catalog language identifiers must be unique")
         folded: dict[str, str] = {}
         for language in records:
-            for spelling in (language.name, *language.aliases):
-                key = spelling.casefold()
+            for spelling in (language.id, language.name, *language.aliases):
+                key = spelling.strip().casefold()
                 if key in folded and folded[key] != language.name:
-                    raise ArgumentError("catalog aliases must have one owner")
+                    raise ArgumentError(
+                        "catalog names, identifiers, and aliases must have one owner"
+                    )
                 folded[key] = language.name
         object.__setattr__(self, "languages", MappingProxyType(languages))
         object.__setattr__(self, "_by_id", MappingProxyType(ids))
@@ -58,6 +60,18 @@ class Catalog:
             "_by_boolean",
             MappingProxyType({lang.id: lang for lang in records if lang.has_backend}),
         )
+        stems = {}
+        for lang in records:
+            if not lang.has_backend or lang.runtime.interpreter is None:
+                continue
+            # Windows rejects punctuation such as `?`; slash names also need IDs.
+            stem = lang.name.lower().replace(" ", "-")
+            stems[lang.id] = (
+                lang.id.replace("_", "-")
+                if re.search(r'[/*()+<>:"\\|?]', stem)
+                else stem
+            )
+        object.__setattr__(self, "_example_stems", MappingProxyType(stems))
         object.__setattr__(
             self,
             "_runners",
@@ -74,9 +88,9 @@ class Catalog:
             "_interpreters",
             MappingProxyType(
                 {
-                    lang.name: f"esolangs.languages.{lang.id}.interpreter"
+                    lang.name: f"esolangs.languages.{module}.interpreter"
                     for lang in records
-                    if lang.runtime.interpreter is not None
+                    if (module := lang.runtime.interpreter) is not None
                 }
             ),
         )
@@ -114,6 +128,7 @@ class Catalog:
             raise ArgumentError(
                 f"a language name must be a string, got {type(name).__name__}"
             )
+        name = str.__str__(name)
         if name in self.languages:
             return name
         match = self._by_folded.get(name.strip().casefold())
@@ -162,3 +177,24 @@ def get_catalog(catalog: Catalog | None = None) -> Catalog:
     if not isinstance(catalog, Catalog):
         raise ArgumentError("catalog must be a Catalog")
     return catalog
+
+
+def resolve_origin(origin: str, *, catalog: Catalog) -> str | None:
+    """Resolve canonical display-name spellings used as stored ownership."""
+    origin = str.__str__(origin)
+    if origin in catalog.languages:
+        return origin
+    folded = origin.strip().casefold()
+    owner = catalog._by_folded.get(folded)  # noqa: SLF001 - catalog-owned index
+    if owner is not None and folded == owner.strip().casefold():
+        return owner
+    slug = canonical_id(origin)
+    owner = catalog._by_id.get(slug)  # noqa: SLF001 - catalog-owned index
+    # A lookup alias or unrelated ID can name a different owner in another scope.
+    if (
+        owner is not None
+        and slug == canonical_id(owner)
+        and not (_symbols(origin) - _symbols(owner))
+    ):
+        return owner
+    return None

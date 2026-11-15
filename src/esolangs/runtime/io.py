@@ -11,11 +11,22 @@ from __future__ import annotations
 
 import io as _stdlib_io
 import re
+from collections.abc import Callable
 
 from esolangs.exceptions import ArgumentError, InputExhaustedError
-from esolangs.runtime._input import InputSource, read_input
-from esolangs.runtime.memory import parse_integer
+from esolangs.runtime._input import CheckedInput, InputSource, read_input
+from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
+
+
+def _output_text(value: object) -> str:
+    """Render builtin integers in decimal even above Python's digit cap."""
+    try:
+        return str(value)
+    except ValueError:
+        if type(value) is int:
+            return format_integer(value)
+        raise
 
 
 class IO:
@@ -37,7 +48,7 @@ class IO:
         return input(prompt)
 
     def _write(self, value: object) -> None:
-        print(value, end="")
+        print(_output_text(value), end="")
 
     def print_str(self, text: str) -> None:
         r"""Write ``text`` as-is, adding no trailing newline of its own.
@@ -53,7 +64,7 @@ class IO:
             self._newline = not text.endswith("\n")
 
     def print_value(self, value: object) -> None:
-        """Write any value the way ``print(value, end="")`` would."""
+        """Write a value's text representation without adding a newline."""
         self._write(value)
         self._newline = True
 
@@ -251,8 +262,8 @@ class ScriptedIO(IO):
     def _read(self, _prompt: str) -> str:
         r"""Read one ``\n``-terminated line.
 
-        A trailing ``\r`` is stripped, so ``\r\n`` reads as one line
-        terminator.  Character reads (``_read_char``) deliberately do not
+        A ``\r`` immediately before ``\n`` is part of the line terminator.
+        Character reads (``_read_char``) deliberately do not
         do this: they return the raw text, ``\\r`` included.  Line reads
         see lines; character reads see characters -- the two views share
         one offset cursor but normalize differently, by design.
@@ -261,14 +272,13 @@ class ScriptedIO(IO):
             self._exhausted("line")
         end = self._source.find("\n", self._offset)
         if end < 0:
-            end = len(self._source)
-            stop = end
+            value = self._source[self._offset :]
+            self._offset = len(self._source)
         else:
-            stop = end + 1
-        value = self._source[self._offset : end]
-        self._offset = stop
+            value = self._source[self._offset : end].removesuffix("\r")
+            self._offset = end + 1
         self._line_reads += 1
-        return value.removesuffix("\r")
+        return value
 
     def _read_char(self, _prompt: str) -> str:
         self._character_reads = True
@@ -289,8 +299,19 @@ class ScriptedIO(IO):
         return self._offset
 
     def _write(self, value: object) -> None:
-        self._buffer.write(str(value))
+        self._buffer.write(_output_text(value))
 
     def getvalue(self) -> str:
         """Return everything written so far."""
         return self._buffer.getvalue()
+
+
+def _scripted_io(
+    stdin: CheckedInput, factory: Callable[[InputSource], ScriptedIO]
+) -> ScriptedIO:
+    """Use the bound reader for standard I/O and the stream for custom factories."""
+    if isinstance(stdin, (str, bytes)):
+        return factory(stdin)
+    if factory is ScriptedIO:
+        return ScriptedIO(read_input(stdin))
+    return factory(stdin.stream)

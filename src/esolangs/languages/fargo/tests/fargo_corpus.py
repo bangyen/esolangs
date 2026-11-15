@@ -123,10 +123,10 @@ def cases():
         Case(
             "$\n% 100111000100000 1\n% 100111000100000 $\n$",
             "0",
-            name="postcommit-decimal-limit",
+            name="large-decimal-output",
         )
     )
-    result.append(Case("[?] [] 1 " + "1" * 20000, "0", name="pure-diagnostic-limit"))
+    result.append(Case("[?] [] 1 " + "1" * 20000, "0", name="large-array-index"))
     result.append(Case("1" * 20000, "0", name="cycle-render-limit"))
     canonical = "a @ 0\nb @ 1\n% 0 & b a\n$\n\n"
     for number in range(4):

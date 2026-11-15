@@ -2,6 +2,9 @@
 
 import gzip
 import json
+import os
+import shlex
+import subprocess
 import sys
 from io import StringIO
 from pathlib import Path
@@ -12,7 +15,7 @@ import pytest
 import esolangs
 from esolangs.cli import _generate, main
 from esolangs.registry import LANGUAGES
-from tests.support.cli_support import _program, _refused, call_main, run_cli
+from tests.support.cli_support import _failure, _program, _refused, call_main, run_cli
 from tests.support.pick import first
 from tests.support.reference import REFERENCE
 
@@ -30,7 +33,7 @@ TABLE3 = "01101001"
 
 class TestInProcess:
     def test_generating_a_raster_writes_png_bytes(
-        self, capsysbinary: pytest.CaptureFixture[bytes]
+        self, capsysbinary: pytest.CaptureFixture[bytes], tmp_path: Path
     ) -> None:
         """Raster ``generate`` writes the image; ``--plain`` says it did nothing."""
         argv = ["esolangs", "generate", "--plain", _RASTER, "0110"]
@@ -42,6 +45,12 @@ class TestInProcess:
         out, err = capsysbinary.readouterr()
         assert err == b"note: --plain has no effect on a raster; it is PNG\n"
         assert out.startswith(b"\x89PNG\r\n\x1a\n")
+        path = tmp_path / "generated.png"
+        path.write_bytes(out)
+        api = esolangs.Language(_RASTER)
+        restored = api.from_file(path)
+        assert restored.input_arity == 2
+        assert api.evaluate(restored, [1, 0]).answer == "1"
         image = esolangs.Raster.from_png(out)
         stdin = esolangs.encode_inputs(_RASTER, [1, 0])
         assert (
@@ -59,6 +68,63 @@ class TestInProcess:
             call_main(["generate", "--scale", "999999999", _RASTER, "0110"], capsys)
         assert exc.value.code == 2
         assert "pixel limit" in capsys.readouterr().err
+
+    @pytest.mark.medium
+    def test_large_scale_reaches_the_pixel_limit(self, tmp_path: Path) -> None:
+        language = first(source_kind="raster", state_model="stack")
+        cap = sys.int_info.str_digits_check_threshold
+        huge = 10 ** (cap + 1) - 1
+        api = esolangs.Language(language)
+
+        def generate(scale: str) -> subprocess.CompletedProcess[bytes]:
+            return subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "esolangs",
+                    "generate",
+                    f"--scale={scale}",
+                    language,
+                    "01",
+                ],
+                env={**os.environ, "PYTHONINTMAXSTRDIGITS": str(cap)},
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+
+        with pytest.raises(esolangs.ArgumentError, match="pixel limit"):
+            api.generate("01", scale=huge)
+        rejected = generate("9" * (cap + 1))
+        assert (rejected.returncode, rejected.stdout) == (2, b"")
+        assert b"pixel limit; use a smaller scale" in rejected.stderr
+
+        control = generate("2")
+        path = tmp_path / "scaled.png"
+        api.to_file(api.generate("01", scale=2), path)
+        assert (control.returncode, control.stdout, control.stderr) == (
+            0,
+            path.read_bytes(),
+            b"",
+        )
+        assert api.evaluate(api.from_file(path), [1]).answer == "1"
+
+    def test_raster_scale_hint_names_the_working_cli_flag(
+        self, tmp_path, capsys
+    ) -> None:
+        language = first(source_kind="raster", state_model="stack")
+        program = esolangs.generate(language, "01")
+        assert isinstance(program.source, esolangs.Raster)
+        path = tmp_path / "program.png"
+        esolangs.to_file(language, program, path)
+        invalid_scale = len(program.source.rows) + 1
+        _, error = _failure(
+            ["run", "--scale", str(invalid_scale), language, str(path)], capsys
+        )
+        assert "use --scale 1" in error
+        stdin = esolangs.encode_inputs(language, [1])
+        output = call_main(["run", "--scale", "1", language, str(path)], capsys, stdin)
+        assert esolangs.read_answer(language, output) == "1"
 
     @pytest.mark.parametrize("closed_streams", ["stdout", "both"])
     def test_a_closed_stdout_object_exits_120(self, closed_streams: str) -> None:
@@ -122,6 +188,7 @@ class TestInProcess:
         captured = capsys.readouterr()
         assert captured.out == "\x01" * 3
         assert "output limit exceeded" in captured.err
+        assert "raise --max-output" in captured.err
 
     def test_spec_json_is_the_spec(self, capsys: pytest.CaptureFixture[str]) -> None:
         """``--spec --json`` printed every fact, ignoring ``--spec``."""
@@ -245,16 +312,16 @@ class TestProgramFailuresAreReported:
         assert result.returncode == 0
         assert result.stdout == "\x01"
         assert result.stderr == ""
-        # A template language's unfilled slot still runs, as the API's
-        # literal source would, but both commands say so on stderr.
+        # Generation knows the bindings. Running the file sees literal source.
         template = run_cli("generate", TEMPLATED, "0110")
+        assert template.returncode == 0
         assert (
             "input slots; fill them with: esolangs generate --bits" in template.stderr
         )
         path = _program(tmp_path, template.stdout)
         result = run_cli("run", TEMPLATED, str(path), stdin="")
         assert result.returncode == 0
-        assert "unfilled input slot" in result.stderr
+        assert result.stderr == ""
 
 
 class TestOutputAndAbridging:
@@ -265,6 +332,27 @@ class TestOutputAndAbridging:
         data = capsysbinary.readouterr().out
         expected = esolangs.generate(REFERENCE, "01").source + "\n"
         assert gzip.decompress(data).decode() == expected
+
+    @pytest.mark.medium
+    def test_template_fill_hint_keeps_export_flags(
+        self, capsysbinary, tmp_path
+    ) -> None:
+        language = first(parameterized=True, answer_mode="output")
+        original = ["--gzip", "--width=3", language, "01"]
+        _generate(original)
+        stderr = capsysbinary.readouterr().err.decode()
+        command = shlex.split(stderr.split("fill them with: ", 1)[1])
+        assert command == ["esolangs", "generate", "--bits", "<bits>", *original]
+        path = tmp_path / "program.gz"
+        for bit in "01":
+            command[3] = bit
+            _generate(command[2:])
+            data = capsysbinary.readouterr().out
+            assert data.startswith(b"\x1f\x8b")
+            path.write_bytes(data)
+            result = run_cli("run", language, str(path))
+            assert result.returncode == 0, result.stderr
+            assert esolangs.read_answer(language, result.stdout) == bit
 
     def test_a_trailing_newline_is_added_only_for_a_terminal(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -280,15 +368,22 @@ class TestOutputAndAbridging:
     ) -> None:
         """PNG and gzip bytes went to the terminal unannounced."""
         with patch.object(sys.stdout, "isatty", lambda: True):
-            for args in (
-                ["generate", _RASTER, "0110"],
-                ["generate", _GZIP, "01"],
-                ["generate", REFERENCE, "01", "--gzip"],
+            for args, alternative in (
+                (["generate", _RASTER, "0110"], ""),
+                (["generate", _GZIP, "01"], " or pass --plain"),
+                (
+                    ["generate", REFERENCE, "01", "--gzip"],
+                    " or replace --gzip with --plain",
+                ),
             ):
                 with pytest.raises(SystemExit) as exit_:
                     call_main(args, capsys)
                 assert exit_.value.code == 2
-                assert "redirect stdout" in capsys.readouterr().err
+                output = capsys.readouterr()
+                assert not output.out
+                assert output.err.rstrip().endswith(
+                    f"redirect stdout to a file{alternative}"
+                )
 
 
 class TestGenerateArgumentTypes:
@@ -370,12 +465,117 @@ _REFUSALS = {
         "encode-inputs brainfuck 2x",
         "0s and 1s",
     ),
-    "read_answer_says_so_when_given_nothing": (
-        "read-answer brainfuck",
-        "nothing on stdin",
-    ),
     "a_swallowed_table_is_named": ("generate brainfuck --width 0110", "--width"),
 }
+
+
+def test_option_passes_cannot_steal_another_options_value(capsys) -> None:
+    for options in (["--settings", "--set"], ["--settings=--set"]):
+        _, error = _failure(["generate", *options, REFERENCE, "01"], capsys)
+        assert "--settings is not valid JSON" in error
+
+
+@pytest.mark.parametrize(("command", "operand"), [("generate", "01"), ("run", "p.txt")])
+@pytest.mark.parametrize(
+    ("option", "message"),
+    [
+        ("--settings", "--settings is not valid JSON"),
+        ("-s", "--settings is not valid JSON"),
+        ("--set", "--set needs KEY=VALUE"),
+    ],
+)
+def test_settings_operand_error_precedes_arity(
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    operand: str,
+    option: str,
+    message: str,
+) -> None:
+    stdout, error = _failure([command, option, REFERENCE, operand], capsys)
+    assert stdout == ""
+    assert error.startswith(message)
+
+
+def test_deep_settings_document_is_a_usage_error() -> None:
+    document = '{"setting":' + "[" * 10_000 + "0" + "]" * 10_000 + "}"
+    result = run_cli("generate", "--settings", document, REFERENCE, "01")
+    assert result.returncode == 2
+    assert (
+        "--settings is not valid JSON" in result.stderr
+        or "dialect setting" in result.stderr
+    )
+
+
+@pytest.mark.parametrize(
+    ("command", "flag", "arguments"),
+    [
+        ("generate", "--plain", [REFERENCE, "01"]),
+        ("describe", "--spec", [REFERENCE]),
+        ("describe", "--json", [REFERENCE]),
+        ("list", "--details", []),
+        ("list", "--generator", []),
+    ],
+)
+def test_bare_flags_refuse_repeats(capsys, command, flag, arguments) -> None:
+    _, error = _failure([command, flag, flag, *arguments], capsys)
+    assert f"{flag} given more than once" in error
+
+
+@pytest.mark.parametrize("option", [["--plain"], ["--settings", "{}"]])
+def test_bare_width_does_not_consume_a_table_past_another_option(
+    capsys, option: list[str]
+) -> None:
+    default = call_main(["generate", "--width", REFERENCE, TABLE3], capsys)
+    assert (
+        call_main(["generate", REFERENCE, "--width", *option, TABLE3], capsys)
+        == default
+    )
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["--bits", "0", TEMPLATED, "0110"], "pass exactly 2 0/1 digits to --bits"),
+        (
+            ["--bits", "1", REFERENCE, "01"],
+            "hint: pipe input from esolangs encode-inputs",
+        ),
+        (["--gzip", _RASTER, "01"], "gzip export requires text; rasters use PNG"),
+        (["--bits", "1", _RASTER, "01"], "raster programs read bits from stdin"),
+        (["--bits", "1", TEMPLATED, "10x"], "truth table must contain"),
+    ],
+)
+def test_incompatible_generation_options_fail_before_building(
+    capsys, monkeypatch, args, message
+) -> None:
+    def unused(*_args, **_kwargs):
+        pytest.fail("incompatible generation options started synthesis")
+
+    monkeypatch.setattr(esolangs, "generate", unused)
+    output, error = _failure(["generate", *args], capsys)
+    assert not output
+    assert message in error
+
+
+def test_template_flags_preserve_width_and_operand_separator(capsys, tmp_path) -> None:
+    language = first(parameterized=True, answer_mode="output")
+    default = call_main(["generate", language, "01", "--width=7", "--bits=1"], capsys)
+    framed = call_main(
+        ["generate", "--bits", "1", "--width", "7", "--", language, "01"], capsys
+    )
+    assert framed == default
+    path = tmp_path / "program.txt"
+    path.write_text(framed, encoding="utf-8")
+    output = call_main(["run", language, str(path)], capsys)
+    assert esolangs.read_answer(language, output) == "1"
+    _, error = _failure(["generate", "--", "--bits", "01"], capsys)
+    assert "unknown language: --bits" in error
+
+
+def test_read_answer_treats_empty_output_as_a_program_failure(capsys) -> None:
+    stdout, error = _failure(["read-answer", REFERENCE], capsys, code=1)
+    assert stdout == ""
+    assert "nothing on stdin" in error
 
 
 @pytest.mark.parametrize("case", _REFUSALS.values(), ids=list(_REFUSALS))

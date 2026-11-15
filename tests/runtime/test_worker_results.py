@@ -13,7 +13,14 @@ from esolangs.registry import LANGUAGES
 from esolangs.results import ExecutionResult
 from esolangs.runtime._execution import interpreter_module
 from esolangs.runtime._lifecycle import BoundaryCycle, Completion, CompletionReport
-from esolangs.runtime._result_wire import decode_result, encode_result
+from esolangs.runtime._proof import CycleDecision
+from esolangs.runtime._result_wire import (
+    _state_from_wire,
+    _state_wire,
+    decode_result,
+    encode_decision,
+    encode_result,
+)
 from esolangs.vm import make_vm
 from tests.support.execution import run_observed
 from tests.support.reference import REFERENCE
@@ -75,6 +82,71 @@ def _assert_catalog_snapshot_round_trips(result, interpreter_only_samples):
                     break
                 vm.step()
                 debugger.step()
+
+
+def test_snapshot_references_preserve_aliases_and_legacy_tree_bytes() -> None:
+    from esolangs.runtime._json import worker_dumps, worker_loads
+
+    first = (8,)
+    second = tuple(iter(first))
+    assert first is not second
+    legacy = {"tuple": [{"tuple": [8]}, {"tuple": [8]}]}
+    assert worker_dumps(_state_wire((first, second))) == json.dumps(legacy)
+    assert _state_from_wire(legacy) == (first, second)
+
+    state = (first, (first,), first)
+    expected = {
+        "tuple": [{"define": [0, {"tuple": [8]}]}, {"tuple": [{"ref": 0}]}, {"ref": 0}]
+    }
+    wire = worker_dumps(_state_wire(state))
+    assert wire == json.dumps(expected)
+    restored = _state_from_wire(worker_loads(wire))
+    assert restored == state
+    assert hash(restored) == hash(state)
+    assert restored[0] is restored[1][0] is restored[2]
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        {"ref": 0},
+        {"ref": True},
+        {"ref": -1},
+        {"define": [0, 1]},
+        {"define": [0, {"ref": 0}]},
+        {"define": [False, {"tuple": [1]}]},
+        {"define": [0, {"tuple": [1]}]},
+        {"define": [0, {"tuple": [{"ref": 0}]}]},
+        {"tuple": [{"ref": 0}, {"define": [0, {"tuple": [1]}]}]},
+        {
+            "tuple": [
+                {"define": [0, {"tuple": [1]}]},
+                {"define": [0, {"tuple": [2]}]},
+                {"ref": 0},
+            ]
+        },
+        {"define": [0, {"tuple": [{"define": [0, {"tuple": [1]}]}, {"ref": 0}]}]},
+    ],
+)
+def test_snapshot_references_reject_malformed_graphs_and_keep_output(state) -> None:
+    with pytest.raises(ValueError, match="snapshot reference"):
+        _state_from_wire(state)
+    cycle = BoundaryCycle((1,), 0, 1, 1)
+    completed = ExecutionResult(
+        "prefix", 0, 0, 0, completion=CompletionReport(Completion.PERIODIC, cycle)
+    )
+    metadata = encode_result(completed)
+    metadata["completion"]["cycle"]["state"] = state
+    response = (
+        json.dumps({"output": "prefix"})
+        + "\n"
+        + json.dumps({"result": "prefix", "execution": metadata})
+    )
+    with pytest.raises(
+        esolangs.InterpreterLimitError, match="invalid isolated"
+    ) as caught:
+        _decode(response, expired=False)
+    assert caught.value.partial_output == "prefix"
 
 
 @pytest.mark.medium
@@ -299,6 +371,118 @@ def test_periodic_wire_report_cannot_drop_its_evidence():
         decode_result("", metadata)
 
 
+def test_worker_refuses_partial_counters_and_wrong_periodic_steps() -> None:
+    cycle = BoundaryCycle((0,), 0, 2, 6)
+    completion = CompletionReport(Completion.PERIODIC, cycle)
+    result = ExecutionResult("X", 0, 1, 0, completion=completion, steps=12)
+    metadata = encode_result(result)
+    assert decode_result(result.output, metadata) == result
+    for corrupted in ({"input_reads": None}, {"steps": 1}):
+        with pytest.raises(ValueError, match=r"counters|steps disagree"):
+            decode_result(result.output, {**metadata, **corrupted})
+
+
+def test_large_worker_counters_keep_completion_proof_and_failure() -> None:
+    from esolangs.runtime._isolated import _failure_wire
+    from esolangs.runtime._json import worker_dumps
+
+    count = 1 << 18000
+    cycle = BoundaryCycle((count,), count - 1, count, 1)
+    finished = ExecutionResult(
+        "",
+        count,
+        count,
+        0,
+        completion=CompletionReport(Completion.PERIODIC, cycle),
+        steps=count,
+    )
+    metadata = encode_result(finished)
+    packet = worker_dumps({"result": "", "execution": metadata})
+    assert _decode(packet, expired=False) == finished
+
+    proof = CycleDecision(halts=False, commands=count, cycle=cycle)
+    live = replace(finished, completion=None)
+    packet = worker_dumps(
+        {
+            "result": "",
+            "execution": encode_result(live),
+            "termination": encode_decision(proof),
+        }
+    )
+    decoded = _decode(packet, expired=False)
+    assert decoded.observation == live
+    assert decoded.decision == proof
+
+    failure = esolangs.InputExhaustedError(count, count, unit="character")
+    failure.observation = replace(live, input_past_end=1)
+    with pytest.raises(esolangs.InputExhaustedError) as caught:
+        _decode(worker_dumps(_failure_wire(failure)), expired=False)
+    assert (caught.value.reads, caught.value.supplied, caught.value.unit) == (
+        count,
+        count,
+        "character",
+    )
+    assert caught.value.observation == failure.observation
+
+
+def test_worker_integer_tag_is_lossless_and_canonical() -> None:
+    from esolangs.runtime._json import worker_dumps, worker_loads
+
+    number = 1 << 18000
+    literal = {"$python_integer": hex(number)}
+    payload = {"values": [number, -number, True, 3], "literal": literal}
+    assert worker_loads(worker_dumps(payload)) == payload
+    assert worker_loads(json.dumps(literal)) == number
+    for value in (None, 1, "0x1", "0X12", "-0x0", "0x0" + hex(number)[2:]):
+        with pytest.raises(ValueError, match="worker integer"):
+            worker_loads(json.dumps({"$python_integer": value}))
+
+
+@pytest.mark.parametrize("termination", [None, CycleDecision(halts=True, commands=0)])
+def test_successful_workers_must_report_known_input_counters(termination) -> None:
+    from esolangs.runtime._isolated import _decode_outcome
+
+    report = CompletionReport(Completion.HALTED) if termination is None else None
+    unknown = ExecutionResult("prefix", None, None, None, completion=report)
+    packet = {"result": "prefix", "execution": encode_result(unknown)}
+    if termination is not None:
+        packet["termination"] = encode_decision(termination)
+    prefix = '{"output":"prefix"}\n'
+    with pytest.raises(
+        esolangs.InterpreterLimitError, match="invalid isolated"
+    ) as caught:
+        _decode(prefix + json.dumps(packet), expired=False)
+    assert caught.value.partial_output == "prefix"
+    assert caught.value.observation is None
+    known = replace(unknown, input_position=0, input_reads=0, input_past_end=0)
+    packet["execution"] = encode_result(known)
+    assert (
+        _decode_outcome(prefix + json.dumps(packet), expired=False).observation == known
+    )
+
+
+def test_worker_budget_errors_preserve_the_named_bound() -> None:
+    from esolangs.runtime import _isolated
+
+    unknown = esolangs.ExecutionBudgetError("no phase declared")
+    assert (
+        _isolated._decode_outcome(
+            json.dumps(_isolated._failure_wire(unknown)), expired=False
+        ).bound
+        is None
+    )
+    for error, bound in (
+        (esolangs.ExecutionBudgetError("budget expired"), "max_steps"),
+        (esolangs.ExecutionTimeoutError("preparation expired"), "preparation_timeout"),
+    ):
+        error.bound = bound
+        outcome = _isolated._decode_outcome(
+            json.dumps(_isolated._failure_wire(error)), expired=False
+        )
+        assert type(outcome.error) is type(error)
+        assert outcome.bound == bound
+
+
 def test_normal_worker_cannot_omit_result_metadata(monkeypatch):
     from esolangs.runtime import _isolated
 
@@ -469,7 +653,8 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
             if type(value) is bool
         },
         **dict.fromkeys(("seed", "max_output", "max_steps"), (0, 1, "0x1")),
-        **dict.fromkeys(("scale", "max_memory"), (False, 0, -1, 1.0)),
+        "scale": (False, 0, -1, 1.0, "0x0", "-0x1", "0x01"),
+        "max_memory": (False, 0, -1, 1.0),
         "language": (0,),
         "stdin": ([],),
         "program": ([],),

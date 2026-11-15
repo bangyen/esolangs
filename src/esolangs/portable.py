@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import base64
 import json
+from collections.abc import Iterable, Iterator
 from dataclasses import asdict, replace
 from os import PathLike
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any, Protocol
 
 from esolangs.artifacts import (
@@ -16,14 +15,28 @@ from esolangs.artifacts import (
     TemplateArtifact,
     TemplateBindings,
 )
-from esolangs.compressed import CompressedText, TextLimits
-from esolangs.exceptions import ArgumentError, ProgramError, TemplateError
+from esolangs.compressed import (
+    CompressedText,
+    TextLimits,
+    _check_plain,
+    _normalize_limits,
+)
+from esolangs.exceptions import (
+    ArgumentError,
+    GeneratorCapError,
+    ProgramError,
+    TemplateError,
+)
 from esolangs.raster import Raster, png
-from esolangs.registry import template_char
 from esolangs.registry._catalog import Catalog
-from esolangs.runtime._json import unique_object
-from esolangs.runtime._source import ProgramSource
-from esolangs.runtime.source_hints import with_hint
+from esolangs.runtime._definition import SourceKind
+from esolangs.runtime._files import explicit_path, staging_parent, write_staged
+from esolangs.runtime._json import check_record_utf8, record_dumps, record_loads
+from esolangs.runtime._source import (
+    ProgramSource,
+    native_file_terminator,
+)
+from esolangs.runtime.source_hints import program_error_context, with_hint
 from esolangs.settings import (
     DialectSettings,
     _settings_for,
@@ -32,6 +45,23 @@ from esolangs.settings import (
 )
 
 _FORMAT = "esolangs.program"
+
+
+def _terminated_text(
+    chunks: Iterable[str], *, plain_limits: TextLimits | None = None
+) -> Iterator[str]:
+    """Append one native separator and count it against the plain export cap."""
+    tail = ""
+    size = 0
+    for chunk in chunks:
+        if chunk:
+            tail = chunk[-1]
+            size += len(chunk)
+        yield chunk
+    ending = native_file_terminator(tail)
+    if plain_limits is not None:
+        _check_plain(plain_limits, size + len(ending))
+    yield ending
 
 
 def to_file(
@@ -46,16 +76,17 @@ def to_file(
 ) -> None:
     """Write a program as a native source file.
 
-    Text retains its UTF-8 bytes and line endings, compressed source stays gzip,
-    and rasters are PNG. ``gzip=True`` compresses ordinary text exports too.
+    Text retains its UTF-8 bytes and line endings, and rasters are PNG.
+    ``gzip=True`` writes gzip. ``gzip=False`` writes plain text.
     Compression is explicit; a ``.gz`` suffix alone does not enable it.
-    ``normalize=True`` appends a language-permitted native file terminator to text,
-    including gzip exports.
+    ``normalize=True`` appends one native file terminator where permitted,
+    including gzip exports. Native import normalizes line endings to LF and
+    removes the added terminator.
     An existing file is replaced after encoding and
     writing succeed. ``settings`` merge over an artifact's own as
-    :func:`esolangs.run` merges them; PNG metadata records the result and
-    text carries none. Use :func:`to_json` for a portable document that
-    preserves dialect settings and template setters.
+    :func:`esolangs.run` merges them. PNG metadata records the result and
+    any input arity. Use :func:`to_json` to retain text artifacts' settings
+    and input arity or to preserve templates with their setters.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -66,6 +97,8 @@ def to_file(
         ProgramNotFoundError: ``program`` is a Path that does not exist.
         ProgramError: The record belongs to another language, or the source
             cannot be read or encoded or the file cannot be written.
+        GeneratorCapError: Plain text exceeds its raw-export budget, or
+            adding a native terminator exceeds its generation or gzip budget.
         MissingDependencyError: A raster needs ``esolangs[image]`` for PNG.
     """
     from esolangs.registry._catalog import get_catalog
@@ -75,80 +108,75 @@ def to_file(
         raise ArgumentError("gzip must be a boolean")
     if type(normalize) is not bool:
         raise ArgumentError("normalize must be a boolean")
-    if not isinstance(path, (str, PathLike)):
-        raise ArgumentError(
-            f"path must be a str or PathLike, got {type(path).__name__}"
-        )
-    if not str(path):
-        raise ArgumentError("path must not be empty")
-    from esolangs.operations.source import check_origin, read_artifact
+    target = explicit_path(path)
+    from esolangs.operations.source import read_artifact
 
     # The language decides the file terminator and PNG metadata; without it,
     # normalize appended "\n" even where a trailing newline is code.
     origin = catalog.resolve(language)
-    settings = effective_settings(origin, program, settings, catalog=catalog)
+    runtime = catalog.languages[origin].runtime
+    # Paths can open a FIFO, and a reader can consume bytes irreversibly.
+    if isinstance(program, PathLike) or not isinstance(
+        program, (str, bytes, Raster, CompressedText, ProgramArtifact, TemplateArtifact)
+    ):
+        if gzip and runtime.source_kind is SourceKind.RASTER:
+            effective_settings(origin, program, settings, catalog=catalog)
+            raise ProgramError("gzip export requires text; rasters use PNG")
+        try:
+            staging_parent(target)
+        except (OSError, ValueError) as error:
+            effective_settings(origin, program, settings, catalog=catalog)
+            raise ProgramError(f"cannot save program to {target}: {error}") from error
+    record = read_artifact(
+        origin, program, settings=settings, catalog=catalog, preserve_compression=True
+    )
+    settings = record.settings
     try:
-        record = (
-            program
-            if isinstance(program, (ProgramArtifact, TemplateArtifact))
-            else None
-        )
-        if record is not None:
-            check_origin(origin, record.language, catalog=catalog)
-            if isinstance(record, TemplateArtifact):
-                # A native file cannot carry bindings: it reloaded as plain
-                # source and ran with its placeholders unfilled.
-                raise with_hint(
-                    TemplateError(
-                        "a template's native file would run with its "
-                        "placeholders unfilled"
-                    ),
-                    "fill it with instantiate() first, or keep the bindings "
-                    "with to_json()",
-                )
-            program = record.source
-        elif not isinstance(program, (str, Raster, CompressedText)):
-            # Bytes, paths and streams load as run() loads them.
-            record = read_artifact(origin, program, catalog=catalog)
-            program = record.source
-        if isinstance(program, CompressedText):
-            source = program.to_gzip()
-        elif isinstance(program, Raster):
+        if isinstance(record, TemplateArtifact):
+            raise with_hint(
+                TemplateError(
+                    "a template's native file would run with its placeholders unfilled"
+                ),
+                "fill it with instantiate() first, or keep the bindings with to_json()",
+            )
+        body = record.source
+        terminate = normalize and runtime.file_newline
+        encoded: Iterable[bytes]
+        if isinstance(body, Raster):
             if gzip:
                 raise ProgramError("gzip export requires text; rasters use PNG")
-            source = png.write_source(
-                program.rows,
-                origin,
-                effective_settings(origin, record, settings, catalog=catalog),
-                record.scale if isinstance(record, ProgramArtifact) else None,
+            encoded = (
+                png.write_source(
+                    body.rows,
+                    origin,
+                    settings,
+                    record.scale,
+                    input_arity=record.input_arity,
+                ),
             )
-        elif isinstance(program, str):
-            ending = (
-                "\n"
-                if normalize and catalog.languages[origin].runtime.file_newline
-                else ""
-            )
-            source = (
-                CompressedText.from_chunks((program, ending)).to_gzip()
-                if gzip
-                else (program + ending).encode("utf-8")
-            )
+        elif isinstance(body, CompressedText) and gzip and not terminate:
+            encoded = (body.to_gzip(),)
         else:
-            raise ProgramError("expected text, compressed source, or a raster")
-        target = Path(path)
-        # The staged write's errors named the temporary file instead.
-        if target.is_dir():
-            raise IsADirectoryError("it is a directory")
-        if not target.parent.is_dir():
-            raise FileNotFoundError("its directory does not exist")
-        with TemporaryDirectory(dir=target.parent) as temporary:
-            staged = Path(temporary) / "source"
-            staged.write_bytes(source)
-            staged.replace(target)
-    except (ProgramError, TemplateError):
+            limits = None
+            chunks: Iterable[str]
+            if isinstance(body, CompressedText):
+                limits = body.limits
+                chunks = body.chunks() if gzip else body.plain_chunks()
+                if terminate and not gzip and limits is not None:
+                    _check_plain(limits, len(body) + 1)
+            else:
+                chunks = (body,)
+            if terminate:
+                chunks = _terminated_text(chunks, plain_limits=None if gzip else limits)
+            if gzip:
+                encoded = (CompressedText.from_chunks(chunks, limits=limits).to_gzip(),)
+            else:
+                encoded = (chunk.encode("utf-8") for chunk in chunks)
+        write_staged(target, encoded)
+    except (GeneratorCapError, ProgramError, TemplateError):
         raise
     except (OSError, TypeError, ValueError) as exc:
-        raise ProgramError(f"cannot save program to {path!s}: {exc}") from exc
+        raise ProgramError(f"cannot save program to {target}: {exc}") from exc
 
 
 def to_json(
@@ -162,6 +190,8 @@ def to_json(
 
     Raster pixels are embedded as base64 PNG. Integer choices use hexadecimal
     strings, including values beyond Python's decimal conversion limit.
+    If the PNG metadata exceeds its native limit, the document carries the
+    settings and any explicit scale alongside an untagged image.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -176,15 +206,10 @@ def to_json(
     from esolangs.operations.source import read_artifact
 
     name = catalog.resolve(language)
-    settings = effective_settings(name, program, settings, catalog=catalog)
-    values = dialect_options(name, settings, catalog=catalog)
-    acquired = read_artifact(name, program, catalog=catalog)
-    artifact = (
-        program
-        if isinstance(program, (ProgramArtifact, TemplateArtifact))
-        else acquired
+    artifact = read_artifact(
+        name, program, settings=settings, catalog=catalog, preserve_compression=True
     )
-    settings = effective_settings(name, artifact, settings, catalog=catalog)
+    settings = artifact.settings
     values = dialect_options(name, settings, catalog=catalog)
     encoded = (
         None
@@ -204,6 +229,7 @@ def to_json(
         document["input_arity"] = artifact.input_arity
     body = artifact.source
     if isinstance(artifact, TemplateArtifact):
+        _require_template_capability(name, catalog=catalog)
         document.update(
             kind="template",
             source=artifact.source,
@@ -212,29 +238,32 @@ def to_json(
             spans=artifact.spans,
         )
     elif isinstance(body, Raster):
+        image = png.write_rgb(body.rows)
+        try:
+            image = png.attach_source_metadata(image, name, settings, artifact.scale)
+        except png.SourceMetadataSizeError:
+            if artifact.scale is not None:
+                document["scale"] = artifact.scale
         document.update(
             kind="png",
-            source=base64.b64encode(
-                png.write_source(body.rows, name, settings, artifact.scale)
-            ).decode("ascii"),
+            source=base64.b64encode(image).decode("ascii"),
         )
     elif isinstance(body, CompressedText):
+        limits = _normalize_limits(body.limits)
         document.update(
             kind="gzip",
             source=base64.b64encode(body.to_gzip()).decode("ascii"),
-            limits=asdict(body.limits) if body.limits is not None else None,
+            limits=asdict(limits) if limits is not None else None,
         )
     else:
         document.update(kind="text", source=str(body))
     try:
         # The check ``from_json`` makes: a lone surrogate dumped as a
         # ``\ud800`` escape, which it then refused.
-        json.dumps(document, ensure_ascii=False).encode("utf-8")
+        record_dumps(document, ensure_ascii=False).encode("utf-8")
     except UnicodeEncodeError as error:
         raise ProgramError(f"program is not valid UTF-8 text: {error}") from error
-    return json.dumps(
-        document, ensure_ascii=True, sort_keys=True, separators=(",", ":")
-    )
+    return record_dumps(document, sort_keys=True)
 
 
 def _settings(
@@ -285,14 +314,27 @@ def _load_png(
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    from esolangs.operations.source import read_png_artifact
+    from esolangs.operations.source import positive_metadata_field, read_png_metadata
 
+    arity = positive_metadata_field(value, "input_arity")
+    scale = positive_metadata_field(value, "scale")
     data = base64.b64decode(value["source"], validate=True)
-    record = read_png_artifact(name, data, catalog=catalog)
-    metadata = png.read_metadata(data)
-    if metadata is not None and record.settings != settings:
+    metadata, png_settings, png_scale, png_arity = read_png_metadata(
+        name, data, catalog=catalog
+    )
+    if "settings" in metadata and png_settings != settings:
         raise ValueError("conflicting PNG and document settings")
-    return ProgramArtifact(record.source, name, settings=settings, scale=record.scale)
+    if scale is None:
+        scale = png_scale
+    elif "scale" in metadata and png_scale != scale:
+        raise ValueError("conflicting PNG and document scale")
+    if arity is None:
+        arity = png_arity
+    elif png_arity is not None and png_arity != arity:
+        raise ValueError("conflicting PNG and document input_arity")
+    return ProgramArtifact(
+        Raster.from_png(data), name, settings=settings, scale=scale, input_arity=arity
+    )
 
 
 def _load_gzip(
@@ -306,6 +348,10 @@ def _load_gzip(
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
+    if catalog.languages[name].runtime.source_kind is SourceKind.RASTER:
+        raise ProgramError(
+            f"{name} requires raster source, but the program is gzip text"
+        )
     limits = value["limits"]
     if limits is not None:
         if not isinstance(limits, dict) or set(limits) != {
@@ -336,6 +382,12 @@ def _load_text(
     return ProgramArtifact(value["source"], name, settings=settings)
 
 
+def _require_template_capability(name: str, *, catalog: Catalog) -> None:
+    """Accept explicit markers where the selected language embeds its inputs."""
+    if not catalog.languages[name].parameterized:
+        raise ProgramError(f"{name} does not support input templates")
+
+
 def _load_template(
     value: dict[str, Any],
     name: str,
@@ -349,8 +401,7 @@ def _load_template(
     catalog = get_catalog(catalog)
     if not isinstance(value["char"], str) or len(value["char"]) != 1:
         raise ValueError("template char must be one character")
-    if value["char"] != template_char(catalog.languages[name].id, catalog=catalog):
-        raise ValueError("template char does not match the language")
+    _require_template_capability(name, catalog=catalog)
     pairs = value["setters"]
     if not isinstance(pairs, list) or any(
         not isinstance(pair, list)
@@ -412,19 +463,21 @@ def from_json(
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    from esolangs.operations.source import _read_source
+    from esolangs.operations.source import positive_metadata_field, read_artifact
 
     name = catalog.resolve(language)
     if not isinstance(document, str):
         raise ArgumentError("document must be a JSON string")
     try:
-        value = json.loads(document, object_pairs_hook=unique_object)
+        value = record_loads(document)
         if not isinstance(value, dict):
             raise ValueError("document must be an object")
         fields = {"format", "version", "language", "settings", "kind", "source"}
         kind = value.get("kind")
         if kind == "gzip":
             fields.add("limits")
+        if kind == "png" and "scale" in value:
+            fields.add("scale")
         if kind == "template":
             fields |= {"char", "setters", "spans"}
         elif "input_arity" in value:
@@ -443,19 +496,16 @@ def from_json(
             raise ValueError("source must be a string")
         # Strict UTF-8 everywhere, as a program file is read: a JSON
         # "\ud800" escape in the source or a setter loaded a lone surrogate.
-        json.dumps(value, ensure_ascii=False).encode("utf-8")
+        check_record_utf8(value)
         settings = _settings(value["settings"], name, catalog=catalog)
         if not isinstance(kind, str) or kind not in _LOADERS:
             raise ValueError("unknown source kind")
+        arity = None if kind == "png" else positive_metadata_field(value, "input_arity")
         artifact = _LOADERS[kind](value, name, settings, catalog=catalog)
-        if isinstance(artifact, ProgramArtifact) and "input_arity" in value:
-            arity = value["input_arity"]
-            if type(arity) is not int or arity < 1:
-                raise ValueError("input_arity must be a positive integer")
+        if isinstance(artifact, ProgramArtifact) and arity is not None:
             artifact = replace(artifact, input_arity=arity)
-        _read_source(name, artifact, catalog=catalog)
-        return artifact
-    except (ValueError, TypeError) as error:
+        return read_artifact(name, artifact, catalog=catalog, preserve_compression=True)
+    except (ValueError, TypeError, RecursionError) as error:
         # A path or native source here is the usual mistake (dogfood, 2.0.0).
         hint = (
             "; from_json reads to_json JSON text, not a path; "
@@ -463,4 +513,6 @@ def from_json(
             if isinstance(error, json.JSONDecodeError)
             else ""
         )
-        raise ProgramError(f"invalid portable program: {error}{hint}") from error
+        raise program_error_context(
+            f"invalid portable program: {error}{hint}", error
+        ) from error
