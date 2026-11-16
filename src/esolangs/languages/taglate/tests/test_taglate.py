@@ -1,18 +1,23 @@
 """Unit tests for the Taglate interpreter."""
 
 import importlib
+import subprocess
+import sys
+from pathlib import Path
 from typing import ClassVar
 
 import pytest
 
-from esolangs import ExecutionLimits
+from esolangs import ExecutionLimits, ExecutionResult, Language
 from esolangs import run as execute_program
 from esolangs.exceptions import HaltError
 from esolangs.languages.taglate.interpreter import run
 from esolangs.runtime.io import ScriptedIO
+from esolangs.vm import run_until_halt_or_cycle
 from tests.interpreters.contract import CycleContract, SnapshotContract
 from tests.interpreters.runner import run_lines
 from tests.support.raises import raises_message
+from tests.support.vm_support import assert_rejected_output_retry
 
 run_and_capture = run_lines(run)
 
@@ -82,6 +87,10 @@ def test_binary_underflow_retains_consumed_pops(seed, command) -> None:
         machine.step()
     assert machine.queue == ()
     assert machine.ind == 0
+    saved = machine.snapshot()
+    with pytest.raises(HaltError, match="queue is empty"):
+        machine.step()
+    assert machine.snapshot() == saved
 
 
 def test_repeated_programs_share_immutable_parser_state() -> None:
@@ -145,10 +154,22 @@ class TestTaglate:
         assert run_and_capture([]) == ""
         assert run_and_capture([""]) == ""
 
-    def test_a_literal_line_is_printed_by_one_i_per_character(self) -> None:
+    def test_a_literal_line_is_printed_by_one_i_per_character(
+        self, monkeypatch
+    ) -> None:
         """``i`` advances one character of the line above it."""
         program = "Hello, World!\niiiiiiiiiiiii"
         assert execute_program("Taglate", program).output == "Hello, World!"
+        assert_rejected_output_retry(
+            "Taglate",
+            "AB\nii",
+            "A",
+            "AB",
+            prefix=0,
+            monkeypatch=monkeypatch,
+            unchanged_if_unwritten=True,
+            following_writes=("B",),
+        )
 
     def test_google_translate_url(self) -> None:
         expected = "https://translate.google.com/?sl=en&tl=es&text=Hi&op=translate"
@@ -181,7 +202,7 @@ class TestTaglate:
         """
         assert run_and_capture([chr(3), "gyjgzi"]) == "\x00"
 
-    def test_empty_queue_pop_halts(self) -> None:
+    def test_empty_queue_pop_halts(self, tmp_path: Path) -> None:
         """Popping an empty queue in arithmetic is an invalid operation."""
         import pytest
 
@@ -189,6 +210,24 @@ class TestTaglate:
             run_and_capture(["", "a"])
         with pytest.raises(HaltError):
             run_and_capture(["", "i"])
+
+        path = tmp_path / "queue"
+        for source, status in ((b"a\ni\n", 0), (b"a\nii\n", 1)):
+            path.write_bytes(source)
+            for args in (["esolangs", "run", "Taglate"], [run.__module__]):
+                result = subprocess.run(
+                    [sys.executable, "-m", *args, str(path)],
+                    input=b"",
+                    capture_output=True,
+                    check=False,
+                    timeout=5,
+                )
+                assert result.returncode == status
+                assert result.stdout == b"a"
+                if status:
+                    assert b"the queue is empty" in result.stderr
+                else:
+                    assert result.stderr == b""
 
 
 class TestStepMachine:
@@ -269,3 +308,36 @@ def test_a_halting_division_leaves_the_rest_of_the_queue() -> None:
     with pytest.raises(HaltError, match="zero"):
         machine.step()
     assert machine.queue == (ord("A"),)
+
+    api = Language("Taglate")
+    plan = api.prepare("ZA\0BC\nidi")
+    limits = ExecutionLimits(max_steps=3)
+    expected = ExecutionResult("Z", 0, 0, 0, steps=1)
+    for isolated in (False, True):
+        outcome = plan.execute(limits=limits, isolated=isolated)
+        assert type(outcome.error) is HaltError
+        assert outcome.observation == expected
+
+    debug = plan.make_debugger()
+    with pytest.raises(HaltError, match="queued 0") as initial:
+        debug.run(limits=limits)
+    assert initial.value.observation == expected
+    assert debug.memory == [ord("B"), ord("C")]
+    saved = debug.snapshot()
+    for invoke in (
+        debug.step,
+        lambda: debug.run(limits=limits),
+        lambda: run_until_halt_or_cycle(debug, limit=3),
+    ):
+        with pytest.raises(HaltError, match="queued 0") as retry:
+            invoke()
+        assert retry.value is not initial.value
+        assert retry.value.args == initial.value.args
+        assert retry.value.observation == initial.value.observation == expected
+        assert debug.ip == 1
+        assert debug.snapshot() == saved
+
+    healthy = "ZA\x02BC\nidi"
+    finished = api.run(healthy, limits=limits)
+    assert (finished.output, finished.steps) == ("ZB", 3)
+    assert api.run(healthy, limits=limits, isolated=True) == finished

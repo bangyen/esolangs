@@ -12,10 +12,17 @@ from os import PathLike
 from typing import ClassVar
 
 from esolangs.exceptions import ArgumentError, GeneratorCapError, ProgramError
-from esolangs.runtime._files import explicit_path, write_staged
-from esolangs.runtime._validate import _argument_repr, check_width
+from esolangs.outcomes import _is_acquisition_failure, _track_acquisition_failures
+from esolangs.runtime._files import (
+    _STREAM_DEADLINE,
+    StreamReadTimeoutError,
+    _time_remaining,
+    destination_path,
+    write_staged,
+)
+from esolangs.runtime._validate import _argument_repr, _has_backing_type, check_width
 from esolangs.runtime.memory import repr_value
-from esolangs.runtime.source_hints import syntax_error
+from esolangs.runtime.source_hints import display_label, syntax_error
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -77,13 +84,27 @@ def _normalize_limits(limits: object) -> TextLimits | None:
     """Store only the validated budgets shared by native and portable gzip."""
     if limits is None or type(limits) is TextLimits:
         return limits
-    if not isinstance(limits, TextLimits):
+    if not _has_backing_type(limits, TextLimits):
         raise ArgumentError("limits must be a TextLimits or None")
     return TextLimits(
         plain_chars=limits.plain_chars,
         generation_chars=limits.generation_chars,
         gzip_bytes=limits.gzip_bytes,
     )
+
+
+class _DeadlineGzipInput(io.BytesIO):
+    """Check acquisition even when a gzip member yields no decoded bytes."""
+
+    def __init__(self, data: bytes, deadline: float) -> None:
+        super().__init__(data)
+        self._deadline = deadline
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        _time_remaining(self._deadline)
+        # gzip can process many empty members or padding from a single pull.
+        block = 8192
+        return super().read(block if size is None or size < 0 else min(size, block))
 
 
 @dataclass(frozen=True)
@@ -95,10 +116,11 @@ class CompressedText:
     limits: TextLimits | None = None
     _size: int = field(init=False, repr=False)
     _has_newline: ClassVar[bool | None] = None
+    _tail: ClassVar[str | None] = None
 
     def __post_init__(self) -> None:
         """Validate the stream and measure its expanded characters."""
-        if not isinstance(self.data, bytes):
+        if not _has_backing_type(self.data, bytes):
             raise ProgramError("gzip source must be bytes")
         object.__setattr__(self, "data", bytes.__bytes__(self.data))
         limits = _normalize_limits(self.limits)
@@ -107,26 +129,42 @@ class CompressedText:
             _check_gzip(limits, len(self.data))
         size = 0
         has_newline = False
-        for chunk in self.chunks():
+        tail = ""
+        for chunk in CompressedText.chunks(self):
             size += len(chunk)
             has_newline = has_newline or "\n" in chunk
+            tail = chunk[-1:] or tail
             if limits is not None:
                 _check_work(limits, size)
         object.__setattr__(self, "_size", size)
         object.__setattr__(self, "_has_newline", has_newline)
+        object.__setattr__(self, "_tail", tail)
 
     def chunks(self) -> Iterator[str]:
         """Yield decoded text in bounded chunks, validating gzip and UTF-8."""
         if not self.data:
             raise ProgramError("gzip source contains no gzip member")
         expanded_bytes = 0
+        deadline = _STREAM_DEADLINE.get()
         try:
             decoder = codecs.getincrementaldecoder("utf-8")()
-            with gzip.GzipFile(fileobj=io.BytesIO(self.data)) as stream:
-                while block := stream.read(_BLOCK):
+            source = (
+                io.BytesIO(self.data)
+                if deadline is None
+                else _DeadlineGzipInput(self.data, deadline)
+            )
+            with gzip.GzipFile(fileobj=source) as stream:
+                while True:
+                    _time_remaining(deadline)
+                    block = stream.read(_BLOCK)
+                    _time_remaining(deadline)
+                    if not block:
+                        break
                     expanded_bytes += len(block)
                     yield decoder.decode(block)
                 yield decoder.decode(b"", final=True)
+        except StreamReadTimeoutError:
+            raise
         except UnicodeDecodeError as error:
             # The decoder's input includes any partial UTF-8 sequence from the
             # preceding block, so its byte offsets are relative to that suffix.
@@ -155,16 +193,17 @@ class CompressedText:
     ) -> CompressedText:
         """Compress text deterministically without collecting expanded source."""
         limits = _normalize_limits(limits)
-        if not isinstance(chunks, Iterable):
+        if not issubclass(type(chunks), Iterable):
             raise ArgumentError("chunks must be an iterable of strings")
         if limits is not None:
             _check_gzip(limits, _MIN_GZIP_BYTES)
         output = io.BytesIO()
         count = 0
         has_newline = False
+        tail = ""
         with gzip.GzipFile(fileobj=output, mode="wb", filename="", mtime=0) as stream:
             for text in chunks:
-                if not isinstance(text, str):
+                if not _has_backing_type(text, str):
                     # ``[b"x"]`` raised AttributeError from ``.encode``.
                     raise ArgumentError(
                         f"chunks must be strings, got {type(text).__name__}"
@@ -172,6 +211,7 @@ class CompressedText:
                 chunk = str.__str__(text)
                 count += len(chunk)
                 has_newline = has_newline or "\n" in chunk
+                tail = chunk[-1:] or tail
                 if limits is not None:
                     _check_work(limits, count)
                 try:
@@ -187,7 +227,7 @@ class CompressedText:
         data = output.getvalue()
         if limits is not None:
             _check_gzip(limits, len(data))
-        return cls._measured(data, count, limits, has_newline=has_newline)
+        return cls._measured(data, count, limits, has_newline=has_newline, tail=tail)
 
     @classmethod
     def _measured(
@@ -197,6 +237,7 @@ class CompressedText:
         limits: TextLimits | None,
         *,
         has_newline: bool | None,
+        tail: str | None,
     ) -> CompressedText:
         """Build from a stream already known valid and ``size`` characters long.
 
@@ -208,12 +249,26 @@ class CompressedText:
         object.__setattr__(text, "limits", limits)
         object.__setattr__(text, "_size", size)
         object.__setattr__(text, "_has_newline", has_newline)
+        object.__setattr__(text, "_tail", tail)
         return text
 
     def _is_multiline(self) -> bool:
         """Use the newline measured at creation, with a fallback for old pickles."""
         known = self._has_newline
-        return any("\n" in chunk for chunk in self.chunks()) if known is None else known
+        return (
+            any("\n" in chunk for chunk in CompressedText.chunks(self))
+            if known is None
+            else known
+        )
+
+    def _last_character(self) -> str:
+        """Return the decoded tail, inspecting old records only if needed."""
+        tail = self._tail
+        if tail is None:
+            tail = ""
+            for chunk in CompressedText.chunks(self):
+                tail = chunk[-1:] or tail
+        return tail
 
     def _inherit_limits(self, original: TextLimits | None) -> CompressedText:
         """Apply both versions' caps to the stored stream and measured length."""
@@ -236,7 +291,11 @@ class CompressedText:
         _check_gzip(combined, len(self.data))
         _check_work(combined, self._size)
         return self._measured(
-            self.data, self._size, combined, has_newline=self._has_newline
+            self.data,
+            self._size,
+            combined,
+            has_newline=self._has_newline,
+            tail=self._tail,
         )
 
     @classmethod
@@ -246,7 +305,7 @@ class CompressedText:
         """Compress count copies of one character using bounded chunks."""
         limits = _normalize_limits(limits)
         if (
-            not isinstance(character, str)
+            not _has_backing_type(character, str)
             or str.__len__(character) != 1
             or type(count) is not int
             or count < 0
@@ -268,13 +327,13 @@ class CompressedText:
 
     def __str__(self) -> str:
         """Export ordinary source text."""
-        return "".join(self.plain_chunks())
+        return "".join(CompressedText.plain_chunks(self))
 
     def plain_chunks(self) -> Iterator[str]:
         """Enforce the raw-export budget before yielding any text."""
         if self.limits is not None:
-            _check_plain(self.limits, len(self))
-        return self.chunks()
+            _check_plain(self.limits, self._size)
+        return CompressedText.chunks(self)
 
     def to_gzip(self) -> bytes:
         """Return the compressed file bytes."""
@@ -286,28 +345,43 @@ class CompressedText:
         Raises:
             ProgramError: The file cannot be written.
         """
-        try:
-            target = explicit_path(path)
-        except ArgumentError as exc:
-            raise ProgramError(f"cannot save program: {exc}") from exc
+        with _track_acquisition_failures():
+            try:
+                target = destination_path(path)
+            except (ArgumentError, OSError) as exc:
+                if _is_acquisition_failure(exc):
+                    raise
+                raise ProgramError(f"cannot save program: {exc}") from exc
         try:
             write_staged(target, (self.data,))
         except (OSError, TypeError, ValueError) as exc:
-            raise ProgramError(f"cannot save program to {target}: {exc}") from exc
+            raise ProgramError(
+                f"cannot save program to {display_label(target.spelling)}: {exc}"
+            ) from exc
 
     def wrapped(self, width: int | None) -> CompressedText:
-        """Insert line breaks at width without collecting expanded source."""
+        """Insert line breaks at width without collecting expanded source.
+
+        Return the original archive if no line breaks are needed.
+        """
         width = check_width(width)
-        if width is None:
+        return self if width is None else self._wrap_characters(width, terminal=True)
+
+    def _wrap_characters(self, width: int, *, terminal: bool = False) -> CompressedText:
+        """Fold characters and retain the archive when no breaks are inserted."""
+        size = self._size
+        breaks = (size if terminal else size - 1) // width
+        if breaks <= 0:
             return self
 
         if self.limits is not None:
-            _check_work(self.limits, len(self) + len(self) // width)
+            _check_work(self.limits, size + breaks)
 
         def chunks() -> Iterator[str]:
             column = 0
+            remaining = breaks
             # Each decoded chunk is at most one block, so it is wrapped whole.
-            for chunk in self.chunks():
+            for chunk in CompressedText.chunks(self):
                 parts = []
                 offset = 0
                 while offset < len(chunk):
@@ -316,8 +390,17 @@ class CompressedText:
                     offset += take
                     column += take
                     if column == width:
-                        parts.append("\n")
+                        if remaining:
+                            parts.append("\n")
+                            remaining -= 1
                         column = 0
                 yield "".join(parts)
 
         return self.from_chunks(chunks(), limits=self.limits)
+
+
+def _freeze_compressed(source: CompressedText) -> CompressedText:
+    """Use a validated archive without inheriting subclass dispatch."""
+    if type(source) is CompressedText:
+        return source
+    return CompressedText(source.data, limits=source.limits)

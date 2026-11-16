@@ -1,5 +1,6 @@
 """Bitdeque interpreter behavior."""
 
+import sys
 from functools import partial
 
 import pytest
@@ -8,6 +9,7 @@ import esolangs
 from esolangs import run as execute
 from esolangs.exceptions import HaltError
 from esolangs.languages.bitdeque.interpreter import _Machine, run
+from esolangs.results import Completion
 from esolangs.runtime.io import IO, ScriptedIO
 from tests.interpreters.contract import (
     CycleContract,
@@ -18,6 +20,7 @@ from tests.interpreters.contract import (
 from tests.interpreters.runner import run_printing
 from tests.support.fixtures import text
 from tests.support.raises import assert_rejected_with_hint
+from tests.support.vm_support import assert_rejected_output_retry
 
 run_and_capture = partial(run_printing, run)
 
@@ -82,6 +85,27 @@ class TestTheWikiExample:
 
     def test_a_goto_past_the_last_command_ends_the_run(self) -> None:
         assert run_and_capture("INVERT GOTO 9 PUSH") == ""
+        api = esolangs.Language("Bitdeque")
+        code = "INVERT PUSH GOTO\n" + "٩" * 4301
+        limits = esolangs.ExecutionLimits(max_steps=3)
+        cap = sys.get_int_max_str_digits()
+        try:
+            sys.set_int_max_str_digits(4300)
+            for options in (
+                {},
+                {"limits": limits},
+                {"isolated": True, "limits": limits},
+            ):
+                result = api.run(code, **options)
+                assert result.output == "1"
+                assert result.completion.kind is Completion.POST_HALT
+            debugger = api.make_debugger(code)
+            assert debugger.run(limits=limits) == "halted"
+            assert debugger.ip == 10**4301 - 2
+            assert debugger.observation.steps == 3
+            assert debugger.output == "1"
+        finally:
+            sys.set_int_max_str_digits(cap)
 
 
 class TestStepMachine:
@@ -96,7 +120,9 @@ class TestStepMachine:
         machine.step()  # the post-halt step renders, and moves nothing
         assert machine.ind == 2
 
-    def test_the_deque_renders_once_however_far_it_is_stepped(self) -> None:
+    def test_the_deque_renders_once_however_far_it_is_stepped(
+        self, monkeypatch
+    ) -> None:
         """The post-halt step prints the deque, and only the first one does."""
         io_obj = ScriptedIO()
         machine = _Machine("PUSH INVERT", io_obj)
@@ -108,6 +134,18 @@ class TestStepMachine:
         for _ in range(3):
             machine.step()
         assert io_obj.getvalue() == "0"
+        cases = (("INVERT PUSH PUSH", "1 1", 3), ("INVERT", "", 1))
+        for source, output, steps in cases:
+            assert_rejected_output_retry(
+                "Bitdeque",
+                source,
+                output,
+                output,
+                prefix=steps,
+                monkeypatch=monkeypatch,
+                unchanged_if_unwritten=True,
+                following_writes=(),
+            )
 
 
 class TestContract(SnapshotContract, CycleContract, StateViewContract):

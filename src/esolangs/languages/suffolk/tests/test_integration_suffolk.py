@@ -22,7 +22,26 @@ from tests.support.certification_barrier import guarded_worker
 from tests.support.cli_support import run_cli
 from tests.support.execution import run_observed
 from tests.support.generator_support import evaluate_generated
-from tests.support.vm_support import _STEP_BUDGET, _row
+from tests.support.reference import REFERENCE
+from tests.support.vm_support import (
+    _STEP_BUDGET,
+    _row,
+    assert_proof_fault,
+    assert_rejected_output_retry,
+)
+
+
+@pytest.mark.parametrize("debugged", [False, True])
+def test_live_detectors_keep_vm_fault_evidence(*, debugged: bool) -> None:
+    assert_proof_fault(
+        run_until_halt_or_value_growth,
+        "Suffolk",
+        ",.,.",
+        esolangs.ProgramError,
+        "@",
+        debugged=debugged,
+        stdin="A\U0010ffff",
+    )
 
 
 class TestSelfHaltsIsAWarningNotAGuarantee:
@@ -67,6 +86,31 @@ def test_a_non_self_halting_machine_can_already_be_finished() -> None:
     assert run_until_halt(vm, 2)
     assert complete_vm(vm, max_steps=0) == run("Suffolk", ",", stdin="1").output
 
+    class SwapAfterCommand(debugger_api.Debugger):
+        def __init__(self, replacement):
+            super().__init__(make_vm(REFERENCE, "+."))
+            self.replacement = replacement
+
+        def step(self):
+            super().step()
+            self.vm = self.replacement
+
+    for max_steps in (1, 4):
+        active = make_vm("Suffolk", ",.", stdin="B")
+        original_ip = active.ip
+        with pytest.raises(esolangs.ArgumentError, match="machine that self-halts"):
+            complete_vm(active, max_steps=max_steps)
+        outer = debugger_api.Debugger(SwapAfterCommand(active))
+        with pytest.raises(esolangs.ArgumentError, match="machine that self-halts"):
+            complete_vm(outer, max_steps=max_steps)
+        assert outer.observation.steps == 1
+        assert active.ip == original_ip
+        assert active.output == ""
+
+    already_halted = debugger_api.Debugger(SwapAfterCommand(vm))
+    assert complete_vm(already_halted, max_steps=1) == vm.output
+    assert already_halted.observation.steps == 1
+
 
 def test_the_value_growth_detector_proves_a_climb_and_declines_a_repeat() -> None:
     """Suffolk's ``>>!`` loops climb in value on a tape that never grows."""
@@ -74,6 +118,15 @@ def test_the_value_growth_detector_proves_a_climb_and_declines_a_repeat() -> Non
     assert run_until_halt_or_value_growth(make_vm("Suffolk", climbing)) is False
     lapping = make_vm("Suffolk", "1{z:[}] !. ;")
     assert run_until_halt_or_value_growth(lapping) is False
+
+    short = debugger_api.make_debugger("Suffolk", "!")
+    with pytest.raises(TimeoutError, match="after 1 steps"):
+        run_until_halt_or_value_growth(short, limit=1)
+    assert short.observation.steps == 1
+
+    exact = debugger_api.make_debugger("Suffolk", "!")
+    assert run_until_halt_or_value_growth(exact, limit=2) is False
+    assert exact.observation.steps == 2
 
     # A program that cycles is the cycle detector's, and is not certified.
     sample = "!" * 66 + "<."
@@ -85,8 +138,19 @@ def test_the_value_growth_detector_proves_a_climb_and_declines_a_repeat() -> Non
         run_until_halt_or_value_growth(make_vm("Suffolk", "<"), 5_000)
 
 
-def test_documented_eof_halts_with_the_answer() -> None:
+def test_documented_eof_halts_with_the_answer(monkeypatch) -> None:
     """Suffolk's programs end *by* running out of input."""
+    assert_rejected_output_retry(
+        "Suffolk",
+        ",.",
+        "A",
+        "A",
+        prefix=1,
+        stdin="B",
+        unchanged_if_unwritten=True,
+        following_writes=(),
+        monkeypatch=monkeypatch,
+    )
 
     program = esolangs.generate("Suffolk", "0110")
     stdin = esolangs.encode_inputs("Suffolk", [1, 0], truth_table="0110")
@@ -172,6 +236,83 @@ def test_native_completion_distinguishes_eof_from_an_actual_repeat(monkeypatch):
     with guarded_worker(expected=2):
         assert esolangs.run("Suffolk", "<", isolated=True) == result
         assert esolangs.run("Suffolk", ",", isolated=True) == ended
+
+    api = esolangs.Language("Suffolk")
+    record = api.catalog.languages[api.name]
+
+    def prepare(_source, _options):
+        def initialize(io):
+            io.print_char(chr(io.input_char()))
+            return custom
+
+        return initialize
+
+    monkeypatch.setattr(interpreter, "custom_prepare", prepare, raising=False)
+    scoped = esolangs.Catalog(
+        [
+            replace(
+                record,
+                runtime=replace(record.runtime, machine_preparation="custom_prepare"),
+            )
+        ]
+    ).bind(api.name)
+    prepared = scoped.prepare("<")
+    limits = esolangs.ExecutionLimits(max_steps=2)
+    observed = esolangs.ExecutionResult("A", 1, 1, 0, steps=0)
+    for fields, diagnostic in (
+        ({}, "callable snapshot"),
+        ({"snapshot": 0}, "callable snapshot"),
+        ({"snapshot": lambda: [0]}, "hashable state"),
+        ({"snapshot": lambda: ([0],)}, "hashable state"),
+        ({"halted": "active", "snapshot": lambda: 0}, "halted must be a bool"),
+    ):
+        custom = SimpleNamespace(step=lambda: None, **({"halted": False} | fields))
+        for outcome in (
+            scoped.execute("<", stdin="A", limits=limits),
+            prepared.execute(stdin="A", limits=limits),
+        ):
+            assert isinstance(outcome.error, esolangs.InterpreterLimitError)
+            assert diagnostic in str(outcome.error)
+            assert outcome.observation == outcome.error.observation == observed
+        custom.halted = True
+        assert prepared.run(stdin="A", limits=limits) == replace(
+            observed, completion=ended.completion
+        )
+
+    class Alternating:
+        halted = False
+        index = 0
+
+        def step(self):
+            self.index += 1
+
+        @property
+        def snapshot(self):
+            index = self.index
+            return lambda: (index % 2,)
+
+    custom = Alternating()
+    stepped = prepared.run(stdin="A", limits=limits)
+    assert stepped.output == "A"
+    assert stepped.steps == stepped.completion.cycle.repeat_pass == 2
+
+    original = TypeError("snapshot comparison refused")
+
+    class RefusedComparison:
+        def __hash__(self):
+            return 0
+
+        def __eq__(self, _other):
+            raise original
+
+    custom = SimpleNamespace(
+        step=lambda: None, halted=False, snapshot=RefusedComparison
+    )
+    with pytest.raises(TypeError, match="snapshot comparison") as caught:
+        prepared.execute(stdin="A", limits=limits)
+    assert caught.value is original
+    _check_snapshot_key_faults(scoped, interpreter, monkeypatch)
+
     monkeypatch.setattr(
         vm,
         "interpreter_module",
@@ -191,6 +332,119 @@ def test_native_completion_distinguishes_eof_from_an_actual_repeat(monkeypatch):
     monkeypatch.setattr(interpreter, "_execute", lambda *_args: POST_HALT_REPORT)
     with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
         esolangs.run("Suffolk", "<")
+
+
+def _check_snapshot_key_faults(api, interpreter, monkeypatch):
+    fault = None
+    fail_hash = None
+    hashes = 0
+
+    class Key:
+        def __hash__(self):
+            nonlocal hashes
+            hashes += 1
+            if fault is not None and hashes == fail_hash:
+                raise fault
+            return 29
+
+        def __eq__(self, other):
+            if fault is not None and fail_hash is None:
+                raise fault
+            return isinstance(other, Key)
+
+    class Machine:
+        halted = dumps_on_the_post_halt_step = False
+        steppable_to_answer = True
+        snapshot = staticmethod(Key)
+
+        def __init__(self, io):
+            self.io = io
+            io.print_char(chr(io.input_char()))
+
+        def step(self):
+            self.io.print_str("!")
+
+        @property
+        def output(self):
+            return self.io.getvalue()
+
+    class CallerSnapshot(debugger_api.Debugger):
+        def snapshot(self):
+            return Key()
+
+    with monkeypatch.context() as hooks:
+        hooks.setattr(interpreter, "custom_prepare", lambda *_args: Machine)
+        prepared = api.prepare("<")
+        limits = esolangs.ExecutionLimits(max_steps=2)
+
+        def make_debugger():
+            return prepared.make_debugger(stdin="A")
+
+        def prove():
+            return run_until_halt_or_cycle(make_debugger(), limit=2)
+
+        calls = (
+            (lambda: prepared.make_vm(stdin="A").snapshot(), 1, None, True),
+            (lambda: make_debugger().snapshot(), 1, None, True),
+            (lambda: debugger_api.Debugger(make_debugger()).snapshot(), 2, None, True),
+            (prove, 1, 0, True),
+            (prove, None, 1, True),
+            (lambda: prepared.run(stdin="A", limits=limits), 1, 0, True),
+            (lambda: prepared.run(stdin="A", limits=limits), None, 1, True),
+            (
+                lambda: debugger_api.Debugger(
+                    debugger_api.Debugger(Machine(ScriptedIO("A")))
+                ).snapshot(),
+                2,
+                None,
+                False,
+            ),
+            (
+                lambda: run_until_halt_or_cycle(
+                    CallerSnapshot(prepared.make_vm(stdin="A")), limit=2
+                ),
+                1,
+                0,
+                False,
+            ),
+        )
+        for invoke, fail_hash, steps, owned in calls:
+            fault = esolangs.HaltError("snapshot key refused")
+            hashes = 0
+            with pytest.raises(
+                esolangs.HaltError, match="snapshot key refused"
+            ) as caught:
+                invoke()
+            assert caught.value is fault
+            if fail_hash is not None:
+                assert hashes == fail_hash
+            if owned:
+                output = "A!" if steps == 1 else "A"
+                assert fault.observation == esolangs.ExecutionResult(
+                    output, 1, 1, 0, steps=steps
+                )
+                assert fault.partial_output == output
+            else:
+                assert fault.observation is None
+                assert fault.partial_output == ""
+
+        foreign = esolangs.ExecutionResult("other", 2, 1, 0, steps=7)
+        for observation in (None, foreign):
+            fault = esolangs.HaltError("foreign key fault")
+            fault.observation = observation
+            fault.partial_output = "other"
+            fail_hash = None
+            with pytest.raises(esolangs.HaltError, match="foreign key fault") as caught:
+                prove()
+            assert caught.value is fault
+            assert fault.observation is observation
+            assert fault.partial_output == "other"
+
+        fault = None
+        assert prove() is False
+        result = prepared.run(stdin="A", limits=limits)
+        assert result.output == "A!"
+        assert result.steps == result.completion.cycle.repeat_pass == 1
 
 
 @pytest.mark.medium

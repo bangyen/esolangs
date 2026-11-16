@@ -1,7 +1,10 @@
 """Immutable artifacts retain bindings, execution and persistence metadata."""
 
+import io
+import os
 import pickle
-from dataclasses import FrozenInstanceError
+import stat
+from dataclasses import FrozenInstanceError, dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -12,7 +15,8 @@ from esolangs.artifacts import (
     TemplateArtifact,
     TemplateBindings,
 )
-from esolangs.registry import LANGUAGES
+from esolangs.registry import LANGUAGES, canonical_id
+from esolangs.runtime._files import _ANCHORED_STAGING
 from tests.support.evaluation import _evaluate
 from tests.support.pick import languages, one, one_where
 from tests.support.reference import REFERENCE
@@ -32,6 +36,45 @@ _PILOTS = [
         boolean_generator=True,
     )
 ]
+
+
+@dataclass(frozen=True, slots=True)
+class _TemplateWithLabel(esolangs.TemplateArtifact):
+    label: str = "width control"
+
+
+def _check_template_width_pickle(template: esolangs.TemplateArtifact) -> None:
+    labeled = _TemplateWithLabel(
+        template.source,
+        template.language,
+        template.bindings,
+        settings=template.settings,
+        spans=template.spans,
+        generation_width=template.generation_width,
+    )
+
+    class PreWidth:
+        def __reduce__(self):
+            return (
+                object.__new__,
+                (_TemplateWithLabel,),
+                [
+                    labeled.source,
+                    labeled.language,
+                    labeled.bindings,
+                    labeled.settings,
+                    labeled.spans,
+                    labeled.label,
+                ],
+            )
+
+    restored = pickle.loads(pickle.dumps(labeled))
+    assert restored == labeled
+    assert restored.generation_width == labeled.generation_width
+    legacy = pickle.loads(pickle.dumps(PreWidth()))
+    assert legacy == replace(labeled, generation_width=None)
+    assert legacy.label == labeled.label
+    assert legacy.generation_width is None
 
 
 @pytest.mark.medium
@@ -60,6 +103,7 @@ def test_artifact_persistence_executes_the_same_table(
         assert source.language == restored.language == language
         assert esolangs.Language(language).from_json(document) == restored
         if isinstance(restored, TemplateArtifact):
+            _check_template_width_pickle(replace(restored, generation_width=8))
             assert restored.bindings == source.bindings
             for isolated, max_steps in ((False, None), (False, 10_000), (True, 10_000)):
                 with pytest.raises(esolangs.TemplateError):
@@ -81,7 +125,9 @@ def test_artifact_persistence_executes_the_same_table(
         if isinstance(restored, ProgramArtifact) and language != REFERENCE:
             with pytest.raises(esolangs.ProgramError):
                 esolangs.run(REFERENCE, restored)
-        for program in (source, restored, pickle.loads(pickle.dumps(source))):
+        current = pickle.loads(pickle.dumps(source))
+        assert current == source
+        for program in (source, restored, current):
             assert _evaluate(language, program, inputs=inputs) == table
     path = tmp_path / ("program" + LANGUAGES[language].source_suffix)
     if isinstance(source, TemplateArtifact):
@@ -135,9 +181,13 @@ def test_template_record_refuses_invalid_shape(source, setters) -> None:
         TemplateArtifact(source, REFERENCE, TemplateBindings(setters=setters))
 
 
-@pytest.mark.parametrize(
-    "setters",
-    [
+def test_template_bindings_require_ordered_pairs() -> None:
+    class ReportedString:
+        @property
+        def __class__(self):
+            return str
+
+    for setters in (
         {("0", "1")},
         {"01": ("1", "0")},
         "",
@@ -145,13 +195,39 @@ def test_template_record_refuses_invalid_shape(source, setters) -> None:
         [frozenset({"0", "1"})],
         [{"0": "1", "1": "0"}],
         ["01"],
-    ],
-)
-def test_template_bindings_require_ordered_pairs(setters) -> None:
-    with pytest.raises(
-        esolangs.TemplateError, match=r"^setters must be pairs of strings$"
+        [(ReportedString(), "1")],
     ):
-        TemplateBindings(setters=setters)
+        with pytest.raises(
+            esolangs.TemplateError, match=r"^setters must be pairs of strings$"
+        ):
+            TemplateBindings(setters=setters)
+    with pytest.raises(esolangs.TemplateError, match="char must be one character"):
+        TemplateBindings(char=ReportedString())
+    with pytest.raises(esolangs.TemplateError, match="template needs text source"):
+        TemplateArtifact(ReportedString(), REFERENCE, TemplateBindings())
+
+    class OrderedPair:
+        @property
+        def __class__(self):
+            return tuple
+
+        def __iter__(self):
+            return iter(("0", "1"))
+
+    bindings = TemplateBindings(setters=[OrderedPair()])
+    assert bindings.fill("$", [1]) == "1"
+    with pytest.raises(esolangs.TemplateError, match="spans must be pairs of offsets"):
+        TemplateArtifact("$", REFERENCE, bindings, spans=(OrderedPair(),))
+
+    failure = esolangs.ProgramError("could not acquire setters")
+
+    class FailingPair(OrderedPair):
+        def __iter__(self):
+            raise failure
+
+    with pytest.raises(esolangs.ProgramError) as caught:
+        TemplateBindings(setters=[FailingPair()])
+    assert caught.value is failure
 
 
 @pytest.mark.parametrize("language", _EMBEDDING)
@@ -315,3 +391,210 @@ def test_public_records_canonicalize_and_validate_metadata():
     declared = ProgramArtifact(Text("+."), REFERENCE)
     assert declared.settings is None
     assert esolangs.run(REFERENCE, declared).output == "\x01"
+
+
+@pytest.mark.parametrize(
+    "language",
+    [
+        name
+        for parameterized in (False, True)
+        for name in one_where(
+            lambda info: (
+                " " in info.name and all(part.isalpha() for part in info.name.split())
+            ),
+            parameterized=parameterized,
+            boolean_generator=True,
+        )
+    ],
+)
+def test_retained_settings_accept_lexical_owner_spelling(language: str) -> None:
+    installed = esolangs.Language(language)
+    declaration = installed.catalog.languages[language]
+    slug = canonical_id(language)
+    alias, foreign_symbols = "Scoped Artifact Selector", f"{slug}++"
+    scoped = replace(declaration, aliases=(alias, foreign_symbols))
+    api = esolangs.Catalog([scoped]).bind(alias)
+    generated = api.generate("01")
+    settings = api.settings()
+
+    for spelling in (
+        f" \t{api.name.swapcase()} ",
+        slug,
+        api.name.replace(" ", "\N{NON-BREAKING HYPHEN}"),
+    ):
+        untagged = replace(generated, language=spelling, settings=None)
+        assert untagged.language == spelling
+        retained = replace(untagged, settings=settings)
+        assert retained.language == api.name
+        assert retained.settings is settings
+        restored = api.from_json(api.to_json(retained))
+        assert restored == api.from_json(api.to_json(untagged, settings=settings))
+        assert restored == retained
+        assert [api.evaluate(restored, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+
+    for foreign in scoped.aliases:
+        assert api.catalog.resolve(foreign) == api.name
+        with pytest.raises(esolangs.ArgumentError, match="settings belong to"):
+            replace(generated, language=foreign, settings=settings)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX symlink traversal")
+def test_stream_export_retains_relative_symlink_traversal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    actual = tmp_path / "actual"
+    child = actual / "child"
+    child.mkdir(parents=True)
+    link = tmp_path / "link"
+    link.symlink_to(child, target_is_directory=True)
+    monkeypatch.chdir(tmp_path)
+
+    api = esolangs.Language(REFERENCE)
+    api.to_file(io.BytesIO(b"+."), "link/../program")
+    assert not (tmp_path / "program").exists()
+    assert (actual / "program").read_bytes() == b"+."
+    assert set(actual.iterdir()) == {child, actual / "program"}
+    assert api.run(actual / "program").output == "\x01"
+    assert api.from_file("link/../program").source == "+."
+
+    alternate = tmp_path / "alternate"
+    other_child = alternate / "child"
+    other_child.mkdir(parents=True)
+    referent = tmp_path / "referent"
+    referent.write_bytes(b"++.")
+    refusal = esolangs.ProgramError("source refused")
+
+    class RedirectedSource:
+        def __init__(self, *, refuse: bool) -> None:
+            self.refuse = refuse
+
+        def read(self) -> bytes:
+            link.unlink()
+            link.symlink_to(other_child, target_is_directory=True)
+            if self.refuse:
+                raise refusal
+            return b"+."
+
+    for spelling, original, other in (
+        ("link/program", child, other_child),
+        ("link/../program", actual, alternate),
+    ):
+        destination = original / "program"
+        destination.unlink(missing_ok=True)
+        destination.symlink_to(referent)
+        decoy = other / "program"
+        decoy.write_bytes(b"+++.")
+        entries = set(original.iterdir())
+        with pytest.raises(esolangs.ProgramError) as caught:
+            api.to_file(RedirectedSource(refuse=True), spelling)
+        assert caught.value is refusal
+        assert set(original.iterdir()) == entries
+        assert destination.is_symlink()
+        link.unlink()
+        link.symlink_to(child, target_is_directory=True)
+        api.to_file(RedirectedSource(refuse=False), spelling)
+        assert set(original.iterdir()) == entries
+        assert not destination.is_symlink()
+        assert api.run(destination).output == "\x01"
+        assert decoy.read_bytes() == b"+++."
+        assert referent.read_bytes() == b"++."
+        link.unlink()
+        link.symlink_to(child, target_is_directory=True)
+
+    if _ANCHORED_STAGING:
+        _check_stream_export_after_parent_rename(tmp_path, api)
+        _check_materialized_export_after_parent_rename(tmp_path, api)
+
+
+def _check_stream_export_after_parent_rename(
+    tmp_path: Path, api: esolangs.Language
+) -> None:
+    parent = tmp_path / "original"
+    destination = parent / "program"
+    moved = tmp_path / "moved"
+    saved = moved / destination.name
+    parent.mkdir()
+    destination.write_bytes(b"++.")
+    destination.chmod(0o644)
+    refusal = esolangs.ArgumentError("reader refused after rename")
+
+    class RenamingSource:
+        def __init__(self, *, refuse: bool) -> None:
+            self.refuse = refuse
+
+        def read(self) -> bytes:
+            parent.rename(moved)
+            parent.mkdir()
+            destination.write_bytes(b"+++.")
+            saved.chmod(0o600)
+            if self.refuse:
+                raise refusal
+            return b"+."
+
+    with pytest.raises(esolangs.ArgumentError) as caught:
+        api.to_file(RenamingSource(refuse=True), destination)
+    assert caught.value is refusal
+    assert set(moved.iterdir()) == {saved}
+    assert saved.read_bytes() == b"++."
+    destination.unlink()
+    parent.rmdir()
+    moved.rename(parent)
+    destination.chmod(0o644)
+
+    api.to_file(RenamingSource(refuse=False), destination)
+    assert set(moved.iterdir()) == {saved}
+    assert stat.S_IMODE(saved.stat().st_mode) == 0o600
+    assert api.run(saved).output == "\x01"
+    assert destination.read_bytes() == b"+++."
+
+
+def _check_materialized_export_after_parent_rename(
+    tmp_path: Path, api: esolangs.Language
+) -> None:
+    declaration = LANGUAGES[REFERENCE]
+    schema = esolangs.DialectSchema(
+        REFERENCE, {"mode": ("hold", "move")}, {"mode": "hold"}
+    )
+    parent = tmp_path / "materialized"
+    moved = tmp_path / "saved"
+    destination = parent / "program"
+    saved = moved / destination.name
+    refusal = esolangs.ArgumentError("validator refused after rename")
+    phase = None
+    calls = []
+
+    def validate(mode="hold"):
+        calls.append(mode)
+        if phase is not None:
+            parent.rename(moved)
+            parent.mkdir()
+            destination.write_bytes(b"+++.")
+            saved.chmod(0o600)
+            if phase == "refuse":
+                raise refusal
+
+    runtime = replace(declaration.runtime, dialect=validate, dialect_schema=schema)
+    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(REFERENCE)
+    settings = scoped.settings(mode="move")
+    compressed = esolangs.CompressedText.from_chunks(("+.",))
+    parent.mkdir()
+    for source in ("+.", b"+.", api.from_source("+."), compressed):
+        for phase in ("refuse", "save"):
+            calls.clear()
+            destination.write_bytes(b"++.")
+            destination.chmod(0o644)
+            if phase == "refuse":
+                with pytest.raises(esolangs.ArgumentError) as caught:
+                    scoped.to_file(source, destination, settings=settings)
+                assert caught.value is refusal
+                assert saved.read_bytes() == b"++."
+            else:
+                scoped.to_file(source, destination, settings=settings)
+                assert api.run(saved).output == "\x01"
+            assert calls == ["move"]
+            assert stat.S_IMODE(saved.stat().st_mode) == 0o600
+            assert destination.read_bytes() == b"+++."
+            assert list(moved.iterdir()) == [saved]
+            destination.unlink()
+            parent.rmdir()
+            moved.rename(parent)

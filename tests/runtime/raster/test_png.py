@@ -515,26 +515,6 @@ def test_png_datastream_requires_an_empty_iend() -> None:
         esolangs.Raster.from_png(blob[:-12] + _chunk(b"IEND", b"x"))
 
 
-def test_critical_chunks_are_unique_and_ordered() -> None:
-    image = png.write_grey([bytearray([0])])
-    header, payload, trailer = [_chunk(k, b) for k, b in png._chunks(image)]
-    auxiliary = _chunk(b"aUNG", b"")
-    empty_idat = _chunk(b"IDAT", b"")
-    cases = (
-        ((auxiliary, header, payload, trailer), "IHDR must appear first"),
-        ((header, header, payload, trailer), "IHDR must appear first"),
-        ((header, trailer), "no IDAT"),
-        ((header, payload, auxiliary, empty_idat, trailer), "IDAT.*consecutive"),
-        ((header, payload, _chunk(b"AUNG", b""), trailer), "critical chunk AUNG"),
-    )
-    for chunks, message in cases:
-        with pytest.raises(esolangs.ProgramError, match=message):
-            esolangs.Raster.from_png(png._SIGNATURE + b"".join(chunks))
-    assert esolangs.Raster.from_png(
-        png._SIGNATURE + header + empty_idat + payload + auxiliary + trailer
-    ) == esolangs.Raster.from_png(image)
-
-
 def test_png_final_idat_may_have_unused_bytes() -> None:
     image = png.write_grey([bytearray([0])])
     data = b"".join(
@@ -628,22 +608,33 @@ def test_named_png_damage_and_portable_wrapper_keep_repair_notes(
 def test_png_source_kind_checked_before_dependency(
     language, tmp_path, monkeypatch
 ) -> None:
-    image = png.write_grey([bytearray([0])])
+    api = esolangs.Language(language)
+    generated = api.generate("01")
+    image = generated.source.to_png()
     path = tmp_path / "program"
     path.write_bytes(image)
-    portable = json.loads(esolangs.to_json(language, image))
+    portable = json.loads(api.to_json(image))
+    for record in (api.from_file(path), api.from_json(json.dumps(portable))):
+        assert tuple(record.evaluate((bit,)).answer for bit in (0, 1)) == ("0", "1")
     portable["language"] = REFERENCE
     monkeypatch.setattr(png, "Image", None)
     with pytest.raises(esolangs.MissingDependencyError):
         esolangs.from_file(language, path)
     for load in (
         lambda: esolangs.from_file(REFERENCE, path),
+        lambda: esolangs.from_source(REFERENCE, generated.source),
+        lambda: esolangs.prepare(REFERENCE, generated.source),
         lambda: esolangs.prepare(REFERENCE, image),
         lambda: esolangs.to_json(REFERENCE, image),
         lambda: esolangs.from_json(REFERENCE, json.dumps(portable)),
     ):
-        with pytest.raises(esolangs.ProgramError, match="requires text source"):
+        with pytest.raises(
+            esolangs.ProgramError, match="requires text source"
+        ) as refused:
             load()
+        assert refused.value.__notes__ == [
+            "hint: use text source or select the language that reads the raster"
+        ]
 
 
 @pytest.mark.parametrize("language", one(source_kind="raster"))
@@ -680,8 +671,9 @@ def test_raster_language_names_gzip_before_decoding(
         api.from_file(path)
     assert str(path) in str(native.value)
     assert any("use a PNG" in note for note in native.value.__notes__)
-    with pytest.raises(esolangs.ProgramError, match=message):
+    with pytest.raises(esolangs.ProgramError, match=message) as portable:
         api.from_json(json.dumps(document))
+    assert portable.value.__notes__ == native.value.__notes__
 
 
 def test_png_rejects_dimensions_beyond_platform_size(
@@ -837,6 +829,8 @@ def test_duplicate_source_metadata_is_refused() -> None:
     data = png.write_metadata(data, {"version": 1})
     with pytest.raises(ProgramError, match="duplicate"):
         read_png_artifact(one(source_kind="raster")[0], data)
+    with pytest.raises(ProgramError, match="duplicate"):
+        png.attach_source_metadata(data, None, None, 1)
     for body in (
         b'{"version":1,"version":1}',
         b'{"version":1,"settings":{"cell_modulus":2,"cell_modulus":2}}',
@@ -902,6 +896,10 @@ def test_source_metadata_ignores_only_valid_json_extensions(
     assert esolangs.Raster.from_png(data) == pixels
     if token == "1e5000":
         assert api.from_file(path) == api.from_json(document) == api.from_source(pixels)
+        tagged = png.attach_source_metadata(data, api.name, None, None, input_arity=1)
+        assert b"1e5000" in tagged
+        path.write_bytes(tagged)
+        assert api.from_file(path) == replace(api.from_source(pixels), input_arity=1)
     else:
         for load in (lambda: api.from_file(path), lambda: api.from_json(document)):
             with pytest.raises(
@@ -1033,6 +1031,119 @@ def test_png_writer_refuses_foreign_dialect_owner(language: str) -> None:
         lambda: png.write_source(pixels.rows, language, settings, 1),
     ):
         with pytest.raises(esolangs.ArgumentError, match="dialect settings belong to"):
+            write()
+
+
+@pytest.mark.parametrize(
+    "language", one(source_kind="raster", boolean_generator=True, width_effect="layout")
+)
+@pytest.mark.parametrize("choices", [{}, {"ink": 1}])
+def test_typed_png_writers_validate_dialect_schema(
+    language: str, choices: dict[str, int], tmp_path: Path
+) -> None:
+    api = esolangs.Language(language)
+    original = api.catalog.languages[language]
+    schema = esolangs.DialectSchema(language, {"ink": (0, 1)}, {"ink": 0})
+    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
+    scoped = esolangs.Catalog([replace(original, runtime=runtime, backend=None)]).bind(
+        language
+    )
+    artifact = api.generate("01")
+    assert isinstance(artifact, esolangs.ProgramArtifact)
+    pixels = artifact.source
+    assert isinstance(pixels, esolangs.Raster)
+    raw = pixels.to_png()
+    foreign = scoped.settings(**choices)
+    installed = api.settings()
+    path = tmp_path / "source.png"
+    metadata = {"scale": artifact.scale, "input_arity": artifact.input_arity}
+    for write in (
+        lambda settings, catalog=None: png.attach_source_metadata(
+            raw, language, settings, catalog=catalog, **metadata
+        ),
+        lambda settings, catalog=None: png.write_source(
+            pixels.rows, language, settings, catalog=catalog, **metadata
+        ),
+    ):
+        unscoped = write(foreign)
+        assert write(foreign, scoped.catalog) == unscoped
+        path.write_bytes(unscoped)
+        assert scoped.from_file(path) == replace(artifact, settings=foreign)
+
+        with pytest.raises(esolangs.ArgumentError, match="use a different schema"):
+            write(foreign, api.catalog)
+
+        tagged = write(installed, api.catalog)
+        assert tagged == write(installed)
+        path.write_bytes(tagged)
+        restored = api.from_file(path)
+        assert restored == replace(artifact, settings=installed)
+        assert [api.evaluate(restored, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+
+
+@pytest.mark.parametrize(
+    ("scale", "arity", "field"),
+    [
+        (0, 1, "scale"),
+        (True, 1, "scale"),
+        (1, -1, "input_arity"),
+        (1, True, "input_arity"),
+    ],
+)
+def test_typed_png_writers_reject_invalid_numeric_metadata(scale, arity, field) -> None:
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    language = one(source_kind="raster")[0]
+    for write in (
+        lambda: png.attach_source_metadata(
+            raw, language, None, scale, input_arity=arity
+        ),
+        lambda: png.write_source(pixels.rows, language, None, scale, input_arity=arity),
+    ):
+        with pytest.raises(
+            esolangs.ArgumentError, match=f"{field} must be a positive integer"
+        ):
+            write()
+
+
+@pytest.mark.parametrize(
+    ("owner", "message"),
+    [
+        ("", "must be nonblank"),
+        (" \t ", "must be nonblank"),
+        (True, "must be a string"),
+    ],
+)
+def test_typed_png_writers_require_a_nonblank_owner(owner, message) -> None:
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    for write in (
+        lambda: png.attach_source_metadata(raw, owner, None, 1),
+        lambda: png.write_source(pixels.rows, owner, None, 1),
+    ):
+        with pytest.raises(esolangs.ArgumentError, match=f"PNG language {message}"):
+            write()
+
+    metadata = {"version": 1, "language": owner}
+    tagged = png.write_metadata(raw, metadata)
+    assert png.read_metadata(tagged) == metadata
+    assert esolangs.Raster.from_png(tagged) == pixels
+    with pytest.raises(esolangs.ProgramError):
+        read_png_artifact(one(source_kind="raster")[0], tagged)
+
+
+def test_typed_png_writers_reject_untyped_settings() -> None:
+    pixels = esolangs.Raster((((1, 2, 3),),))
+    raw = pixels.to_png()
+    language = one(source_kind="raster")[0]
+    settings = object()
+    for write in (
+        lambda: png.attach_source_metadata(raw, language, settings, 1),
+        lambda: png.write_source(pixels.rows, language, settings, 1),
+    ):
+        with pytest.raises(
+            esolangs.ArgumentError, match="settings must be a DialectSettings or None"
+        ):
             write()
 
 

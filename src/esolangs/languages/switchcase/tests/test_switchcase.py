@@ -1,7 +1,14 @@
 """Tests for the SwitchCase interpreter."""
 
+import pytest
+
+from esolangs import InputExhaustedError, Language
 from esolangs.languages.switchcase.interpreter import run
 from tests.interpreters.runner import native_runner
+from tests.support.vm_support import (
+    assert_rejected_input_retry,
+    assert_rejected_output_retry,
+)
 
 _output = native_runner(run)
 
@@ -36,3 +43,34 @@ def test_a_case_with_no_match_and_no_default_does_nothing(monkeypatch) -> None:
 
 def test_redefining_a_variable_zeroes_it() -> None:
     assert _output("$_\n0?=A\n$A\n0?+4\n$_\n0?=A\n$A\n0?@") == "0"
+
+
+def test_wide_arithmetic_and_numeric_output_ignore_the_host_digit_cap() -> None:
+    from tests.support.execution import assert_digit_cap_independent
+
+    digits = "9" * 641
+    jump = "0" * 640 + "2"
+    source = f"$_\n0?'{jump}\n$_\n0?+{digits}@\n$_\n{digits}?-{digits}@"
+    assert_digit_cap_independent("SwitchCase", source, "", digits + "0")
+    assert_digit_cap_independent("SwitchCase", "$_\n0?#@", digits, digits)
+
+
+def test_rejected_io_stays_at_the_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    source = "$_\n0?#@"
+    assert_rejected_input_retry(
+        "SwitchCase", source, "oops 7", "7", "7", position=4, reads=1, prefix=1
+    )
+    debugger = Language("SwitchCase").make_debugger(source)
+    debugger.step()
+    boundary = debugger.snapshot()
+    for attempts in (1, 2):
+        with pytest.raises(InputExhaustedError):
+            debugger.step()
+        assert debugger.snapshot() == boundary
+        assert debugger.observation.input_past_end == attempts
+    assert_rejected_output_retry(
+        "SwitchCase", "$_\n0?+65.@", "A", "A65", prefix=2, monkeypatch=monkeypatch
+    )
+    assert_rejected_output_retry(
+        "SwitchCase", "$_\n0?+123@", "123", "123", prefix=2, monkeypatch=monkeypatch
+    )

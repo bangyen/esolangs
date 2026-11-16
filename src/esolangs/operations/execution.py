@@ -2,11 +2,13 @@
 
 from collections.abc import Callable
 
+from esolangs.artifacts import ProgramArtifact
 from esolangs.exceptions import ArgumentError
 from esolangs.limits import ExecutionLimits
 from esolangs.outcomes import ExecutionOutcome, _capture_outcome
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
+from esolangs.runtime._acquire import PendingInput, bind_prepared_input
 from esolangs.runtime._controller import ExecutionController
 from esolangs.runtime._execution import (
     check_seed_for,
@@ -19,11 +21,14 @@ from esolangs.runtime._prepared import (
     PreparedProgram,
     _check_source_options,
     _prepare_checked_program,
+    _runtime_reads_stdin,
     prepare_program,
 )
-from esolangs.runtime._source import ProgramSource
+from esolangs.runtime._program import Program
+from esolangs.runtime._source import ProgramSource, anchor_program_source
 from esolangs.runtime._validate import (
     _ISOLATED_TIMEOUT,
+    _has_backing_type,
     check_flag,
     check_seed,
     check_timeout,
@@ -66,7 +71,8 @@ def run(
             its current position and left open. Use ``Language.from_file``
             with ``normalize=True`` for native newline handling.
         stdin: Consumed verbatim in the language's input unit, without
-            Boolean validation; binary is decoded as UTF-8.  Build a
+            Boolean validation; binary is decoded as UTF-8. Installed hooks
+            leave stdin untouched when the runtime declares no stdin. Build a
             Boolean-generated program's stdin with :func:`encode_inputs`,
             which validates the bits.
         limits: :class:`ExecutionLimits`; None is unbounded.  Every budget but
@@ -116,6 +122,30 @@ def run(
     ).unwrap()
 
 
+def _execute_loaded(
+    program: ProgramArtifact[Program],
+    *,
+    stdin: InputSource,
+    limits: ExecutionLimits,
+    seed: int | None,
+    isolated: bool,
+    scale: int | None,
+    catalog: Catalog,
+) -> ExecutionOutcome:
+    """Run the native snapshot already validated before CLI stdin acquisition."""
+    return _execute_outcome(
+        program.language,
+        program,
+        stdin=stdin,
+        limits=limits,
+        seed=seed,
+        isolated=isolated,
+        scale=scale,
+        catalog=catalog,
+        _loaded=program,
+    )
+
+
 @_capture_outcome
 def _execute_invocation(
     language: str,
@@ -135,18 +165,21 @@ def _execute_invocation(
     prepared: PreparedProgram | None = None,
     execution_timeout: float | None = None,
     preparation_timeout: float | None = None,
+    _loaded: ProgramArtifact[Program] | None = None,
 ) -> ExecutionOutcome:
     """Execute through one route, retaining its result metadata."""
     from esolangs.registry._catalog import get_catalog
 
+    program = anchor_program_source(program)
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
-    if not isolated and prepared is None:
-        settings, scale = _check_source_options(
-            name, program, settings, scale, catalog=catalog
-        )
-    seed = check_seed(seed)
-    check_seed_for(name, seed, catalog=catalog)
+    if not isolated:
+        if prepared is None:
+            settings, scale = _check_source_options(
+                name, program, settings, scale, catalog=catalog, _loaded=_loaded
+            )
+        seed = check_seed(seed)
+        check_seed_for(name, seed, catalog=catalog)
     timeout = check_timeout(timeout)
     check_flag(isolated, "isolated")
     max_output, max_memory = check_limits(max_output, max_memory, isolated=isolated)
@@ -172,24 +205,16 @@ def _execute_invocation(
             execution_timeout=execution_timeout,
             preparation_timeout=preparation_timeout,
             catalog=catalog,
+            _loaded=_loaded,
         )
-    checked = check_input(stdin)
-    if max_steps is not None:
-        machine = _make_checked_vm(
-            name,
-            program,
-            stdin=checked,
-            scale=scale,
-            settings=settings,
-            seed=seed,
-            catalog=catalog,
-            io_factory=io_factory,
-            prepared=prepared,
-            reproducible=False,
-            observe_initialization=True,
-        )
-        return ExecutionController(machine)._execute(max_steps=max_steps)  # noqa: SLF001
-    if prepared is None:
+    if not _runtime_reads_stdin(catalog.languages[name].runtime):
+        stdin = ""
+    checked = (
+        check_input(stdin)
+        if preparation_timeout is None or prepared is None
+        else bind_prepared_input(stdin, preparation_timeout)
+    )
+    if prepared is None and (max_steps is None or _loaded is not None):
         prepared = _prepare_checked_program(
             name,
             program,
@@ -197,7 +222,23 @@ def _execute_invocation(
             scale=scale,
             catalog=catalog,
             module_loader=interpreter_module,
+            _loaded=_loaded,
         )
+    if max_steps is not None:
+        machine = _make_checked_vm(
+            name,
+            program,
+            stdin=checked.snapshot() if isinstance(checked, PendingInput) else checked,
+            scale=scale,
+            settings=settings,
+            seed=seed,
+            catalog=catalog,
+            io_factory=io_factory,
+            prepared=prepared,
+            reproducible=False,
+        )
+        return ExecutionController(machine)._execute(max_steps=max_steps)  # noqa: SLF001
+    assert prepared is not None
     return prepared._execute_native(  # noqa: SLF001
         checked, seed=seed, io_factory=io_factory
     )
@@ -206,7 +247,7 @@ def _execute_invocation(
 def _execution_route(
     limits: ExecutionLimits, *, isolated: bool, prepared: bool
 ) -> tuple[bool, float | None]:
-    """Select a worker and preserve preparation limits only when needed."""
+    """Select a worker unless only fresh stdin needs a preparation budget."""
     use_worker = isolated or any(
         value is not None
         for value in (
@@ -217,9 +258,10 @@ def _execution_route(
         )
     )
     preparation_timeout = limits.preparation_timeout
-    if prepared and not use_worker:
-        preparation_timeout = None
-    return use_worker or preparation_timeout is not None, preparation_timeout
+    return (
+        use_worker or (not prepared and preparation_timeout is not None),
+        preparation_timeout,
+    )
 
 
 @_capture_outcome
@@ -235,10 +277,11 @@ def _execute_outcome(
     scale: int | None = None,
     catalog: Catalog | None = None,
     prepared: PreparedProgram | None = None,
+    _loaded: ProgramArtifact[Program] | None = None,
 ) -> ExecutionOutcome:
     """Apply explicit phase budgets and retain one outcome across all routes."""
     selected = ExecutionLimits() if limits is None else limits
-    if not isinstance(selected, ExecutionLimits):
+    if not _has_backing_type(selected, ExecutionLimits):
         raise ArgumentError("limits must be ExecutionLimits or None")
     check_flag(isolated, "isolated")
     use_worker, preparation_timeout = _execution_route(
@@ -260,6 +303,7 @@ def _execute_outcome(
         scale=scale,
         catalog=catalog,
         prepared=prepared,
+        _loaded=_loaded,
     )
 
 

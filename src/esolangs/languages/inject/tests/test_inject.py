@@ -1,10 +1,12 @@
 """Unit tests for the Inject interpreter."""
 
 from functools import partial
+from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
 
+from esolangs import ExecutionLimits, ExecutionResult, Language
 from esolangs.exceptions import HaltError
 from esolangs.languages.inject.interpreter import _Machine, prepare_machine, run
 from esolangs.runtime.io import ScriptedIO
@@ -16,6 +18,7 @@ from tests.interpreters.contract import (
 )
 from tests.interpreters.oracle_support import check_terminal
 from tests.interpreters.runner import run_program
+from tests.support.cli_support import run_cli
 from tests.support.raises import raises_message
 
 HELLO_WORLD = """send data
@@ -72,8 +75,42 @@ def _machine(program: Any) -> _Machine:
     return _Machine(program, ScriptedIO("0\n"))
 
 
+def _check_interrupted_send(monkeypatch) -> None:
+    from esolangs import ExecutionLimits, Language
+
+    program = HELLO_WORLD.replace("Hello, world!", "Hello\nworld!")
+    api = Language("Inject")
+    limits = ExecutionLimits(max_steps=32)
+    expected = api.run(program, limits=limits)
+    assert expected.output == "Hello\nworld!\n"
+    write = ScriptedIO._write
+    attempts = []
+    error = HaltError("second line interrupted")
+
+    def interrupt(port, value):
+        attempts.append(value)
+        if len(attempts) == 2:
+            write(port, value[:1])
+            raise error
+        write(port, value)
+
+    monkeypatch.setattr(ScriptedIO, "_write", interrupt)
+    debugger = api.make_debugger(program)
+    boundary = debugger.snapshot()
+    with pytest.raises(HaltError, match="second line interrupted") as caught:
+        debugger.step()
+    assert caught.value is error
+    assert debugger.snapshot() == (*boundary, (1, 1))
+    assert error.partial_output == "Hello\nw"
+    assert error.observation == debugger.observation
+    assert debugger.observation.steps == 0
+    assert debugger.run(limits=limits) == "halted"
+    assert debugger.observation == expected
+    assert attempts == ["Hello\n", "world!\n", "orld!\n"]
+
+
 class TestWikiExamples:
-    def test_hello_world(self) -> None:
+    def test_hello_world(self, monkeypatch) -> None:
         """The block is sent, then skipped over rather than executed."""
         assert _run(HELLO_WORLD) == "Hello, world!\n"
         source = HELLO_WORLD.splitlines()
@@ -87,6 +124,7 @@ class TestWikiExamples:
         assert first_io.getvalue() == "Hello, world!\n"
         assert second.snapshot() == untouched
         assert second_io.getvalue() == ""
+        _check_interrupted_send(monkeypatch)
 
     def test_cat_preserves_line_content_and_order(self) -> None:
         from .oracle_checks import _check
@@ -131,7 +169,7 @@ class TestCorrectedTruthMachine:
 
 
 class TestCommands:
-    def test_inject_substitutes_by_regex(self) -> None:
+    def test_inject_substitutes_by_regex(self, tmp_path: Path) -> None:
         """``inject`` rewrites a block through a regular expression."""
         program = "\n".join(
             [
@@ -144,6 +182,34 @@ class TestCommands:
             ]
         )
         assert _run(program) == "heLo\n"
+        assert _run("data;\nx\ry\ndata;\nsend data") == "x\ry\n"
+
+        language = Language("Inject")
+        path = tmp_path / "source"
+        limits = ExecutionLimits(max_steps=12)
+        for terminator, replacement in (("\n", "  \t"), ("\r\n", " L/z \t")):
+            source = f"  inject  data=o/{replacement}{terminator}"
+            source += "send data \t\nskip \t\ndata;\nhello\ndata;\n"
+            path.write_bytes(source.encode())
+            expected = f"hell{replacement}\n"
+            assert language.run(path).output == expected
+            bounded = language.run(path, limits=limits)
+            assert bounded.output == expected
+            assert language.run(path, limits=limits, isolated=True) == bounded
+            cli = run_cli("run", language.name, str(path))
+            assert (cli.returncode, cli.stdout, cli.stderr) == (0, expected, "")
+
+        for separator in ("\n", "\r\n"):
+            source = separator.join(
+                ("data;", "x", "data;", "inject data=x$/y ", "send data", "")
+            )
+            path.write_bytes(source.encode())
+            assert language.run(source).output == "y \n"
+            bounded = language.run(path, limits=limits)
+            assert bounded.output == "y \n"
+            assert language.prepare(path).run(limits=limits, isolated=True) == bounded
+            cli = run_cli("run", language.name, str(path))
+            assert (cli.returncode, cli.stdout, cli.stderr) == (0, "y \n", "")
 
     def test_inject_backreference(self) -> None:
         """A group reference in the replacement is a real backreference."""
@@ -313,11 +379,30 @@ class TestCycle(CycleContract):
     )
 
 
-def test_a_malformed_replacement_is_a_halt() -> None:
+def test_a_malformed_replacement_is_a_halt(tmp_path: Path) -> None:
     """``\\2`` names a missing group; re's error becomes HaltError."""
     program = "inject data=a/\\2\nsend data\nskip\ndata;\na\ndata;"
     with pytest.raises(HaltError, match="invalid replacement"):
         run(program, ScriptedIO(""))
+
+    language = Language("Inject")
+    path = tmp_path / "program"
+    path.write_text(program.replace("\\2", "\x1b[2J\\2"))
+    outcome = language.execute(path)
+    assert isinstance(outcome.error, HaltError)
+    assert str(outcome.error) == "invalid replacement: \x1b[2J\\2"
+    failed = run_cli("run", language.name, str(path))
+    assert (failed.returncode, failed.stdout, failed.stderr) == (
+        1,
+        "",
+        r"invalid replacement: \x1b[2J\2" + "\n",
+    )
+
+    path.write_text(program.replace("\\2", "\x1b[2Jy"))
+    passed = run_cli("run", language.name, str(path))
+    output = language.run(path).output
+    assert (passed.returncode, passed.stdout, passed.stderr) == (0, output, "")
+    assert output == "\x1b[2Jy\n"
 
 
 def test_a_rewrite_cannot_erase_a_nested_block_s_delimiters() -> None:
@@ -325,6 +410,31 @@ def test_a_rewrite_cannot_erase_a_nested_block_s_delimiters() -> None:
     program = "readto data\nsend in\nskip\ndata;\nin;\nx\nin;\ndata;"
     with pytest.raises(HaltError, match="another block's delimiters"):
         run(program, ScriptedIO("q\n"))
+
+    language = Language("Inject")
+    program = "send p\n" + program + "\np;\npre\np;"
+    plan = language.prepare(program)
+    limits = ExecutionLimits(max_steps=12)
+    for stdin, position, reads, eof in (("q\nw\n", 2, 1, 0), ("", 0, 0, 1)):
+        expected = ExecutionResult("pre\n", position, reads, eof, steps=1)
+        debug = plan.make_debugger(stdin=stdin)
+        with pytest.raises(HaltError, match="another block's delimiters") as initial:
+            debug.run(limits=limits)
+        assert initial.value.observation == expected
+        saved = debug.snapshot()
+        for _ in range(2):
+            with pytest.raises(HaltError, match="another block's delimiters") as retry:
+                debug.step()
+            assert retry.value is not initial.value
+            assert retry.value.observation == debug.observation == expected
+            assert debug.ip == 1
+            assert debug.snapshot() == saved
+        worker = plan.execute(stdin=stdin, limits=limits, isolated=True)
+        assert worker.status == "fault"
+        assert worker.observation == expected
+
+    valid = program.replace("send in", "send data").replace("in;\nx\nin;", "x")
+    assert language.run(valid, stdin="q\nw\n", limits=limits).output == "pre\nq\n"
 
 
 def test_skip_as_the_last_line_exits() -> None:

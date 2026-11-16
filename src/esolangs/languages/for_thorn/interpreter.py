@@ -9,8 +9,8 @@ rotates three, ``v`` swaps two; anything else is ignored.
 
 Arithmetic wraps to signed 32-bit and ``/``/``%`` truncate toward zero
 (C++11).  ``;`` on a key no ``{`` stored calls an empty scope.  The machine
-has an explicit call stack (one frame per scope); ``halted`` is true once no
-frame remains and a repeated ``snapshot`` proves a loop.  A top-level abort
+has an explicit call stack (one frame per scope); ``halted`` signals clean
+completion and a repeated ``snapshot`` proves a loop.  A top-level abort
 sets the machine's ``error`` so ``run`` raises HaltError.
 
 Input/output:
@@ -36,20 +36,22 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Hashable, Iterator, Mapping
+from functools import partial
 from operator import add, mul, sub
 from types import MappingProxyType
 from typing import Any, NamedTuple, final
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.for_thorn.lifecycle import CAPABILITIES
+from esolangs.runtime._capabilities import _AncestorEntry
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._snapshot import SnapshotCodec
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import trunc_div, trunc_mod, wrap_int32
 
 _BINARY: dict[str, Callable[[int, int], int]] = {
@@ -458,14 +460,21 @@ class _Machine:
     hang detector can prove.
     """
 
-    def __init__(self, code: str | _Frame, io: IO) -> None:
+    def __init__(
+        self, code: str | _Frame, io: IO, *, track_ancestors: bool = True
+    ) -> None:
         """Start with the top-level ``code`` as the only frame."""
         self.io = io
+        self._writer = _BufferedOutput()
+        self._fault: tuple[tuple[object, ...], tuple[str, ...]] | None = None
         self.stack: tuple[int, ...] = ()
         self.table = _Scopes()
         frame = _prepare_source(code) if isinstance(code, str) else code
         self.frames: tuple[_Frame, ...] = (frame,)
         self._input_reads = 0
+        self._ancestor_history: tuple[_AncestorEntry, ...] | None = (
+            () if track_ancestors else None
+        )
         self.error = False  # the top-level scope aborted (status 3)
         # Where the top-level frame ends, kept because ``ip`` still has to
         # report a position after that frame has been popped.
@@ -473,8 +482,8 @@ class _Machine:
 
     @property
     def halted(self) -> bool:
-        """Whether every scope has completed."""
-        return not self.frames
+        """Whether every scope has completed without a terminal fault."""
+        return not self.frames and self._fault is None
 
     # The VM's language-shaped view: a stack language with a frame stack and
     # no addressable cells.
@@ -495,25 +504,45 @@ class _Machine:
         frames = self.frames
         return tuple(f.pc for f in frames) if frames else (self._length,)
 
+    def _workspace_frames(self) -> tuple[tuple[str, int, bool], ...] | WorkspaceVariant:
+        frames = tuple((frame.code, frame.pc, frame.loop) for frame in self.frames)
+        if self._fault is not None:
+            return WorkspaceVariant("halt_fault", (frames, *self._fault))
+        accepted = self._writer.accepted
+        return (
+            WorkspaceVariant("pending_output", (frames, accepted))
+            if accepted
+            else frames
+        )
+
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
         return _WORKSPACE_MODEL.capture(
             stack=self.stack,
             scopes=frozenset(self.table.items()),
-            frames=tuple((frame.code, frame.pc, frame.loop) for frame in self.frames),
+            frames=self._workspace_frames(),
             input_cursor=self.io.progress(),
             input_reads=self._input_reads,
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (
+        boundary = (
             self.stack,
             self.table,
             tuple((f.code, f.pc, f.loop) for f in self.frames),
             self.io.progress(),
             self._input_reads,
         )
+        if self._fault is not None:
+            return (*boundary, self._fault)
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
+
+    @property
+    def _ancestor_entries(self) -> tuple[_AncestorEntry, ...] | None:
+        """Return the recursive frame activations from outermost to innermost."""
+        return self._ancestor_history
 
     def frame_entry_key(self, frame: _Frame) -> tuple[object, ...]:
         """Return the state a called scope needs to replay an ancestor.
@@ -546,15 +575,21 @@ class _Machine:
         Finished frames are finalized first, as the original did, so the
         ports see the frame about to run.
         """
-        if self.halted:
+        if self._fault is not None:
+            args, notes = self._fault
+            error = HaltError(*args)
+            for note in notes:
+                error.add_note(note)
+            raise error
+        if not self.frames:
             return
         state = _finalize(self._state)
         frames = state.frames
         char = ""
         # The cursor moves past the command before the command runs, and
         # the original had already written that when anything it did
-        # raised -- an empty stack, or the input port at EOF.  Committing
-        # the advance up front reproduces that for every route out.
+        # raised -- an empty stack, or the input port at EOF. Preserve
+        # those boundaries while a refused output leaves . pending.
         #
         # A bracket walks further than one place: its scan runs before the
         # condition is tested, so a raise afterwards leaves the cursor past
@@ -568,26 +603,50 @@ class _Machine:
             else:
                 cursor = frame.pc + 1
             frames = (*frames[:-1], _at(frame, cursor))
+        if char == "." and state.stack:
+            value = state.stack[-1]
+            output = (
+                chr(value)
+                if 0 <= value <= 0x10FFFF and not 0xD800 <= value <= 0xDFFF
+                else chr(value & 0xFF)
+            )
+            self._writer.write(
+                self.io, output, first=partial(self.io.print_char, output)
+            )
         self._restore(state._replace(frames=frames))
+        # Finalizing can pop a completed scope and the next command can
+        # immediately replace it. Trim before comparing the command's depths.
+        entries = self._ancestor_history
+        if entries and len(frames) <= len(entries):
+            entries = entries[: max(0, len(frames) - 1)]
+            self._ancestor_history = entries
 
         line = None
         if char == ",":
             line = self.io.input_str()
             self._input_reads += 1
-        elif char == "." and state.stack:
-            value = state.stack[-1]
-            self.io.print_char(
-                chr(value)
-                if 0 <= value <= 0x10FFFF and not 0xD800 <= value <= 0xDFFF
-                else chr(value & 0xFF)
-            )
 
-        self._restore(_advance(state, line))
+        try:
+            self._restore(_advance(state, line))
+        except HaltError as fault:
+            self._fault = fault.args, tuple(getattr(fault, "__notes__", ()))
+            raise
+        if entries is not None:
+            depth = len(self.frames)
+            if depth > len(frames):
+                self._ancestor_history = (
+                    *entries,
+                    _AncestorEntry(self.frame_entry_key(self.frames[-1])),
+                )
+            elif depth <= len(entries):
+                self._ancestor_history = entries[: max(0, depth - 1)]
         # Raised here, not in ``run``, so a stepped VM fails as ``run`` does.
         if self.error:
-            raise HaltError(
+            error = HaltError(
                 "the top-level scope aborted, which Forþ reports as status 3"
             )
+            self._fault = error.args, ()
+            raise error
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
@@ -603,7 +662,9 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 def _execute(code: str | _Frame, io: IO) -> CompletionReport:
     """Run a Forþ program."""
-    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+    return drive(
+        _Machine(code, io, track_ancestors=False), policy=CAPABILITIES.completion
+    )
 
 
 def run(code: str, io: IO) -> None:

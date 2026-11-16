@@ -5,17 +5,30 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
-from typing import IO, TYPE_CHECKING
+from typing import IO, TYPE_CHECKING, cast
 
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
-from esolangs.compressed import CompressedText
+from esolangs.compressed import CompressedText, _freeze_compressed
 from esolangs.exceptions import ArgumentError, EsolangError, ProgramError
+from esolangs.outcomes import (
+    _is_acquisition_failure,
+    _remember_acquisition_failure,
+    _track_acquisition_failures,
+)
 from esolangs.raster import Raster
+from esolangs.raster.png import _SIGNATURE as _PNG_SIGNATURE
 from esolangs.runtime._definition import SourceLoader
-from esolangs.runtime._files import explicit_path, read_snapshot
+from esolangs.runtime._files import (
+    _path_directory,
+    _SourceDirectory,
+    decode_utf8,
+    explicit_path,
+    read_snapshot,
+)
 from esolangs.runtime._program import Program
-from esolangs.runtime._validate import check_scale
+from esolangs.runtime._validate import _has_backing_type, check_scale
 from esolangs.runtime.source_hints import (
+    display_label,
     program_error_context,
     source_read_error,
     syntax_error,
@@ -45,6 +58,54 @@ class _FileSource:
         return self.path
 
 
+@dataclass(frozen=True, slots=True)
+class _SourcePath:
+    """Keep the caller's directory without binding their path provider yet."""
+
+    argument: str | os.PathLike[str]
+    directory: _SourceDirectory | None
+
+    @classmethod
+    def capture(cls, path: str | os.PathLike[str]) -> _SourcePath:
+        if _has_backing_type(path, cls):
+            return path
+        return cls(path, _path_directory(path))
+
+    def bind(self) -> _SourcePath:
+        """Validate the explicit file argument at the public loader's boundary."""
+        return _SourcePath(explicit_path(self.argument), self.directory)
+
+    def resolve(self, spelling: str) -> str:
+        return spelling if self.directory is None else self.directory.resolve(spelling)
+
+    def __fspath__(self) -> str:
+        return self.resolve(explicit_path(self.argument).spelling)
+
+
+def anchor_program_source[T](source: T) -> T | _SourcePath:
+    """Capture the base of path operands once, leaving other inputs untouched."""
+    if issubclass(type(source), os.PathLike) and not _has_backing_type(
+        source, _SourcePath
+    ):
+        return _SourcePath.capture(cast("os.PathLike[str]", source))
+    return source
+
+
+def _open_program_path(filename: str, label: str) -> IO[bytes]:
+    try:
+        return open(filename, "rb")
+    except OSError as error:
+        if (
+            filename != label
+            and type(error).__module__ == "builtins"
+            and error.filename == filename
+        ):
+            # The OS names the anchored spelling. Report the caller's operand.
+            error.filename = label
+        raise
+
+
+@_track_acquisition_failures()
 def _read_container(
     source: ProgramSource | _FileSource,
 ) -> tuple[Program | bytes, str | None]:
@@ -52,32 +113,55 @@ def _read_container(
     label = "the program"
     reading_stream = False
     try:
-        if isinstance(source, (ProgramArtifact, TemplateArtifact)):
+        if _has_backing_type(source, ProgramArtifact) or _has_backing_type(
+            source, TemplateArtifact
+        ):
             source = source.source
-        if isinstance(source, _FileSource):
+        if _has_backing_type(source, _FileSource):
             return source.read(), source.path
-        if isinstance(source, os.PathLike):
-            path = explicit_path(source)
-            label = str(path)
-            with open(path, "rb") as file:
+        if issubclass(type(source), os.PathLike):
+            located = source if _has_backing_type(source, _SourcePath) else None
+            argument = (
+                cast("os.PathLike[str]", source)
+                if located is None
+                else located.argument
+            )
+            try:
+                label = explicit_path(argument).spelling
+            except ArgumentError as error:
+                # Binding the operand can fail before any filesystem access.
+                _remember_acquisition_failure(error)
+                raise
+            filename = label if located is None else located.resolve(label)
+            with _open_program_path(filename, label) as file:
                 return read_snapshot(file), label
-        if isinstance(source, (Raster, CompressedText)):
+        if _has_backing_type(source, Raster) or _has_backing_type(
+            source, CompressedText
+        ):
             return source, None
         value = source
-        if not isinstance(source, (str, bytes)):
+        if not issubclass(type(source), (str, bytes)):
             label = "the program stream"
             reading_stream = True
             reader = getattr(source, "read", None)
             if callable(reader):
-                value = read_snapshot(source, reader=reader)
-        if isinstance(value, str):
+                value = read_snapshot(
+                    cast("IO[str] | IO[bytes]", source), reader=reader
+                )
+        if _has_backing_type(value, str):
             return str.__str__(value), None
-        if isinstance(value, bytes):
+        if _has_backing_type(value, bytes):
             return bytes.__bytes__(value), None
     except (OSError, TypeError, ValueError) as exc:
+        if _is_acquisition_failure(exc):
+            raise
         if reading_stream and isinstance(exc, EsolangError):
+            _remember_acquisition_failure(exc)
             raise
         raise source_read_error(label, exc) from exc
+    except EsolangError as error:
+        _remember_acquisition_failure(error)
+        raise
     raise syntax_error(
         "program must be a string of source, bytes, a Raster, a Path, "
         f"or a readable stream, got {type(source).__name__}",
@@ -93,20 +177,37 @@ def _read_gzip(data: bytes, label: str | None) -> CompressedText:
     except ProgramError as error:
         if label is None:
             raise
-        raise program_error_context(f"cannot read {label}: {error}", error) from error
+        raise program_error_context(
+            f"cannot read {display_label(label)}: {error}", error
+        ) from error
 
 
 def check_raster_gzip(language: str, source: object) -> None:
     """Report gzip text presented to a raster language before decoding it."""
-    if isinstance(source, CompressedText) or (
-        isinstance(source, bytes) and bytes.startswith(source, _GZIP_SIGNATURE)
+    if _has_backing_type(source, CompressedText) or (
+        _has_backing_type(source, bytes) and bytes.startswith(source, _GZIP_SIGNATURE)
     ):
-        raise with_hint(
-            ProgramError(
-                f"{language} requires raster source, but the program is gzip text"
-            ),
-            "use a PNG program or select the language that reads this gzip source",
-        )
+        raise _raster_gzip_error(language)
+
+
+def _raster_gzip_error(language: str) -> ProgramError:
+    return with_hint(
+        ProgramError(
+            f"{display_label(language)} requires raster source, "
+            "but the program is gzip text"
+        ),
+        "use a PNG program or select the language that reads this gzip source",
+    )
+
+
+def _text_raster_error(language: str, actual: str) -> ProgramError:
+    return with_hint(
+        ProgramError(
+            f"{display_label(language)} requires text source, "
+            f"but the program is {actual}"
+        ),
+        "use text source or select the language that reads the raster",
+    )
 
 
 def text_source(
@@ -116,23 +217,30 @@ def text_source(
     value, path = _read_container(source)
     if label is None:
         label = path
-    if isinstance(value, bytes) and value.startswith(_GZIP_SIGNATURE):
+    if _has_backing_type(value, bytes) and value.startswith(_GZIP_SIGNATURE):
         value = _read_gzip(value, label)
-    if isinstance(value, CompressedText):
+    if _has_backing_type(value, CompressedText):
         # Construction already enforced the generation budget. plain_chars
         # limits raw export; loading an interpreter's source is not export.
-        value = "".join(value.chunks())
-    if isinstance(value, bytes):
+        value = "".join(_freeze_compressed(value).chunks())
+    if _has_backing_type(value, bytes):
+        if value.startswith(_PNG_SIGNATURE):
+            raise syntax_error(
+                f"cannot read {display_label(label or 'the program')}: "
+                "text source is required, but the program is a PNG",
+                "use text source or select the language that reads the PNG",
+                error_type=ProgramError,
+            )
         try:
-            value = value.decode("utf-8")
+            value = decode_utf8(value)
         except UnicodeDecodeError as exc:
             raise syntax_error(
-                f"cannot read {label or 'the program'}: not text "
+                f"cannot read {display_label(label or 'the program')}: not text "
                 f"(invalid UTF-8 at byte {exc.start})",
                 "save the text program as UTF-8 before running it",
                 error_type=ProgramError,
             ) from exc
-    if not isinstance(value, str):
+    if not _has_backing_type(value, str):
         raise syntax_error(
             f"program must be a string of source or a Path, got {type(value).__name__}",
             "pass text source or UTF-8 bytes; use pathlib.Path for a text filename",
@@ -166,22 +274,31 @@ def _native_chunks(chunks: Iterable[str]) -> Iterator[str]:
 
 def _native_compressed_source(
     source: ProgramSource | _FileSource,
+    *,
+    recompress: bool = True,
 ) -> str | CompressedText:
-    """Normalize a gzip-native language without expanding it into one string."""
+    """Preserve unchanged gzip and normalize changed text for the source policy."""
     value = compressed_text_source(source)
-    if isinstance(value, CompressedText):
-        return CompressedText.from_chunks(
-            _native_chunks(value.chunks()), limits=value.limits
-        )
+    if _has_backing_type(value, CompressedText):
+        # A measured final LF already requires a rewrite. Otherwise preserve
+        # the native archive unless a carriage return needs translation.
+        if value._last_character() != "\n" and not any(  # noqa: SLF001
+            "\r" in chunk for chunk in value.chunks()
+        ):
+            return value
+        chunks = _native_chunks(value.chunks())
+        if recompress:
+            return CompressedText.from_chunks(chunks, limits=value.limits)
+        return "".join(chunks)
     return native_text_source(value)
 
 
 def compressed_text_source(source: ProgramSource | _FileSource) -> str | CompressedText:
     """Keep gzip source compressed; accept ordinary text containers too."""
     value, path = _read_container(source)
-    if isinstance(value, CompressedText):
-        return value
-    if isinstance(value, bytes) and value.startswith(_GZIP_SIGNATURE):
+    if _has_backing_type(value, CompressedText):
+        return _freeze_compressed(value)
+    if _has_backing_type(value, bytes) and value.startswith(_GZIP_SIGNATURE):
         return _read_gzip(value, path)
     return text_source(value, label=path)
 
@@ -189,9 +306,9 @@ def compressed_text_source(source: ProgramSource | _FileSource) -> str | Compres
 def raster_source(source: ProgramSource | _FileSource) -> Raster:
     """Load a Raster or lossless PNG bytes from any supported container."""
     value, _path = _read_container(source)
-    if isinstance(value, bytes):
+    if _has_backing_type(value, bytes):
         return Raster.from_png(value)
-    if not isinstance(value, Raster):
+    if not _has_backing_type(value, Raster):
         raise syntax_error(
             f"program must be a Raster or a Path, got {type(value).__name__}",
             "pass a Raster or PNG bytes; use pathlib.Path for a PNG filename",
@@ -227,7 +344,11 @@ def source_for(
     loader = catalog.languages[name].runtime.source_loader
     if loader is SourceLoader.RASTER:
         check_raster_gzip(name, source)
+    elif _has_backing_type(source, Raster):
+        raise _text_raster_error(name, "a Raster")
     if native and loader is SourceLoader.TEXT:
+        if preserve_compression:
+            return _native_compressed_source(source, recompress=False)
         return native_text_source(source)
     if native and loader is SourceLoader.COMPRESSED:
         return _native_compressed_source(source)
@@ -245,7 +366,7 @@ def effective_scale(
     catalog = get_catalog(catalog)
     if (
         scale is None
-        and isinstance(program, ProgramArtifact)
+        and _has_backing_type(program, ProgramArtifact)
         and resolve_origin(program.language, catalog=catalog)
         == catalog.resolve(language)
     ):

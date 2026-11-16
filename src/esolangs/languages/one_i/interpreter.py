@@ -63,11 +63,13 @@ from esolangs.exceptions import HaltError
 from esolangs.languages.one_i.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
-from esolangs.runtime.io import IO
+from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.memory import _hit_digit_cap, format_integer, parse_integer
 
 #: An exact Gaussian rational ``(re, im)``, or a float once inexact.
 type _Num = tuple[Fraction, Fraction] | complex
@@ -234,7 +236,7 @@ def _parts(value: _Num) -> tuple[Fraction | float, Fraction | float]:
 
 def _real_text(x: Fraction | float) -> str:
     if isinstance(x, Fraction):
-        return str(x.numerator) if x.denominator == 1 else repr(float(x))
+        return format_integer(x.numerator) if x.denominator == 1 else repr(float(x))
     return str(int(x)) if math.isfinite(x) and x.is_integer() else repr(x)
 
 
@@ -259,24 +261,40 @@ def _bytes(value: _Num) -> str:
     return out
 
 
+def _decimal_fraction(text: str) -> Fraction:
+    """Read a validated decimal exactly, including above the host digit cap."""
+    try:
+        return Fraction(text)
+    except ValueError as error:
+        if not _hit_digit_cap(error):
+            raise
+    mantissa, marker, exponent = text.lower().partition("e")
+    whole, _, fractional = mantissa.partition(".")
+    numerator = parse_integer(whole + fractional)
+    shift = (parse_integer(exponent) if marker else 0) - len(fractional)
+    if shift >= 0:
+        return Fraction(numerator * 10**shift)
+    return Fraction(numerator, 10**-shift)
+
+
 def _read_real(token: str) -> _Num:
     if not re.fullmatch(_REAL, token):
         raise HaltError(f"1 + i C needs a real number, got {token!r}")
-    return (Fraction(token), _ZERO)
+    return (_decimal_fraction(token), _ZERO)
 
 
 def _read_complex(line: str) -> _Num:
     text = line.strip()
     if re.fullmatch(_REAL, text):
-        return (Fraction(text), _ZERO)
+        return (_decimal_fraction(text), _ZERO)
     match = re.fullmatch(rf"(?:({_REAL})\s*([+-])\s*|([+-]?))({_UNSIGNED})?i", text)
     if match is None:
         raise HaltError(f"1 + i D needs a complex number, got {line!r}")
     real, sign, alone, size = match.groups()
     negative = (sign or alone) == "-"
-    coefficient = Fraction(size) if size else Fraction(1)
+    coefficient = _decimal_fraction(size) if size else Fraction(1)
     return (
-        Fraction(real) if real else _ZERO,
+        _decimal_fraction(real) if real else _ZERO,
         -coefficient if negative else coefficient,
     )
 
@@ -396,10 +414,12 @@ class _Machine:
 
     def __init__(self, code: str | _Image, io: IO) -> None:
         self.io = io
+        self._writer = _BufferedOutput()
         self.end, program = _prepare_source(code) if isinstance(code, str) else code
         self.frames: _Frames = ((program, 0, 0), None) if program.end else None
         #: The stack, top at the right.
         self.values: deque[_Value] = deque()
+        self._rejected = RejectedInput()
 
     @property
     def halted(self) -> bool:
@@ -425,8 +445,13 @@ class _Machine:
         while rest is not None:
             (function, _, cursor), rest = rest
             frames.append((function.offset, cursor))
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            frames=tuple(frames),
+            frames=(
+                WorkspaceVariant("pending_output", (tuple(frames), accepted))
+                if accepted
+                else tuple(frames)
+            ),
             values=tuple(
                 ("fn", value.offset)
                 if isinstance(value, _Fn)
@@ -435,7 +460,7 @@ class _Machine:
                 else value
                 for value in self.values
             ),
-            input_cursor=self.io.progress(),
+            input_cursor=self._rejected.cursor(self.io.progress()),
         )
 
     def snapshot(self) -> tuple[object, ...]:
@@ -456,7 +481,9 @@ class _Machine:
             else v
             for v in self.values
         )
-        return (tuple(frames), values, self.io.progress())
+        boundary = self._rejected.snapshot((tuple(frames), values, self.io.progress()))
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
 
     def _read(self, command: str) -> _Value:
         if command == "A":
@@ -465,10 +492,12 @@ class _Machine:
             except EOFError:
                 return _I
         if command == "B":
-            return (Fraction(self.io.input_num()), _ZERO)
+            return Fraction(self._rejected.read(self.io, self.io.input_num)), _ZERO
         if command == "C":
-            return _read_real(self.io.input_token())
-        return _read_complex(self.io.input_str())
+            return self._rejected.read(
+                self.io, lambda: _read_real(self.io.input_token())
+            )
+        return self._rejected.read(self.io, lambda: _read_complex(self.io.input_str()))
 
     def step(self) -> None:
         """Run one command, reading its input first."""
@@ -477,7 +506,10 @@ class _Machine:
         fn, pc, _ = self.frames[0]
         command = fn.code.text[pc]
         got = self._read(command) if command in ("A", "B", "C", "D") else None
-        self.frames, edit, out = _advance(self.frames, self.values, got)
+        frames, edit, out = _advance(self.frames, self.values, got)
+        if out is not None:
+            self._writer.write(self.io, out)
+        self.frames = frames
         popped, pushed, turn = edit
         for _ in range(popped):
             self.values.pop()
@@ -487,8 +519,6 @@ class _Machine:
                 self.values[0], self.values[-1] = self.values[-1], self.values[0]
         elif turn:
             self.values.rotate(turn)
-        if out is not None:
-            self.io.print_str(out)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

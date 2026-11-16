@@ -1,10 +1,14 @@
 """thisthat instruction and concurrency semantics."""
 
+import gzip
+import subprocess
+import sys
 from contextlib import nullcontext
 from itertools import product
 
 import pytest
 
+from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
 from esolangs.languages.thisthat.generator import thisthat
 from esolangs.languages.thisthat.interpreter import (
@@ -18,7 +22,11 @@ from esolangs.languages.thisthat.interpreter import (
 )
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import FirstDraw, draw
-from esolangs.vm import run_until_halt
+from esolangs.vm import (
+    _capture_workspace,
+    run_until_halt,
+    run_until_halt_or_all_branches_cycle,
+)
 from tests.interpreters.cursorless_io import CursorlessIO
 from tests.interpreters.oracle_support import check_terminal
 from tests.support.factories import reject_rng_options, rng_factory
@@ -108,6 +116,142 @@ def test_a_retried_tick_flushes_each_print_once_in_order() -> None:
     assert io.events == ["write:1", "read", "write:2", "read"]
 
 
+def test_a_failed_cycle_retries_with_the_same_draw_input_and_output(
+    monkeypatch,
+) -> None:
+    source = "▣───◘───▣\n\n▣─■═◇\n\n▣───◇\n    ║\n    ◇"
+    language = Language("thisthat")
+    dbg = language.make_debugger(source, stdin="21", seed=4)
+    for _ in range(4):
+        dbg.step()
+    pointers = _capture_workspace(dbg.vm).parts[0]
+    for _ in range(2):
+        with pytest.raises(HaltError, match="input must be a bit") as caught:
+            dbg.step()
+        assert caught.value.observation == dbg.observation
+        result = dbg.observation
+        assert (dbg.ip, result.output, result.steps) == ((0, 4), "1", 4)
+        assert (result.input_position, result.input_reads, result.input_past_end) == (
+            1,
+            1,
+            0,
+        )
+        assert dbg.snapshot()[-1] == ((ord("2"),), (0,), 1)
+        workspace = _capture_workspace(dbg.vm).parts[0]
+        assert workspace.kind == "pending_cycle"
+        assert workspace.values == (pointers, *dbg.snapshot()[-1])
+    failure_state = dbg.snapshot()
+    with pytest.raises(HaltError, match="input must be a bit"):
+        run_until_halt_or_all_branches_cycle(dbg, limit=2)
+    assert dbg.snapshot() == failure_state
+    assert dbg.output == "1"
+
+    with pytest.raises(HaltError, match="input must be a bit") as first:
+        language.run(source, stdin="21", seed=4)
+    observed = first.value.observation
+    assert observed is not None
+    assert (observed.output, observed.input_position, observed.input_reads) == (
+        "1",
+        1,
+        1,
+    )
+    control = language.make_debugger(source, stdin="1", seed=4)
+    for _ in range(5):
+        control.step()
+    assert (control.ip, control.output) == ((0, 5), "1")
+    assert len(control.snapshot()) == 8
+    control.run(limits=ExecutionLimits(max_steps=10))
+    assert control.halted
+    assert control.output == "11"
+
+    _check_cycle_output_retry(monkeypatch, source, "1", (1, 1), (0,))
+    _check_cycle_output_retry(monkeypatch, "▣─■═◇\n\n▣─□═◇", "", (1, 0), ())
+
+
+def _check_cycle_output_retry(monkeypatch, source, stdin, writes, draws) -> None:
+    language = Language("thisthat")
+    limit = ExecutionLimits(max_steps=10)
+    expected = language.run(source, stdin=stdin, seed=4, limits=limit)
+    assert expected.output == "".join(map(str, writes))
+    write = ScriptedIO._write
+    for accepted in (0, 1):
+        calls = []
+
+        def refuse(io, value, *, log=calls, prefix="1"[:accepted]):
+            log.append(value)
+            if len(log) == 1:
+                write(io, prefix)
+                raise HaltError("temporary writer refusal")
+            write(io, value)
+
+        with monkeypatch.context() as port:
+            port.setattr(ScriptedIO, "_write", refuse)
+            dbg = language.make_debugger(source, stdin=stdin, seed=4)
+            for _ in range(4):
+                dbg.step()
+            boundary = dbg.snapshot()
+            position = dbg.ip
+            with pytest.raises(HaltError, match="temporary writer refusal") as fault:
+                dbg.step()
+            partial = fault.value.observation
+            assert dbg.observation == partial
+            assert (partial.output, partial.steps, partial.input_reads) == (
+                "1"[:accepted],
+                4,
+                0,
+            )
+            assert dbg.ip == position
+            assert not dbg.halted
+            if accepted or draws:
+                pending = ((), draws, (0, accepted) if accepted else 0)
+                assert dbg.snapshot() == (*boundary, pending)
+                workspace = _capture_workspace(dbg.vm).parts[0]
+                assert workspace.kind == "pending_cycle"
+                assert workspace.values[1:] == pending
+            else:
+                assert dbg.snapshot() == boundary
+            assert dbg.run(limits=limit) == "halted"
+            assert dbg.observation == expected
+            assert fault.value.observation == partial
+        assert tuple(calls) == (writes if accepted else (writes[0], *writes))
+
+
+def test_a_detached_branch_keeps_the_already_accepted_draw() -> None:
+    class InterruptedDraw:
+        calls = 0
+
+        def randbelow(self, upper):
+            assert upper == 2
+            self.calls += 1
+            if self.calls == 2:
+                raise OSError("draw temporarily unavailable")
+            return 1 if self.calls == 1 else 0
+
+    source = ["▣─◘─▣", "", "▣─◘─▣"]
+    rng = InterruptedDraw()
+    machine = _Machine(source, ScriptedIO(), rng)
+    machine.step()
+    machine.step()
+    with pytest.raises(OSError, match="draw temporarily unavailable"):
+        machine.step()
+    saved = machine.branching_snapshot()
+    assert saved[-1] == ((), (1,), 0)
+    detached = _Machine(source, ScriptedIO(), rng)
+    detached_before = detached.branching_snapshot()
+    with pytest.raises(TimeoutError, match="random merges"):
+        detached.branching_successors(saved, 1)
+    left, right = detached.branching_successors(saved, 2) or ()
+    assert len(left) == len(right) == 8
+    assert [p.position for p in left[0]] == [(1, 0), (3, 2)]
+    assert [p.position for p in right[0]] == [(1, 0), (1, 2)]
+    assert detached.branching_snapshot() == detached_before
+    assert machine.branching_snapshot() == saved
+    assert rng.calls == 2
+    machine.step()
+    assert machine.branching_snapshot() == left
+    assert rng.calls == 3
+
+
 @pytest.mark.parametrize(
     ("stdin", "grid", "expected"),
     [
@@ -173,10 +317,20 @@ def test_advance_requests_input_rather_than_reading() -> None:
     assert moved[0]  # and the pointer still goes on
 
 
-def test_loader_push_pop_and_horizontal_route() -> None:
+def test_loader_push_pop_and_horizontal_route(tmp_path) -> None:
     io = ScriptedIO("0\n")
     run(thisthat("01").splitlines(), io)
     assert io.getvalue() == "0"
+
+    path = tmp_path / "grid"
+    source = "▣─■═◇".encode()
+    command = [sys.executable, "-m", run.__module__, str(path)]
+    for body in (source, source + b"\n", gzip.compress(source + b"\r\n", mtime=0)):
+        path.write_bytes(body)
+        result = subprocess.run(
+            command, input=b"", capture_output=True, check=True, timeout=5
+        )
+        assert (result.stdout, result.stderr) == (b"1", b"")
 
 
 def test_invalid_programs_abort() -> None:

@@ -4,13 +4,14 @@ from functools import partial
 
 import pytest
 
+from esolangs import ExecutionLimits, ExecutionResult, Language
 from esolangs.exceptions import HaltError
 from esolangs.languages.for_thorn.interpreter import _advance, _Machine, run
 from esolangs.languages.for_thorn.interpreter import _Machine as Forth
 from esolangs.languages.for_thorn.tests.oracle_checks import check_raw_for_thorn
 from esolangs.runtime._result_wire import _state_from_wire, _state_wire
 from esolangs.runtime.io import ScriptedIO
-from esolangs.vm import run_until_halt_or_ancestor, run_until_halt_or_cycle
+from esolangs.vm import make_vm, run_until_halt_or_ancestor, run_until_halt_or_cycle
 from tests.interpreters.contract import (
     CycleContract,
     EmptyProgramContract,
@@ -21,6 +22,7 @@ from tests.interpreters.contract import (
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_program as _run_program
 from tests.support.execution import termination_observed
+from tests.support.vm_support import assert_rejected_output_retry
 
 run_program = partial(_run_program, run, suppress_eof=False)
 
@@ -33,8 +35,32 @@ class TestStepMachine:
             machine.step()
         assert list(machine.stack) == [-501334399]
 
-    def test_step_tracks_stack_and_active_frame_cursor(self) -> None:
+    def test_step_tracks_stack_and_active_frame_cursor(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         check_raw_for_thorn()
+        assert_rejected_output_retry(
+            "Forþ",
+            ",.,.",
+            "A",
+            "AB",
+            prefix=1,
+            monkeypatch=monkeypatch,
+            stdin="A\nB",
+            unchanged_if_unwritten=True,
+            following_writes=("B",),
+        )
+        assert_rejected_output_retry(
+            "Forþ",
+            ",1{(.)};",
+            "A",
+            "A",
+            prefix=5,
+            monkeypatch=monkeypatch,
+            stdin="A",
+            unchanged_if_unwritten=True,
+            following_writes=(),
+        )
         machine = _Machine("65.", ScriptedIO())
         assert (list(machine.stack), machine.frames[0].pc) == ([], 0)
         machine.step()  # 6 pushes
@@ -80,6 +106,7 @@ class TestStepMachine:
         with pytest.raises(HaltError, match="stack is empty"):
             machine.step()
         assert machine.ip == (3,)
+        _check_terminal_fault_retries()
 
     def test_the_wrap_folds_at_exactly_two_to_the_thirty_first(self) -> None:
         """2**31 is the first value that wraps, and it lands on the floor."""
@@ -107,6 +134,47 @@ class TestStepMachine:
         machine.step()  # 1 pushes the key
         machine.step()  # ; pops it and pushes the stored scope
         assert [frame.code for frame in machine.frames] == ["1;", ""]
+
+
+def _check_terminal_fault_retries() -> None:
+    api = Language("Forþ")
+    plan = api.prepare("1..2.")
+    limits = ExecutionLimits(max_steps=8)
+    expected = ExecutionResult("\x01", 0, 0, 0, steps=2)
+    for isolated in (False, True):
+        rejected = plan.execute(limits=limits, isolated=isolated)
+        assert type(rejected.error) is HaltError
+        assert rejected.observation == expected
+
+    debug = plan.make_debugger()
+    with pytest.raises(HaltError, match="stack is empty") as initial:
+        debug.run(limits=limits)
+    assert initial.value.observation == expected
+    saved = debug.snapshot()
+    for retry in (
+        debug.step,
+        lambda: debug.run(limits=limits),
+        lambda: run_until_halt_or_cycle(debug, limit=8),
+        lambda: run_until_halt_or_ancestor(debug, limit=8),
+    ):
+        with pytest.raises(HaltError, match="stack is empty") as fault:
+            retry()
+        assert fault.value is not initial.value
+        assert fault.value.args == initial.value.args
+        assert initial.value.observation == debug.observation == expected
+        assert debug.ip == (3,)
+        assert debug.snapshot() == saved
+
+    aborted = _Machine("0/", ScriptedIO())
+    aborted.step()
+    for retry in (aborted.step, lambda: run_until_halt_or_cycle(aborted, limit=4)):
+        with pytest.raises(HaltError, match="top-level scope aborted"):
+            retry()
+        assert aborted.ip == (2,)
+        assert aborted.error
+
+    healthy = api.run("1.2.", limits=limits)
+    assert (healthy.output, healthy.steps) == ("\x01\x02", 5)
 
 
 def test_a_read_loop_on_a_cursorless_port_is_not_a_cycle() -> None:
@@ -151,12 +219,34 @@ def test_forth_replayed_scope_is_detected_as_an_ancestor() -> None:
     machine = Forth("1{1;}1;", ScriptedIO())
     assert run_until_halt_or_ancestor(machine) is False
 
+    # The outer scope was entered before the detector started.
+    resumed = make_vm("Forþ", "1{1;}1;")
+    for _ in range(4):
+        resumed.step()
+    assert run_until_halt_or_ancestor(resumed, limit=1) is False
+
+
+def test_forth_same_depth_replacement_counts_as_a_push() -> None:
+    machine = make_vm("Forþ", "1{}11;;")
+    for _ in range(5):
+        machine.step()
+    # The next command returns from an empty scope and then enters another.
+    with pytest.raises(TimeoutError, match="1 pushed frames"):
+        run_until_halt_or_ancestor(machine, limit=1)
+
 
 def test_forth_changing_stack_halts() -> None:
     # The scope decrements its shared counter before conditionally
     # calling itself, so every entered scope has a different binding.
     machine = Forth("1{1-(1;)}3v;", ScriptedIO())
     assert run_until_halt_or_ancestor(machine) is True
+
+    # The outer scope's live counter now matches the next call's counter.
+    # Their entry counters differ, and the recursion still terminates.
+    resumed = make_vm("Forþ", "1{1-(1;)}3v;")
+    for _ in range(9):
+        resumed.step()
+    assert run_until_halt_or_ancestor(resumed) is True
 
 
 def test_scope_transition_keeps_old_tables_immutable() -> None:

@@ -109,6 +109,7 @@ Decisions:
 from bisect import bisect_left
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from types import MappingProxyType
 from typing import Any, Literal, assert_never
 
@@ -118,8 +119,9 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._source import native_text_source
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
 # Headings, as (d_row, d_col) with rows growing downward.
@@ -519,11 +521,14 @@ class _Machine:
     def __init__(self, code: list[str] | _Image, io: IO) -> None:
         """Parse ``code``'s nodes and start on the first ``( )``."""
         self.io = io
+        self._writer = _BufferedOutput()
         self._input_reads = 0
         # The input byte's unread bits and how many remain.  The machine
         # owns these because reading is the shell's job; the output byte a
         # partial write gathers is part of the pure run.
         self._incoming = self._remaining = 0
+        self._tick_input: list[int | None] = []
+        self._tick_output = 0
         image = _prepare_source(code) if isinstance(code, list) else code
         self.grid, self.width, nodes, start, exits = image
         self.nodes = dict(nodes)
@@ -594,8 +599,13 @@ class _Machine:
             )
             for p in self.pointers
         )
+        pending = self._pending_tick()
         return _WORKSPACE_MODEL.capture(
-            pointers=pointers,
+            pointers=(
+                pointers
+                if pending is None
+                else WorkspaceVariant("pending_tick", (pointers, *pending))
+            ),
             deques=frozenset((k, tuple(v)) for k, v in self.deques.items() if v),
             input_cursor=self.io.progress(),
             input_reads=self._input_reads,
@@ -607,7 +617,7 @@ class _Machine:
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (
+        state = (
             tuple(p.state() for p in self.pointers),
             tuple(sorted((k, tuple(v)) for k, v in self.deques.items() if v)),
             self.io.progress(),
@@ -617,6 +627,15 @@ class _Machine:
             self.state.outgoing,
             self.state.used,
         )
+        pending = self._pending_tick()
+        return state if pending is None else (*state, pending)
+
+    def _pending_tick(self) -> tuple[tuple[int | None, ...], int] | None:
+        """Retain effects that a retry must replay without repeating IO."""
+        printed = self._tick_output + (self._writer.accepted or 0)
+        if self._tick_input or printed:
+            return tuple(self._tick_input), printed
+        return None
 
     def step(self) -> None:
         r"""Run one node per live pointer, in the spec's pointer order.
@@ -634,8 +653,7 @@ class _Machine:
         """
         if self.halted:
             return
-        bits: list[int | None] = []
-        flushed: list[int] = []
+        bits = self._tick_input
         while True:
             try:
                 run, printed = _advance(
@@ -644,24 +662,27 @@ class _Machine:
             except _NeedBitError as request:
                 # Flush what earlier pointers wrote before this read, so the
                 # event order matches the pointer order that produced it.
-                self._flush(request.printed, flushed)
+                self._flush(request.printed)
                 bits.append(self._read_bit())
                 continue
             except BaseException as fault:
                 # A later pointer's fault must not swallow a byte an earlier
                 # one already finished.
-                self._flush(getattr(fault, "printed", ()), flushed)
+                self._flush(getattr(fault, "printed", ()))
                 raise
-            self.state = run
-            self._flush(printed, flushed)
-            return
+            break
+        self._flush(printed)
+        self.state = run
+        if bits or self._tick_output:
+            bits.clear()
+            self._tick_output = 0
 
-    def _flush(self, printed: tuple[int, ...], flushed: list[int]) -> None:
-        """Write the bytes of ``printed`` beyond those already written."""
-        delta = printed[len(flushed) :]
-        for code in delta:
-            self.io.print_char(chr(code))
-        flushed.extend(delta)
+    def _flush(self, printed: tuple[int, ...]) -> None:
+        """Write beyond the accepted output prefix of this tick."""
+        for code in printed[self._tick_output :]:
+            char = chr(code)
+            self._writer.write(self.io, char, first=partial(self.io.print_char, char))
+            self._tick_output += 1
 
     def _read_bit(self) -> int | None:
         """Read the next input bit, low bit first, or ``None`` at EOF."""
@@ -1073,4 +1094,4 @@ def run(code: list[str], io: IO) -> None:
 
 
 if __name__ == "__main__":
-    script_main(run, shape="keep")
+    script_main(run, shape="strip", loader=native_text_source)

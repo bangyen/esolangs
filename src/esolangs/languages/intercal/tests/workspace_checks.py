@@ -4,7 +4,7 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.intercal.interpreter import _Machine, prepare_machine
-from esolangs.runtime._state import WorkspaceSnapshot
+from esolangs.runtime._state import WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.oracle_support import observed
 from tests.support import workspace_oracle as workspace
@@ -85,14 +85,25 @@ def _view(machine):
 
 
 def observe_scalar(factory, source, stdin, view, expected):
-    predictions = iter(enumerate(expected[1]))
+    status, trace = expected
+    predictions = iter(enumerate(trace))
     witness = workspace.WorkspaceWitness(_WORKSPACE)
 
     def capture(machine):
         index, row = next(predictions)
         state = row[0]
+        instruction = state[0]
+        if status == "halt" and index == len(trace) - 1:
+            start = trace[index - 1][3]
+            if row[3] > start:
+                line = stdin[start : row[3]]
+                if line.endswith("\n"):
+                    line = line[:-1].removesuffix("\r")
+                instruction = WorkspaceVariant(
+                    "pending_statement", (instruction, (), (line,), 0)
+                )
         parts = (
-            state[0],
+            instruction,
             state[1],
             frozenset(state[2]),
             state[3],
@@ -105,7 +116,7 @@ def observe_scalar(factory, source, stdin, view, expected):
         reads = consumed.count("\n") + int(
             bool(consumed) and not consumed.endswith("\n")
         )
-        past_end = int(expected[0] == "input" and index == len(expected[1]) - 1)
+        past_end = int(status == "input" and index == len(trace) - 1)
         assert (machine.io.reads, machine.io.past_end) == (reads, past_end)
         return view(machine)
 
@@ -258,9 +269,10 @@ def _output_failure():
         machine.step()
     assert type(caught.value) is HaltError
     assert caught.value.args == ("witness output failure",)
-    # The shell commits the transition before flushing its output effect.
-    witness.sample(machine.workspace_snapshot(), _parts(expected[9]))
-    assert _view(machine) == expected[9][0]
+    before = _parts(expected[8])
+    pending = WorkspaceVariant("pending_statement", (before[0], (), (), (0, 1)))
+    witness.sample(machine.workspace_snapshot(), (pending, *before[1:]))
+    assert _view(machine) == expected[8][0]
     assert (machine.io.getvalue(), machine.io.position(), machine.io.progress()) == (
         expected[9][2][:1],
         2,

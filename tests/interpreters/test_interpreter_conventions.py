@@ -5,11 +5,12 @@ import importlib
 import inspect
 import pathlib
 import re
+import runpy
 
 import pytest
 
 from esolangs.exceptions import HaltError
-from esolangs.registry import LANGUAGES
+from esolangs.registry import LANGUAGES, resolve
 from esolangs.runtime.io import IO, ScriptedIO
 from esolangs.vm import machine_traits
 from tests.interpreters.spec_sections import (
@@ -464,24 +465,43 @@ class TestEntryPointConventions:
     )
     def test_the_shape_matches_what_run_accepts(self, path: pathlib.Path) -> None:
         """``text`` goes to a ``str`` parameter, the line shapes to ``list[str]``."""
+        if path.name == "__init__.py":
+            for entry in (path.parent, path.with_name("__main__.py")):
+                assert callable(runpy.run_path(str(entry))["run"])
         call = self._main_call(path)
         assert isinstance(call.func, ast.Name)
-        assert call.func.id == "script_main"
-        assert [ast.unparse(arg) for arg in call.args] == ["run"]
-        assert {keyword.arg for keyword in call.keywords} <= {"shape", "loader"}
-        shape = "text"
-        for keyword in call.keywords:
-            if keyword.arg == "loader":
-                wanted = {
+        kwargs = {keyword.arg: keyword.value for keyword in call.keywords}
+        if call.func.id == "raster_script_main":
+            owner, runner = call.args
+            assert isinstance(owner, ast.Constant)
+            assert isinstance(owner.value, str)
+            assert LANGUAGES[owner.value].id == path.relative_to(_INTERPRETERS).parts[1]
+            assert ast.unparse(runner) == "run"
+            assert not kwargs
+            wanted = {"Raster"}
+        else:
+            assert call.func.id == "script_main"
+            assert [ast.unparse(arg) for arg in call.args] == ["run"]
+            assert kwargs.keys() <= {"shape", "loader"}
+            shape = ast.literal_eval(kwargs.get("shape", ast.Constant(value="text")))
+            assert shape in ("text", "keep", "strip")
+            owner = resolve(path.relative_to(_INTERPRETERS).parts[1])
+            if LANGUAGES[owner].runtime.split:
+                assert shape != "keep", f"{owner}: runtime strips line separators"
+            loader = kwargs.get("loader")
+            wanted = (
+                {"str"}
+                if loader is None
+                else {
                     "raster_source": {"Raster"},
                     "text_source": {"str"},
+                    "native_text_source": {"str"},
                     "compressed_text_source": {"str", "CompressedText"},
-                }[ast.unparse(keyword.value)]
-                shape = "loaded"
-                continue
-            assert isinstance(keyword.value, ast.Constant)
-            shape = keyword.value.value
-        assert shape in ("text", "keep", "strip", "loaded")
+                }[ast.unparse(loader)]
+            )
+            if shape != "text":
+                assert wanted == {"str"}
+                wanted = {"list[str]"}
 
         tree = ast.parse(path.read_text(encoding="utf-8"))
         run = next(
@@ -495,8 +515,6 @@ class TestEntryPointConventions:
         # equality: the shape has to be among what `run` takes, not the only
         # thing it takes.
         accepted = {part.strip() for part in ast.unparse(annotation).split("|")}
-        if shape != "loaded":
-            wanted = {"str" if shape == "text" else "list[str]"}
         assert wanted <= accepted, (
-            f"{path.name}: shape={shape!r} but run takes {accepted}"
+            f"{path.name}: script supplies {wanted} but run takes {accepted}"
         )

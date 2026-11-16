@@ -15,10 +15,40 @@ from esolangs.languages.befunge.interpreter import (
 )
 from esolangs.runtime.io import IO
 from esolangs.runtime.randomness import Seeded
-from esolangs.vm import make_vm, run_until_halt, run_until_halt_or_cycle
+from esolangs.vm import (
+    make_vm,
+    run_until_halt,
+    run_until_halt_or_all_branches_cycle,
+    run_until_halt_or_cycle,
+)
 from tests.interpreters.runner import run_program
 from tests.support.factories import reject_rng_options, rng_factory
 from tests.support.raises import assert_halts_with_hint, assert_rejected_with_hint
+from tests.support.vm_support import (
+    assert_rejected_input_retry,
+    assert_rejected_output_retry,
+)
+
+
+@pytest.mark.medium
+def test_invalid_numeric_reads_keep_the_fault_and_prefix() -> None:
+    too_large = str(1 << (sizeof(c_long) * 8 - 1))
+    for token, error_type in (("oops", esolangs.ArgumentError), (too_large, HaltError)):
+        assert_rejected_input_retry(
+            "Befunge",
+            '"A",&.@',
+            token + " 17",
+            "17",
+            "A17 ",
+            position=len(token),
+            reads=1,
+            error_type=error_type,
+            prefix=4,
+            partial="A",
+        )
+    assert_rejected_input_retry(
+        "Befunge", "10/.@", "oops 7", "7", "7 ", position=4, reads=1, prefix=2
+    )
 
 
 def run_befunge(program: str, stdin: str = "", rng: object = None) -> str:
@@ -60,6 +90,37 @@ def test_scoped_termination_keeps_public_failure_evidence() -> None:
             scoped.from_source("@"), [0], limits=esolangs.ExecutionLimits(max_steps=0)
         )
     assert capped.value.bound == "max_steps"
+    _check_shared_branch_evidence(scoped, local, worker)
+
+
+def _check_shared_branch_evidence(scoped, local, worker) -> None:
+    from esolangs.runtime._json import worker_dumps
+    from esolangs.runtime._result_wire import _state_wire, encode_decision
+
+    for source, answer in ((">   <", "1"), ("@", "0")):
+        program = scoped.from_json(scoped.to_json(scoped.from_source(source)))
+        native = scoped.evaluate(program, [0], limits=local)
+        isolated = scoped.evaluate(program, [0], limits=worker)
+        assert native == isolated
+        assert isolated.answer == answer
+        for result in (native, isolated):
+            branch = result.termination.branches
+            first, outcomes = branch.transitions[0]
+            assert branch.root is first
+            assert branch.root.grid is outcomes[0].grid
+            if branch.halts:
+                assert outcomes[0] is branch.terminal
+        nodes = (
+            branch.root,
+            branch.terminal,
+            *(
+                node
+                for state, targets in branch.transitions
+                for node in (state, *targets)
+            ),
+        )
+        split = sum(len(worker_dumps(_state_wire(node))) for node in nodes)
+        assert 2 * len(worker_dumps(encode_decision(isolated.termination))) < split
 
 
 def test_string_mode_pushes_and_commas_emit() -> None:
@@ -154,9 +215,12 @@ def test_put_outside_the_grid_is_ignored() -> None:
     assert moved[1] == (("p",),)
 
 
-def test_integer_and_character_input() -> None:
+def test_integer_and_character_input(monkeypatch: pytest.MonkeyPatch) -> None:
     assert run_befunge("&.@", "5\n") == "5 "
     assert run_befunge("~,@", "A\n") == "A"
+    assert_rejected_output_retry(
+        "Befunge", "99*.1.@", "81 ", "81 1 ", prefix=3, monkeypatch=monkeypatch
+    )
 
 
 def test_random_direction_uses_the_supplied_draw() -> None:
@@ -396,3 +460,53 @@ def test_a_loop_that_never_draws_is_proved_by_the_snapshot_detector() -> None:
     # Once a draw can halt it, this run's own draw decides: refused, not guessed.
     with pytest.raises(TypeError, match="depends on its own draws"):
         run_until_halt_or_cycle(make_vm("Befunge", "?@@@@\n@\n"))
+
+
+def test_a_clean_branch_can_prove_halt_after_an_unforkable_sibling() -> None:
+    api = esolangs.Language("Befunge")
+    source = "?@\n&"
+    assert (
+        api.run(source, seed=2, limits=esolangs.ExecutionLimits(max_steps=2)).steps == 2
+    )
+    with pytest.raises(esolangs.InputExhaustedError):
+        api.run(source, seed=4, limits=esolangs.ExecutionLimits(max_steps=2))
+
+    vm = api.make_vm(source, seed=4)
+    saved = vm.snapshot()
+    assert run_until_halt_or_all_branches_cycle(vm, limit=12) is True
+    assert vm.snapshot() == saved
+    with pytest.raises(TimeoutError, match="needs input"):
+        run_until_halt_or_all_branches_cycle(api.make_vm("&@"), limit=4)
+
+    for make in (api.make_vm, api.make_debugger):
+        rejected = make('"A",&.@', stdin="oops 7")
+        good = make('"A",&.@', stdin="7")
+        for vm in (rejected, good):
+            assert not run_until_halt(vm, limit=4)
+            assert vm.output == "A"
+        for proof in (run_until_halt_or_all_branches_cycle, run_until_halt_or_cycle):
+            with pytest.raises(TimeoutError, match="needs input"):
+                proof(rejected, limit=4)
+        with pytest.raises(esolangs.ArgumentError, match="got 'oops'") as known:
+            rejected.step()
+        captured = known.value.observation
+        assert (captured.input_position, captured.input_reads) == (4, 1)
+        saved = rejected.snapshot()
+        good.step()
+
+        for proof in (run_until_halt_or_all_branches_cycle, run_until_halt_or_cycle):
+            with pytest.raises(esolangs.ArgumentError, match="got 'oops'") as replay:
+                proof(rejected, limit=4)
+            assert replay.value is not known.value
+            assert [
+                *replay.value.__notes__,
+                "the program printed 'A' before this",
+            ] == known.value.__notes__
+            assert replay.value.observation == esolangs.ExecutionResult("A", 4, 1, 0)
+            assert replay.value.partial_output == "A"
+            assert known.value.observation == captured
+            assert rejected.snapshot() == saved
+            assert proof(good, limit=4) is True
+            assert good.output == "A"
+        assert run_until_halt(good, limit=2)
+        assert good.output == "A7 "

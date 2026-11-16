@@ -52,8 +52,20 @@ def _machine(code: str) -> _Machine:
 class TestWikiExamples:
     """Every example on the wiki page, run rather than read."""
 
-    def test_truth_machine_zero_halts_printing_zero(self) -> None:
+    def test_truth_machine_zero_halts_printing_zero(self, monkeypatch) -> None:
+        from tests.support.vm_support import assert_rejected_output_retry
+
         assert _run(TRUTH_MACHINE, "0\n") == "0"
+        assert_rejected_output_retry(
+            "Packlang",
+            "Package : IO {\n  Integer main {\n    charPut(65);\n    0;\n  }\n} p;",
+            "A",
+            "A",
+            prefix=0,
+            monkeypatch=monkeypatch,
+            unchanged_if_unwritten=True,
+            following_writes=(),
+        )
 
     def test_truth_machine_one_loops_printing_ones(self) -> None:
         """``While 1 Do`` never exits, so this is checked by stepping."""
@@ -378,6 +390,36 @@ Package : IO {
 class TestRegistry:
     def test_registered_interpreter_runs(self) -> None:
         assert execute("Packlang", HELLO).output == "Hello, World!\r\n"
+
+        depth = 1200
+        api = esolangs.Language("Packlang")
+        kind = "Pointer(" * depth + "Integer" + ")" * depth
+        value = "(" * depth + "65 ^ " + "!" * depth + "id(0)" + ")" * depth
+        blocks = "If 1 Then { " * depth + f"charPut({value}); " + "} " * depth
+        source = (
+            "Package : IO { Integer id : Integer n { n; } "
+            f"Integer main {{ {kind} a; {blocks} 0; }} }} p;"
+        )
+        prepared = api.prepare(source)
+        native = api.run(source)
+        assert native.output == "A"
+        assert prepared.run() == native
+        caps = esolangs.ExecutionLimits(max_steps=depth + 6)
+        bounded = api.run(source, limits=caps)
+        assert bounded.output == "A"
+        assert bounded.steps == depth + 6
+        assert api.run(source, limits=caps, isolated=True) == bounded
+        assert prepared.run(limits=caps) == bounded
+
+        debug = api.make_debugger(source)
+        for _ in range(depth + 1):
+            debug.step()
+        assert "'apply', 'id'" in debug.vm.snapshot()[0][0][1]
+        assert debug.run(limits=caps) == "halted"
+        assert debug.observation.output == "A"
+        broken = source.replace("id(0)", "id(0", 1)
+        with pytest.raises(esolangs.ProgramError, match=r"expected '\)', got ';'"):
+            api.run(broken)
 
 
 class TestBooleanGenerator:

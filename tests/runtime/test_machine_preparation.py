@@ -9,7 +9,7 @@ import pytest
 import esolangs
 from esolangs import vm
 from esolangs.languages.brainfuck.interpreter import _Machine, prepare_machine
-from esolangs.results import Completion
+from esolangs.results import Completion, CompletionReport
 from tests.support.reference import REFERENCE
 
 
@@ -52,6 +52,44 @@ def test_preparation_refuses_wrong_shapes_and_options():
 def test_missing_runtime_hooks_are_public_program_errors() -> None:
     api = esolangs.Language(REFERENCE)
     record = api.catalog.languages[api.name]
+
+    class PretendName:
+        @property
+        def __class__(self) -> type[str]:
+            return str
+
+        def isidentifier(self) -> bool:
+            return True
+
+    class HookName(str):
+        def __str__(self) -> str:
+            raise AssertionError("stringified the runtime name override")
+
+        def isidentifier(self) -> bool:
+            raise AssertionError("checked the hook name's overridden identifier")
+
+        def __hash__(self) -> int:
+            raise AssertionError("looked up the hook name's override")
+
+    hooks = {}
+    for key in ("machine_preparation", "completion_entrypoint"):
+        with pytest.raises(ValueError, match=f"runtime {key} must name"):
+            replace(record.runtime, **{key: PretendName()})
+        hooks[key] = HookName(getattr(record.runtime, key))
+    with pytest.raises(ValueError, match="runtime interpreter must be a string"):
+        replace(record.runtime, interpreter=PretendName())
+    assert record.runtime.interpreter is not None
+    runtime = replace(
+        record.runtime, interpreter=HookName(record.runtime.interpreter), **hooks
+    )
+    assert type(runtime.interpreter) is str
+    assert all(type(getattr(runtime, key)) is str for key in hooks)
+    wrapped = esolangs.Catalog([replace(record, runtime=runtime)]).bind(api.name)
+    assert wrapped.run("+.").output == "\x01"
+    debugger = wrapped.make_debugger("+.")
+    assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=2)) == "halted"
+    assert debugger.output == "\x01"
+
     no_prepare = replace(record.runtime, machine_preparation="absent_preparation")
     scoped = esolangs.Catalog([replace(record, runtime=no_prepare)]).bind(api.name)
     assert scoped.run("+.").output == "\x01"
@@ -67,10 +105,23 @@ def test_missing_runtime_hooks_are_public_program_errors() -> None:
         scoped.run("+.", limits=esolangs.ExecutionLimits(max_steps=2)).output == "\x01"
     )
     prepared = scoped.prepare("+.")
-    stdin = StringIO("unread")
-    with pytest.raises(esolangs.ProgramError, match="absent_completion"):
-        prepared.run(stdin=stdin)
-    assert stdin.tell() == 0
+
+    class ManagedInput(StringIO):
+        bindings = 0
+
+        @property
+        def read(self):
+            self.bindings += 1
+            return super().read
+
+    for limits in (None, esolangs.ExecutionLimits(preparation_timeout=2)):
+        stdin = ManagedInput("unread")
+        with pytest.raises(esolangs.ProgramError, match="absent_completion"):
+            prepared.run(stdin=stdin, limits=limits)
+        assert stdin.bindings == 1
+        assert stdin.tell() == 0
+        with pytest.raises(esolangs.ArgumentError, match="stdin must"):
+            prepared.run(stdin=object(), limits=limits)
     assert prepared.run(limits=esolangs.ExecutionLimits(max_steps=2)).output == "\x01"
 
 
@@ -129,6 +180,388 @@ def test_preparation_requires_a_callable_factory(monkeypatch) -> None:
     for operation in (api.prepare, api.make_vm):
         with pytest.raises(esolangs.InterpreterLimitError, match="no machine factory"):
             operation("+.")
+
+    def prepare(_source, _options):
+        def initialize(io):
+            io.print_char(chr(io.input_char()))
+            return machine
+
+        return initialize
+
+    monkeypatch.setattr(interpreter, "custom_initialize", prepare, raising=False)
+    declaration = api.catalog.languages[api.name]
+    runtime = replace(runtime, machine_preparation="custom_initialize")
+    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
+    source = "+."
+    prepared = scoped.prepare(source)
+    expected = esolangs.ExecutionResult("A", 1, 1, 0)
+    limits = esolangs.ExecutionLimits(max_steps=0)
+    machine = None
+    for create in (scoped.make_vm, scoped.make_debugger):
+        with pytest.raises(
+            esolangs.InterpreterLimitError, match="machine factory result"
+        ) as caught:
+            create(source, stdin="A")
+        assert caught.value.observation == expected
+        assert caught.value.partial_output == "A"
+    for outcome in (
+        scoped.execute(source, stdin="A", limits=limits),
+        prepared.execute(stdin="A", limits=limits),
+    ):
+        assert isinstance(outcome.error, esolangs.InterpreterLimitError)
+        assert outcome.observation == outcome.error.observation == expected
+        assert outcome.error.partial_output == "A"
+
+    class LazyHalt:
+        observations = 0
+
+        @property
+        def halted(self):
+            self.observations += 1
+            return True
+
+        def step(self):
+            pytest.fail("stepped an already halted machine")
+
+    machine = LazyHalt()
+    assert scoped.make_vm(source, stdin="A").output == "A"
+    assert prepared.make_debugger(stdin="A").output == "A"
+    assert machine.observations == 0
+
+    class Forwarder:
+        def __init__(self, inner):
+            self.inner = inner
+
+        def __getattr__(self, name):
+            return getattr(self.inner, name)
+
+    machine = Forwarder(machine)
+    result = prepared.run(stdin="A", limits=limits)
+    assert result == replace(
+        expected, completion=CompletionReport(Completion.HALTED), steps=0
+    )
+
+    class RefusedStep:
+        @property
+        def step(self):
+            raise original
+
+    original = esolangs.ArgumentError("custom step binding refused")
+    machine = RefusedStep()
+    with pytest.raises(esolangs.ArgumentError, match="custom step binding") as caught:
+        scoped.make_vm(source, stdin="A")
+    assert caught.value is original
+    assert original.observation == expected
+
+    active = esolangs.ExecutionLimits(max_steps=1)
+    for fields in ({}, {"snapshot": 0}):
+        machine = SimpleNamespace(halted=False, step=lambda: None, **fields)
+        debug = prepared.make_debugger(stdin="A")
+        assert debug.run(limits=active) == "max_steps"
+        outcome = prepared.execute(stdin="A", limits=active)
+        assert outcome.bound == "max_steps"
+        assert outcome.observation == debug.observation == replace(expected, steps=1)
+        with pytest.raises(esolangs.ArgumentError, match="must provide snapshot"):
+            debug.snapshot()
+        for live in (debug, debug.vm):
+            with pytest.raises(TypeError, match=r"callable snapshot"):
+                vm.run_until_halt_or_cycle(live, limit=1)
+        assert debug.observation.steps == 1
+
+    machine.halted = True
+    assert vm.run_until_halt_or_cycle(debug, limit=0)
+    machine.halted = False
+
+    refused = esolangs.ArgumentError("snapshot callback refused")
+
+    def snapshot():
+        raise refused
+
+    machine.snapshot = snapshot
+    with pytest.raises(esolangs.ArgumentError, match="snapshot callback") as caught:
+        vm.run_until_halt_or_cycle(debug, limit=1)
+    assert caught.value is refused
+    assert debug.observation.steps == 1
+
+    contract = replace(
+        declaration.contract,
+        answer_mode="termination",
+        answer_values=("halts", "diverges"),
+    )
+    termination = esolangs.Catalog(
+        [replace(declaration, runtime=runtime, contract=contract)]
+    ).bind(api.name)
+    artifact = termination.from_source(source)
+    for fields, diagnostic in (
+        ({}, "callable snapshot"),
+        ({"snapshot": 0}, "callable snapshot"),
+        ({"snapshot": lambda: [0]}, "hashable state"),
+        ({"snapshot": lambda: ([0],)}, "hashable state"),
+    ):
+        machine = SimpleNamespace(halted=False, step=lambda: None, **fields)
+        with pytest.raises(esolangs.InterpreterLimitError, match=diagnostic) as caught:
+            termination.evaluate(artifact, [1], limits=active)
+        assert caught.value.observation == esolangs.ExecutionResult(
+            "1", 1, 1, 0, steps=0
+        )
+        assert caught.value.partial_output == "1"
+        if diagnostic == "hashable state":
+            debug = prepared.make_debugger(stdin="A")
+            for live in (debug, debug.vm):
+                with pytest.raises(esolangs.ArgumentError, match=diagnostic):
+                    live.snapshot()
+                with pytest.raises(TypeError, match=diagnostic):
+                    vm.run_until_halt_or_cycle(live, limit=1)
+            assert debug.run(limits=active) == "max_steps"
+
+    machine.snapshot = lambda: (0,)
+    debug = prepared.make_debugger(stdin="A")
+    assert debug.snapshot() == debug.vm.snapshot() == (0,)
+    assert vm.run_until_halt_or_cycle(debug, limit=1) is False
+    evaluation = termination.evaluate(artifact, [1], limits=active)
+    assert evaluation.termination.halts is False
+    assert evaluation.termination.cycle.state == (0,)
+    assert evaluation.observation == esolangs.ExecutionResult("1", 1, 1, 0, steps=1)
+
+    class Intermediate:
+        index = 0
+
+        def step(self):
+            self.index += 1
+
+        @property
+        def halted(self):
+            return self.index == 3
+
+        def snapshot(self):
+            return ([2],) if self.index == 2 else (self.index,)
+
+    machine = Intermediate()
+    debug = prepared.make_debugger(stdin="A")
+    with pytest.raises(TypeError, match="hashable state"):
+        vm.run_until_halt_or_cycle(debug, limit=3)
+    assert debug.observation == replace(expected, steps=2)
+    machine = Intermediate()
+    with pytest.raises(
+        esolangs.InterpreterLimitError, match="hashable state"
+    ) as caught:
+        termination.evaluate(
+            artifact, [1], limits=esolangs.ExecutionLimits(max_steps=3)
+        )
+    assert caught.value.observation == esolangs.ExecutionResult("1", 1, 1, 0, steps=2)
+
+    # Matching the installed declaration does not certify replacement hooks.
+    monkeypatch.setattr(interpreter, declaration.runtime.machine_preparation, prepare)
+    machine = Intermediate()
+    debug = api.make_debugger(source, stdin="A")
+    with pytest.raises(TypeError, match="hashable state"):
+        vm.run_until_halt_or_cycle(debug, limit=3)
+    assert debug.observation == replace(expected, steps=2)
+
+    _check_inherited_snapshot(
+        monkeypatch, api, interpreter, declaration.runtime.machine_preparation
+    )
+
+    machine = SimpleNamespace(snapshot=lambda: 0)
+    _check_invalid_halted(scoped, prepared, source, active, expected, machine)
+
+    _check_reused_initialization_fault(scoped, interpreter, original, monkeypatch)
+
+
+def _check_reused_initialization_fault(scoped, interpreter, original, monkeypatch):
+    prior_observation = original.observation
+
+    def reject(_source, _options):
+        raise original
+
+    monkeypatch.setattr(interpreter, "custom_initialize", reject)
+    limits = esolangs.ExecutionLimits(max_steps=0)
+    observed = scoped.execute("+.", stdin="B", limits=limits)
+    with pytest.raises(esolangs.ArgumentError, match="custom step binding") as reused:
+        scoped.make_debugger("+.", stdin="B")
+    assert reused.value is observed.error is original
+    assert observed.observation == esolangs.ExecutionResult("", 0, 0, 0)
+    assert original.observation is prior_observation
+    assert original.partial_output == "A"
+
+
+def _check_invalid_halted(scoped, prepared, source, limits, expected, machine):
+    def refuse_step():
+        pytest.fail("an invalid halted value cannot decide whether to step")
+
+    machine.step = refuse_step
+    diagnostic = "machine halted must be a bool"
+    declaration = scoped.catalog.languages[scoped.name]
+    runtime = replace(
+        declaration.runtime,
+        capabilities=replace(
+            declaration.runtime.capabilities, completion=Completion.POST_HALT
+        ),
+    )
+    dumping = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(
+        scoped.name
+    )
+
+    for invalid in ("still active", 0, refuse_step):
+        machine.halted = invalid
+        direct = scoped.make_vm(source, stdin="A")
+        debug = prepared.make_debugger(stdin="A")
+        assert direct.output == debug.output == "A"
+        for inspect, receiver, steps in (
+            (lambda vm: vm.halted, direct, None),
+            (lambda vm: vm.halted, debug, 0),
+            (lambda debugger: debugger.run(limits=limits), debug, 0),
+            (lambda vm_: vm.run_until_halt_or_cycle(vm_, limit=1), direct, None),
+            (lambda vm_: vm.run_until_halt_or_cycle(vm_, limit=1), debug, 0),
+            (lambda vm_: vm.complete_vm(vm_, max_steps=1), direct, 0),
+        ):
+            with pytest.raises(
+                esolangs.InterpreterLimitError, match=diagnostic
+            ) as caught:
+                inspect(receiver)
+            assert caught.value.observation == replace(expected, steps=steps)
+            assert caught.value.partial_output == "A"
+
+        for outcome in (
+            scoped.execute(source, stdin="A", limits=limits),
+            prepared.execute(stdin="A", limits=limits),
+        ):
+            assert outcome.status == "limit"
+            assert isinstance(outcome.error, esolangs.InterpreterLimitError)
+            assert diagnostic in str(outcome.error)
+            assert (
+                outcome.observation
+                == outcome.error.observation
+                == replace(expected, steps=0)
+            )
+            assert outcome.error.partial_output == "A"
+
+        with pytest.raises(esolangs.InterpreterLimitError, match=diagnostic) as caught:
+            dumping.make_vm(source, stdin="A").step()
+        assert caught.value.observation == expected
+
+
+def _check_inherited_snapshot(monkeypatch, api, interpreter, hook):
+    class ExternalMachine(_Machine):
+        @property
+        def state(self):
+            index, pointer, tape = self._state
+            return (index, pointer, list(tape)) if index == 2 else self._state
+
+        @state.setter
+        def state(self, value):
+            index, pointer, tape = value
+            self._state = (index, pointer, tuple(tape))
+
+    def subclassed(source, _options):
+        def initialize(io):
+            return ExternalMachine(source, io)
+
+        return initialize
+
+    monkeypatch.setattr(interpreter, hook, subclassed)
+    debug = api.make_debugger(">>><")
+    with pytest.raises(TypeError, match="hashable state"):
+        vm.run_until_halt_or_cycle(debug, limit=4)
+    assert debug.observation.steps == 2
+
+
+@pytest.mark.parametrize("phase", ["native", "initialize", "step"])
+@pytest.mark.parametrize("completed", [False, True])
+def test_runtime_hooks_keep_nested_errors_and_record_their_own_output(
+    monkeypatch, phase, completed
+) -> None:
+    from esolangs.runtime._execution import interpreter_module
+
+    api = esolangs.Language(REFERENCE)
+    declaration = api.catalog.languages[api.name]
+    interpreter = interpreter_module(api.name)
+    failures = []
+
+    def invoke_nested(io):
+        io.print_str("outer:" + chr(io.input_char()))
+        try:
+            if completed:
+                api.evaluate(api.from_source(",+."), [1])
+            else:
+                api.run(",.,", stdin="A", limits=esolangs.ExecutionLimits(max_steps=3))
+        except esolangs.EsolangError as error:
+            failures.append(error)
+            raise
+
+    def native(_source, io):
+        invoke_nested(io)
+
+    def prepare(_source, _options):
+        def machine(io):
+            if phase == "initialize":
+                invoke_nested(io)
+            return SimpleNamespace(
+                halted=False, step=lambda: invoke_nested(io), snapshot=lambda: 0
+            )
+
+        return machine
+
+    monkeypatch.setattr(interpreter, "nested_native", native, raising=False)
+    monkeypatch.setattr(interpreter, "nested_prepare", prepare, raising=False)
+    runtime = replace(
+        declaration.runtime,
+        completion_entrypoint="nested_native",
+        machine_preparation="nested_prepare",
+    )
+    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
+    limits = None if phase == "native" else esolangs.ExecutionLimits(max_steps=4)
+    result = scoped.execute("+.", stdin="B", limits=limits)
+    assert result.status == ("rejected" if completed else "input_exhausted")
+    assert failures == [result.error]
+    assert result.observation == esolangs.ExecutionResult(
+        "outer:B", 1, 1, 0, steps=0 if phase == "step" else None
+    )
+    expected = (
+        api.run(",+.", stdin="1")
+        if completed
+        else esolangs.ExecutionResult("A", 1, 1, 1, steps=2)
+    )
+    error_type = esolangs.ProgramError if completed else esolangs.InputExhaustedError
+
+    def check_original(error):
+        assert error is failures[-1]
+        assert error.partial_output == expected.output
+        assert error.observation == expected
+
+    with pytest.raises(error_type) as caught:
+        result.unwrap()
+    check_original(caught.value)
+    if phase == "step":
+        debugger = scoped.make_debugger("+.", stdin="B")
+        with pytest.raises(error_type) as caught:
+            debugger.step()
+        check_original(caught.value)
+        assert debugger.observation == result.observation
+
+        from esolangs.debugger import Debugger
+
+        for machine in (
+            scoped.make_vm("+.", stdin="B"),
+            scoped.make_debugger("+.", stdin="B"),
+            Debugger(Debugger(scoped.make_debugger("+.", stdin="B"))),
+        ):
+            with pytest.raises(error_type) as caught:
+                vm.complete_vm(machine)
+            check_original(caught.value)
+            assert machine.output == result.observation.output
+
+        contract = replace(
+            declaration.contract,
+            answer_mode="termination",
+            answer_values=("halts", "diverges"),
+        )
+        termination = esolangs.Catalog(
+            [replace(declaration, runtime=runtime, contract=contract)]
+        ).bind(api.name)
+        with pytest.raises(error_type) as caught:
+            termination.evaluate(termination.from_source("+."), [0], limits=limits)
+        check_original(caught.value)
 
 
 def test_worker_runtime_guard_uses_the_shipped_catalog(monkeypatch) -> None:

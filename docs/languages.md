@@ -13,6 +13,7 @@ Languages that move a pointer or beam across a 2D grid.
 - [B-tapemark](https://esolangs.org/wiki/B-tapemark) ([code](../src/esolangs/languages/b_tapemark/interpreter.py))
 - [Balik](https://esolangs.org/wiki/Balik) ([code](../src/esolangs/languages/balik/interpreter.py))
 - [Befunge](https://esolangs.org/wiki/Befunge) ([code](../src/esolangs/languages/befunge/interpreter.py))
+- [Bifunge](https://esolangs.org/wiki/Bifunge) ([code](../src/esolangs/languages/bifunge/interpreter.py))
 - [Circuit Diagram](https://esolangs.org/wiki/Circuit_Diagram) ([code](../src/esolangs/languages/circuit_diagram/interpreter/__init__.py))
 - [Clockwise](https://esolangs.org/wiki/Clockwise) ([code](../src/esolangs/languages/clockwise/interpreter.py))
 - [Dig](https://esolangs.org/wiki/Dig) ([code](../src/esolangs/languages/dig/interpreter.py))
@@ -42,6 +43,7 @@ Languages that use a stack for data manipulation.
 - [Freestajlo](https://esolangs.org/wiki/Freestajlo) ([code](../src/esolangs/languages/freestajlo/interpreter.py))
 - [Grapheme](https://esolangs.org/wiki/Grapheme) ([code](../src/esolangs/languages/grapheme/interpreter.py))
 - [Modulous](https://esolangs.org/wiki/Modulous) ([code](../src/esolangs/languages/modulous/interpreter.py))
+- [Nybbleist](https://esolangs.org/wiki/Nybbleist) ([code](../src/esolangs/languages/nybbleist/interpreter.py))
 - [Piet](https://esolangs.org/wiki/Piet) ([code](../src/esolangs/languages/piet/interpreter.py))
 - [Pilas](https://esolangs.org/wiki/Pilas) ([code](../src/esolangs/languages/pilas/interpreter.py))
 - [Quassaunt](https://esolangs.org/wiki/Quassaunt) ([code](../src/esolangs/languages/quassaunt/interpreter.py))
@@ -108,6 +110,7 @@ Languages that use registers to store and manipulate data.
 - [Decleq](https://esolangs.org/wiki/Decleq) ([code](../src/esolangs/languages/decleq/interpreter.py))
 - [FRACTRAN](https://esolangs.org/wiki/FRACTRAN) ([code](../src/esolangs/languages/fractran/interpreter/__init__.py))
 - [HQ9+](https://esolangs.org/wiki/HQ9+) ([code](../src/esolangs/languages/hq9/interpreter.py)) *(interpreter-only)*
+- [Help.](https://esolangs.org/wiki/Help.) ([code](../src/esolangs/languages/help/interpreter.py))
 - [IEBEL](https://esolangs.org/wiki/IEBEL) ([code](../src/esolangs/languages/iebel/interpreter.py))
 - [Interprogck8](https://esolangs.org/wiki/Interprogck8) ([code](../src/esolangs/languages/interprogck8/interpreter.py))
 - [Minsky Swap](https://esolangs.org/wiki/Minsky_Swap) ([code](../src/esolangs/languages/minsky_swap/interpreter.py))
@@ -136,6 +139,8 @@ Languages that store data in named variables the program declares.
 - [Container](https://esolangs.org/wiki/Container) ([code](../src/esolangs/languages/container/interpreter.py))
 - [Forbin](https://esolangs.org/wiki/Forbin) ([code](../src/esolangs/languages/forbin/interpreter/__init__.py))
 - [INTERCAL](https://esolangs.org/wiki/INTERCAL) ([code](../src/esolangs/languages/intercal/interpreter/__init__.py))
+- [NB](https://esolangs.org/wiki/NB) ([code](../src/esolangs/languages/nb/interpreter.py))
+- [Onecode (Fergusq)](https://esolangs.org/wiki/Onecode_(Fergusq)) ([code](../src/esolangs/languages/onecode_fergusq/interpreter.py))
 - [Packlang](https://esolangs.org/wiki/Packlang) ([code](../src/esolangs/languages/packlang/interpreter/__init__.py))
 - [SwitchCase](https://esolangs.org/wiki/SwitchCase) ([code](../src/esolangs/languages/switchcase/interpreter.py))
 - [lol waht i cant edit talk pages](https://esolangs.org/wiki/lol_waht_i_cant_edit_talk_pages) ([code](../src/esolangs/languages/lol_waht_i_cant_edit_talk_pages/interpreter.py))
@@ -145,6 +150,7 @@ Languages that store data in named variables the program declares.
 Languages that don't fit into the above categories.
 
 - [Bleh](https://esolangs.org/wiki/Bleh) ([code](../src/esolangs/languages/bleh/interpreter.py))
+- [BracketOnly](https://esolangs.org/wiki/BracketOnly) ([code](../src/esolangs/languages/bracketonly/interpreter.py))
 - [CV(N)(C)](https://esolangs.org/wiki/CV(N)(C)) ([code](../src/esolangs/languages/cvnc/interpreter.py))
 - [Codesick](https://esolangs.org/wiki/Codesick) ([code](../src/esolangs/languages/codesick/interpreter.py))
 - [DINAC](https://esolangs.org/wiki/DINAC) ([code](../src/esolangs/languages/dinac/interpreter.py))

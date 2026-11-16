@@ -7,24 +7,29 @@ are written once rather than per command.
 
 from __future__ import annotations
 
-import os
 import re
-import select
-import stat
-import sys
-from collections.abc import Callable, Collection, Iterator
-from contextlib import contextmanager, suppress
-from typing import NoReturn, TextIO
+from collections.abc import Collection, Iterator
+from contextlib import contextmanager
 
+from esolangs._dialect import DialectSchema
 from esolangs._language import Language
-from esolangs.cli.help import help_text
-from esolangs.cli.hints import _as_argument, _cli_error_text, _did_you_mean
-from esolangs.exceptions import EsolangError
-from esolangs.registry import resolve
-from esolangs.runtime._json import record_loads
+from esolangs.cli.help import command_synopsis
+from esolangs.cli.hints import (
+    _TIMEOUT_EXIT,
+    _as_argument,
+    _cli_error_text,
+    _did_you_mean,
+    _timeout_text,
+)
+from esolangs.cli.io import _fail
+from esolangs.exceptions import EsolangError, ExecutionBudgetError
+from esolangs.registry import Catalog, get_catalog
+from esolangs.runtime._execution import check_worker_runtime
+from esolangs.runtime._json import record_dumps, record_loads
 from esolangs.runtime._validate import check_scale, check_timeout
-from esolangs.runtime.memory import format_integer, parse_integer
-from esolangs.settings import DialectSettings, dialect_choices
+from esolangs.runtime.memory import _hit_digit_cap, format_integer, parse_integer
+from esolangs.runtime.source_hints import can_render_argument, display_label, is_option
+from esolangs.settings import DialectSettings
 
 #: Flags every subcommand accepts, so a near miss on one of them is
 #: suggested by whichever subcommand it was typed after.
@@ -40,51 +45,6 @@ _ARGUMENTS = {
     "describe": ("<language>",),
     "read-answer": ("<language>",),
 }
-
-
-def _abandon_output(stream: TextIO) -> None:
-    """Keep Python's shutdown flush from retrying the failed destination."""
-    with suppress(OSError, ValueError), open(os.devnull, "wb") as sink:
-        os.dup2(sink.fileno(), stream.fileno())
-
-
-def _output_ready(stream: TextIO) -> bool:
-    """Check whether an optional notice can write without waiting on a pipe."""
-    try:
-        fd = stream.fileno()
-    except (OSError, ValueError):
-        return True  # Caller-provided streams such as StringIO have no descriptor.
-    try:
-        if hasattr(select, "poll"):
-            poller = select.poll()
-            poller.register(fd, select.POLLOUT)
-            return bool(poller.poll(0))
-        # On platforms without poll, pipe readiness cannot be checked here.
-        return not stat.S_ISFIFO(os.fstat(fd).st_mode)
-    except (OSError, ValueError):
-        return False
-
-
-def _diagnostic(message: str, *, ready_only: bool = False) -> None:
-    """Write to stderr without changing the command's outcome if it fails."""
-    stream = sys.stderr
-    if stream is None or (ready_only and not _output_ready(stream)):
-        return
-    try:
-        stream.write(message)
-        stream.flush()
-    except KeyboardInterrupt:
-        _abandon_output(stream)
-        raise
-    except OSError:
-        _abandon_output(stream)
-
-
-def _fail(message: str | BaseException, code: int = 2) -> NoReturn:
-    if isinstance(message, BaseException):
-        message = _cli_error_text(message)
-    _diagnostic(message + "\n")
-    sys.exit(code)
 
 
 _SHORT_OPTIONS = {"-s": "--settings"}
@@ -119,10 +79,12 @@ def _normalize_options(command: str, rest: list[str]) -> list[str]:
             normalized.extend(rest[i:])
             break
         name, sep, inline = arg.partition("=")
-        name = _SHORT_OPTIONS.get(name, name)
-        if name in names and not sep and i + 1 < len(rest) and rest[i + 1] != "--":
-            i += 1
-            sep, inline = "=", rest[i]
+        canonical = _SHORT_OPTIONS.get(name, name)
+        if canonical in names:
+            name = canonical
+            if not sep and i + 1 < len(rest) and rest[i + 1] != "--":
+                i += 1
+                sep, inline = "=", rest[i]
         normalized.append(name + sep + inline)
         i += 1
     return normalized
@@ -194,11 +156,10 @@ def _split_positional(
         # ``-w`` used to be kept as one, so the error named whichever word
         # then landed in the wrong slot.  A leading digit is exempt so a
         # negative number can still be an argument.
-        looks_like_option = len(arg) > 1 and arg[0] == "-" and not arg[1].isdigit()
-        if looks_like_option and arg.partition("=")[0] not in known:
+        if is_option(arg) and arg.partition("=")[0] not in known:
             name = arg.partition("=")[0]
             suggest = set(known) | set(vocabulary) | _GLOBAL_FLAGS
-            _fail(f"unknown option: {arg}{_did_you_mean(name, suggest)}")
+            _fail(f"unknown option: {display_label(arg)}{_did_you_mean(name, suggest)}")
         args.append(arg)
     return args
 
@@ -210,6 +171,7 @@ def _check_count(
     *,
     bare_width: bool = False,
     eaten: str = "",
+    catalog: Catalog,
 ) -> None:
     """Refuse a call with the wrong number of positional arguments.
 
@@ -222,7 +184,7 @@ def _check_count(
         # The whole synopsis, not its first line: ``generate``'s wraps onto
         # a second, so a missing truth table was reported with a usage
         # string that did not mention the truth table.
-        synopsis = help_text(command).split("\n\n", 1)[0]
+        synopsis = command_synopsis(command)
         # And say which one is missing.  The synopsis alone left the reader
         # to diff what they typed against a usage line -- easy for two
         # arguments, and it is exactly the two-argument commands that get
@@ -235,14 +197,15 @@ def _check_count(
             # The language comes first. Keep later operands out of its name.
             joined = " ".join(args[: len(args) - wanted + 1])
             try:
-                resolved = resolve(joined)
+                resolved = catalog.resolve(joined)
             except EsolangError:
                 pass
             else:
-                _fail(
-                    "language name was split across arguments; "
-                    f"quote it as {_as_argument(resolved)}"
-                )
+                operand = _as_argument(resolved, catalog=catalog)
+                if operand is None:
+                    _fail("language name was split across arguments")
+                action = "pass it as" if operand.startswith("-- ") else "quote it as"
+                _fail(f"language name was split across arguments; {action} {operand}")
         hint = (
             f"; --width took no value here (only an integer counts as one), so "
             f"it used the default width and {args[0]!r} was read as the language"
@@ -406,11 +369,10 @@ def _integer(
     name: str,
     *,
     kind: str = "an integer",
-    parse: Callable[[str], int] = _decimal_integer,
 ) -> int:
     """Parse an integer with a flag-specific usage error."""
     try:
-        return parse(value)
+        return _decimal_integer(value)
     except ValueError:
         _fail(f"{name} must be {kind}, got {value!r}")
 
@@ -446,18 +408,33 @@ def _scale_of(options: dict[str, str]) -> int | None:
         _fail(f"--scale must be a positive integer, got {options['--scale']!r}")
 
 
-def _set_value(key: str, raw: str, language: str) -> int | str:
+def _set_value(key: str, raw: str, schema: DialectSchema | None) -> int | str:
     """Read one ``--set`` value using its declared scalar type."""
-    schema = dialect_choices(language)
-    if key in schema and type(schema[key]["choices"][0]) is int:
-        try:
-            return int(raw, 0)
-        except ValueError:
-            _fail(f"--set {key} needs an integer, got {raw!r}")
+    if (
+        schema is not None
+        and key in schema.choices
+        and type(schema.choices[key][0]) is int
+    ):
+        return _base_zero_integer(raw)
     return raw
 
 
-type _SettingsArguments = tuple[dict[str, object], list[tuple[str, str]]]
+def _base_zero_integer(raw: str) -> int:
+    """Parse base-0 operands without capping their decimal digits."""
+    try:
+        return int(raw, 0)
+    except ValueError as exc:
+        if not _hit_digit_cap(exc):
+            raise
+        value = _decimal_integer(raw)
+        # CPython's digit cap can fire before it rejects a nonzero decimal
+        # starting with zero. Preserve that base-0 restriction on retry.
+        if value and int(raw.strip().lstrip("+-")[0]) == 0:
+            raise
+        return value
+
+
+type _SettingsArguments = tuple[dict[str, object], dict[str, str]]
 
 
 def _settings_arguments(
@@ -476,25 +453,75 @@ def _settings_arguments(
         if not isinstance(parsed, dict):
             _fail("--settings must be a JSON object")
         values.update(parsed)
-    pairs: list[tuple[str, str]] = []
+    pairs: dict[str, str] = {}
     for pair in set_pairs:
         key, sep, raw = pair.partition("=")
         if not sep or not key:
             _fail(f"--set needs KEY=VALUE, got {pair!r}")
-        pairs.append((key, raw))
+        pairs[key] = raw
     return values, pairs
 
 
 def _settings_of(
-    arguments: _SettingsArguments | None, *, language: str
+    arguments: _SettingsArguments | None,
+    *,
+    language: str,
+    catalog: Catalog | None = None,
+    worker: bool = False,
 ) -> DialectSettings | None:
-    """Validate choices against the selected language's schema."""
-    if arguments is None:
+    """Parse choice operands before checking runtime eligibility and semantics."""
+    if arguments is None and not worker:
         return None
-    values, pairs = arguments
     try:
-        overrides = {key: _set_value(key, raw, language) for key, raw in pairs}
-        choices = values | overrides
-        return Language(language).settings(**choices)  # type: ignore[arg-type]
+        catalog = get_catalog(catalog)
+        bound = Language(language, catalog=catalog)
+        choices = None
+        if arguments is not None:
+            values, pairs = arguments
+            schema = catalog.languages[bound.name].runtime.dialect_schema
+            overrides = {}
+            for key, raw in pairs.items():
+                try:
+                    overrides[key] = _set_value(key, raw, schema)
+                except ValueError:
+                    _fail(f"--set {display_label(key)} needs an integer, got {raw!r}")
+            choices = values | overrides
+        if worker:
+            check_worker_runtime(bound.name, catalog)
+        return None if choices is None else bound.settings(**choices)  # type: ignore[arg-type]
+    except ExecutionBudgetError as exc:
+        _fail(_timeout_text(exc), _TIMEOUT_EXIT)
     except EsolangError as exc:
-        _fail(str(exc))
+        _fail(exc)
+
+
+def _copyable_generation_options(
+    options: list[str],
+    settings: _SettingsArguments | None,
+    schema: DialectSchema | None,
+    encoding: str,
+) -> list[str] | str:
+    """Keep runnable flags or explain why the original option must be reused."""
+    hidden = [
+        argument for argument in options if not can_render_argument(argument, encoding)
+    ]
+    if not hidden:
+        return options
+    guidance = f"Keep the original option {hidden[0]!a} when rerunning the command."
+    if settings is None or any(
+        not argument.startswith(("--settings=", "--set=")) for argument in hidden
+    ):
+        return guidance
+    values, overrides = settings
+    replaced: tuple[str, ...] = ("--settings=",)
+    try:
+        if any(argument.startswith("--set=") for argument in hidden):
+            # The parser has already applied last-wins to each key.
+            values = values | {
+                key: _set_value(key, raw, schema) for key, raw in overrides.items()
+            }
+            replaced = ("--settings=", "--set=")
+        encoded = f"--settings={record_dumps(values)}"
+    except (ValueError, RecursionError):
+        return guidance
+    return [*(arg for arg in options if not arg.startswith(replaced)), encoded]

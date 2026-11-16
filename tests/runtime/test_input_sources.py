@@ -4,11 +4,14 @@ import io
 import os
 import select
 from contextvars import ContextVar
+from dataclasses import replace
 from threading import Event, Thread
+from time import monotonic
 
 import pytest
 
 import esolangs
+from esolangs.registry import LANGUAGES
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import complete_vm
 from tests.support.reference import REFERENCE
@@ -25,6 +28,9 @@ def test_invocation_uses_the_first_managed_input_reader(prepared, route) -> None
             return ",."
 
     class Input:
+        def readable(self):
+            pytest.fail("a user provider's readability is not a stream mode")
+
         @property
         def read(self):
             events.append("lookup")
@@ -57,6 +63,54 @@ def test_invocation_uses_the_first_managed_input_reader(prepared, route) -> None
     assert output == "A"
     ordered = ["source", "lookup"] if prepared else ["lookup", "source"]
     assert events == [*ordered, "read"]
+    _check_no_stdin_invocation(prepared, route)
+
+
+def _check_no_stdin_invocation(prepared, route) -> None:
+    class Untouched:
+        @property
+        def read(self):
+            pytest.fail("a no-stdin runtime looked up the input reader")
+
+    declaration = next(
+        lang
+        for lang in LANGUAGES.values()
+        if not lang.runtime.reads_stdin
+        and lang.parameterized
+        and lang.contract.answer_mode == "output"
+    )
+    api = esolangs.Language(declaration.name)
+    program = api.instantiate(api.generate("01"), [1])
+    target = api.prepare(program) if prepared else api
+    arguments = () if prepared else (program,)
+    stdin = Untouched()
+    if route == "vm":
+        output = complete_vm(target.make_vm(*arguments, stdin=stdin))
+    elif route == "debugger":
+        debugger = target.make_debugger(*arguments, stdin=stdin)
+        assert debugger.run() == "halted"
+        output = debugger.output
+    else:
+        limits = esolangs.ExecutionLimits(
+            max_steps=100 if route == "bounded" else None,
+            preparation_timeout=1 if prepared else None,
+        )
+        result = target.run(
+            *arguments, stdin=stdin, limits=limits, isolated=route == "isolated"
+        )
+        output = result.output
+        assert result.input_position == result.input_reads == 0
+    assert api.read_answer(output) == "1"
+
+    if not prepared and route == "native":
+        reference = LANGUAGES[REFERENCE]
+        without_stdin = replace(
+            reference, runtime=replace(reference.runtime, reads_stdin=False)
+        )
+        scoped = esolangs.Catalog([without_stdin]).bind(REFERENCE)
+        assert scoped.run("+.", stdin=stdin).output == "\x01"
+        with pytest.raises(esolangs.ArgumentError, match="runtime declared"):
+            scoped.run("+.", stdin=stdin, isolated=True)
 
 
 @pytest.mark.parametrize("route", ["native", "bounded", "isolated", "vm", "debugger"])
@@ -87,9 +141,12 @@ def test_invocation_rejects_options_before_accessing_streams(route, options, mes
 
     with pytest.raises(esolangs.ArgumentError, match=message):
         invoke(Untouched(), stdin=Untouched(), **options)
+    if "scale" in options:
+        with pytest.raises(esolangs.ArgumentError, match=message):
+            invoke(Untouched(), stdin=Untouched(), seed=1, **options)
 
 
-def test_standalone_scripted_io_binds_its_reader_once() -> None:
+def test_managed_input_binding_and_binary_chunks(monkeypatch) -> None:
     class Input:
         calls = 0
 
@@ -101,6 +158,75 @@ def test_standalone_scripted_io_binds_its_reader_once() -> None:
     stdin = Input()
     assert ScriptedIO(stdin).input_char() == ord("A")
     assert stdin.calls == 1
+
+    class FalseBytes(bytes):
+        def __len__(self):
+            return 0
+
+        def __bytes__(self) -> bytes:
+            return b"not the backing"
+
+        def __getitem__(self, _key):
+            raise AssertionError("binary decoding dispatched to a subclass")
+
+    class ChunkedPair(io.BufferedRWPair):
+        def __init__(self, *chunks):
+            super().__init__(io.BytesIO(), io.BytesIO())
+            self.chunks = iter(chunks)
+
+        def read(self, size=-1):
+            assert size > 0
+            return next(self.chunks, b"")
+
+    api = esolangs.Language(REFERENCE)
+    for packet in (bytes, FalseBytes):
+        with ChunkedPair(packet(b","), packet(b".")) as program:
+            prepared = api.prepare(program)
+        assert prepared.artifact.source == ",."
+        with ChunkedPair(packet(b"A")) as managed_input:
+            assert prepared.run(stdin=managed_input).output == "A"
+        with ChunkedPair(packet(b",.")) as program:
+            portable = api.from_json(api.to_json(program))
+        assert portable.source == ",."
+        assert api.run(portable, stdin="A").output == "A"
+
+    for invalid, message in (
+        (None, "stream would block"),
+        ([65], "binary stream read must return bytes"),
+    ):
+        with (
+            ChunkedPair(b",", invalid) as program,
+            pytest.raises(esolangs.ProgramError, match=message),
+        ):
+            api.prepare(program)
+        with (
+            ChunkedPair(b"A", invalid) as managed_input,
+            pytest.raises(esolangs.ArgumentError, match=message),
+        ):
+            api.run(",.", stdin=managed_input)
+
+    from esolangs.runtime import _files
+
+    monkeypatch.setattr(_files, "_BLOCK", 8)
+    text = "a" * 7 + "é😀bc\nZ"
+    with _files.stream_read_deadline(monotonic() + 2):
+        for packet in (bytes, FalseBytes):
+            encoded = packet(text.encode())
+            for source in (encoded, io.BytesIO(encoded)):
+                assert ScriptedIO(source).input_all() == text
+        for invalid in (b"\xe2\x82", b"\xe0\x80\x80", b"\xf0\x90\x80!", b"\xc0\xaf"):
+            encoded = b"a" * 15 + invalid
+            with pytest.raises(UnicodeDecodeError) as expected:
+                encoded.decode("utf-8")
+            for source in (encoded, io.BytesIO(encoded)):
+                with pytest.raises(
+                    esolangs.ArgumentError, match="invalid UTF-8 at byte 15"
+                ) as caught:
+                    ScriptedIO(source)
+                actual = caught.value.__cause__
+                assert isinstance(actual, UnicodeDecodeError)
+                assert actual.args == expected.value.args
+                assert str(actual) == str(expected.value)
 
 
 @pytest.fixture
@@ -275,6 +401,62 @@ def test_acquisition_failure_keeps_the_nested_error_and_its_completed_result(
 
 
 @pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
+@pytest.mark.parametrize(
+    ("channel", "bind_failure"),
+    [
+        ("path", False),
+        ("source", False),
+        ("source", True),
+        ("stdin", False),
+        ("stdin", True),
+        ("prepared_stdin", False),
+        ("prepared_stdin", True),
+    ],
+)
+def test_acquisition_failure_keeps_partial_evidence_on_the_nested_error(
+    budget, channel, bind_failure
+) -> None:
+    api = esolangs.Language(REFERENCE)
+    failures = []
+
+    def read():
+        try:
+            return api.run(
+                ",.,", stdin="A", limits=esolangs.ExecutionLimits(max_steps=3)
+            ).output
+        except esolangs.InputExhaustedError as failure:
+            failures.append(failure)
+            raise
+
+    class Reader:
+        @property
+        def read(self):
+            return read() if bind_failure else read
+
+    class CallbackPath:
+        def __fspath__(self):
+            return read()
+
+    limits = esolangs.ExecutionLimits(**budget)
+    if channel == "path":
+        result = api.execute(CallbackPath(), limits=limits)
+    elif channel == "prepared_stdin":
+        result = api.prepare(",.").execute(stdin=Reader(), limits=limits)
+    else:
+        source, stdin = (Reader(), "A") if channel == "source" else (",.", Reader())
+        result = api.execute(source, stdin=stdin, limits=limits)
+    assert result.status == "input_exhausted"
+    assert len(failures) == 1
+    assert result.error is failures[0]
+    assert result.observation == esolangs.ExecutionResult("", None, None, None)
+    with pytest.raises(esolangs.InputExhaustedError) as caught:
+        result.unwrap()
+    assert caught.value is failures[0]
+    assert caught.value.observation == esolangs.ExecutionResult("A", 1, 1, 1, steps=2)
+    assert caught.value.partial_output == "A"
+
+
+@pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
 def test_source_and_stdin_providers_see_caller_context(budget):
     source_text = ContextVar("source_text", default="+.")
     input_text = ContextVar("input_text", default="B")
@@ -323,7 +505,7 @@ def test_nonblocking_stdin_prefix_does_not_complete_acquisition(
 
 @pytest.mark.parametrize("block", ["program", "stdin"])
 def test_expired_acquisition_does_not_start_another_read(monkeypatch, block):
-    from esolangs.runtime import _isolated
+    from esolangs.runtime import _acquire
 
     started, release = Event(), Event()
     threads, input_reads = [], []
@@ -356,7 +538,7 @@ def test_expired_acquisition_does_not_start_another_read(monkeypatch, block):
             input_reads.append(True)
             return "A"
 
-    monkeypatch.setattr(_isolated, "Thread", capture_thread)
+    monkeypatch.setattr(_acquire, "Thread", capture_thread)
     program = Program(",.")
     token = read_context.set(True)
     try:
@@ -376,3 +558,65 @@ def test_expired_acquisition_does_not_start_another_read(monkeypatch, block):
     assert all(not thread.is_alive() for thread in threads)
     assert not input_reads
     assert program.tell() == (2 if block == "program" else 0)
+
+
+@pytest.mark.parametrize("route", ["native", "bounded", "isolated", "vm", "debugger"])
+def test_invalid_stdin_leaves_program_stream_at_its_original_offset(route, tmp_path):
+    api = esolangs.Language(REFERENCE)
+    source = io.BytesIO(b"skip,.")
+    source.seek(4)
+    if route in ("vm", "debugger"):
+        invoke = api.make_vm if route == "vm" else api.make_debugger
+        options = {}
+    else:
+        invoke = api.run
+        options = {"isolated": route == "isolated"}
+        if route == "bounded":
+            options["limits"] = esolangs.ExecutionLimits(max_steps=2)
+
+    class InheritedReader(io.BytesIO):
+        @property
+        def closed(self):
+            pytest.fail("stdin preflight dispatched a custom closed property")
+
+        def readable(self):
+            pytest.fail("stdin preflight dispatched a custom readability check")
+
+    closed = io.BytesIO()
+    closed.close()
+    inherited_closed = InheritedReader()
+    inherited_closed.close()
+    with (tmp_path / "write-only").open("wb") as write_only:
+        for stdin, cause in (
+            (b"\xff", UnicodeDecodeError),
+            (closed, ValueError),
+            (inherited_closed, ValueError),
+            (write_only, io.UnsupportedOperation),
+        ):
+            with pytest.raises(
+                esolangs.ArgumentError, match="cannot read stdin"
+            ) as caught:
+                invoke(source, stdin=stdin, **options)
+            assert type(caught.value.__cause__) is cause
+            assert source.tell() == 4
+        assert not write_only.closed
+
+    read_sizes = []
+
+    class OverrideReader(InheritedReader):
+        def read(self, size=-1):
+            read_sizes.append(size)
+            assert size != 0
+            return "é".encode()
+
+    overridden = OverrideReader()
+    overridden.close()
+    for stdin in ("é".encode(), InheritedReader("é".encode()), overridden):
+        source.seek(4)
+        result = invoke(source, stdin=stdin, **options)
+        if route == "vm":
+            assert complete_vm(result, max_steps=2) == "é"
+        elif route == "debugger":
+            assert result.run() == "halted"
+        assert result.output == "é"
+    assert read_sizes == [-1]

@@ -1,13 +1,17 @@
 """Program wrapping and width handling."""
 
+import gzip
 from dataclasses import replace
 from functools import cache
+from pathlib import Path
 
 import pytest
 
 import esolangs
 from esolangs.generation.examples import BOOLEAN_EXAMPLES as BOOLEAN_GENERATED
 from esolangs.generation.examples import BooleanExample
+from esolangs.generation.requests import BalanceRequest
+from esolangs.generation.template import TemplateLayout
 from esolangs.generation.wrap import (
     _cell_width,
     _span,
@@ -22,6 +26,7 @@ from esolangs.registry._backend import BooleanBackend
 from tests.support.divergence import diverges, terminates
 from tests.support.execution import run_observed
 from tests.support.generator_support import CHECK
+from tests.support.reference import REFERENCE
 from tests.support.witness_tables import parity
 
 # Every boolean generator can build two-input XOR.
@@ -412,17 +417,93 @@ def test_multiline_reflow_follows_registry_metadata(structural) -> None:
     expected = "first second" if structural else source
     assert wrap_program(source, "synthetic", 40, catalog=catalog) == expected
 
+    class ClaimedText:
+        @property
+        def __class__(self) -> type:
+            return str
+
+    class StoredText(str):
+        def __str__(self) -> str:
+            raise AssertionError("use the wrapper's backing text")
+
+    assert language.backend is not None
+
+    def with_output(output: object) -> Catalog:
+        backend = replace(language.backend, wrap=lambda *_args: output)
+        return Catalog([replace(language, backend=backend)])
+
+    with pytest.raises(esolangs.ProgramError, match="wrapper did not return text"):
+        wrap_program("first", "synthetic", 40, catalog=with_output(ClaimedText()))
+    assert (
+        wrap_program(
+            "first", "synthetic", 40, catalog=with_output(StoredText("second"))
+        )
+        == "second"
+    )
+
 
 def test_wrap_tokens_refuses_a_pattern_that_does_not_tile() -> None:
     """A pattern that drops characters returns the program unwrapped."""
     assert wrap_tokens("aXbXc", 2, "[abc]") == "aXbXc"
 
 
-def test_wrap_space_delimited_never_splits_a_token() -> None:
+def test_wrap_space_delimited_never_splits_a_token(tmp_path: Path) -> None:
     """A token longer than the width gets its own line, unbroken."""
     wrapped = wrap_space_delimited("1 22 333333 4", 3)
     assert "333333" in wrapped.split("\n")
     assert wrapped.replace("\n", " ") == "1 22 333333 4"
+    _check_text_balancer_accepts_compressed_source(tmp_path)
+
+
+def _check_text_balancer_accepts_compressed_source(tmp_path: Path) -> None:
+    declaration = next(
+        language
+        for language in LANGUAGES.values()
+        if (backend := language.backend) is not None
+        and backend.wrap is wrap_space_delimited
+        and backend.wrap_multiline
+        and backend.balance is not None
+        and not language.runtime.compressed_source
+        and not language.parameterized
+    )
+    stock = esolangs.Language(declaration.name)
+    backend = declaration.backend
+    original = stock.generate(TABLE).source
+    balanced = stock.generate(TABLE, balance=True).source
+    assert isinstance(original, str)
+    assert isinstance(balanced, str)
+    assert balanced != original
+    data = gzip.compress(original.encode(), mtime=1)
+    limits = esolangs.TextLimits(
+        plain_chars=0, generation_chars=len(original), gzip_bytes=len(data) + 20
+    )
+    source = esolangs.CompressedText(data, limits=limits)
+
+    def scoped(balancer):
+        local = replace(backend, entrypoint=lambda _: source, balance=balancer)
+        return esolangs.Catalog([replace(declaration, backend=local)]).bind(stock.name)
+
+    packed = scoped(backend.balance)
+    wrapped = packed.generate(TABLE, balance=True)
+    restored = packed.from_json(packed.to_json(wrapped))
+    assert restored == wrapped
+    assert isinstance(restored.source, esolangs.CompressedText)
+    assert restored.source.limits == limits
+    assert "".join(restored.source.chunks()) == balanced
+    path = tmp_path / "balanced.gz"
+    packed.to_file(restored, path, gzip=True)
+    assert path.read_bytes() == restored.source.to_gzip()
+    for result in (restored, packed.from_file(path)):
+        assert (
+            "".join(packed.evaluate(result, [i >> 1, i & 1]).answer for i in range(4))
+            == TABLE
+        )
+
+    same = scoped(lambda request: request.text_source()).generate(TABLE, balance=True)
+    assert same.source is source
+    longer = scoped(lambda request: request.text_source() + "\n")
+    with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
+        longer.generate(TABLE, balance=True)
 
 
 def test_wrap_grid_right_aligns_into_columns() -> None:
@@ -478,9 +559,60 @@ def test_wrap_grid_never_straddles_a_row_boundary() -> None:
     assert "1234567" in wrapped.split("\n")[1]
 
 
-def test_wrap_chars_breaks_anywhere() -> None:
+def test_wrap_chars_breaks_anywhere(tmp_path: Path) -> None:
     """The single-character families break at exactly the width."""
     assert wrap_chars("abcdef", 2) == "ab\ncd\nef"
+    original = LANGUAGES[REFERENCE]
+    backend = replace(
+        original.backend,
+        layout_width=False,
+        wrap=wrap_chars,
+        balance=None,
+        wrap_balance=None,
+    )
+
+    def scoped(source):
+        declared = replace(backend, entrypoint=lambda _: source)
+        return esolangs.Catalog([replace(original, backend=declared)]).bind(REFERENCE)
+
+    # Exact fit, an uneven balance, and an exact fold across gzip/UTF-8 blocks.
+    long = ",." + "é" * 65534
+    for text, width, expected in (
+        (",.", 2, ",."),
+        (",.", None, ",."),
+        (",.hello", None, ",.he\nllo"),
+        (long, 32768, long[:32768] + "\n" + long[32768:]),
+    ):
+        limits = esolangs.TextLimits(
+            plain_chars=0, generation_chars=len(expected), gzip_bytes=1024
+        )
+        compressed = esolangs.CompressedText(
+            gzip.compress(text.encode(), mtime=1), limits=limits
+        )
+        plain, packed = scoped(text), scoped(compressed)
+        balance = width is None
+        original_record = plain.generate("01", width=width, balance=balance)
+        record = packed.generate("01", width=width, balance=balance)
+        assert original_record.source == expected
+        assert isinstance(record.source, esolangs.CompressedText)
+        assert "".join(record.source.chunks()) == expected
+        assert record.source.limits is limits
+        if text == expected:
+            assert record.source is compressed
+        else:
+            tighter = esolangs.CompressedText(
+                compressed.to_gzip(),
+                limits=replace(limits, generation_chars=len(expected) - 1),
+            )
+            with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
+                scoped(tighter).generate("01", width=width, balance=balance)
+        restored = packed.from_json(packed.to_json(record))
+        assert restored == record
+        path = tmp_path / "reflow.txt.gz"
+        packed.to_file(restored, path, gzip=True)
+        assert path.read_bytes() == record.source.to_gzip()
+        for api, source in ((plain, original_record), (packed, packed.from_file(path))):
+            assert "".join(api.evaluate(source, [bit]).answer for bit in (0, 1)) == "01"
 
 
 def test_wrappers_refuse_input_they_do_not_recognize() -> None:
@@ -488,3 +620,27 @@ def test_wrappers_refuse_input_they_do_not_recognize() -> None:
     # An empty program has no tokens to pack, in either packer.
     assert wrap_space_delimited("", 40) == ""
     assert wrap_grid("", 40) == ""
+
+    class ReportedSource:
+        def __init__(self, kind):
+            self.kind = kind
+
+        @property
+        def __class__(self):
+            return self.kind
+
+    for kind in (str, TemplateLayout, esolangs.CompressedText):
+        with pytest.raises(esolangs.ProgramError, match="text layout requires text"):
+            BalanceRequest(TABLE, ReportedSource(kind)).text_source()
+    with pytest.raises(esolangs.ProgramError, match="raster layout requires raster"):
+        BalanceRequest(TABLE, ReportedSource(esolangs.Raster)).raster_source()
+
+    class TextRaster(esolangs.Raster):
+        @property
+        def __class__(self):
+            return str
+
+    raster = TextRaster((((1, 2, 3),),))
+    assert BalanceRequest(TABLE, raster).raster_source() is raster
+    with pytest.raises(esolangs.ProgramError, match="text layout requires text"):
+        BalanceRequest(TABLE, raster).text_source()

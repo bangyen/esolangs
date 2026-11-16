@@ -12,6 +12,7 @@ from esolangs._cycles import (
     _DrawDependentHaltError,
     _halt_or_cycle_result,
     _ProofBudgetExhaustedError,
+    _ProofSnapshotUnavailableError,
     _unwrap,
 )
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
@@ -23,19 +24,21 @@ from esolangs.exceptions import (
 )
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
+from esolangs.runtime._drive import _check_snapshot_hash
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._prepared import PreparedProgram
 from esolangs.runtime._program import Program
 from esolangs.runtime._proof import (
     BranchProof,
     TerminationResult,
+    _branch_snapshot,
     checked_decision,
     checked_termination,
 )
 from esolangs.runtime._vm_protocol import VM
 from esolangs.runtime.io import ScriptedIO
 from esolangs.settings import DialectSettings, dialect_options
-from esolangs.vm import _capture_observation, _make_vm
+from esolangs.vm import _capture_observation, _make_vm, _record_vm_fault
 
 
 def _observe_branch_path(machine: VM, proof: BranchProof) -> None:
@@ -52,15 +55,27 @@ def _observe_branch_path(machine: VM, proof: BranchProof) -> None:
         ),
     )
     graph = dict(proof.transitions)
-    state = branch.branching_snapshot()
+    state = _branch_snapshot(branch, machine)
     seen = set()
     if state != proof.root:
+        _check_snapshot_hash(state, InterpreterLimitError)
         raise InterpreterLimitError("branch observation does not start at its root")
-    while state in graph and state not in seen:
-        seen.add(state)
+    while True:
+        try:
+            if state not in graph or state in seen:
+                break
+            seen.add(state)
+        except TypeError:
+            _check_snapshot_hash(state, InterpreterLimitError)
+            raise
+        if machine.halted:
+            raise InterpreterLimitError(
+                "live machine halted before branch evidence ends"
+            )
         machine.step()
-        successor = branch.branching_snapshot()
+        successor = _branch_snapshot(branch, machine)
         if successor not in graph[state]:
+            _check_snapshot_hash(successor, InterpreterLimitError)
             raise InterpreterLimitError(
                 "live transition is absent from branch evidence"
             )
@@ -97,7 +112,6 @@ def _termination_result(
             settings=settings,
             catalog=catalog,
             io_factory=io_factory,
-            observe_initialization=True,
         )
         machine = factory(name, source, stdin=stdin, prepared=prepared)
         steps: int | None = None
@@ -122,6 +136,7 @@ def _termination_result(
             except (
                 _BranchingUnavailableError,
                 _DrawDependentHaltError,
+                _ProofSnapshotUnavailableError,
                 TimeoutError,
             ) as error:
                 if (
@@ -141,11 +156,8 @@ def _termination_result(
                 _observe_branch_path(machine, decision.branches)
             return TerminationResult(observe(), decision)
         except EsolangError as error:
-            if error.observation is None:
-                error.observation = observe()
-            elif steps is not None:
-                error.observation = replace(error.observation, steps=steps)
-            error.partial_output = error.observation.output
+            if error.observation is None or steps is not None:
+                _record_vm_fault(machine, error, observe())
             raise
 
     argument = (

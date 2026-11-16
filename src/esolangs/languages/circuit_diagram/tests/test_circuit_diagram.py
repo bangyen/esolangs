@@ -3,12 +3,15 @@ r"""Unit tests for the Circuit Diagram interpreter."""
 # Deferred: ``_lru_cache_wrapper[...]`` is not subscriptable before 3.13.
 from __future__ import annotations
 
+import subprocess
+import sys
 import time
 from collections import OrderedDict
 from functools import _lru_cache_wrapper, lru_cache, partial
 
 import pytest
 
+import esolangs
 from esolangs.languages.circuit_diagram import interpreter
 from esolangs.languages.circuit_diagram.interpreter import (
     _compile,
@@ -28,8 +31,9 @@ from esolangs.languages.circuit_diagram.interpreter._parse import (
     _Grid,
     _Parser,
 )
+from esolangs.runtime._state import WorkspaceVariant
 from esolangs.runtime.io import ScriptedIO
-from esolangs.vm import run_until_halt_or_cycle
+from esolangs.vm import _capture_workspace, run_until_halt_or_cycle
 from tests.interpreters.runner import run_program
 from tests.support.fixtures import grid
 
@@ -285,13 +289,22 @@ class TestParseErrors:
             run(["-.a.-:"], ScriptedIO("1\n"))
         assert str(caught.value) == "'a' at (2, 0) takes 2 input(s), found 1"
 
-    def test_an_output_is_exempt_from_the_out_port_count(self) -> None:
+    def test_an_output_is_exempt_from_the_out_port_count(self, tmp_path) -> None:
         """An output sinks its wire and drives nothing, so arity skips its ports."""
         parser = _Parser(_Grid(["-.~.-:"]))
         outputs = [g for g in parser.gates if g.kind == _OUTPUT]
         assert outputs, "the program has an output gate"
         assert [(len(g.inputs), len(g.outputs)) for g in outputs] == [(1, 0)]
         assert output_for(["-.~.-:"], "1\n") == "0"
+
+        path = tmp_path / "circuit"
+        command = [sys.executable, "-m", interpreter.__name__, str(path)]
+        for newline in ("\n", "\u2028"):
+            path.write_bytes((")-3-:" + newline).encode())
+            result = subprocess.run(
+                command, input=b"", capture_output=True, check=True, timeout=5
+            )
+            assert (result.stdout, result.stderr) == (b"111", b"")
 
 
 class TestWireLabelErrors:
@@ -795,3 +808,63 @@ class TestPureTransition:
         while not machine.halted:
             machine.step()
         assert machine.io.getvalue() == "1"
+
+
+def test_circuit_retry_keeps_emitted_output_and_clock_samples(monkeypatch):
+    values = iter((5, None, 6))
+
+    def clock():
+        value = next(values)
+        if value is None:
+            raise esolangs.HaltError("clock temporarily unavailable")
+        return value
+
+    monkeypatch.setattr(interpreter, "_seconds_since_2000", clock)
+    api = esolangs.Language("Circuit Diagram")
+    source = "{stamp\n-.~.-:\nt-32-:\n}\n-:\n-stamp-:\n-stamp-:"
+    dbg = api.make_debugger(source, stdin="1\n1\n1\n")
+    with pytest.raises(esolangs.HaltError, match="clock temporarily unavailable"):
+        dbg.step()
+    assert dbg.output == "1"
+    assert dbg.observation.steps == 0
+    assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=8)) == "halted"
+    assert dbg.output == f"1{5:032b}0{6:032b}0"
+
+    source = ")-3-:\n\n(-3-:"
+    limits = esolangs.ExecutionLimits(max_steps=2)
+    expected = api.run(source, limits=limits)
+    assert expected.output == "111000"
+    write = ScriptedIO._write
+    for accepted in range(4):
+        calls = []
+
+        def refuse(io, value, *, log=calls, prefix="000"[:accepted]):
+            log.append(value)
+            if len(log) == 2:
+                write(io, prefix)
+                raise esolangs.HaltError("temporary writer refusal")
+            write(io, value)
+
+        debugger = api.make_debugger(source)
+        with monkeypatch.context() as port:
+            port.setattr(ScriptedIO, "_write", refuse)
+            with pytest.raises(
+                esolangs.HaltError, match="temporary writer refusal"
+            ) as fault:
+                debugger.run(limits=limits)
+            partial = fault.value.observation
+            assert partial == debugger.observation
+            assert (partial.output, partial.steps) == ("111" + "000"[:accepted], 0)
+            count = (1, accepted) if accepted else 1
+            assert (
+                debugger.snapshot()[-1]
+                == _capture_workspace(debugger.vm).parts[-1]
+                == WorkspaceVariant(
+                    "pending_generation",
+                    (0, count),
+                )
+            )
+            assert debugger.run(limits=limits) == "halted"
+            assert debugger.observation == expected
+            assert fault.value.observation == partial
+        assert calls == ["111", "000"] + (["000"[accepted:]] if accepted < 3 else [])

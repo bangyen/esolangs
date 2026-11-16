@@ -1,8 +1,12 @@
 """Reusable preparation must isolate source acquisition, state and randomness."""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
 from dataclasses import replace
 from io import BytesIO, StringIO
+from pathlib import Path
+from threading import Event, Thread
+from time import monotonic
 from types import ModuleType
 from unittest.mock import patch
 
@@ -15,7 +19,7 @@ from esolangs.runtime._lifecycle import HALTED_REPORT
 from esolangs.runtime._prepared import prepare_program
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import complete_vm
-from tests.support.pick import first
+from tests.support.pick import first, one_where
 from tests.support.reference import REFERENCE
 
 
@@ -39,6 +43,29 @@ def test_prepared_constructor_accepts_owner_spelling_and_refuses_invalid_types()
         esolangs.PreparedProgram(artifact.source, api.catalog)
     with pytest.raises(esolangs.ArgumentError, match="catalog must be a Catalog"):
         esolangs.PreparedProgram(artifact, object())
+
+    malformed = esolangs.ProgramArtifact("[", api.name)
+    with pytest.raises(esolangs.ProgramError) as expected:
+        api.prepare(malformed)
+    with pytest.raises(esolangs.ProgramError) as caught:
+        esolangs.PreparedProgram(malformed, api.catalog)
+    assert caught.value.args == expected.value.args
+
+    class ClaimedArtifact:
+        def __init__(self, claim: type) -> None:
+            self.claim = claim
+
+        @property
+        def __class__(self) -> type:
+            return self.claim
+
+    false_program = ClaimedArtifact(esolangs.ProgramArtifact)
+    with pytest.raises(esolangs.ProgramError, match="requires a program artifact"):
+        esolangs.PreparedProgram(false_program, api.catalog)
+    with pytest.raises(esolangs.ProgramError, match="requires a program or template"):
+        api.evaluate(false_program, [1])
+    with pytest.raises(esolangs.TemplateError):
+        api.instantiate(ClaimedArtifact(esolangs.TemplateArtifact), [1])
 
 
 @pytest.mark.parametrize("use_id", [False, True], ids=["alias", "id"])
@@ -73,21 +100,45 @@ def test_prepared_constructor_refuses_foreign_ownership(
         api.from_json(owner.to_json(artifact))
 
 
-def test_stored_owner_slug_is_independent_of_a_lookup_alias() -> None:
+def test_stored_owner_slug_is_independent_of_lookup() -> None:
     declaration = esolangs.Language(REFERENCE).catalog.languages[REFERENCE]
-    owner = replace(declaration, name="Scoped Runtime", id="")
-    decoy = replace(
-        declaration, name="Alias Runtime", id="", aliases=("scoped-runtime",)
-    )
-    catalog = esolangs.Catalog([owner, decoy])
-    assert catalog.bind("scoped-runtime").name == decoy.name
-    api = catalog.bind(owner.name)
-    artifact = esolangs.ProgramArtifact(",.", " scoped-runtime ")
-    direct = esolangs.PreparedProgram(artifact, catalog)
-    assert direct.language == owner.name
-    assert direct.run(stdin="1").output == "1"
-    assert artifact.evaluate([1], catalog=catalog).answer == "1"
-    assert api.evaluate(artifact, [1]).answer == "1"
+    for owner_id, decoy_id, aliases in (
+        ("", "", ("scoped-runtime",)),
+        ("owner", "scoped_runtime", ()),
+    ):
+        owner = replace(declaration, name="Scoped Runtime", id=owner_id)
+        decoy = replace(declaration, name="Alias Runtime", id=decoy_id, aliases=aliases)
+        catalog = esolangs.Catalog([owner, decoy])
+        assert catalog.bind("scoped-runtime").name == decoy.name
+        api = catalog.bind(owner.name)
+        artifact = esolangs.ProgramArtifact(",.", " scoped-runtime ")
+        direct = esolangs.PreparedProgram(artifact, catalog)
+        assert direct.language == owner.name
+        assert direct.run(stdin="1").output == "1"
+        assert artifact.evaluate([1], catalog=catalog).answer == "1"
+        assert api.evaluate(artifact, [1]).answer == "1"
+    _check_ambiguous_owner_slug_requires_a_display_name()
+
+
+def _check_ambiguous_owner_slug_requires_a_display_name() -> None:
+    declaration = esolangs.Language(REFERENCE).catalog.languages[REFERENCE]
+    left = replace(declaration, name="Scoped Runtime", id="scoped_runtime")
+    right = replace(declaration, name="Scoped-Runtime", id="runtime_right")
+    catalog = esolangs.Catalog([left, right])
+    ambiguous = esolangs.ProgramArtifact("+.", "scoped—runtime")
+    assert catalog.resolve(ambiguous.language) == left.name
+    for owner in (left, right):
+        api = catalog.bind(owner.name)
+        canonical = replace(ambiguous, language=f" {owner.name.upper()} ")
+        assert api.prepare(canonical).language == owner.name
+        assert api.run(canonical).output == "\x01"
+        with pytest.raises(esolangs.ProgramError, match="generated for"):
+            api.run(ambiguous)
+    with pytest.raises(esolangs.ProgramError, match="generated for"):
+        ambiguous.evaluate([1], catalog=catalog)
+    without_matching_id = esolangs.Catalog([replace(left, id="runtime_left"), right])
+    with pytest.raises(esolangs.UnknownLanguageError):
+        without_matching_id.resolve(ambiguous.language)
 
 
 @pytest.mark.medium
@@ -145,7 +196,7 @@ def test_prepared_termination_uses_its_retained_preparation():
 
 @pytest.mark.medium
 @pytest.mark.parametrize("options", [{}, {"max_steps": 3}, {"total_timeout": 5}])
-def test_invalid_stdin_container_leaves_source_unread(options):
+def test_invalid_stdin_container_leaves_source_unread(options, tmp_path, monkeypatch):
     source = BytesIO(b",+.")
     limits = esolangs.ExecutionLimits(**options)
     api = esolangs.Language(REFERENCE)
@@ -155,6 +206,39 @@ def test_invalid_stdin_container_leaves_source_unread(options):
     assert source.tell() == 0
     assert api.run(source, stdin="A", limits=limits).output == "B"
     assert source.tell() == 3
+
+    caller, other = tmp_path / "caller", tmp_path / "other"
+    caller.mkdir()
+    other.mkdir()
+    (caller / "program").write_text(",+.")
+    (other / "program").write_text("++.")
+    monkeypatch.chdir(caller)
+
+    class Source:
+        calls = 0
+
+        def __fspath__(self) -> str:
+            self.calls += 1
+            return f"{caller.drive}program"
+
+    class Stdin(StringIO):
+        @property
+        def read(self):
+            monkeypatch.chdir(other)
+            return super().read
+
+    provider = Source()
+    rejected = api.execute(provider, stdin=object(), limits=limits)
+    assert isinstance(rejected.error, esolangs.ArgumentError)
+    assert provider.calls == 0
+    assert api.run(provider, stdin=Stdin("A"), limits=limits).output == "B"
+    assert provider.calls == 1
+    monkeypatch.chdir(caller)
+    assert api.run(Path("program"), stdin=Stdin("A"), limits=limits).output == "B"
+    monkeypatch.chdir(caller)
+    assert api.run(caller / "program", stdin=Stdin("A"), limits=limits).output == "B"
+    monkeypatch.chdir(caller)
+    assert complete_vm(api.make_vm(Path("program"), stdin=Stdin("A"))) == "B"
 
 
 def _check_preparation_consumes_source_once_and_keeps_fresh_invocations():
@@ -284,32 +368,357 @@ def _check_prepared_source_options_and_lines_are_reused():
 
     setattr(module, runtime.completion_entrypoint, execute)
     api = esolangs.Language(REFERENCE, catalog=catalog)
+    settings = api.settings(increment=2)
+    validated.clear()
     prepared = prepare_program(
         REFERENCE,
         "first\r\nlast\r\n",
-        settings=api.settings(increment=2),
+        settings=settings,
         catalog=catalog,
         module_loader=lambda *_args, **_kwargs: module,
     )
-    assert validated
+    assert validated == [2]
     validated.clear()
     assert prepared.run().output == "firstfirst"
     assert prepared.run().output == "firstfirst"
     assert validated == []
 
 
+def _check_prepared_dialect_validates_distinct_options_once() -> None:
+    name = one_where(lambda info: "rotation" in info.dialect_settings)[0]
+    declaration = LANGUAGES[name]
+    calls = []
+    once = False
+    repeated = esolangs.ProgramError("rotation already validated")
+
+    def validate(rotation="backward"):
+        calls.append(rotation)
+        if once and len(calls) > 1:
+            raise repeated
+
+    runtime = replace(declaration.runtime, dialect=validate)
+    api = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(name)
+    settings = api.settings(rotation="forward")
+    document = api.to_json(",,", settings=settings)
+    restored = api.from_json(document)
+    once = True
+    for perform in (
+        lambda: api.prepare(restored).run(stdin="A").output,
+        lambda: esolangs.PreparedProgram(restored, api.catalog).run(stdin="A").output,
+        lambda: api.run(restored, stdin="A").output,
+        lambda: (
+            api.run(
+                restored, stdin="A", limits=esolangs.ExecutionLimits(max_steps=2)
+            ).output
+        ),
+        lambda: complete_vm(api.make_vm(restored, stdin="A"), max_steps=2),
+    ):
+        calls.clear()
+        assert perform() == "A"
+        assert calls == ["forward"]
+
+    class Untouched:
+        def read(self):
+            pytest.fail("an unsupported isolated scope accessed stdin or source")
+
+    calls.clear()
+    with pytest.raises(esolangs.ArgumentError, match="installed catalog"):
+        api.run(Untouched(), stdin=Untouched(), settings=settings, isolated=True)
+    assert not calls
+
+    schema = runtime.dialect_schema
+    assert schema is not None
+    extended = esolangs.DialectSchema(
+        name,
+        schema.choices | {"approval": ("recorded",)},
+        schema.defaults | {"approval": "recorded"},
+    )
+    checked = []
+    refusal = esolangs.ArgumentError("effective options refused")
+
+    def distinguish(**choices):
+        checked.append(choices)
+        if "approval" in choices:
+            raise refusal
+
+    configured = replace(runtime, dialect=distinguish, dialect_schema=extended)
+    scoped = esolangs.Catalog([replace(declaration, runtime=configured)]).bind(name)
+    partial = scoped.settings(rotation="forward")
+    checked.clear()
+    source = StringIO(",,")
+    with pytest.raises(esolangs.ArgumentError) as raised:
+        scoped.prepare(source, settings=partial)
+    assert raised.value is refusal
+    assert checked == [
+        {"rotation": "forward"},
+        {"rotation": "forward", "approval": "recorded"},
+    ]
+    assert source.tell() == 2
+
+
+def _check_relative_source_precedes_dialect_callbacks(tmp_path, monkeypatch):
+    caller, other = tmp_path / "caller", tmp_path / "other"
+    caller.mkdir()
+    other.mkdir()
+    (caller / "program").write_text("+.")
+    (other / "program").write_text("++.")
+    (other / "absent").write_text("++.")
+    declaration = LANGUAGES[REFERENCE]
+    schema = esolangs.DialectSchema(REFERENCE, {"mode": ("move",)}, {"mode": "move"})
+    armed = False
+
+    def validate(mode="move"):
+        if armed and mode == "move":
+            monkeypatch.chdir(other)
+
+    runtime = replace(declaration.runtime, dialect=validate, dialect_schema=schema)
+    api = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(REFERENCE)
+    settings = api.settings()
+    armed = True
+
+    class Source:
+        calls = 0
+
+        def __fspath__(self) -> str:
+            assert Path.cwd().samefile(other)  # Validation precedes path binding.
+            self.calls += 1
+            return "program"
+
+    def exported(source):
+        path = caller / "export"
+        api.to_file(source, path, settings=settings)
+        return path.read_text()
+
+    for route, expected in (
+        (lambda source: api.from_file(source, settings=settings).source, "+."),
+        (lambda source: api.run(source, settings=settings).output, "\x01"),
+        (lambda source: api.prepare(source, settings=settings).run().output, "\x01"),
+        (
+            lambda source: api.from_json(api.to_json(source, settings=settings)).source,
+            "+.",
+        ),
+        (exported, "+."),
+    ):
+        monkeypatch.chdir(caller)
+        provider = Source()
+        assert route(provider) == expected
+        assert provider.calls == 1
+        monkeypatch.chdir(caller)
+        assert route(caller / "program") == expected
+
+    monkeypatch.chdir(caller)
+    assert api.from_file("program", settings=settings).source == "+."
+    monkeypatch.chdir(caller)
+    with pytest.raises(
+        esolangs.ProgramNotFoundError, match=r"cannot read absent:"
+    ) as missing:
+        api.from_file("absent", settings=settings)
+    assert missing.value.__cause__.filename == "absent"
+
+    class RedirectingSource(Source):
+        def __fspath__(self) -> str:
+            monkeypatch.chdir(other)
+            return super().__fspath__()
+
+    armed = False
+    for route in (api.from_file, api.prepare):
+        monkeypatch.chdir(caller)
+        provider = RedirectingSource()
+        record = route(provider)
+        result = (
+            api.run(record)
+            if isinstance(record, esolangs.ProgramArtifact)
+            else record.run()
+        )
+        assert result.output == "\x01"
+        assert provider.calls == 1
+
+
 @pytest.mark.medium
-def test_prepared_invocations_own_source_state_and_randomness(monkeypatch):
+def test_prepared_invocations_own_source_state_and_randomness(monkeypatch, tmp_path):
     _check_uniform_outcomes_and_phase_limits()
     with monkeypatch.context() as patch:
         _check_preparation_timeout(patch)
     _check_outcomes_are_the_internal_boundary(monkeypatch)
     _check_prepared_factory_owns_state_and_input()
     _check_prepared_source_options_and_lines_are_reused()
+    _check_prepared_dialect_validates_distinct_options_once()
     _check_preparation_consumes_source_once_and_keeps_fresh_invocations()
     _check_prepared_isolation_preserves_the_same_observation()
     _check_prepared_failures_retain_partial_observations()
     _check_preparation_resets_seeded_randomness_for_each_invocation()
+    with monkeypatch.context() as paths:
+        _check_relative_source_precedes_dialect_callbacks(tmp_path, paths)
+
+
+@pytest.mark.parametrize("max_steps", [None, 2])
+@pytest.mark.parametrize("block", ["binding", "read"])
+def test_prepared_stdin_acquisition_respects_preparation_deadline(
+    monkeypatch, max_steps, block
+) -> None:
+    from esolangs.runtime import _acquire, _isolated
+
+    declaration = LANGUAGES[REFERENCE]
+    runtime = replace(
+        declaration.runtime, reproducible_seed=declaration.runtime.reproducible_seed + 1
+    )
+    api = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(REFERENCE)
+    prepared = api.prepare(",.")
+    started, release = Event(), Event()
+    threads, bindings, reads = [], [], []
+    reader_binding: ContextVar[str] = ContextVar("reader_binding")
+
+    def capture_thread(*args, **kwargs):
+        thread = Thread(*args, **kwargs)
+        threads.append(thread)
+        return thread
+
+    def wait():
+        started.set()
+        assert release.wait(3)
+
+    def launch(*_args, **_kwargs):
+        pytest.fail("prepared stdin acquisition launched a worker")
+
+    class Input:
+        @property
+        def read(self):
+            value = "ABC"[len(bindings)]
+            bindings.append(value)
+            reader_binding.set(value)
+            if value == "A" and block == "binding":
+                wait()
+
+            def consume():
+                assert reader_binding.get() == value
+                reads.append(value)
+                if value == "A" and block == "read":
+                    wait()
+                return value
+
+            return consume
+
+    monkeypatch.setattr(_acquire, "Thread", capture_thread)
+    monkeypatch.setattr(_isolated, "_launch", launch)
+    stdin = Input()
+    limits = esolangs.ExecutionLimits(preparation_timeout=0.2, max_steps=max_steps)
+    try:
+        outcome = prepared.execute(stdin=stdin, limits=limits)
+        assert started.is_set()
+        assert not release.is_set()
+        assert outcome.bound == "preparation_timeout"
+        assert outcome.observation == esolangs.ExecutionResult("", None, None, None)
+    finally:
+        release.set()
+        for thread in threads:
+            thread.join(4)
+    assert all(not thread.is_alive() for thread in threads)
+    assert reads == (["A"] if block == "read" else [])
+
+    result = prepared.run(stdin=stdin, limits=replace(limits, preparation_timeout=2))
+    assert result.output == "B"
+    assert result.input_reads == 1
+    assert bindings == ["A", "B"]
+    assert reads == (["A", "B"] if block == "read" else ["B"])
+
+
+def test_prepared_input_binding_and_read_share_deadline(monkeypatch) -> None:
+    from esolangs.runtime import _acquire, _input, _prepared
+
+    prepared = esolangs.Language(REFERENCE).prepare(",.")
+    stdin = StringIO("A")
+    timeline = [monotonic()]
+    resolve = _prepared.runtime_hook
+
+    def delayed_runner(*args):
+        timeline[0] += 2
+        return resolve(*args)
+
+    monkeypatch.setattr(_acquire, "monotonic", lambda: timeline[0])
+    monkeypatch.setattr(_prepared, "runtime_hook", delayed_runner)
+    outcome = prepared.execute(
+        stdin=stdin, limits=esolangs.ExecutionLimits(preparation_timeout=1)
+    )
+    assert outcome.bound == "preparation_timeout"
+    assert stdin.tell() == 0
+
+    monkeypatch.setattr(_prepared, "runtime_hook", resolve)
+    decode = _input._decode_input
+
+    def delayed_decode(raw):
+        timeline[0] += 2
+        return decode(raw)
+
+    monkeypatch.setattr(_input, "_decode_input", delayed_decode)
+    encoded = "é".encode()
+    for max_steps in (None, 2):
+        limits = esolangs.ExecutionLimits(preparation_timeout=1, max_steps=max_steps)
+        for binary in (encoded, BytesIO(encoded)):
+            stopped = prepared.execute(stdin=binary, limits=limits)
+            assert stopped.bound == "preparation_timeout"
+            assert stopped.observation == esolangs.ExecutionResult("", None, None, None)
+        for binary in (encoded, BytesIO(encoded)):
+            ready = prepared.run(
+                stdin=binary, limits=replace(limits, preparation_timeout=3)
+            )
+            assert (ready.output, ready.input_reads) == ("é", 1)
+        ready = prepared.run(
+            stdin="é", limits=replace(limits, preparation_timeout=1e-30)
+        )
+        assert ready.output == "é"
+
+    monkeypatch.setattr(_input, "_decode_input", decode)
+    _check_utf8_chunk_cancellation(monkeypatch, prepared)
+
+
+def _check_utf8_chunk_cancellation(monkeypatch, prepared) -> None:
+    from esolangs.runtime import _acquire, _files, _isolated
+
+    timeline = [monotonic()]
+    chunks = []
+    readers = []
+    decode = _files.utf_8_decode
+
+    def clock():
+        return timeline[0]
+
+    def decode_first_block(value, *options):
+        chunks.append(value)
+        result = decode(value, *options)
+        timeline[0] += 2
+        return result
+
+    def record_thread(*args, **kwargs):
+        reader = Thread(*args, **kwargs)
+        readers.append(reader)
+        return reader
+
+    def refuse_launch(*_args, **_kwargs):
+        pytest.fail("expired stdin decoding launched a worker")
+
+    for module in (_acquire, _files, _isolated):
+        monkeypatch.setattr(module, "monotonic", clock)
+    monkeypatch.setattr(_files, "_BLOCK", 8)
+    monkeypatch.setattr(_files, "utf_8_decode", decode_first_block)
+    monkeypatch.setattr(_acquire, "Thread", record_thread)
+    monkeypatch.setattr(_isolated, "_launch", refuse_launch)
+
+    api = esolangs.Language(REFERENCE)
+    encoded = ("a" * 7 + "é😀" * 3).encode()
+    limits = esolangs.ExecutionLimits(preparation_timeout=1, max_steps=2)
+    for run in (prepared.execute, lambda **options: api.execute(",.", **options)):
+        for stdin in (encoded, BytesIO(encoded)):
+            try:
+                stopped = run(stdin=stdin, limits=limits)
+            finally:
+                for reader in readers:
+                    reader.join(2)
+                    assert not reader.is_alive()
+            assert stopped.bound == "preparation_timeout"
+            assert stopped.observation == esolangs.ExecutionResult("", None, None, None)
+            assert chunks == [encoded[:8]]
+            chunks.clear()
+            readers.clear()
 
 
 def _check_uniform_outcomes_and_phase_limits():

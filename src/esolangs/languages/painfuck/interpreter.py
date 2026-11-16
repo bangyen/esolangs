@@ -73,6 +73,7 @@ Decisions:
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum, auto
+from functools import partial
 from typing import Any, NamedTuple, cast
 
 from esolangs.exceptions import HaltError
@@ -82,8 +83,10 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RandomRuntimePlan, RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._proof import BranchFailure, branch_outcomes
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
+from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.randomness import Randomness, draw
 from esolangs.runtime.source_hints import with_hint
 
@@ -132,6 +135,8 @@ class _Print:
 
 
 type _Effect = _Print
+type _PendingOutput = tuple[_State, tuple[_Effect, ...]]
+type _BranchState = _State | tuple[_State]
 
 
 class _NeedRead(Exception):  # noqa: N818 - a control signal, not an error
@@ -364,7 +369,7 @@ def _do_i(step: _Step) -> None:
     except _NeedRead as want:
         raise _NeedRead(line=True, state=step.snapshot()) from want
     try:
-        step.tape = _set(step.tape, step.ptr, int(line))
+        step.tape = _set(step.tape, step.ptr, parse_integer(cast(str, line)))
     except ValueError:
         raise _Halted(
             step.snapshot(),
@@ -639,6 +644,9 @@ class _Machine:
         self._input_reads = 0
         self._random_draws = 0
         self._rng = rng
+        self._pending_output: _PendingOutput | None = None
+        self._fault: tuple[tuple[object, ...], tuple[str, ...]] | None = None
+        self._writer = _BufferedOutput()
         self.prog = _translate(code) if isinstance(code, str) else code.program
         self.n = len(self.prog)
         self.tape: tuple[int, ...] = (0,)
@@ -650,8 +658,8 @@ class _Machine:
 
     @property
     def halted(self) -> bool:
-        """Whether the cursor has reached the end of the code."""
-        return self.ind >= self.n
+        """Whether execution finished without a terminal fault."""
+        return self._fault is None and self.ind >= self.n
 
     # The VM's language-shaped view: Translated tape + cursor; ip the cursor, memory
     # the tape.
@@ -668,11 +676,17 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
+        pending = self._output_boundary()
+        instruction: int | WorkspaceVariant = self.ind
+        if pending is not None:
+            instruction = WorkspaceVariant("pending_output", (self.ind, *pending))
+        elif self._fault is not None:
+            instruction = WorkspaceVariant("halt_fault", (self.ind, *self._fault))
         return _WORKSPACE_MODEL.capture(
             tape=self.tape,
             loops=self.loop,
             pointer=self.ptr,
-            instruction=self.ind,
+            instruction=instruction,
             repeat=self.rep,
             origin=self.origin,
             input_cursor=self.io.progress(),
@@ -680,9 +694,20 @@ class _Machine:
             draws=self._random_draws,
         )
 
+    def _output_boundary(self) -> tuple[object, ...] | None:
+        pending = self._pending_output
+        if pending is None:
+            return None
+        state, effects = pending
+        return (
+            state,
+            tuple((effect.value, effect.as_char, effect.count) for effect in effects),
+            self._writer.accepted or 0,
+        )
+
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (
+        boundary = (
             self.tape,
             self.loop,
             self.ptr,
@@ -694,34 +719,43 @@ class _Machine:
             self._input_reads,
             self._random_draws,
         )
+        if self._fault is not None:
+            return (*boundary, self._fault)
+        pending = self._output_boundary()
+        return boundary if pending is None else (*boundary, pending)
 
-    def branching_snapshot(self) -> _State:
-        """Return the initial no-future-input state for branch exploration."""
-        return self._state
+    def branching_snapshot(self) -> _BranchState:
+        """Return the current control state or the target of an unflushed command."""
+        if self._fault is not None:
+            raise self._fresh_fault(*self._fault)
+        pending = self._pending_output
+        return self._state if pending is None else (pending[0],)
 
     def branching_halted(self, state: object) -> bool:
         """Report whether ``state`` has run past the translated program."""
-        return cast(_State, state)[3] >= self.n
+        current = cast(_BranchState, state)
+        return len(current) != 1 and current[3] >= self.n
 
     def branching_successors(
         self, state: object, limit: int
-    ) -> tuple[_State, ...] | None:
+    ) -> tuple[_State | BranchFailure, ...] | None:
         """Enumerate all coin outcomes for one command without mutating us.
 
         Forks again on every coin the core asks for, since one ``step()`` can
-        run several ``y``.  Input is declined (each branch would need its own
-        cursor), so the caller reports undecided.
+        run several ``y``. A read needs an external cursor and stays
+        undecided while the search explores the other coin outcomes.
         """
         if limit < 1:
             return None
+        current = cast(_BranchState, state)
+        if len(current) == 1:
+            return current
         pending: list[tuple[int, ...]] = [()]
-        successors: list[_State] = []
+        successors: list[_State | BranchFailure] = []
         while pending:
             coins = pending.pop()
             try:
-                next_state, _effects = _advance(
-                    cast(_State, state), self.prog, self.n, (), coins
-                )
+                next_state, _effects = _advance(current, self.prog, self.n, (), coins)
             except _NeedCoin as need_coin:
                 if len(pending) + len(successors) + 2 > limit:
                     raise with_hint(
@@ -736,17 +770,12 @@ class _Machine:
                     ) from need_coin
                 pending.extend(((*coins, 0), (*coins, 1)))
             except _NeedRead:
-                return None
+                successors.append(BranchFailure())
             except _Halted as halt:
-                # A malformed loop is a terminal (error) outcome, just as it
-                # is to ``run``.  The branch graph has no error flag, so move
-                # its cursor past the program; ``branching_halted`` then
-                # recognizes it without pretending the failed command ran.
-                tape, loop, ptr, _ind, rep, origin = halt.state
-                successors.append((tape, loop, ptr, self.n, rep, origin))
+                successors.append(BranchFailure(halt.error))
             else:
                 successors.append(next_state)
-        return tuple(successors)
+        return branch_outcomes(successors)
 
     @property
     def _state(self) -> _State:
@@ -757,13 +786,25 @@ class _Machine:
         """Write a transition's result back onto the machine's fields."""
         self.tape, self.loop, self.ptr, self.ind, self.rep, self.origin = state
 
+    @staticmethod
+    def _fresh_fault(args: tuple[object, ...], notes: tuple[str, ...]) -> HaltError:
+        error = HaltError(*args)
+        for note in notes:
+            error.add_note(note)
+        return error
+
     def step(self) -> None:
         """Execute one command, advancing the cursor.
 
         A step can print or read more than once; the core collects writes and
         asks for each input, and this re-runs it with the inputs so far.
         """
-        if self.halted:
+        if self._fault is not None:
+            raise self._fresh_fault(*self._fault)
+        if self.ind >= self.n:
+            return
+        if self._pending_output is not None:
+            self._finish_output(*self._pending_output)
             return
         start = self._state
         reads: tuple[str | int, ...] = ()
@@ -789,22 +830,53 @@ class _Machine:
                 continue
             except _Halted as halt:
                 self._restore(halt.state)
+                self._fault = (
+                    halt.error.args,
+                    tuple(getattr(halt.error, "__notes__", ())),
+                )
                 raise halt.error from None
             break
-        for effect in effects:
-            self._write(effect)
+        if effects:
+            self._finish_output(state, effects)
+        else:
+            self._restore(state)
+
+    def _finish_output(self, state: _State, effects: tuple[_Effect, ...]) -> None:
+        """Finish this command without replaying accepted reads, draws or writes."""
+        for index, effect in enumerate(effects):
+            try:
+                self._write(effect)
+            except BaseException:
+                if isinstance(self.io, ScriptedIO):
+                    self._pending_output = state, effects[index:]
+                raise
+        self._pending_output = None
         self._restore(state)
 
     def _write(self, effect: _Effect) -> None:
         """Perform one collected write, ``count`` times over, as one string."""
+        io = self.io
         if effect.count == 1:
             if effect.as_char:
-                self.io.print_char(chr(effect.value))
+                char = chr(effect.value)
+                if isinstance(io, ScriptedIO):
+                    self._writer.write(io, char, first=partial(io.print_char, char))
+                else:
+                    io.print_char(char)
+            elif isinstance(io, ScriptedIO):
+                self._writer.write(
+                    io,
+                    format_integer(effect.value),
+                    first=partial(io.print_num, effect.value),
+                )
             else:
-                self.io.print_num(effect.value)
+                io.print_num(effect.value)
             return
-        piece = chr(effect.value) if effect.as_char else str(effect.value)
-        self.io.print_str(piece * effect.count)
+        piece = chr(effect.value) if effect.as_char else format_integer(effect.value)
+        if isinstance(io, ScriptedIO):
+            self._writer.write(io, piece * effect.count)
+        else:
+            io.print_str(piece * effect.count)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

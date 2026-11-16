@@ -6,13 +6,18 @@ from typing import ClassVar
 
 import pytest
 
+from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
 from esolangs.languages.dig.interpreter import _Machine, prepare_machine, run
 from esolangs.runtime.io import IO, ScriptedIO
 from tests.interpreters.contract import CycleContract, InputCursorContract
 from tests.interpreters.runner import run_lines
-from tests.support.raises import raises_message
-from tests.support.vm_support import assert_starts_downward
+from tests.support.raises import assert_numeric_token_replayed, raises_message
+from tests.support.vm_support import (
+    assert_interrupted_input_scan_retry,
+    assert_rejected_output_retry,
+    assert_starts_downward,
+)
 
 run_and_capture = run_lines(run)
 
@@ -84,10 +89,25 @@ class TestDigInput:
     def test_character_input(self) -> None:
         assert run_and_capture([">$=:", " 2 "], inputs=["A"]) == "A"
 
-    def test_a_huge_integer_reads_and_prints_whole(self) -> None:
+    def test_a_huge_integer_reads_and_prints_whole(self, monkeypatch) -> None:
         """``~`` and ``:`` handle 5000 digits, past Python's str/int limit."""
         number = "-" + "9" * 5000
         assert run_and_capture([">$~:", " 2 "], inputs=[number]) == number
+        for source, stdin, output in (
+            (">$~:\n 2 ", "-12", "-12"),
+            (">$H:\n 2 ", "", "H"),
+        ):
+            assert_rejected_output_retry(
+                "Dig",
+                source,
+                output,
+                output,
+                prefix=3,
+                monkeypatch=monkeypatch,
+                stdin=stdin,
+                unchanged_if_unwritten=True,
+                following_writes=(),
+            )
 
     def test_a_cursorless_read_loop_is_not_a_cycle(self) -> None:
         """Reads count in the snapshot: the loop runs to EOF, not a false cycle."""
@@ -150,6 +170,26 @@ class TestDigEdgeCases:
         """A work command with no adjacent digit is an invalid operation."""
         with pytest.raises(HaltError):
             run([">$+:", "    "], io=IO())
+
+        api = Language("Dig")
+        limits = ExecutionLimits(max_steps=8)
+        for source, output in (
+            (">$²:\n 2  ", "0"),
+            (">$٢:\n 2  ", "2"),
+            (">$+:\n 3٢ ", "2"),
+            (">$+:\n 3² ", None),
+        ):
+            native = api.execute(source)
+            bounded = api.execute(source, limits=limits)
+            worker = api.prepare(source).execute(limits=limits, isolated=True)
+            assert worker.observation == bounded.observation
+            if output is not None:
+                assert native.unwrap().output == bounded.unwrap().output == output
+                worker.unwrap()
+            else:
+                for result in (native, bounded, worker):
+                    assert type(result.error) is HaltError
+                    assert "has no digit beside it" in str(result.error)
 
     def test_divide_by_zero_halts(self) -> None:
         """Dividing by an adjacent zero is an invalid operation."""
@@ -305,3 +345,10 @@ class TestContract(CycleContract, InputCursorContract):
 def test_the_first_move_is_down_the_rows() -> None:
     """It begins vertically, so ``VM.ip``'s first component moves first."""
     assert_starts_downward("Dig")
+
+
+def test_retry_replays_a_rejected_numeric_token(monkeypatch):
+    assert_numeric_token_replayed("Dig", ">$~:\n 2 ", "7", "7")
+    assert_interrupted_input_scan_retry(
+        "Dig", ">$~:\n 2 ", "12", "\x0c", "token", 2, monkeypatch
+    )

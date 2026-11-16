@@ -48,11 +48,13 @@ from esolangs.exceptions import ArgumentError, HaltError
 from esolangs.languages.basicer.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
 _PLOT = re.compile(r"(\d{1,2}) (\d{1,2}) #[0-9A-Fa-f]{6}")
@@ -68,17 +70,18 @@ class _Line(NamedTuple):
 
 def _instruction(body: str) -> _Line:
     """Parse one instruction, rejecting an unknown or malformed one."""
-    op, _, rest = body.partition(" ")
+    trimmed = body.rstrip()
+    op, _, rest = trimmed.partition(" ")
     if op in ("CLEAR", "PAUSE") and not rest:
         return _Line(op, "", ())
     if op == "PRINT":
-        return _Line(op, rest, ())
+        return _Line(op, body.partition(" ")[2], ())
     if op == "PLOT" and _PLOT.fullmatch(rest):
         return _Line(op, rest, ())
     if op == "GOTO" and rest and all(t.isdigit() for t in rest.split()):
-        return _Line(op, "", tuple(int(t) for t in rest.split()))
+        return _Line(op, "", tuple(map(parse_integer, rest.split())))
     raise syntax_error(
-        f"cannot parse {body!r}",
+        f"cannot parse {trimmed!r}",
         "use CLEAR, PLOT X Y #RRGGBB, PRINT text, PAUSE or GOTO numbers",
     )
 
@@ -88,8 +91,8 @@ type _Image = tuple[tuple[_Line, ...], Mapping[int, int]]
 
 def _parse(code: str) -> _Image:
     """Return the lines in run order and a map from line number to index."""
-    rows = [row.strip() for row in code.split("\n") if row.strip()]
-    numbered = [row.split(" ", 1)[0].isdigit() for row in rows]
+    rows = [row.removesuffix("\r").lstrip() for row in code.split("\n") if row.strip()]
+    numbered = [row.rstrip().partition(" ")[0].isdigit() for row in rows]
     if any(numbered) and not all(numbered):
         raise syntax_error(
             "line numbers on only some lines", "number every line or none"
@@ -100,7 +103,7 @@ def _parse(code: str) -> _Image:
             {num: num - 1 for num in range(1, len(lines) + 1)}
         )
     pairs = sorted(
-        (int(num), body) for num, _, body in (r.partition(" ") for r in rows)
+        (parse_integer(num), body) for num, _, body in (r.partition(" ") for r in rows)
     )
     nums = [num for num, _ in pairs]
     if len(set(nums)) < len(nums):
@@ -140,7 +143,9 @@ class _Machine:
     def __init__(self, code: str | _Image, io: IO) -> None:
         self.lines, self.index = _parse(code) if isinstance(code, str) else code
         self.io = io
+        self._writer = _BufferedOutput()
         self.ind = 0
+        self._rejected = RejectedInput()
 
     @property
     def halted(self) -> bool:
@@ -148,13 +153,21 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of cycle grouping."""
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=self.ind, input_cursor=self.io.progress()
+            instruction=(
+                WorkspaceVariant("pending_output", (self.ind, accepted))
+                if accepted
+                else self.ind
+            ),
+            input_cursor=self._rejected.cursor(self.io.progress()),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (self.ind, self.io.progress())
+        boundary = self._rejected.snapshot((self.ind, self.io.progress()))
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
         """Run one line; a menu's choice is read here."""
@@ -163,18 +176,27 @@ class _Machine:
         line = self.lines[self.ind]
         choice = None
         if line.op == "GOTO" and len(line.targets) > 1:
-            raw = self.io.input_str().strip()
-            if not raw.lstrip("-").isdigit():
-                raise ArgumentError(f"menu choice {raw!r} is not an integer")
-            choice = int(raw)
-            if not 1 <= choice <= len(line.targets):
-                raise HaltError(
-                    f"choice {choice} outside 1 to {len(line.targets)}",
-                    hint="answer a menu with one of its numbered choices",
-                )
-        self.ind, out = _advance(self.ind, self.lines, self.index, choice)
+            choice = self._read_choice(len(line.targets))
+        ind, out = _advance(self.ind, self.lines, self.index, choice)
         if out is not None:
-            self.io.print_str(out)
+            self._writer.write(self.io, out)
+        self.ind = ind
+
+    def _read_choice(self, count: int) -> int:
+        raw = self._rejected.read(self.io, self.io.input_str).strip()
+        error: ArgumentError | HaltError
+        if raw.removeprefix("-").isdecimal():
+            choice = parse_integer(raw)
+            if 1 <= choice <= count:
+                return choice
+            error = HaltError(
+                f"choice {format_integer(choice)} outside 1 to {count}",
+                hint="answer a menu with one of its numbered choices",
+            )
+        else:
+            error = ArgumentError(f"menu choice {raw!r} is not an integer")
+        self._rejected.remember(error)
+        raise error
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

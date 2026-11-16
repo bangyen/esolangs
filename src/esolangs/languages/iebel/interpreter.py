@@ -39,6 +39,7 @@ Decisions:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from typing import Any, NamedTuple
 
 from esolangs.languages.iebel.lifecycle import CAPABILITIES
@@ -47,8 +48,9 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
+from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
 
@@ -80,15 +82,16 @@ def _parse(code: str) -> tuple[_Op, ...]:
             )
         fields = body.split()
         try:
-            a, b, c = (int(field) for field in fields)
+            a, b, c = map(parse_integer, fields)
         except ValueError:
             raise syntax_error(
                 f"line {line} is not three integers: {body.strip()!r}",
                 "write each instruction as a b c",
             ) from None
         if not (0 <= a <= 255 and 0 <= b <= 255 and c >= -5):
+            shown = " ".join(map(format_integer, (a, b, c)))
             raise syntax_error(
-                f"line {line} has a field out of range: {a} {b} {c}",
+                f"line {line} has a field out of range: {shown}",
                 "keep a and b in 0-255 and c at -5 or above",
             )
         # Skip the Python constructor wrapper.
@@ -138,6 +141,7 @@ class _Machine:
         self.ops = _parse(code) if isinstance(code, str) else code
         self.io = io
         self.state: _State = (0, (0,) * 256)
+        self._writer = _BufferedOutput()
 
     @property
     def ip(self) -> tuple[int]:
@@ -152,24 +156,37 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of storage and cycle grouping."""
+        instruction = self.state[0]
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=self.state[0],
+            instruction=(
+                instruction
+                if accepted is None
+                else WorkspaceVariant("pending_output", (instruction, accepted))
+            ),
             registers=self.state[1],
             input_cursor=self.io.progress(),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (*self.state, self.io.progress())
+        boundary = (*self.state, self.io.progress())
+        accepted = self._writer.accepted
+        return boundary if accepted is None else (*boundary, accepted)
 
     def step(self) -> None:
         """Run one instruction; the read and the write happen here."""
         if self.halted:
             return
-        byte = self.io.input_char() if self.ops[self.state[0]].c == -3 else None
-        self.state, out = _advance(self.state, self.ops, byte)
+        io = self.io
+        byte = io.input_char() if self.ops[self.state[0]].c == -3 else None
+        state, out = _advance(self.state, self.ops, byte)
+        if out is not None and isinstance(io, ScriptedIO):
+            self._writer.write(io, out, first=partial(io.print_char, out))
+            out = None
+        self.state = state
         if out is not None:
-            self.io.print_char(out)
+            io.print_char(out)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

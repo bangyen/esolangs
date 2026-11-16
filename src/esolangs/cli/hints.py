@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shlex
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import suppress
 from difflib import get_close_matches
 
@@ -15,8 +15,22 @@ from esolangs.exceptions import (
     TemplateError,
     UnknownLanguageError,
 )
-from esolangs.registry import LANGUAGES, SUGGESTION_CUTOFF, resolve
-from esolangs.runtime.source_hints import error_text
+from esolangs.operations.boolean_io import _encode_inputs
+from esolangs.registry import (
+    SUGGESTION_CUTOFF,
+    Catalog,
+    LanguageDeclaration,
+    get_catalog,
+)
+from esolangs.registry._contracts import CHAR_STREAMS
+from esolangs.runtime.source_hints import (
+    can_render_argument,
+    display_label,
+    error_text,
+    is_option,
+    shell_argument,
+    syntax_repair,
+)
 
 #: A run stopped by its ``--execution-timeout``, following timeout(1).  Distinct from
 #: a program error's 1, which it shared. A timeout leaves termination
@@ -37,10 +51,25 @@ def _exit_code(exc: EsolangError) -> int:
     return 2 if isinstance(exc, ValueError) else 1
 
 
-def _cli_error_text(exc: BaseException) -> str:
+def _cli_error_text(
+    exc: BaseException, *, language: str | None = None, catalog: Catalog | None = None
+) -> str:
     """Render notes using CLI flags, preserving the original diagnostic."""
     message = str(exc)
-    notes = error_text(exc)[len(message) :]
+    render: Callable[[str], str] | None = None
+    if language is not None and catalog is not None:
+        name = catalog.resolve(language)
+        argument = shell_argument(name)
+        if argument is not None and not can_render_argument(
+            name, _display_encoding(sys.stderr)
+        ):
+            original = f"hint: {syntax_repair(argument)}"
+            replacement = f"hint: {syntax_repair(_as_argument(name, catalog=catalog))}"
+
+            def render(note: str) -> str:
+                return replacement if note == original else note
+
+    notes = error_text(exc, render_hint=render)[len(message) :]
     for parameter, flag in (
         ("timeout=5.0", "--execution-timeout 5.0"),
         ("scale=1", "--scale 1"),
@@ -60,18 +89,33 @@ def _notes(exc: BaseException) -> str:
     return _cli_error_text(exc)[len(str(exc)) :]
 
 
-def _generate_hint(exc: EsolangError, language: str, table: str) -> str:
+def _generate_hint(
+    exc: EsolangError,
+    language: str,
+    table: str,
+    options_for: Callable[[LanguageDeclaration], list[str] | str],
+    *,
+    catalog: Catalog,
+) -> str:
     """Keep generator notes and point template input advice at the CLI."""
     message = str(exc)
-    notes = _notes(exc).replace(
-        "run the generated program with stdin=encode_inputs(language, bits)",
-        f"pipe input from esolangs encode-inputs {_as_argument(language)} <bits> "
-        "when running the generated program",
-    )
-    return message + _swapped_hint(language, table) + notes
+    notes = _notes(exc)
+    operand = _as_argument(language, catalog=catalog)
+    if operand is not None:
+        for target in ("the generated program", "the raster"):
+            notes = notes.replace(
+                f"run {target} with stdin=encode_inputs(language, bits)",
+                f"pipe input from esolangs encode-inputs {operand} <bits> "
+                f"when running {target}",
+            )
+    if isinstance(exc, UnknownLanguageError):
+        message += _swapped_hint(language, table, options_for, catalog=catalog)
+    return message + notes
 
 
-def _template_hint(exc: TemplateError, language: str) -> str:
+def _template_hint(
+    exc: TemplateError, language: str, *, catalog: Catalog | None = None
+) -> str:
     """Re-point a template refusal at the CLI flag that fills the slots."""
     message = str(exc)
     notes = _notes(exc)
@@ -79,9 +123,12 @@ def _template_hint(exc: TemplateError, language: str) -> str:
     if pointer not in message:
         return message + notes
     head = message.split(pointer)[0]
+    operand = _as_argument(language, catalog=get_catalog(catalog))
+    if operand is None:
+        return message + notes
     return (
         f"{head}fill them with: esolangs generate --bits <bits> "
-        f"{_as_argument(language)} <table>{notes}"
+        f"{operand} <table>{notes}"
     )
 
 
@@ -107,16 +154,18 @@ def _timeout_text(exc: ExecutionBudgetError) -> str:
     return str(exc) + _notes(exc).replace("the bound", flag).replace(bound, flag)
 
 
-def _shell_hint(message: str, language: str) -> str:
+def _shell_hint(message: str, language: str, *, catalog: Catalog) -> str:
     """Re-point ``encode-inputs``'s refusal at the flag that does the same job.
 
     ``instantiate()`` is not a thing you can type at a shell; ``generate
     --bits`` is.
     """
+    operand = _as_argument(language, catalog=catalog)
+    if operand is None:
+        return message
     return message.replace(
         "pass the bits to instantiate() to embed them in source",
-        "embed them in source with: "
-        f"esolangs generate --bits <bits> {_as_argument(language)} <table>",
+        f"embed them in source with: esolangs generate --bits <bits> {operand} <table>",
         1,
     )
 
@@ -129,18 +178,35 @@ def _looks_like_a_table(value: str) -> bool:
     return len(value) == 2**n and n >= 1
 
 
-def _swapped_hint(language: str, table: str) -> str:
+def _swapped_hint(
+    language: str,
+    table: str,
+    options_for: Callable[[LanguageDeclaration], list[str] | str],
+    *,
+    catalog: Catalog,
+) -> str:
     """Return a hint when the language and truth-table arguments look swapped.
 
     A power-of-two run of 0s and 1s in the language slot is a swap.
     """
     if not _looks_like_a_table(language):
         return ""
-    separator = "-- " if table.startswith("-") else ""
-    return (
-        f"; {language!r} looks like a truth table -- the language comes "
-        f"first: esolangs generate {separator}{_as_argument(table)} {language}"
+    guidance = f"; {language!r} looks like a truth table -- the language comes first"
+    try:
+        declaration = catalog.languages[catalog.resolve(table)]
+    except UnknownLanguageError as exc:
+        return f"{guidance}. {exc}"
+    options = options_for(declaration)
+    if isinstance(options, str):
+        return f"{guidance}. {options}"
+    flags = "".join(f"{shlex.quote(option)} " for option in options)
+    encoding = _display_encoding(sys.stderr)
+    operand = _as_argument(
+        table, catalog=catalog, encoding=encoding, force_separator=table.startswith("-")
     )
+    if operand is None:
+        return guidance
+    return f"{guidance}: esolangs generate {flags}{operand} {language}"
 
 
 def _did_you_mean(word: str, known: Iterable[str]) -> str:
@@ -154,35 +220,56 @@ def _did_you_mean(word: str, known: Iterable[str]) -> str:
     return f"; did you mean {' or '.join(close)}?"
 
 
-def _decode_note(exc: UnicodeDecodeError) -> str:
-    """Describe where a decode failed, without the codec's full sentence."""
-    return f"invalid UTF-8 at byte {exc.start}"
-
-
-def _input_sentence(facts: LanguageInfo) -> str:
-    """Describe this language's stdin in one line, with an example."""
-    if facts.input_encoding is None:
-        return "none"
-    # Escaped: Unary's zero is NUL, written raw into the terminal.
-    zero, one = (c if c.isprintable() else repr(c)[1:-1] for c in facts.input_encoding)
-    shape = str(facts.input_shape)
-    example = f"{one}{zero}"
+def _input_sentence(facts: LanguageInfo, *, catalog: Catalog) -> str:
+    """Describe this language's stdin with a sample from its own encoder."""
+    shape = facts.input_shape
+    example = _encode_inputs(
+        catalog.languages[facts.name], display_label(facts.name), [1, 0]
+    )
+    # Keep the newline that represents a final empty line or normalizes CRLF.
+    if shape not in CHAR_STREAMS and not example.endswith(("\n\n", "\r\n")):
+        example = example.removesuffix("\n")
+    literal = repr(example)
+    if literal.startswith("'"):
+        quoted = literal[1:-1].replace('"', r"\"")
+        literal = f'"{quoted}"'
     if shape == "row_index":
-        return 'one decimal row index, e.g. "2" for the bits 10'
+        return f"one decimal row index, e.g. {literal} for the bits 10"
     if shape == "row_number":
-        return 'one decimal row index plus one, e.g. "3" for the bits 10'
-    if shape in {"char_stream", "char_stream_cyclic"}:
-        return f'adjacent bit characters, e.g. "{example}"'
-    lines = f"{one}\\n{zero}"
-    return f'one line per bit, e.g. "{lines}"'
+        return f"one decimal row index plus one, e.g. {literal} for the bits 10"
+    if shape in CHAR_STREAMS:
+        return f"adjacent bit characters, e.g. {literal}"
+    return f"one line per bit, e.g. {literal}"
 
 
-def _as_argument(language: str, *, encoding: str | None = None) -> str:
-    """Quote a language operand, using its ID if the name cannot be encoded."""
-    codec = encoding or sys.stderr.encoding or "utf-8"
-    try:
-        language.encode(codec)
-    except UnicodeEncodeError:
+def _display_encoding(stream: object) -> str:
+    """Use ASCII for copyable text when a stream declares no codec."""
+    encoding: str | None = getattr(stream, "encoding", None)
+    return encoding or "ascii"
+
+
+def _as_argument(
+    language: str,
+    *,
+    catalog: Catalog,
+    encoding: str | None = None,
+    force_separator: bool = False,
+) -> str | None:
+    """Quote a renderable language operand, protecting option-shaped names."""
+    codec = encoding or _display_encoding(sys.stderr)
+    if is_option(language) or not can_render_argument(language, codec):
         with suppress(UnknownLanguageError):
-            language = LANGUAGES[resolve(language)].id
-    return shlex.quote(language)
+            declaration = catalog.languages[catalog.resolve(language)]
+            language = next(
+                (
+                    spelling
+                    for spelling in (
+                        declaration.id,
+                        *declaration.aliases,
+                        declaration.name,
+                    )
+                    if can_render_argument(spelling, codec)
+                ),
+                language,
+            )
+    return shell_argument(language, encoding=codec, force_separator=force_separator)

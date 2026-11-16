@@ -69,11 +69,12 @@ from esolangs.exceptions import HaltError
 from esolangs.languages.interprogck8.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RandomRuntimePlan, RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.randomness import Randomness, draw
 
 _TRUE, _FALSE = 84, 81  # ASCII "T" and "Q", what ``{values...}`` stores
@@ -624,10 +625,14 @@ class _Machine:
     ) -> None:
         self.io = io
         self.rng = rng
+        self._writer = _BufferedOutput()
+        self._pending_print: tuple[_State, str] | None = None
         self._loaded, self._program = (
             _prepare_source(code) if isinstance(code, (str, list)) else code
         )
         self.state = _State(self._loaded)
+        self._reads: list[int] = []
+        self._rejected = RejectedInput()
 
     def _load(self, lines: tuple[str, ...]) -> None:
         """Compile the program once, before running: the load phase.
@@ -663,17 +668,37 @@ class _Machine:
         """Capture semantic components independently of storage and cycle grouping."""
         return _WORKSPACE_MODEL.capture(
             program=self.state.lines,
-            instruction=self.state.ip,
+            instruction=self._instruction(),
             accumulator=self.state.acc,
             captured_body=self.state.slot,
             call_frames=self.state.frames,
-            input_cursor=self.io.progress(),
+            input_cursor=self._input_cursor(),
         )
+
+    def _instruction(self) -> int | WorkspaceVariant:
+        accepted = self._writer.accepted or 0
+        if pending := self._pending_print:
+            return WorkspaceVariant(
+                "pending_output", (self.state.ip, pending[1], accepted)
+            )
+        if accepted:
+            return WorkspaceVariant("pending_output", (self.state.ip, accepted))
+        return self.state.ip
+
+    def _input_cursor(self) -> int | WorkspaceVariant:
+        cursor = self._rejected.cursor(self.io.progress())
+        if self._reads:
+            return WorkspaceVariant("pending_input", (cursor, *self._reads))
+        return cursor
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete state, hashable, with the input cursor."""
         s = self.state
-        return (s.lines, s.ip, s.acc, s.slot, s.frames, self.io.progress())
+        boundary = (s.lines, s.ip, s.acc, s.slot, s.frames, self._input_cursor())
+        if pending := self._pending_print:
+            return (*boundary, (pending[1], self._writer.accepted or 0))
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
 
     # The branching-search protocol.  ``[a b]``, ``~`` and range arguments
     # in ``{values}`` draw, so a hang proof must cover *every* draw.  A line
@@ -681,7 +706,8 @@ class _Machine:
     # share one input cursor.
 
     def branching_snapshot(self) -> tuple[object, ...]:
-        """Return the state a search starts from, output deliberately absent."""
+        """Acquire a branch root or replay an already rejected read."""
+        self._rejected.raise_if_rejected()
         s = self.state
         return (s.lines, s.ip, s.acc, s.slot, s.frames)
 
@@ -717,6 +743,12 @@ class _Machine:
         """Execute one line; the two ports live here and nowhere else."""
         if self.halted:
             return
+        if pending := self._pending_print:
+            state, text = pending
+            self._writer.write(self.io, text)
+            self.state = state
+            self._pending_print = None
+            return
         state = self.state
         if state.lines is not self._loaded:
             self._load(state.lines)
@@ -725,18 +757,46 @@ class _Machine:
             instr = _compile(body[index])
         else:
             instr = self._program[state.ip]
-        reads = []
-        for kind in instr.reads:
-            # ``u``'s EmptyInputError is the spec's, so an empty line is an
-            # error here rather than the repo's usual read-as-0; running out
-            # of input is the different case and still raises EOFError.
-            val = self.io.input_str()
-            if not val:
-                raise HaltError("EmptyInputError: empty input")
-            reads.append(_pips(val) if kind == "pips" else ord(val[0]))
-        self.state, out = _advance(state, self.rng, tuple(reads), instr)
+        if instr.reads:
+            state, out = self._advance_with_input(state, instr)
+        else:
+            state, out = _advance(state, self.rng, instr=instr)
         if out:
-            self.io.print_str(out)
+            try:
+                self._writer.write(self.io, out)
+            except BaseException:
+                # A successful tilde draw cannot be taken again on retry.
+                if instr.op == "tilde":
+                    self._pending_print = (state, out)
+                raise
+        self.state = state
+        if instr.reads:
+            self._reads.clear()
+
+    def _advance_with_input(
+        self, state: _State, instr: _Instr
+    ) -> tuple[_State, str | None]:
+        self._rejected.raise_if_rejected()
+        self._read_operands(instr.reads)
+        try:
+            result = _advance(state, self.rng, tuple(self._reads), instr)
+        except HaltError as error:
+            self._rejected.remember(error)
+            raise
+        return result
+
+    def _read_operands(self, kinds: tuple[str, ...]) -> None:
+        for kind in kinds[len(self._reads) :]:
+            val = self._rejected.read(self.io, self.io.input_str)
+            try:
+                # A supplied empty line is distinct from exhausted input.
+                if not val:
+                    raise HaltError("EmptyInputError: empty input")
+                value = _pips(val) if kind == "pips" else ord(val[0])
+            except HaltError as error:
+                self._rejected.remember(error)
+                raise
+            self._reads.append(value)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

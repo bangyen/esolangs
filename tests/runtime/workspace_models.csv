@@ -19,12 +19,14 @@ Basicfuck,yes,owned-adapter,basicfuck-v1
 Befunge,yes,owned-adapter,befunge-v1
 Between,yes,owned-adapter,between-v1
 BFStack,yes,owned-adapter,bfstack-v1
+Bifunge,yes,owned-adapter,bifunge-v1
 Bitdeque,yes,owned-adapter,bitdeque-v2
 Bitwise Cyclic Tag,yes,owned-adapter,bitwise-cyclic-tag-v2
 bit~,yes,owned-adapter,bit-tilde-v1
 Bleh,yes,owned-adapter,bleh-v1
 Blindfolded Arithmetic,yes,owned-adapter,blindfolded-arithmetic-v1
 Boolfuck,yes,inherited-adapter,boolfuck-v1
+BracketOnly,yes,owned-adapter,bracketonly-v1
 brainfuck,yes,owned-adapter,brainfuck-v1
 BrainIf,yes,owned-adapter,brainif-v1
 Caballo,yes,owned-adapter,caballo-v1
@@ -57,6 +59,7 @@ Forþ,yes,owned-adapter,for-thorn-v1
 FRACTRAN,yes,owned-adapter,fractran-v1
 Freestajlo,yes,owned-adapter,freestajlo-v1
 Grapheme,yes,owned-adapter,grapheme-v1
+Help.,yes,owned-adapter,help-v1
 Home Row,yes,owned-adapter,home-row-v1
 Hot,yes,owned-adapter,hot-v1
 HQ9+,no,owned-adapter,hq9-v1
@@ -75,10 +78,13 @@ Modulous,yes,owned-adapter,modulous-v1
 Monotonic Boolfuck,yes,inherited-adapter,monotonic-boolfuck-v1
 Movesum,yes,owned-adapter,movesum-v1
 Nandypants,yes,owned-adapter,nandypants-v1
+NB,yes,owned-adapter,nb-v1
 Nope.,no,owned-adapter,nope-v1
 NOR machine,yes,owned-adapter,nor-machine-v1
 NQ,yes,owned-adapter,nq-v1
+Nybbleist,yes,owned-adapter,nybbleist-v1
 Object disoriented,yes,owned-adapter,object-disoriented-v1
+Onecode (Fergusq),yes,owned-adapter,onecode-fergusq-v1
 Packlang,yes,owned-adapter,packlang-v1
 Painfuck,yes,owned-adapter,painfuck-v1
 Parenthesys,yes,owned-adapter,parenthesys-v1

@@ -4,13 +4,12 @@ import gzip
 import json
 import os
 import select
-import shlex
 import signal
 import subprocess
 import sys
 from collections.abc import Buffer, Iterator
 from contextlib import suppress
-from io import FileIO, TextIOWrapper
+from io import BytesIO, FileIO, StringIO, TextIOWrapper
 from pathlib import Path
 from types import SimpleNamespace
 from typing import BinaryIO
@@ -19,6 +18,7 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs.cli import io as cli_io
 from esolangs.cli import main
 from esolangs.cli.io import (
     _bounded_read,
@@ -36,9 +36,24 @@ _SPELLED = one_where(lambda d: d.input_encoding != ("0", "1"), reads_input=True)
 class TestTheStdinReaderInProcess:
     """The subprocess tests prove the behaviour; these reach the lines."""
 
-    @pytest.mark.parametrize(
-        ("args", "error"),
-        [
+    def test_an_unanswerable_run_is_refused_before_source_or_stdin_is_read(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        subtests: pytest.Subtests,
+    ) -> None:
+        """It read stdin first, so these answers waited on input forever."""
+        path = tmp_path / "p.txt"
+        path.write_text("+.")
+
+        class _NeverEnding:
+            def isatty(self) -> bool:
+                return False
+
+            def read(self) -> str:  # pragma: no cover - must not be called
+                raise AssertionError("stdin was read before the refusal")
+
+        cases = (
             (["NotALang"], "unknown language"),
             (["--seed", "1", REFERENCE], "hint: omit --seed"),
             (["--seed", "2.5", REFERENCE], "--seed must be a whole number"),
@@ -63,39 +78,45 @@ class TestTheStdinReaderInProcess:
                 ["--max-memory", "0", REFERENCE],
                 "--max-memory must be a positive integer",
             ),
-        ],
-    )
-    def test_an_unanswerable_run_is_refused_before_source_or_stdin_is_read(
-        self,
-        tmp_path: Path,
-        capsys: pytest.CaptureFixture[str],
-        args: list[str],
-        error: str,
-    ) -> None:
-        """It read stdin first, so these answers waited on input forever."""
-        path = tmp_path / "p.txt"
-        path.write_text("+.")
-
-        class _NeverEnding:
-            def isatty(self) -> bool:
-                return False
-
-            def read(self) -> str:  # pragma: no cover - must not be called
-                raise AssertionError("stdin was read before the refusal")
-
-        argv = ["esolangs", "run", *args, str(path)]
+        )
+        scale_refusal = "scale is only supported for raster interpreters"
+        combined = []
+        for flags in ([], ["--isolated"]):
+            outcome = esolangs.Language(REFERENCE).execute(
+                path, scale=2, seed=1, isolated=bool(flags)
+            )
+            assert outcome.status == "rejected"
+            assert isinstance(outcome.error, esolangs.ArgumentError)
+            assert str(outcome.error) == scale_refusal
+            assert outcome.observation.steps is None
+            options = [*flags, "--seed", "1", "--scale", "2"]
+            combined.extend(
+                (
+                    ([*options, REFERENCE], scale_refusal),
+                    ([*options, "--settings", "{}", REFERENCE], scale_refusal),
+                    (
+                        [*options, "--settings", '{"unknown":1}', REFERENCE],
+                        "unknown dialect setting",
+                    ),
+                )
+            )
         with (
             patch(
                 "esolangs.cli.run._read_program",
                 side_effect=AssertionError("read file"),
             ),
             patch.object(sys, "stdin", _NeverEnding()),
-            patch.object(sys, "argv", argv),
-            pytest.raises(SystemExit) as exc,
         ):
-            main()
-        assert exc.value.code == 2
-        assert error in capsys.readouterr().err
+            for args, error in (*cases, *combined):
+                with subtests.test(args=args):
+                    argv = ["esolangs", "run", *args, str(path)]
+                    with (
+                        patch.object(sys, "argv", argv),
+                        pytest.raises(SystemExit) as exc,
+                    ):
+                        main()
+                    assert exc.value.code == 2
+                    assert error in capsys.readouterr().err
 
 
 # 6.0s over 12 tests: drives the CLI as a subprocess.
@@ -143,6 +164,53 @@ class TestNonTextInputIsRefusedNotCrashed:
         assert result.returncode == 2
         assert b"not text" in result.stderr
         assert b"Traceback" not in result.stderr
+
+    @pytest.mark.parametrize("isolated", [False, True], ids=["native", "isolated"])
+    def test_run_stdin_failures_keep_python_repair_hint(
+        self, tmp_path: Path, *, isolated: bool
+    ) -> None:
+        program = tmp_path / "echo.bf"
+        program.write_text(",.")
+        route = ["--isolated"] if isolated else []
+        argv = [
+            sys.executable,
+            "-m",
+            "esolangs",
+            "run",
+            *route,
+            REFERENCE,
+            str(program),
+        ]
+
+        with (tmp_path / "writeonly.txt").open("wb") as source:
+            unreadable = subprocess.run(
+                argv, stdin=source, capture_output=True, timeout=10, check=False
+            )
+            with os.fdopen(os.dup(source.fileno()), "rb") as python_stdin:
+                bad_fd = esolangs.execute(
+                    REFERENCE, program, stdin=python_stdin, isolated=isolated
+                ).error
+        assert isinstance(bad_fd, esolangs.ArgumentError)
+        assert (unreadable.returncode, unreadable.stdout) == (2, b"")
+        assert unreadable.stderr.decode().splitlines() == [
+            str(bad_fd),
+            *bad_fd.__notes__,
+        ]
+
+        invalid = b"Q\xff"
+        undecodable = subprocess.run(
+            argv, input=invalid, capture_output=True, timeout=10, check=False
+        )
+        bad_text = esolangs.execute(
+            REFERENCE, program, stdin=invalid, isolated=isolated
+        ).error
+        assert isinstance(bad_text, esolangs.ArgumentError)
+        assert str(bad_text) == "cannot read stdin: not text (invalid UTF-8 at byte 1)"
+        assert (undecodable.returncode, undecodable.stdout) == (2, b"")
+        assert undecodable.stderr.decode().splitlines() == [
+            str(bad_text),
+            *bad_text.__notes__,
+        ]
 
     def test_the_library_names_it_as_a_program_error(self, tmp_path: Path) -> None:
         """``check_program`` decodes a Path and had the same gap."""
@@ -334,24 +402,32 @@ def test_catalog_json_uses_utf8_on_a_pipe() -> None:
         assert json.loads(report.stdout.decode("utf-8"))
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("language", one_where(lambda d: not d.name.isascii()))
-def test_catalog_spec_command_is_copyable_with_ascii_stdout(language: str) -> None:
-    def call(*args: str) -> bytes:
-        return subprocess.run(
-            [sys.executable, "-m", "esolangs", *args],
-            capture_output=True,
-            timeout=10,
-            check=True,
-            env={**os.environ, "PYTHONIOENCODING": "ascii"},
-        ).stdout
+def test_ascii_stderr_adapter_keeps_usage_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class AsciiStderr(StringIO):
+        encoding = "ascii"
 
-    report = call("describe", language).decode("ascii")
-    line = next(line for line in report.splitlines() if line.startswith("spec: "))
-    command = shlex.split(line.removeprefix("spec: "))
-    assert command[-1] == esolangs.describe(language).id
-    spec = call(*command[1:])
-    assert spec == call("describe", "--spec", language)
+        def write(self, data: str) -> int:
+            segment = data[:3]
+            segment.encode(self.encoding)
+            return super().write(segment)
+
+    stream = AsciiStderr()
+    monkeypatch.setattr(sys, "stderr", stream)
+    monkeypatch.setattr(sys, "argv", ["esolangs", "list", "--élan"])
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == 2
+    assert stream.getvalue() == "unknown option: --\\xe9lan\n"
+
+    stream.seek(0)
+    stream.truncate()
+    monkeypatch.setattr(cli_io, "_output_ready", lambda adapter: not adapter.getvalue())
+    cli_io._diagnostic("optional notice\n", ready_only=True)
+    assert stream.getvalue() == "opt"
+    cli_io._diagnostic("required notice\n")
+    assert stream.getvalue() == "optrequired notice\n"
 
 
 @pytest.mark.medium
@@ -536,6 +612,59 @@ def test_unbuffered_stdout_retries_short_writes_and_restores_writer(
     assert path.read_bytes() == "before\réλ\r".encode("utf-16")
 
 
+@pytest.mark.medium
+@pytest.mark.parametrize("blocked", [False, True])
+def test_direct_binary_adapter_keeps_exact_utf8(tmp_path, monkeypatch, blocked):
+    data = bytearray()
+
+    def write(chunk: bytes) -> int | None:
+        if blocked and data:
+            return None
+        data.extend(chunk[:2])
+        return len(chunk[:2])
+
+    class Capture:
+        buffer = SimpleNamespace(write=write)
+
+        def isatty(self) -> bool:
+            raise OSError("terminal detection unavailable")
+
+        def flush(self) -> None:
+            pass
+
+    path = tmp_path / "echo.bf"
+    path.write_text(",.,.,.,.")
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", Capture())
+        patch.setattr(sys, "stdin", StringIO("ABCé"))
+        patch.setattr(
+            sys, "argv", ["esolangs", "run", "--isolated", REFERENCE, str(path)]
+        )
+        if blocked:
+            with pytest.raises(SystemExit) as exited:
+                main()
+            assert exited.value.code == 120
+        else:
+            main()
+    assert data == (b"AB" if blocked else "ABCé".encode())
+
+
+def test_gzip_reports_an_unavailable_binary_stdout(monkeypatch, capsys):
+    output = StringIO()
+    command = ["esolangs", "generate", REFERENCE, "01"]
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", output)
+        patch.setattr(sys, "argv", [*command, "--gzip"])
+        with pytest.raises(SystemExit) as exited:
+            main()
+        assert exited.value.code == 120
+        assert output.getvalue() == ""
+        patch.setattr(sys, "argv", command)
+        main()
+    assert "cannot write stdout: binary output requires" in capsys.readouterr().err
+    assert esolangs.run(REFERENCE, output.getvalue(), stdin="1").output == "1"
+
+
 @pytest.fixture
 def full_pipe() -> Iterator[tuple[BinaryIO, BinaryIO]]:
     if os.name != "posix":
@@ -602,7 +731,11 @@ def signal_ready(data):
     global announce
     if announce:
         announce = False
-        os.write(2, (sys._getframe(1).f_code.co_name + "\n").encode("ascii"))
+        frame = sys._getframe(1)
+        while frame and frame.f_code.co_name not in ("_flush_stdout", "_write_output"):
+            frame = frame.f_back
+        phase = frame.f_code.co_name if frame else "unexpected"
+        os.write(2, (phase + "\n").encode("ascii"))
     return write(data)
 
 raw.write = signal_ready
@@ -742,7 +875,7 @@ class TestAClosedPipeIsNotAnError:
         assert first.stderr is not None
         assert "BrokenPipeError" not in first.stderr.read()
 
-    def test_a_closed_stdout_exits_120(self) -> None:
+    def test_a_closed_stdout_exits_120(self, monkeypatch, capsys) -> None:
         """``esolangs list >&-`` reported an internal error, exit 70."""
         import subprocess
 
@@ -761,6 +894,42 @@ class TestAClosedPipeIsNotAnError:
             check=False,
         )
         assert both.returncode == 120  # It wrote to a None stderr: exit 1.
+
+        for operation in ("write", "flush"):
+            stream = StringIO() if operation == "write" else TextIOWrapper(BytesIO())
+            if operation == "flush":
+                stream.reconfigure = lambda **_options: None
+            selected = getattr(stream, operation)
+
+            def close_then_use(
+                *args, stream=stream, selected=selected, operation=operation
+            ):
+                setattr(stream, operation, selected)
+                stream.close()
+                return selected(*args)
+
+            setattr(stream, operation, close_then_use)
+            with monkeypatch.context() as active:
+                active.setattr(sys, "stdout", stream)
+                with pytest.raises(SystemExit) as exited:
+                    call_main(["read-answer", REFERENCE], capsys, stdin="1")
+            assert exited.value.code == 120
+            assert "cannot write stdout:" in capsys.readouterr().err
+
+        stream = StringIO()
+
+        def broken(_data):
+            raise ValueError("invalid writer callback")
+
+        stream.write = broken
+        with monkeypatch.context() as active:
+            active.setattr(sys, "stdout", stream)
+            with pytest.raises(SystemExit) as exited:
+                call_main(["read-answer", REFERENCE], capsys, stdin="1")
+        assert exited.value.code == 70
+        assert "internal error: ValueError: invalid writer callback" in (
+            capsys.readouterr().err
+        )
 
     def test_unwritable_stdout_is_a_destination_error(self, tmp_path: Path) -> None:
         path = tmp_path / "readonly.txt"
@@ -810,7 +979,9 @@ class TestAClosedPipeIsNotAnError:
         )
         assert (closed.returncode, closed.stdout) == (0, b"\x01")
 
-    def test_an_ascii_stdout_escapes_instead_of_crashing(self) -> None:
+    def test_an_ascii_stdout_lists_language_selectors(
+        self, monkeypatch, capsys
+    ) -> None:
         """``PYTHONIOENCODING=ascii esolangs list`` died mid-line, exit 70."""
         import os
         import subprocess
@@ -823,7 +994,43 @@ class TestAClosedPipeIsNotAnError:
             check=False,
         )
         assert listed.returncode == 0, listed.stderr
-        assert b"For\\xfe" in listed.stdout
+        selectors = listed.stdout.decode("ascii").splitlines()
+        assert [esolangs.Language(label).name for label in selectors] == (
+            esolangs.list_languages()
+        )
+
+        class Writer:
+            def __init__(self, codec) -> None:
+                self.codec = codec
+                self.sink = StringIO()
+
+            def write(self, data: str) -> int:
+                data.encode(self.codec)
+                return self.sink.write(data)
+
+            def flush(self) -> None:
+                self.sink.flush()
+
+        class Unspecified(Writer):
+            encoding = None
+
+        for adapter in (Writer, Unspecified):
+            stdout = adapter("ascii")
+            with monkeypatch.context() as active:
+                active.setattr(sys, "stdout", stdout)
+                active.setattr(sys, "argv", ["esolangs", "list"])
+                main()
+            assert stdout.sink.getvalue().encode("ascii") == listed.stdout
+            assert not capsys.readouterr().err
+
+        description = call_main(["describe", REFERENCE], capsys)
+        for stdout in (Writer("utf-8"), Unspecified("ascii")):
+            with monkeypatch.context() as active:
+                active.setattr(sys, "stdout", stdout)
+                active.setattr(sys, "argv", ["esolangs", "describe", REFERENCE])
+                main()
+            assert stdout.sink.getvalue() == description
+            assert not capsys.readouterr().err
 
     @pytest.mark.slow
     def test_an_isolated_worker_dies_with_its_parent(self, tmp_path: Path) -> None:

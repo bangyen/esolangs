@@ -1,6 +1,7 @@
 """Structured cases rendered to source for differential execution."""
 
 import re
+from decimal import Decimal
 from itertools import product
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 from esolangs.languages.switchcase.interpreter import _Machine
 from tests.interpreters.oracle_support import observed
 from tests.support import workspace_oracle as workspace
-from tests.support.model_input import decimal_value, token_span
+from tests.support.model_input import decimal_value, rejected_integer, token_span
 
 _WORKSPACE = workspace.workspace_model("switchcase-v1", "activation input_cursor")
 
@@ -18,22 +19,24 @@ def _source(cases):
     for name, arms in cases:
         lines.append("$" + name)
         for key, commands in arms.items():
-            prefix = "!" if key == "!" else f"{key}?"
-            lines.append(prefix + "".join(op + str(arg) for op, arg in commands))
+            prefix = "!" if key == "!" else f"{Decimal(key):f}?"
+            lines.append(
+                prefix
+                + "".join(
+                    op + (f"{Decimal(arg):f}" if type(arg) is int else arg)
+                    for op, arg in commands
+                )
+            )
     return "\n".join(lines)
 
 
 def _output(op, value):
     """Render output or the range diagnostic before committing the activation."""
-    try:
-        if op == "@":
-            return str(value), None
-        if not 0 <= value < 0x110000:
-            str(value)
-            return "", "halt"
-        return chr(value), None
-    except ValueError:
-        return "", "syntax"
+    if op == "@":
+        return f"{Decimal(value):f}", None
+    if not 0 <= value < 0x110000:
+        return "", "halt"
+    return chr(value), None
 
 
 def _model(cases, stdin):
@@ -104,17 +107,19 @@ def _model(cases, stdin):
 
 def _check(factory, cases, stdin):
     def state(machine):
-        case, arm, index, _ = machine.state
-        return case, arm, index, machine.memory
+        return (*machine.state[:3], machine.memory)
 
-    code = _source(cases)
-    state = workspace.workspace_view(
-        _model(cases, stdin)[1],
-        _WORKSPACE,
-        lambda row: ((*row[0][:3], frozenset(row[0][3].items())), row[-1]),
+    workspace.agrees(
+        _model(cases, stdin),
+        (factory, _source(cases), stdin),
+        (
+            _WORKSPACE,
+            lambda row: ((*row[0][:3], frozenset(row[0][3].items())), row[-1]),
+        ),
         state,
+        cap=24,
+        rejected_input=rejected_integer,
     )
-    assert observed(factory, code, stdin, state, cap=24) == _model(cases, stdin), code
 
 
 def check_raw_switchcase():
@@ -169,15 +174,7 @@ def check_raw_switchcase():
             "syntax",
             [(None, False, "", 0, 0)],
         )
-    literal = "1" * 5000
-    try:
-        target = int(literal)
-    except ValueError:
-        assert observed(
-            _Machine, "$_\n0?'" + literal, "", lambda m: m.state, cap=24
-        ) == ("syntax", [(None, False, "", 0, 0)])
-    else:
-        _check(_Machine, [("_", {0: (("'", target),)})], "")
+    _check(_Machine, [("_", {0: (("'", decimal_value("1" * 5000)),)})], "")
 
     class LostSelection(_Machine):
         def step(self):

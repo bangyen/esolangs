@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib
-import shlex
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import fields, is_dataclass
@@ -17,16 +16,26 @@ from esolangs.exceptions import (
     MissingDependencyError,
     ProgramError,
 )
-from esolangs.outcomes import ExecutionOutcome, _capture_outcome
+from esolangs.outcomes import (
+    ExecutionOutcome,
+    _capture_outcome,
+    _remember_failure_evidence,
+)
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._lifecycle import Completion, CompletionReport
 from esolangs.runtime._program import Program, RunnerProgram
+from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.memory import _hit_digit_cap
 from esolangs.runtime.randomness import Seeded
-from esolangs.runtime.source_hints import with_hint
+from esolangs.runtime.source_hints import (
+    display_label,
+    shell_argument,
+    syntax_repair,
+    with_hint,
+)
 from esolangs.settings import dialect_options
 
 
@@ -91,7 +100,7 @@ def execute_prepared(
         language=name,
     ):
         value = invoke(run_fn, program, io_obj)
-        if not isinstance(value, CompletionReport):
+        if not _has_backing_type(value, CompletionReport):
             raise InterpreterLimitError(
                 "completion runner returned no completion report",
                 hint="check the declared completion entry point",
@@ -145,12 +154,7 @@ def _value_error_hint(message: str, language: str | None) -> str:
     for fragment, hint in _VALUE_ERROR_HINTS:
         if fragment in message:
             return hint
-    if language is not None:
-        return (
-            "check the language syntax with esolangs describe --spec "
-            f"{shlex.quote(language)}"
-        )
-    return "check the operands and input against the language's syntax"
+    return syntax_repair(shell_argument(language) if language is not None else None)
 
 
 def _seed_refusal(name: str, *, catalog: Catalog | None = None) -> ArgumentError:
@@ -158,7 +162,7 @@ def _seed_refusal(name: str, *, catalog: Catalog | None = None) -> ArgumentError
 
     catalog = get_catalog(catalog)
     random_languages = ", ".join(
-        language
+        display_label(language)
         for language, lang in sorted(catalog.languages.items())
         if lang.runtime.random
     )
@@ -169,8 +173,8 @@ def _seed_refusal(name: str, *, catalog: Catalog | None = None) -> ArgumentError
     )
     return with_hint(
         ArgumentError(
-            f"{name} draws no random values, so a seed has nothing to fix; "
-            f"{alternatives}"
+            f"{display_label(name)} draws no random values, so a seed has nothing "
+            f"to fix; {alternatives}"
         ),
         ("omit seed when running a deterministic language"),
     )
@@ -286,7 +290,7 @@ def interpreter_errors(
     *,
     language: str | None = None,
     input_acquired: bool = False,
-    omit_empty_io: bool = False,
+    on_observation: Callable[[ExecutionResult], None] | None = None,
 ) -> Iterator[None]:
     """Translate interpreter failures, preserving public errors and prior output."""
     try:
@@ -338,12 +342,17 @@ def interpreter_errors(
         ):
             hint = _value_error_hint(str(original), language)
             error.add_note(f"hint: {hint}")
-        if io_obj is not None and error.observation is None:
+        if io_obj is not None:
             written = io_obj.getvalue()
             counters = io_obj.position(), io_obj.reads, io_obj.past_end
-            if not omit_empty_io or written or any(counters):
+            observation = ExecutionResult(written, *counters)
+            if error.observation is not None:
+                _remember_failure_evidence(error, observation)
+            else:
+                error.observation = observation
                 error.partial_output = written
-                error.observation = ExecutionResult(written, *counters)
+                if on_observation is not None:
+                    on_observation(observation)
                 if written:
                     error.add_note(f"the program printed {written[:200]!r} before this")
         elif input_acquired and error.observation is None:

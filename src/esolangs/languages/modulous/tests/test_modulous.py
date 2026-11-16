@@ -5,6 +5,7 @@ from types import MappingProxyType
 
 import pytest
 
+from esolangs import ExecutionLimits, Language, ProgramError
 from esolangs.exceptions import HaltError
 from esolangs.languages.modulous.interpreter import (
     _advance,
@@ -26,13 +27,15 @@ from tests.interpreters.contract import SnapshotContract
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_lines
 from tests.support.certification_barrier import guarded_worker
-from tests.support.execution import termination_observed
+from tests.support.execution import assert_digit_cap_independent, termination_observed
 from tests.support.factories import reject_rng_options, rng_factory
 from tests.support.raises import (
     assert_halts_with_hint,
+    assert_numeric_token_replayed,
     assert_rejected_with_hint,
     raises_message,
 )
+from tests.support.vm_support import assert_rejected_output_retry
 
 run_and_capture = run_lines(run)
 
@@ -55,7 +58,7 @@ def test_advance_is_pure_and_repeatable() -> None:
 
 def test_advance_takes_input_and_draws_as_arguments() -> None:
     """``INP``/``RND`` push what the shell supplies, not a port read."""
-    inp = _advance(_modulous_state(), "INP INT", "42")
+    inp = _advance(_modulous_state(), "INP INT", 42)
     assert inp[0][0] == (42,)
     rnd = _advance(_modulous_state(), "RND 5", 3)
     assert rnd[0][0] == (3,)
@@ -325,13 +328,23 @@ class TestStepMachine:
 
 class TestBranchingMachine:
     @pytest.mark.parametrize("command", ["PRT", "PRT INT"])
-    def test_branching_accepts_valid_output(self, command: str) -> None:
+    def test_branching_accepts_valid_output(self, command: str, monkeypatch) -> None:
         code = f"[PSH INT 65][{command}][END]"
         io = ScriptedIO("")
         assert run_until_halt(_Machine(code, io), limit=3)
         assert io.getvalue() == ("65" if command == "PRT INT" else "A")
         assert run_until_halt_or_all_branches_cycle(
             _Machine(code, ScriptedIO("")), limit=4
+        )
+        value = 65 if command == "PRT INT" else "A"
+        assert_rejected_output_retry(
+            "Modulous",
+            f"[INP INT][{command}][END]",
+            value,
+            str(value),
+            prefix=1,
+            stdin="65",
+            monkeypatch=monkeypatch,
         )
 
     @pytest.mark.parametrize(
@@ -464,6 +477,30 @@ def test_modulous_declines_input_and_caps_a_wide_draw() -> None:
     assert "cap on a single transition" in str(caught.value)
     assert "limit does not raise this transition cap" in caught.value.__notes__[0]
 
+    api = Language("Modulous")
+    source = "[INP INT][PRT INT][END]"
+    for make in (api.make_vm, api.make_debugger):
+        rejected = make(source, stdin="oops 42")
+        valid = make(source, stdin="42")
+        before = valid.snapshot()
+        for prove in (run_until_halt_or_cycle, run_until_halt_or_all_branches_cycle):
+            with pytest.raises(TimeoutError, match="needs input"):
+                prove(valid, limit=8)
+            assert valid.snapshot() == before
+        with pytest.raises(ProgramError, match="invalid literal") as first:
+            rejected.step()
+        boundary = rejected.snapshot()
+        for prove in (run_until_halt_or_cycle, run_until_halt_or_all_branches_cycle):
+            with pytest.raises(ProgramError, match="invalid literal") as replayed:
+                prove(rejected, limit=8)
+            assert replayed.value is not first.value
+            assert str(replayed.value) == str(first.value)
+            assert replayed.value.__notes__ == first.value.__notes__
+            assert rejected.snapshot() == boundary
+        valid.step()
+        assert run_until_halt_or_cycle(valid, limit=8)
+        assert run_until_halt_or_all_branches_cycle(valid, limit=8)
+
 
 def test_branching_search_sees_a_cursor_past_the_last_token_as_halted() -> None:
     """Running off the end halts; the search must not read a token there."""
@@ -576,3 +613,35 @@ def test_fallback_chunks_hold_width_minus_three_characters() -> None:
     from esolangs.languages.modulous.generator import modulous
 
     assert '"01010"' in modulous("01010001", 8)
+
+
+def test_retry_replays_a_rejected_numeric_token():
+    assert_numeric_token_replayed("Modulous", "[INP INT][PRT INT][END]", "٣", "3")
+
+
+def test_wide_decimal_operands_ignore_the_host_digit_cap():
+    wide = "9" * 641
+    source = (
+        f"[INP INT][VAR1+ {wide}][ADD {wide}][SUB {wide}]"
+        f"[JMP F 1 NIF {wide}][PRT INT][PRT VAR1 INT][END]"
+    )
+    assert_digit_cap_independent("Modulous", source, wide, wide * 2)
+
+
+def test_branch_search_normalizes_a_registered_syntax_fault() -> None:
+    api = Language("Modulous")
+    source = "[RND 2][JMP F 2 IF 0][PSH INT bad][END]"
+    limits = ExecutionLimits(max_steps=4)
+    assert api.run(source, seed=1, limits=limits).steps == 3
+    with pytest.raises(ProgramError, match="bad") as live:
+        api.run(source, seed=0, limits=limits)
+    vm = api.make_vm(source, seed=0)
+    saved = vm.snapshot()
+    assert run_until_halt_or_all_branches_cycle(vm, limit=8) is True
+    assert vm.snapshot() == saved
+
+    fault_only = api.make_vm("[PSH INT bad][END]")
+    with pytest.raises(ProgramError, match="bad") as proof:
+        run_until_halt_or_all_branches_cycle(fault_only, limit=8)
+    assert str(proof.value) == str(live.value)
+    assert proof.value.__notes__ == live.value.__notes__

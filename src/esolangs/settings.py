@@ -5,10 +5,21 @@ from typing import TYPE_CHECKING, TypedDict
 from esolangs._dialect import DialectSchema, Scalar
 from esolangs._dialect import DialectSettings as DialectSettings
 from esolangs.exceptions import ArgumentError, EsolangError, ProgramError
-from esolangs.runtime._validate import _argument_repr
+from esolangs.outcomes import _remember_acquisition_failure
+from esolangs.runtime._validate import _argument_repr, _has_backing_type
 
 if TYPE_CHECKING:
     from esolangs.registry._catalog import Catalog
+
+
+def _settings_record(
+    name: str, choices: dict[str, Scalar], *, catalog: "Catalog"
+) -> DialectSettings:
+    """Check decoded choices against the schema before invoking runtime hooks."""
+    schema = catalog.languages[name].runtime.dialect_schema or DialectSchema(
+        name, {}, {}
+    )
+    return DialectSettings(schema, **choices)
 
 
 def _settings_for(
@@ -20,44 +31,51 @@ def _settings_for(
     catalog = get_catalog(catalog)
 
     name = catalog.resolve(language)
-    schema = catalog.languages[name].runtime.dialect_schema or DialectSchema(
-        name, {}, {}
-    )
-    settings = DialectSettings(schema, **choices)
+    settings = _settings_record(name, choices, catalog=catalog)
     dialect_options(name, settings, catalog=catalog)
     return settings
 
 
 def dialect_options(
-    language: str, settings: DialectSettings | None, *, catalog: "Catalog | None" = None
+    language: str,
+    settings: DialectSettings | None,
+    *,
+    catalog: "Catalog | None" = None,
+    validate_defaults: bool = False,
+    _sparse_validated: bool = False,
 ) -> dict[str, Scalar]:
-    """Validate scope and choices before source or input acquisition."""
+    """Validate sparse choices and, when requested, their effective defaults."""
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
 
-    if settings is None:
+    if settings is None and not validate_defaults:
         return {}
-    if not isinstance(settings, DialectSettings):
+    if settings is not None and not _has_backing_type(settings, DialectSettings):
         raise ArgumentError(
             f"settings must be a DialectSettings object, got {type(settings).__name__}"
         )
     name = catalog.resolve(language)
     runtime = catalog.languages[name].runtime
+    if settings is None and runtime.dialect_schema is None:
+        return {}
     schema = runtime.dialect_schema or DialectSchema(name, {}, {})
-    if settings._schema != schema:  # noqa: SLF001 - verify the declared domain schema
-        if settings.language == name:
+    if settings is not None and settings._schema != schema:  # noqa: SLF001
+        owner = settings._schema.language  # noqa: SLF001
+        if owner == name:
             raise ArgumentError(
                 f"dialect settings for {name} use a different schema from this catalog"
             )
-        raise ArgumentError(
-            f"dialect settings belong to {settings.language}, not {name}"
-        )
-    values = settings.options()
+        raise ArgumentError(f"dialect settings belong to {owner}, not {name}")
+    values = {} if settings is None else DialectSettings.options(settings)
     if runtime.dialect is not None:
+        checked = schema.defaults | values if validate_defaults else values
+        if _sparse_validated and settings is not None and checked == values:
+            return values
         try:
-            runtime.dialect(**values)
-        except EsolangError:
+            runtime.dialect(**checked)
+        except EsolangError as error:
+            _remember_acquisition_failure(error)
             raise
         except (TypeError, ValueError) as error:
             raise ArgumentError(
@@ -79,18 +97,51 @@ def effective_settings(
 
     catalog = get_catalog(catalog)
 
-    if settings is not None and not isinstance(settings, DialectSettings):
-        raise ArgumentError(
-            f"settings must be a DialectSettings object, got {type(settings).__name__}"
-        )
-    dialect_options(language, settings, catalog=catalog)
-    if not isinstance(program, (ProgramArtifact, TemplateArtifact)) or resolve_origin(
-        program.language, catalog=catalog
-    ) != catalog.resolve(language):
+    explicit_options = dialect_options(language, settings, catalog=catalog)
+    if not (
+        _has_backing_type(program, ProgramArtifact)
+        or _has_backing_type(program, TemplateArtifact)
+    ) or resolve_origin(program.language, catalog=catalog) != catalog.resolve(language):
         return settings
     retained = program.settings
+    if retained is settings:
+        return retained
+    if (
+        settings is not None
+        and _has_backing_type(retained, DialectSettings)
+        and retained._schema == settings._schema  # noqa: SLF001
+    ):
+        if DialectSettings.options(retained) == explicit_options:
+            return retained
+        _check_dialect_conflicts(retained, settings)
     dialect_options(language, retained, catalog=catalog)
     return _merge_settings(language, retained, settings, catalog=catalog)
+
+
+def _check_dialect_conflicts(
+    retained: DialectSettings,
+    settings: DialectSettings,
+) -> None:
+    """Refuse overriding a concrete retained choice before invoking its hook."""
+    retained_values = dict(retained._items)  # noqa: SLF001
+    # A retained choice is how the source was written; contradicting it reads
+    # the same text as a different program, the refusal check_origin makes for
+    # a foreign language.  Explicit choices may only add what was not retained.
+    conflicts = sorted(
+        (key, value)
+        for key, value in settings._items  # noqa: SLF001
+        if key in retained_values and retained_values[key] != value
+    )
+    if conflicts:
+        detail = ", ".join(
+            f"{key}={_argument_repr(retained_values[key])}, not {_argument_repr(value)}"
+            for key, value in conflicts
+        )
+        raise ProgramError(
+            f"this program was written with {detail}; reading it otherwise "
+            "may well run, and answer nonsense -- pass its .source to drop "
+            "the retained settings"
+        )
 
 
 def _merge_settings(
@@ -100,35 +151,19 @@ def _merge_settings(
     *,
     catalog: "Catalog",
 ) -> DialectSettings | None:
-    """Combine validated choices that apply to the same language."""
+    """Combine validated, nonconflicting choices for one language."""
     if retained is None:
         return settings
-    if settings is None:
+    if settings is None or settings is retained:
         return retained
     retained_values = dict(retained._items)  # noqa: SLF001
     explicit_values = dict(settings._items)  # noqa: SLF001
-    # A retained choice is how the source was written; contradicting it reads
-    # the same text as a different program, the refusal check_origin makes for
-    # a foreign language.  Explicit choices may only add what was not retained.
-    conflicts = sorted(
-        key
-        for key, value in explicit_values.items()
-        if key in retained_values and retained_values[key] != value
-    )
-    if conflicts:
-        detail = ", ".join(
-            f"{key}={_argument_repr(retained_values[key])}, "
-            f"not {_argument_repr(explicit_values[key])}"
-            for key in conflicts
-        )
-        raise ProgramError(
-            f"this program was written with {detail}; reading it otherwise "
-            "may well run, and answer nonsense -- pass its .source to drop "
-            "the retained settings"
-        )
-    merged = _settings_for(language, retained_values | explicit_values, catalog=catalog)
-    dialect_options(language, merged, catalog=catalog)
-    return merged
+    merged = retained_values | explicit_values
+    if merged == retained_values:
+        return retained
+    if merged == explicit_values:
+        return settings
+    return _settings_for(language, merged, catalog=catalog)
 
 
 class DialectOption(TypedDict):

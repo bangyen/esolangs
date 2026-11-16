@@ -5,6 +5,7 @@ import importlib
 import pytest
 
 import esolangs.debugger as debugger_api
+from esolangs import ExecutionLimits, Language
 from esolangs.languages.dimensional import interpreter as native
 from esolangs.languages.dimensional.interpreter import _Machine
 from esolangs.languages.dimensional.interpreter import _Machine as Dimensional
@@ -12,8 +13,10 @@ from esolangs.runtime.io import IO, ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from tests.interpreters.contract import SnapshotContract, machine_factory
 from tests.interpreters.runner import run_lines
+from tests.support.execution import assert_digit_cap_independent
 from tests.support.prepared_support import check_image_reuse
 from tests.support.raises import assert_rejected_with_hint, raises_message
+from tests.support.vm_support import assert_rejected_output_retry
 
 dim = importlib.import_module("esolangs.languages.dimensional.interpreter")
 
@@ -83,9 +86,24 @@ class TestDimensional:
                     code += f"?{dimension}.!{dimension}?{dimension}.?2."
                     assert run_and_capture(code) == chr(delta % 256) + "\x00\x01"
 
-    def test_hex_literal(self) -> None:
+    def test_hex_literal(self, monkeypatch: pytest.MonkeyPatch) -> None:
         assert run_and_capture("=41.") == "A"
         assert run_and_capture("=4a.") == "J"
+        for source, first, output, prefix, rest in (
+            (":A.:B.", "A", "AB", 1, ("B",)),
+            (".", "\0", "\0", 0, ()),
+            ("$3>0.", "\0", "\0", 2, ()),
+        ):
+            assert_rejected_output_retry(
+                "Dimensional",
+                source,
+                first,
+                output,
+                prefix=prefix,
+                monkeypatch=monkeypatch,
+                unchanged_if_unwritten=True,
+                following_writes=rest,
+            )
 
     def test_read_input(self) -> None:
         assert run_and_capture(",.", ["A"]) == "A"
@@ -129,6 +147,19 @@ class TestDimensional:
         assert run_and_capture(">$3?0.") == "\x00"
         assert run_and_capture("$>0?0.") == "\x01"
 
+        language = Language("Dimensional")
+        limits = ExecutionLimits(max_steps=8)
+        for source, output, steps in (
+            (">².", "\x00", 3),
+            (">0².", "\x00", 3),
+            (">\u0660.", "\x00", 2),
+            (">\u0661\u0662?\u0661\u0662.", "\x01", 3),
+        ):
+            assert language.run(source).output == output
+            bounded = language.run(source, limits=limits)
+            assert (bounded.output, bounded.steps) == (output, steps)
+            assert language.run(source, limits=limits, isolated=True) == bounded
+
     def test_a_hex_literal_stops_at_the_command_after_it(self) -> None:
         """The rejected text is the literal alone, not the rest of the line."""
         with raises_message(ValueError, "invalid hex literal 'g0'"):
@@ -143,6 +174,7 @@ class TestDimensional:
         """The digit run of a final operand stops at the end of the code."""
         assert run_and_capture(">12") == ""
         assert run_and_capture("+>10") == ""
+        assert_digit_cap_independent("Dimensional", ">" + "0" * 641 + "0<0:A.", "", "A")
 
     def test_the_selected_axis_is_the_one_asked_for(self) -> None:
         """``$AXIS`` sets the axis to exactly ``AXIS``, clamped below at 2."""
@@ -279,3 +311,24 @@ def test_workspace_freezes_the_hierarchy_without_its_cycle_freezer(monkeypatch):
     machine.tape.set_value(67)
     assert machine.workspace_snapshot() != saved
     assert saved in retained
+
+
+def test_rejected_number_cannot_skip_to_the_following_output() -> None:
+    from esolangs import ArgumentError, ExecutionLimits, Language, ProgramError
+
+    language = Language("Dimensional")
+    for port in ("d", "x"):
+        source = ":B" + port + "."
+        dbg = language.make_debugger(source, stdin="oops 65")
+        error = ArgumentError if port == "d" else ProgramError
+        limits = ExecutionLimits(max_steps=16)
+        with pytest.raises(error) as first:
+            dbg.run(limits=limits)
+        boundary = dbg.snapshot()
+        assert dbg.ip == 2
+        assert dbg.output == ""
+        with pytest.raises(error) as repeated:
+            dbg.run(limits=limits)
+        assert repeated.value.observation == first.value.observation
+        assert dbg.snapshot() == boundary
+        assert language.run(source, stdin="65" if port == "d" else "41").output == "A"

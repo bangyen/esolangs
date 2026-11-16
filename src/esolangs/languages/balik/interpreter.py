@@ -38,6 +38,7 @@ Decisions:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from typing import Any
 
 from esolangs.exceptions import ArgumentError, HaltError
@@ -47,8 +48,8 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
 _COMMANDS = frozenset("+<>*@., ")
@@ -93,7 +94,7 @@ _WORKSPACE_MODEL = WorkspaceModel(
 
 
 def _prepare_grid(code: str) -> tuple[str, ...]:
-    lines = code.split("\n")
+    lines = code.replace("\r\n", "\n").split("\n")
     width = max(len(line) for line in lines)
     for line in lines:
         for c in line:
@@ -113,7 +114,9 @@ class _Machine:
     def __init__(self, code: str | tuple[str, ...], io: IO) -> None:
         self.grid = _prepare_grid(code) if isinstance(code, str) else code
         self.io = io
+        self._writer = _BufferedOutput()
         self.state: _State = (0, 0, 0, 0)
+        self._rejected_input: str | None = None
         # Mutable and shell-owned: the tape grows one cell per ``>``.
         self.tape = [0]
 
@@ -134,18 +137,47 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
+        cursor = self.io.progress()
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
             row=self.state[0],
-            column=self.state[1],
+            column=(
+                WorkspaceVariant("pending_output", (self.state[1], accepted))
+                if accepted
+                else self.state[1]
+            ),
             heading=self.state[2],
             pointer=self.state[3],
             tape=tuple(self.tape),
-            input_cursor=self.io.progress(),
+            input_cursor=(
+                cursor
+                if self._rejected_input is None
+                else WorkspaceVariant("rejected_input", (cursor, self._rejected_input))
+            ),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (*self.state, tuple(self.tape), self.io.progress())
+        state = (*self.state, tuple(self.tape), self.io.progress())
+        if self._rejected_input is not None:
+            return (*state, self._rejected_input)
+        accepted = self._writer.accepted
+        return (*state, accepted) if accepted else state
+
+    def _read_ternary(self) -> int:
+        digit = self._rejected_input
+        if digit is None:
+            digit = chr(self.io.input_char())
+            while digit.isspace():
+                digit = chr(self.io.input_char())
+        if digit not in "012":
+            self._rejected_input = digit
+            raise syntax_error(
+                f"input must be a ternary digit, got {digit!r}",
+                "supply the characters 0, 1 or 2",
+                error_type=ArgumentError,
+            )
+        return int(digit)
 
     def step(self) -> None:
         """Run the command under the pointer, then move one cell."""
@@ -158,24 +190,14 @@ class _Machine:
                 f"'<' at row {row}, column {col} on the leftmost cell",
                 hint="the tape is right-infinite; move right before moving left",
             )
-        read = None
-        if c == ",":
-            digit = chr(self.io.input_char())
-            while digit.isspace():
-                digit = chr(self.io.input_char())
-            if digit not in "012":
-                raise syntax_error(
-                    f"input must be a ternary digit, got {digit!r}",
-                    "supply the characters 0, 1 or 2",
-                    error_type=ArgumentError,
-                )
-            read = int(digit)
-        self.state, value, out = _advance(self.state, c, self.tape[pointer], read)
+        read = self._read_ternary() if c == "," else None
+        state, value, out = _advance(self.state, c, self.tape[pointer], read)
+        if out is not None:
+            self._writer.write(self.io, str(out), first=partial(self.io.print_num, out))
+        self.state = state
         self.tape[pointer] = value
         if self.state[3] == len(self.tape):
             self.tape.append(0)
-        if out is not None:
-            self.io.print_num(out)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

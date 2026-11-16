@@ -4,6 +4,7 @@ import json
 import re
 from dataclasses import replace
 from pathlib import Path
+from unicodedata import normalize
 
 import pytest
 
@@ -24,6 +25,15 @@ from tests.support.pick import first
 from tests.support.reference import REFERENCE
 
 
+class _PretendsToBe:
+    def __init__(self, kind: type) -> None:
+        self.kind = kind
+
+    @property
+    def __class__(self) -> type:
+        return self.kind
+
+
 def test_catalog_aliases_use_the_same_normalization_as_lookup() -> None:
     original = LANGUAGES[REFERENCE]
     scoped = esolangs.Catalog([replace(original, aliases=("  scoped-bf  ",))])
@@ -31,7 +41,7 @@ def test_catalog_aliases_use_the_same_normalization_as_lookup() -> None:
     other = replace(original, name="other", id="other", aliases=("scoped-bf",))
     with pytest.raises(esolangs.ArgumentError, match="one owner"):
         scoped.with_language(other)
-    for alias in (None, " "):
+    for alias in (None, " ", _PretendsToBe(str)):
         with pytest.raises(esolangs.ArgumentError, match="nonblank strings"):
             esolangs.Catalog([replace(original, aliases=(alias,))])
 
@@ -89,12 +99,16 @@ def test_catalog_freezes_declaration_spellings_before_indexing() -> None:
         def strip(self, _chars=None):
             raise AssertionError("declaration called the string wrapper")
 
+    class WrappedAliases(tuple):
+        def __iter__(self):
+            raise AssertionError("declaration called the alias tuple wrapper")
+
     original = LANGUAGES[REFERENCE]
     record = replace(
         original,
         name=WrappedText("Private interpreter"),
         id=WrappedText("private_interpreter"),
-        aliases=(WrappedText("PRIVATE-ALIAS"),),
+        aliases=WrappedAliases((WrappedText("PRIVATE-ALIAS"),)),
     )
     for scoped in (
         esolangs.Catalog([record]),
@@ -145,13 +159,44 @@ def test_template_metadata_uses_the_backing_identifier() -> None:
         render_template(identifier, "", 1)
     with pytest.raises(esolangs.TemplateError, match="unknown language"):
         template_setters(identifier, "", 1)
-    with pytest.raises(esolangs.ArgumentError, match="identifier must be a string"):
-        template_char([])
+    for bad in ([], _PretendsToBe(str)):
+        with pytest.raises(esolangs.ArgumentError, match="identifier must be a string"):
+            template_char(bad)
 
 
-def test_bad_declaration_name_is_a_public_argument_error() -> None:
-    with pytest.raises(esolangs.ArgumentError, match="nonblank strings"):
-        replace(LANGUAGES[REFERENCE], name=42, id="")
+def test_bad_declaration_fields_raise_public_errors() -> None:
+    declaration = LANGUAGES[REFERENCE]
+    for bad in (42, _PretendsToBe(str)):
+        with pytest.raises(esolangs.ArgumentError, match="nonblank strings"):
+            replace(declaration, name=bad, id="")
+    with pytest.raises(esolangs.ArgumentError, match="identifiers must be nonempty"):
+        replace(declaration, id=_PretendsToBe(str))
+    with pytest.raises(esolangs.ArgumentError, match="aliases must be immutable"):
+        replace(declaration, aliases=_PretendsToBe(tuple))
+
+    runtime = declaration.runtime
+    for bad in (object(), _PretendsToBe(type(runtime))):
+        with pytest.raises(
+            esolangs.ArgumentError, match="runtime must be a RuntimeSpec"
+        ):
+            replace(declaration, runtime=bad)
+
+    for bad in (object(), _PretendsToBe(type(runtime.capabilities))):
+        with pytest.raises(TypeError, match="capabilities must be declared"):
+            replace(declaration, runtime=replace(runtime, capabilities=bad))
+
+    for bad in (object(), _PretendsToBe(type(declaration.contract))):
+        with pytest.raises(
+            esolangs.ArgumentError, match="contract must be a BooleanContract"
+        ):
+            replace(declaration, contract=bad)
+
+    catalog = esolangs.Catalog([])
+    for bad in (object(), _PretendsToBe(esolangs.LanguageDeclaration)):
+        with pytest.raises(esolangs.ArgumentError, match="LanguageDeclaration records"):
+            esolangs.Catalog([bad])
+        with pytest.raises(esolangs.ArgumentError, match="LanguageDeclaration records"):
+            catalog.with_language(bad)
 
 
 @pytest.mark.parametrize("identifier", ["", "private_interpreter"])
@@ -169,6 +214,45 @@ def test_unicode_catalog_name_round_trips_and_forms_a_wiki_url() -> None:
     assert restored == program
     assert [api.evaluate(restored, [bit]).answer for bit in (0, 1)] == ["0", "1"]
 
+    original = LANGUAGES[REFERENCE]
+    alias = "Maître"
+    renamed_alias = normalize("NFD", alias.upper())
+    for name in ("Café noir", "Cafe\u0301 noir", "Άλφα", "≠"):
+        alternate = normalize("NFD", name)
+        if alternate == name:
+            alternate = normalize("NFC", name)
+        declaration = replace(
+            original, name=name, id="private_script", aliases=(alias,)
+        )
+        catalog = esolangs.Catalog([declaration])
+        assert catalog.resolve(name) == name
+        scoped = catalog.bind(alternate.upper())
+        assert catalog.resolve(renamed_alias) == scoped.name == name
+        with pytest.raises(esolangs.ArgumentError, match="one owner"):
+            catalog.with_language(
+                replace(declaration, name=alternate, id="other", aliases=())
+            )
+        stable = scoped.generate("01", settings=scoped.settings())
+        attached = replace(stable, language=alternate)
+        assert stable == attached
+        document = json.loads(scoped.to_json(stable))
+        assert document["language"] == name
+        document["language"] = alternate
+        restored = scoped.from_json(json.dumps(document))
+        assert restored == stable
+        assert "".join(scoped.evaluate(restored, [b]).answer for b in (0, 1)) == "01"
+        if " " in name:
+            lexical = alternate.replace(" ", "-")
+            assert (
+                scoped.from_json(json.dumps(document | {"language": lexical})) == stable
+            )
+        for foreign in (renamed_alias, alternate + "+"):
+            with pytest.raises(esolangs.ProgramError, match="program language must be"):
+                scoped.from_json(json.dumps(document | {"language": foreign}))
+        if name == "Άλφα":
+            with pytest.raises(esolangs.UnknownLanguageError):
+                catalog.resolve(alternate + "\u0323")
+
 
 def test_wiki_urls_use_utf8_backing_text() -> None:
     class WrappedName(str):
@@ -178,6 +262,8 @@ def test_wiki_urls_use_utf8_backing_text() -> None:
     assert wiki_url(WrappedName("Private \N{SNAKE}")).endswith("/Private_%F0%9F%90%8D")
     with pytest.raises(esolangs.ArgumentError, match="names must be valid UTF-8"):
         wiki_url("Private\ud800")
+    with pytest.raises(esolangs.ArgumentError, match="name must be a string"):
+        wiki_url(_PretendsToBe(str))
 
 
 def test_boolean_text_arguments_use_string_storage() -> None:
@@ -193,6 +279,15 @@ def test_boolean_text_arguments_use_string_storage() -> None:
     api = esolangs.Language(REFERENCE)
     bound = api.catalog.bind(WrappedText(REFERENCE))
     assert type(bound.name) is str
+    fake = _PretendsToBe(str)
+    with pytest.raises(esolangs.ArgumentError, match="name must be a string"):
+        esolangs.Language(fake)
+    with pytest.raises(esolangs.TruthTableError, match="truth table must be a string"):
+        bound.generate(fake)
+    with pytest.raises(esolangs.TruthTableError, match="truth table must be a string"):
+        bound.encode_inputs([1], truth_table=fake)
+    with pytest.raises(esolangs.ArgumentError, match="output must be a string"):
+        bound.read_answer(fake)
     table = WrappedText("01")
     assert bound.encode_inputs([1], truth_table=table) == "1"
     assert bound.read_answer(WrappedText("1\n")) == "1"
@@ -235,10 +330,31 @@ def test_boolean_adapters_use_stdin_contract_without_a_generator() -> None:
 
 
 def test_read_answer_uses_the_first_group_of_the_last_match() -> None:
+    class Symbols(tuple):
+        def __len__(self) -> int:
+            raise AssertionError("checked the symbols' overridden length")
+
+        def __iter__(self):
+            raise AssertionError("iterated the symbols' override")
+
     original = LANGUAGES[REFERENCE]
-    contract = replace(original.contract, answer_pattern=r"([01])([ab])")
+    symbols = Symbols(("0", "1"))
+    contract = replace(
+        original.contract,
+        alphabet=symbols,
+        answer_values=symbols,
+        answer_pattern=r"([01])([ab])",
+    )
     scoped = esolangs.Catalog([replace(original, contract=contract)])
     assert scoped.bind(REFERENCE).read_answer("0a, 1b") == "1"
+    assert scoped.bind(REFERENCE).encode_inputs([1]) == "1"
+    for bad in (_PretendsToBe(tuple), (_PretendsToBe(str), "1")):
+        contract = replace(original.contract, alphabet=bad, answer_values=bad)
+        bound = esolangs.Catalog([replace(original, contract=contract)]).bind(REFERENCE)
+        with pytest.raises(esolangs.ProgramError, match="invalid answer encoding"):
+            bound.read_answer("1")
+        with pytest.raises(esolangs.ProgramError, match="invalid input encoding"):
+            bound.encode_inputs([1])
 
 
 @pytest.mark.parametrize(
@@ -259,7 +375,6 @@ def test_read_answer_uses_the_first_group_of_the_last_match() -> None:
 def test_compiled_answer_pattern_keeps_its_semantics_in_json(
     monkeypatch, capsys, pattern, output, values, expected
 ) -> None:
-    from esolangs import cli
     from esolangs.registry import _table
 
     original = LANGUAGES[REFERENCE]
@@ -275,7 +390,6 @@ def test_compiled_answer_pattern_keeps_its_semantics_in_json(
     assert bound.read_answer(output) == expected
 
     monkeypatch.setattr(_table, "CATALOG", catalog)
-    monkeypatch.setattr(cli, "LANGUAGES", catalog.languages)
     shown = json.loads(call_main(["describe", "--json", REFERENCE], capsys))
     assert shown["answer_pattern"] == rendered
     assert (
@@ -289,14 +403,51 @@ def test_row_number_encodes_a_large_positive_input() -> None:
     scope = esolangs.Catalog([replace(original, contract=contract)])
     stdin = scope.bind(REFERENCE).encode_inputs([1] * 15000)
     assert parse_integer(stdin.strip()) == 1 << 15000
+    for declaration in LANGUAGES.values():
+        contract = declaration.contract
+        if (
+            declaration.has_backend
+            and contract.input_shape == "char_stream"
+            and contract.ignores_whitespace
+            and contract.alphabet == ("0", "1")
+        ):
+            _check_stream_encoding_respects_the_declared_input_parser(declaration)
+
+
+def _check_stream_encoding_respects_the_declared_input_parser(original) -> None:
+    name = original.name
+    artifact = esolangs.Language(name).generate("01")
+
+    def scoped(symbols):
+        contract = replace(original.contract, alphabet=symbols)
+        return esolangs.Catalog([replace(original, contract=contract)]).bind(name)
+
+    cases = [(("0", " 0"), "ambiguous")]
+    if original.contract.input_sets:
+        cases.append((("0", "\n1"), "newline ends the input set"))
+    for alphabet, message in cases:
+        invalid = scoped(alphabet)
+        with pytest.raises(esolangs.ProgramError, match=message):
+            invalid.encode_inputs([1])
+        with pytest.raises(esolangs.ProgramError, match=message):
+            invalid.evaluate(artifact, [1])
+
+    padded = scoped((" 0", "\t1"))
+    for bit, encoded in enumerate((" 0", "\t1")):
+        assert padded.encode_inputs([bit]) == encoded
+        assert padded.evaluate(artifact, [bit]).answer == str(bit)
 
 
 def test_read_answer_reports_a_malformed_catalog_pattern() -> None:
     original = LANGUAGES[REFERENCE]
-    contract = replace(original.contract, answer_pattern="wat(")
-    scoped = esolangs.Catalog([replace(original, contract=contract)])
-    with pytest.raises(esolangs.ProgramError, match="invalid answer pattern"):
-        scoped.bind(REFERENCE).read_answer("1")
+    for pattern in ("wat(", _PretendsToBe(str), _PretendsToBe(re.Pattern)):
+        contract = replace(original.contract, answer_pattern=pattern)
+        bound = esolangs.Catalog([replace(original, contract=contract)]).bind(REFERENCE)
+        with pytest.raises(esolangs.ProgramError, match="invalid answer pattern"):
+            bound.read_answer("1")
+        if type(pattern) is not str:
+            with pytest.raises(esolangs.ProgramError, match="invalid answer pattern"):
+                bound.describe()
 
 
 def test_scoped_description_uses_the_declared_runtime() -> None:
@@ -340,6 +491,41 @@ def test_foreign_artifact_errors_agree_across_transports(tmp_path: Path) -> None
             operation()
     with pytest.raises(esolangs.UnknownLanguageError):
         esolangs.run(scoped.name, program)
+
+    local = replace(original, name=owner.name.swapcase())
+    scoped = esolangs.Catalog([local]).bind(local.name)
+    program = scoped.generate("01", scale=2)
+    scoped.to_file(program, path)
+    document = scoped.to_json(program)
+    assert json.loads(document)["language"] == scoped.name != owner.name
+    assert scoped.from_json(document) == program
+    prepared = owner.prepare(program)
+    restored = owner.from_json(document)
+    assert restored == prepared.artifact == owner.from_file(path)
+    assert (restored.scale, restored.input_arity) == (2, 1)
+    assert json.loads(owner.to_json(restored))["language"] == owner.name
+    for bit in (0, 1):
+        assert (
+            prepared.evaluate([bit]).answer
+            == owner.evaluate(restored, [bit]).answer
+            == str(bit)
+        )
+
+    name = "Private\x1b[2J\nscope"
+    local = replace(original, name=name, id="private_scope")
+    scoped = esolangs.Catalog([local]).bind(name)
+    program = scoped.generate("01", scale=2)
+    assert scoped.evaluate(scoped.from_json(scoped.to_json(program)), [1]).answer == "1"
+
+    foreign = owner.generate("01", scale=2)
+    label = r"Private\x1b[2J\nscope"
+    with pytest.raises(esolangs.ProgramError) as artifact:
+        scoped.prepare(foreign)
+    with pytest.raises(esolangs.ProgramError) as portable:
+        scoped.from_json(owner.to_json(foreign))
+    assert label in str(artifact.value)
+    expected = f"invalid portable program: program language must be {label}"
+    assert str(portable.value) == expected
 
 
 def test_template_with_an_unregistered_owner_raises_template_error() -> None:

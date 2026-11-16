@@ -11,12 +11,19 @@ from unittest.mock import patch
 
 import pytest
 
+import esolangs
 from esolangs import ProgramArtifact
 from esolangs.exceptions import HaltError
 from esolangs.languages.interprogck8 import interpreter as native
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import FirstDraw, Seeded
-from esolangs.vm import SnapshotVM, make_vm, run_until_halt_or_all_branches_cycle
+from esolangs.vm import (
+    SnapshotVM,
+    make_vm,
+    run_until_halt_or_all_branches_cycle,
+    run_until_halt_or_cycle,
+)
+from tests.support.vm_support import assert_rejected_output_retry
 
 # The wiki's Hello World, verbatim.
 HELLO = """nNnN
@@ -227,11 +234,49 @@ class TestCommands:
         outputs = {go("~", "") for _ in range(1)}
         assert outputs <= {"", "Interprogck8\n"}
 
-    def test_tilde_prints_exactly_on_the_zero_draw(self) -> None:
+    def test_tilde_prints_exactly_on_the_zero_draw(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         for first, expected in ((0, "Interprogck8\n"), (1, ""), (9, "")):
             io = ScriptedIO("")
             native.run("~", io, FirstDraw(first))
             assert io.getvalue() == expected
+        assert_rejected_output_retry(
+            "Interprogck8",
+            "div",
+            "\0",
+            "\0",
+            prefix=0,
+            monkeypatch=monkeypatch,
+            unchanged_if_unwritten=True,
+            following_writes=(),
+        )
+
+        output = "Interprogck8\n"
+        write = ScriptedIO._write
+        attempts = []
+
+        def refuse(io: ScriptedIO, value: object) -> None:
+            attempts.append(value)
+            if len(attempts) == 1:
+                write(io, output[:3])
+                raise HaltError("sink unavailable")
+            write(io, value)
+
+        draws = iter((0, 1))
+        with monkeypatch.context() as patch:
+            patch.setattr(Seeded, "randbelow", lambda _self, _upper: next(draws))
+            patch.setattr(ScriptedIO, "_write", refuse)
+            debugger = esolangs.Language("Interprogck8").make_debugger("~\n~", seed=0)
+            limits = esolangs.ExecutionLimits(max_steps=2)
+            with pytest.raises(HaltError, match="sink unavailable"):
+                debugger.run(limits=limits)
+            assert debugger.observation.steps == 0
+            assert debugger.snapshot()[-1] == (output, 3)
+            assert debugger.run(limits=limits) == "halted"
+            assert debugger.observation.steps == 2
+            assert debugger.observation.output == output
+            assert attempts == [output, output[3:]]
 
 
 class TestDownAccLines:
@@ -446,6 +491,41 @@ class TestBranchingSearch:
         assert machine.branching_successors(machine.branching_snapshot(), 1) is None
         assert (port.position(), port.reads, port.past_end) == (0, 0, 0)
 
+        api = esolangs.Language("Interprogck8")
+        source = "u\ndiv"
+        for make in (api.make_vm, api.make_debugger):
+            rejected = make(source, stdin="\nA\n", seed=4)
+            valid = make(source, stdin="A\n", seed=4)
+            before = valid.snapshot()
+            for prove in (
+                run_until_halt_or_cycle,
+                run_until_halt_or_all_branches_cycle,
+            ):
+                with pytest.raises(TimeoutError, match="needs input"):
+                    prove(valid, limit=8)
+                assert valid.snapshot() == before
+            with pytest.raises(
+                HaltError, match="EmptyInputError: empty input"
+            ) as first:
+                rejected.step()
+            boundary = rejected.snapshot()
+            for prove in (
+                run_until_halt_or_cycle,
+                run_until_halt_or_all_branches_cycle,
+            ):
+                with pytest.raises(
+                    HaltError, match="EmptyInputError: empty input"
+                ) as copy:
+                    prove(rejected, limit=8)
+                assert copy.value is not first.value
+                assert getattr(copy.value, "__notes__", ()) == getattr(
+                    first.value, "__notes__", ()
+                )
+                assert rejected.snapshot() == boundary
+            valid.step()
+            assert run_until_halt_or_cycle(valid, limit=8)
+            assert run_until_halt_or_all_branches_cycle(valid, limit=8)
+
     def test_an_unexecutable_line_fails_the_search(self) -> None:
         """A native error cannot become a divergence verdict."""
         machine = native._Machine("nonsense", ScriptedIO(""))
@@ -540,3 +620,47 @@ class TestMachine:
         io = ScriptedIO("")
         native.run(["nNnN", "div"], io)
         assert io.getvalue() == "A"
+
+
+@pytest.mark.parametrize(
+    ("stdin", "error", "position", "reads"),
+    [
+        (".\nbad\n:\n:\n", esolangs.HaltError, 6, 2),
+        (".\n", esolangs.InputExhaustedError, 2, 1),
+    ],
+)
+def test_dice_retry_keeps_the_accepted_operand(stdin, error, position, reads):
+    api = esolangs.Language("Interprogck8")
+    source = "{values/=$py/=$py/=:}\ndiv"
+    dbg = api.make_debugger(source, stdin=stdin, seed=4)
+    for past_end in (1, 2):
+        with pytest.raises(error) as caught:
+            dbg.step()
+        assert dbg.ip == (0,)
+        assert caught.value.observation == esolangs.ExecutionResult(
+            "", position, reads, past_end if reads == 1 else 0, steps=0
+        )
+    assert api.run(source, stdin=".\n:\n", seed=4).output == "T"
+    assert api.run(source, stdin=":\n:\n", seed=4).output == "Q"
+
+
+def test_dice_retry_resumes_after_a_transient_second_read_failure(monkeypatch):
+    acquire = ScriptedIO.input_str
+    failed = False
+
+    def fail_once(io, prompt="Input: "):
+        nonlocal failed
+        if io.position() == 2 and not failed:
+            failed = True
+            raise esolangs.HaltError("input temporarily unavailable")
+        return acquire(io, prompt)
+
+    monkeypatch.setattr(ScriptedIO, "input_str", fail_once)
+    source = "{values/=$py/=$py/=:}\ndiv"
+    dbg = esolangs.Language("Interprogck8").make_debugger(source, stdin=".\n:\n")
+    with pytest.raises(esolangs.HaltError, match="input temporarily unavailable"):
+        dbg.step()
+    assert dbg.observation == esolangs.ExecutionResult("", 2, 1, 0, steps=0)
+    assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=2)) == "halted"
+    assert dbg.observation.input_reads == 2
+    assert dbg.output == "T"

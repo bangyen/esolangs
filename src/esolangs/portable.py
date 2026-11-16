@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import ExitStack
 from dataclasses import asdict, replace
 from os import PathLike
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from esolangs.artifacts import (
     Artifact,
@@ -23,23 +24,33 @@ from esolangs.compressed import (
 )
 from esolangs.exceptions import (
     ArgumentError,
+    EsolangError,
     GeneratorCapError,
     ProgramError,
     TemplateError,
 )
+from esolangs.outcomes import _is_acquisition_failure, _track_acquisition_failures
 from esolangs.raster import Raster, png
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._definition import SourceKind
-from esolangs.runtime._files import explicit_path, staging_parent, write_staged
+from esolangs.runtime._files import destination_path, reserve_staged
 from esolangs.runtime._json import check_record_utf8, record_dumps, record_loads
 from esolangs.runtime._source import (
     ProgramSource,
+    _raster_gzip_error,
+    anchor_program_source,
     native_file_terminator,
+    source_for,
 )
-from esolangs.runtime.source_hints import program_error_context, with_hint
+from esolangs.runtime._validate import _has_backing_type
+from esolangs.runtime.source_hints import (
+    display_label,
+    program_error_context,
+    with_hint,
+)
 from esolangs.settings import (
     DialectSettings,
-    _settings_for,
+    _settings_record,
     dialect_options,
     effective_settings,
 )
@@ -62,6 +73,48 @@ def _terminated_text(
     if plain_limits is not None:
         _check_plain(plain_limits, size + len(ending))
     yield ending
+
+
+def _native_file_bytes(
+    record: Artifact, *, gzip: bool, terminate: bool
+) -> Iterable[bytes]:
+    """Encode a native file, retaining gzip bytes when no conversion is needed."""
+    if not _has_backing_type(record, ProgramArtifact):
+        raise with_hint(
+            TemplateError(
+                "a template's native file would run with its placeholders unfilled"
+            ),
+            "fill it with instantiate() first, or keep the bindings with to_json()",
+        )
+    body = record.source
+    if _has_backing_type(body, Raster):
+        if gzip:
+            raise ProgramError("gzip export requires text; rasters use PNG")
+        return (
+            png.write_source(
+                body.rows,
+                record.language,
+                record.settings,
+                record.scale,
+                input_arity=record.input_arity,
+            ),
+        )
+    limits = None
+    chunks: Iterable[str]
+    if _has_backing_type(body, CompressedText):
+        if gzip and not terminate:
+            return (body.to_gzip(),)
+        limits = body.limits
+        chunks = body.chunks() if gzip else body.plain_chunks()
+        if terminate and not gzip and limits is not None:
+            _check_plain(limits, len(body) + 1)
+    else:
+        chunks = (cast("str", body),)
+    if terminate:
+        chunks = _terminated_text(chunks, plain_limits=None if gzip else limits)
+    if gzip:
+        return (CompressedText.from_chunks(chunks, limits=limits).to_gzip(),)
+    return (chunk.encode("utf-8") for chunk in chunks)
 
 
 def to_file(
@@ -103,80 +156,67 @@ def to_file(
     """
     from esolangs.registry._catalog import get_catalog
 
+    program = anchor_program_source(program)
     catalog = get_catalog(catalog)
     if type(gzip) is not bool:
         raise ArgumentError("gzip must be a boolean")
     if type(normalize) is not bool:
         raise ArgumentError("normalize must be a boolean")
-    target = explicit_path(path)
+    try:
+        target = destination_path(path)
+    except EsolangError:
+        raise
+    except OSError as error:
+        raise ProgramError(f"cannot save program: {error}") from error
     from esolangs.operations.source import read_artifact
 
     # The language decides the file terminator and PNG metadata; without it,
     # normalize appended "\n" even where a trailing newline is code.
     origin = catalog.resolve(language)
     runtime = catalog.languages[origin].runtime
-    # Paths can open a FIFO, and a reader can consume bytes irreversibly.
-    if isinstance(program, PathLike) or not isinstance(
-        program, (str, bytes, Raster, CompressedText, ProgramArtifact, TemplateArtifact)
-    ):
-        if gzip and runtime.source_kind is SourceKind.RASTER:
+    with ExitStack() as reservation:
+        # Paths can open a FIFO, and a reader can consume bytes irreversibly.
+        kind = type(program)
+        consumes_source = issubclass(kind, PathLike) or not issubclass(
+            kind,
+            (str, bytes, Raster, CompressedText, ProgramArtifact, TemplateArtifact),
+        )
+        if consumes_source and gzip and runtime.source_kind is SourceKind.RASTER:
             effective_settings(origin, program, settings, catalog=catalog)
             raise ProgramError("gzip export requires text; rasters use PNG")
+        publish: Callable[[Iterable[bytes]], None] | None = None
+        unavailable: OSError | ValueError | None = None
         try:
-            staging_parent(target)
+            publish = reservation.enter_context(reserve_staged(target))
         except (OSError, ValueError) as error:
-            effective_settings(origin, program, settings, catalog=catalog)
-            raise ProgramError(f"cannot save program to {target}: {error}") from error
-    record = read_artifact(
-        origin, program, settings=settings, catalog=catalog, preserve_compression=True
-    )
-    settings = record.settings
-    try:
-        if isinstance(record, TemplateArtifact):
-            raise with_hint(
-                TemplateError(
-                    "a template's native file would run with its placeholders unfilled"
-                ),
-                "fill it with instantiate() first, or keep the bindings with to_json()",
+            if consumes_source:
+                effective_settings(origin, program, settings, catalog=catalog)
+                raise ProgramError(
+                    f"cannot save program to {display_label(target.spelling)}: {error}"
+                ) from error
+            # A materialized source's immediate validation failures still win.
+            unavailable = error
+        record = read_artifact(
+            origin,
+            program,
+            settings=settings,
+            catalog=catalog,
+            preserve_compression=True,
+        )
+        try:
+            chunks = _native_file_bytes(
+                record, gzip=gzip, terminate=normalize and runtime.file_newline
             )
-        body = record.source
-        terminate = normalize and runtime.file_newline
-        encoded: Iterable[bytes]
-        if isinstance(body, Raster):
-            if gzip:
-                raise ProgramError("gzip export requires text; rasters use PNG")
-            encoded = (
-                png.write_source(
-                    body.rows,
-                    origin,
-                    settings,
-                    record.scale,
-                    input_arity=record.input_arity,
-                ),
-            )
-        elif isinstance(body, CompressedText) and gzip and not terminate:
-            encoded = (body.to_gzip(),)
-        else:
-            limits = None
-            chunks: Iterable[str]
-            if isinstance(body, CompressedText):
-                limits = body.limits
-                chunks = body.chunks() if gzip else body.plain_chunks()
-                if terminate and not gzip and limits is not None:
-                    _check_plain(limits, len(body) + 1)
-            else:
-                chunks = (body,)
-            if terminate:
-                chunks = _terminated_text(chunks, plain_limits=None if gzip else limits)
-            if gzip:
-                encoded = (CompressedText.from_chunks(chunks, limits=limits).to_gzip(),)
-            else:
-                encoded = (chunk.encode("utf-8") for chunk in chunks)
-        write_staged(target, encoded)
-    except (GeneratorCapError, ProgramError, TemplateError):
-        raise
-    except (OSError, TypeError, ValueError) as exc:
-        raise ProgramError(f"cannot save program to {target}: {exc}") from exc
+            if unavailable is not None:
+                raise unavailable
+            assert publish is not None
+            publish(chunks)
+        except (GeneratorCapError, ProgramError, TemplateError):
+            raise
+        except (OSError, TypeError, ValueError) as error:
+            raise ProgramError(
+                f"cannot save program to {display_label(target.spelling)}: {error}"
+            ) from error
 
 
 def to_json(
@@ -202,6 +242,7 @@ def to_json(
     """
     from esolangs.registry._catalog import get_catalog
 
+    program = anchor_program_source(program)
     catalog = get_catalog(catalog)
     from esolangs.operations.source import read_artifact
 
@@ -210,13 +251,12 @@ def to_json(
         name, program, settings=settings, catalog=catalog, preserve_compression=True
     )
     settings = artifact.settings
-    values = dialect_options(name, settings, catalog=catalog)
     encoded = (
         None
         if settings is None
         else {
             key: {"integer": hex(value)} if type(value) is int else value
-            for key, value in values.items()
+            for key, value in DialectSettings.options(settings).items()
         }
     )
     document: dict[str, Any] = {
@@ -225,38 +265,44 @@ def to_json(
         "language": name,
         "settings": encoded,
     }
-    if isinstance(artifact, ProgramArtifact) and artifact.input_arity is not None:
-        document["input_arity"] = artifact.input_arity
-    body = artifact.source
-    if isinstance(artifact, TemplateArtifact):
+    if not _has_backing_type(artifact, ProgramArtifact):
         _require_template_capability(name, catalog=catalog)
+        template = cast("TemplateArtifact", artifact)
         document.update(
             kind="template",
-            source=artifact.source,
-            char=artifact.bindings.char,
-            setters=artifact.bindings.setters,
-            spans=artifact.spans,
+            source=template.source,
+            char=template.bindings.char,
+            setters=template.bindings.setters,
+            spans=template.spans,
         )
-    elif isinstance(body, Raster):
-        image = png.write_rgb(body.rows)
-        try:
-            image = png.attach_source_metadata(image, name, settings, artifact.scale)
-        except png.SourceMetadataSizeError:
-            if artifact.scale is not None:
-                document["scale"] = artifact.scale
-        document.update(
-            kind="png",
-            source=base64.b64encode(image).decode("ascii"),
-        )
-    elif isinstance(body, CompressedText):
-        limits = _normalize_limits(body.limits)
-        document.update(
-            kind="gzip",
-            source=base64.b64encode(body.to_gzip()).decode("ascii"),
-            limits=asdict(limits) if limits is not None else None,
-        )
+        if template.generation_width is not None:
+            document["generation_width"] = template.generation_width
     else:
-        document.update(kind="text", source=str(body))
+        if artifact.input_arity is not None:
+            document["input_arity"] = artifact.input_arity
+        body = artifact.source
+        if _has_backing_type(body, Raster):
+            image = png.write_rgb(body.rows)
+            try:
+                image = png.attach_source_metadata(
+                    image, name, settings, artifact.scale
+                )
+            except png.SourceMetadataSizeError:
+                if artifact.scale is not None:
+                    document["scale"] = artifact.scale
+            document.update(
+                kind="png",
+                source=base64.b64encode(image).decode("ascii"),
+            )
+        elif _has_backing_type(body, CompressedText):
+            limits = _normalize_limits(body.limits)
+            document.update(
+                kind="gzip",
+                source=base64.b64encode(body.to_gzip()).decode("ascii"),
+                limits=asdict(limits) if limits is not None else None,
+            )
+        else:
+            document.update(kind="text", source=str(body))
     try:
         # The check ``from_json`` makes: a lone surrogate dumped as a
         # ``\ud800`` escape, which it then refused.
@@ -266,25 +312,52 @@ def to_json(
     return record_dumps(document, sort_keys=True)
 
 
-def _settings(
-    value: Any, language: str, *, catalog: Catalog | None = None
+def decode_settings(
+    value: Any,
+    language: str | None,
+    *,
+    catalog: Catalog | None = None,
+    checked_settings: DialectSettings | None = None,
 ) -> DialectSettings | None:
-    """Restore saved dialect settings, validated for ``language``."""
+    """Restore and validate saved choices outside a source envelope."""
     from esolangs.registry._catalog import get_catalog
 
+    if value is None:
+        return None
     catalog = get_catalog(catalog)
-    settings = decode_settings(value, language, catalog=catalog)
-    if settings is not None:
-        dialect_options(language, settings, catalog=catalog)
+    settings = _decode_settings(
+        value, language, catalog=catalog, checked_settings=checked_settings
+    )
+    if settings is not None and settings is not checked_settings:
+        dialect_options(settings.language, settings, catalog=catalog)
     return settings
 
 
-def decode_settings(
-    value: Any, language: str | None, *, catalog: Catalog | None = None
+def _decode_settings(
+    value: Any,
+    language: str | None,
+    *,
+    catalog: Catalog,
+    checked_settings: DialectSettings | None = None,
 ) -> DialectSettings | None:
-    """Restore saved dialect settings; shared with PNG metadata."""
+    """Restore saved choices against a schema without calling its dialect."""
     if value is None:
         return None
+    choices = _decode_settings_choices(value)
+    if language is None:
+        raise ValueError("settings need a language to apply to")
+    if (
+        checked_settings is not None
+        and checked_settings._schema.language == language  # noqa: SLF001
+        and all(type(item) in (int, str) for item in choices.values())
+        and choices == DialectSettings.options(checked_settings)
+    ):
+        return checked_settings
+    return _settings_record(catalog.resolve(language), choices, catalog=catalog)
+
+
+def _decode_settings_choices(value: Any) -> dict[str, Any]:
+    """Decode settings payloads without binding or invoking a dialect."""
     if not isinstance(value, dict):
         raise ValueError("settings must be an object or null")
     choices: dict[str, Any] = {}
@@ -298,40 +371,35 @@ def decode_settings(
                 raise ValueError("integer settings need a hexadecimal string")
             item = int(literal, 16)
         choices[key] = item
-    if language is None:
-        raise ValueError("settings need a language to apply to")
-    return _settings_for(language, choices, catalog=catalog)
+    return choices
 
 
 def _load_png(
     value: dict[str, Any],
     name: str,
-    settings: DialectSettings | None,
     *,
-    catalog: Catalog | None = None,
+    catalog: Catalog,
 ) -> ProgramArtifact[Raster]:
     """Restore a ``png`` document's raster."""
-    from esolangs.registry._catalog import get_catalog
-
-    catalog = get_catalog(catalog)
     from esolangs.operations.source import positive_metadata_field, read_png_metadata
 
     arity = positive_metadata_field(value, "input_arity")
     scale = positive_metadata_field(value, "scale")
     data = base64.b64decode(value["source"], validate=True)
-    metadata, png_settings, png_scale, png_arity = read_png_metadata(
-        name, data, catalog=catalog
-    )
-    if "settings" in metadata and png_settings != settings:
+    png_settings, png_scale, png_arity = read_png_metadata(name, data, catalog=catalog)
+    settings = _decode_settings(value["settings"], name, catalog=catalog)
+    # Native writers use null for settings and scale they do not supply.
+    if png_settings is not None and png_settings != settings:
         raise ValueError("conflicting PNG and document settings")
     if scale is None:
         scale = png_scale
-    elif "scale" in metadata and png_scale != scale:
+    elif png_scale is not None and png_scale != scale:
         raise ValueError("conflicting PNG and document scale")
     if arity is None:
         arity = png_arity
     elif png_arity is not None and png_arity != arity:
         raise ValueError("conflicting PNG and document input_arity")
+    dialect_options(name, settings, catalog=catalog)
     return ProgramArtifact(
         Raster.from_png(data), name, settings=settings, scale=scale, input_arity=arity
     )
@@ -349,9 +417,7 @@ def _load_gzip(
 
     catalog = get_catalog(catalog)
     if catalog.languages[name].runtime.source_kind is SourceKind.RASTER:
-        raise ProgramError(
-            f"{name} requires raster source, but the program is gzip text"
-        )
+        raise _raster_gzip_error(name)
     limits = value["limits"]
     if limits is not None:
         if not isinstance(limits, dict) or set(limits) != {
@@ -396,12 +462,14 @@ def _load_template(
     catalog: Catalog | None = None,
 ) -> TemplateArtifact:
     """Restore a ``template`` document's template and setters."""
+    from esolangs.operations.source import positive_metadata_field
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
     if not isinstance(value["char"], str) or len(value["char"]) != 1:
         raise ValueError("template char must be one character")
     _require_template_capability(name, catalog=catalog)
+    width = positive_metadata_field(value, "generation_width")
     pairs = value["setters"]
     if not isinstance(pairs, list) or any(
         not isinstance(pair, list)
@@ -410,21 +478,24 @@ def _load_template(
         for pair in pairs
     ):
         raise ValueError("setters must be pairs of strings")
-    raw = value["spans"]
-    if not isinstance(raw, list) or any(
-        not isinstance(span, list)
-        or len(span) != 2
-        or any(type(offset) is not int for offset in span)
-        for span in raw
-    ):
-        raise ValueError("template spans must be pairs of offsets")
-    spans = tuple((start, end) for start, end in raw)
+    spans = None
+    if "spans" in value:
+        raw = value["spans"]
+        if not isinstance(raw, list) or any(
+            not isinstance(span, list)
+            or len(span) != 2
+            or any(type(offset) is not int for offset in span)
+            for span in raw
+        ):
+            raise ValueError("template spans must be pairs of offsets")
+        spans = tuple((start, end) for start, end in raw)
     return TemplateArtifact(
         value["source"],
         name,
         TemplateBindings(char=value["char"], setters=tuple(pairs)),
         settings=settings,
         spans=spans,
+        generation_width=width,
     )
 
 
@@ -441,13 +512,13 @@ class _Loader(Protocol):
 
 #: Source-kind dispatch for :func:`from_json`.
 _LOADERS: dict[str, _Loader] = {
-    "png": _load_png,
     "gzip": _load_gzip,
     "text": _load_text,
     "template": _load_template,
 }
 
 
+@_track_acquisition_failures()
 def from_json(
     language: str, document: str, *, catalog: Catalog | None = None
 ) -> Artifact:
@@ -460,13 +531,13 @@ def from_json(
             ``language``, including invalid settings.
         MissingDependencyError: A PNG source needs ``esolangs[image]``.
     """
-    from esolangs.registry._catalog import get_catalog
+    from esolangs.registry._catalog import get_catalog, resolve_origin
 
     catalog = get_catalog(catalog)
-    from esolangs.operations.source import positive_metadata_field, read_artifact
+    from esolangs.operations.source import positive_metadata_field
 
     name = catalog.resolve(language)
-    if not isinstance(document, str):
+    if not _has_backing_type(document, str):
         raise ArgumentError("document must be a JSON string")
     try:
         value = record_loads(document)
@@ -479,7 +550,9 @@ def from_json(
         if kind == "png" and "scale" in value:
             fields.add("scale")
         if kind == "template":
-            fields |= {"char", "setters", "spans"}
+            fields |= {"char", "setters"}
+            # Early version-1 writers relied on the template's inferred spans.
+            fields |= value.keys() & {"spans", "generation_width"}
         elif "input_arity" in value:
             fields.add("input_arity")
         if set(value) != fields:
@@ -490,22 +563,31 @@ def from_json(
             or value["version"] != 1
         ):
             raise ValueError("unsupported program format or version")
-        if value["language"] != name:
-            raise ValueError(f"program language must be {name}")
+        owner = value["language"]
+        if not isinstance(owner, str) or resolve_origin(owner, catalog=catalog) != name:
+            raise ValueError(f"program language must be {display_label(name)}")
         if not isinstance(value["source"], str):
             raise ValueError("source must be a string")
         # Strict UTF-8 everywhere, as a program file is read: a JSON
         # "\ud800" escape in the source or a setter loaded a lone surrogate.
         check_record_utf8(value)
-        settings = _settings(value["settings"], name, catalog=catalog)
-        if not isinstance(kind, str) or kind not in _LOADERS:
-            raise ValueError("unknown source kind")
-        arity = None if kind == "png" else positive_metadata_field(value, "input_arity")
-        artifact = _LOADERS[kind](value, name, settings, catalog=catalog)
-        if isinstance(artifact, ProgramArtifact) and arity is not None:
-            artifact = replace(artifact, input_arity=arity)
-        return read_artifact(name, artifact, catalog=catalog, preserve_compression=True)
+        if kind == "png":
+            artifact: Artifact = _load_png(value, name, catalog=catalog)
+        else:
+            if not isinstance(kind, str) or kind not in _LOADERS:
+                raise ValueError("unknown source kind")
+            arity = positive_metadata_field(value, "input_arity")
+            settings = _decode_settings(value["settings"], name, catalog=catalog)
+            artifact = _LOADERS[kind](value, name, settings, catalog=catalog)
+            if isinstance(artifact, ProgramArtifact) and arity is not None:
+                artifact = replace(artifact, input_arity=arity)
+        source_for(name, artifact.source, catalog=catalog, preserve_compression=True)
+        if kind != "png":
+            dialect_options(name, artifact.settings, catalog=catalog)
+        return artifact
     except (ValueError, TypeError, RecursionError) as error:
+        if _is_acquisition_failure(error):
+            raise
         # A path or native source here is the usual mistake (dogfood, 2.0.0).
         hint = (
             "; from_json reads to_json JSON text, not a path; "

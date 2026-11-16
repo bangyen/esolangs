@@ -1,5 +1,6 @@
 """Tests for the 1 + i interpreter."""
 
+import sys
 from fractions import Fraction
 from itertools import product
 from math import pi
@@ -8,7 +9,8 @@ from struct import pack
 
 import pytest
 
-from esolangs.exceptions import HaltError
+from esolangs import ExecutionLimits, Language
+from esolangs.exceptions import ArgumentError, HaltError
 from esolangs.languages.one_i.interpreter import _Machine, _text, run
 from esolangs.languages.one_i.tests.oracle_checks import _text as reference_text
 from esolangs.runtime import _isolated
@@ -18,6 +20,10 @@ from scripts.benchmark import WrittenState
 from tests.interpreters.runner import native_runner
 from tests.support.certification_barrier import guarded_worker
 from tests.support.execution import termination_observed
+from tests.support.vm_support import (
+    assert_rejected_input_retry,
+    assert_rejected_output_retry,
+)
 
 TRUTH = "[$$[(:p)i?]i?][$$p]C:)ii*+?"
 
@@ -114,12 +120,23 @@ def test_rolls_swap_and_comparisons() -> None:
         _run("iic+i>")
 
 
-def test_printing() -> None:
+def test_printing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _run("ii+p") == "2i"
+    assert_rejected_output_retry(
+        "1 + i",
+        "ii+p",
+        "2i",
+        "2i",
+        prefix=3,
+        monkeypatch=monkeypatch,
+        unchanged_if_unwritten=True,
+        following_writes=(),
+    )
     assert _run("icp") == "-i"
     assert _run("ici*:+/p") == "0.5"
     assert _run("ici*ic+p") == "1 - i"
     assert _run("ici*ii++p") == "1 + 2i"
+    _check_wide_decimal_io()
 
     def spelling(value: complex) -> str:
         return reference_text((Fraction(int(value.real)), Fraction(int(value.imag))))
@@ -136,6 +153,38 @@ def test_printing() -> None:
         stdin = spelling(value) + "\n"
         assert _run("Dcp", stdin) == spelling(value.conjugate())
         assert _run("[ici*p][ii*p]D?", stdin) == ("-1" if value else "1")
+
+
+def _check_wide_decimal_io() -> None:
+    api = Language("1 + i")
+    previous = sys.get_int_max_str_digits()
+    try:
+        sys.set_int_max_str_digits(640)
+        integer = "1" + "0" * 699 + "1"
+        limits = ExecutionLimits(max_steps=2)
+        for code, stdin, expected in (
+            ("Bp", "12", "12"),
+            ("Bp", integer, integer),
+            ("Co", integer + ".0", "\x01"),
+            ("Co", "1e" + "0" * 640 + "2", "d"),
+            ("Cp", "0." + "0" * 640 + "5e640", "0.5"),
+            ("Dp", f"{integer} - {integer}i\n", f"{integer} - {integer}i"),
+        ):
+            plan = api.prepare(code)
+            for result, steps in (
+                (api.run(code, stdin=stdin), None),
+                (plan.run(stdin=stdin, limits=limits), 2),
+                (plan.run(stdin=stdin, limits=limits, isolated=True), 2),
+            ):
+                assert result.output == expected
+                assert result.steps == steps
+                assert (
+                    result.input_position,
+                    result.input_reads,
+                    result.input_past_end,
+                ) == (len(stdin), 1, 0)
+    finally:
+        sys.set_int_max_str_digits(previous)
 
 
 def test_bytes_and_eof() -> None:
@@ -205,3 +254,27 @@ def test_bytes_take_the_imaginary_part_from_256() -> None:
 def test_zero_to_a_non_integer_power_halts() -> None:
     with pytest.raises(HaltError):
         _run("DD^", "0\n-0.5\n")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("command", "stdin", "valid", "position", "error_type"),
+    [
+        ("B", "oops 7", "7", 4, ArgumentError),
+        ("C", "oops 7", "7", 4, HaltError),
+        ("D", "oops\n7 + 2i", "7 + 2i", 5, HaltError),
+    ],
+)
+def test_rejected_numeric_input_survives_retry(
+    command, stdin, valid, position, error_type
+):
+    assert_rejected_input_retry(
+        "1 + i",
+        command + "p",
+        stdin,
+        valid,
+        valid,
+        position=position,
+        reads=1,
+        error_type=error_type,
+    )

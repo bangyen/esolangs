@@ -18,6 +18,8 @@ from esolangs.languages.cvnc.tests.oracle_checks import check_raw_cvnc
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import _capture_workspace, complete_vm, run_until_halt_or_cycle
 from tests.interpreters.runner import native_runner
+from tests.support.execution import assert_digit_cap_independent
+from tests.support.vm_support import assert_rejected_output_retry
 
 TRUTH_MACHINE = "soθɰ̊oθʋi"
 CAT = "ʒuɰ̊fuʒʋu"
@@ -76,10 +78,22 @@ def test_failed_command_stays_pending_on_retry(
     assert snapshots[0] == snapshots[1]
 
 
-def test_successful_input_finishes_at_the_exact_budget() -> None:
+def test_successful_input_finishes_at_the_exact_budget(monkeypatch) -> None:
     vm = Language("CV(N)(C)").make_vm("ʒif", stdin="@")
     assert complete_vm(vm, max_steps=3) == "A"
     assert vm.halted
+    for source, stdin, value in (("suθi", "123", 123), ("sufi", "65", "A")):
+        assert_rejected_output_retry(
+            "CV(N)(C)",
+            source,
+            value,
+            str(value),
+            prefix=2,
+            monkeypatch=monkeypatch,
+            stdin=stdin,
+            unchanged_if_unwritten=True,
+            following_writes=(),
+        )
 
 
 class TestWikiExamples:
@@ -411,3 +425,37 @@ def test_an_invalid_function_is_inert_even_after_a_division_by_zero() -> None:
     assert _applied(5, ("a", "/", "0", "+")) == 5
     with pytest.raises(HaltError, match="division by zero"):
         _applied(5, ("a", "/", "0"))
+    _check_deep_function_routes()
+
+
+def _check_deep_function_routes() -> None:
+    api = Language("CV(N)(C)")
+    flat = "do" + "bodo" * 1100
+    assert api.run(flat + "suθi", stdin="7").output == "7707"
+
+    source = "ʔo" * 400 + flat + "ʡo" * 400 + "suθi"
+    prepared = api.prepare(source)
+    native = api.run(source, stdin="7")
+    assert native.output == "7707"
+    assert prepared.run(stdin="7") == native
+
+    limits = ExecutionLimits(max_steps=len(source))
+    bounded = api.run(source, stdin="7", limits=limits)
+    assert bounded.output == native.output
+    assert bounded.steps == len(source)
+    assert (bounded.input_position, bounded.input_reads, bounded.input_past_end) == (
+        1,
+        1,
+        0,
+    )
+    assert prepared.run(stdin="7", limits=limits) == bounded
+    assert api.run(source, stdin="7", limits=limits, isolated=True) == bounded
+    debug = prepared.make_debugger(stdin="7")
+    assert debug.run(limits=limits) == "halted"
+    assert debug.observation == bounded
+
+
+def test_wide_decimal_input_ignores_the_host_digit_cap():
+    assert_digit_cap_independent("CV(N)(C)", "suθi", "0" * 641 + "7", "7")
+    wide = "9" * 641
+    assert_digit_cap_independent("CV(N)(C)", "sunʒupuθu", wide + " ", wide)

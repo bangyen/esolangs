@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Hashable, Mapping
+from functools import partial
 from types import MappingProxyType
 from typing import Any, NamedTuple
 
@@ -64,8 +65,9 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
 __all__ = ["run"]
@@ -106,8 +108,7 @@ _FUNCTION_SYMBOLS = {
     "ʡ": ")",
 }
 
-_ADDITIVE = frozenset("+-")
-_MULTIPLICATIVE = frozenset("*/")
+_PRECEDENCE = {"(": 0, "+": 1, "-": 1, "*": 2, "/": 2}
 
 # The individual commands the dispatch tests by name, so each branch body
 # reads as the operation it performs rather than as a comparison against a
@@ -136,7 +137,7 @@ _LOOP_END = "ʋ"
 def _as_int(line: str) -> int:
     """Parse an input line as an integer, taking anything else as zero."""
     try:
-        return int(line)
+        return parse_integer(line)
     except ValueError:
         return 0
 
@@ -223,21 +224,47 @@ def _match_loops(tokens: list[str]) -> dict[int, int]:
     return pairs
 
 
-#: A parsed function: an int leaf, or ``(operator, left, right)``.
-_Node = int | tuple[str, "_Node", "_Node"]
+def _postfix(symbols: tuple[str, ...], accumulator: int) -> list[int | str] | None:
+    """Compile a complete function before evaluating any of its operations."""
+    code: list[int | str] = []
+    pending: list[str] = []
+    needs_value = True
+    for symbol in symbols:
+        if needs_value:
+            if symbol == "(":
+                pending.append(symbol)
+                continue
+            if symbol == "a":
+                code.append(accumulator)
+            elif symbol.isdigit():
+                code.append(parse_integer(symbol))
+            else:
+                return None
+            needs_value = False
+        elif symbol == ")":
+            while pending and pending[-1] != "(":
+                code.append(pending.pop())
+            if not pending:
+                return None
+            pending.pop()
+        elif (precedence := _PRECEDENCE.get(symbol, 0)) > 0:
+            while pending and _PRECEDENCE[pending[-1]] >= precedence:
+                code.append(pending.pop())
+            pending.append(symbol)
+            needs_value = True
+        else:
+            return None
+    if needs_value or "(" in pending:
+        return None
+    code.extend(reversed(pending))
+    return code
 
 
-def _evaluate(node: _Node) -> int:
-    """Evaluate a parsed function tree."""
-    if isinstance(node, int):
-        return node
-    symbol, left, right = node
-    lval, rval = _evaluate(left), _evaluate(right)
+def _operate(symbol: str, lval: int, rval: int) -> int:
     if symbol == "+":
         return lval + rval
     if symbol == "-":
-        # The accumulator is unsigned, so a subtraction floors at zero
-        # rather than going negative.
+        # The accumulator is unsigned, so a subtraction floors at zero.
         return max(lval - rval, 0)
     if symbol == "*":
         return lval * rval
@@ -247,64 +274,6 @@ def _evaluate(node: _Node) -> int:
             hint="ensure the divisor is nonzero before dividing",
         )
     return lval // rval
-
-
-class _InvalidFunctionError(Exception):
-    """The built function does not parse, so ``u`` leaves the accumulator."""
-
-
-class _Parser:
-    """A recursive-descent reader for the function the program has built."""
-
-    def __init__(self, symbols: list[str], accumulator: int) -> None:
-        """Read ``symbols``, substituting ``accumulator`` for every ``a``."""
-        self.symbols = symbols
-        self.accumulator = accumulator
-        self.index = 0
-
-    def _peek(self) -> str | None:
-        return self.symbols[self.index] if self.index < len(self.symbols) else None
-
-    def parse(self) -> _Node:
-        """Read the whole function as a syntax tree, rejecting leftovers."""
-        node = self._expression()
-        if self.index != len(self.symbols):
-            raise _InvalidFunctionError
-        return node
-
-    def _expression(self) -> _Node:
-        """Read a sum of terms, left to right."""
-        node = self._term()
-        while (symbol := self._peek()) in _ADDITIVE:
-            self.index += 1
-            node = (symbol, node, self._term())
-        return node
-
-    def _term(self) -> _Node:
-        """Read a product of factors, left to right."""
-        node = self._factor()
-        while (symbol := self._peek()) in _MULTIPLICATIVE:
-            self.index += 1
-            node = (symbol, node, self._factor())
-        return node
-
-    def _factor(self) -> _Node:
-        """Read ``a``, a literal, or a parenthesized expression."""
-        symbol = self._peek()
-        if symbol is None:
-            raise _InvalidFunctionError
-        self.index += 1
-        if symbol == "a":
-            return self.accumulator
-        if symbol == "(":
-            node = self._expression()
-            if self._peek() != ")":
-                raise _InvalidFunctionError
-            self.index += 1
-            return node
-        if symbol.isdigit():
-            return int(symbol)
-        raise _InvalidFunctionError
 
 
 #: One instant of a run: ``(accumulator, deque, function, pointer)``.
@@ -332,10 +301,17 @@ def _popped(deque: tuple[int, ...], *, front: bool) -> tuple[tuple[int, ...], in
 
 def _applied(accumulator: int, function: tuple[str, ...]) -> int:
     """Return the function applied to the accumulator, if it parses."""
-    try:
-        return _evaluate(_Parser(list(function), accumulator).parse())
-    except _InvalidFunctionError:
+    code = _postfix(function, accumulator)
+    if code is None:
         return accumulator
+    values: list[int] = []
+    for item in code:
+        if isinstance(item, int):
+            values.append(item)
+        else:
+            right = values.pop()
+            values[-1] = _operate(item, values[-1], right)
+    return values[0]
 
 
 def _fricative(
@@ -363,7 +339,7 @@ def _plosive(state: _State, token: str) -> _State:
     if token in _FUNCTION_SYMBOLS:
         return (accumulator, deque, (*function, _FUNCTION_SYMBOLS[token]), pointer)
     deque, value = _popped(deque, front=token == _POP_FRONT_APPEND)
-    return (accumulator, deque, (*function, str(value)), pointer)
+    return (accumulator, deque, (*function, format_integer(value)), pointer)
 
 
 def _vowel(state: _State, token: str) -> _State:
@@ -493,6 +469,7 @@ class _Machine:
         self.deque: tuple[int, ...] = ()
         self.function: tuple[str, ...] = ()
         self.pointer = 0
+        self._writer = _BufferedOutput()
 
     @property
     def halted(self) -> bool:
@@ -518,8 +495,13 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=self.pointer,
+            instruction=(
+                WorkspaceVariant("pending_output", (self.pointer, accepted))
+                if accepted
+                else self.pointer
+            ),
             accumulator=self.accumulator,
             deque=self.deque,
             function=self.function,
@@ -528,13 +510,15 @@ class _Machine:
 
     def snapshot(self) -> Hashable:
         """Return the complete state, hashable for cycle detection."""
-        return (
+        boundary = (
             self.pointer,
             self.accumulator,
             self.deque,
             self.function,
             self.io.progress(),
         )
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
         """Execute one command, advancing the pointer.
@@ -564,9 +548,15 @@ class _Machine:
             byte,
         )
         if isinstance(output, int):
-            self.io.print_num(output)
+            self._writer.write(
+                self.io,
+                format_integer(output),
+                first=partial(self.io.print_num, output),
+            )
         elif output is not None:
-            self.io.print_char(output)
+            self._writer.write(
+                self.io, output, first=partial(self.io.print_char, output)
+            )
         self.accumulator, self.deque, self.function, self.pointer = state
 
 

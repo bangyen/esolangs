@@ -10,13 +10,14 @@ import pytest
 
 import esolangs
 from esolangs.compressed import CompressedText
+from esolangs.runtime import _files
 from esolangs.runtime._files import explicit_path, write_staged
 from esolangs.runtime._source import text_source
 from scripts.source_units import source_units
 from tests.support.reference import REFERENCE
 
 
-def test_streaming_text_round_trip_and_size(tmp_path: Path) -> None:
+def test_streaming_text_round_trip_and_size(tmp_path: Path, monkeypatch) -> None:
     source = "aÿ\n" * 30000
     program = CompressedText.from_chunks((source[:65535], source[65535:]))
     assert str(program) == source
@@ -34,6 +35,27 @@ def test_streaming_text_round_trip_and_size(tmp_path: Path) -> None:
     with pytest.raises(esolangs.ProgramError, match="no gzip member"):
         CompressedText(b"")
 
+    archive = gzip.compress(b"", mtime=0) * 1024 + gzip.compress(b"+.", mtime=0)
+    api = esolangs.Language(REFERENCE)
+    with _files.stream_read_deadline(float("inf")):
+        restored = api.from_json(api.to_json(archive))
+        assert restored.source.to_gzip() == archive
+    assert api.prepare(restored).run().output == "\x01"
+
+    finish_member = gzip._GzipReader._read_eof
+    members = 0
+
+    def observed_finish(reader):
+        nonlocal members
+        finish_member(reader)
+        members += 1
+
+    monkeypatch.setattr(gzip._GzipReader, "_read_eof", observed_finish)
+    monkeypatch.setattr(_files, "monotonic", lambda: 1.0 if members else 0.0)
+    with _files.stream_read_deadline(1.0), pytest.raises(_files.StreamReadTimeoutError):
+        CompressedText(archive)
+    assert 0 < members < 1025
+
 
 def test_compressed_writers_publish_only_after_success(
     tmp_path: Path, monkeypatch
@@ -42,21 +64,37 @@ def test_compressed_writers_publish_only_after_success(
     destination = tmp_path / "source.gz"
     destination.write_bytes(b"existing file")
 
-    def refuse_replace(staged, requested):
-        assert fspath(requested) == fspath(destination)
-        assert staged.read_bytes() == program.to_gzip()
+    def refuse_replace(staged, requested, *, src_dir_fd=None, dst_dir_fd=None):
+        if dst_dir_fd is None:
+            assert fspath(requested) == fspath(destination)
+        else:
+            assert requested == destination.name
+            assert os.path.samestat(os.fstat(dst_dir_fd), tmp_path.stat())
+        with open(
+            staged,
+            "rb",
+            opener=lambda name, flags: os.open(name, flags, dir_fd=src_dir_fd),
+        ) as file:
+            assert file.read() == program.to_gzip()
         raise PermissionError("replacement refused")
 
-    monkeypatch.setattr(Path, "replace", refuse_replace)
-    for save in (
-        program.to_file,
-        lambda path: esolangs.to_file(REFERENCE, program, path, gzip=True),
-    ):
-        with pytest.raises(
-            esolangs.ProgramError, match=r"source\.gz.*replacement refused"
-        ):
-            save(destination)
-        assert destination.read_bytes() == b"existing file"
+    for anchored in dict.fromkeys((_files._ANCHORED_STAGING, False)):
+        monkeypatch.setattr(_files, "_ANCHORED_STAGING", anchored)
+        destination.write_bytes(b"existing file")
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "replace", refuse_replace)
+            for save in (
+                program.to_file,
+                lambda path: esolangs.to_file(REFERENCE, program, path, gzip=True),
+            ):
+                with pytest.raises(
+                    esolangs.ProgramError, match=r"source\.gz.*replacement refused"
+                ):
+                    save(destination)
+                assert destination.read_bytes() == b"existing file"
+                assert list(tmp_path.iterdir()) == [destination]
+        program.to_file(destination)
+        assert destination.read_bytes() == program.to_gzip()
         assert list(tmp_path.iterdir()) == [destination]
 
 
@@ -147,8 +185,15 @@ def test_staged_write_uses_mode_tightened_during_writing(tmp_path: Path) -> None
     ids=["plain", "truncated_header", "invalid_utf8", "truncated_payload"],
 )
 def test_corrupt_or_non_utf8_gzip_is_a_program_error(data: bytes) -> None:
-    with pytest.raises(esolangs.ProgramError):
+    with pytest.raises(esolangs.ProgramError) as unbounded:
         CompressedText(data)
+    with (
+        _files.stream_read_deadline(float("inf")),
+        pytest.raises(esolangs.ProgramError) as bounded,
+    ):
+        CompressedText(data)
+    assert str(bounded.value) == str(unbounded.value)
+    assert bounded.value.__notes__ == unbounded.value.__notes__
 
 
 @pytest.mark.parametrize("tail", [b"\xf0\x9f\xff", b"\xf0\x9f"])
@@ -159,16 +204,21 @@ def test_invalid_utf8_offset_spans_gzip_decode_blocks(tail: bytes, monkeypatch) 
         CompressedText(invalid)
 
 
-def test_existing_gzip_counts_only_through_first_chunk_over_budget() -> None:
-    class Monitored(CompressedText):
-        def chunks(self):
-            yield "ab"
-            pytest.fail("source kept decoding after exceeding its generation-work cap")
-
+def test_existing_gzip_counts_only_through_first_chunk_over_budget(monkeypatch) -> None:
     data = gzip.compress(b"abcd", mtime=0)
+    read = gzip.GzipFile.read
+    sizes = []
+
+    def observed_read(stream, size=-1):
+        sizes.append(size)
+        return read(stream, size)
+
+    monkeypatch.setattr("esolangs.compressed._BLOCK", 2)
+    monkeypatch.setattr(gzip.GzipFile, "read", observed_read)
     limits = esolangs.TextLimits(plain_chars=0, generation_chars=1, gzip_bytes=100)
     with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
-        Monitored(data, limits=limits)
+        CompressedText(data, limits=limits)
+    assert sizes == [2]
 
 
 def test_gzip_cap_below_empty_member_refuses_before_acquiring_chunks() -> None:
@@ -298,7 +348,7 @@ def test_wrapping_counts_the_newline_at_an_exact_width() -> None:
         program.wrapped(1)
 
 
-def test_compressed_source_retains_language_origin() -> None:
+def test_compressed_source_retains_language_origin(tmp_path: Path) -> None:
     program = esolangs.ProgramArtifact(CompressedText.from_chunks((",.",)), REFERENCE)
     assert esolangs.run(REFERENCE, program, stdin="Z").output == "Z"
     other = next(n for n in esolangs.list_languages() if n != REFERENCE)
@@ -306,6 +356,33 @@ def test_compressed_source_retains_language_origin() -> None:
         esolangs.run(
             REFERENCE, esolangs.ProgramArtifact(program.source, other), stdin="Z"
         )
+
+    class AlternateChunks(CompressedText):
+        def chunks(self):
+            yield "+++."
+
+    api = esolangs.Language(REFERENCE)
+    archive = program.source.to_gzip()
+    limits = esolangs.TextLimits(plain_chars=3, generation_chars=3, gzip_bytes=100)
+    supplied = AlternateChunks(archive, limits=limits)
+    assert len(supplied) == 2
+    assert str(supplied) == ",."
+    assert str(supplied.wrapped(2)) == ",.\n"
+    assert api.run(supplied, stdin="Z").output == "Z"
+
+    artifact = api.from_source(supplied)
+    assert type(artifact.source) is CompressedText
+    assert artifact.source.limits is limits
+    portable = api.from_json(api.to_json(artifact))
+    assert portable == artifact
+    destination = tmp_path / "retained.gz"
+    api.to_file(supplied, destination, gzip=True)
+    assert destination.read_bytes() == archive
+    for restored in (artifact, portable, api.from_file(destination)):
+        assert api.run(restored, stdin="Z").output == "Z"
+
+    with pytest.raises(esolangs.ProgramError, match="invalid gzip source"):
+        AlternateChunks(b"not gzip")
 
 
 def test_format_budgets_are_independent_and_survive_wrapping() -> None:

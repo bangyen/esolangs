@@ -5,17 +5,41 @@ from itertools import product
 
 import pytest
 
-from esolangs import ExecutionLimits
+from esolangs import ExecutionLimits, InputExhaustedError, Language
 from esolangs.languages.brainfuck.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle, run_until_halt_or_growth
 from tests.interpreters.contract import CycleContract, EmptyProgramContract
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_program
+from tests.support.bit_lifecycle import check_byte_retry
 from tests.support.raises import assert_rejected_with_hint
 from tests.support.reference import REFERENCE
+from tests.support.vm_support import assert_proof_fault
 
 bf = importlib.import_module("esolangs.languages.brainfuck.interpreter")
+
+
+def test_tape_growth_proof_keeps_faults_and_includes_the_last_boundary() -> None:
+    for debugged in (False, True):
+        assert_proof_fault(
+            run_until_halt_or_growth,
+            REFERENCE,
+            "+.,",
+            InputExhaustedError,
+            "\x01",
+            debugged=debugged,
+        )
+
+    api = Language("Brainfuck")
+    short = api.make_debugger("+[>+]")
+    with pytest.raises(TimeoutError, match="after 5 steps"):
+        run_until_halt_or_growth(short, limit=5)
+    assert short.observation.steps == 5
+
+    exact = api.make_debugger("+[>+]")
+    assert run_until_halt_or_growth(exact, limit=6) is False
+    assert exact.observation.steps == 6
 
 
 def run_and_capture(code: str, inputs: list[str] | None = None) -> str:
@@ -60,6 +84,7 @@ class TestBrainfuck:
         assert run_and_capture("+" + "<" * 100 + ">" * 100 + ".") == "\x01"
 
     def test_input_echo(self, monkeypatch) -> None:
+        check_byte_retry("brainfuck", ",.,.", "AB", 1, monkeypatch, stdin="AB")
         assert run_and_capture(",>,<.>.", inputs=["A", "B"]) == "AB"
         from tests.support.prepared_support import check_image_reuse
 

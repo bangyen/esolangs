@@ -1,11 +1,20 @@
 """Scaling survives PNG round trips, including ambiguous codel grids."""
 
+import json
+from base64 import b64encode
+from dataclasses import replace
+from enum import IntEnum
+from pathlib import Path
+
 import pytest
 
 import esolangs
+import esolangs.runtime._execution as _execution_runtime
 from esolangs.exceptions import ArgumentError, ProgramError
-from esolangs.raster import Raster
+from esolangs.operations.source import read_png_artifact
+from esolangs.raster import Raster, png
 from esolangs.raster.scale import detect_scale, normalize
+from esolangs.registry import LANGUAGES
 from tests.support.evaluation import _evaluate
 from tests.support.pick import languages
 from tests.support.reference import REFERENCE
@@ -82,6 +91,20 @@ def test_scale_subclass_cannot_change_geometric_or_metadata_semantics(
     )
     assert esolangs.run(name, enlarged, stdin="1\n", scale=Scale(2)).output == "1"
 
+    class Arity(IntEnum):
+        ONE = 1
+
+    api = esolangs.Language(name)
+    typed = replace(base, input_arity=Arity.ONE)
+    assert type(typed.input_arity) is int
+    assert api.from_json(api.to_json(typed)) == base
+    data = png.attach_source_metadata(
+        base.source.to_png(), api.name, None, base.scale, input_arity=Arity.ONE
+    )
+    native = read_png_artifact(api.name, data)
+    assert native == base
+    assert api.evaluate(native, [1]).answer == "1"
+
 
 @pytest.mark.parametrize("name", RASTER)
 def test_scale_validation_and_uniformity(name: str) -> None:
@@ -127,3 +150,410 @@ def test_cli_rejects_invalid_scale(value, monkeypatch, capsys) -> None:
         main()
     assert exc.value.code == 2
     assert "--scale must be a positive integer" in capsys.readouterr().err
+
+
+def test_native_png_checks_explicit_settings_before_pillow(
+    tmp_path, monkeypatch
+) -> None:
+    name = RASTER[0]
+    original = LANGUAGES[name]
+    schema = esolangs.DialectSchema(
+        name,
+        {"level": (0, 1), "mode": ("x", "y")},
+        {"level": 0, "mode": "x"},
+    )
+    validations = []
+    once = False
+
+    def validate(**choices):
+        if once and validations:
+            raise esolangs.ProgramError("dialect already validated")
+        validations.append(choices)
+
+    runtime = replace(original.runtime, dialect=validate, dialect_schema=schema)
+    api = esolangs.Catalog([replace(original, runtime=runtime)]).bind(name)
+    generated = esolangs.generate(name, "01", scale=2)
+    source = replace(generated, settings=api.settings(level=0))
+    path = tmp_path / "source.png"
+    destination = tmp_path / "destination.png"
+    api.to_file(source, path)
+    additions = api.settings(mode="y")
+    validations.clear()
+    retained = api.from_file(path, settings=additions)
+    assert validations == [{"mode": "y"}, {"level": 0}, {"mode": "y", "level": 0}]
+    assert retained == replace(source, settings=api.settings(level=0, mode="y"))
+    assert api.from_json(api.to_json(path, settings=additions)) == retained
+    api.to_file(path, destination, settings=additions)
+    assert api.from_file(destination) == retained
+    copied = destination.read_bytes()
+
+    class AlternateSettings(esolangs.DialectSettings):
+        @property
+        def language(self) -> str:
+            return "Different Scope"
+
+        def options(self):
+            return {"level": 1, "mode": "x"}
+
+    alternate = AlternateSettings(schema, level=0, mode="y")
+    assert replace(generated, settings=alternate) == retained
+    assert api.from_json(api.to_json(generated, settings=alternate)) == retained
+    assert (
+        png.write_source(
+            generated.source.rows,
+            name,
+            alternate,
+            2,
+            input_arity=1,
+            catalog=api.catalog,
+        )
+        == copied
+    )
+    document = api.to_json(retained)
+    same = api.settings(level=0, mode="y")
+    assert same is not retained.settings
+    pixels = generated.source.to_png()
+    bare = api.from_source(generated.source, settings=same)
+    copy = tmp_path / "matching.png"
+    invalid = tmp_path / "invalid.png"
+    invalid.write_bytes(
+        png.write_metadata(
+            pixels,
+            {"version": 1, "language": name, "settings": {"level": True}},
+        )
+    )
+    once = True
+    for supplied in (retained.settings, same, alternate):
+        for operation, expected in (
+            (lambda choices: api.from_file(destination, settings=choices), retained),
+            (lambda choices: api.to_json(retained, settings=choices), document),
+            (lambda choices: api.to_file(destination, copy, settings=choices), None),
+        ):
+            validations.clear()
+            assert operation(supplied) == expected
+            assert validations == [{"level": 0, "mode": "y"}]
+    for data, expected in ((copied, retained), (pixels, bare)):
+        validations.clear()
+        assert (
+            read_png_artifact(name, data, settings=same, catalog=api.catalog)
+            == expected
+        )
+        assert validations == [{"level": 0, "mode": "y"}]
+    assert copy.read_bytes() == copied
+    once = False
+
+    for arity, message in (
+        (False, "stored PNG input_arity must be a positive integer"),
+        (2, "conflicting PNG input_arity"),
+    ):
+        tagged = png.write_metadata(
+            pixels,
+            {
+                "version": 1,
+                "language": name,
+                "settings": {"level": 0},
+                "input_arity": arity,
+            },
+        )
+        validations.clear()
+        with pytest.raises(esolangs.ProgramError, match=message):
+            png.attach_source_metadata(
+                tagged, name, None, 2, input_arity=1, catalog=api.catalog
+            )
+        assert validations == []
+
+    module = _execution_runtime.interpreter_module(name)
+    run = getattr(module, runtime.completion_entrypoint)
+
+    def scoped_run(program, io, *, level, mode, **options):
+        assert (level, mode) == (0, "y")
+        return run(program, io, **options)
+
+    monkeypatch.setattr(module, runtime.completion_entrypoint, scoped_run)
+    for bit in (0, 1):
+        stdin = api.encode_inputs([bit])
+        assert api.read_answer(
+            api.run(path, stdin=stdin, settings=additions).output
+        ) == str(bit)
+        assert api.read_answer(
+            api.run(generated, stdin=stdin, settings=alternate).output
+        ) == str(bit)
+
+    monkeypatch.setattr(png, "Image", None)
+    conflicting = api.settings(level=1)
+    with pytest.raises(
+        esolangs.ProgramError, match="invalid value for dialect setting"
+    ):
+        api.from_file(invalid, settings=conflicting)
+    once = True
+    for load in (
+        lambda: api.from_file(path, settings=conflicting),
+        lambda: api.prepare(path, settings=conflicting),
+        lambda: api.to_json(path, settings=conflicting),
+        lambda: api.to_file(path, destination, settings=conflicting),
+    ):
+        validations.clear()
+        with pytest.raises(esolangs.ProgramError, match="written with level=0, not 1"):
+            load()
+        assert validations == [{"level": 1}]
+    once = False
+    with pytest.raises(esolangs.MissingDependencyError):
+        api.from_file(path, settings=additions)
+    assert destination.read_bytes() == copied
+
+
+def test_png_retains_settings_for_a_lexical_owner(tmp_path: Path) -> None:
+    declaration = LANGUAGES[RASTER[0]]
+    owner = replace(declaration, name="Scoped Drawing!", id="")
+    decoy = replace(
+        declaration, name="Alias Drawing", id="", aliases=("scoped-drawing",)
+    )
+    catalog = esolangs.Catalog([owner, decoy])
+    assert catalog.bind("scoped-drawing").name == decoy.name
+    api = catalog.bind(owner.name)
+    raster = Raster((((1, 2, 3),),))
+    path = tmp_path / "source.png"
+    for spelling in (" SCOPED-DRAWING ", " scoped_drawing! "):
+        tagged = png.write_metadata(
+            raster.to_png(), {"version": 1, "language": spelling, "settings": {}}
+        )
+        assert (
+            png.attach_source_metadata(
+                tagged, api.name, api.settings(), None, catalog=catalog
+            )
+            is tagged
+        )
+        path.write_bytes(tagged)
+        assert api.from_file(path) == api.from_source(raster, settings=api.settings())
+    path.write_bytes(
+        png.write_metadata(
+            raster.to_png(), {"version": 1, "language": "Scoped Drawing?"}
+        )
+    )
+    with pytest.raises(esolangs.ProgramError, match="generated for"):
+        api.from_file(path)
+
+    owner = replace(declaration, name="Café drawing!", id="")
+    api = esolangs.Catalog([owner]).bind(owner.name)
+    settings = api.settings()
+    record = api.generate("01", settings=settings, scale=2)
+    api.to_file(record, path)
+    native = path.read_bytes()
+    raw = record.source.to_png()
+    alias = "Cafe\u0301 drawing!"
+    assert (
+        png.write_source(record.source.rows, alias, settings, 2, input_arity=1)
+        == native
+    )
+    assert png.attach_source_metadata(raw, alias, settings, 2, input_arity=1) == native
+    tag = png.read_metadata(native) | {"language": alias}
+    altered = png.write_metadata(raw, tag)
+    assert png.attach_source_metadata(altered, owner.name, None, 2) is altered
+    assert png.attach_source_metadata(altered, alias, settings, 2) is altered
+    with pytest.raises(esolangs.ProgramError, match="conflicting PNG language"):
+        png.attach_source_metadata(altered, "cafe_drawing", None, 2)
+    path.write_bytes(altered)
+    native_record = api.from_file(path)
+    portable = json.loads(api.to_json(record))
+    portable["language"] = alias
+    portable["source"] = b64encode(altered).decode("ascii")
+    rematerialized = api.from_json(json.dumps(portable))
+    assert native_record == rematerialized == record
+    for saved in (native_record, rematerialized):
+        assert "".join(api.evaluate(saved, [bit]).answer for bit in (0, 1)) == "01"
+
+
+def test_critical_chunks_are_unique_and_ordered() -> None:
+    from tests.runtime.raster.test_png import _chunk
+
+    image = png.write_grey([bytearray([0])])
+    header, payload, trailer = [_chunk(k, b) for k, b in png._chunks(image)]
+    auxiliary = _chunk(b"aUNG", b"")
+    empty_idat = _chunk(b"IDAT", b"")
+    cases = (
+        ((auxiliary, header, payload, trailer), "IHDR must appear first"),
+        ((header, header, payload, trailer), "IHDR must appear first"),
+        ((header, trailer), "no IDAT"),
+        ((header, payload, auxiliary, empty_idat, trailer), "IDAT.*consecutive"),
+        ((header, payload, _chunk(b"AUNG", b""), trailer), "critical chunk AUNG"),
+    )
+    for chunks, message in cases:
+        with pytest.raises(esolangs.ProgramError, match=message):
+            esolangs.Raster.from_png(png._SIGNATURE + b"".join(chunks))
+    control = b"\x1b[2J"
+    chunk = _chunk(control, b"x")
+    for invalid, message in (
+        (chunk, r"unknown PNG critical chunk \x1b[2J"),
+        (chunk[:8], r"truncated \x1b[2J chunk"),
+        (chunk[:-4], r"truncated \x1b[2J chunk CRC"),
+        (chunk[:-4] + bytes(4), r"invalid \x1b[2J chunk CRC"),
+    ):
+        with pytest.raises(esolangs.ProgramError) as failure:
+            esolangs.Raster.from_png(png._SIGNATURE + header + payload + invalid)
+        assert str(failure.value) == f"not a readable PNG: {message}"
+    assert esolangs.Raster.from_png(
+        png._SIGNATURE + header + empty_idat + payload + auxiliary + trailer
+    ) == esolangs.Raster.from_png(image)
+
+
+def test_scoped_settings_hook_preserves_deliberate_failures(tmp_path: Path) -> None:
+    installed = esolangs.Language(RASTER[0])
+    name = installed.name
+    declaration = installed.catalog.languages[name]
+    schema = esolangs.DialectSchema(name, {"mode": (0, 1)}, {"mode": 0})
+    failures: list[Exception] = []
+    validations = []
+
+    def validate(**choices):
+        validations.append(choices)
+        if failures:
+            raise failures[-1]
+        return choices
+
+    runtime = replace(declaration.runtime, dialect=validate, dialect_schema=schema)
+    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(name)
+    settings = scoped.settings()
+    artifact = replace(installed.generate("01", scale=2), settings=settings)
+    raw = artifact.source.to_png()
+    writers = (
+        lambda: png.write_source(
+            artifact.source.rows, name, settings, 2, catalog=scoped.catalog
+        ),
+        lambda: png.attach_source_metadata(
+            raw, name, settings, 2, catalog=scoped.catalog
+        ),
+    )
+    for write in writers:
+        validations.clear()
+        write()
+        assert validations == [{}]
+    legacy = png.write_metadata(
+        raw,
+        {"version": 1, "language": name, "settings": {"mode": 1}},
+    )
+    matching = scoped.settings(mode=1)
+    validations.clear()
+    assert (
+        png.attach_source_metadata(legacy, name, matching, None, catalog=scoped.catalog)
+        is legacy
+    )
+    assert validations == [{"mode": 1}]
+    with pytest.raises(esolangs.ProgramError, match="conflicting PNG settings"):
+        png.attach_source_metadata(
+            legacy, name, scoped.settings(mode=0), None, catalog=scoped.catalog
+        )
+
+    retained = png.write_metadata(
+        raw, {"version": 1, "language": name, "scale": 2, "settings": {}}
+    )
+
+    def retag():
+        return png.attach_source_metadata(
+            retained, name, None, 2, input_arity=1, catalog=scoped.catalog
+        )
+
+    validations.clear()
+    tagged = retag()
+    assert validations == [{}]
+    assert tagged == png.attach_source_metadata(retained, name, None, 2, input_arity=1)
+    assert validations == [{}]
+    path = tmp_path / "program.png"
+    path.write_bytes(tagged)
+    restored = scoped.from_file(path)
+    assert restored == artifact
+    assert "".join(scoped.evaluate(restored, [bit]).answer for bit in (0, 1)) == "01"
+
+    scoped.to_file(artifact, path)
+    portable = scoped.to_json(artifact)
+    for load in (lambda: scoped.from_file(path), lambda: scoped.from_json(portable)):
+        validations.clear()
+        assert load() == artifact
+        assert validations == [{}]
+    prepared = scoped.prepare(path)
+    assert prepared.run(stdin="1").output == "1"
+
+    nested = esolangs.Language(REFERENCE).execute(
+        "+.[+]", limits=esolangs.ExecutionLimits(max_steps=2)
+    )
+    assert nested.observation.output == "\x01"
+    timeout = esolangs.ExecutionTimeoutError("dialect hook timed out")
+    timeout.bound = "preparation_timeout"
+    errors = (
+        esolangs.ProgramNotFoundError("policy not found"),
+        esolangs.ProgramError("policy failed"),
+        esolangs.ArgumentError("policy refused"),
+        timeout,
+    )
+    for error in errors:
+        error.observation = nested.observation
+        error.partial_output = nested.observation.output
+        failures[:] = [error]
+        for load in (
+            lambda: scoped.from_file(path),
+            lambda: scoped.prepare(path),
+            lambda: scoped.from_json(portable),
+            lambda: scoped.from_source(artifact.source, settings=settings),
+            *writers,
+            retag,
+        ):
+            with pytest.raises(type(error)) as caught:
+                load()
+            assert caught.value is error
+        for outcome in (
+            scoped.execute(path),
+            scoped.execute(artifact),
+            scoped.execute(artifact.source, settings=settings),
+        ):
+            assert outcome.error is error
+            assert outcome.status == ("limit" if error is timeout else "rejected")
+            assert outcome.bound == (timeout.bound if error is timeout else None)
+            assert outcome.observation == esolangs.ExecutionResult("", None, None, None)
+        assert error.observation is nested.observation
+        assert error.partial_output == "\x01"
+
+    failures[:] = [errors[2]]
+    document = json.loads(portable)
+    native = path.read_bytes()
+    document["source"] = b64encode(native).decode("ascii")
+    claims = png.read_metadata(native)
+    malformed = tmp_path / "malformed.png"
+    for changes, message in (
+        ({"language": "Foreign raster"}, "generated for Foreign raster"),
+        ({"input_arity": False}, "input_arity must be a positive integer"),
+        ({"scale": 0}, "scale must be a positive integer"),
+        ({"settings": {"mode": False}}, "invalid value for dialect setting"),
+    ):
+        data = png.write_metadata(raw, claims | changes)
+        malformed.write_bytes(data)
+        encoded = b64encode(data).decode("ascii")
+        for load in (
+            lambda: scoped.from_file(malformed),
+            lambda encoded=encoded: scoped.from_json(
+                json.dumps(document | {"source": encoded})
+            ),
+        ):
+            validations.clear()
+            with pytest.raises(esolangs.ProgramError, match=message):
+                load()
+            assert validations == []
+    for changes, message in (
+        ({"input_arity": False}, "input_arity must be a positive integer"),
+        ({"input_arity": 2}, "conflicting PNG and document input_arity"),
+        ({"scale": 3}, "conflicting PNG and document scale"),
+        ({"settings": {"mode": 1}}, "conflicting PNG and document settings"),
+        ({"kind": "unknown"}, "unknown source kind"),
+    ):
+        validations.clear()
+        with pytest.raises(esolangs.ProgramError, match=message):
+            scoped.from_json(json.dumps(document | changes))
+        assert validations == []
+
+    failures[:] = [TypeError("ordinary validation failure")]
+    for load in (
+        lambda: scoped.from_file(path),
+        lambda: scoped.from_json(portable),
+        retag,
+    ):
+        with pytest.raises(esolangs.ProgramError, match="invalid dialect settings"):
+            load()
+    assert prepared.run(stdin="0").output == "0"

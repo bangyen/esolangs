@@ -6,11 +6,9 @@ import base64
 import os
 import subprocess  # fixed Python worker; source travels over stdin.
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager, suppress
-from contextvars import ContextVar, copy_context
-from functools import lru_cache
-from itertools import chain, groupby, repeat
+from contextvars import ContextVar
 from queue import Empty, Full, Queue
 from threading import Event, Thread
 from time import monotonic, sleep
@@ -20,15 +18,27 @@ from esolangs import exceptions
 from esolangs.artifacts import Artifact, ProgramArtifact
 from esolangs.compressed import CompressedText
 from esolangs.outcomes import ExecutionOutcome, _capture_outcome, _failed_outcome
-from esolangs.raster import Pixel, Raster, Rows
+from esolangs.raster import Raster
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
-from esolangs.runtime._execution import check_worker_runtime, interpreter_errors
+from esolangs.runtime._acquire import acquire, preparation_expired
+from esolangs.runtime._execution import (
+    check_seed_for,
+    check_worker_runtime,
+    interpreter_errors,
+)
 from esolangs.runtime._files import stream_read_deadline
 from esolangs.runtime._input import InputSource, check_input, read_input
-from esolangs.runtime._json import canonical_integer, worker_dumps, worker_loads
+from esolangs.runtime._json import (
+    _WorkerBase64,
+    canonical_integer,
+    worker_dumps,
+    worker_loads,
+    worker_request,
+)
 from esolangs.runtime._program import Program
 from esolangs.runtime._proof import TerminationResult
+from esolangs.runtime._raster_wire import _raster_rows, _raster_transport
 from esolangs.runtime._result_wire import (
     _counter,
     decode_result,
@@ -55,7 +65,6 @@ from esolangs.settings import (
 )
 
 type _WorkerResponse = ExecutionOutcome | TerminationResult
-type _RasterRuns = tuple[tuple[int, tuple[tuple[int, Pixel], ...]], ...]
 
 _ACQUISITION_STARTED: ContextVar[float | None] = ContextVar(
     "_ACQUISITION_STARTED", default=None
@@ -93,42 +102,6 @@ def _acquisition_started_at(started: float) -> Iterator[None]:
         yield
     finally:
         _ACQUISITION_STARTED.reset(token)
-
-
-# Scale-3 raster JSON: 13,759,407 -> 18,621 bytes; four rows 5.71s -> 0.62s.
-def _raster_runs(rows: Rows) -> _RasterRuns:
-    """Encode repeated rows and pixels without transmitting renderer payloads."""
-    return tuple(
-        (
-            len(list(repeated_rows)),
-            tuple((len(list(pixels)), pixel) for pixel, pixels in groupby(row)),
-        )
-        for row, repeated_rows in groupby(rows)
-    )
-
-
-@lru_cache(maxsize=4)
-def _raster_transport(image: Raster) -> _RasterRuns:
-    """Reuse immutable pixel transport across rows of isolated evaluation."""
-    return _raster_runs(image.rows)
-
-
-def _raster_rows(runs: _RasterRuns) -> Rows:
-    """Decode pixel-exact rows, sharing immutable repeats."""
-    return tuple(
-        chain.from_iterable(
-            repeat(
-                tuple(
-                    chain.from_iterable(
-                        repeat((pixel[0], pixel[1], pixel[2]), count)
-                        for count, pixel in row
-                    )
-                ),
-                count,
-            )
-            for count, row in runs
-        )
-    )
 
 
 def _error_from_wire(result: dict[str, Any], partial: str) -> exceptions.EsolangError:
@@ -336,6 +309,7 @@ def execute_isolated(
     execution_timeout: float | None = None,
     preparation_timeout: float | None = None,
     catalog: Catalog | None = None,
+    _loaded: ProgramArtifact[Program] | None = None,
 ) -> ExecutionOutcome:
     """Return a result from a subprocess; the deadline includes loading and startup.
 
@@ -357,6 +331,7 @@ def execute_isolated(
         execution_timeout=execution_timeout,
         preparation_timeout=preparation_timeout,
         catalog=catalog,
+        _loaded=_loaded,
     )
     if isinstance(result, ExecutionOutcome):
         return result
@@ -387,16 +362,18 @@ def _invoke_worker(
     preparation_timeout: float | None = None,
     catalog: Catalog | None = None,
     termination: bool = False,
+    _loaded: ProgramArtifact[Program] | None = None,
 ) -> _WorkerResponse:
     """Acquire source and enforce phase budgets for execution or proof."""
     from esolangs.operations.source import _check_program
     from esolangs.registry._catalog import get_catalog
     from esolangs.runtime._prepared import _check_source_options
+    from esolangs.runtime._source import anchor_program_source
 
+    program = anchor_program_source(program)
     catalog = get_catalog(catalog)
 
     max_output, max_memory = check_limits(max_output, max_memory, isolated=True)
-    seed = check_seed(seed)
     if max_steps is not None:
         max_steps = check_whole(max_steps, "max_steps")
     # The default total adds worker startup time to a validated execution budget.
@@ -414,8 +391,12 @@ def _invoke_worker(
     name = catalog.resolve(language)
     check_worker_runtime(name, catalog)
     settings, scale = _check_source_options(
-        name, program, settings, scale, catalog=catalog
+        name, program, settings, scale, catalog=catalog, _loaded=_loaded
     )
+    seed = check_seed(seed)
+    check_seed_for(name, seed, catalog=catalog)
+    if not catalog.languages[name].runtime.reads_stdin:
+        stdin = ""
     started = _ACQUISITION_STARTED.get()
     if started is None:
         started = monotonic()
@@ -432,85 +413,62 @@ def _invoke_worker(
     acquisition_deadline = min(
         d for d in (deadline, preparation_deadline, execution_deadline) if d is not None
     )
-    box: list[str | BaseException] = []
-    cancelled = Event()
 
-    def acquisition_stopped() -> bool:
-        return cancelled.is_set() or monotonic() >= acquisition_deadline
-
-    def prepare() -> None:
-        try:
-            with stream_read_deadline(acquisition_deadline):
-                if acquisition_stopped():
-                    return
-                checked_input = check_input(stdin)
-                if acquisition_stopped():
-                    return
+    def capture(stopped: Callable[[], bool]) -> str | list[str] | None:
+        with stream_read_deadline(acquisition_deadline):
+            checked_input = check_input(stdin)
+            if stopped():
+                return None
+            artifact = _loaded
+            if artifact is None:
                 artifact = _check_program(
-                    name, program, settings=settings, catalog=catalog
+                    name,
+                    program,
+                    settings=settings,
+                    catalog=catalog,
+                    _settings_validated=True,
                 )
-                if acquisition_stopped():
-                    return
-                source = artifact.source
-                retained = artifact.settings
-                retained_scale = effective_scale(name, artifact, scale, catalog=catalog)
-                check_scale_for(name, retained_scale, catalog=catalog)
-                if acquisition_stopped():
-                    return
-                captured_input = read_input(checked_input)
-            if acquisition_stopped():
-                return
-            box.append(
-                worker_dumps(
-                    _request_wire(
-                        name,
-                        source,
-                        captured_input,
-                        settings=retained,
-                        seed=seed,
-                        scale=retained_scale,
-                        max_memory=max_memory,
-                        max_output=max_output,
-                        max_steps=max_steps,
-                        report_prepared=(
-                            preparation_deadline is not None
-                            or execution_timeout is not None
-                        ),
-                        termination=termination,
-                        catalog=catalog,
-                    )
-                )
+            if stopped():
+                return None
+            retained_scale = effective_scale(name, artifact, scale, catalog=catalog)
+            check_scale_for(name, retained_scale, catalog=catalog)
+            if stopped():
+                return None
+            wire = _request_wire(
+                name,
+                artifact.source,
+                "",
+                settings=artifact.settings,
+                seed=seed,
+                scale=retained_scale,
+                max_memory=max_memory,
+                max_output=max_output,
+                max_steps=max_steps,
+                report_prepared=(
+                    preparation_deadline is not None or execution_timeout is not None
+                ),
+                termination=termination,
+                catalog=catalog,
+                _settings_validated=True,
+                chunked=True,
+                stopped=stopped,
             )
-        except BaseException as exc:
-            box.append(exc)
+            if stopped():
+                return None
+            wire["stdin"] = read_input(checked_input)
+        return worker_request(wire, stopped)
 
-    # Caller-owned streams need not be picklable or interruptible. A daemon
-    # bounds acquisition without transferring or closing their handles.
-    # Keep the caller's context for reads even though they happen off-thread.
-    reader = Thread(target=copy_context().run, args=(prepare,), daemon=True)
-    try:
-        reader.start()
-        while reader.is_alive():
-            waited = wait_slice(acquisition_deadline, monotonic())
-            if not waited:
-                break
-            reader.join(waited)
-    finally:
-        # An outstanding read may finish, but the cancelled call owns no later reads.
-        cancelled.set()
-    now = monotonic()
-    if reader.is_alive() or now >= acquisition_deadline:
+    def expired() -> exceptions.ExecutionTimeoutError:
         if preparation_deadline == acquisition_deadline < deadline:
-            raise _preparation_expired()
+            return preparation_expired()
         error = exceptions.ExecutionTimeoutError(
             "execution timed out while loading input"
         )
         if execution_deadline == acquisition_deadline < deadline:
             error.bound = "execution_timeout"
-        raise error
-    request = box[0]
-    if isinstance(request, BaseException):
-        raise request
+        return error
+
+    request = acquire(capture, acquisition_deadline, expired, clock=monotonic)
     with _timeout_named(timeout):
         if preparation_deadline is None and execution_timeout is None:
             result = _launch(request, deadline, max_output=max_output)
@@ -544,17 +502,8 @@ def _timeout_named(timeout: float) -> Iterator[None]:
         raise
 
 
-def _preparation_expired(
-    *, partial_output: str = ""
-) -> exceptions.ExecutionTimeoutError:
-    error = exceptions.ExecutionTimeoutError("execution timed out during preparation")
-    error.bound = "preparation_timeout"
-    error.partial_output = partial_output
-    return error
-
-
 def _launch(
-    request: str,
+    request: Sequence[str],
     deadline: float,
     *,
     max_output: int | None = None,
@@ -562,18 +511,43 @@ def _launch(
     execution_timeout: float | None = None,
 ) -> _WorkerResponse:
     """Run one JSON request, killing and reaping on deadline."""
-    env = dict(os.environ)
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not (sys.flags.ignore_environment and name.startswith("PYTHON"))
+    }
     env.pop("PYTHONPATH", None)
     env["PYTHONIOENCODING"] = "utf-8"
-    report_prepared = preparation_deadline is not None or execution_timeout is not None
-    streaming = max_output is not None or report_prepared
+    env["PYTHONINTMAXSTRDIGITS"] = str(sys.get_int_max_str_digits())
+    # Use the running interpreter's effective cache policy, which may have
+    # come from command-line flags or changed since startup.
+    for name, value in (
+        ("PYTHONDONTWRITEBYTECODE", "1" if sys.dont_write_bytecode else None),
+        ("PYTHONPYCACHEPREFIX", sys.pycache_prefix),
+        ("PYTHONOPTIMIZE", str(sys.flags.optimize) if sys.flags.optimize else None),
+    ):
+        if value is None:
+            env.pop(name, None)
+        else:
+            env[name] = value
+    # Match the importer's string-only search without embedding custom reprs.
+    search_path = [str.__str__(path) for path in sys.path if isinstance(path, str)]
+    # Site hooks run before the worker can restore the parent's search path.
+    startup_flags = ["-P"]
+    if sys.flags.no_site:
+        startup_flags.append("-S")
+    if sys.flags.no_user_site:
+        startup_flags.append("-s")
+    phased = preparation_deadline is not None or execution_timeout is not None
+    streaming = max_output is not None or phased or not isinstance(request, str)
     with subprocess.Popen(  # fixed executable and code, no shell.
         [
             sys.executable,
-            "-P",
+            *startup_flags,
             "-c",
-            f"import sys; sys.path[:] = {sys.path!r}; "
-            "from esolangs.runtime._isolated import _worker; _worker()",
+            f"import sys; sys.path[:] = {search_path!r}; "
+            "from esolangs.runtime._isolated import _worker; "
+            f"sys.setrecursionlimit({sys.getrecursionlimit()}); _worker()",
         ],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -591,9 +565,9 @@ def _launch(
                 output, _stderr = child.communicate()
                 result = _decode_outcome(output, expired=True)
                 if preparation_deadline is not None and preparation_deadline < deadline:
-                    raise _preparation_expired(partial_output=result.observation.output)
+                    raise preparation_expired(partial_output=result.observation.output)
                 return result
-            if report_prepared:
+            if phased:
                 return _bounded_output(
                     child,
                     request,
@@ -601,7 +575,7 @@ def _launch(
                     preparation_deadline=preparation_deadline,
                     execution_timeout=execution_timeout,
                 )
-            if streaming:
+            if max_output is not None or not isinstance(request, str):
                 return _bounded_output(child, request, deadline)
             output, expired = communicate(child, request, deadline, clock=monotonic)
         except KeyboardInterrupt:
@@ -614,7 +588,7 @@ def _launch(
 
 def _bounded_output(
     child: subprocess.Popen[str],
-    request: str,
+    request: Sequence[str],
     deadline: float,
     *,
     preparation_deadline: float | None = None,
@@ -640,7 +614,10 @@ def _bounded_output(
             stdout = cast("TextIO", child.stdout)
             # Like communicate(), keep reading if the child closed its input.
             with suppress(BrokenPipeError), stdin:
-                stdin.write(request)
+                if isinstance(request, str):
+                    stdin.write(request)
+                else:
+                    stdin.writelines(request)
             for line in stdout:
                 if not publish(line):
                     return
@@ -753,7 +730,7 @@ def _read_worker_output(
             break
     result = _decode_outcome("".join(output), expired=expired)
     if expired and preparation_deadline is not None and preparation_deadline < deadline:
-        raise _preparation_expired(partial_output=result.observation.output)
+        raise preparation_expired(partial_output=result.observation.output)
     if (
         expired
         and execution_deadline is not None
@@ -768,16 +745,23 @@ def _read_worker_output(
     return result
 
 
-def _source_transport(source: Program) -> dict[str, Any]:
+def _source_transport(
+    source: Program, *, chunked: bool, stopped: Callable[[], bool] | None
+) -> dict[str, Any]:
     """Encode all source containers for the JSON worker protocol."""
     if isinstance(source, CompressedText):
+        compressed = source.to_gzip()
         return {
-            "program": base64.b64encode(source.to_gzip()).decode("ascii"),
+            "program": _WorkerBase64(compressed)
+            if chunked
+            else base64.b64encode(compressed).decode("ascii"),
             "raster": False,
             "compressed": True,
         }
     return {
-        "program": _raster_transport(source) if isinstance(source, Raster) else source,
+        "program": _raster_transport(source, stopped)
+        if isinstance(source, Raster)
+        else source,
         "raster": isinstance(source, Raster),
         "compressed": False,
     }
@@ -797,15 +781,22 @@ def _request_wire(
     termination: bool = False,
     report_prepared: bool = False,
     catalog: Catalog | None = None,
+    _settings_validated: bool = False,
+    chunked: bool = False,
+    stopped: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """Encode one complete worker request, including unavailable options."""
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    choices = dialect_options(name, settings, catalog=catalog)
+    choices = (
+        DialectSettings.options(settings)
+        if _settings_validated and settings is not None
+        else dialect_options(name, settings, catalog=catalog)
+    )
     return {
         "language": name,
-        **_source_transport(source),
+        **_source_transport(source, chunked=chunked, stopped=stopped),
         "stdin": stdin,
         "settings": {
             key: hex(value) if type(value) is int else value

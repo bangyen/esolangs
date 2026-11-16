@@ -2,14 +2,39 @@
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, cast, runtime_checkable
+from inspect import getattr_static
+from itertools import islice
+from typing import TYPE_CHECKING, Any, Protocol, cast, runtime_checkable
 
-from esolangs.exceptions import EsolangError
+from esolangs.exceptions import ArgumentError, EsolangError, ExecutionBudgetError
+from esolangs.runtime._drive import (
+    _check_snapshot_hash,
+    _checked_halted,
+    _SnapshotUnavailableError,
+)
 from esolangs.runtime._lifecycle import BoundaryCycle
-from esolangs.runtime._proof import BranchProof, CycleDecision
-from esolangs.runtime._validate import check_whole
+from esolangs.runtime._proof import (
+    _BRANCH_RUNTIME_ERRORS,
+    BranchFailure,
+    BranchProof,
+    CycleDecision,
+    _branch_callbacks,
+    _branch_fault,
+    _branch_halt_fault,
+    _BranchResult,
+    _check_branch_halt,
+    _checked_branch_result,
+    _drive_ancestor,
+    _exact_halt,
+    _proof_halted,
+    _proof_receiver_check,
+    _read_branch_root,
+    _step_proof_receiver,
+)
+from esolangs.runtime._validate import _call_signature, _has_backing_type, check_whole
 from esolangs.runtime.source_hints import with_hint
 
 if TYPE_CHECKING:
@@ -64,25 +89,104 @@ class _BranchingStepMachine(Protocol):
     def branching_successors(
         self, state: Hashable, limit: int
     ) -> Sequence[Hashable] | None:
-        """Return every next state, or ``None`` when it cannot be forked.
+        """Return every state or BranchFailure, or ``None`` when unforkable.
 
         ``limit`` bounds the outcomes one transition may materialize.
         """
 
 
+_MISSING = object()
+
+
+def _check_driver(
+    machine: object,
+    argument: str,
+    *fields: str,
+    error_type: type[EsolangError] = ArgumentError,
+) -> None:
+    """Accept the fields a direct driver needs, including on a forwarding VM."""
+    if isinstance(machine, type) or not callable(getattr(machine, "step", None)):
+        raise error_type(f"{argument} must provide a callable step()")
+    _check_driver_fields(machine, argument, "halted", *fields, error_type=error_type)
+
+
+def _check_driver_fields(
+    machine: object,
+    argument: str,
+    *fields: str,
+    error_type: type[EsolangError] = ArgumentError,
+) -> None:
+    """Check fields when the current driver phase needs them."""
+    machine_type = type(machine)
+    # The common case is a property on an ordinary class. A direct class
+    # dictionary lookup avoids descriptor execution and an MRO search.
+    declared = vars(machine_type) if type(machine_type) is type else ()
+    for name in fields:
+        if (
+            name not in declared
+            and getattr_static(machine, name, _MISSING) is _MISSING
+            and not hasattr(machine, name)
+        ):
+            raise error_type(f"{argument} must provide a {name} attribute")
+
+
+def _checked_adapter(machine: object) -> object:
+    """Find the live VM beneath an observer and check for a recorded halt fault."""
+    from esolangs.vm import _controller_vm, _raise_halt_fault
+
+    _raise_halt_fault(machine)
+    return _controller_vm(machine)
+
+
+def _protocol_state(machine: object, adapter: object, protocol: type[Any]) -> object:
+    """Prefer the first supplied proof protocol before wrapped interpreter state."""
+    from esolangs.runtime._controller import ExecutionController
+
+    if isinstance(machine, protocol):
+        state = machine
+    elif isinstance(machine, ExecutionController):
+        return _protocol_state(machine.vm, adapter, protocol)
+    elif adapter is not machine and isinstance(adapter, protocol):
+        state = adapter
+    else:
+        state = getattr(adapter, "_machine", None)
+        if not isinstance(state, protocol):
+            return None
+    _check_proof_methods(
+        state,
+        _PROOF_METHODS[protocol],
+        error_type=_BranchingUnavailableError
+        if protocol is _BranchingStepMachine
+        else TypeError,
+    )
+    return state
+
+
+def _check_proof_methods(
+    machine: object,
+    methods: tuple[str, ...],
+    *,
+    error_type: type[TypeError] = TypeError,
+) -> None:
+    """Runtime protocol membership alone accepts non-callable methods."""
+    if isinstance(machine, type):
+        raise error_type("a proof requires a machine instance")
+    for name in methods:
+        if not callable(getattr(machine, name, None)):
+            raise error_type(f"{type(machine).__name__}.{name} must be callable")
+
+
 def _unwrap(machine: object, protocol: type[Any], role: str, *, hint: str) -> object:
-    """Return ``machine``, or the interpreter state a :class:`VM` wraps.
+    """Find proof state on a machine, its VM, or the underlying interpreter.
 
     The protocol is tried before the unwrap, so a raw machine is handed
     back as is.  ``role`` names what the argument failed to be.
     ``protocol`` is ``type[Any]`` with a ``cast`` at each caller: mypy
     refuses a protocol class where ``type[T]`` is expected.
     """
-    if isinstance(machine, protocol):
-        return machine
-    inner = getattr(machine, "_machine", None)
-    if isinstance(inner, protocol):
-        return inner
+    state = _protocol_state(machine, _checked_adapter(machine), protocol)
+    if state is not None:
+        return state
     raise with_hint(
         TypeError(
             f"{getattr(machine, 'language', type(machine).__name__)} is not {role}: "
@@ -93,15 +197,25 @@ def _unwrap(machine: object, protocol: type[Any], role: str, *, hint: str) -> ob
     )
 
 
+def _proof_runner(machine: object, state: _SteppableMachine) -> _SteppableMachine:
+    """Keep step effects and fault translation on the supplied live surface."""
+    if machine is not state and isinstance(machine, _SteppableMachine):
+        _check_proof_methods(machine, ("step",))
+        return machine
+    return state
+
+
 def _refuse_random(machine: object, proof: str) -> None:
     """Raise when ``machine`` draws: ``proof`` assumes the next lap repeats.
 
     Branching cannot stand in -- a growing state never repeats -- so a
     random machine is refused rather than handed over.
     """
-    inner = getattr(machine, "vm", machine)
-    inner = getattr(inner, "_machine", inner)
-    if isinstance(inner, _BranchingStepMachine) and not getattr(inner, "halted", True):
+    adapter = _checked_adapter(machine)
+    _, declared_random = _proof_runtime(adapter)
+    branch = _protocol_state(machine, adapter, _BranchingStepMachine)
+    live = machine if isinstance(machine, _SteppableMachine) else branch
+    if (declared_random or branch is not None) and not getattr(live, "halted", True):
         raise with_hint(
             TypeError(
                 f"random machines: a {proof} proof assumes each lap repeats "
@@ -120,17 +234,17 @@ def run_until_halt_or_cycle(
     A random language's machine is decided by branching instead (``limit``
     then counts branching states, its default when ``None``): ``False`` when
     every draw cycles, ``True`` when the program never drew and halts, and
-    :class:`TypeError` when this run's own draws decide it.  A repeated
-    deterministic snapshot *proves* a hang.  ``True`` on a halt, ``False``
-    once a cycle is proven; unbounded growth never repeats and is
-    :func:`run_until_halt_or_growth`'s.  Brent's algorithm: O(1)
-    snapshots, up to ~2x past the cycle's start, so rely on the verdict,
-    not the machine's state at detection.
+    :class:`TypeError` when this run's own draws decide it or branch
+    enumeration is unavailable.  A repeated deterministic snapshot *proves* a
+    hang.  ``True`` on a halt, ``False`` once a cycle is proven.  Unbounded
+    growth never repeats and is :func:`run_until_halt_or_growth`'s.  Brent's
+    algorithm uses O(1) snapshots and may run up to ~2x past the cycle's start.
 
     ``limit`` bounds the steps as the sibling detectors do, raising
     :class:`TimeoutError` rather than answer.  ``None`` (default) is the
     unbounded search; bound it when the machine may *grow* instead, which
-    never repeats a state and so would not return.
+    never repeats a state and so would not return. A live debugger proof
+    requires the wrapped VM to stay fixed.
     """
     return cast("bool", _drive_halt_or_cycle(machine, limit, evidence=False))
 
@@ -167,6 +281,79 @@ class _ProofBudgetExhaustedError(TimeoutError):
     """The detector reached its command or branching state limit."""
 
 
+class _ProofSnapshotUnavailableError(TypeError):
+    """The supplied VM cannot provide exact command-boundary state."""
+
+
+def _proof_snapshot_reader(
+    machine: _StepMachine,
+) -> tuple[Callable[[], Hashable], bool]:
+    """Choose a state reader and whether each returned snapshot needs checking."""
+    from esolangs.debugger import Debugger
+    from esolangs.vm import _DelegatingVM
+
+    reader = getattr_static(machine, "snapshot", None)
+    if isinstance(machine, _DelegatingVM) and reader is _DelegatingVM.snapshot:
+        return (
+            machine._snapshot_value,  # noqa: SLF001 - proof owns state validation
+            not machine._uses_installed_snapshots(),  # noqa: SLF001
+        )
+    if isinstance(machine, Debugger) and reader is Debugger.snapshot:
+        wrapped = machine.vm
+        if isinstance(wrapped, Debugger) and (
+            getattr_static(wrapped, "snapshot", None) is Debugger.snapshot
+        ):
+            return _proof_snapshot_reader(wrapped)
+        if isinstance(wrapped, _DelegatingVM) and (
+            getattr_static(wrapped, "snapshot", None) is _DelegatingVM.snapshot
+        ):
+            return (
+                wrapped._snapshot_value,  # noqa: SLF001 - proof owns state validation
+                not wrapped._uses_installed_snapshots(),  # noqa: SLF001
+            )
+        return machine._snapshot_value, True  # noqa: SLF001 - proof checks the state
+
+    def read_live() -> Hashable:
+        return machine.snapshot()
+
+    return read_live, True
+
+
+def _proof_snapshot(
+    reader: Callable[[], Hashable],
+    adapter: object,
+    steps: int | None,
+    *,
+    check_hash: bool = False,
+) -> Hashable:
+    try:
+        state = reader()
+    except _SnapshotUnavailableError as error:
+        if error.vm is not adapter:
+            raise
+        raise with_hint(
+            _ProofSnapshotUnavailableError(
+                "exact-cycle proof requires a callable snapshot()"
+            ),
+            "provide a machine with a snapshot of its complete state",
+        ) from error
+    except EsolangError as error:
+        from esolangs.vm import _DelegatingVM, _retain_fault_steps
+
+        if steps is not None and isinstance(adapter, _DelegatingVM):
+            _retain_fault_steps(adapter, error, steps)
+        raise
+    if check_hash:
+        try:
+            _check_snapshot_hash(state, _ProofSnapshotUnavailableError)
+        except EsolangError as error:
+            from esolangs.vm import _retain_snapshot_key_fault
+
+            _retain_snapshot_key_fault(reader, error, steps)
+            raise
+    return state
+
+
 def _drive_halt_or_cycle(
     machine: _StepMachine | VM,
     limit: int | None,
@@ -178,6 +365,7 @@ def _drive_halt_or_cycle(
     """Share transitions; Boolean readers need no retained branching graph."""
     if limit is not None:
         limit = check_whole(limit, "limit")
+    supplied = machine
     machine = cast(
         _StepMachine,
         _unwrap(
@@ -187,43 +375,44 @@ def _drive_halt_or_cycle(
             hint="pass make_vm(...) or a machine with step, halted and snapshot",
         ),
     )
-    # A Debugger wraps a VM (``vm``); a VM wraps interpreter state (``_machine``).
-    underlying = getattr(machine, "vm", machine)
-    underlying = getattr(underlying, "_machine", underlying)
+    adapter = _checked_adapter(machine)
+    _, declared_random = _proof_runtime(adapter)
+    check_receiver = _proof_receiver_check(supplied, owner=adapter)
+    halted_before = _proof_halted(machine, check_receiver)
+    branch = (
+        None
+        if halted_before
+        else cast(
+            "_BranchingStepMachine | None",
+            _protocol_state(machine, adapter, _BranchingStepMachine),
+        )
+    )
     # A seeded random program can repeat its visible state, then halt: the
     # next draw is not in the snapshot, so a repeat proves nothing.  Branching
     # keeps the verdicts that hold whatever this run draws.  It ignores the
     # machine's own draw source, so "some path halts" after a fork is not
     # this run's answer (a FirstDraw(0) coin loops where the other halts).
-    if not machine.halted and isinstance(underlying, _BranchingStepMachine):
-        result = _branch_search(
-            underlying, 10_000 if limit is None else limit, evidence=evidence
+    if branch is not None:
+        return _branch_cycle(
+            branch, limit, check_receiver, evidence=evidence, adapter=adapter
         )
-        if not result.halts or not result.forked:
-            return (
-                CycleDecision(result.halts, None, branches=result.proof)
-                if evidence
-                else result.halts
-            )
-        raise with_hint(
-            _DrawDependentHaltError(
-                "random machines: some draws halt this program, so whether "
-                "this run halts depends on its own draws"
-            ),
-            "use run_until_halt_or_all_branches_cycle for the any-draw question",
-        )
-    if require_branches and not machine.halted:
+    if (require_branches or declared_random) and not halted_before:
         raise _BranchingUnavailableError(
             "termination proof for an active random machine requires branch enumeration"
         )
     if record_commands is not None:
         record_commands(0)
-    tortoise = machine.snapshot()
-    first_step = 0
+    if halted_before:
+        return _exact_halt(0, check_receiver, evidence=evidence)
+    reader, check_each_snapshot = _proof_snapshot_reader(machine)
+    tortoise = _proof_snapshot(
+        reader, adapter, None if evidence else 0, check_hash=True
+    )
+    first_step = length = steps = 0
     power = 1
-    length = 0
-    steps = 0
-    while not machine.halted:
+    while not _checked_halted(machine.halted):
+        if check_receiver is not None:
+            check_receiver()
         if limit is not None and steps >= limit:
             error = _ProofBudgetExhaustedError if evidence else TimeoutError
             raise with_hint(
@@ -233,32 +422,100 @@ def _drive_halt_or_cycle(
                 ),
                 "increase limit; for growing states try a supported growth detector",
             )
-        machine.step()
+        try:
+            machine.step()
+        except EsolangError as error:
+            if not evidence:
+                from esolangs.vm import _retain_observer_steps
+
+                _retain_observer_steps(machine, error, steps)
+            raise
         steps += 1
         if record_commands is not None:
             record_commands(steps)
         length += 1
-        # mypy narrows `machine.halted` to Literal[False] from the loop guard
-        # and won't re-widen it across `step()`; the explicit local defeats that.
-        halted: bool = machine.halted
-        if halted:
-            return CycleDecision(halts=True, commands=steps) if evidence else True
-        if machine.snapshot() == tortoise:
-            return (
-                CycleDecision(
-                    halts=False,
-                    commands=steps,
-                    cycle=BoundaryCycle(tortoise, first_step, steps, 1),
-                )
-                if evidence
-                else False
+        if check_receiver is not None:
+            check_receiver()
+        if _checked_halted(machine.halted):
+            return _exact_halt(steps, check_receiver, evidence=evidence)
+        state = _proof_snapshot(reader, adapter, None if evidence else steps)
+        at_checkpoint = length == power
+        try:
+            if check_each_snapshot:
+                _check_snapshot_hash(state, _ProofSnapshotUnavailableError)
+            repeated = bool(state == tortoise)
+            if not check_each_snapshot and (
+                state is not tortoise if repeated else at_checkpoint
+            ):
+                _check_snapshot_hash(state, _ProofSnapshotUnavailableError)
+        except EsolangError as error:
+            from esolangs.vm import _retain_snapshot_key_fault
+
+            _retain_snapshot_key_fault(reader, error, None if evidence else steps)
+            raise
+        if repeated:
+            return _exact_repeat(
+                tortoise, first_step, steps, reader, check_receiver, evidence=evidence
             )
-        if length == power:
-            tortoise = machine.snapshot()
+        if at_checkpoint:
+            tortoise = state
             first_step = steps
             power *= 2
             length = 0
-    return CycleDecision(halts=True, commands=steps) if evidence else True
+    return _exact_halt(steps, check_receiver, evidence=evidence)
+
+
+def _exact_repeat(
+    state: Hashable,
+    first_step: int,
+    steps: int,
+    reader: Callable[[], Hashable],
+    check_receiver: Callable[[], None] | None,
+    *,
+    evidence: bool,
+) -> bool | CycleDecision:
+    if check_receiver is not None:
+        check_receiver()
+    if not evidence:
+        return False
+    try:
+        cycle = BoundaryCycle(state, first_step, steps, 1)
+    except EsolangError as error:
+        from esolangs.vm import _retain_snapshot_key_fault
+
+        _retain_snapshot_key_fault(reader, error, None)
+        raise
+    return CycleDecision(halts=False, commands=steps, cycle=cycle)
+
+
+def _branch_cycle(
+    branch: _BranchingStepMachine,
+    limit: int | None,
+    check_receiver: Callable[[], None] | None,
+    *,
+    evidence: bool,
+    adapter: object,
+) -> bool | CycleDecision:
+    result = _branch_search(
+        branch,
+        10_000 if limit is None else limit,
+        check_receiver=check_receiver,
+        evidence=evidence,
+        adapter=adapter,
+    )
+    if not result.halts or not result.forked:
+        return (
+            CycleDecision(result.halts, None, branches=result.proof)
+            if evidence
+            else result.halts
+        )
+    raise with_hint(
+        _DrawDependentHaltError(
+            "random machines: some draws halt this program. This proof leaves "
+            "open whether this run's result depends on its own draws"
+        ),
+        "use run_until_halt_or_all_branches_cycle for the any-draw question",
+    )
 
 
 def run_until_halt_or_all_branches_cycle(
@@ -268,13 +525,22 @@ def run_until_halt_or_all_branches_cycle(
 
     ``True`` when *some* sequence of draws halts, ``False`` only once the
     reachable graph is finite with no halted state.  ``limit`` bounds
-    distinct states and outcomes per step; growth without repeating, or
-    an unforkable transition (one reading interactive input), raises
-    :class:`TimeoutError`.  Every state is kept, since branches merge.
+    distinct states and outcomes per step. A fault or unforkable transition
+    leaves the result undecided unless another path halts. On an undecided
+    result, the first fault or :class:`TimeoutError` is raised.
     A language with no random instruction raises :class:`TypeError`.
     """
     limit = check_whole(limit, "limit")
-    machine = cast(
+    adapter = _checked_adapter(machine)
+    check_receiver = _proof_receiver_check(machine, owner=adapter)
+    _, random = _proof_runtime(adapter)
+    if (
+        random
+        and isinstance(machine, _SteppableMachine)
+        and _proof_halted(machine, check_receiver)
+    ):
+        return True
+    state = cast(
         _BranchingStepMachine,
         _unwrap(
             machine,
@@ -284,88 +550,175 @@ def run_until_halt_or_all_branches_cycle(
             "branching_halted and branching_successors",
         ),
     )
-    return _branch_search(machine, limit).halts
+    if isinstance(machine, _SteppableMachine) and _proof_halted(
+        machine, check_receiver
+    ):
+        return True
+    return _branch_search(
+        state, limit, check_receiver=check_receiver, adapter=adapter
+    ).halts
 
 
-class _BranchResult(NamedTuple):
-    halts: bool
-    forked: bool
-    proof: BranchProof | None
+def _unforkable_branch() -> TimeoutError:
+    return with_hint(
+        TimeoutError(
+            "undecided: a branching transition cannot be safely forked: "
+            "it needs input or exceeds the outcome budget"
+        ),
+        (
+            "increase the branch limit, or use fixed input and a seeded "
+            "single-path run; that does not decide all random paths"
+        ),
+    )
+
+
+def _branch_budget(limit: int, *, evidence: bool) -> TimeoutError:
+    error_type = _ProofBudgetExhaustedError if evidence else TimeoutError
+    return with_hint(
+        error_type(
+            f"undecided after {limit} branching states: the reachable "
+            "graph may be unbounded"
+        ),
+        "increase the branching state limit if feasible; the result remains undecided",
+    )
+
+
+def _proof_runtime(adapter: object) -> tuple[str | None, bool]:
+    from esolangs.vm import _DelegatingVM
+
+    if isinstance(adapter, _DelegatingVM):
+        return adapter.language, adapter._random  # noqa: SLF001
+    return None, False
+
+
+def _bounded_branch_sequence(result: object, limit: int) -> tuple[Hashable, ...] | None:
+    """Capture foreign successor containers within the declared state budget."""
+    if not isinstance(result, Sequence):
+        raise _BranchingUnavailableError(
+            "branching_successors must return a sequence or None"
+        )
+    try:
+        count = len(result)
+        if count > limit:
+            return None
+        items = iter(result)
+        successors = tuple(islice(items, count))
+        end = object()
+        if len(successors) == count and next(items, end) is end:
+            return successors
+    except (TypeError, ValueError, OverflowError) as error:
+        raise _BranchingUnavailableError(
+            "branching_successors must return a finite sequence"
+        ) from error
+    raise _BranchingUnavailableError(
+        "branching successor count disagrees with its sequence"
+    )
 
 
 def _branch_search(
-    machine: _BranchingStepMachine, limit: int, *, evidence: bool = False
+    machine: _BranchingStepMachine,
+    limit: int,
+    *,
+    check_receiver: Callable[[], None] | None = None,
+    evidence: bool = False,
+    adapter: object,
 ) -> _BranchResult:
-    """Retain transitions when requested, stopping at a halt or graph closure."""
-    root = machine.branching_snapshot()
-    pending = [root]
+    """Find a clean halt, or prove that every reachable state stays in the graph."""
+    if not limit:
+        raise _branch_budget(limit, evidence=evidence)
+    root, discovered = _read_branch_root(
+        machine, adapter, _ProofSnapshotUnavailableError, check_receiver
+    )
+    hooks, capture = _branch_callbacks(
+        machine, check_receiver, _bounded_branch_sequence
+    )
+    language, _ = _proof_runtime(adapter)
+    pending = deque([root])
+    exceeded = False
     # Collecting for Boolean readers cost Caballo 11.5-11.6% at n=2/3.
     transitions: list[tuple[Hashable, tuple[Hashable, ...]]] | None = (
         [] if evidence else None
     )
-    seen: set[Hashable] = set()
+    failure: EsolangError | TimeoutError | None = None
     forked = False
     while pending:
-        state = pending.pop()
-        if state in seen:
+        state = pending.popleft()
+        try:
+            halted = hooks.branching_halted(state)
+        except (EsolangError, TimeoutError, *_BRANCH_RUNTIME_ERRORS) as error:
+            fault = _branch_halt_fault(machine, adapter, error, at_root=state is root)
+            failure = fault if failure is None else failure
             continue
-        # `>=`: a negative limit never equals a count rising from zero, so
-        # the cap switched itself off and the caller hung.
-        if len(seen) >= limit:
-            error = _ProofBudgetExhaustedError if evidence else TimeoutError
-            raise with_hint(
-                error(
-                    f"undecided after {limit} branching states: the reachable "
-                    "graph may be unbounded"
-                ),
-                (
-                    "increase the branching state limit if feasible; the "
-                    "result remains undecided"
-                ),
-            )
-        seen.add(state)
-        if machine.branching_halted(state):
+        if halted is not False:
+            _check_branch_halt(halted, _BranchingUnavailableError)
             proof = (
                 BranchProof(root, tuple(transitions), halts=True, terminal=state)
-                if transitions is not None
+                if transitions is not None and not forked
                 else None
             )
-            return _BranchResult(halts=True, forked=forked, proof=proof)
-        remaining = limit - len(seen)
-        successors = machine.branching_successors(state, remaining)
-        if successors is None:
-            error = (
-                _ProofBudgetExhaustedError
-                if evidence and remaining == 0
-                else TimeoutError
+            return _checked_branch_result(
+                _BranchResult(halts=True, forked=forked, proof=proof), check_receiver
             )
-            raise with_hint(
-                error(
-                    "undecided: a branching transition cannot be safely forked: "
-                    "it needs input or exceeds the outcome budget"
-                ),
-                (
-                    "increase the branch limit, or use fixed input and a seeded "
-                    "single-path run; that "
-                    "does not decide all random paths"
-                ),
+        try:
+            successors = hooks.branching_successors(state, limit)
+        except ExecutionBudgetError:
+            raise
+        except (EsolangError, TimeoutError) as error:
+            failure = error if failure is None else failure
+            continue
+        except _BRANCH_RUNTIME_ERRORS as error:
+            if language is None:
+                raise
+            failure = _branch_fault(error, language) if failure is None else failure
+            continue
+        successors = (
+            successors
+            if type(successors) is tuple or successors is None
+            else capture(successors, limit)
+        )
+        count = 0 if successors is None else len(successors)
+        if successors is None or count > limit:
+            failure = _unforkable_branch() if failure is None else failure
+            continue
+        if not count:
+            raise _BranchingUnavailableError(
+                "branching transition requires a successor"
             )
-        # An error dead end cannot prove an infinite execution.
-        if not successors:
-            raise TypeError("branching transition requires a successor")
-        forked = forked or len(successors) > 1
+        forked = forked or count > 1
         if transitions is not None:
-            outcomes = tuple(successors)
-            transitions.append((state, outcomes))
-            pending.extend(outcomes)
-        else:
-            pending.extend(successors)
+            transitions.append((state, tuple(successors)))
+        for outcome in successors:
+            if _has_backing_type(outcome, BranchFailure):
+                if failure is None:
+                    failure = (
+                        _unforkable_branch() if outcome.error is None else outcome.error
+                    )
+                # Only a closed graph or an unforked clean run supplies evidence.
+                transitions = None
+                continue
+            try:
+                if outcome in discovered:
+                    continue
+                if len(discovered) == limit:
+                    exceeded = True
+                else:
+                    discovered.add(outcome)
+                    pending.append(outcome)
+            except TypeError:
+                _check_snapshot_hash(outcome, _ProofSnapshotUnavailableError)
+                raise
+    if failure is not None or exceeded:
+        raise (
+            failure if failure is not None else _branch_budget(limit, evidence=evidence)
+        )
     proof = (
         BranchProof(root, tuple(transitions), halts=False)
         if transitions is not None
         else None
     )
-    return _BranchResult(halts=False, forked=forked, proof=proof)
+    return _checked_branch_result(
+        _BranchResult(halts=False, forked=forked, proof=proof), check_receiver
+    )
 
 
 @runtime_checkable
@@ -393,14 +746,15 @@ def run_until_halt_or_ancestor(machine: _FramedMachine | VM, limit: int = 64) ->
     ``True`` on a halt, ``False`` once such a frame lands.  The input
     position carries the soundness (a base case one read away would
     otherwise be called a hang).  Misses bindings that differ every lap
-    (``f(x - 1)`` over unbounded ints); O(depth) per push.  ``limit`` bounds
-    pushes examined -- a repeat shows within a few frames (three across the
-    suite) -- and exhausting it raises :class:`TimeoutError`.  No call
-    stack, or a random machine, raises :class:`TypeError`.
+    (``f(x - 1)`` over unbounded ints); O(depth) per push. Installed framed
+    VMs retain entry state across calls to this detector. The limit bounds
+    new pushes examined. Exhausting it raises :class:`TimeoutError`.
+    No call stack, or a random machine, raises :class:`TypeError`.
     """
     limit = check_whole(limit, "limit")
+    check_receiver = _proof_receiver_check(machine)
     _refuse_random(machine, "replayed-ancestor")
-    machine = cast(
+    state = cast(
         _FramedMachine,
         _unwrap(
             machine,
@@ -410,35 +764,8 @@ def run_until_halt_or_ancestor(machine: _FramedMachine | VM, limit: int = 64) ->
             "otherwise try exact-state cycle detection",
         ),
     )
-    ancestors: list[tuple[int, Hashable]] = []
-    pushes = 0
-    while pushes < limit:
-        if machine.halted:
-            return True
-        depth_before = len(machine.frames)
-        machine.step()
-        if len(machine.frames) <= depth_before:
-            continue
-        pushes += 1
-        depth = len(machine.frames) - 1
-        # A frame at or above this depth belongs to a call that has since
-        # returned, so drop it rather than compare against a dead ancestor.
-        while ancestors and ancestors[-1][0] >= depth:
-            ancestors.pop()
-        key = machine.frame_entry_key(machine.frames[-1])
-        if any(key == ancestor for _, ancestor in ancestors):
-            return False
-        ancestors.append((depth, key))
-    raise with_hint(
-        TimeoutError(
-            f"undecided after {limit} pushed frames: neither halted nor repeated "
-            "an ancestor's entry state"
-        ),
-        (
-            "increase the pushed-frame limit; changing arguments "
-            "may prevent an ancestor match"
-        ),
-    )
+    runner = _proof_runner(machine, state)
+    return _drive_ancestor(state, runner, limit, check_receiver)
 
 
 @runtime_checkable
@@ -524,8 +851,9 @@ def run_until_halt_or_growth(machine: _TapeMachine | VM, limit: int = 100_000) -
     no tape, or a random machine, raises :class:`TypeError`.
     """
     limit = check_whole(limit, "limit")
+    check_receiver = _proof_receiver_check(machine)
     _refuse_random(machine, "tape-growth")
-    machine = cast(
+    state = cast(
         _TapeMachine,
         _unwrap(
             machine,
@@ -535,6 +863,7 @@ def run_until_halt_or_growth(machine: _TapeMachine | VM, limit: int = 100_000) -
             "otherwise try exact-state cycle detection",
         ),
     )
+    runner = _proof_runner(machine, state)
     # One record per position holds all three certificates.  ``snapshot``
     # keeps the broad, one-period comparison; ``origin`` proves a steady
     # wave after its first full phase; the ``wave_*`` fields are Brent's
@@ -542,15 +871,17 @@ def run_until_halt_or_growth(machine: _TapeMachine | VM, limit: int = 100_000) -
     # transient.  Every minimum is updated on each step because the proof
     # is invalid if the period ever reached the left edge.
     visits: dict[Hashable, _GrowthVisit] = {}
-    for _ in range(limit):
-        if machine.halted:
+    for completed in range(limit + 1 if limit else 0):
+        if _checked_halted(runner.halted):
+            if check_receiver is not None:
+                check_receiver()
             return True
-        ip, ptr, tape = machine.ip, machine.ptr, machine.tape
+        ip, ptr, tape = state.ip, state.ptr, state.tape
         for seen in visits.values():
             seen.lowest = min(seen.lowest, ptr)
             seen.origin_low = min(seen.origin_low, ptr)
             seen.wave_low = min(seen.wave_low, ptr)
-        cursor = machine.input_position()
+        cursor = state.input_position()
         current: _Snapshot = (ptr, tape, cursor)
         visit = visits.get(ip)
         if visit is None:
@@ -565,17 +896,17 @@ def run_until_halt_or_growth(machine: _TapeMachine | VM, limit: int = 100_000) -
                 wave_length=0,
             )
         else:
-            if _grows_forever(visit.snapshot, current, visit.lowest):
-                return False
-            if _grows_forever(visit.origin, current, visit.origin_low):
-                return False
-            # Unreached: by ablation each of the three arms proves every
-            # growth program in the suite alone.  Kept -- the corpus is a
-            # handful of programs, and an idle arm may decide a shape not
-            # yet written.
-            if _grows_forever(  # pragma: no cover - see above
-                visit.wave_before, current, visit.wave_low
+            # Each certificate alone proves the current corpus. The wave
+            # comparison still handles a phase beginning after a transient.
+            if (
+                _grows_forever(visit.snapshot, current, visit.lowest)
+                or _grows_forever(visit.origin, current, visit.origin_low)
+                or _grows_forever(  # pragma: no cover
+                    visit.wave_before, current, visit.wave_low
+                )
             ):
+                if check_receiver is not None:
+                    check_receiver()
                 return False
             visit.snapshot = current
             visit.lowest = ptr
@@ -585,8 +916,15 @@ def run_until_halt_or_growth(machine: _TapeMachine | VM, limit: int = 100_000) -
                 visit.wave_low = ptr
                 visit.wave_power *= 2
                 visit.wave_length = 0
-        machine.step()
-    if machine.halted:
+        if completed == limit:
+            break
+        if check_receiver is None:
+            runner.step()
+        else:
+            _step_proof_receiver(runner, check_receiver, completed)
+    if _checked_halted(runner.halted):
+        if check_receiver is not None:
+            check_receiver()
         return True
     raise with_hint(
         TimeoutError(
@@ -677,8 +1015,9 @@ def run_until_halt_or_value_growth(
     random machine.
     """
     limit = check_whole(limit, "limit")
+    check_receiver = _proof_receiver_check(machine)
     _refuse_random(machine, "value-growth")
-    machine = cast(
+    state = cast(
         _AffineMachine,
         _unwrap(
             machine,
@@ -688,6 +1027,7 @@ def run_until_halt_or_value_growth(
             "cells need exact-state cycle detection",
         ),
     )
+    runner = _proof_runner(machine, state)
     # One slack per step in a single log, and per key the last three steps
     # that visited it, so a lap is a slice rather than a list of its own.
     # Collecting slacks per waiting key would append once for every key
@@ -695,18 +1035,29 @@ def run_until_halt_or_value_growth(
     # such as ``>`` alone widening the tape every step.
     slacks: list[int | None] = []
     visits: dict[Hashable, list[_Visit]] = {}
-    for index in range(limit):
-        if machine.halted:
+    for index in range(limit + 1 if limit else 0):
+        if _checked_halted(runner.halted):
+            if check_receiver is not None:
+                check_receiver()
             return True
-        slacks.append(machine.clamp_slack)
-        key = machine.key
+        slacks.append(state.clamp_slack)
+        key = state.key
         seen = visits.setdefault(key, [])
-        seen.append((index, machine.values, machine.input_position()))
+        seen.append((index, state.values, state.input_position()))
         del seen[:-3]
         if len(seen) == 3 and _climbs_forever(seen, slacks):
+            if check_receiver is not None:
+                check_receiver()
             return False
-        machine.step()
-    if machine.halted:
+        if index == limit:
+            break
+        if check_receiver is None:
+            runner.step()
+        else:
+            _step_proof_receiver(runner, check_receiver, index)
+    if _checked_halted(runner.halted):
+        if check_receiver is not None:
+            check_receiver()
         return True
     raise with_hint(
         TimeoutError(
@@ -759,6 +1110,19 @@ def _clamps_hold(before: list[int | None], after: list[int | None]) -> bool:
     return True
 
 
+_PROOF_METHODS: dict[type[Any], tuple[str, ...]] = {
+    _StepMachine: ("step", "snapshot"),
+    _BranchingStepMachine: (
+        "branching_snapshot",
+        "branching_halted",
+        "branching_successors",
+    ),
+    _FramedMachine: ("step", "frame_entry_key"),
+    _TapeMachine: ("step", "input_position"),
+    _AffineMachine: ("step", "input_position"),
+}
+
+
 def run_until_halt(
     machine: _SteppableMachine | VM,
     limit: int | None = None,
@@ -768,12 +1132,29 @@ def run_until_halt(
     """Step ``machine`` until it halts, or the budget or ``stop`` ends it.
 
     Proves nothing: ``True`` halted, ``False`` still going.  ``limit`` in
-    steps, ``None`` unbounded.  ``stop`` is checked *before* each step
-    (what a breakpoint means).  The machine is left where it stopped.
+    steps, ``None`` unbounded. The zero-argument ``stop`` callback is
+    checked *before* a permitted step. The machine is left where it stopped.
     """
     if limit is not None:
         limit = check_whole(limit, "limit")
+    if stop is not None:
+        _check_stop(stop)
+    _check_driver(machine, "machine")
     return _drive_until_halt(machine, limit, stop=stop) is not None
+
+
+def _check_stop(stop: object) -> None:
+    """Refuse malformed predicates before a zero budget or halt hides them."""
+    if not callable(stop):
+        raise ArgumentError("stop must be callable or None")
+    try:
+        parameters = _call_signature(stop)
+    except (TypeError, ValueError):
+        return  # Callables such as bool do not expose an inspectable signature.
+    try:
+        parameters.bind()
+    except TypeError as error:
+        raise ArgumentError("stop must be callable without arguments") from error
 
 
 def _drive_until_halt(
@@ -782,19 +1163,28 @@ def _drive_until_halt(
     *,
     stop: Callable[[], bool] | None = None,
     on_fault: Callable[[EsolangError, int], None] | None = None,
+    check_active: Callable[[], None] | None = None,
 ) -> int | None:
     """Count completed commands on halt or fault, returning None on a stop."""
+    _checked_adapter(machine)
     steps = 0
     try:
-        while not machine.halted:
-            if stop is not None and stop():
-                return None
+        while not _checked_halted(machine.halted):
+            if check_active is not None:
+                check_active()
             if limit is not None and steps >= limit:
                 return None
+            if stop is not None:
+                requested = bool(stop())
+                if _checked_halted(machine.halted):
+                    break
+                if requested:
+                    return None
             machine.step()
             steps += 1
     except EsolangError as error:
         if on_fault is not None:
             on_fault(error, steps)
         raise
+    _checked_adapter(machine)
     return steps

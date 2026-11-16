@@ -35,7 +35,7 @@ Errors:
         (including a third on stage), a second person with not exactly two on
         stage, a division by zero, a factorial or square root of a negative,
         a pop from an empty stack, an unprintable character code.
-    InterpreterLimitError: an expression nested past the host recursion limit.
+    InterpreterLimitError: expression nesting exceeds the configured recursion limit.
 
 Decisions:
     * Word lists: ``words.toml`` (SPL 1.2.1 lists via shakespearelang 1.0.0).
@@ -66,11 +66,13 @@ from esolangs.languages.shakespeare._syntax import Expr, Op, parse
 from esolangs.languages.shakespeare.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.memory import format_integer
 
 #: A persistent stack: ``(top, rest)`` cells, ``None`` for empty.
 type _Stack = tuple[int, _Stack] | None
@@ -144,19 +146,33 @@ _BINARY: dict[str, Callable[[int, int], int]] = {
 
 
 def _eval(expr: Expr, state: _State, speaker: int) -> int:
-    kind = expr[0]
-    if kind == "const":
-        return int(expr[1])
-    if kind == "me":
-        return state.values[speaker]
-    if kind == "you":
-        return state.values[_listener(state, speaker)]
-    if kind == "name":
-        return state.values[expr[1]]
-    if kind == "un":
-        return _UNARY[expr[1]](_eval(expr[2], state, speaker))
-    left = _eval(expr[2], state, speaker)
-    return _BINARY[expr[1]](left, _eval(expr[3], state, speaker))
+    pending: list[tuple[str, Expr | None, int | None]] = []
+    while True:
+        while (kind := expr[0]) in ("un", "bin"):
+            pending.append((expr[1], expr[3] if kind == "bin" else None, None))
+            expr = expr[2]
+        if kind == "const":
+            value = int(expr[1])
+        elif kind == "me":
+            value = state.values[speaker]
+        elif kind == "you":
+            value = state.values[_listener(state, speaker)]
+        else:
+            value = state.values[expr[1]]
+
+        while pending:
+            operator, right, left = pending.pop()
+            if right is not None:
+                pending.append((operator, None, value))
+                expr = right
+                break
+            value = (
+                _UNARY[operator](value)
+                if left is None
+                else _BINARY[operator](left, value)
+            )
+        else:
+            return value
 
 
 def _active(state: _State, op: Op) -> bool:
@@ -176,7 +192,7 @@ def _put[T](items: tuple[T, ...], index: int, item: T) -> tuple[T, ...]:
 def _show(code: int) -> str:
     if not 0 <= code <= 0x10FFFF or 0xD800 <= code <= 0xDFFF:
         raise HaltError(
-            f"Shakespeare cannot print the character code {code}",
+            f"Shakespeare cannot print the character code {format_integer(code)}",
             hint="print a code point in 0..0x10FFFF outside the surrogates",
         )
     return chr(code)
@@ -241,7 +257,7 @@ def _advance(
             state.flag,
         ), None
     if kind == "num_out":
-        return state, str(state.values[target])
+        return state, format_integer(state.values[target])
     if kind == "chr_out":
         return state, _show(state.values[target])
     if kind == "push":
@@ -289,6 +305,8 @@ class _Machine:
         image = _prepare_source(code) if isinstance(code, str) else code
         size, self.ops = image
         self.io = io
+        self._rejected = RejectedInput()
+        self._writer = _BufferedOutput()
         self.state = _State(0, (0,) * size, (None,) * size, (), flag=False)
 
     @property
@@ -309,18 +327,23 @@ class _Machine:
                 value, rest = rest
                 values.append(value)
             stacks.append(tuple(reversed(values)))
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=self.state.pc,
+            instruction=WorkspaceVariant("pending_output", (self.state.pc, accepted))
+            if accepted
+            else self.state.pc,
             values=self.state.values,
             stacks=tuple(stacks),
             stage=self.state.stage,
             condition=self.state.flag,
-            input_cursor=self.io.progress(),
+            input_cursor=self._rejected.cursor(self.io.progress()),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         s = self.state
-        return (s.pc, s.values, s.stacks, s.stage, s.flag, self.io.progress())
+        boundary = (s.pc, s.values, s.stacks, s.stage, s.flag, self.io.progress())
+        accepted = self._writer.accepted
+        return self._rejected.snapshot((*boundary, accepted) if accepted else boundary)
 
     def step(self) -> None:
         if self.halted:
@@ -329,11 +352,15 @@ class _Machine:
         value = None
         if op.kind in _READS and _active(self.state, op):
             _listener(self.state, op.speaker)
-            read = self.io.input_num if op.kind == "num_in" else self.io.input_char
-            value = read()
-        self.state, out = _advance(self.state, op, value)
+            value = (
+                self._rejected.read(self.io, self.io.input_num)
+                if op.kind == "num_in"
+                else self.io.input_char()
+            )
+        state, out = _advance(self.state, op, value)
         if out is not None:
-            self.io.print_str(out)
+            self._writer.write(self.io, out)
+        self.state = state
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

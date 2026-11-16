@@ -1,15 +1,18 @@
 """Tests for the DINAC interpreter, pinned to the wiki's examples."""
 
+from dataclasses import replace
 from itertools import product
 
 import pytest
 
-from esolangs.exceptions import HaltError
-from esolangs.languages.dinac.interpreter import _Machine, run
+from esolangs import Catalog, ExecutionLimits, Language
+from esolangs.exceptions import HaltError, ProgramError
+from esolangs.languages.dinac.interpreter import _Frame, _Machine, _Value, run
 from esolangs.languages.dinac.tests.oracle_checks import check_raw_dinac
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from tests.interpreters.runner import native_runner
+from tests.support.vm_support import assert_rejected_output_retry
 
 # Two lines carry a trailing space: ``OUT ' `` is the space of the greeting,
 # ``OUT 'r `` has a stray one the parser must tolerate.
@@ -140,6 +143,16 @@ def test_cat_as_written_drops_its_first_character_and_ends_on_nul() -> None:
 
 
 def test_repaired_cat_echoes_its_input(monkeypatch) -> None:
+    assert_rejected_output_retry(
+        "DINAC",
+        "OUT 42",
+        "42",
+        "42",
+        prefix=0,
+        monkeypatch=monkeypatch,
+        unchanged_if_unwritten=True,
+        following_writes=(),
+    )
     assert out(CAT_REPAIRED, "Hi!\nok") == "Hi!\nok"
     from esolangs.languages.dinac import interpreter
     from tests.support.prepared_support import check_image_reuse
@@ -285,6 +298,68 @@ def test_a_loop_inside_a_function_is_provably_endless() -> None:
     code = "DEF/00 spin n:00\n    WHILE 01\n        OUT n\n    GIVE n\nOUT spin(01)"
     assert run_until_halt_or_cycle(_Machine(code, ScriptedIO())) is False
 
+    _check_cycle_record_transport()
+
+
+def _check_cycle_record_transport() -> None:
+    code = (
+        "DEF/00 echo n:00\n"
+        "    GIVE n\n"
+        "DEF/00 spin n:00\n"
+        "    WHILE n\n"
+        "        OUT echo(n)\n"
+        "    GIVE n\n"
+        "SET marker:'Z\n"
+        "OUT echo(02) = spin(01)"
+    )
+    stock = Language("DINAC")
+    declaration = stock.catalog.languages[stock.name]
+    contract = replace(
+        declaration.contract,
+        answer_mode="termination",
+        answer_values=("halts", "diverges"),
+    )
+    api = Catalog([replace(declaration, contract=contract)]).bind(stock.name)
+    program = api.from_source(code)
+    local = api.evaluate(program, [0], limits=ExecutionLimits(max_steps=25))
+    worker = api.evaluate(
+        program, [0], limits=ExecutionLimits(max_steps=25, total_timeout=3)
+    )
+    assert local == worker
+    assert local.observation.output == "01"
+    assert local.observation.steps == 12
+    for result in (local, worker):
+        cycle = result.termination.cycle
+        assert cycle is not None
+        state, cursor = cycle.state
+        callee, (caller, outer) = state
+        assert type(callee) is type(caller) is _Frame
+        assert outer is None
+        assert cursor == 0
+        values = (
+            callee.scope[0],
+            callee.returned,
+            caller.scope[0],
+            caller.pending[2][1],
+            caller.pending[3][2][0][1],
+        )
+        assert all(type(value) is _Value for value in values)
+        assert [value.render() for value in values] == ["01", "01", "Z", "02", "01"]
+
+        io = ScriptedIO()
+        replay = _Machine(code, io)
+        replay.state = state
+        for _ in range(cycle.repeat_pass - cycle.first_pass):
+            replay.step()
+        assert replay.snapshot() == cycle.state
+        assert io.getvalue() == "01"
+
+    halting = code.replace("spin(01)", "spin(00)")
+    assert stock.run(halting).output == "00"
+    assert api.evaluate(
+        api.from_source(halting), [0], limits=ExecutionLimits(max_steps=25)
+    ).termination.halts
+
 
 def test_runaway_recursion_grows_frames_without_a_python_recursion_error() -> None:
     machine = _Machine("DEF/00 f n:00\n    GIVE f(n)\nOUT f(01)", ScriptedIO())
@@ -301,6 +376,46 @@ def test_debugger_views() -> None:
     assert machine.memory == [5]
     assert machine.stack == ["<top>", "f"]
     assert machine.ind == 0
+
+    api = Language("DINAC")
+    depth = 1200
+    source = (
+        "DEF/00 f n:00\n    GIVE n\nOUT 'Z\nOUT "
+        + "(" * depth
+        + "'A"
+        + ")" * depth
+        + "\nOUT "
+        + "~" * depth
+        + "f(01)"
+    )
+    native = api.run(source)
+    assert native.output == "ZA01"
+    prepared = api.prepare(source)
+    assert prepared.run() == native
+    limits = ExecutionLimits(max_steps=6)
+    bounded = api.run(source, limits=limits)
+    assert replace(bounded, steps=None) == native
+    assert prepared.run(limits=limits) == bounded
+    assert api.run(source, limits=limits, isolated=True) == bounded
+    debug = api.make_debugger(source)
+    assert debug.run(limits=limits) == "halted"
+    assert debug.observation == bounded
+    machine = _Machine(source, ScriptedIO())
+    for _ in range(3):
+        machine.step()
+    assert machine.stack == ["<top>", "f"]
+    assert machine.workspace_snapshot().model.name == "dinac-v1"
+    with pytest.raises(ProgramError, match="unclosed parenthesis"):
+        api.run("OUT " + "(" * depth + "01" + ")" * (depth - 1))
+
+    depth = 550
+    blocks = (
+        "DEF/00 f\n"
+        + "".join("    " * level + "WHILE 01\n" for level in range(1, depth + 1))
+        + "    " * (depth + 1)
+        + "GIVE 41\nOUT f()"
+    )
+    assert api.run(blocks, limits=ExecutionLimits(max_steps=depth + 4)).output == "41"
 
 
 def test_null_retains_parameter_and_local_types() -> None:

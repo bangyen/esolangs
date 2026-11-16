@@ -85,7 +85,9 @@ def test_api_refuses_bad_source() -> None:
 )
 def test_api_refuses_raster_for_text_answer(name: str) -> None:
     raster = esolangs.generate(first(source_kind="raster"), "0110").source
-    with pytest.raises(esolangs.ProgramError, match="string of source"):
+    with pytest.raises(
+        esolangs.ProgramError, match="requires text source, but the program is a Raster"
+    ):
         _evaluate(name, raster, inputs=2)
 
 
@@ -110,6 +112,10 @@ def test_answer_rejection_keeps_successful_execution_evidence() -> None:
     ("changes", "message"),
     [
         ({"answer_mode": "termination"}, "invalid termination answer encoding"),
+        (
+            {"answer_mode": "termination", "answer_values": ("halts",)},
+            "invalid answer encoding",
+        ),
         ({"answer_mode": "unknown"}, "invalid answer mode"),
         ({"answer_values": ("1", "1")}, "invalid answer encoding"),
         ({"answer_values": ("1",)}, "invalid answer encoding"),
@@ -151,9 +157,10 @@ def test_invalid_answer_contracts_stop_before_execution(
             with pytest.raises(esolangs.ProgramError, match=message) as caught:
                 evaluate(limits=limits)
             assert caught.value.observation is None
-    if changes.get("answer_mode") != "termination":
-        with pytest.raises(esolangs.ProgramError, match=message):
-            scoped.read_answer("0")
+    with pytest.raises(esolangs.ArgumentError, match="output must be a string"):
+        scoped.read_answer(None)  # type: ignore[arg-type]
+    with pytest.raises(esolangs.ProgramError, match=message):
+        scoped.read_answer("0")
 
 
 @pytest.mark.parametrize(
@@ -374,6 +381,29 @@ def test_evaluation_requires_unfilled_template_for_embedded_inputs() -> None:
     for target in (filled, api.prepare(filled)):
         with pytest.raises(esolangs.ArgumentError, match="pass the unfilled template"):
             target.evaluate([0])
+
+    declaration = api.catalog.languages[api.name]
+    schema = esolangs.DialectSchema(api.name, {"mode": (0, 1)}, {"mode": 0})
+    refusal = esolangs.ArgumentError("retained dialect refused")
+    calls = []
+
+    def reject(**choices):
+        calls.append(choices)
+        raise refusal
+
+    runtime = replace(declaration.runtime, dialect=reject, dialect_schema=schema)
+    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
+    tagged = replace(template, settings=esolangs.DialectSettings(schema, mode=0))
+    for operation in (scoped.instantiate, scoped.evaluate):
+        for row, message in (([2], "each be 0 or 1"), ([0, 1], "1 input")):
+            with pytest.raises(esolangs.ArgumentError, match=message):
+                operation(tagged, row)
+            assert calls == []
+        with pytest.raises(esolangs.ArgumentError) as caught:
+            operation(tagged, [1])
+        assert caught.value is refusal
+        assert calls == [{"mode": 0}]
+        calls.clear()
 
 
 @pytest.mark.medium

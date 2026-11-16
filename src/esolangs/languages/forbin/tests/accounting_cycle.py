@@ -118,7 +118,7 @@ class Schedule:
             )
         globals_ = self.bindings(machine.state.environments[0].values)
         scopes = self.scopes(machine)
-        return (
+        state = (
             tuple(frames),
             machine.port.position,
             machine.state.bits,
@@ -126,6 +126,8 @@ class Schedule:
             globals_,
             scopes,
         )
+        pending = machine.pending_statement
+        return state if pending is None else (*state, pending)
 
 
 class Bijection:
@@ -259,15 +261,23 @@ class Observer:
         _, _, Variant, Snapshot, Model, _, Written, Oracle = self.context
         expected = row.machine
         assert expected is not None
-        assert set(vars(raw)) == {
+        assert len(raw._ancestor_entries) == max(0, len(expected.state.frames) - 1)
+        assert set(vars(raw)) - {"_ancestor_history"} == {  # Proof metadata.
             "io",
             "_length",
             "_serials",
             "_next_serial",
+            "_statement_input",
+            "_statement_output",
+            "_writer",
             "globals",
             "_global_scope",
             "state",
         }
+        replay, flushed = expected.pending_statement or ((), 0)
+        core.exact(raw._statement_input, list(replay))
+        core.exact(raw._statement_output, flushed)
+        assert raw._writer.accepted is None
         core.exact(raw._length, len(self.program.source))
         assert type(raw.globals) is MappingProxyType
         core.exact(list(raw.globals), [fn.name for fn in self.program.functions])

@@ -1,9 +1,7 @@
 """Run a Line source file through the shared interpreter entry point."""
 
-from esolangs.runtime._entry import script_main
-from esolangs.runtime._source import raster_source
-
-from . import run
+from esolangs.languages.line.interpreter import run
+from esolangs.runtime._entry import raster_script_main
 
 if __name__ == "__main__":
-    script_main(run, loader=raster_source)
+    raster_script_main("Line", run)

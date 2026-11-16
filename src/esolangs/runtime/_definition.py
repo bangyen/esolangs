@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from enum import StrEnum
+from reprlib import recursive_repr
+from types import FunctionType
 from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
-    from esolangs._dialect import DialectSchema
+    from esolangs._dialect import DialectSchema, Scalar
     from esolangs.runtime._capabilities import MachineCapabilities
 
 
@@ -82,6 +84,37 @@ type SourcePolicy = (
 )
 
 
+def _check_validator_defaults(
+    validator: FunctionType, defaults: dict[str, Scalar]
+) -> None:
+    """Read declared keyword defaults without evaluating annotations."""
+    code = validator.__code__
+    names = code.co_varnames
+    end = code.co_argcount
+    available: dict[str, object] = {}
+    positional = validator.__defaults__
+    if positional is not None:
+        count = min(end - code.co_posonlyargcount, tuple.__len__(positional))
+        if count:
+            values = tuple.__getitem__(positional, slice(-count, None))
+            available.update(zip(names[end - count : end], values, strict=True))
+    keyword = validator.__kwdefaults__
+    if keyword is not None:
+        keyword_names = names[end : end + code.co_kwonlyargcount]
+        available.update(
+            (name, value)
+            for name, value in dict.items(keyword)
+            if type(name) is str and name in keyword_names
+        )
+    for name, expected in defaults.items():
+        if name in available and (
+            type(actual := available[name]) is not type(expected) or actual != expected
+        ):
+            raise ValueError(
+                f"dialect validator default for {name} disagrees with its schema"
+            )
+
+
 @dataclass(frozen=True)
 class RuntimeSpec:
     """Interpreter, source representation and language-defined runtime choices."""
@@ -110,8 +143,14 @@ class RuntimeSpec:
     #: Explicit machine traits and optional debug surface.
     capabilities: MachineCapabilities = field(kw_only=True)
 
+    @recursive_repr()
+    def __repr__(self) -> str:
+        from esolangs.runtime.memory import repr_record
+
+        return repr_record(self, fields(RuntimeSpec))
+
     def __post_init__(self) -> None:
-        """Require lifecycle declarations and exact dialect defaults."""
+        """Require lifecycle declarations and valid runtime defaults."""
         if type(self.source_policy) not in (
             TextSourcePolicy,
             LineSourcePolicy,
@@ -124,13 +163,43 @@ class RuntimeSpec:
             raise TypeError("runtime capabilities must be declared")
         for name in ("machine_preparation", "completion_entrypoint"):
             value = getattr(self, name)
-            if not isinstance(value, str) or not value.isidentifier():
+            if (
+                not issubclass(type(value), str)
+                or not (identifier := str.__str__(value)).isidentifier()
+            ):
                 raise ValueError(f"runtime {name} must name a declared entry point")
+            if type(value) is not str:
+                object.__setattr__(self, name, identifier)
+        interpreter = self.interpreter
+        if interpreter is not None:
+            if not issubclass(type(interpreter), str):
+                raise ValueError("runtime interpreter must be a string or None")
+            if type(interpreter) is not str:
+                object.__setattr__(self, "interpreter", str.__str__(interpreter))
+        seed = self.reproducible_seed
+        if type(seed) is bool or not issubclass(type(seed), int):
+            from esolangs.exceptions import ArgumentError
+            from esolangs.runtime._validate import _argument_repr
+
+            raise ArgumentError(
+                f"reproducible_seed must be an integer, got {_argument_repr(seed)}"
+            )
+        if type(seed) is not int:
+            object.__setattr__(self, "reproducible_seed", int.__int__(seed))
         if self.dialect is None:
             if self.dialect_schema is not None:
                 raise ValueError("dialect metadata requires a validator")
-        elif self.dialect_schema is None or not self.dialect_schema.choices:
+            return
+        if self.dialect_schema is None or not (
+            defaults := self.dialect_schema.defaults
+        ):
             raise ValueError("dialect validator requires an explicit schema")
+        if "scale" in defaults and self.capabilities.supports_scale:
+            raise ValueError("dialect setting scale conflicts with raster scale")
+        if "rng" in defaults and self.random:
+            raise ValueError("dialect setting rng conflicts with runtime randomness")
+        if isinstance(self.dialect, FunctionType):
+            _check_validator_defaults(self.dialect, defaults)
 
     @property
     def split(self) -> bool:

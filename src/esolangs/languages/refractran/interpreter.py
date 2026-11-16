@@ -35,8 +35,9 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.memory import parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
 _FRACTION = re.compile("([0-9]+)/([0-9]+)")
@@ -60,15 +61,18 @@ def _parse(code: str) -> _Image:
     initial = 1
     for term in tokens[0][0].split("*"):
         match = re.fullmatch(r"([0-9]+)(?:\^([0-9]+))?", term)
-        if match is None or int(match[1]) <= 0:
+        if match is None or not (base := parse_integer(match[1])):
             raise syntax_error("invalid initial integer", "use positive factors")
-        initial *= int(match[1]) ** int(match[2] or "1")
+        initial *= base ** (parse_integer(match[2]) if match[2] is not None else 1)
     fractions = []
     for token in tokens[1:]:
         match = _FRACTION.fullmatch(token[0])
-        if match is None or int(match[1]) <= 0 or int(match[2]) <= 0:
+        if (
+            match is None
+            or not (a := parse_integer(match[1]))
+            or not (b := parse_integer(match[2]))
+        ):
             raise syntax_error("invalid fraction", "use positive numerator/denominator")
-        a, b = int(match[1]), int(match[2])
         divisor = math.gcd(a, b)
         fractions.append((a // divisor, b // divisor))
     return initial, tuple(fractions), tuple(token.start() for token in tokens[1:])
@@ -100,6 +104,7 @@ class _Machine:
         )
         self.state = _State(0, value, 1)
         self.io = io
+        self._writer = _BufferedOutput()
         self.printed = False
 
     @property
@@ -120,24 +125,31 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
             instruction=self.state.cursor,
             integer=self.state.value,
             direction=self.state.direction,
-            printed=self.printed,
+            printed=(
+                WorkspaceVariant("pending_output", (self.printed, accepted))
+                if accepted
+                else self.printed
+            ),
             input_cursor=self.io.progress(),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return all mutable execution state and the input cursor."""
-        return (*self.state, self.printed, self.io.progress())
+        boundary = (*self.state, self.printed, self.io.progress())
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
         """Inspect a fraction, or dump the integer after exiting the list."""
         if self.halted:
             return
         if not 0 <= self.state.cursor < len(self.fractions):
-            self.io.print_str(format(self.state.value, "b"))
+            self._writer.write(self.io, format(self.state.value, "b"))
             self.printed = True
         else:
             self.state = _advance(self.state, self.fractions)

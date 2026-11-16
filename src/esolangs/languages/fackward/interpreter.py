@@ -58,8 +58,9 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.memory import format_integer, parse_integer
 
 _FUNCTIONS = frozenset("+-*/%:~!$(<)H")
 _NUMERIC = {"+": 2, "-": 1, "*": 2, "/": 2, "%": 1}
@@ -100,7 +101,7 @@ def parse(code: str) -> _Stack:
             j = i
             while j < len(code) and code[j].isdigit() and code[j].isascii():
                 j += 1
-            levels[-1].append(int(code[i:j]))
+            levels[-1].append(parse_integer(code[i:j]))
             i = j
             continue
         if c == "[":
@@ -184,7 +185,7 @@ def _apply(name: str, args: list[_Value]) -> list[_Value]:
             return [a * more[0]]
         if name == "/":
             if more[0] == 0:
-                raise HaltError(f"Fackward: / of {a} by 0")
+                raise HaltError(f"Fackward: / of {format_integer(a)} by 0")
             return [a // more[0]]
         return [int(a == 0)]
     if name == ":":
@@ -198,7 +199,9 @@ def _apply(name: str, args: list[_Value]) -> list[_Value]:
     if name == "$":
         count = cast(int, args[0])
         if count < 0:
-            raise HaltError(f"Fackward: $ with the negative count {count}")
+            raise HaltError(
+                f"Fackward: $ with the negative count {format_integer(count)}"
+            )
         return [args[1]] * count
     block = cast(Block, args[0])
     if name == "<":
@@ -226,7 +229,9 @@ def _advance(state: _State, value: int | None = None) -> tuple[_State, str | Non
     top, rest = forward
     if type(top) is int:
         if not (0 <= top <= sys.maxunicode and not 0xD800 <= top <= 0xDFFF):
-            raise HaltError(f"Fackward: printing {top}, which is no code point")
+            raise HaltError(
+                f"Fackward: printing {format_integer(top)}, which is no code point"
+            )
         return (rest, backward, True, swapped, False), chr(top)
     if isinstance(top, str):
         args = _arguments(top, rest)
@@ -252,6 +257,7 @@ class _Machine:
 
     def __init__(self, code: str | _Stack, io: IO) -> None:
         self.io = io
+        self._writer = _BufferedOutput()
         stack = parse(code) if isinstance(code, str) else code
         self.state: _State = (stack, None, False, False, False)
 
@@ -279,10 +285,16 @@ class _Machine:
                 out.append(value(item))
             return tuple(out)
 
+        active = self.state[2]
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
             forward=stack(self.state[0]),
             backward=stack(self.state[1]),
-            active=self.state[2],
+            active=(
+                WorkspaceVariant("pending_output", (active, accepted))
+                if accepted
+                else active
+            ),
             swapped=self.state[3],
             stopped=self.state[4],
             input_cursor=self.io.progress(),
@@ -295,7 +307,9 @@ class _Machine:
         a cell, and a 930-deep stack overflowed it.
         """
         forward, backward, *flags = self.state
-        return (_flat(forward), _flat(backward), *flags, self.io.progress())
+        boundary = (_flat(forward), _flat(backward), *flags, self.io.progress())
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
         """Run one step, reading first when it is a reading swap."""
@@ -308,9 +322,10 @@ class _Machine:
             except EOFError:
                 self.state = (*self.state[:4], True)
                 return
-        self.state, out = _advance(self.state, value)
+        state, out = _advance(self.state, value)
         if out is not None:
-            self.io.print_str(out)
+            self._writer.write(self.io, out)
+        self.state = state
 
 
 def _depth(stack: _Stack) -> int:

@@ -1,5 +1,6 @@
 """A Painter Ant through the shared API, CLI and machinery."""
 
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -102,6 +103,27 @@ def test_periodic_completion_renders_at_the_repeated_pass_boundary(source, expec
     assert io.getvalue() == expected
     assert not machine.halted
     machine.step()
+
+    class InterruptedDump(ScriptedIO):
+        first = True
+
+        def _write(self, value: object) -> None:
+            if self.first:
+                self.first = False
+                assert value == expected
+                super()._write(expected[:1])
+                raise esolangs.HaltError("writer temporarily unavailable")
+            super()._write(value)
+
+    port = InterruptedDump()
+    replay = _Machine(source, port)
+    with pytest.raises(esolangs.HaltError, match="writer temporarily unavailable"):
+        drive_periodic(replay, len(replay.prog), policy=Completion.PERIODIC)
+    assert replay.snapshot() == (*cycle.state, 1)
+    replay.step()
+    replay.step()
+    assert replay.snapshot() == cycle.state
+    assert port.getvalue() == expected
     assert io.getvalue() == expected
 
 
@@ -125,6 +147,76 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
     assert native.completion == report
     monkeypatch.setattr(interpreter._Machine, "completion", Completion.HALTED)
     assert esolangs.run("A Painter Ant", "P") == native
+
+    api = esolangs.Language("A Painter Ant")
+    record = api.catalog.languages[api.name]
+    hooks = {"commands_per_pass": 1, "snapshot": lambda: 0, "interrupt": lambda: None}
+
+    def prepare(_source, _options):
+        def initialize(io):
+            io.print_char(chr(io.input_char()))
+            return SimpleNamespace(step=lambda: None, halted=False, **hooks)
+
+        return initialize
+
+    monkeypatch.setattr(interpreter, "custom_prepare", prepare, raising=False)
+    scoped = esolangs.Catalog(
+        [
+            replace(
+                record,
+                runtime=replace(record.runtime, machine_preparation="custom_prepare"),
+            )
+        ]
+    ).bind(api.name)
+    prepared = scoped.prepare("P")
+    limits = esolangs.ExecutionLimits(max_steps=1)
+    for name, steps, diagnostic in (
+        ("snapshot", 0, "callable snapshot"),
+        ("interrupt", 1, "callable interrupt"),
+        ("commands_per_pass", 0, "pass stride"),
+    ):
+        valid = hooks.pop(name)
+        expected = esolangs.ExecutionResult("A", 1, 1, 0, steps=steps)
+        for failure in ({}, {name: object()}):
+            hooks.update(failure)
+            outcome = prepared.execute(stdin="A", limits=limits)
+            assert isinstance(outcome.error, esolangs.InterpreterLimitError)
+            assert diagnostic in str(outcome.error)
+            assert outcome.observation == outcome.error.observation == expected
+        hooks[name] = valid
+    for snapshot in (lambda: [0], lambda: ([0],)):
+        hooks["snapshot"] = snapshot
+        outcome = prepared.execute(stdin="A", limits=limits)
+        assert isinstance(outcome.error, esolangs.InterpreterLimitError)
+        assert "hashable state" in str(outcome.error)
+        assert (
+            outcome.observation
+            == outcome.error.observation
+            == esolangs.ExecutionResult("A", 1, 1, 0, steps=0)
+        )
+    hooks["snapshot"] = lambda: (0,)
+    observed = prepared.run(stdin="A", limits=limits)
+    assert observed.completion.cycle.state == (0,)
+    assert (observed.output, observed.steps, observed.completion.kind) == (
+        "A",
+        1,
+        Completion.PERIODIC,
+    )
+
+    original = esolangs.InputExhaustedError(0, 0, unit="character")
+
+    def refuse():
+        raise original
+
+    hooks["snapshot"] = refuse
+    outcome = scoped.execute("P", stdin="A", limits=limits)
+    assert outcome.error is original
+    assert (
+        outcome.observation
+        == original.observation
+        == esolangs.ExecutionResult("A", 1, 1, 0, steps=0)
+    )
+
     monkeypatch.setattr(
         vm,
         "interpreter_module",

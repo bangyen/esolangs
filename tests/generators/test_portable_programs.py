@@ -3,6 +3,8 @@
 import gzip
 import io
 import json
+import pickle
+import zlib
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -12,7 +14,7 @@ import esolangs
 from esolangs import ProgramArtifact
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_tokens
-from esolangs.generation.wrap import TokenWrapper
+from esolangs.generation.wrap import TokenWrapper, wrap_chars
 from esolangs.registry import LANGUAGES
 from esolangs.registry._backend import TemplateSpec
 from tests.support.dialect_support import CASES
@@ -131,10 +133,42 @@ def test_invalid_fields(field, value) -> None:
 
 
 def test_document_argument_and_invalid_settings() -> None:
+    class ReportedType:
+        def __init__(self, reported):
+            self.reported = reported
+
+        @property
+        def __class__(self):
+            return self.reported
+
     with pytest.raises(esolangs.ArgumentError, match="JSON string"):
         esolangs.from_json("Brainfuck", b"{}")
     with pytest.raises(esolangs.ArgumentError):
         esolangs.to_json("Brainfuck", "+.", settings={})
+    api = esolangs.Language(REFERENCE)
+    with pytest.raises(esolangs.ArgumentError, match="JSON string"):
+        api.from_json(ReportedType(str))
+    with pytest.raises(esolangs.ArgumentError, match="DialectSettings"):
+        api.to_json("+.", settings=ReportedType(esolangs.DialectSettings))
+    with pytest.raises(esolangs.ArgumentError, match="DialectSettings"):
+        ProgramArtifact(
+            "+.", REFERENCE, settings=ReportedType(esolangs.DialectSettings)
+        )
+    for kind in (str, esolangs.CompressedText, esolangs.Raster):
+        with pytest.raises(esolangs.ProgramError, match="a program needs"):
+            ProgramArtifact(ReportedType(kind), REFERENCE)
+    with pytest.raises(esolangs.ArgumentError, match="requires a language"):
+        ProgramArtifact("+.", ReportedType(str))
+    with pytest.raises(esolangs.ProgramError, match="gzip source must be bytes"):
+        esolangs.CompressedText(ReportedType(bytes))
+    with pytest.raises(esolangs.ArgumentError, match="TextLimits"):
+        esolangs.CompressedText.from_chunks(
+            ("+.",), limits=ReportedType(esolangs.TextLimits)
+        )
+    with pytest.raises(esolangs.ArgumentError, match="chunks must be strings"):
+        esolangs.CompressedText.from_chunks([ReportedType(str)])
+    with pytest.raises(esolangs.ArgumentError, match="one character"):
+        esolangs.CompressedText.repeated(ReportedType(str), 1)
 
     from tests.support.pick import first
 
@@ -160,7 +194,7 @@ def test_template_kind_requires_parameterized_language() -> None:
 
 
 @pytest.mark.parametrize("language", one(parameterized=True))
-def test_ordered_template_setters_round_trip(language: str) -> None:
+def test_ordered_template_setters_round_trip(language: str, tmp_path: Path) -> None:
     api = esolangs.Language(language)
     template = api.generate("01")
     assert isinstance(template, esolangs.TemplateArtifact)
@@ -169,15 +203,99 @@ def test_ordered_template_setters_round_trip(language: str) -> None:
     for supplied in (setters, [list(pair) for pair in setters], map(iter, setters)):
         bindings = replace(template.bindings, setters=supplied)
         assert bindings.setters == setters
-        assert api.to_json(replace(template, bindings=bindings)) == document
-    restored = api.from_json(document)
+        retained = replace(template, bindings=bindings)
+        assert retained.bindings is bindings
+        assert api.to_json(retained) == document
+
+    class AlternateInputs(esolangs.TemplateBindings):
+        @property
+        def inputs(self) -> int:
+            return super().inputs + 1
+
+    alternate = AlternateInputs(char=template.bindings.char, setters=setters)
+    converted = replace(template, bindings=alternate)
+    assert type(converted.bindings) is esolangs.TemplateBindings
+    assert api.to_json(converted) == document
+
+    class InvertedFill(esolangs.TemplateArtifact):
+        def fill(self, bits):
+            return super().fill([1 - bit for bit in bits])
+
+    customized = InvertedFill(
+        template.source,
+        template.language,
+        template.bindings,
+        settings=template.settings,
+        spans=template.spans,
+    )
+    assert api.to_json(customized) == document
+    restored = api.from_json(api.to_json(customized))
+    legacy = replace(template)
+    object.__setattr__(legacy, "bindings", alternate)
+    path = tmp_path / "program"
     for bit in (0, 1):
-        assert api.evaluate(restored, [bit]).answer == str(bit)
+        expected = template.fill([bit]).source
+        for shape in (tuple, list):
+
+            class AlternateSpans(shape):
+                def __iter__(self):
+                    yield (-1, -1)
+
+            supplied_spans = AlternateSpans(template.spans)
+            assert (
+                alternate.fill(template.source, [bit], spans=supplied_spans) == expected
+            )
+        assert api.read_answer(api.run(customized.fill([bit])).output) == str(1 - bit)
+        assert customized.evaluate([bit]).answer == str(bit)
+        assert api.instantiate(customized, [bit]).source == expected
+        for candidate in (template, converted, customized, restored, legacy):
+            assert api.evaluate(candidate, [bit]).answer == str(bit)
+            filled = api.instantiate(candidate, [bit], truth_table="01")
+            assert filled.source == expected
+            api.to_file(filled, path)
+            assert path.read_bytes() == expected.encode("utf-8")
+            assert api.read_answer(api.run(path).output) == str(bit)
 
     malformed = json.loads(document)
     malformed["setters"] = ["01"]
     with pytest.raises(esolangs.ProgramError, match="setters must be pairs of strings"):
         api.from_json(json.dumps(malformed))
+
+
+@pytest.mark.parametrize("language", one(parameterized=True))
+@pytest.mark.parametrize("sequence_type", [tuple, list])
+@pytest.mark.parametrize("level", ["inputs", "pair"])
+def test_portable_template_setters_follow_stored_order(
+    language: str, sequence_type: type, level: str
+) -> None:
+    class Reversed(sequence_type):
+        def __iter__(self):
+            return iter(self[::-1])
+
+    api = esolangs.Language(language)
+    generated = api.generate("0100")
+    assert isinstance(generated, esolangs.TemplateArtifact)
+    first, second = generated.bindings.setters
+    setters = (first, second[::-1])
+    control = replace(generated, bindings=replace(generated.bindings, setters=setters))
+    supplied = (
+        Reversed(setters)
+        if level == "inputs"
+        else tuple(Reversed(pair) for pair in setters)
+    )
+    bindings = replace(generated.bindings, setters=supplied)
+    artifact = replace(generated, bindings=bindings)
+    document = api.to_json(artifact)
+    assert document == api.to_json(control)
+    restored = api.from_json(document)
+    assert restored == control
+    for row, answer in enumerate("1000"):
+        bits = [row >> 1, row & 1]
+        assert (
+            api.evaluate(restored, bits).answer
+            == api.evaluate(control, bits).answer
+            == answer
+        )
 
 
 @pytest.mark.parametrize("language", one(parameterized=True))
@@ -210,6 +328,7 @@ def test_explicit_template_marker_round_trips_in_its_catalog(language: str) -> N
     template = api.generate("01", settings=api.settings())
     assert isinstance(template, esolangs.TemplateArtifact)
     legacy = api.to_json(template)
+    assert "generation_width" not in json.loads(legacy)
     assert api.to_json(api.from_json(legacy)) == legacy
 
     marker = "💡"
@@ -225,8 +344,32 @@ def test_explicit_template_marker_round_trips_in_its_catalog(language: str) -> N
     restored = esolangs.from_json(alias, document, catalog=api.catalog)
     assert restored == explicit
     assert esolangs.to_json(alias, restored, catalog=api.catalog) == document
+    saved = json.loads(document)
+    saved["language"] = f" {api.name.swapcase()} "
+    restored = api.from_json(json.dumps(saved))
+    assert restored == explicit
+    assert api.to_json(restored) == document
     for bit in (0, 1):
         assert api.evaluate(restored, [bit]).answer == str(bit)
+    for wrong_owner in (alias, None, 1):
+        saved["language"] = wrong_owner
+        with pytest.raises(esolangs.ProgramError, match="program language must be"):
+            api.from_json(json.dumps(saved))
+
+    # Supplying settings rebuilds the artifact at the source boundary.
+    width = 10**4301
+    sized = replace(explicit, settings=None, generation_width=width)
+    restored = api.from_json(api.to_json(sized, settings=explicit.settings))
+    assert restored == replace(explicit, generation_width=width)
+    for raw_width in (None, True, 0, -1, 8.0, "8"):
+        damaged = json.loads(document)
+        damaged["generation_width"] = raw_width
+        with pytest.raises(esolangs.ProgramError, match="generation_width must be"):
+            api.from_json(json.dumps(damaged))
+    damaged = json.loads(api.to_json(api.from_source("")))
+    damaged["generation_width"] = 8
+    with pytest.raises(esolangs.ProgramError, match="unexpected or missing fields"):
+        api.from_json(json.dumps(damaged))
 
 
 @pytest.mark.parametrize("language", one(parameterized=True))
@@ -311,6 +454,18 @@ def test_portable_storage_preserves_compression_for_text_languages(
     path.write_bytes(raw)
     assert api.from_file(path) == api.from_source(raw.decode("utf-8"))
 
+    owner = replace(LANGUAGES[REFERENCE], name=REFERENCE.upper())
+    scoped = esolangs.Catalog([owner]).bind(owner.name)
+    for source in (raw.decode("utf-8"), compressed):
+        original = scoped.from_source(source, settings=scoped.settings())
+        saved = scoped.to_json(original)
+        assert json.loads(saved)["language"] == owner.name != api.name
+        assert scoped.from_json(saved) == original
+        canonical = api.from_json(saved)
+        assert canonical == api.from_source(source, settings=api.settings())
+        assert json.loads(api.to_json(canonical))["language"] == api.name
+        assert api.prepare(canonical).run().output == "\x02"
+
 
 def test_portable_generation_preserves_backend_laid_out_compression(
     tmp_path: Path,
@@ -348,7 +503,12 @@ def test_portable_generation_honors_a_compressed_balancer() -> None:
     )
     compressed = esolangs.CompressedText.from_chunks((",.",), limits=original_limits)
     output = gzip.compress(b",.\n\n", mtime=1)
-    returned = esolangs.CompressedText(output, limits=returned_limits)
+
+    class AlternateBalance(esolangs.CompressedText):
+        def _inherit_limits(self, _original):
+            return self
+
+    returned = AlternateBalance(output, limits=returned_limits)
 
     def balance(request: BalanceRequest) -> esolangs.CompressedText:
         assert request.source == compressed
@@ -398,6 +558,10 @@ def test_compressed_reflow_uses_declared_text_hooks(*, balance: bool) -> None:
     limits = esolangs.TextLimits(plain_chars=0, generation_chars=20, gzip_bytes=100)
     compressed = esolangs.CompressedText.from_chunks((",.",), limits=limits)
 
+    class AlternateChunks(esolangs.CompressedText):
+        def chunks(self):
+            yield "-."
+
     def reflow(text: str, width: int | None = None) -> str:
         assert text == ",."
         return text + (" balance" if width is None else " width")
@@ -408,7 +572,11 @@ def test_compressed_reflow_uses_declared_text_hooks(*, balance: bool) -> None:
         wrap_balance=reflow if balance else None,
     )
     sources = []
-    for source in (",.", compressed):
+    for source in (
+        ",.",
+        compressed,
+        AlternateChunks(compressed.to_gzip(), limits=limits),
+    ):
         local = replace(
             original,
             backend=replace(backend, entrypoint=lambda _, source=source: source),
@@ -420,7 +588,8 @@ def test_compressed_reflow_uses_declared_text_hooks(*, balance: bool) -> None:
         for bit in (0, 1):
             assert api.evaluate(restored, [bit]).answer == str(bit)
         sources.append(restored.source)
-    plain, packed = sources
+    plain, packed, alternate = sources
+    assert alternate == packed
     assert isinstance(packed, esolangs.CompressedText)
     assert (
         "".join(packed.chunks()) == plain == (",. balance" if balance else ",. width")
@@ -548,6 +717,111 @@ def test_template_balancer_preserves_the_last_zero_width_slot() -> None:
         assert api.evaluate(restored, [bit]).answer == "0"
 
 
+def test_checked_portable_instantiation_accepts_balanced_eof_slot() -> None:
+    original = LANGUAGES[REFERENCE]
+    slot = InputSlot(0)
+    plain = layout_tokens(["+" * 48 + ".", slot], separator="")
+    balanced = layout_tokens(["+" * 24 + "\n" + "+" * 24 + ".", slot], separator="")
+    requests = []
+    extracted = []
+
+    def emit(request: GenerationRequest) -> TemplateLayout:
+        assert request not in requests
+        requests.append(request)
+        return plain
+
+    def setters(text: str, inputs: int):
+        key = text, inputs
+        assert key not in extracted
+        extracted.append(key)
+        return (("", ""),) * inputs
+
+    backend = replace(
+        original.backend,
+        entrypoint=emit,
+        template=TemplateSpec(setters=setters),
+        balance=lambda _: balanced,
+    )
+    api = esolangs.Catalog([replace(original, backend=backend)]).bind(REFERENCE)
+    record = api.generate("00", balance=True)
+    restored = api.from_json(api.to_json(record))
+    assert isinstance(restored, esolangs.TemplateArtifact)
+    assert restored == record
+    assert restored.spans == ((50, 50),)
+    requests.clear()
+    extracted.clear()
+    default = api.generate("00")
+    requests.clear()
+    extracted.clear()
+    assert api.run(api.instantiate(default, [1], truth_table="00")).output == "0"
+    assert [request.width for request in requests] == [None]
+    assert extracted == [(plain.source, 1)]
+    requests.clear()
+    extracted.clear()
+    with pytest.raises(esolangs.ProgramError, match="requires a slot-aware wrapper"):
+        api.generate("00", width=1)
+    for bit in (0, 1):
+        assert api.evaluate(restored, [bit]).answer == "0"
+        requests.clear()
+        extracted.clear()
+        filled = api.instantiate(restored, [bit], truth_table="00")
+        assert [request.width for request in requests] == [None]
+        assert extracted == [(plain.source, 1), (balanced.source, 1)]
+        assert filled == restored.fill([bit])
+        assert api.run(filled).output == "0"
+
+    changed = replace(restored, source="+" + restored.source, spans=((51, 51),))
+    assert api.run(changed.fill([0])).output == "1"
+    requests.clear()
+    extracted.clear()
+    with pytest.raises(esolangs.TemplateError, match="not the template"):
+        api.instantiate(changed, [0], truth_table="00")
+
+
+def test_checked_portable_instantiation_refuses_unbalanced_mismatch() -> None:
+    original = LANGUAGES[REFERENCE]
+    plain = layout_tokens(["+" * 48, InputSlot(1), "."], separator="")
+    backend = replace(
+        original.backend,
+        entrypoint=lambda _: plain,
+        template=TemplateSpec(pair=("x", "+")),
+        layout_width=False,
+        wrap=None,
+        balance=None,
+    )
+    declaration = replace(original, backend=backend)
+    api = esolangs.Catalog([declaration]).bind(REFERENCE)
+    record = api.generate("01")
+    restored = api.from_json(api.to_json(record))
+    assert isinstance(restored, esolangs.TemplateArtifact)
+    assert restored == record
+    assert [
+        api.run(api.instantiate(restored, [bit], truth_table="01")).output
+        for bit in (0, 1)
+    ] == ["0", "1"]
+
+    changed = replace(restored, source="+" + restored.source, spans=((49, 50),))
+    edited = api.from_json(api.to_json(changed))
+    assert isinstance(edited, esolangs.TemplateArtifact)
+    assert edited == changed
+    assert [api.run(edited.fill([bit])).output for bit in (0, 1)] == ["1", "2"]
+    with pytest.raises(esolangs.ProgramError, match="requires a slot-aware balancer"):
+        api.generate("01", balance=True)
+    with pytest.raises(esolangs.TemplateError, match="not the template"):
+        api.instantiate(edited, [1], truth_table="01")
+
+    fault = esolangs.ProgramError("declared balancer failed")
+
+    def fail(_request: BalanceRequest) -> TemplateLayout:
+        raise fault
+
+    declared = replace(declaration, backend=replace(backend, balance=fail))
+    configured = esolangs.Catalog([declared]).bind(REFERENCE)
+    with pytest.raises(esolangs.ProgramError) as refused:
+        configured.instantiate(edited, [1], truth_table="01")
+    assert refused.value is fault
+
+
 @pytest.mark.parametrize("source", ["", "+\n"])
 def test_template_layout_keeps_eof_slots_on_an_empty_line(source: str) -> None:
     layout = layout_tokens([source, InputSlot(0)], separator="")
@@ -557,10 +831,76 @@ def test_template_layout_keeps_eof_slots_on_an_empty_line(source: str) -> None:
     )
 
 
-def test_checked_portable_instantiation_uses_the_requested_native_width() -> None:
+def _check_width_provider_reuse() -> None:
     original = LANGUAGES[REFERENCE]
+    requests = []
+    extracted = []
 
     def emit(request: GenerationRequest) -> TemplateLayout:
+        assert request not in requests
+        requests.append(request)
+        return _identity_layout(request.width)
+
+    def setters(text: str, inputs: int):
+        key = text, inputs
+        assert key not in extracted
+        extracted.append(key)
+        return (("x", "+"),) * inputs
+
+    for layout_width in (False, True):
+        backend = replace(
+            original.backend,
+            entrypoint=emit,
+            template=TemplateSpec(setters=setters),
+            layout_width=layout_width,
+            wrap=None if layout_width else wrap_chars,
+        )
+        api = esolangs.Catalog([replace(original, backend=backend)]).bind(REFERENCE)
+        requests.clear()
+        extracted.clear()
+        generated = api.generate("01", width=8)
+        restored = api.from_json(api.to_json(generated))
+        assert isinstance(restored, esolangs.TemplateArtifact)
+        assert "\n" in restored.source
+        for bit, width in ((0, 8), (1, None)):
+            requests.clear()
+            extracted.clear()
+            filled = api.instantiate(restored, [bit], width=width, truth_table="01")
+            assert [request.width for request in requests] == (
+                [None, 8] if layout_width else [None]
+            )
+            extra = (
+                [(_identity_layout(1).source, 1)]
+                if width is None and not layout_width
+                else []
+            )
+            assert extracted == [
+                (_identity_layout().source, 1),
+                (restored.source, 1),
+                *extra,
+            ]
+            assert api.run(filled).output == str(bit)
+
+        altered = replace(
+            restored, bindings=replace(restored.bindings, setters=(("+", "x"),))
+        )
+        assert api.run(altered.fill([0])).output == "1"
+        requests.clear()
+        extracted.clear()
+        with pytest.raises(esolangs.TemplateError, match="not the template"):
+            api.instantiate(altered, [0], width=8, truth_table="01")
+        assert [request.width for request in requests] == [None]
+
+
+def test_checked_portable_instantiation_uses_the_requested_native_width() -> None:
+    _check_width_provider_reuse()
+    original = LANGUAGES[REFERENCE]
+    refuse_guesses = False
+    rejected_width = esolangs.ArgumentError("width is outside this renderer's domain")
+
+    def emit(request: GenerationRequest) -> TemplateLayout:
+        if refuse_guesses and request.width == 1:
+            raise rejected_width
         width = None if request.width is None else max(1, request.width - 1)
         return _identity_layout(width)
 
@@ -570,17 +910,134 @@ def test_checked_portable_instantiation_uses_the_requested_native_width() -> Non
         template=TemplateSpec(pair=("x", "+")),
         layout_width=True,
         wrap=None,
+        balance=lambda _: _identity_layout(9),
     )
     api = esolangs.Catalog([replace(original, backend=backend)]).bind(REFERENCE)
     record = api.generate("01", width=8)
     restored = api.from_json(api.to_json(record))
     assert isinstance(restored, esolangs.TemplateArtifact)
     assert restored == record
+    assert restored.generation_width == 8
     assert max(map(len, restored.source.splitlines())) == 7
+    pickled = pickle.loads(pickle.dumps(restored))
+    assert pickled == restored
+    legacy = api.from_json(api.to_json(replace(restored, generation_width=None)))
+    assert legacy.generation_width is None
     for bit in (0, 1):
-        filled = api.instantiate(restored, [bit], width=8, truth_table="01")
-        assert filled == restored.fill([bit])
+        for candidate in (record, restored, pickled):
+            filled = api.instantiate(candidate, [bit], truth_table="01")
+            assert filled == restored.fill([bit])
+            assert api.run(filled).output == str(bit)
+        filled = api.instantiate(legacy, [bit], width=8, truth_table="01")
         assert api.run(filled).output == str(bit)
+    for unchecked_width in (legacy, replace(restored, generation_width=9)):
+        with pytest.raises(esolangs.TemplateError, match="not the template"):
+            api.instantiate(unchecked_width, [1], truth_table="01")
+
+    refuse_guesses = True
+    assert api.run(api.instantiate(restored, [1], truth_table="01")).output == "1"
+    balanced = api.from_json(api.to_json(api.generate("01", balance=True)))
+    for bit in (0, 1):
+        filled = api.instantiate(balanced, [bit], truth_table="01")
+        assert api.run(filled).output == str(bit)
+    with pytest.raises(esolangs.ArgumentError) as caught:
+        api.instantiate(balanced, [1], width=1, truth_table="01")
+    assert caught.value is rejected_width
+
+    retired_width = esolangs.ArgumentError("renderer no longer accepts width 8")
+
+    def replacement_emit(request: GenerationRequest) -> TemplateLayout:
+        if request.width == 8:
+            raise retired_width
+        return _identity_layout(request.width)
+
+    replacement = esolangs.Catalog(
+        [replace(original, backend=replace(backend, entrypoint=replacement_emit))]
+    ).bind(REFERENCE)
+    migrated = replacement.from_json(api.to_json(restored))
+    for bit in (0, 1):
+        filled = replacement.instantiate(migrated, [bit], truth_table="01")
+        assert replacement.run(filled).output == str(bit)
+    with pytest.raises(esolangs.ArgumentError) as caught:
+        replacement.instantiate(migrated, [1], truth_table="01", width=8)
+    assert caught.value is retired_width
+
+    cap = esolangs.GeneratorCapError("renderer cannot lay out this width")
+
+    def restricted_emit(request: GenerationRequest) -> TemplateLayout:
+        if request.width in (1, 9):
+            raise cap
+        return _identity_layout(request.width)
+
+    declaration = replace(
+        original, backend=replace(backend, entrypoint=restricted_emit)
+    )
+    scoped = esolangs.Catalog([declaration]).bind(REFERENCE)
+    saved = scoped.generate("01", width=8)
+    portable = scoped.from_json(scoped.to_json(saved))
+    assert isinstance(portable, esolangs.TemplateArtifact)
+    assert portable == saved
+    assert max(map(len, portable.source.splitlines())) == 8
+    for bit in (0, 1):
+        expanded = scoped.instantiate(portable, [bit], truth_table="01")
+        assert expanded == saved.fill([bit])
+        assert scoped.run(expanded).output == str(bit)
+    with pytest.raises(esolangs.GeneratorCapError) as caught:
+        scoped.instantiate(portable, [1], truth_table="01", width=1)
+    assert caught.value is cap
+
+    changed = replace(
+        portable,
+        source="+" + portable.source,
+        spans=tuple((start + 1, end + 1) for start, end in portable.spans),
+    )
+    assert scoped.run(changed.fill([0])).output == "1"
+    with pytest.raises(esolangs.TemplateError, match="not the template"):
+        scoped.instantiate(changed, [0], truth_table="01")
+
+    def matcher(text, _plain, layout):
+        return text == layout(9)
+
+    custom = replace(
+        declaration, backend=replace(declaration.backend, same_layout=matcher)
+    )
+    with pytest.raises(esolangs.GeneratorCapError) as caught:
+        esolangs.Catalog([custom]).bind(REFERENCE).instantiate(
+            changed, [0], truth_table="01"
+        )
+    assert caught.value is cap
+
+    default_cap = esolangs.GeneratorCapError("renderer needs an explicit width")
+
+    def explicit_only(request: GenerationRequest) -> TemplateLayout:
+        if request.width is None:
+            raise default_cap
+        return restricted_emit(request)
+
+    explicit = esolangs.Catalog(
+        [replace(original, backend=replace(backend, entrypoint=explicit_only))]
+    ).bind(REFERENCE)
+    saved = explicit.generate("01", width=8)
+    restored = explicit.from_json(explicit.to_json(saved))
+    assert isinstance(restored, esolangs.TemplateArtifact)
+    assert restored == saved
+    for bit in (0, 1):
+        for width in (None, 8):
+            filled = explicit.instantiate(
+                restored, [bit], truth_table="01", width=width
+            )
+            assert filled == restored.fill([bit])
+            assert explicit.run(filled).output == str(bit)
+    with pytest.raises(esolangs.GeneratorCapError) as caught:
+        explicit.instantiate(restored, [1], truth_table="01", width=1)
+    assert caught.value is cap
+    with pytest.raises(esolangs.GeneratorCapError) as caught:
+        explicit.instantiate(
+            replace(restored, generation_width=None), [1], truth_table="01"
+        )
+    assert caught.value is default_cap
+    with pytest.raises(esolangs.TemplateError, match="not the template"):
+        explicit.instantiate(changed, [1], truth_table="01", width=8)
 
 
 @pytest.mark.parametrize("layout", [{"width": 8}, {"balance": True}])
@@ -630,6 +1087,39 @@ def test_portable_compression_respects_raw_export_budget() -> None:
         assert restored == expected
         with pytest.raises(esolangs.GeneratorCapError, match="raw text"):
             str(restored.source)
+
+
+def test_no_op_compressed_wrap_retains_the_archive_and_caps(tmp_path: Path) -> None:
+    source = "+" * 1000 + "."
+    size = len(source)
+    # This encoding can fit the program in fewer bytes than the default gzip.
+    encoder = zlib.compressobj(level=9, wbits=31, strategy=zlib.Z_RLE)
+    data = encoder.compress(source.encode()) + encoder.flush()
+    limits = esolangs.TextLimits(
+        plain_chars=size, generation_chars=size, gzip_bytes=len(data)
+    )
+
+    class CompressedSubclass(esolangs.CompressedText):
+        @property
+        def __class__(self):
+            return esolangs.Raster
+
+    compressed = CompressedSubclass(data, limits=limits)
+    wrapped = compressed.wrapped(size + 1)
+    assert wrapped is compressed
+    assert wrapped.limits is limits
+    with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
+        compressed.wrapped(size)
+    assert str(esolangs.CompressedText(data).wrapped(size)) == source + "\n"
+
+    api = esolangs.Language(REFERENCE)
+    restored = api.from_json(api.to_json(wrapped))
+    assert restored == api.from_source(esolangs.CompressedText(data, limits=limits))
+    assert api.run(restored).output == chr(1000 % 256)
+    path = tmp_path / "program.gz"
+    api.to_file(wrapped, path, gzip=True)
+    assert path.read_bytes() == data
+    assert api.run(api.from_file(path)).output == chr(1000 % 256)
 
 
 def test_portable_compression_retains_only_the_declared_budget_fields() -> None:

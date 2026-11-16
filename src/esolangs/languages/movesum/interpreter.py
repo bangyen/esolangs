@@ -52,11 +52,12 @@ from esolangs.exceptions import HaltError
 from esolangs.languages.movesum.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
@@ -155,6 +156,9 @@ class _Machine:
             _prepare_source(code) if isinstance(code, str) else code
         )
         self.state: _State | None = None
+        self._seed_inputs: list[int] = []
+        self._rejected_input = RejectedInput()
+        self._writer = _BufferedOutput()
 
     @property
     def halted(self) -> bool:
@@ -176,42 +180,88 @@ class _Machine:
         else:
             instruction, array, quiet, printed = self.state
             cells = frozenset(array.items())
+        pending = self._pending_input()
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=instruction,
+            instruction=(
+                instruction
+                if pending is None
+                else WorkspaceVariant("pending_input", (instruction, *pending))
+            ),
             cells=cells,
             quiet=quiet,
-            printed=printed,
+            printed=WorkspaceVariant("pending_output", (printed, accepted))
+            if accepted
+            else printed,
             input_cursor=self.io.progress(),
         )
 
     def snapshot(self) -> tuple[object, ...]:
+        boundary: tuple[object, ...]
         if self.state is None:
-            return (-1, frozenset(), 0, False, self.io.progress())
-        ind, array, quiet, printed = self.state
-        return (ind, frozenset(array.items()), quiet, printed, self.io.progress())
+            boundary = (-1, frozenset(), 0, False, self.io.progress())
+        else:
+            ind, array, quiet, printed = self.state
+            boundary = (
+                ind,
+                frozenset(array.items()),
+                quiet,
+                printed,
+                self.io.progress(),
+            )
+        pending = self._pending_input()
+        if pending is not None:
+            return (*boundary, pending)
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
+
+    def _pending_input(
+        self,
+    ) -> tuple[tuple[int, ...], tuple[str, str] | None] | None:
+        fault = self._rejected_input.details
+        if self._seed_inputs or fault is not None:
+            return tuple(self._seed_inputs), None if fault is None else (
+                fault[0],
+                fault[1],
+            )
+        return None
 
     def _number(self) -> int:
         try:
-            number = self.io.input_num()
+            number = self._rejected_input.read(self.io, self.io.input_num)
         except EOFError:
             return 0
         if number < 0:
-            raise HaltError(
+            rejection = HaltError(
                 f"negative input {format_integer(number)} in an unsigned array"
             )
+            self._rejected_input.remember(rejection)
+            raise rejection
         return number
 
     def _seed(self) -> _State:
         """Read the first line, replacing each ``42`` by an input number."""
+        accepted = iter(tuple(self._seed_inputs))
+
+        def seed_value(token: str) -> int:
+            if token != "42":
+                return parse_integer(token)
+            value = next(accepted, None)
+            if value is None:
+                value = self._number()
+                self._seed_inputs.append(value)
+            return value
+
         array: dict[int, int] = {}
         for key, value in self.pairs:
-            k = self._number() if key == "42" else parse_integer(key)
-            array[k] = self._number() if value == "42" else parse_integer(value)
+            k = seed_value(key)
+            array[k] = seed_value(value)
         return (0, MappingProxyType(array), 0, False)
 
     def step(self) -> None:
         if self.state is None:
             self.state = self._seed()
+            self._seed_inputs.clear()
             return
         if self.halted:
             return
@@ -221,7 +271,7 @@ class _Machine:
         pending, out = _advance(self.state, self.program, value)
         if out is not None:
             text = format_integer(out)
-            self.io.print_str(" " + text if spaced else text)
+            self._writer.write(self.io, " " + text if spaced else text)
         self.state = pending
 
 

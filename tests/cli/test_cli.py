@@ -6,6 +6,7 @@ import os
 import shlex
 import subprocess
 import sys
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -13,9 +14,18 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
-from esolangs.cli import _generate, main
-from esolangs.registry import LANGUAGES
-from tests.support.cli_support import _failure, _program, _refused, call_main, run_cli
+from esolangs.cli import _emit, _generate, main
+from esolangs.cli.io import _StdoutEncodingError
+from esolangs.registry import LANGUAGES, _table
+from esolangs.registry._backend import BooleanBackend
+from tests.support.cli_support import (
+    _failure,
+    _program,
+    _refused,
+    call_both,
+    call_main,
+    run_cli,
+)
 from tests.support.pick import first
 from tests.support.reference import REFERENCE
 
@@ -131,18 +141,31 @@ class TestInProcess:
         """A closed stream object exited 70 (or raised, stderr closed too)."""
         import io
 
-        closed = io.TextIOWrapper(io.BytesIO())
-        closed.close()
+        for detached in (False, True):
+            closed = io.TextIOWrapper(io.BytesIO())
+            if detached:
+                closed.detach().close()
+            else:
+                closed.close()
+            with (
+                patch.object(sys, "argv", ["esolangs", "list"]),
+                patch.object(sys, "stdout", closed),
+                patch.object(
+                    sys, "stderr", closed if closed_streams == "both" else io.StringIO()
+                ),
+                pytest.raises(SystemExit) as exc,
+            ):
+                main()
+            assert exc.value.code == 120
+
+        output = io.StringIO()
         with (
-            patch.object(sys, "argv", ["esolangs", "list"]),
-            patch.object(sys, "stdout", closed),
-            patch.object(
-                sys, "stderr", closed if closed_streams == "both" else io.StringIO()
-            ),
-            pytest.raises(SystemExit) as exc,
+            patch.object(sys, "argv", ["esolangs", "encode-inputs", REFERENCE, "1"]),
+            patch.object(sys, "stdout", output),
+            patch.object(sys, "stderr", closed),
         ):
             main()
-        assert exc.value.code == 120
+        assert output.getvalue() == "1"
 
     def test_help_for_an_unknown_command_fails(
         self, capsys: pytest.CaptureFixture[str]
@@ -152,16 +175,67 @@ class TestInProcess:
             call_main(["help", "zzz"], capsys)
         assert exc.value.code == 2
         assert "unknown command: zzz" in capsys.readouterr().err
+        bad = "no\x1b[2J\ncommand"
+        notice = r"unknown command: no\x1b[2J\ncommand"
+        assert _failure(["help", bad], capsys) == ("", notice + "\n")
+        out, error = _failure([bad], capsys)
+        assert not out
+        assert error.startswith(notice + "\n\nusage:")
+        assert "\x1b" not in error
 
     def test_partial_output_on_a_pipe_is_byte_exact(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch
     ) -> None:
-        """A failed run added "\\n" to a pipe, against `run --help`."""
+        """An error can retain the output of an earlier invocation."""
+        from esolangs.runtime._execution import interpreter_module
+
         path = tmp_path / "p.txt"
         path.write_text("+.,")
-        with pytest.raises(SystemExit):
-            call_main(["run", REFERENCE, str(path)], capsys)
-        assert capsys.readouterr().out == "\x01"
+        command = ["run", REFERENCE, str(path)]
+        output, diagnostic = _failure(command, capsys, code=1)
+        assert output == "\x01"
+        assert diagnostic.startswith("program read past the end of input")
+
+        api = esolangs.Language(REFERENCE)
+        first = api.execute(path)
+        shared = first.error
+        assert isinstance(shared, esolangs.InputExhaustedError)
+        assert shared.partial_output == first.observation.output == output
+        module = interpreter_module(REFERENCE)
+        hook = LANGUAGES[REFERENCE].runtime.completion_entrypoint
+        original = getattr(module, hook)
+
+        def reuse_error(program, io, **kwargs):
+            try:
+                return original(program, io, **kwargs)
+            except esolangs.InputExhaustedError:
+                raise shared from None
+
+        monkeypatch.setattr(module, hook, reuse_error)
+        path.write_text("++.,")
+        result = api.execute(path)
+        assert result.error is shared
+        assert shared.partial_output == "\x01"
+        assert result.observation.output == "\x02"
+        assert _failure(command, capsys, code=1) == (
+            result.observation.output,
+            diagnostic,
+        )
+
+        class RefusesInput:
+            def read(self):
+                raise shared
+
+        assert api.execute(path, stdin=RefusesInput()).observation.output == ""
+        with (
+            patch.object(sys, "argv", ["esolangs", *command]),
+            patch.object(sys, "stdin", RefusesInput()),
+            pytest.raises(SystemExit) as exited,
+        ):
+            main()
+        assert exited.value.code == 1
+        assert capsys.readouterr() == ("", diagnostic)
+        assert shared.partial_output == "\x01"
 
     def test_max_memory_names_the_flag(
         self,
@@ -175,6 +249,16 @@ class TestInProcess:
         with pytest.raises(SystemExit):
             call_main(["run", "--max-memory", "1000", REFERENCE, str(path)], capsys)
         assert "--max-memory is supported only on Linux" in capsys.readouterr().err
+        name = "No such language"
+        limits = esolangs.ExecutionLimits(max_memory=1000)
+        expected = esolangs.execute(name, path, limits=limits)
+        assert isinstance(expected.error, esolangs.UnknownLanguageError)
+        assert _failure(["run", "--max-memory", "1000", name, str(path)], capsys) == (
+            "",
+            f"{expected.error}\n",
+        )
+        _, diagnostic = _failure(["run", "--max-memory", "0", name, str(path)], capsys)
+        assert diagnostic == "--max-memory must be a positive integer, got 0\n"
 
     @pytest.mark.medium
     def test_an_output_cap_implies_isolation(
@@ -327,15 +411,92 @@ class TestProgramFailuresAreReported:
 class TestOutputAndAbridging:
     """The two output conventions: byte-exact when piped, readable when not."""
 
-    def test_gzip_export(self, capsysbinary) -> None:
+    def test_gzip_export(self, capsysbinary, monkeypatch) -> None:
         _generate([REFERENCE, "01", "--gzip"])
         data = capsysbinary.readouterr().out
         expected = esolangs.generate(REFERENCE, "01").source + "\n"
         assert gzip.decompress(data).decode() == expected
+        assert esolangs.run(REFERENCE, data, stdin="1").output == "1"
+
+        declaration = LANGUAGES[REFERENCE]
+        source = ",."
+        backend = BooleanBackend(entrypoint=lambda _request: source)
+        scope = esolangs.Catalog([replace(declaration, backend=backend)])
+        monkeypatch.setattr(_table, "CATALOG", scope)
+        for flags in ([], ["--gzip"]):
+            args = ["esolangs", "generate", *flags, REFERENCE, "01"]
+            monkeypatch.setattr(sys, "argv", args)
+            main()
+            rendered, diagnostic = capsysbinary.readouterr()
+            assert not diagnostic
+            assert esolangs.run(REFERENCE, rendered, stdin="1").output == "1"
+
+        source += "\ud800"
+        artifact = scope.bind(REFERENCE).generate("01")
+        assert scope.bind(REFERENCE).run(artifact, stdin="1").output == "1"
+        for flags in ([], ["--gzip"]):
+            monkeypatch.setattr(
+                sys, "argv", ["esolangs", "generate", *flags, REFERENCE, "01"]
+            )
+            with pytest.raises(SystemExit) as exited:
+                main()
+            assert exited.value.code == 1
+            assert capsysbinary.readouterr() == (
+                b"",
+                b"output contains a surrogate at character 2 "
+                b"and cannot be encoded as UTF-8\n",
+            )
+
+        with pytest.raises(_StdoutEncodingError) as caught:
+            _emit(artifact, plain=False, gzip=True, catalog=scope)
+        compression_error = caught.value.__cause__
+        assert isinstance(compression_error, esolangs.ArgumentError)
+        assert isinstance(compression_error.__cause__, UnicodeEncodeError)
+        assert compression_error.__cause__.object.startswith(source)
+
+        for error in (
+            esolangs.ArgumentError("invalid compressor options"),
+            esolangs.GeneratorCapError("compressed size bound"),
+        ):
+
+            def refuse(*_args, failure=error):
+                raise failure
+
+            with monkeypatch.context() as active:
+                active.setattr(esolangs.CompressedText, "from_chunks", refuse)
+                with pytest.raises(type(error)) as untouched:
+                    _emit(artifact, plain=False, gzip=True, catalog=scope)
+                assert untouched.value is error
+
+    @pytest.mark.medium
+    def test_raster_bits_refusal_points_to_a_working_input_pipeline(
+        self, capsysbinary, tmp_path: Path
+    ) -> None:
+        refused = run_cli("generate", "--bits", "1", _RASTER, "01")
+        assert (refused.returncode, refused.stdout) == (2, "")
+        hint = f"hint: pipe input from esolangs encode-inputs {shlex.quote(_RASTER)}"
+        assert hint in refused.stderr
+
+        with pytest.raises(SystemExit) as swapped:
+            _generate(["--scale", "2", "01", _RASTER])
+        assert swapped.value.code == 2
+        captured = capsysbinary.readouterr()
+        assert not captured.out
+        repaired = shlex.split(captured.err.decode().split("first: ", 1)[1])
+        assert repaired == ["esolangs", "generate", "--scale=2", _RASTER, "01"]
+        _generate(repaired[2:])
+        path = tmp_path / "program.png"
+        path.write_bytes(capsysbinary.readouterr().out)
+        assert esolangs.from_file(_RASTER, path).scale == 2
+        encoded = run_cli("encode-inputs", _RASTER, "1")
+        assert encoded.returncode == 0, encoded.stderr
+        execution = run_cli("run", _RASTER, str(path), stdin=encoded.stdout)
+        assert execution.returncode == 0, execution.stderr
+        assert esolangs.read_answer(_RASTER, execution.stdout) == "1"
 
     @pytest.mark.medium
     def test_template_fill_hint_keeps_export_flags(
-        self, capsysbinary, tmp_path
+        self, capsysbinary, tmp_path, monkeypatch
     ) -> None:
         language = first(parameterized=True, answer_mode="output")
         original = ["--gzip", "--width=3", language, "01"]
@@ -349,10 +510,22 @@ class TestOutputAndAbridging:
             _generate(command[2:])
             data = capsysbinary.readouterr().out
             assert data.startswith(b"\x1f\x8b")
-            path.write_bytes(data)
+            with pytest.raises(SystemExit) as swapped:
+                _generate(["--bits", bit, *original[:-2], "01", language])
+            assert swapped.value.code == 2
+            captured = capsysbinary.readouterr()
+            assert not captured.out
+            repaired = shlex.split(captured.err.decode().split("first: ", 1)[1])
+            assert repaired[:2] == ["esolangs", "generate"]
+            _generate(repaired[2:])
+            corrected = capsysbinary.readouterr().out
+            assert corrected == data
+            path.write_bytes(corrected)
             result = run_cli("run", language, str(path))
             assert result.returncode == 0, result.stderr
             assert esolangs.read_answer(language, result.stdout) == bit
+
+        _check_dialect_repair(language, capsysbinary, monkeypatch)
 
     def test_a_trailing_newline_is_added_only_for_a_terminal(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -384,6 +557,125 @@ class TestOutputAndAbridging:
                 assert output.err.rstrip().endswith(
                     f"redirect stdout to a file{alternative}"
                 )
+
+        label = "clear\x1b[2J\nlabel"
+        shown = r"clear\x1b[2J\nlabel"
+        raster = LANGUAGES[_RASTER]
+        scope = esolangs.Catalog([replace(raster, name=label)])
+        with (
+            patch.object(_table, "CATALOG", scope),
+            patch.object(sys.stdout, "isatty", lambda: True),
+        ):
+            assert _failure(["generate", raster.id, "01"], capsys) == (
+                "",
+                f"{shown} generates a PNG; redirect stdout to a file\n",
+            )
+        bound = scope.bind(raster.id)
+        assert bound.evaluate(bound.generate("01"), [1]).answer == "1"
+
+        text = LANGUAGES[
+            first(
+                source_kind="text",
+                boolean_generator=True,
+                parameterized=False,
+                answer_mode="output",
+                width_effect="none",
+            )
+        ]
+        scope = esolangs.Catalog([replace(text, name=label)])
+        with patch.object(_table, "CATALOG", scope):
+            source, error = call_both(["generate", "--width=3", text.id, "01"], capsys)
+        assert error == (
+            f"note: --width has no effect on {shown} -- "
+            "the generator retains its original layout\n"
+        )
+        bound = scope.bind(text.id)
+        result = bound.run(source, stdin=bound.encode_inputs([1]))
+        assert bound.read_answer(result.output) == "1"
+
+
+def _check_dialect_repair(language, capsysbinary, monkeypatch) -> None:
+    original = esolangs.Language(language)
+    declaration = original.catalog.languages[language]
+    schema = esolangs.DialectSchema(
+        language,
+        {"mode": ("plain", "é", "été"), "radix": (1, 2)},
+        {"mode": "plain", "radix": 1},
+    )
+    observed = []
+
+    def validate(**choices):
+        observed.append(choices)
+
+    runtime = replace(declaration.runtime, dialect_schema=schema, dialect=validate)
+    scope = esolangs.Catalog([replace(declaration, runtime=runtime)])
+    monkeypatch.setattr(_table, "CATALOG", scope)
+
+    class Diagnostic(StringIO):
+        def __init__(self, codec, declared):
+            super().__init__()
+            self.codec = codec
+            self.declared = declared
+
+        @property
+        def encoding(self):
+            return self.declared
+
+        def write(self, data):
+            data.encode(self.codec)
+            return super().write(data)
+
+    for codec, declared in (("ascii", "ascii"), ("ascii", None), ("utf-8", "utf-8")):
+        for values, expected in (
+            (["--settings", '{"mode":"é"}'], {"mode": "é", "radix": 1}),
+            (
+                [
+                    "--settings",
+                    '{"mode":"plain"}',
+                    "--set",
+                    "mode=é",
+                    "--set",
+                    "radix=0x2",
+                    "--set",
+                    "mode=été",
+                ],
+                {"mode": "été", "radix": 2},
+            ),
+        ):
+            for swapped in (False, True):
+                stderr = Diagnostic(codec, declared)
+                with monkeypatch.context() as active:
+                    active.setattr(sys, "stderr", stderr)
+                    if swapped:
+                        with pytest.raises(SystemExit) as exited:
+                            _generate(["--bits", "1", *values, "01", language])
+                        assert exited.value.code == 2
+                        prefix = "first: "
+                    else:
+                        _generate([*values, language, "01"])
+                        prefix = "fill them with: "
+                capsysbinary.readouterr()
+                advice = stderr.getvalue().split(prefix, 1)[1]
+                repaired = [
+                    "1" if arg == "<bits>" else arg for arg in shlex.split(advice)
+                ]
+                assert repaired[:2] == ["esolangs", "generate"]
+                if codec == "ascii":
+                    assert advice.isascii()
+                observed.clear()
+                _generate(repaired[2:])
+                assert observed[-1] == expected
+                source = capsysbinary.readouterr().out
+                assert original.read_answer(original.run(source).output) == "1"
+
+    with monkeypatch.context() as active:
+        stderr = Diagnostic("ascii", None)
+        active.setattr(sys, "stderr", stderr)
+        with pytest.raises(SystemExit) as exited:
+            _generate(["--scale", "\u0661", "01", language])
+        assert exited.value.code == 2
+        assert "first: esolangs generate" not in stderr.getvalue()
+        assert ascii("--scale=\u0661") in stderr.getvalue()
 
 
 class TestGenerateArgumentTypes:
@@ -469,10 +761,34 @@ _REFUSALS = {
 }
 
 
-def test_option_passes_cannot_steal_another_options_value(capsys) -> None:
-    for options in (["--settings", "--set"], ["--settings=--set"]):
+def test_option_passes_cannot_steal_another_options_value(capsys, tmp_path) -> None:
+    for options in (["--settings", "--set"], ["--settings=--set"], ["-s", "--set"]):
         _, error = _failure(["generate", *options, REFERENCE, "01"], capsys)
         assert "--settings is not valid JSON" in error
+
+    for command, operands in (
+        ("list", []),
+        ("describe", [REFERENCE]),
+        ("encode-inputs", [REFERENCE, "01"]),
+        ("read-answer", [REFERENCE]),
+    ):
+        for args in (["-s", "{}"], ["-s={}"]):
+            assert _failure([command, *args, *operands], capsys) == (
+                "",
+                f"unknown option: {args[0]}\n",
+            )
+    assert _failure(["help", "-s"], capsys) == ("", "unknown command: -s\n")
+    bad_option = "--oops\x1b[2J\nfield"
+    assert _failure(["run", bad_option, REFERENCE, "prog.txt"], capsys) == (
+        "",
+        r"unknown option: --oops\x1b[2J\nfield" + "\n",
+    )
+
+    path = _program(tmp_path, ",.")
+    for args in (["--settings", "{}"], ["-s", "{}"], ["-s={}"]):
+        program = call_main(["generate", *args, REFERENCE, "01"], capsys)
+        assert esolangs.run(REFERENCE, program, stdin="1").output == "1"
+        assert call_main(["run", *args, REFERENCE, path], capsys, stdin="Q") == "Q"
 
 
 @pytest.mark.parametrize(("command", "operand"), [("generate", "01"), ("run", "p.txt")])
@@ -548,10 +864,12 @@ def test_bare_width_does_not_consume_a_table_past_another_option(
 def test_incompatible_generation_options_fail_before_building(
     capsys, monkeypatch, args, message
 ) -> None:
+    from esolangs.operations import generation
+
     def unused(*_args, **_kwargs):
         pytest.fail("incompatible generation options started synthesis")
 
-    monkeypatch.setattr(esolangs, "generate", unused)
+    monkeypatch.setattr(generation, "_generate_checked", unused)
     output, error = _failure(["generate", *args], capsys)
     assert not output
     assert message in error

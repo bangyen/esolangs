@@ -4,6 +4,7 @@ import importlib
 
 import pytest
 
+from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
 from esolangs.languages.six_five.interpreter import _Machine
 from esolangs.languages.six_five.interpreter import _Machine as SixFive
@@ -11,6 +12,7 @@ from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_growth
 from tests.interpreters.contract import CycleContract, SnapshotContract, machine_factory
 from tests.interpreters.runner import run_lines
+from tests.support.vm_support import assert_rejected_output_retry
 
 sixfive = importlib.import_module("esolangs.languages.six_five.interpreter")
 
@@ -19,11 +21,22 @@ run_and_capture = run_lines(sixfive.run)
 
 
 class TestSixFive:
-    def test_input_echo(self) -> None:
+    def test_input_echo(self, monkeypatch) -> None:
         from esolangs.languages.six_five.tests.oracle_checks import check_raw_six_five
 
         check_raw_six_five()
         assert run_and_capture("BA0", inputs=["X"]) == "X"
+        assert_rejected_output_retry(
+            "6-5",
+            "BA0",
+            "X",
+            "X",
+            prefix=1,
+            monkeypatch=monkeypatch,
+            stdin="X",
+            unchanged_if_unwritten=True,
+            following_writes=(),
+        )
 
     def test_right_move_reuses_an_already_allocated_tape(self) -> None:
         """Moving right need not grow a tape that a prior state already grew."""
@@ -148,6 +161,23 @@ class TestComments:
         # Only 7 and 8 take an operand; a non-instruction is no token at all.
         assert _tokens("X6") == ["6"]
         assert run_and_capture("X66666666A0") == "0"
+
+        language = Language("6-5")
+        for source, stdin, expected in (
+            ("7ß6A", "", "\x06"),
+            ("B7ß6A", "¨", "¨"),
+            ("B7²6A", "{", "{"),
+            ("B7é6A", "\x92", "\x92"),
+            ("7\u06606A", "", "\x00"),
+        ):
+            assert language.run(source, stdin=stdin).output == expected
+            limits = ExecutionLimits(max_steps=4)
+            bounded = language.run(source, stdin=stdin, limits=limits)
+            assert bounded.output == expected
+            assert (
+                language.run(source, stdin=stdin, limits=limits, isolated=True)
+                == bounded
+            )
 
     def test_a_skip_passes_over_blanks_to_the_next_instruction(self) -> None:
         """``7n`` "skips the next instruction"; a blank or comment is none."""

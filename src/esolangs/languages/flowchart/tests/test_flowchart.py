@@ -1,10 +1,14 @@
 """Unit tests for the Flowchart interpreter."""
 
+import subprocess
+import sys
 from functools import partial
 from itertools import product
 
 import pytest
 
+import esolangs
+from esolangs.debugger import make_debugger
 from esolangs.languages.flowchart.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
@@ -12,6 +16,7 @@ from tests.interpreters.oracle_support import check_terminal
 from tests.interpreters.runner import run_program as _run_program
 from tests.support.fixtures import grid
 from tests.support.paths import ROOT
+from tests.support.vm_support import assert_rejected_output_retry
 
 # The wiki's truth machine: read a bit, and on 0 print it once and halt, on
 # 1 print it forever.  The switch is entered travelling downward, so its
@@ -158,11 +163,20 @@ class TestParsing:
         assert _turn_left(south) == east
         assert _turn_left(east) == north
 
-    def test_only_the_newline_is_stripped_from_a_row(self) -> None:
+    def test_only_the_newline_is_stripped_from_a_row(self, tmp_path) -> None:
         """Trailing spaces stay, since a column is a position in the grid."""
         machine = _Machine(["( )─(( ))  \n"], ScriptedIO(""))
         assert machine.width == 11
         assert machine.grid == ("( )─(( ))  ",)
+
+        path = tmp_path / "flowchart"
+        command = [sys.executable, "-m", run.__module__, str(path)]
+        for newline in ("\n", "\u2028"):
+            path.write_bytes((r"( )─\ \─(( ))  " + newline).encode())
+            result = subprocess.run(
+                command, input=b"", capture_output=True, check=True, timeout=5
+            )
+            assert (result.stdout, result.stderr) == (b"\0", b"")
 
     def test_nodes_touching_side_by_side_are_rejected(self) -> None:
         with pytest.raises(ValueError, match="nodes touch without a path"):
@@ -567,6 +581,46 @@ def test_a_byte_finished_before_a_faulting_read_is_not_swallowed() -> None:
         _run_to_end(machine)
     assert io.events == [("read", ord("1")), ("print", 0xFF)]
     assert io.getvalue() == "\xff"
+
+
+def test_a_failed_tick_does_not_repeat_accepted_io(monkeypatch) -> None:
+    assert_rejected_output_retry(
+        "Flowchart",
+        "\n".join(TRUTH_MACHINE),
+        "\0",
+        "\0",
+        prefix=3,
+        stdin="0\n",
+        unchanged_if_unwritten=True,
+        following_writes=(),
+        monkeypatch=monkeypatch,
+        pending_snapshot=lambda accepted: ((), accepted),
+    )
+    lines = _two_pointer_program()
+    complete = "\n".join(lines)
+    lines[-1] = lines[-1].removesuffix("─(( ))")
+    debugger = make_debugger("Flowchart", "\n".join(lines), stdin="AB")
+    assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=8)) == "max_steps"
+    position = debugger.ip
+    with pytest.raises(esolangs.ProgramError, match="non-end node has no exit path"):
+        debugger.step()
+    observed, snapshot = debugger.observation, debugger.snapshot()
+    assert observed == esolangs.ExecutionResult("ÿ", 2, 2, 0, steps=8)
+    for _ in range(9):
+        with pytest.raises(
+            esolangs.ProgramError, match="non-end node has no exit path"
+        ):
+            debugger.step()
+        assert (debugger.ip, debugger.observation, debugger.snapshot()) == (
+            position,
+            observed,
+            snapshot,
+        )
+
+    result = esolangs.run(
+        "Flowchart", complete, stdin="AB", limits=esolangs.ExecutionLimits(max_steps=10)
+    )
+    assert (result.steps, result.output) == (10, "ÿ")
 
 
 def test_workspace_ignores_pointer_cycle_views_and_sorted_caches(monkeypatch):

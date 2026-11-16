@@ -1,6 +1,10 @@
 """Unit tests for the Back interpreter."""
 
+import gzip
+import subprocess
+import sys
 from functools import partial
+from pathlib import Path
 from typing import ClassVar
 
 import pytest
@@ -14,23 +18,56 @@ from tests.interpreters.contract import CycleContract, SnapshotContract
 from tests.interpreters.runner import run_printing
 from tests.support.prepared_support import check_image_reuse
 from tests.support.raises import raises_message
+from tests.support.vm_support import assert_rejected_output_retry
 
 run_and_capture = partial(run_printing, run)
 
 
 class TestBack:
-    def test_blank_only_program_is_empty(self) -> None:
-        """Programs of only blank lines are rejected, not crashed on."""
-
+    def test_grid_file_terminators_and_blank_rows(self, tmp_path: Path) -> None:
         message = "Back program cannot be empty"
         with raises_message(ValueError, message):
             run_and_capture(["\n"])
         with raises_message(ValueError, message):
             run_and_capture(["   ", "\t"])
 
+        path = tmp_path / "grid"
+        row = b"+*>>-<+"
+        column = b"\\*\n+\n*\n>\n>\n-\n<\n+"
+        for source, output in (
+            (row, b"0 0 1"),
+            (row + b"\n", b"0 0 1"),
+            (gzip.compress(row + b"\r\n", mtime=0), b"0 0 1"),
+            (column + b"\n\n", b"0 0 1 1"),
+            (column + b"\n  \n", b"0 0 1"),
+            (b"", None),
+            (b"  \n", None),
+        ):
+            path.write_bytes(source)
+            for args, error_status in (
+                (["esolangs", "run", "Back"], 2),
+                ([native.__name__], 1),
+            ):
+                result = subprocess.run(
+                    [sys.executable, "-m", *args, str(path)],
+                    input=b"",
+                    capture_output=True,
+                    check=False,
+                    timeout=5,
+                )
+                if output is None:
+                    assert (result.returncode, result.stdout) == (error_status, b"")
+                    assert message.encode() in result.stderr
+                else:
+                    assert (result.returncode, result.stdout, result.stderr) == (
+                        0,
+                        output,
+                        b"",
+                    )
+
 
 class TestStepMachine:
-    def test_step_tracks_beam_tape_and_direction(self) -> None:
+    def test_step_tracks_beam_tape_and_direction(self, monkeypatch) -> None:
         machine = Back(["-*"], ScriptedIO())
         assert (machine.row, machine.col, machine.a, machine.b) == (0, 0, 0, 1)
         assert machine.tape == (0,)
@@ -51,6 +88,17 @@ class TestStepMachine:
         machine.step()  # stepping again is a no-op; the dump fires once
         assert machine.io.getvalue() == "1"
         assert machine.row == 0
+
+        assert_rejected_output_retry(
+            "Back",
+            "->*",
+            "1 0",
+            "1 0",
+            prefix=3,
+            monkeypatch=monkeypatch,
+            unchanged_if_unwritten=True,
+            following_writes=(),
+        )
 
     def test_moving_left_from_cell_zero_grows_the_tape_left(self) -> None:
         """``<`` at the leftmost cell adds a zero cell there, not an underflow."""

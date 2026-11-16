@@ -1,31 +1,43 @@
 """Acquire runnable source and validate language ownership."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from os import PathLike
 from typing import Any
 
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
 from esolangs.exceptions import (
+    EsolangError,
     MissingDependencyError,
     ProgramError,
     TemplateError,
 )
+from esolangs.outcomes import _is_acquisition_failure, _track_acquisition_failures
 from esolangs.raster import Raster, png
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._definition import SourceKind
-from esolangs.runtime._files import explicit_path
+from esolangs.runtime._files import StreamReadTimeoutError
 from esolangs.runtime._input import InputSource, check_input
 from esolangs.runtime._program import Program
 from esolangs.runtime._source import (
     ProgramSource,
     _FileSource,
     _read_container,
+    _SourcePath,
+    _text_raster_error,
+    anchor_program_source,
     check_raster_gzip,
     source_for,
 )
-from esolangs.runtime._validate import check_flag, check_scale
-from esolangs.runtime.source_hints import program_error_context
+from esolangs.runtime._validate import _has_backing_type, check_flag, check_scale
+from esolangs.runtime.source_hints import (
+    display_label,
+    program_error_context,
+    source_read_error,
+)
 from esolangs.settings import (
     DialectSettings,
+    _check_dialect_conflicts,
     _merge_settings,
     dialect_options,
     effective_settings,
@@ -41,13 +53,15 @@ def check_origin(
     catalog = get_catalog(catalog)
     if origin is None:
         return
-    if not isinstance(origin, str):
+    if not _has_backing_type(origin, str):
         raise ProgramError("source language must be a string")
     canonical = resolve_origin(origin, catalog=catalog)
     if canonical != language:
+        owner = display_label(canonical or str.__str__(origin))
+        requested = display_label(language)
         raise ProgramError(
-            f"this program was generated for {canonical or origin}, not {language}; "
-            f"read as {language} source it may well run, and answer nonsense"
+            f"this program was generated for {owner}, not {requested}; "
+            f"read as {requested} source it may well run, and answer nonsense"
         )
 
 
@@ -67,47 +81,75 @@ def read_png_artifact(
     *,
     settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
+    _settings_validated: bool = False,
 ) -> ProgramArtifact[Raster]:
     """Decode native metadata into its owning artifact, leaving pixels untagged."""
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
-    _, retained, scale, arity = read_png_metadata(name, data, catalog=catalog)
+    if not _settings_validated:
+        dialect_options(name, settings, catalog=catalog)
+    retained, scale, arity = read_png_metadata(
+        name, data, catalog=catalog, checked_settings=settings
+    )
+    if retained is not None and retained is not settings:
+        if settings is not None:
+            _check_dialect_conflicts(retained, settings)
+        with _png_metadata_errors():
+            dialect_options(name, retained, catalog=catalog)
     merged = _merge_settings(name, retained, settings, catalog=catalog)
     return ProgramArtifact(
         Raster.from_png(data), name, settings=merged, scale=scale, input_arity=arity
     )
 
 
+@contextmanager
+def _png_metadata_errors() -> Iterator[None]:
+    with _track_acquisition_failures():
+        try:
+            yield
+        except (ProgramError, MissingDependencyError, StreamReadTimeoutError):
+            raise
+        except Exception as error:
+            if _is_acquisition_failure(error):
+                raise
+            raise program_error_context(
+                f"not a readable PNG: {error}", error
+            ) from error
+
+
 def read_png_metadata(
-    name: str, data: bytes, *, catalog: Catalog
-) -> tuple[dict[str, Any], DialectSettings | None, int | None, int | None]:
-    """Validate native source claims without opening the image."""
-    from esolangs.portable import decode_settings
+    name: str,
+    data: bytes,
+    *,
+    catalog: Catalog,
+    checked_settings: DialectSettings | None = None,
+) -> tuple[DialectSettings | None, int | None, int | None]:
+    """Validate native claims before opening the image or calling its dialect."""
+    from esolangs.portable import _decode_settings
 
     if catalog.languages[name].runtime.source_kind is not SourceKind.RASTER:
-        raise ProgramError(f"{name} requires text source, but the program is a PNG")
+        raise _text_raster_error(name, "a PNG")
     check_raster_gzip(name, data)
-    try:
+    with _png_metadata_errors():
         metadata = png.read_metadata(data)
         if metadata is None:
-            return {}, None, None, None
+            return None, None, None
         origin = metadata.get("language")
         if origin is not None and not isinstance(origin, str):
             raise ValueError("PNG language must be a string")
         check_origin(name, origin, catalog=catalog)
-        settings = decode_settings(
-            metadata.get("settings"), None if origin is None else name, catalog=catalog
-        )
         scale = metadata.get("scale")
         scale = None if scale is None else check_scale(scale)
         arity = positive_metadata_field(metadata, "input_arity")
-        return metadata, settings, scale, arity
-    except (ProgramError, MissingDependencyError):
-        raise
-    except Exception as error:
-        raise program_error_context(f"not a readable PNG: {error}", error) from error
+        settings = _decode_settings(
+            metadata.get("settings"),
+            None if origin is None else name,
+            catalog=catalog,
+            checked_settings=checked_settings,
+        )
+        return settings, scale, arity
 
 
 def read_artifact(
@@ -118,14 +160,19 @@ def read_artifact(
     catalog: "Catalog | None" = None,
     normalize: bool = False,
     preserve_compression: bool = False,
+    _settings_validated: bool = False,
 ) -> Artifact:
     """Acquire source once, merging explicit choices with the retained settings."""
     from esolangs.registry._catalog import get_catalog
 
+    program = anchor_program_source(program)
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
-    settings = effective_settings(name, program, settings, catalog=catalog)
-    if isinstance(program, (ProgramArtifact, TemplateArtifact)):
+    if not _settings_validated:
+        settings = effective_settings(name, program, settings, catalog=catalog)
+    if _has_backing_type(program, ProgramArtifact) or _has_backing_type(
+        program, TemplateArtifact
+    ):
         check_origin(name, program.language, catalog=catalog)
         source = source_for(
             name,
@@ -148,6 +195,7 @@ def read_artifact(
                 program.bindings,
                 settings=settings,
                 spans=program.spans,
+                generation_width=program.generation_width,
             )
         return ProgramArtifact(
             source,
@@ -156,19 +204,50 @@ def read_artifact(
             scale=program.scale,
             input_arity=program.input_arity,
         )
+    return _read_source_artifact(
+        name,
+        program,
+        settings=settings,
+        catalog=catalog,
+        normalize=normalize,
+        preserve_compression=preserve_compression,
+    )
+
+
+def _read_source_artifact(
+    name: str,
+    program: ProgramSource | _FileSource,
+    *,
+    settings: DialectSettings | None,
+    catalog: Catalog,
+    normalize: bool,
+    preserve_compression: bool,
+) -> ProgramArtifact[Program]:
+    """Load a container after its explicit settings have been checked."""
     value, path = _read_container(program)
     if isinstance(value, bytes) and (
         value.startswith(b"\x89PNG\r\n\x1a\n")
         or catalog.languages[name].runtime.source_kind is SourceKind.RASTER
     ):
-        try:
-            return read_png_artifact(name, value, settings=settings, catalog=catalog)
-        except ProgramError as error:
-            if path is None or type(error) is not ProgramError:
-                raise
-            raise program_error_context(
-                f"cannot read {path}: {error}", error
-            ) from error
+        with _track_acquisition_failures():
+            try:
+                return read_png_artifact(
+                    name,
+                    value,
+                    settings=settings,
+                    catalog=catalog,
+                    _settings_validated=True,
+                )
+            except ProgramError as error:
+                if (
+                    path is None
+                    or type(error) is not ProgramError
+                    or _is_acquisition_failure(error)
+                ):
+                    raise
+                raise program_error_context(
+                    f"cannot read {display_label(path)}: {error}", error
+                ) from error
     # Re-wrap file bytes so a decoding error names the file, not its bytes.
     named = (
         _FileSource(path, value)
@@ -194,13 +273,14 @@ def _check_program(
     catalog: "Catalog | None" = None,
     normalize: bool = False,
     preserve_compression: bool = False,
+    _settings_validated: bool = False,
 ) -> ProgramArtifact[Program]:
     """Acquire a runnable record without consuming stdin or parsing commands."""
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
-    if isinstance(program, TemplateArtifact):
+    if _has_backing_type(program, TemplateArtifact):
         raise TemplateError("fill the template before execution")
     record = read_artifact(
         name,
@@ -209,8 +289,17 @@ def _check_program(
         catalog=catalog,
         normalize=normalize,
         preserve_compression=preserve_compression,
+        _settings_validated=_settings_validated,
     )
     assert isinstance(record, ProgramArtifact)
+    # Check the combined choices only after native metadata could add an override.
+    dialect_options(
+        name,
+        record.settings,
+        catalog=catalog,
+        validate_defaults=True,
+        _sparse_validated=True,
+    )
     check_input(stdin)
     return record
 
@@ -237,7 +326,7 @@ def from_source(
 
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
-    if isinstance(source, ProgramArtifact):
+    if _has_backing_type(source, ProgramArtifact):
         raise ProgramError(
             f"from_source takes source, not a {source.language} artifact; "
             "pass its .source"
@@ -259,8 +348,8 @@ def from_file(
     """Read lossless source with retained metadata.
 
     Gzip and PNG are detected by content. ``normalize=True`` applies the
-    language's native file newline policy. Imports without newline
-    processing retain the original gzip bytes. PNG can retain the
+    language's native file newline policy. Imports retain the original
+    gzip bytes when the source text is unchanged. PNG can retain the
     input arity and canonical owner.
 
     Raises:
@@ -272,17 +361,22 @@ def from_file(
     """
     from esolangs.registry._catalog import get_catalog
 
+    captured = _SourcePath.capture(path)
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
     check_flag(normalize, "normalize")
     dialect_options(name, settings, catalog=catalog)
-    artifact = read_artifact(
+    try:
+        source = captured.bind()
+    except EsolangError:
+        raise
+    except OSError as error:
+        raise source_read_error("the program", error) from error
+    return _read_source_artifact(
         name,
-        explicit_path(path),
+        source,
         settings=settings,
         catalog=catalog,
         normalize=normalize,
         preserve_compression=True,
     )
-    assert isinstance(artifact, ProgramArtifact)
-    return artifact

@@ -9,42 +9,56 @@ from __future__ import annotations
 
 import shlex
 
-from esolangs.registry import LANGUAGES, SourceKind
+from esolangs.cli.hints import _as_argument
+from esolangs.registry import Catalog, SourceKind, get_catalog
 from esolangs.runtime._json import record_dumps
 from esolangs.runtime.memory import repr_value
+from esolangs.runtime.source_hints import can_render_argument, display_label
 
 
-def _capability_examples() -> tuple[str, str]:
+def _capability_examples(
+    catalog: Catalog | None = None, *, encoding: str = "utf-8"
+) -> tuple[str, str]:
     """Return supported template and dialect commands, or empty examples."""
     templates = ""
     dialects = ""
-    for name, lang in sorted(LANGUAGES.items()):
-        if lang.backend is None or lang.runtime.source_kind is not SourceKind.TEXT:
+    catalog = get_catalog(catalog)
+    for name, lang in sorted(catalog.languages.items()):
+        if templates and dialects:
+            break
+        schema = lang.runtime.dialect_schema
+        needs_dialect = not dialects and schema is not None
+        if lang.runtime.source_kind is not SourceKind.TEXT or (
+            templates and not needs_dialect
+        ):
             continue
-        if lang.backend.max_inputs is not None and lang.backend.max_inputs < 2:
+        quoted = _as_argument(name, catalog=catalog, encoding=encoding)
+        if quoted is None:
             continue
-        quoted = shlex.quote(name)
-        if not templates and lang.parameterized:
+        backend = lang.backend
+        if backend is None or (
+            backend.max_inputs is not None and backend.max_inputs < 2
+        ):
+            continue
+        if not templates and backend.template is not None:
             templates = f"  esolangs generate --bits 10 {quoted} 0110"
-        if not dialects and lang.runtime.dialect_schema:
-            for key, values in sorted(lang.runtime.dialect_schema.choices.items()):
+        if not dialects and schema is not None:
+            for key, values in sorted(schema.choices.items()):
                 value = values[-1]
                 settings = shlex.quote(record_dumps({key: value}))
                 operand = repr_value(value) if isinstance(value, int) else value
                 setting = shlex.quote(f"{key}={operand}")
-                dialects = (
-                    f"  esolangs generate --settings {settings} {quoted} 0110\n"
-                    f"  esolangs generate --set {setting} {quoted} 0110"
-                )
+                dialects = f"  esolangs generate --settings {settings} {quoted} 0110"
+                if can_render_argument(setting, encoding):
+                    dialects += f"\n  esolangs generate --set {setting} {quoted} 0110"
                 break
     return templates, dialects
 
 
-_TERMINATION_NAMES = ", ".join(
-    name
-    for name, lang in sorted(LANGUAGES.items())
-    if lang.contract.answer_mode == "termination"
-)
+_TERMINATION_HELP = """The languages that answer by terminating are {names}.
+{meaning}
+Program output carries no answer. Use `esolangs run --execution-timeout S`
+and observe whether it halts. A timeout leaves the answer undecided."""
 
 USAGE = """usage: esolangs <command> [...]
 
@@ -174,6 +188,9 @@ before running it through the Python API. The CLI prints literal source,
 which `esolangs run` interprets as written. `esolangs list --details` marks
 these generators `tmpl`. Pass --bits to print the filled program.
 
+For text and gzip output, repeat non-default --settings or --set options on
+`esolangs run`. PNG files carry their dialect settings.
+
 options:
   --bits BITS  fill a template's input slots with these bits, one character
                per input, and print the runnable program.  Substituting them
@@ -184,7 +201,7 @@ options:
                dialect overrides; describe lists supported settings.
   --set KEY=VALUE
                one dialect override without JSON, repeatable and applied
-               after --settings.
+               after --settings. The last value for each key wins.
   --plain      export compressed text as ordinary source text.  Without it,
                compressed text is written as gzip.  A raster is always PNG
                -- binary bytes, so redirect it to a file.
@@ -228,6 +245,9 @@ characters, numeric tokens, or lines.
 
     esolangs encode-inputs brainfuck 101 | esolangs run brainfuck prog.txt
 
+For generated text and gzip, repeat the non-default --settings or --set
+options used with `esolangs generate`. PNG files carry their dialect settings.
+
 Piped output is written verbatim as UTF-8. A trailing newline is added
 only when stdout is a terminal. Partial output is written before the error
 on stderr. Text containing a surrogate cannot be sent to a pipe as UTF-8.
@@ -255,7 +275,7 @@ options:
   --scale N          override detected raster scale; 1 preserves native pixels.
   -s, --settings JSON    dialect overrides; describe lists supported settings.
   --set KEY=VALUE    one dialect override without JSON, repeatable and applied
-                     after --settings.
+                     after --settings. The last value for each key wins.
   --seed N           fix the random draws so the run repeats.  `esolangs
                      describe --json <language>` reports `random` for the
                      languages that draw.  A seed for a language that draws
@@ -293,7 +313,7 @@ examples:
   esolangs describe --json brainfuck
   esolangs describe --spec brainfuck
 """,
-    "read-answer": f"""usage: esolangs read-answer <language>
+    "read-answer": """usage: esolangs read-answer <language>
 
 Read a program's output on stdin through EOF and print the answer bit it
 carries. At a terminal, paste the output and send EOF when done.
@@ -303,11 +323,7 @@ more than `tail`.  For some it is not: several dump their entire final machine
 state, and the answer sits in a tagged memory value or the current marked
 cell. `esolangs describe <language>` reports the answer convention.
 
-The languages that answer by terminating have no output to read, so they
-are refused here.  A generated program in one halts for 0 and diverges for
-1: run it with `--execution-timeout S` and observe whether it halts.  A timeout leaves
-the answer undecided.  They are:
-  {_TERMINATION_NAMES}
+{_TERMINATION_HELP}
 
 examples:
   esolangs generate brainfuck 0110 > p.txt
@@ -320,16 +336,42 @@ examples:
 COMMANDS = tuple(_HELP)
 
 
-def help_text(command: str) -> str:
+def command_synopsis(command: str) -> str:
+    """Return the usage line or lines without resolving examples."""
+    return _HELP[command].split("\n\n", 1)[0]
+
+
+def help_text(
+    command: str, *, catalog: Catalog | None = None, encoding: str = "utf-8"
+) -> str:
     """Render one command's help, loading synthesis for generation help."""
     text = _HELP[command]
     if command == "generate":
         from esolangs.generation.wrap import DEFAULT_WIDTH
 
-        template, dialects = _capability_examples()
-        text = (
-            text.replace("{DEFAULT_WIDTH}", str(DEFAULT_WIDTH))
-            .replace("{_TEMPLATE_EXAMPLE}", template)
-            .replace("{_DIALECT_EXAMPLES}", dialects)
+        template, dialects = _capability_examples(catalog, encoding=encoding)
+        text = text.format(
+            DEFAULT_WIDTH=DEFAULT_WIDTH,
+            _TEMPLATE_EXAMPLE=template,
+            _DIALECT_EXAMPLES=dialects,
+        )
+    elif command == "read-answer":
+        terminating = {
+            name: lang.contract.answer_values
+            for name, lang in sorted(get_catalog(catalog).languages.items())
+            if lang.contract.answer_mode == "termination"
+        }
+        if not terminating:
+            return text.replace("{_TERMINATION_HELP}\n\n", "")
+        meaning = (
+            "For their generated programs, halting means 0 and divergence means 1."
+            if all(bits == ("halts", "diverges") for bits in terminating.values())
+            else "`esolangs describe <language>` reports what its termination means."
+        )
+        text = text.replace(
+            "{_TERMINATION_HELP}",
+            _TERMINATION_HELP.format(
+                names=", ".join(map(display_label, terminating)), meaning=meaning
+            ),
         )
     return text

@@ -14,6 +14,7 @@ import esolangs
 from esolangs.exceptions import ArgumentError, UnknownLanguageError
 from esolangs.registry._language import LanguageDeclaration
 from esolangs.registry._slug import SUGGESTION_CUTOFF, canonical_id
+from esolangs.runtime._validate import _has_backing_type
 
 
 @dataclass(frozen=True, slots=True, eq=False, init=False, repr=False)
@@ -23,6 +24,7 @@ class Catalog:
     languages: Mapping[str, LanguageDeclaration]
     _by_id: Mapping[str, str]
     _by_folded: Mapping[str, str]
+    _by_origin_slug: Mapping[str, tuple[str, ...]]
     _by_boolean: Mapping[str, LanguageDeclaration]
     _example_stems: Mapping[str, str]
     _runners: Mapping[str, tuple[str, bool]]
@@ -35,7 +37,7 @@ class Catalog:
             raise ArgumentError(
                 "catalog requires iterable LanguageDeclaration records"
             ) from error
-        if any(not isinstance(lang, LanguageDeclaration) for lang in records):
+        if any(not _has_backing_type(lang, LanguageDeclaration) for lang in records):
             raise ArgumentError("catalog entries must be LanguageDeclaration records")
         languages = {lang.name: lang for lang in records}
         if len(languages) != len(records):
@@ -44,9 +46,13 @@ class Catalog:
         if len(ids) != len(records):
             raise ArgumentError("catalog language identifiers must be unique")
         folded: dict[str, str] = {}
+        origins: dict[str, list[str]] = {}
         for language in records:
+            slug = canonical_id(language.name)
+            if slug:
+                origins.setdefault(slug, []).append(language.name)
             for spelling in (language.id, language.name, *language.aliases):
-                key = spelling.strip().casefold()
+                key = _folded_spelling(spelling)
                 if key in folded and folded[key] != language.name:
                     raise ArgumentError(
                         "catalog names, identifiers, and aliases must have one owner"
@@ -55,6 +61,11 @@ class Catalog:
         object.__setattr__(self, "languages", MappingProxyType(languages))
         object.__setattr__(self, "_by_id", MappingProxyType(ids))
         object.__setattr__(self, "_by_folded", MappingProxyType(folded))
+        object.__setattr__(
+            self,
+            "_by_origin_slug",
+            MappingProxyType({slug: tuple(owners) for slug, owners in origins.items()}),
+        )
         object.__setattr__(
             self,
             "_by_boolean",
@@ -100,7 +111,7 @@ class Catalog:
 
     def with_language(self, language: LanguageDeclaration) -> Catalog:
         """Return a new scope with one declaration added or replaced."""
-        if not isinstance(language, LanguageDeclaration):
+        if not _has_backing_type(language, LanguageDeclaration):
             raise ArgumentError("catalog entries must be LanguageDeclaration records")
         return Catalog(({**self.languages, language.name: language}).values())
 
@@ -121,7 +132,7 @@ class Catalog:
         and slugging them onto Piet and brainfuck ran the wrong one.  A miss raises
         :class:`UnknownLanguageError` naming the closest registered spellings.
         """
-        if not isinstance(name, str):
+        if not _has_backing_type(name, str):
             # Before ``canonical_id`` touches it: a ``None`` name would otherwise
             # escape as ``'NoneType' object has no attribute 'replace'`` from
             # inside the API.
@@ -131,7 +142,7 @@ class Catalog:
         name = str.__str__(name)
         if name in self.languages:
             return name
-        match = self._by_folded.get(name.strip().casefold())
+        match = self._by_folded.get(_folded_spelling(name))
         if match is not None:
             return match
         match = self._by_id.get(canonical_id(name))
@@ -139,9 +150,9 @@ class Catalog:
             own = _symbols(match, *self.languages[match].aliases)
             if not _symbols(name) - own:
                 return match
-        close = difflib.get_close_matches(
-            canonical_id(name), self._by_id, n=2, cutoff=SUGGESTION_CUTOFF
-        )
+        if (match := resolve_origin(name, catalog=self)) is not None:
+            return match
+        close = self._close_ids(name, SUGGESTION_CUTOFF)
         if not close:
             # A head of a long name is too far for difflib: "lol" scores 0.18
             # against lol_waht_i_cant_edit_talk_pages.  Suggest, never resolve:
@@ -153,13 +164,45 @@ class Catalog:
             name, suggestions=tuple(self._by_id[c] for c in close)
         )
 
+    def _close_ids(self, name: str, cutoff: float) -> list[str]:
+        """Match slugs, preserving a name's terminal period as fuzzy evidence."""
+        key = canonical_id(name)
+        punctuated = key + "." if name.rstrip().endswith(".") else key
+        candidates = (
+            slug
+            for slug, display in self._by_id.items()
+            if not display.endswith(".")
+            or difflib.SequenceMatcher(None, punctuated, slug + ".").ratio() >= cutoff
+        )
+        return difflib.get_close_matches(key, candidates, n=2, cutoff=cutoff)
+
+
+def _folded_spelling(spelling: str) -> str:
+    """Compare canonically equivalent spellings without changing display names."""
+    decomposed = unicodedata.normalize("NFD", spelling.strip())
+    return unicodedata.normalize("NFD", decomposed.casefold())
+
 
 def _symbols(*names: str) -> Counter[str]:
     """Count the characters a slug drops that are not separators."""
     counts: Counter[str] = Counter()
     for name in names:
-        counts |= Counter(c for c in name if not (c.isalnum() or _separator(c)))
+        counts |= Counter(
+            c
+            for c in unicodedata.normalize("NFC", name)
+            if not (c.isalnum() or _separator(c))
+        )
     return counts
+
+
+def _matches_origin_slug(origin: str, owner: str, *, slug: str | None = None) -> bool:
+    """Match an owner's canonical slug without accepting foreign punctuation."""
+    slug = canonical_id(origin) if slug is None else slug
+    return (
+        bool(slug)
+        and slug == canonical_id(owner)
+        and not (_symbols(origin) - _symbols(owner))
+    )
 
 
 def _separator(c: str) -> bool:
@@ -174,7 +217,7 @@ def get_catalog(catalog: Catalog | None = None) -> Catalog:
         from esolangs.registry._table import CATALOG
 
         return CATALOG
-    if not isinstance(catalog, Catalog):
+    if not _has_backing_type(catalog, Catalog):
         raise ArgumentError("catalog must be a Catalog")
     return catalog
 
@@ -184,17 +227,15 @@ def resolve_origin(origin: str, *, catalog: Catalog) -> str | None:
     origin = str.__str__(origin)
     if origin in catalog.languages:
         return origin
-    folded = origin.strip().casefold()
+    folded = _folded_spelling(origin)
     owner = catalog._by_folded.get(folded)  # noqa: SLF001 - catalog-owned index
-    if owner is not None and folded == owner.strip().casefold():
+    if owner is not None and folded == _folded_spelling(owner):
         return owner
     slug = canonical_id(origin)
-    owner = catalog._by_id.get(slug)  # noqa: SLF001 - catalog-owned index
-    # A lookup alias or unrelated ID can name a different owner in another scope.
-    if (
-        owner is not None
-        and slug == canonical_id(owner)
-        and not (_symbols(origin) - _symbols(owner))
-    ):
-        return owner
-    return None
+    # IDs can differ from display slugs or point to unrelated languages.
+    owners = tuple(
+        owner
+        for owner in catalog._by_origin_slug.get(slug, ())  # noqa: SLF001
+        if _matches_origin_slug(origin, owner, slug=slug)
+    )
+    return owners[0] if len(owners) == 1 else None

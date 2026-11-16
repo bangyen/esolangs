@@ -55,20 +55,21 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.hq9.interpreter import _SONG
 from esolangs.languages.hq9_with_headers.lifecycle import CAPABILITIES
 from esolangs.runtime import persistent
-from esolangs.runtime._digits import digit_limit_for
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
+from esolangs.runtime.memory import format_integer, parse_integer
 
 _BEGIN = "==== HEADER ===="
 _END = "==== END HEADER ===="
@@ -222,8 +223,7 @@ class _Compiler:
             body = self.program if kind == "code" else _SONG
             self.ops.append(_Op("text", line, text=body))
         elif kind == "set":
-            with digit_limit_for(len(groups[1])):
-                value = int(groups[1])
+            value = parse_integer(groups[1])
             self.ops.append(
                 _Op("set", line, (self.slot(groups[0], line),), value=value)
             )
@@ -321,7 +321,7 @@ def parse(code: str) -> tuple[list[_Op], int]:
     jumps: list[tuple[int, int]] = []
     for element in elements:
         if element.isdigit():
-            number = int(element)
+            number = parse_integer(element)
             if not 1 <= number <= len(program) or number in starts:
                 raise _fail(line, f"flow element {element} is not a new command")
             starts[number] = len(compiler.ops)
@@ -333,14 +333,14 @@ def parse(code: str) -> tuple[list[_Op], int]:
         kind, groups = _match(_FLOW, element, line, "flow element")
         args = (compiler.slot(groups[0], line),) if kind in ("jz", "fork") else ()
         if kind != "halt":
-            jumps.append((len(compiler.ops), int(groups[-1])))
+            jumps.append((len(compiler.ops), parse_integer(groups[-1])))
         compiler.ops.append(_Op("jump" if kind == "fork" else kind, line, args))
     if len(starts) != len(program):
         raise _fail(line, "the flow must list every command exactly once")
     ops = compiler.ops
     for at, number in jumps:
         if number not in starts:
-            raise _fail(ops[at].line, f"no command {number} to jump to")
+            raise _fail(ops[at].line, f"no command {format_integer(number)} to jump to")
         ops[at] = _Op(
             ops[at].kind,
             ops[at].line,
@@ -424,6 +424,8 @@ class _Machine:
         self.ops: Sequence[_Op] = ops
         self.io = io
         self.state: _State = (0, persistent.chunked([None] * count))
+        self._writer = _BufferedOutput()
+        self._digits: list[str] = []
 
     @property
     def halted(self) -> bool:
@@ -441,15 +443,27 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of storage and cycle grouping."""
+        instruction: int | WorkspaceVariant = self.state[0]
+        accepted = self._writer.accepted
+        if self._digits:
+            instruction = WorkspaceVariant(
+                "pending_input", (instruction, "".join(self._digits))
+            )
+        elif accepted is not None:
+            instruction = WorkspaceVariant("pending_output", (instruction, accepted))
         return _WORKSPACE_MODEL.capture(
-            instruction=self.state[0],
+            instruction=instruction,
             cells=persistent.flatten(self.state[1]),
             input_cursor=self.io.progress(),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (*self.state, self.io.progress())
+        boundary = (*self.state, self.io.progress())
+        if self._digits:
+            return (*boundary, "".join(self._digits))
+        accepted = self._writer.accepted
+        return boundary if accepted is None else (*boundary, accepted)
 
     def _read(self, kind: str) -> int:
         """Serve ``[>>, v]`` (0 at EOF) or ``[>>. v]`` (digits to a non-digit)."""
@@ -458,7 +472,6 @@ class _Machine:
                 return self.io.input_char()
             except EOFError:
                 return 0
-        digits = "0"
         while True:
             try:
                 char = self.io.input_char()
@@ -466,9 +479,11 @@ class _Machine:
                 break
             if not 48 <= char <= 57:
                 break
-            digits += chr(char)
-        with digit_limit_for(len(digits)):
-            return int(digits)
+            # The next read can fail after this digit has left the port.
+            self._digits.append(chr(char))
+        value = parse_integer("".join(self._digits) or "0")
+        self._digits.clear()
+        return value
 
     def step(self) -> None:
         """Execute one op.
@@ -479,12 +494,21 @@ class _Machine:
             return
         kind = self.ops[self.state[0]].kind
         value = self._read(kind) if kind in ("readc", "readn") else None
-        self.state, out = _advance(self.state, self.ops, value)
+        state, out = _advance(self.state, self.ops, value)
+        io = self.io
+        if out is not None and isinstance(io, ScriptedIO):
+            if isinstance(out, int):
+                self._writer.write(
+                    io, format_integer(out), first=partial(io.print_num, out)
+                )
+            else:
+                self._writer.write(io, out)
+            out = None
+        self.state = state
         if isinstance(out, int):
-            with digit_limit_for(out.bit_length() // 3 + 2):
-                self.io.print_num(out)
+            io.print_num(out)
         elif out is not None:
-            self.io.print_str(out)
+            io.print_str(out)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

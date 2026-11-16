@@ -16,6 +16,7 @@ from tests.interpreters.contract import (
     machine_factory,
 )
 from tests.interpreters.oisc import memory, run_program
+from tests.support.vm_support import assert_rejected_output_retry
 
 _run = partial(run_program, run)
 
@@ -43,10 +44,20 @@ class TestCountdown:
 
 
 class TestIO:
-    def test_output(self) -> None:
+    def test_output(self, monkeypatch) -> None:
         # -2 10 0 outputs memory[10] and falls through to the halt.
         code = memory([[-2, 10, 0], [0, 0, 999]], {10: 65})
         assert _run(code) == "A"
+        assert_rejected_output_retry(
+            "Decleq",
+            "-2 6 0 0 0 999 65",
+            "A",
+            "A",
+            prefix=0,
+            monkeypatch=monkeypatch,
+            unchanged_if_unwritten=True,
+            following_writes=(),
+        )
 
     def test_input(self, monkeypatch) -> None:
         # -1 10 0 reads a byte into memory[10]; -2 10 0 prints it.
@@ -193,6 +204,39 @@ class TestNegativeWriteIndex:
             _written((1, 2, 3), -4, 9)
         with pytest.raises(HaltError, match="past the left end"):
             _written((), -1, 9)
+
+        api = esolangs.Language("Decleq")
+        plan = api.prepare("-2 2 65 -1 -7 0")
+        limits = esolangs.ExecutionLimits(max_steps=2)
+        expected = esolangs.ExecutionResult("A", 1, 1, 0, steps=1)
+        for isolated in (False, True):
+            outcome = plan.execute(stdin="BC", limits=limits, isolated=isolated)
+            assert type(outcome.error) is HaltError
+            assert outcome.observation == expected
+
+        debug = plan.make_debugger(stdin="BC")
+        with pytest.raises(HaltError, match="past the left end") as initial:
+            debug.run(limits=limits)
+        saved = debug.snapshot()
+        for _ in range(2):
+            with pytest.raises(HaltError, match="past the left end") as retry:
+                debug.step()
+            assert retry.value is not initial.value
+            assert retry.value.observation == initial.value.observation == expected
+            assert debug.ip == 3
+            assert debug.snapshot() == saved
+
+        eof = plan.make_debugger()
+        with pytest.raises(esolangs.InputExhaustedError):
+            eof.run(limits=limits)
+        with pytest.raises(esolangs.InputExhaustedError) as exhausted:
+            eof.step()
+        assert exhausted.value.observation == esolangs.ExecutionResult(
+            "A", 0, 0, 2, steps=1
+        )
+        valid = api.run("-2 2 65 -1 -1 0", stdin="BC", limits=limits)
+        assert valid.output == "A"
+        assert valid.input_reads == 1
 
 
 def test_a_huge_address_is_refused_before_allocating() -> None:

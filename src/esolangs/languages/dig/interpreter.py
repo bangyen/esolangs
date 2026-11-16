@@ -35,17 +35,20 @@ Decisions:
 """
 
 from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Any, NamedTuple
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.dig.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._source import native_text_source
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
@@ -91,7 +94,7 @@ def _value(code: _Grid, row: int, col: int, size: int) -> int:
             if isinstance(val, int):
                 # A stored12 is one operand; it must not become two cells.
                 return val
-            if val.isdigit():
+            if val.isdecimal():
                 return int(val)
     raise HaltError(
         f"the operator at row {row}, column {col} has no digit beside it "
@@ -207,7 +210,7 @@ def _work_command(work: _Work) -> _WorkResult:
     handler = _WORK_HANDLERS.get(work.char)
     if handler is not None:
         return handler(work)
-    if work.char.isdigit():
+    if work.char.isdecimal():
         return work.code, int(work.char)
     if work.char.isalpha() or work.char in ".,!?":
         return work.code, ord(work.char)
@@ -345,6 +348,8 @@ class _Machine:
     ) -> None:
         """Pad ``code`` to a rectangular grid, like :func:`run`."""
         self.io = io
+        self._rejected = RejectedInput()
+        self._writer = _BufferedOutput()
         self.code, self.size = (
             code if isinstance(code, _GridImage) else _prepare_grid(code)
         )
@@ -381,14 +386,19 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
+        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
             row=self.row,
             column=self.col,
             direction=self.move,
-            mole=self.mole,
+            mole=(
+                WorkspaceVariant("pending_output", (self.mole, accepted))
+                if accepted
+                else self.mole
+            ),
             number=self.num,
             grid=tuple(tuple(row) for row in self.code),
-            input_cursor=self.io.progress(),
+            input_cursor=self._rejected.cursor(self.io.progress()),
             input_reads=self._input_reads,
             stopped=self._done,
         )
@@ -398,16 +408,20 @@ class _Machine:
 
         The grid is included because ``;`` writes the mole back into it.
         """
-        return (
-            self.row,
-            self.col,
-            self.move,
-            self.mole,
-            self.num,
-            self.code,
-            self.io.progress(),
-            self._input_reads,  # IO providers may expose no cursor.
+        boundary = self._rejected.snapshot(
+            (
+                self.row,
+                self.col,
+                self.move,
+                self.mole,
+                self.num,
+                self.code,
+                self.io.progress(),
+                self._input_reads,  # IO providers may expose no cursor.
+            )
         )
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
 
     @property
     def _state(self) -> _State:
@@ -439,6 +453,15 @@ class _Machine:
             self._done,
         ) = state
 
+    def _read_integer(self) -> int:
+        token = self.io.input_token()
+        self._input_reads += 1
+        try:
+            return parse_integer(token)
+        except ValueError as error:
+            self._rejected.remember(error)
+            raise
+
     def step(self) -> None:
         """Execute the cell under the mole, then move it one cell.
 
@@ -467,14 +490,15 @@ class _Machine:
                 value = self.io.input_char()
                 self._input_reads += 1
             elif char == "~":
-                temp = self.io.input_token()
-                self._input_reads += 1
-                value = parse_integer(temp)
+                value = self._rejected.read(self.io, self._read_integer)
             elif char == ":":
                 if self.mole < 10:
-                    self.io.print_str(format_integer(self.mole))
+                    self._writer.write(self.io, format_integer(self.mole))
                 else:
-                    self.io.print_char(chr(self.mole))
+                    output = chr(self.mole)
+                    self._writer.write(
+                        self.io, output, first=partial(self.io.print_char, output)
+                    )
 
         self._restore(_advance(self._state, self.size, value))
 
@@ -508,4 +532,4 @@ def run(
 
 
 if __name__ == "__main__":
-    script_main(run, shape="keep")
+    script_main(run, shape="strip", loader=native_text_source)

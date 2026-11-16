@@ -1,7 +1,13 @@
 """Piet through the shared API, CLI and machinery."""
 
 import importlib
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from io import BytesIO
+from threading import Event, current_thread
 
 import pytest
 
@@ -9,7 +15,8 @@ import esolangs
 from esolangs import Raster, run
 from esolangs.exceptions import TemplateError
 from esolangs.operations.source import _check_program
-from esolangs.registry import CATALOG, LANGUAGES
+from esolangs.raster import png
+from esolangs.registry import CATALOG, INTERPRETERS, LANGUAGES
 from tests.support.evaluation import _evaluate
 from tests.support.execution import termination_observed
 from tests.support.input_convention import assert_reads_tokens_on_one_line
@@ -90,7 +97,7 @@ def test_a_raster_is_refused_as_a_template() -> None:
 
 
 @pytest.mark.medium
-def test_piet_explicit_scale_resolves_ambiguous_image() -> None:
+def test_piet_explicit_scale_resolves_ambiguous_image(tmp_path, monkeypatch) -> None:
     red, light, terminal, black = (255, 0, 0), (255, 192, 192), (192, 0, 192), (0, 0, 0)
     logical = Raster(
         ((light, black, terminal), (light, red, terminal), (black, black, terminal))
@@ -100,6 +107,134 @@ def test_piet_explicit_scale_resolves_ambiguous_image() -> None:
     assert run("Piet", image, scale=1).output == "8"
     assert run("Piet", image, scale=2, isolated=True).output == "2"
     _check_worker_proof_scale(image)
+
+    path = tmp_path / "ambiguous.png"
+    command = [sys.executable, "-m", INTERPRETERS["Piet"], str(path)]
+    pixels = image.to_png()
+    for scale, output in ((None, b"2"), (1, b"8"), (2, b"2")):
+        if scale is None:
+            path.write_bytes(pixels)
+        else:
+            artifact = esolangs.ProgramArtifact(image, "Piet", scale=scale)
+            esolangs.to_file("Piet", artifact, path)
+        result = subprocess.run(
+            command, input=b"", capture_output=True, check=True, timeout=5
+        )
+        assert (result.stdout, result.stderr) == (output, b"")
+
+    path.write_bytes(
+        png.write_metadata(pixels, {"version": 1, "language": "Piet", "scale": False})
+    )
+    rejected = subprocess.run(
+        command, input=b"", capture_output=True, check=False, timeout=5
+    )
+    assert rejected.returncode == 1
+    assert rejected.stdout == b""
+    assert b"scale must be a positive integer, got False" in rejected.stderr
+
+    if os.name == "posix":
+        path.write_bytes(pixels)
+        for suffix in ("/", "/."):
+            spelling = f"{path}{suffix}"
+            rejected = subprocess.run(
+                [*command[:-1], spelling],
+                input=b"",
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+            assert rejected.returncode == 1
+            assert rejected.stdout == b""
+            assert b"Not a directory" in rejected.stderr
+            assert os.fsencode(spelling) in rejected.stderr
+
+    _check_png_acquisition_timeout(path, monkeypatch)
+
+
+def _check_png_acquisition_timeout(path, monkeypatch) -> None:
+    api = esolangs.Language("Piet")
+    # The image has enough decoded bytes to need several inflate calls.
+    program = api.generate("01", scale=64)
+    api.to_file(program, path)
+    stdin = BytesIO(api.encode_inputs([1]).encode())
+    paused, resume = Event(), Event()
+    threads, opens = [], []
+    inflate = png._inflate_checked
+    pillow = png._require_image()
+    image_open = pillow.open
+
+    def pause_inflate(*args):
+        raw = inflate(*args)
+        threads.append(current_thread())
+        paused.set()
+        assert resume.wait(5)
+        return raw
+
+    def observe_open(*args, **options):
+        opens.append(True)
+        return image_open(*args, **options)
+
+    with monkeypatch.context() as edit, ThreadPoolExecutor() as callers:
+        edit.setattr(png, "_inflate_checked", pause_inflate)
+        edit.setattr(pillow, "open", observe_open)
+        pending = callers.submit(
+            api.execute,
+            path,
+            stdin=stdin,
+            isolated=True,
+            limits=esolangs.ExecutionLimits(preparation_timeout=0.5, total_timeout=5),
+        )
+        try:
+            assert paused.wait(2)
+            outcome = pending.result(3)
+            assert (outcome.status, outcome.bound) == ("limit", "preparation_timeout")
+        finally:
+            resume.set()
+        (reader,) = threads
+        reader.join(2)
+        assert not reader.is_alive()
+    assert not opens
+    assert stdin.tell() == 0
+    assert (
+        api.run(
+            path, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=100)
+        ).output
+        == "1"
+    )
+    restored = api.from_json(api.to_json(api.from_file(path)))
+    assert restored == program
+    assert [api.evaluate(restored, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+    _check_inflate_block_timeout(path, monkeypatch)
+
+
+def _check_inflate_block_timeout(path, monkeypatch) -> None:
+    from esolangs.runtime import _files
+
+    original = png.zlib.decompressobj
+    blocks = []
+
+    class TimedDecoder:
+        def __init__(self):
+            self.decoder = original()
+
+        def decompress(self, data, limit):
+            block = self.decoder.decompress(data, limit)
+            blocks.append((len(data), len(block)))
+            return block
+
+        def __getattr__(self, name):
+            return getattr(self.decoder, name)
+
+    with monkeypatch.context() as edit:
+        edit.setattr(png.zlib, "decompressobj", TimedDecoder)
+        edit.setattr(_files, "monotonic", lambda: 2.0 if blocks else 0.0)
+        with (
+            _files.stream_read_deadline(1),
+            pytest.raises(_files.StreamReadTimeoutError),
+        ):
+            Raster.from_png(path.read_bytes())
+    assert [decoded for _, decoded in blocks] == [65_536]
+    assert blocks[0][0] <= 65_536
 
 
 def _check_worker_proof_scale(image: Raster) -> None:

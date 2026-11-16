@@ -10,17 +10,22 @@ from pathlib import Path
 
 import pytest
 
+from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
 from esolangs.languages.three_x.interpreter import _advance, _Machine, run
 from esolangs.runtime.io import ScriptedIO
-from esolangs.vm import run_until_halt_or_cycle
+from esolangs.vm import run_until_halt, run_until_halt_or_cycle
 from tests.interpreters import runner
 from tests.interpreters.contract import (
     CycleContract,
     SnapshotContract,
     StateViewContract,
 )
-from tests.support.raises import assert_rejected_with_hint
+from tests.support.raises import (
+    assert_numeric_token_replayed,
+    assert_rejected_with_hint,
+)
+from tests.support.vm_support import assert_rejected_output_retry
 
 run_program = partial(runner.run_program, run, suppress_eof=False)
 
@@ -49,13 +54,27 @@ class Test3x:
     def test_output(self, code: str, expected: str) -> None:
         assert run_program(code) == expected
 
-    def test_x_operation(self) -> None:
+    def test_x_operation(self, monkeypatch) -> None:
         from esolangs.languages.three_x.tests.oracle_checks import check_raw_three_x
 
         check_raw_three_x()
         # (3-3)/3 = 0, (3-0)/3 = 1
         assert run_program("333x!") == "0"
         assert run_program("3333x3x!") == "1"
+        for source, stdin, value, prefix in (
+            ("?!", "12/5 trailing", "12/5", 1),
+            ("?!", "123 trailing", 123, 1),
+            ("[hello]", "", "hello", 0),
+        ):
+            assert_rejected_output_retry(
+                "3x",
+                source,
+                value,
+                str(value),
+                prefix=prefix,
+                stdin=stdin,
+                monkeypatch=monkeypatch,
+            )
 
     def test_swap(self) -> None:
         assert run_program("333x3!") == "3"
@@ -291,3 +310,37 @@ class TestThreeXUnmatchedOpen:
         """``(`` over a zero jumps to its ``)``, or advances when there is none."""
         with pytest.raises(HaltError, match="empty stack"):
             run_program("1(", "")
+
+        language = Language("3x")
+        limits = ExecutionLimits(max_steps=1)
+
+        def catch_fault_and_request_stop(machine, *, errors, requested):
+            with pytest.raises(HaltError, match=r"unmatched \(") as caught:
+                machine.step()
+            errors.append(caught.value)
+            return requested
+
+        for requested in (False, True):
+            for with_breakpoint in (False, True):
+                debug = language.make_debugger("3(")
+                debug.step()
+                errors = []
+                callback = partial(
+                    catch_fault_and_request_stop, errors=errors, requested=requested
+                )
+                if with_breakpoint:
+                    debug.break_when(callback)
+                    execute = partial(debug.run, limits=limits)
+                else:
+                    execute = partial(
+                        run_until_halt, debug, limit=1, stop=partial(callback, debug)
+                    )
+                with pytest.raises(HaltError, match=r"unmatched \(") as caught:
+                    execute()
+                assert caught.value is errors[0]
+                assert caught.value.observation.completion is None
+                assert debug.observation.steps == 1
+
+
+def test_retry_replays_a_rejected_numeric_token():
+    assert_numeric_token_replayed("3x", "?!", "7/2", "7/2")

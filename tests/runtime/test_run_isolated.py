@@ -6,6 +6,8 @@ import signal
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from io import StringIO
+from pathlib import Path
 from queue import Queue
 from threading import Event, Thread
 from time import monotonic
@@ -126,6 +128,49 @@ def test_syntax_rejection_preserves_known_zero_input_counters(budgets) -> None:
     outcome = esolangs.execute(REFERENCE, object(), limits=limits)
     assert isinstance(outcome.error, esolangs.ProgramError)
     assert outcome.error.observation is None
+    if not budgets:
+        _check_vm_initialization_rejection()
+        _check_binary_source_boundary()
+
+
+def _check_binary_source_boundary() -> None:
+    from esolangs.runtime._files import _BLOCK
+
+    api = esolangs.Language(REFERENCE)
+    limits = esolangs.ExecutionLimits(total_timeout=5, max_steps=3)
+    prefix = b"[" + b" " * (_BLOCK - 2)
+    assert api.run(prefix + "é".encode() + b"]+.", limits=limits).output == "\x01"
+    with pytest.raises(
+        esolangs.ProgramError, match=f"invalid UTF-8 at byte {_BLOCK - 1}"
+    ):
+        api.run(prefix + b"\xc3(]+.", limits=limits)
+
+
+def _check_vm_initialization_rejection() -> None:
+    api = esolangs.Language(REFERENCE)
+    refusal = esolangs.ProgramError("stdin acquisition refused")
+
+    class RefusesInput:
+        def read(self):
+            raise refusal
+
+    for create in (api.make_vm, api.make_debugger):
+        stdin = StringIO("X")
+        with pytest.raises(esolangs.ProgramError, match="unmatched") as syntax:
+            create("[", stdin=stdin)
+        assert stdin.tell() == 1
+        assert syntax.value.observation == ExecutionResult("", 0, 0, 0)
+
+        stdin = StringIO("X")
+        with pytest.raises(esolangs.ProgramError) as source:
+            create(object(), stdin=stdin)
+        assert stdin.tell() == 0
+        assert source.value.observation is None
+
+        with pytest.raises(esolangs.ProgramError, match="acquisition refused") as read:
+            create("+.", stdin=RefusesInput())
+        assert read.value is refusal
+        assert refusal.observation is None
 
 
 @pytest.mark.medium
@@ -149,6 +194,143 @@ def test_worker_preserves_parent_import_and_stdio_options(flag, tmp_path) -> Non
         check=True,
         timeout=10,
     )
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("flag", ["-E", "-I"])
+def test_worker_ignores_python_environment_when_the_parent_does(flag, tmp_path) -> None:
+    subprocess.run(
+        [
+            sys.executable,
+            flag,
+            "-c",
+            "import esolangs; "
+            "assert esolangs.run('brainfuck', ',.', stdin='é').output == 'é'; "
+            "assert esolangs.run('brainfuck', ',.', stdin='é', "
+            "isolated=True).output == 'é'; "
+            "assert esolangs.run('brainfuck', ',.', stdin='é', "
+            "limits=esolangs.ExecutionLimits(max_output=1)).output == 'é'",
+        ],
+        env={
+            **os.environ,
+            "PYTHONHOME": str(tmp_path / "missing-home"),
+            "PYTHONIOENCODING": "utf-16",
+        },
+        check=True,
+        timeout=10,
+    )
+
+
+@pytest.mark.medium
+def test_worker_preserves_parent_python_startup_policy(tmp_path) -> None:
+    executable = sys._base_executable
+    userbase = tmp_path / "user-base"
+    env = {
+        key: value for key, value in os.environ.items() if not key.startswith("PYTHON")
+    }
+    env["PYTHONUSERBASE"] = str(userbase)
+    site_path = subprocess.check_output(
+        [executable, "-S", "-c", "import site; print(site.getusersitepackages())"],
+        env=env,
+        text=True,
+        timeout=10,
+    ).strip()
+    usersite = Path(site_path)
+    assert usersite.is_relative_to(userbase)
+    usersite.mkdir(parents=True)
+    package_root = Path(esolangs.__file__).resolve().parent.parent
+    probe = """
+import subprocess
+import sys
+sys.path.insert(0, sys.argv[1])
+import esolangs
+assert sys.prefix == sys.base_prefix
+if sys.flags.isolated:
+    # Give the worker a temporary default user site without changing HOME.
+    spawn = subprocess.Popen
+    def with_user_site(argv, **options):
+        options['env']['PYTHONUSERBASE'] = sys.argv[2]
+        return spawn(argv, **options)
+    subprocess.Popen = with_user_site
+cap = esolangs.ExecutionLimits(max_output=1)
+for options in ({}, {'isolated': True}, {'limits': cap}):
+    output = esolangs.run('brainfuck', ',.', stdin='é', **options).output
+    if output != 'é':
+        raise AssertionError(output)
+"""
+
+    def run(*flags: str) -> None:
+        result = subprocess.run(
+            [executable, *flags, "-c", probe, str(package_root), str(userbase)],
+            env=env,
+            capture_output=True,
+            timeout=10,
+            check=False,
+        )
+        assert (result.returncode, result.stdout) == (0, b""), result.stderr
+
+    hook = usersite / "usercustomize.py"
+    for with_hook in (False, True):
+        if with_hook:
+            hook.write_text("print('user-site startup')\n")
+            output = subprocess.check_output(
+                [executable, "-c", "pass"], env=env, timeout=10
+            )
+            assert b"user-site startup" in output
+        for flag in ("-s", "-I", "-S"):
+            run(flag)
+
+    observed = tmp_path / "startup.jsonl"
+    cache = str(tmp_path / "cache prefix")
+    hook.write_text(f"""\
+import json
+import sys
+policy = [
+    sys.dont_write_bytecode, sys.pycache_prefix, sys.flags.optimize,
+    sys.get_int_max_str_digits(),
+]
+with open({str(observed)!r}, 'a', encoding='utf-8') as log:
+    log.write(json.dumps(policy) + '\\n')
+""")
+    digits = sys.int_info.default_max_str_digits
+    for flags, policy in (
+        ((), [False, None, 0, digits]),
+        (("-B", "-X", "int_max_str_digits=640"), [True, None, 0, 640]),
+        (
+            ("-OO", "-X", f"pycache_prefix={cache}", "-X", "int_max_str_digits=0"),
+            [False, cache, 2, 0],
+        ),
+    ):
+        observed.unlink(missing_ok=True)
+        run(*flags)
+        assert [json.loads(line) for line in observed.read_text().splitlines()] == [
+            policy
+        ] * 3
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    "options",
+    [{"isolated": True}, {"limits": esolangs.ExecutionLimits(max_output=1)}],
+    ids=["isolated", "output-cap"],
+)
+def test_worker_uses_parent_string_paths_in_order(
+    monkeypatch, tmp_path, options
+) -> None:
+    class ImportPath(str):
+        def __repr__(self) -> str:
+            return "unbound_path()"
+
+        def __str__(self) -> str:
+            return str(tmp_path)
+
+    (tmp_path / "esolangs.py").write_text("raise RuntimeError('wrong import path')\n")
+    package_root = str(Path(esolangs.__file__).resolve().parent.parent)
+    monkeypatch.setattr(
+        sys, "path", [tmp_path, ImportPath(package_root), str(tmp_path), *sys.path]
+    )
+    result = esolangs.run(REFERENCE, ",.", stdin="Q", **options)
+    assert result.output == "Q"
 
 
 @pytest.mark.parametrize("timeout", [0, float("inf")])
@@ -362,7 +544,7 @@ from io import StringIO
 from time import monotonic
 
 from esolangs import ExecutionLimits, Language
-from esolangs.runtime import _isolated
+from esolangs.runtime import _acquire, _isolated
 
 phase, language = sys.argv[1:]
 started = []
@@ -394,7 +576,7 @@ parked = threading.Thread(target=release.wait, daemon=True)
 parked.start()
 BaseChild = subprocess.Popen
 BaseQueue = _isolated.Queue
-BaseThread = _isolated.Thread
+BaseThread = _acquire.Thread
 
 class AcquiringThread(BaseThread):
     def run(self):
@@ -424,7 +606,7 @@ class ObservedQueue(BaseQueue):
 _isolated.subprocess.Popen = QuietChild
 _isolated.Queue = ObservedQueue
 if phase == "source":
-    _isolated.Thread = AcquiringThread
+    _acquire.Thread = AcquiringThread
 program = BlockedRead(",.") if phase == "source" else ",."
 stdin = BlockedRead("A") if phase == "stdin" else StringIO("A")
 limits = ExecutionLimits(
@@ -457,7 +639,7 @@ finally:
 if phase == "source":
     _isolated.subprocess.Popen = BaseChild
     _isolated.Queue = BaseQueue
-    _isolated.Thread = BaseThread
+    _acquire.Thread = BaseThread
     assert api.run(StringIO(",."), stdin=stdin, limits=limits).output == "A"
     assert stdin.tell() == 1
 """
@@ -476,6 +658,11 @@ def test_bulk_worker_receives_a_request_larger_than_a_pipe_buffer(spawned) -> No
     assert esolangs.run(REFERENCE, source, stdin="A", isolated=True).output == "A"
     (child,) = spawned
     assert child.poll() == 0
+    stdin = "A" + "é\ud800\U000103ff" * 8192
+    limits = esolangs.ExecutionLimits(max_steps=2, preparation_timeout=3)
+    result = esolangs.run(REFERENCE, ",.", stdin=stdin, limits=limits)
+    assert (result.output, result.steps, result.input_reads) == ("A", 2, 1)
+    assert [child.poll() for child in spawned] == [0, 0]
 
 
 @pytest.mark.parametrize("streaming", [False, True])
@@ -871,12 +1058,23 @@ def test_worker_startup_reports_the_first_expired_deadline(
     ],
 )
 def test_raster_transport_preserves_every_pixel(rows, monkeypatch) -> None:
-    from esolangs.runtime import _isolated
+    from esolangs.runtime import _isolated, _raster_wire
     from esolangs.runtime._isolated import _raster_rows, _raster_transport
 
     image = esolangs.Raster(rows)
     runs = _raster_transport(image)
     assert runs is _raster_transport(image)
+    with monkeypatch.context() as patch:
+
+        def refuse_hash(_self):
+            pytest.fail("worker transport hashed an image's pixels")
+
+        patch.setattr(_raster_wire, "_BLOCK", 2)
+        patch.setattr(esolangs.Raster, "__hash__", refuse_hash)
+        distinct = esolangs.Raster(rows)
+        checked = _raster_transport(distinct, lambda: False)
+        assert checked == runs
+        assert checked is _raster_transport(distinct)
     monkeypatch.setattr(
         _isolated,
         "_launch",

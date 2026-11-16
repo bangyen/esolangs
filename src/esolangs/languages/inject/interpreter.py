@@ -53,8 +53,8 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
 # A label line is exactly a name and a semicolon; the semicolon is not part
@@ -103,7 +103,11 @@ class _Image(NamedTuple):
 
 def _parse(code: str | list[str]) -> _Image:
     """Retain the initial text and validated label spans."""
-    lines = tuple(code.split("\n")) if isinstance(code, str) else tuple(code)
+    lines = (
+        tuple(code.replace("\r\n", "\n").split("\n"))
+        if isinstance(code, str)
+        else tuple(code)
+    )
     return _Image(lines, MappingProxyType(_spans(lines)))
 
 
@@ -211,7 +215,7 @@ def _injected(state: _State, rest: str) -> _State:
     name, sep, expression = rest.partition("=")
     if not sep:
         raise syntax_error(
-            f"inject needs a label and a regex: {rest}",
+            f"inject needs a label and a regex: {rest.rstrip()}",
             "write inject <label>=<regex>/<replacement>",
         )
     # The pattern cannot contain a slash, so the *first* slash is the
@@ -220,7 +224,7 @@ def _injected(state: _State, rest: str) -> _State:
     pattern, sep, replacement = expression.partition("/")
     if not sep:
         raise syntax_error(
-            f"inject needs a replacement: {rest}",
+            f"inject needs a replacement: {rest.rstrip()}",
             ("put / and the replacement after the regex, for example inject data=x/y"),
         )
     try:
@@ -267,7 +271,10 @@ def _advance(
         state = _replaced(state, rest, [] if line_in is None else [line_in])
         lines, spans, ind, done = state
     elif command == "inject":
-        state = _injected(state, rest)
+        # Keep replacement whitespace, excluding the line terminator.
+        source = lines[ind].removesuffix("\n").removesuffix("\r").lstrip()
+        _, _, operand = source.partition(" ")
+        state = _injected(state, operand.lstrip())
         lines, spans, ind, done = state
     elif command == "skip":
         if rest:
@@ -316,7 +323,10 @@ class _Machine:
         self.lines = list(image.lines)
         self.spans = dict(image.spans)
         self.io = io
+        self._writer = _BufferedOutput()
+        self._sent_lines = 0
         self._input_reads = 0
+        self._pending_line: tuple[str | None] | None = None
         self.ind = 0
         self.done = False
 
@@ -344,10 +354,14 @@ class _Machine:
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
         return _WORKSPACE_MODEL.capture(
-            instruction=self.ind,
+            instruction=(
+                self.ind
+                if (progress := self._send_progress()) is None
+                else WorkspaceVariant("pending_send", (self.ind, *progress))
+            ),
             stopped=self.done,
             lines=tuple(self.lines),
-            input_cursor=self.io.progress(),
+            input_cursor=self._input_cursor(),
             input_reads=self._input_reads,
             spans=frozenset(self.spans.items()),
         )
@@ -357,14 +371,29 @@ class _Machine:
         # The program text is the memory, so it has to go in whole: a loop
         # that keeps rewriting a block is not a repeat.  The input cursor
         # separates a re-read from a genuine cycle.
-        return (
+        boundary = (
             self.ind,
             self.done,
             tuple(self.lines),
-            self.io.progress(),
+            self._input_cursor(),
             self._input_reads,
             frozenset(self.spans.items()),
         )
+        progress = self._send_progress()
+        return boundary if progress is None else (*boundary, progress)
+
+    def _input_cursor(self) -> int | WorkspaceVariant:
+        cursor = self.io.progress()
+        pending = self._pending_line
+        return (
+            cursor
+            if pending is None
+            else WorkspaceVariant("pending_input", (cursor, *pending))
+        )
+
+    def _send_progress(self) -> tuple[int, int] | None:
+        accepted = self._writer.accepted or 0
+        return (self._sent_lines, accepted) if self._sent_lines or accepted else None
 
     @property
     def _state(self) -> _State:
@@ -395,20 +424,25 @@ class _Machine:
         line = self.lines[self.ind].strip()
         command, _, _ = line.partition(" ")
 
-        # ``readto`` is the one command that needs its input before the
-        # transition can run; EOF arrives as ``None``.
+        # Keep the acquired line, or EOF, until its rewrite commits.
         line_in = None
         if command == "readto":
-            try:
-                line_in = self.io.input_str()
-            except EOFError:
-                line_in = None
-            self._input_reads += 1
+            if self._pending_line is None:
+                try:
+                    line_in = self.io.input_str()
+                except EOFError:
+                    line_in = None
+                self._pending_line = (line_in,)
+                self._input_reads += 1
+            line_in = self._pending_line[0]
 
         state, output = _advance(self._state, line_in)
+        for text in output[self._sent_lines :]:
+            self._writer.write(self.io, text)
+            self._sent_lines += 1
         self._restore(state)
-        for text in output:
-            self.io.print_str(text)
+        self._pending_line = None
+        self._sent_lines = 0
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

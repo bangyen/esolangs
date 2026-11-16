@@ -3,16 +3,18 @@
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 import esolangs
-from esolangs import cli
-from esolangs.registry import _table
-from tests.support.cli_support import call_both
-from tests.support.pick import languages
+from esolangs.registry import LANGUAGES, _table
+from tests.support.cli_support import _failure, _program, call_both
+from tests.support.pick import languages, one_where
 from tests.support.reference import REFERENCE
 
 
@@ -34,10 +36,9 @@ def _python_cli(
     )
 
 
-def test_empty_catalog_lists_in_every_format(monkeypatch, capsys) -> None:
+def test_active_catalog_lists_in_every_format(monkeypatch, capsys, tmp_path) -> None:
     scope = esolangs.Catalog([])
     monkeypatch.setattr(_table, "CATALOG", scope)
-    monkeypatch.setattr(cli, "LANGUAGES", scope.languages)
     assert esolangs.list_languages(catalog=scope) == []
     assert call_both(["list"], capsys) == ("", "")
     for flags in (["--json"], ["--json", "--details"]):
@@ -46,6 +47,171 @@ def test_empty_catalog_lists_in_every_format(monkeypatch, capsys) -> None:
     assert not error
     assert text.startswith("language  gen=generator")
     assert len(text.splitlines()) == 1
+
+    original = LANGUAGES[REFERENCE]
+    name = "Scoped catalog"
+    renamed = replace(original, name=name, id="scoped_catalog")
+    scoped = esolangs.Catalog([renamed, replace(original, backend=None)])
+    monkeypatch.setattr(_table, "CATALOG", scoped)
+    assert call_both(
+        ["list", "--generator", "--source-kind", "text", "--grep", "."], capsys
+    ) == (
+        name + "\n",
+        "",
+    )
+    text, error = call_both(["list", "--details"], capsys)
+    assert not error
+    assert name in text
+    assert REFERENCE in text
+    listing, _ = call_both(
+        ["list", "--json", "--details", "--interpreter-only"], capsys
+    )
+    (record,) = json.loads(listing)
+    description, _ = call_both(["describe", "--json", REFERENCE], capsys)
+    for facts in (record, json.loads(description)):
+        assert facts["name"] == REFERENCE
+        assert not facts["boolean_generator"]
+        assert facts["generator_scaling"] is None
+        assert facts["examples"] == []
+
+    lf_name, cr_name, unreachable = "Scoped\nCatalog", "Scoped\rCatalog", "No\r\nAlias"
+    # This name is reachable and must not become the spelling of a different row.
+    escaped_name = r"Scoped\nCatalog"
+    option_name, option_only = "--help", "--version"
+    terminal_name = "clear\x1b[2Jscreen"
+    restrictions = "first line\nsecond line\x1b[2J"
+    escaped_restrictions = repr(restrictions)[1:-1]
+    scope = esolangs.Catalog(
+        [
+            replace(original, name=lf_name, id="scoped_lf", aliases=()),
+            replace(
+                original,
+                name=cr_name,
+                id="unsafe\rid",
+                aliases=("scoped_cr",),
+                backend=replace(original.backend, restrictions=restrictions),
+                contract=replace(original.contract, note=restrictions),
+            ),
+            replace(original, name=escaped_name, id="escaped", aliases=()),
+            replace(original, name=unreachable, id="unsafe\nid", aliases=()),
+            replace(original, name=option_name, id="--help_id", aliases=("help_name",)),
+            replace(original, name=option_only, id="--version_id", aliases=()),
+            replace(original, name=terminal_name, id="terminal_name", aliases=()),
+        ]
+    )
+    monkeypatch.setattr(_table, "CATALOG", scope)
+    expected = {
+        lf_name: "scoped_lf",
+        cr_name: "scoped_cr",
+        escaped_name: escaped_name,
+        unreachable: f"{unreachable!r} (see --json)",
+        option_name: "help_name",
+        option_only: f"{option_only!r} (see --json)",
+        terminal_name: "terminal_name",
+    }
+    canonical = esolangs.list_languages(catalog=scope)
+    labels = [expected[name] for name in canonical]
+    plain, error = call_both(["list"], capsys)
+    assert (plain.splitlines(), error) == (labels, "")
+    text, error = call_both(["list", "--details"], capsys)
+    rows = text.splitlines()[1:]
+    assert not error
+    assert len(rows) == len(labels)
+    width = max(map(len, labels))
+    assert [row[:width].rstrip() for row in rows] == labels
+    assert f"({escaped_restrictions})" in text
+
+    output, _ = call_both(["list", "--json"], capsys)
+    assert json.loads(output) == canonical
+    output, _ = call_both(["list", "--json", "--details"], capsys)
+    records = json.loads(output)
+    assert [record["name"] for record in records] == canonical
+    assert records[canonical.index(cr_name)]["generator_restrictions"] == restrictions
+
+    path = _program(tmp_path, "+.")
+    for name in (lf_name, cr_name, escaped_name, option_name, terminal_name):
+        spelling = expected[name]
+        assert scope.resolve(spelling) == name
+        assert call_both(["run", spelling, path], capsys) == ("\x01", "")
+
+    for name in (lf_name, cr_name, option_name, terminal_name):
+        spelling = expected[name]
+        details, error = call_both(["describe", spelling], capsys)
+        lines = details.splitlines()
+        assert not error
+        assert lines[0] == (name if name.isprintable() else repr(name)[1:-1])
+        if name == cr_name:
+            assert lines[2].endswith(escaped_restrictions)
+            assert lines[3].endswith(escaped_restrictions)
+            assert "\x1b" not in details
+            raw, _ = call_both(["describe", "--json", spelling], capsys)
+            assert json.loads(raw)["answer_convention"] == restrictions
+        spec = next(line for line in lines if line.startswith("spec: "))
+        tool, *command = shlex.split(spec.removeprefix("spec: "))
+        assert tool == "esolangs"
+        operands = ["--", "--help_id"] if name == option_name else [spelling]
+        assert command == ["describe", "--spec", *operands]
+        assert call_both(command, capsys) == (
+            scope.bind(name).describe().spec + "\n",
+            "",
+        )
+
+    with pytest.raises(esolangs.UnknownLanguageError) as unknown:
+        scope.resolve("terminal_nam")
+    assert unknown.value.language == "terminal_nam"
+    assert unknown.value.suggestions == (terminal_name,)
+    assert _failure(["describe", "terminal_nam"], capsys) == (
+        "",
+        r"unknown language: terminal_nam (did you mean clear\x1b[2Jscreen?)" + "\n",
+    )
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    "language",
+    one_where(
+        lambda d: not d.name.isascii(),
+        boolean_generator=True,
+        parameterized=False,
+        answer_mode="output",
+        random=False,
+    ),
+)
+def test_catalog_commands_are_copyable_with_ascii_stdout(
+    language: str, tmp_path: Path
+) -> None:
+    def call(*args: str, stdin: bytes | None = None) -> bytes:
+        return subprocess.run(
+            [sys.executable, "-m", "esolangs", *args],
+            input=stdin,
+            capture_output=True,
+            timeout=10,
+            check=True,
+            env={**os.environ, "PYTHONIOENCODING": "ascii"},
+        ).stdout
+
+    api = esolangs.Language(language)
+    report = call("describe", language).decode("ascii")
+    line = next(line for line in report.splitlines() if line.startswith("spec: "))
+    command = shlex.split(line.removeprefix("spec: "))
+    assert command[-1] == api.describe().id
+    spec = call(*command[1:])
+    assert spec == call("describe", "--spec", language)
+
+    names = esolangs.list_languages()
+    index = names.index(api.name)
+    selector = call("list").decode("ascii").splitlines()[index]
+    assert selector == api.describe().id
+    details = call("list", "--details").decode("ascii").splitlines()
+    assert details[index + 1].split()[0] == selector
+    assert json.loads(call("list", "--json")) == names
+
+    program = api.generate("01")
+    path = tmp_path / "program"
+    api.to_file(program, path, normalize=True)
+    stdin = api.encode_inputs([1])
+    assert api.run(program, stdin=stdin).output == "1"
+    assert call("run", selector, str(path), stdin=stdin.encode()) == b"1"
 
 
 @pytest.mark.medium
@@ -69,8 +235,22 @@ def test_metadata_commands_work_without_docstrings(args: list[str]) -> None:
 
 
 @pytest.mark.medium
+def test_grep_skips_specs_excluded_by_capabilities() -> None:
+    result = _python_cli(
+        ["list", "--json", "--interpreter-only", "--inputs", "1", "--grep", "."],
+        strip_docstrings=True,
+    )
+    assert (result.returncode, result.stdout, result.stderr) == (0, b"[]\n", b"")
+
+
+@pytest.mark.medium
 @pytest.mark.parametrize(
-    "args", [["list", "--grep", "."], ["describe", "--spec", REFERENCE]]
+    "args",
+    [
+        ["list", "--grep", "."],
+        ["list", "--source-kind", "text", "--inputs", "1", "--grep", "."],
+        ["describe", "--spec", REFERENCE],
+    ],
 )
 def test_spec_queries_explain_missing_docstrings(args: list[str]) -> None:
     result = _python_cli(args, strip_docstrings=True)
@@ -117,9 +297,9 @@ def test_large_input_count_uses_declared_generator_bounds() -> None:
 
 
 def test_filters_match_in_every_output_format(capsys) -> None:
-    filters = ["--interpreter-only", "--grep", "."]
+    filters = ["--interpreter-only", "--source-kind", "text", "--grep", "."]
     names = _names(filters, capsys)
-    assert names == languages(boolean_generator=False)
+    assert names == languages(boolean_generator=False, source_kind="text")
     text, error = call_both(["list", *filters], capsys)
     assert (text.splitlines(), error) == (names, "")
     text, error = call_both(["list", *filters, "--details"], capsys)

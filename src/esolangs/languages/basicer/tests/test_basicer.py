@@ -1,11 +1,16 @@
 """Tests for the BASICER interpreter."""
 
+from pathlib import Path
+
 import pytest
 
+from esolangs import Language
 from esolangs.exceptions import ArgumentError, HaltError
 from esolangs.languages.basicer.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
+from tests.support.cli_support import run_cli
+from tests.support.vm_support import assert_rejected_output_retry
 
 ADDER = """10 PRINT First digit please! (1 = 0, 2 = 1, 3 = exit)
 20 GOTO 50 70 200
@@ -71,7 +76,7 @@ def test_rpg_menu_branches_and_loops() -> None:
     assert "escaped" in io.getvalue()
 
 
-def test_unnumbered_lines_count_from_one(monkeypatch) -> None:
+def test_numbered_and_unnumbered_jump_targets(monkeypatch, tmp_path: Path) -> None:
     from esolangs.languages.basicer import interpreter
     from tests.support.prepared_support import check_image_reuse
 
@@ -84,6 +89,37 @@ def test_unnumbered_lines_count_from_one(monkeypatch) -> None:
         cases=(("", "yes\n"), ("", "yes\n"), ("", "yes\n")),
     )
     assert _out("GOTO 3\nPRINT no\nPRINT yes") == "yes\n"
+    assert_rejected_output_retry(
+        "BASICER",
+        "10 PRINT hello",
+        "hello\n",
+        "hello\n",
+        prefix=0,
+        monkeypatch=monkeypatch,
+        unchanged_if_unwritten=True,
+        following_writes=(),
+    )
+
+    from tests.support.execution import assert_digit_cap_independent
+
+    label = "9" * 641
+    source = f"10 GOTO {label}\n20 PRINT skipped\n{label} PRINT reached"
+    assert_digit_cap_independent("BASICER", source, "", "reached\n")
+
+    language = Language("BASICER")
+    path = tmp_path / "source"
+    for source, expected in (
+        ("  PRINT hello   \n\nPRINT   there \t\nPAUSE \t\n", "hello   \n  there \t\n"),
+        (
+            "  20 PRINT   \t\r\n\r\n10 PRINT hello \t\r\n30 CLEAR \t\r\n",
+            "hello \t\n  \t\n",
+        ),
+    ):
+        path.write_bytes(source.encode())
+        assert language.run(path).output == expected
+        assert language.run(path, isolated=True).output == expected
+        cli = run_cli("run", language.name, str(path))
+        assert (cli.returncode, cli.stdout, cli.stderr) == (0, expected, "")
 
 
 def test_plot_validates_its_operands() -> None:
@@ -101,8 +137,31 @@ def test_malformed_programs(code: str, match: str) -> None:
         _out(code)
 
 
-def test_bad_choices() -> None:
+def test_bad_choices_keep_the_rejected_input() -> None:
+    from esolangs import ExecutionLimits, Language
+
     with pytest.raises(ArgumentError):
         _out("GOTO 1 2", "x\n")
     with pytest.raises(HaltError):
         _out("GOTO 1 2", "3\n")
+
+    api = Language("BASICER")
+    source = "10 GOTO 20 30\n20 PRINT one\n30 PRINT two"
+    limits = ExecutionLimits(max_steps=5)
+    for choice, kind, message in (
+        ("--1", ArgumentError, "menu choice '--1' is not an integer"),
+        ("²", ArgumentError, "menu choice '²' is not an integer"),
+        ("3", HaltError, "outside 1 to 2"),
+        ("9" * 5001, HaltError, "outside 1 to 2"),
+    ):
+        dbg = api.make_debugger(source, stdin=choice + "\n1\n")
+        with pytest.raises(kind, match=message) as first:
+            dbg.run(limits=limits)
+        boundary = dbg.snapshot()
+        with pytest.raises(kind, match=message) as repeated:
+            dbg.run(limits=limits)
+        assert first.value is not repeated.value
+        assert first.value.observation.input_reads == 1
+        assert repeated.value.observation == first.value.observation
+        assert dbg.snapshot() == boundary
+    assert api.run(source, stdin="\u0661\n", limits=limits).output == "one\ntwo\n"

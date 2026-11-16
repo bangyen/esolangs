@@ -37,16 +37,18 @@ from __future__ import annotations
 import re
 from bisect import bisect_left
 from collections.abc import Mapping
+from functools import partial
 from typing import Any, cast
 
 from esolangs.languages.collatz_multiverse.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
-from esolangs.runtime.io import IO
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
 #: The registers, as an immutable name->value mapping.
@@ -159,10 +161,13 @@ class _Machine:
     def __init__(self, code: str | tuple[_Line, ...], io: IO) -> None:
         """Parse ``code`` into lines and start at line 1."""
         self.io = io
+        self._writer = _BufferedOutput()
         self.parsed = _prepare_source(code) if isinstance(code, str) else code
         self.n = len(self.parsed)
         # ``negativeOne`` starts at -1; every other name starts at 0.
         self.state: _State = (1, (("negativeOne", -1),), ())
+        self._line_inputs: list[int] = []
+        self._rejected_input = RejectedInput()
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
@@ -198,10 +203,16 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
+        ip: int | WorkspaceVariant = self.state[0]
+        pending = self._pending_input()
+        if pending is not None:
+            ip = WorkspaceVariant("pending_input", (ip, *pending))
+        if accepted := self._writer.accepted:
+            ip = WorkspaceVariant("pending_output", (ip, accepted))
         return _WORKSPACE_MODEL.capture(
             registers=frozenset(self.state[1]),
             arrays=frozenset((name, frozenset(cells)) for name, cells in self.state[2]),
-            instruction=self.state[0],
+            instruction=ip,
             input_cursor=self.io.progress(),
         )
 
@@ -210,38 +221,42 @@ class _Machine:
         # Frozensets, as this always returned, built from stores that are
         # already canonically ordered.
         ip, regs, arrays = self.state
-        return (
+        state = (
             frozenset(regs),
             frozenset((name, frozenset(cells)) for name, cells in arrays),
             ip,
             self.io.progress(),
         )
+        pending = self._pending_input()
+        boundary = state if pending is None else (*state, pending)
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
+
+    def _pending_input(self) -> tuple[tuple[int, ...], str | None] | None:
+        fault = self._rejected_input.details
+        if self._line_inputs or fault is not None:
+            return tuple(self._line_inputs), None if fault is None else fault[1]
+        return None
 
     def step(self) -> None:
         """Execute one line, moving the pointer."""
         if self.halted:
             return
         line = self.parsed[self.state[0] - 1]
-        value, self.state = _advance(self.state, line, self._collect_reads(line))
+        value, state = _advance(self.state, line, self._collect_reads(line))
         if line[-1] == "DO":
-            self.io.print_char(chr(value & 0xFF))
+            char = chr(value & 0xFF)
+            self._writer.write(self.io, char, first=partial(self.io.print_char, char))
+        self.state = state
+        self._line_inputs.clear()
 
     def _collect_reads(self, line: _Line) -> tuple[int, ...]:
-        """Pre-read every ``input`` the line names, in operand consumption order.
-
-        ``_advance`` is pure, so the shell reads here instead.  The slots map
-        to operands left to right, and within one operand the index's
-        ``input`` (if any) comes before the operand's own -- the order
-        ``_operand`` pops them.
-        """
-        var1, idx1, var2, idx2, var3, idx3, _do_print = line
-        reads = []
-        for name, index in ((var1, idx1), (var2, idx2), (var3, idx3)):
-            if index == "input":
-                reads.append(self.io.input_num())
-            if name == "input":
-                reads.append(self.io.input_num())
-        return tuple(reads)
+        """Read the remaining operands, retaining accepted input until commit."""
+        while len(self._line_inputs) < line.count("input"):
+            self._line_inputs.append(
+                self._rejected_input.read(self.io, self.io.input_num)
+            )
+        return tuple(self._line_inputs)
 
 
 #: One operand as parsed: a name, and the index name when it is an array

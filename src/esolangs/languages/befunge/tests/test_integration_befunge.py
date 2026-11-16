@@ -2,8 +2,10 @@
 
 import io
 import os
+import shlex
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -12,17 +14,77 @@ import pytest
 import esolangs
 from esolangs import run
 from esolangs.debugger import make_debugger
+from esolangs.registry import LANGUAGES, _table
 from tests.proofs._ledger import load
-from tests.support.cli_support import _failure, run_cli
+from tests.support.cli_support import _failure, call_both, run_cli
+from tests.support.execution import assert_branch_proof_replays
 from tests.support.input_convention import assert_reads_tokens_on_one_line
 
 _RANDOM_BRANCH = "?.@\n. @\n@ @"
 
 
-def test_generator_cap_hint_reaches_cli(capsys) -> None:
+def test_generator_and_runtime_hints_reach_cli(capsys, tmp_path, monkeypatch) -> None:
     _, err = _failure(["generate", "Befunge", "0010" * (1 << 12)], capsys)
     assert "fixed 80x25 grid" in err
     assert err.count("hint:") == 1
+
+    name = "--Scoped Befunge"
+    identifier = "scoped_befunge"
+    declaration = replace(LANGUAGES["Befunge"], name=name, id=identifier)
+    catalog = esolangs.Catalog([declaration])
+    api = catalog.bind(name)
+    monkeypatch.setattr(_table, "CATALOG", catalog)
+    path = tmp_path / "source.bf"
+    path.write_text("Ā", encoding="utf-8")
+    result = api.execute(path)
+    assert result.status == "rejected"
+    assert isinstance(result.error, esolangs.ProgramError)
+    hint = result.error.__notes__[0]
+    copied = shlex.split(hint.split(" with ", 1)[1])
+    assert copied == ["esolangs", "describe", "--spec", "--", name]
+    command = ["run", identifier, str(path)]
+    assert _failure(command, capsys) == ("", f"{result.error}\n{hint}\n")
+    assert call_both(copied[1:], capsys) == (api.describe().spec + "\n", "")
+    path.write_text('"A",@')
+    assert call_both(command, capsys) == ("A", "")
+
+    path.write_text("Ā", encoding="utf-8")
+    name = "É Befunge"
+
+    class AsciiDiagnostic(io.StringIO):
+        @property
+        def encoding(self):
+            return "ascii"
+
+        def write(self, value):
+            value.encode("ascii")
+            return super().write(value)
+
+    for identifier in ("scoped_befunge", "é_befunge"):
+        declaration = replace(
+            LANGUAGES["Befunge"], name=name, id=identifier, aliases=()
+        )
+        catalog = esolangs.Catalog([declaration])
+        api = catalog.bind(name)
+        outcome = api.execute(path)
+        assert outcome.error is not None
+        assert outcome.error.__notes__ == [
+            "hint: check the language syntax with esolangs describe --spec 'É Befunge'"
+        ]
+        diagnostic = AsciiDiagnostic()
+        with monkeypatch.context() as patch:
+            patch.setattr(_table, "CATALOG", catalog)
+            patch.setattr(sys, "stderr", diagnostic)
+            assert _failure(["run", identifier, str(path)], capsys) == ("", "")
+            if identifier.isascii():
+                hint = diagnostic.getvalue().splitlines()[-1]
+                copied = shlex.split(hint.split(" with ", 1)[1])
+                assert copied == ["esolangs", "describe", "--spec", identifier]
+                assert call_both(copied[1:], capsys) == (api.describe().spec + "\n", "")
+            else:
+                assert diagnostic.getvalue().splitlines()[-1] == (
+                    "hint: check the operands and input against the language's syntax"
+                )
 
 
 def test_generator_cap_hint() -> None:
@@ -96,6 +158,7 @@ def test_befunge_refusal_is_an_explicit_totality_exception() -> None:
 def test_seeded_steps_debuggers_and_combined_worker_budgets_agree(tmp_path):
     from esolangs.vm import complete_vm, make_vm
 
+    assert_branch_proof_replays("Befunge", "01+.@", "1 ")
     source = _RANDOM_BRANCH
     observed = {}
     for seed in range(8):
@@ -192,3 +255,40 @@ def test_cli_large_decimal_seed_matches_python(tmp_path: Path) -> None:
         )
         outputs.append(expected)
     assert outputs[0] != outputs[1]
+
+    original = LANGUAGES["Befunge"]
+
+    class Counterfeit:
+        @property
+        def __class__(self) -> type:
+            raise AssertionError("use the seed's backing type")
+
+    for invalid in (None, 1.5, False, "7", Counterfeit()):
+        with pytest.raises(
+            esolangs.ArgumentError, match="reproducible_seed must be an integer"
+        ):
+            replace(original.runtime, reproducible_seed=invalid)
+
+    class Seed(int):
+        def __int__(self) -> int:
+            raise AssertionError("use the seed's backing integer")
+
+    previous_limit = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(sys.int_info.str_digits_check_threshold)
+    try:
+        for (_, seed), expected in zip(cases, outputs, strict=True):
+            runtime = replace(original.runtime, reproducible_seed=Seed(seed))
+            assert type(runtime.reproducible_seed) is int
+            assert runtime.reproducible_seed == seed
+            declaration = replace(original, runtime=runtime)
+            shown = repr(seed) if seed in (0, 1) else hex(seed)
+            assert f"reproducible_seed={shown}," in repr(runtime)
+            assert repr(runtime) in repr(declaration)
+
+            scoped = esolangs.Catalog([declaration]).bind(declaration.name)
+            for _ in range(2):
+                debugger = scoped.make_debugger(_RANDOM_BRANCH)
+                assert debugger.run(limits=limits) == "halted"
+                assert debugger.output == expected
+    finally:
+        sys.set_int_max_str_digits(previous_limit)

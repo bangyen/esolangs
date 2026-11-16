@@ -1,6 +1,5 @@
 """Shared public contracts, independent of language ownership."""
 
-import difflib
 import sys
 from unittest.mock import patch
 
@@ -50,14 +49,9 @@ class TestASuggestionIsWorthLessThanSilence:
         for name in esolangs.list_languages():
             for typo in self._typos(name):
                 tried += 1
-                close = difflib.get_close_matches(
-                    canonical_id(typo), _BY_ID, n=2, cutoff=cutoff
-                )
+                close = CATALOG._close_ids(typo, cutoff)
                 rescued += name in [_BY_ID[c] for c in close]
-        junk = sum(
-            bool(difflib.get_close_matches(canonical_id(w), _BY_ID, n=2, cutoff=cutoff))
-            for w in self._JUNK
-        )
+        junk = sum(bool(CATALOG._close_ids(word, cutoff)) for word in self._JUNK)
         return rescued, tried, junk
 
     def test_the_cutoff_is_the_best_available_number(self) -> None:
@@ -69,12 +63,6 @@ class TestASuggestionIsWorthLessThanSilence:
         assert self._score(0.5)[2] > 0
         assert self._score(0.7)[0] < shipped[0]
 
-    def test_a_word_that_is_not_close_gets_no_guess(self) -> None:
-        with pytest.raises(esolangs.UnknownLanguageError) as caught:
-            esolangs.describe("snorey")
-        assert "did you mean" not in str(caught.value)
-        assert "`esolangs list` shows all of them" in str(caught.value)
-
     def test_a_name_head_is_suggested_never_resolved(self) -> None:
         """The longest name's head is too far for difflib to suggest."""
         longest = max(esolangs.list_languages(), key=len)
@@ -84,12 +72,13 @@ class TestASuggestionIsWorthLessThanSilence:
                 esolangs.describe(head)
             assert longest in caught.value.suggestions, head
 
-    def test_no_junk_word_heads_a_name(self) -> None:
+    def test_api_and_cli_withhold_guesses_for_junk(self) -> None:
         for word in self._JUNK:
             with pytest.raises(esolangs.UnknownLanguageError) as caught:
                 esolangs.describe(word)
             assert caught.value.suggestions == (), word
+            assert "did you mean" not in str(caught.value)
+            assert "`esolangs list` shows all of them" in str(caught.value)
 
-    def test_the_cli_shares_the_number(self) -> None:
         assert _did_you_mean("snorey", esolangs.list_languages()) == ""
         assert "--width" in _did_you_mean("--wdith", ["--width", "--bits"])

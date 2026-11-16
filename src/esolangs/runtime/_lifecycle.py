@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Hashable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from enum import StrEnum
 from reprlib import recursive_repr
+
+from esolangs.runtime._validate import _has_backing_type
 
 
 class Completion(StrEnum):
@@ -27,14 +29,9 @@ class BoundaryCycle:
 
     @recursive_repr()
     def __repr__(self) -> str:
-        from esolangs.runtime.memory import repr_value
+        from esolangs.runtime._state import repr_snapshot_record
 
-        return (
-            f"{type(self).__qualname__}(state={repr_value(self.state)}, "
-            f"first_pass={repr_value(self.first_pass)}, "
-            f"repeat_pass={repr_value(self.repeat_pass)}, "
-            f"commands_per_pass={repr_value(self.commands_per_pass)})"
-        )
+        return repr_snapshot_record(self, fields(BoundaryCycle))
 
     def __post_init__(self) -> None:
         """Require integer boundaries, a nonnegative stride and hashable state."""
@@ -60,10 +57,10 @@ class CompletionReport:
 
     def __post_init__(self) -> None:
         """Require cycle evidence exactly for periodic completion."""
-        if not isinstance(self.kind, Completion):
+        if type(self.kind) is not Completion:
             raise ValueError("completion kind must be a Completion policy")
         if self.kind is Completion.PERIODIC:
-            if not isinstance(self.cycle, BoundaryCycle):
+            if not _has_backing_type(self.cycle, BoundaryCycle):
                 raise ValueError("periodic completion requires cycle evidence")
         elif self.cycle is not None:
             raise ValueError("only periodic completion accepts cycle evidence")

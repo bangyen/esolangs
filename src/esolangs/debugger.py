@@ -9,20 +9,32 @@ step, so ``break_at`` on the initial position fires without executing it.
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Sequence
-from inspect import signature
-from typing import cast, get_args
+from types import MethodType
+from typing import get_args
 
 from esolangs.exceptions import ArgumentError
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._capabilities import IpShape
 from esolangs.runtime._controller import ExecutionController as _ExecutionController
 from esolangs.runtime._controller import StopReason as StopReason
+from esolangs.runtime._controller import (
+    _expired,
+    _receiver_matches,
+    _receiver_tail,
+    _StopRequest,
+)
+from esolangs.runtime._drive import _check_snapshot_hash, _SnapshotUnavailableError
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._source import ProgramSource
-from esolangs.runtime._validate import _argument_repr, check_whole
+from esolangs.runtime._validate import (
+    _argument_repr,
+    _call_signature,
+    _has_backing_type,
+    check_whole,
+)
 from esolangs.runtime._vm_protocol import VM
 from esolangs.settings import DialectSettings
-from esolangs.vm import SnapshotVM, make_vm
+from esolangs.vm import _DelegatingVM, _raise_halt_fault, make_vm
 
 __all__ = [
     "STOP_REASONS",
@@ -67,16 +79,35 @@ class Debugger(_ExecutionController):
         self._cell_history: dict[int, list[int | None]] = {}
         self._stack_history: dict[int, list[object]] = {}
         self._suppressed: set[int] = set()
+        self._suppressed_receiver: tuple[VM, tuple[VM, ...] | None] | None = None
+
+    def _run_stepper(self) -> Callable[[], None]:
+        step = self.step
+        if type(step) is MethodType and step.__func__ is Debugger.step:
+            return super()._run_stepper()
+        return self._run_overridden_step
 
     def step(self) -> None:
         """Execute a command and rearm breakpoints whose conditions clear."""
         super().step()
+        if self._step_dispatch is not None:
+            return
+        receiver = self._suppressed_receiver
+        if (
+            not self._suppressed
+            or receiver is None
+            or not _receiver_matches(self, *receiver)
+        ):
+            return
         breakpoints = self._breakpoints
-        still_holding = {
-            index
-            for index in self._suppressed
-            if self._breakpoints is breakpoints and breakpoints[index](self.vm)
-        }
+        still_holding = set()
+        for index in self._suppressed:
+            if self._breakpoints is not breakpoints:
+                return
+            if breakpoints[index](receiver[0]):
+                still_holding.add(index)
+            if not _receiver_matches(self, *receiver):
+                return
         if self._breakpoints is breakpoints:
             self._suppressed = still_holding
 
@@ -123,13 +154,36 @@ class Debugger(_ExecutionController):
         random-machine cycle proofs require the branching protocol.
 
         The post-halt dump writes output without changing most snapshots
-        (Cyclic tag records the dump in its snapshot).  Every ``make_vm``
-        machine has one; a hand-written VM needs ``snapshot()`` for this.
+        (Cyclic tag records the dump in its snapshot). The underlying
+        machine must provide ``snapshot()``.
         """
-        snapshot = getattr(self.vm, "snapshot", None)
+        return self._read_snapshot()[0]
+
+    def _snapshot_value(self) -> Hashable:
+        return self._read_snapshot(check_hash=False)[0]
+
+    def _read_snapshot(
+        self, *, check_hash: bool = True
+    ) -> tuple[Hashable, _DelegatingVM | None]:
+        vm = self.vm
+        snapshot: Callable[[], Hashable] | None = getattr(vm, "snapshot", None)
         if not callable(snapshot):
-            raise ArgumentError("vm must provide snapshot() to inspect internal state")
-        return cast(SnapshotVM, self.vm).snapshot()
+            raise _SnapshotUnavailableError(vm)
+        owner = None
+        method = snapshot.__func__ if type(snapshot) is MethodType else None
+        if isinstance(vm, _DelegatingVM) and method is _DelegatingVM.snapshot:
+            state, owner = vm._snapshot_value(), vm  # noqa: SLF001
+        elif isinstance(vm, Debugger) and method is Debugger.snapshot:
+            state, owner = vm._read_snapshot()  # noqa: SLF001 - same observer API
+        else:
+            state = snapshot()
+        if check_hash:
+            _check_snapshot_hash(
+                state,
+                ArgumentError,
+                on_fault=None if owner is None else owner._observe_snapshot_key_fault,  # noqa: SLF001
+            )
+        return state, owner
 
     def break_at(self, ip: int | tuple[int, ...]) -> None:
         """Stop when the program counter reaches ``ip``.
@@ -142,14 +196,16 @@ class Debugger(_ExecutionController):
         ``break_when(lambda vm: vm.ip is None)``.
         A position never reached is accepted (the protocol has no ``len``).
         """
-        if isinstance(ip, tuple):
+        if _has_backing_type(ip, tuple):
             ip = tuple(tuple.__iter__(ip))
-        if isinstance(ip, int) and not isinstance(ip, bool):
+        if type(ip) is not bool and _has_backing_type(ip, int):
             ip = int.__int__(ip)  # AddSubJump and Subleq halt at -8 and -1.
         elif (
-            isinstance(ip, tuple)
+            _has_backing_type(ip, tuple)
             and ip
-            and all(isinstance(part, int) and not isinstance(part, bool) for part in ip)
+            and all(
+                type(part) is not bool and _has_backing_type(part, int) for part in ip
+            )
         ):
             ip = tuple(int.__int__(part) for part in ip)
         else:
@@ -172,7 +228,7 @@ class Debugger(_ExecutionController):
         A non-``int`` ``value`` raises ``ArgumentError``.
         """
         index = check_whole(index, "index")
-        if isinstance(value, bool) or not isinstance(value, int):
+        if type(value) is bool or not _has_backing_type(value, int):
             raise ArgumentError(
                 f"value must be an integer, got {_argument_repr(value)}"
             )
@@ -185,12 +241,12 @@ class Debugger(_ExecutionController):
         ``value`` is unchecked: a slot holds whatever its language pushes.
         """
         slot = check_whole(slot, "slot")
-        self._breakpoints.append(
-            lambda vm: (
-                slot < len(vm.stack)
-                and _value_at(vm.stack, slot, from_top=True) == value
-            )
-        )
+
+        def matches(vm: VM) -> bool:
+            stack = vm.stack
+            return slot < len(stack) and stack[-1 - slot] == value
+
+        self._breakpoints.append(matches)
 
     def break_on_output(self, text: str) -> None:
         """Stop once ``text`` has been written so far.
@@ -198,8 +254,9 @@ class Debugger(_ExecutionController):
         A non-string or empty ``text`` is refused here, not from inside the run
         loop; an empty one would stop before the first step.
         """
-        if not isinstance(text, str):
+        if not _has_backing_type(text, str):
             raise ArgumentError(f"text must be a string, got {type(text).__name__}")
+        text = str.__str__(text)
         if not text:
             raise ArgumentError("text must be a non-empty string")
         self._breakpoints.append(lambda vm: text in vm.output)
@@ -215,7 +272,7 @@ class Debugger(_ExecutionController):
                 f"predicate must be callable, got {type(predicate).__name__}"
             )
         try:
-            signature(predicate).bind(self.vm)
+            _call_signature(predicate).bind(self.vm)
         except TypeError as exc:
             raise ArgumentError(
                 f"predicate must take one argument, the VM; "
@@ -236,6 +293,7 @@ class Debugger(_ExecutionController):
         # Give an active callback scan a distinct list and suppression set.
         self._breakpoints = []
         self._suppressed = set()
+        self._suppressed_receiver = None
 
     def watch_cell(self, index: int) -> list[int | None]:
         """Record ``memory[index]`` each step, returning the history.
@@ -266,23 +324,58 @@ class Debugger(_ExecutionController):
             for slot, stack_history in self._stack_history.items():
                 stack_history.append(_value_at(stack, slot, from_top=True))
 
-    def _stop_requested(self) -> bool:
-        """Whether a breakpoint fires now: one that holds and did not already.
+    def _stop_requested(self, deadline: float | None) -> _StopRequest:
+        """Check breakpoints and detect any halt reached in their callbacks.
 
         Suppressed until its condition goes false again, per condition.
         Invisible for position and value breakpoints; the whole story for
         :meth:`break_on_output`, whose ``text in vm.output`` is true forever.
         """
+        if _expired(deadline):
+            return "execution_timeout"
         breakpoints = self._breakpoints
+        if not breakpoints:
+            return None
+        wrapped = self.vm
+        tail = _receiver_tail(wrapped)
+        previous = self._suppressed_receiver
         suppressed = self._suppressed
-        hits = {
-            i
-            for i, cond in enumerate(breakpoints[:])
-            if self._breakpoints is breakpoints and cond(self.vm)
-        }
+        if previous is None or not _receiver_matches(self, *previous):
+            suppressed = set()
+
+        hits = set()
+        replacement_hit: bool | None = None
+        for index, predicate in enumerate(breakpoints[:]):
+            if self._breakpoints is not breakpoints:
+                break
+            if _expired(deadline):
+                return "execution_timeout"
+            hit = bool(predicate(wrapped))
+            if _expired(deadline):
+                return "execution_timeout"
+            if not _receiver_matches(self, wrapped, tail):
+                # Earlier hits describe the old VM. Only this predicate can
+                # explicitly stop at its replacement.
+                replacement_hit = hit and index not in suppressed
+                break
+            if hit:
+                hits.add(index)
+
+        halted = self.halted
+        if halted:
+            _raise_halt_fault(self)
+        if _expired(deadline):
+            return "execution_timeout"
+        if replacement_hit is not None:
+            return "breakpoint" if replacement_hit else "replaced"
+        if not _receiver_matches(self, wrapped, tail):
+            return "replaced"
         if self._breakpoints is breakpoints:
             self._suppressed = hits
-        return bool(hits - suppressed)
+            self._suppressed_receiver = (wrapped, tail) if hits else None
+        if hits - suppressed:
+            return "breakpoint"
+        return "halted" if halted else "active"
 
 
 def make_debugger(
