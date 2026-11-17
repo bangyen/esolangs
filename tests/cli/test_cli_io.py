@@ -243,7 +243,19 @@ def test_nonblocking_stdin_reads_delayed_utf8(
     payload = "é".encode()
     feed.write(prefix)
     script = (
-        "from esolangs.cli import io, main\nio._WAITING_NOTICE_AFTER = 0.1\nmain()\n"
+        "import threading\n"
+        "from esolangs.cli import io, main\n"
+        "io._WAITING_NOTICE_AFTER = 0.1\n"
+        "diagnostic = io._diagnostic\n"
+        "background_notice = False\n"
+        "def announce(*args, **kwargs):\n"
+        "    global background_notice\n"
+        "    if threading.current_thread() is not threading.main_thread():\n"
+        "        background_notice = True\n"
+        "    diagnostic(*args, **kwargs)\n"
+        "io._diagnostic = announce\n"
+        "main()\n"
+        "assert not background_notice\n"
     )
     with subprocess.Popen(
         [sys.executable, "-c", script, "run", REFERENCE, str(path)],
@@ -799,6 +811,7 @@ def test_sigint_does_not_wait_on_full_stderr(
     os.set_blocking(writer.fileno(), True)
     code = r"""
 import os
+import signal
 import sys
 from esolangs import cli
 from esolangs.cli import io
@@ -818,11 +831,14 @@ if phase == "diagnostic":
         return write(data)
     raw.write = blocked
 elif phase == "interrupt":
-    read_stdin = cli._read_stdin
-    def started(**options):
-        ready()
-        return read_stdin(**options)
-    cli._read_stdin = started
+    def start(_thread):
+        try:
+            ready()
+            signal.pause()
+        except KeyboardInterrupt:
+            # CPython can mask the interrupt while releasing its startup lock.
+            raise RuntimeError("release unlocked lock") from None
+    io.threading.Thread.start = start
 else:
     io._WAITING_NOTICE_AFTER = 0.1
     diagnostic = io._diagnostic

@@ -292,6 +292,7 @@ def _generate(
             raise ProgramError(
                 f"{resolved}'s generator returned an undeclared template"
             )
+        generation_width = request.width
         if width is not None and not laid_out and backend.wrap is not None:
             _check_reflow_layout(generated)
             if not _can_wrap_template(generated, backend.wrap):
@@ -305,6 +306,7 @@ def _generate(
                 )
             else:
                 generated = wrap_character_slots(generated, width)
+            generation_width = width
         return _structured_template(
             generated,
             lang.id,
@@ -313,7 +315,7 @@ def _generate(
             settings,
             catalog,
             probes=probes,
-            generation_width=request.width,
+            generation_width=generation_width,
         )
     if lang.runtime.source_kind is SourceKind.RASTER:
         if not _has_backing_type(generated, Raster):
@@ -641,11 +643,7 @@ def _is_template_for(
     options = {} if settings is None else DialectSettings.options(settings)
     settings = _generation_settings(name, options, settings, catalog=catalog)
     backend = catalog.languages[name].backend
-    retained = (
-        template.generation_width
-        if width is None and backend is not None and backend.layout_width
-        else None
-    )
+    retained = template.generation_width if width is None else None
     probes = _TemplateProbes()
 
     @cache
@@ -703,26 +701,37 @@ def _is_template_for(
             raise TemplateError("template layouts must return text")
         return source
 
-    if _matches_retained_width(template, text, render, retained):
+    if width_aware and (
+        _matches_retained_width(template, text, render, retained)
+        or _matches_width_layout(text, layout, width)
+    ):
         return True
-    if width_aware and _matches_width_layout(text, layout, width):
-        return True
+
+    def matches_balance() -> bool:
+        if backend.balance is None and (
+            backend.wrap_balance is not None
+            or not _can_balance_template(canonical_layout, backend.wrap)
+        ):
+            return False
+        try:
+            balanced = render(balance=True)
+        except GeneratorCapError:
+            return False
+        return _same_generated_template(balanced, template, text)
+
     if backend.same_layout is not None:
-        matches: object = call_backend(backend.same_layout, text, plain, layout)
+        try:
+            matches: object = call_backend(backend.same_layout, text, plain, layout)
+        except (ArgumentError, GeneratorCapError):
+            # An unavailable layout probe cannot disprove an exact balanced render.
+            if matches_balance():
+                return True
+            raise
         if type(matches) is not bool:
             raise ProgramError(f"{name}'s layout matcher did not return a boolean")
         if matches:
             return True
-    if backend.balance is None and (
-        backend.wrap_balance is not None
-        or not _can_balance_template(canonical_layout, backend.wrap)
-    ):
-        return False
-    try:
-        balanced = render(balance=True)
-    except GeneratorCapError:
-        return False
-    return _same_generated_template(balanced, template, text)
+    return matches_balance()
 
 
 def _stdin_template_error(name: str) -> TemplateError:
