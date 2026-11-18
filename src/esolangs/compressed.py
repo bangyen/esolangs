@@ -8,6 +8,7 @@ import io
 import zlib
 from collections.abc import Iterable, Iterator
 from dataclasses import KW_ONLY, dataclass, field
+from inspect import getattr_static
 from os import PathLike
 from typing import ClassVar
 
@@ -35,9 +36,14 @@ class TextLimits:
 
     def __post_init__(self) -> None:
         """Require nonnegative integer budgets."""
-        for value in (self.plain_chars, self.generation_chars, self.gzip_bytes):
-            if type(value) is not int or value < 0:
+        for name in ("plain_chars", "generation_chars", "gzip_bytes"):
+            value = getattr(self, name)
+            if type(value) is bool or not _has_backing_type(value, int):
                 raise ArgumentError("text limits must be nonnegative integers")
+            value = int.__int__(value)
+            if value < 0:
+                raise ArgumentError("text limits must be nonnegative integers")
+            object.__setattr__(self, name, value)
 
     def __repr__(self) -> str:
         """Represent each budget even beyond the decimal digit cap."""
@@ -194,14 +200,23 @@ class CompressedText:
         """Compress text deterministically without collecting expanded source."""
         limits = _normalize_limits(limits)
         if not issubclass(type(chunks), Iterable):
-            raise ArgumentError("chunks must be an iterable of strings")
+            missing = object()
+            if getattr_static(type(chunks), "__iter__", missing) is not missing:
+                raise ArgumentError("chunks must be an iterable of strings")
+            try:
+                chunks = iter(chunks)
+            except TypeError as error:
+                raise ArgumentError("chunks must be an iterable of strings") from error
         if limits is not None:
             _check_gzip(limits, _MIN_GZIP_BYTES)
         output = io.BytesIO()
         count = 0
         has_newline = False
         tail = ""
-        with gzip.GzipFile(fileobj=output, mode="wb", filename="", mtime=0) as stream:
+        # Python 3.15 defaults to level 6. Keep the existing archive bytes.
+        with gzip.GzipFile(
+            fileobj=output, mode="wb", filename="", mtime=0, compresslevel=9
+        ) as stream:
             for text in chunks:
                 if not _has_backing_type(text, str):
                     # ``[b"x"]`` raised AttributeError from ``.encode``.
@@ -307,9 +322,14 @@ class CompressedText:
         if (
             not _has_backing_type(character, str)
             or str.__len__(character) != 1
-            or type(count) is not int
-            or count < 0
+            or type(count) is bool
+            or not _has_backing_type(count, int)
         ):
+            raise ArgumentError(
+                "repeated source needs one character and a nonnegative count"
+            )
+        count = int.__int__(count)
+        if count < 0:
             raise ArgumentError(
                 "repeated source needs one character and a nonnegative count"
             )

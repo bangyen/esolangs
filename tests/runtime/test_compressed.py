@@ -22,6 +22,7 @@ def test_streaming_text_round_trip_and_size(tmp_path: Path, monkeypatch) -> None
     program = CompressedText.from_chunks((source[:65535], source[65535:]))
     assert str(program) == source
     assert len(program) == len(source)
+    assert program.to_gzip()[8] == 2  # Gzip XFL marks maximum compression.
     assert source_units(program) == len(source)
     assert text_source(program.to_gzip()) == source
     path = tmp_path / "source.gz"
@@ -234,6 +235,44 @@ def test_gzip_cap_below_empty_member_refuses_before_acquiring_chunks() -> None:
 
 
 def test_empty_gzip_member_fits_exact_byte_cap() -> None:
+    class Chunks:
+        def __getitem__(self, index):
+            if index == 0:
+                return "+."
+            raise IndexError
+
+    assert CompressedText.from_chunks(Chunks()) == CompressedText.from_chunks(("+.",))
+
+    class Disabled(Chunks):
+        __iter__ = None
+
+    with pytest.raises(esolangs.ArgumentError, match="chunks must be an iterable"):
+        CompressedText.from_chunks(Disabled())
+
+    class DescriptorChunks:
+        @classmethod
+        def __getitem__(cls, index):
+            if index == 0:
+                return "+."
+            raise IndexError
+
+    assert CompressedText.from_chunks(DescriptorChunks()) == CompressedText.from_chunks(
+        ("+.",)
+    )
+
+    class BrokenChunks:
+        def __getitem__(self, _index):
+            raise RuntimeError("could not acquire chunk")
+
+    with pytest.raises(RuntimeError, match="could not acquire chunk"):
+        CompressedText.from_chunks(BrokenChunks())
+
+    class InvalidChunks:
+        def __getitem__(self, _index):
+            return 42
+
+    with pytest.raises(esolangs.ArgumentError, match="chunks must be strings"):
+        CompressedText.from_chunks(InvalidChunks())
     limits = esolangs.TextLimits(plain_chars=0, generation_chars=0, gzip_bytes=20)
     empty = CompressedText.from_chunks((), limits=limits)
     assert len(empty.to_gzip()) == 20
@@ -243,6 +282,17 @@ def test_empty_gzip_member_fits_exact_byte_cap() -> None:
 
 
 def test_oversized_repeat_reports_the_work_cap_without_rendering() -> None:
+    class Count(int):
+        def __int__(self):
+            raise AssertionError("converted subclass")
+
+        def __lt__(self, other):
+            raise AssertionError("compared subclass")
+
+    assert CompressedText.repeated("+", Count(2)) == CompressedText.repeated("+", 2)
+    for bad in (Count(-1), True, 2.0):
+        with pytest.raises(esolangs.ArgumentError, match="nonnegative count"):
+            CompressedText.repeated("+", bad)
     cap = 10**5000
     limits = esolangs.TextLimits(plain_chars=0, generation_chars=cap, gzip_bytes=100)
     with pytest.raises(esolangs.GeneratorCapError, match="character work cap"):
@@ -407,5 +457,25 @@ def test_format_budgets_are_independent_and_survive_wrapping() -> None:
         CompressedText.from_chunks(
             ("x",), limits=TextLimits(plain_chars=10, generation_chars=10, gzip_bytes=1)
         )
-    with pytest.raises(esolangs.ArgumentError, match="nonnegative"):
-        TextLimits(plain_chars=1, generation_chars=-1, gzip_bytes=1)
+
+    class Budget(int):
+        def __int__(self):
+            raise AssertionError("converted the budget subclass")
+
+        def __lt__(self, other):
+            raise AssertionError("compared the budget subclass")
+
+    budgets = TextLimits(
+        plain_chars=Budget(1), generation_chars=Budget(2), gzip_bytes=Budget(100)
+    )
+    assert all(
+        type(value) is int
+        for value in (budgets.plain_chars, budgets.generation_chars, budgets.gzip_bytes)
+    )
+    compressed = CompressedText.from_chunks(("x",), limits=budgets)
+    api = esolangs.Language(REFERENCE)
+    artifact = api.from_source(compressed)
+    assert api.from_json(api.to_json(artifact)) == artifact
+    for bad in (-1, Budget(-1), True, 1.0):
+        with pytest.raises(esolangs.ArgumentError, match="nonnegative"):
+            TextLimits(plain_chars=1, generation_chars=bad, gzip_bytes=1)

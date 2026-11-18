@@ -14,15 +14,18 @@ Languages that move a pointer or beam across a 2D grid.
 - [Balik](https://esolangs.org/wiki/Balik) ([code](../src/esolangs/languages/balik/interpreter.py))
 - [Befunge](https://esolangs.org/wiki/Befunge) ([code](../src/esolangs/languages/befunge/interpreter.py))
 - [Bifunge](https://esolangs.org/wiki/Bifunge) ([code](../src/esolangs/languages/bifunge/interpreter.py))
+- [Bytemap](https://esolangs.org/wiki/Bytemap) ([code](../src/esolangs/languages/bytemap/interpreter.py))
 - [Circuit Diagram](https://esolangs.org/wiki/Circuit_Diagram) ([code](../src/esolangs/languages/circuit_diagram/interpreter/__init__.py))
 - [Clockwise](https://esolangs.org/wiki/Clockwise) ([code](../src/esolangs/languages/clockwise/interpreter.py))
 - [Dig](https://esolangs.org/wiki/Dig) ([code](../src/esolangs/languages/dig/interpreter.py))
 - [EGL](https://esolangs.org/wiki/EGL) ([code](../src/esolangs/languages/egl/interpreter.py))
 - [Fish](https://esolangs.org/wiki/Fish) ([code](../src/esolangs/languages/fish/interpreter.py))
 - [Flowchart](https://esolangs.org/wiki/Flowchart) ([code](../src/esolangs/languages/flowchart/interpreter.py))
+- [GridScript](https://esolangs.org/wiki/GridScript) ([code](../src/esolangs/languages/gridscript/interpreter.py))
 - [LaserFuck](https://esolangs.org/wiki/LaserFuck) ([code](../src/esolangs/languages/laserfuck/interpreter.py))
 - [Streetcode](https://esolangs.org/wiki/Streetcode) ([code](../src/esolangs/languages/streetcode/interpreter/__init__.py))
 - [Super SNUSP](https://esolangs.org/wiki/Super_SNUSP) ([code](../src/esolangs/languages/super_snusp/interpreter.py))
+- [Tubes](https://esolangs.org/wiki/Tubes) ([code](../src/esolangs/languages/tubes/interpreter.py))
 - [thisthat](https://esolangs.org/wiki/thisthat) ([code](../src/esolangs/languages/thisthat/interpreter.py))
 
 ### Stack-based Languages
@@ -63,8 +66,11 @@ Languages whose primary data structure is a queue or deque.
 - [Cyclic tag](https://esolangs.org/wiki/Cyclic_tag) ([code](../src/esolangs/languages/cyclic_tag/interpreter.py))
 - [NOR machine](https://esolangs.org/wiki/NOR_machine) ([code](../src/esolangs/languages/nor_machine/interpreter.py))
 - [NQ](https://esolangs.org/wiki/NQ) ([code](../src/esolangs/languages/nq/interpreter.py))
+- [Q-BAL](https://esolangs.org/wiki/Q-BAL) ([code](../src/esolangs/languages/q_bal/interpreter.py))
 - [Qrain](https://esolangs.org/wiki/Qrain) ([code](../src/esolangs/languages/qrain/interpreter.py))
 - [Taglate](https://esolangs.org/wiki/Taglate) ([code](../src/esolangs/languages/taglate/interpreter.py))
+- [artppeice](https://esolangs.org/wiki/artppeice) ([code](../src/esolangs/languages/artppeice/interpreter.py))
+- [moar cheese :3](https://esolangs.org/wiki/moar_cheese_:3) ([code](../src/esolangs/languages/moar_cheese_3/interpreter.py))
 
 ### Tape-based Languages
 
@@ -95,6 +101,7 @@ Languages that operate on a tape (similar to Turing machines).
 - [What!?](https://esolangs.org/wiki/What!%3F) ([code](../src/esolangs/languages/what/interpreter.py))
 - [bit~](https://esolangs.org/wiki/bit~) ([code](../src/esolangs/languages/bit_tilde/interpreter.py))
 - [brainfuck](https://esolangs.org/wiki/brainfuck) ([code](../src/esolangs/languages/brainfuck/interpreter.py))
+- [oBrainfuck](https://esolangs.org/wiki/oBrainfuck) ([code](../src/esolangs/languages/obrainfuck/interpreter.py))
 
 ### Register-based Languages
 
@@ -151,10 +158,12 @@ Languages that don't fit into the above categories.
 
 - [Bleh](https://esolangs.org/wiki/Bleh) ([code](../src/esolangs/languages/bleh/interpreter.py))
 - [BracketOnly](https://esolangs.org/wiki/BracketOnly) ([code](../src/esolangs/languages/bracketonly/interpreter.py))
+- [Bruijndejx](https://esolangs.org/wiki/Bruijndejx) ([code](../src/esolangs/languages/bruijndejx/interpreter.py))
 - [CV(N)(C)](https://esolangs.org/wiki/CV(N)(C)) ([code](../src/esolangs/languages/cvnc/interpreter.py))
 - [Codesick](https://esolangs.org/wiki/Codesick) ([code](../src/esolangs/languages/codesick/interpreter.py))
 - [DINAC](https://esolangs.org/wiki/DINAC) ([code](../src/esolangs/languages/dinac/interpreter.py))
 - [Fargo](https://esolangs.org/wiki/Fargo) ([code](../src/esolangs/languages/fargo/interpreter.py))
+- [Flipscript](https://esolangs.org/wiki/Flipscript) ([code](../src/esolangs/languages/flipscript/interpreter.py))
 - [HQ9+ with headers](https://esolangs.org/wiki/HQ9+_with_headers) ([code](../src/esolangs/languages/hq9_with_headers/interpreter.py))
 - [Hot](https://esolangs.org/wiki/Hot) ([code](../src/esolangs/languages/hot/interpreter.py))
 - [Kiss](https://esolangs.org/wiki/Kiss) ([code](../src/esolangs/languages/kiss/interpreter.py))

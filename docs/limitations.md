@@ -296,7 +296,7 @@ and every 128th row at fifteen and sixteen in the weekly run.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 123 languages.
+The collection has 132 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -333,7 +333,9 @@ date as `admitted` in `[curation]`, and a known outside implementation as
 `outside_implementation`; `tests/tooling/test_language_toml.py` refuses a
 member whose outside implementation predates its admission. A first
 implementation also needs a generator: interpreter-only is the fame
-route's alone.
+route's alone. Its inputs must arrive as the Boolean contract's fixed
+per-bit strings: Tamerlane, whose rewrites need driver-built queries, was
+screened out on 2026-11-17.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how
@@ -341,7 +343,11 @@ a linear source places blocks in the grid or what the generation pointer
 does, so its interpreter invented the core, the invented semantics the
 大白话 deferral rules out. Transistor (2) was built and dropped on
 2026-10-07 for the same reason: its page gives no grammar and no I/O, and
-its one loop example calls an undefined `or`.
+its one loop example calls an undefined `or`. A page that defers its core
+to a general-purpose host (renamed Python, C++, Java, Lua, Batch or BASIC;
+LOLScript, AggressionAplo) or to other languages' runtimes (Basilisk)
+fixes nothing of its own and fails the same way (user, 2026-11-18; no
+member is affected).
 
 Nor does the first-implementation route admit a token substitution of a
 collected language: a fixed bijection between command tokens (whitespace
@@ -383,10 +389,15 @@ admission records are in each language's `language.toml`.
 | Ground | Languages |
 |---|---|
 | route | 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
-| spec | 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Bytemap, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
+| spec | 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | token substitution | Trivial brainfuck substitution |
 | scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
+
+Bytemap, removed on 2026-09-27 for undefined byte order, division faults
+and 8bpp images, was readmitted on 2026-11-17: no example depends on byte
+order (ruled big-endian, grid order), a zero divisor halts, and the image
+format is the page's optional alternative to its hex text.
 
 Minifuck's removed generator counted non-commands in skip offsets. Under
 command-only offsets, all 258 corpus rows diverged. Its replacement could

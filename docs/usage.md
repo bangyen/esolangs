@@ -112,9 +112,9 @@ esolangs.from_json("brainfuck", text)  # takes the JSON text, not a path
 `Language.from_source(source)` and `Language.from_file(path)` return runnable
 artifacts. A string passed to `run` is source, and a `Path` loads a file.
 API imports and exports preserve native text by default. Use `normalize=True`
-for native terminators. CLI file loading normalizes newlines, and CLI
-generation adds native terminators where needed while preserving generated
-compressed text.
+for the language's native newline policy. CLI file loading uses the same
+policy, so HQ9+ and Whitespace keep their source verbatim. CLI generation adds
+native terminators where needed and preserves generated compressed text.
 
 `to_file(..., gzip=True)` and `generate --gzip` compress text exports.
 `to_file(..., gzip=False)` writes compressed text decompressed. For
@@ -358,9 +358,11 @@ Build language-specific stdin for a generated Boolean program with
 | Dig | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Dimensional | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Fargo | `row_index` | `0`/`1` | `'5\n'` |
+| Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Forþ | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Freestajlo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Grapheme | `line_per_bit` | `%`/`A` | `'A\n%\nA\n'` |
+| GridScript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | HQ9+ with headers | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Interprogck8 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
@@ -372,15 +374,18 @@ Build language-specific stdin for a generated Boolean program with
 | Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Parenthesys | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Q-BAL | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Tubes | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Unary | `char_stream` | `\x00`/`ÿ` | `'ÿ\x00ÿ'` |
 | What!? | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | lol waht i cant edit talk pages | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 
-The other 63 that read stdin take one `0`/`1` character per bit -- `'101'`.
-The remaining 19 embed their inputs and read no stdin: `instantiate` fills them.
+The other 66 that read stdin take one `0`/`1` character per bit -- `'101'`.
+The remaining 20 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.
 
@@ -548,8 +553,9 @@ Every language steps under the debugger.
 | Watches | `watch_cell(index)`, `watch_stack(slot)`: both return per-step histories |
 | Inspect | `ip` (shaped by `ip_shape`), `memory`, `ptr`, `stack`, `views` |
 
-- A cell the machine has not reached reads `None`, so `break_on_cell(i, 0)`
-  fires only once the pointer gets there.
+- A cell outside the current `memory` view records `None` in a watch.
+  `break_on_cell(i, 0)` can stop before the first step if cell `i` already
+  exists and holds zero.
 - `break_on_output(text)` stops once output contains `text`. After a hit,
   `run` suppresses that breakpoint until its condition becomes false, so
   resuming can progress without clearing it.
@@ -620,8 +626,9 @@ Interpreter specs come from docstrings. Python's `-OO` strips them, so
 Version 2.0 changes the default return types: `generate` and `from_json`
 return `ProgramArtifact | TemplateArtifact`, `instantiate` returns a runnable
 `ProgramArtifact`, and `run` returns `ExecutionResult`. `Language` methods use
-these same defaults. Portable template records require `spans`, and gzip records
-require `limits` (which may be null). Unknown PNG metadata versions are rejected.
+these same defaults. Portable template exports include `spans`. Imports infer
+them for older version-1 records that omit them. Gzip records require `limits`
+(which may be null). Unknown PNG metadata versions are rejected.
 
 The 1.x source facade is removed. Retain artifacts through generation, filling
 and execution; use `.source` for native measurements and portable JSON to

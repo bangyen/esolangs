@@ -96,11 +96,15 @@ def _origin(
     schema = settings._schema  # noqa: SLF001
     owner = schema.language
     if owner != language:
-        from esolangs.registry._catalog import _folded_spelling, _matches_origin_slug
+        from esolangs.registry._catalog import (
+            _same_legacy_origin,
+            _same_origin_spelling,
+        )
 
-        if _folded_spelling(owner) != _folded_spelling(
-            language
-        ) and not _matches_origin_slug(language, owner):
+        if not (
+            _same_origin_spelling(language, owner)
+            or _same_legacy_origin(language, owner)
+        ):
             raise ArgumentError(f"dialect settings belong to {owner}, not {language}")
     if type(settings) is DialectSettings:
         settings.options()
@@ -235,7 +239,14 @@ def _freeze_span(span: tuple[int, int]) -> tuple[int, int]:
     if not _has_backing_type(span, tuple):
         raise ValueError("template spans must be pairs of offsets")
     start, end = tuple.__iter__(span)
-    return start, end
+    return (
+        int.__int__(start)
+        if type(start) is not bool and _has_backing_type(start, int)
+        else start,
+        int.__int__(end)
+        if type(end) is not bool and _has_backing_type(end, int)
+        else end,
+    )
 
 
 def _template_pickle_fields(artifact: TemplateArtifact) -> tuple[str, ...]:

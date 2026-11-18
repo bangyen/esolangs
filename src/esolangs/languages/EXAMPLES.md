@@ -27,6 +27,7 @@ don't edit by hand.
 | `alight/alight.txt` | Alight | `0001` | `01` | 01 | '0' |
 | `aprknia/aprknia.txt` | Aprknia | `0001` | `01` | 01 | '0' |
 | `arrowqueue/arrowqueue.txt` | ArrowQueue | `0001` | `01` | embedded 01 | (nothing) |
+| `artppeice/artppeice.txt` | artppeice | `0001` | `01` | 0 1 | '0' |
 | `ascenic/ascenic.txt` | Ascenic | `0001` | `01` | 0 1 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
 | `back/back.txt` | Back | `0001` | `01` | embedded 01 | '1 0 0' |
@@ -46,6 +47,8 @@ don't edit by hand.
 | `bracketonly/bracketonly.txt` | BracketOnly | `0001` | `01` | 01 | '0' |
 | `brainfuck/brainfuck.txt` | brainfuck | `0001` | `01` | 01 | '0' |
 | `brainif/brainif.txt` | BrainIf | `0001` | `01` | 01 | '0' |
+| `bruijndejx/bruijndejx.txt` | Bruijndejx | `0001` | `01` | 01 | '0' |
+| `bytemap/bytemap.txt` | Bytemap | `0001` | `01` | 01 | '0' |
 | `caballo/caballo.txt` | Caballo | `0001` | `01` | 0 1 | '[]' |
 | `carp/carp.txt` | CARP | `0001` | `01` | 0 1 | '0' |
 | `chicken/chicken.txt` | Chicken | `0001` | `01` | 01 | '0' |
@@ -69,12 +72,14 @@ don't edit by hand.
 | `false/false.txt` | FALSE | `0001` | `01` | 01 | '0' |
 | `fargo/fargo.txt` | Fargo | `0001` | `01` | 1 | '0' |
 | `fish/fish.txt` | Fish | `0001` | `01` | 01 | '0' |
+| `flipscript/flipscript.txt` | Flipscript | `0001` | `01` | 0 1 | '0' |
 | `flowchart/flowchart.txt` | Flowchart | `0001` | `01` | 01 | '0' |
 | `forbin/forbin.txt` | Forbin | `0001` | `01` | 01 | '0' |
 | `for_thorn/forþ.txt` | Forþ | `0001` | `01` | 0 1 | '0' |
 | `fractran/fractran.txt` | FRACTRAN | `0001` | `01` | embedded 01 | '1' |
 | `freestajlo/freestajlo.txt` | Freestajlo | `0001` | `01` | 0 1 | '0' |
 | `grapheme/grapheme.txt` | Grapheme | `0001` | `01` | % A | '0' |
+| `gridscript/gridscript.txt` | GridScript | `0001` | `01` | 0 1 | '0' |
 | `help/help..txt` | Help. | `0001` | `01` | 01 | '0' |
 | `home_row/home-row.txt` | Home Row | `0001` | `01` | embedded 01 | '0' |
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
@@ -89,6 +94,7 @@ don't edit by hand.
 | `lol_waht_i_cant_edit_talk_pages/lol-waht-i-cant-edit-talk-pages.txt` | lol waht i cant edit talk pages | `0001` | `01` | 0 1 | '0' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '1 0' |
+| `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
 | `modulous/modulous.txt` | Modulous | `0001` | `01` | 0 1 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
 | `movesum/movesum.txt` | Movesum | `0001` | `01` | 0 1 | '0 0' |
@@ -98,6 +104,7 @@ don't edit by hand.
 | `nq/nq.txt` | NQ | `0001` | `01` | 01 | ' ' |
 | `nybbleist/nybbleist.txt` | Nybbleist | `0001` | `01` | 01 | '0' |
 | `object_disoriented/object-disoriented.txt` | Object disoriented | `0001` | `01` | 01 | '0' |
+| `obrainfuck/obrainfuck.txt` | oBrainfuck | `0001` | `01` | 01 | '0' |
 | `one_i/one-i.txt` | 1 + i | `0001` | `01` | 0 1 | '0' |
 | `onecode_fergusq/onecode-fergusq.txt` | Onecode (Fergusq) | `0001` | `01` | 01 | '0' |
 | `packlang/packlang.txt` | Packlang | `0001` | `01` | 01 | '0' |
@@ -106,6 +113,7 @@ don't edit by hand.
 | `piet/piet.png` | Piet | `0001` | `01` | 0 1 | '0' |
 | `pilas/pilas.txt` | Pilas | `0001` | `01` | 01 | '0' |
 | `pointless/pointless.txt` | Pointless | `0001` | `01` | 01 | '0' |
+| `q_bal/q-bal.txt` | Q-BAL | `0001` | `01` | 0 1 | '0\n' |
 | `qoibl/qoibl.txt` | Qoibl | `0001` | `01` | 01 | '0' |
 | `qrain/qrain.txt` | Qrain | `0001` | `01` | 01 | '0' |
 | `quassaunt/quassaunt.txt` | Quassaunt | `0001` | `01` | 01 | '0' |
@@ -132,6 +140,7 @@ don't edit by hand.
 | `taglate/taglate.txt` | Taglate | `0001` | `01` | 01 | '0' |
 | `thisthat/thisthat.txt` | thisthat | `0001` | `01` | 01 | '0' |
 | `thue/thue.txt` | Thue | `0001` | `01` | 0 1 | '0' |
+| `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
 | `unary/unary.txt.gz` | Unary | `0001` | `01` | '\x00ÿ' | not the answer -- see note |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
@@ -162,6 +171,7 @@ don't edit by hand.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
 - **malbolge** -- the answer is one character and is printed with no newline
 - **minsky-swap** -- Minsky Swap has no output instruction and dumps its registers at halt; the answer is the second one
+- **moar-cheese-3** -- Inputs are embedded as n or y; the final queue is the answer.
 - **nq** -- The whole output is a space for false or # for true.
 - **nybbleist** -- Each input digit is one byte, read high nybble first.
 - **object-disoriented** -- Object disoriented reads input bits most significant first, so a program keeps each input byte's eighth bit and drops the seven before it

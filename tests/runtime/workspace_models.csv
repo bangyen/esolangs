@@ -10,6 +10,7 @@ Algebraic Programming Language,yes,owned-adapter,algebraic-programming-language-
 Alight,yes,owned-adapter,alight-v1
 Aprknia,yes,owned-adapter,aprknia-v1
 ArrowQueue,yes,owned-adapter,arrowqueue-v2
+artppeice,yes,owned-adapter,artppeice-v1
 Ascenic,yes,owned-adapter,ascenic-v1
 B-tapemark,yes,owned-adapter,b-tapemark-v1
 Back,yes,owned-adapter,back-v2
@@ -29,6 +30,8 @@ Boolfuck,yes,inherited-adapter,boolfuck-v1
 BracketOnly,yes,owned-adapter,bracketonly-v1
 brainfuck,yes,owned-adapter,brainfuck-v1
 BrainIf,yes,owned-adapter,brainif-v1
+Bruijndejx,yes,owned-adapter,bruijndejx-v1
+Bytemap,yes,owned-adapter,bytemap-v1
 Caballo,yes,owned-adapter,caballo-v1
 CARP,yes,owned-adapter,carp-v1
 Chicken,yes,owned-adapter,chicken-v2
@@ -53,12 +56,14 @@ Fackward,yes,owned-adapter,fackward-v1
 FALSE,yes,owned-adapter,false-v1
 Fargo,yes,owned-adapter,fargo-v1
 Fish,yes,owned-adapter,fish-v1
+Flipscript,yes,owned-adapter,flipscript-v1
 Flowchart,yes,owned-adapter,flowchart-v1
 Forbin,yes,owned-adapter,forbin-v1
 Forþ,yes,owned-adapter,for-thorn-v1
 FRACTRAN,yes,owned-adapter,fractran-v1
 Freestajlo,yes,owned-adapter,freestajlo-v1
 Grapheme,yes,owned-adapter,grapheme-v1
+GridScript,yes,owned-adapter,gridscript-v1
 Help.,yes,owned-adapter,help-v1
 Home Row,yes,owned-adapter,home-row-v1
 Hot,yes,owned-adapter,hot-v1
@@ -77,12 +82,14 @@ Minsky Swap,yes,owned-adapter,minsky-swap-v2
 Modulous,yes,owned-adapter,modulous-v1
 Monotonic Boolfuck,yes,inherited-adapter,monotonic-boolfuck-v1
 Movesum,yes,owned-adapter,movesum-v1
+moar cheese :3,yes,owned-adapter,moar-cheese-3-v1
 Nandypants,yes,owned-adapter,nandypants-v1
 NB,yes,owned-adapter,nb-v1
 Nope.,no,owned-adapter,nope-v1
 NOR machine,yes,owned-adapter,nor-machine-v1
 NQ,yes,owned-adapter,nq-v1
 Nybbleist,yes,owned-adapter,nybbleist-v1
+oBrainfuck,yes,inherited-adapter,brainfuck-v1
 Object disoriented,yes,owned-adapter,object-disoriented-v1
 Onecode (Fergusq),yes,owned-adapter,onecode-fergusq-v1
 Packlang,yes,owned-adapter,packlang-v1
@@ -91,6 +98,7 @@ Parenthesys,yes,owned-adapter,parenthesys-v1
 Piet,yes,owned-adapter,piet-v1
 Pilas,yes,owned-adapter,pilas-v1
 Pointless,yes,owned-adapter,pointless-v1
+Q-BAL,yes,owned-adapter,q-bal-v1
 Qoibl,yes,owned-adapter,qoibl-v1
 Qrain,yes,owned-adapter,qrain-v1
 Quassaunt,yes,owned-adapter,quassaunt-v1
@@ -116,6 +124,7 @@ SwitchCase,yes,owned-adapter,switchcase-v1
 Taglate,yes,owned-adapter,taglate-v1
 thisthat,yes,owned-adapter,thisthat-v1
 Thue,yes,owned-adapter,thue-v1
+Tubes,yes,owned-adapter,tubes-v1
 Unary,yes,inherited-adapter,brainfuck-v1
 Underload,yes,owned-adapter,underload-v1
 Unlambda,yes,owned-adapter,unlambda-v1

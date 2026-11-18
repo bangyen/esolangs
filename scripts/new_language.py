@@ -96,6 +96,8 @@ from esolangs.runtime._program import Program
 
 def {slug}(truth_table: str) -> str:
     """Build a {name} program printing ``truth_table[row]`` for the inputs."""
+    # A decision tree must share repeated subtrees, or record sharing_exempt
+    # under [catalogue] with the reason: test_boolean_sharing_catalogue.py.
     _validate_truth_table(truth_table)
     raise NotImplementedError("{name} generator")
 
@@ -148,28 +150,41 @@ LANGUAGE = Language("{name}", RuntimeSpec(
     ))
 '''
 
-_GENERATOR_TEST = '''"""Tests for the {name} Boolean generator."""
 
-import esolangs
-from tests.support.witness_tables import SMALL_TABLES as TABLES
+def removed_ground(name: str) -> str | None:
+    """Return the ground ``docs/limitations.md`` removed ``name`` on, if any.
+
+    Bytemap, removed on spec in 2026-09, was screened and built again
+    before anyone noticed; readmission reverses a recorded ruling, so it
+    must come with the ruling's answer (2026-11-17).
+    """
+    path = ROOT / "docs/limitations.md"
+    if not path.exists():  # a scaffold test's empty root
+        return None
+    text = path.read_text(encoding="utf-8")
+    table = text.split("### Removed languages", 1)[-1].split("\n\n", 2)[1]
+    wanted = name.casefold()
+    for line in table.splitlines()[2:]:
+        _, ground, names, *_ = (cell.strip() for cell in line.split("|"))
+        for entry in names.replace("deferred:", ",").replace(";", ",").split(","):
+            if entry.split(" (")[0].strip().casefold() == wanted:
+                return ground
+    return None
 
 
-def test_every_row_prints_its_answer() -> None:
-    """Each row's stdin is what the registry's BooleanContract encodes."""
-    for table in (*TABLES, "00010111", "01101001", "11101000"):
-        n = len(table).bit_length() - 1
-        program = esolangs.generate("{name}", table)
-        for row in range(len(table)):
-            bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-            stdin = esolangs.encode_inputs("{name}", bits)
-            got = esolangs.run("{name}", program, stdin=stdin).output
-            # The answer as the contract reads it, not the raw output.
-            assert esolangs.read_answer("{name}", got) == table[row], (table, row)
-'''
+def _readmission(name: str) -> str:
+    ground = removed_ground(name)
+    return (
+        f"{name} was removed on {ground!r} grounds (docs/limitations.md, "
+        "Removed languages); readmitting reverses that ruling: answer it and "
+        "drop the name from the table first"
+    )
 
 
 def scaffold(name: str, category: str, *, generator: bool = True) -> list[Path]:
     """Create and return the interpreter, generator and test stubs."""
+    if removed_ground(name):
+        raise ValueError(_readmission(name))
     slug = _slug(name)
     package = ROOT / "src/esolangs/languages" / slug
     fields = {"name": name, "slug": slug, "category": category}
@@ -191,10 +206,9 @@ def scaffold(name: str, category: str, *, generator: bool = True) -> list[Path]:
         _DESCRIPTOR if generator else _INTERPRETER_DESCRIPTOR
     ).format(**fields)
     if generator:
+        # No per-row test: test_every_input_is_read checks every row's answer
+        # on its tables for every generator, and a duplicate costs budget.
         files[package / "generator.py"] = _GENERATOR.format(**fields)
-        files[package / "tests" / f"test_boolean_{slug}.py"] = _GENERATOR_TEST.format(
-            **fields
-        )
     files[package / "tests/__init__.py"] = '"""Language-specific execution tests."""\n'
     files[package / "__init__.py"] = '"""Language implementation modules."""\n'
     files[package / "language.toml"] = (
@@ -536,6 +550,8 @@ def check(name: str) -> list[Gap]:
     if lang is None:
         return _unregistered(name, canonical_id(name))
     gaps = _common_gaps(name, lang.runtime.interpreter or "")
+    if removed_ground(name):
+        gaps.insert(0, Gap("docs/limitations.md", _readmission(name)))
     from docs.semantic import load as semantic_evidence
 
     try:
@@ -592,9 +608,19 @@ def quick_tests(name: str) -> list[str]:
         "tests/runtime/test_lifecycle.py"
         "::test_every_runtime_declares_preparation_and_capabilities",
         "tests/api/test_language_coupling.py::test_no_file_cites_another_language",
+        # ~4 s; these three first failed in finish's 655 s pytest (Q-BAL,
+        # GridScript, 2026-11-17).
+        "tests/api/test_language_coupling.py::test_no_file_names_another_language",
+        "tests/tooling/test_source_conventions.py"
+        "::test_the_complexity_excuses_only_go_down",
+        "tests/runtime/test_vm_protocol.py::TestEveryLanguageHonoursTheProtocol"
+        f"::test_execution_and_post_halt_state[{name}]",
         "tests/api/test_catalog_contracts.py::TestTheSpecIsReachable",
         "tests/interpreters/test_transition_purity.py"
         f"::test_interpreter_core_is_pure_for_its_sample[{name}]",
+        # ~17 s; at the old 9,999 of 10,000 it first failed in finish's 648 s pytest
+        # (oBrainfuck, 2026-11-17).
+        "tests/tooling/test_file_sizes.py::test_the_suite_stays_under_its_test_budget",
     ]
     if lang.backend is None:
         return _escaped(nodes)
@@ -602,8 +628,9 @@ def quick_tests(name: str) -> list[str]:
         "tests/proofs/test_ledger.py",
         "tests/proofs/test_schemes.py",
         "tests/generators/test_boolean_sharing_catalogue.py",
-        "tests/generators/test_generator_docstrings.py"
-        "::test_the_size_anchor_is_what_generate_emits",
+        # The whole module, ~10 s: its figure-said-once test first failed in
+        # finish's 630 s pytest (Bytemap, 2026-11-17).
+        "tests/generators/test_generator_docstrings.py",
         "tests/generators/test_boolean_canonical_catalogue.py"
         "::test_native_mechanisms_are_referenced",
         "tests/runtime/test_answer_plumbing.py::TestWhatHappensWhenAProgramIsUnderfed",
@@ -654,6 +681,17 @@ def quick_tests(name: str) -> list[str]:
         f"test_execution_and_workspace_formulas_hold[{name}-{n}]"
         for n in sorted(arities)
     ]
+    # Size formulas at the same arities: an exact claim no table reached
+    # first failed in finish (Q-BAL at n = 2, 2026-11-17).
+    scaling = importlib.import_module("tests.proofs.test_scaling_formulas").FORMULAS
+    if name in scaling:
+        declared = scaling[name][2]
+        sizes = {n for n in declared if n <= 2}
+        sizes |= {min((n for n in declared if n > 2), default=min(declared))}
+        nodes += [
+            f"tests/proofs/test_scaling_formulas.py::test_size_formulas_hold[{name}-{n}]"
+            for n in sorted(sizes)
+        ]
     return _escaped(nodes)
 
 
@@ -941,6 +979,12 @@ def main(argv: list[str] | None = None) -> int:
         tests = quick_tests(args.name)
         print("+ pytest", " ".join(tests), flush=True)
         failed = subprocess.run([*quick, *tests], cwd=ROOT, check=False)
+        if not failed.returncode:
+            # ~1 s for the changed interpreter; a 40-digit index hung a step
+            # and first failed in finish's gate (Bruijndejx, 2026-11-17).
+            leaks = [sys.executable, "checks/verify_no_exception_leaks.py"]
+            print("+", " ".join(leaks[1:]), flush=True)
+            failed = subprocess.run(leaks, cwd=ROOT, check=False)
         if failed.returncode:
             print(f"{args.name}: integrated, but fix the failures above first")
             return 1
