@@ -314,27 +314,6 @@ def to_json(
     return record_dumps(document, sort_keys=True)
 
 
-def decode_settings(
-    value: Any,
-    language: str | None,
-    *,
-    catalog: Catalog | None = None,
-    checked_settings: DialectSettings | None = None,
-) -> DialectSettings | None:
-    """Restore and validate saved choices outside a source envelope."""
-    from esolangs.registry._catalog import get_catalog
-
-    if value is None:
-        return None
-    catalog = get_catalog(catalog)
-    settings = _decode_settings(
-        value, language, catalog=catalog, checked_settings=checked_settings
-    )
-    if settings is not None and settings is not checked_settings:
-        dialect_options(settings.language, settings, catalog=catalog)
-    return settings
-
-
 def _decode_settings(
     value: Any,
     language: str | None,
@@ -364,6 +343,8 @@ def _decode_settings_choices(value: Any) -> dict[str, Any]:
         raise ValueError("settings must be an object or null")
     choices: dict[str, Any] = {}
     for key, saved in value.items():
+        if type(saved) is int:
+            raise ValueError("integer settings need a hexadecimal string")
         item = saved
         if isinstance(item, dict):
             if set(item) != {"integer"} or not isinstance(item["integer"], str):
@@ -480,17 +461,15 @@ def _load_template(
         for pair in pairs
     ):
         raise ValueError("setters must be pairs of strings")
-    spans = None
-    if "spans" in value:
-        raw = value["spans"]
-        if not isinstance(raw, list) or any(
-            not isinstance(span, list)
-            or len(span) != 2
-            or any(type(offset) is not int for offset in span)
-            for span in raw
-        ):
-            raise ValueError("template spans must be pairs of offsets")
-        spans = tuple((start, end) for start, end in raw)
+    raw = value["spans"]
+    if not isinstance(raw, list) or any(
+        not isinstance(span, list)
+        or len(span) != 2
+        or any(type(offset) is not int for offset in span)
+        for span in raw
+    ):
+        raise ValueError("template spans must be pairs of offsets")
+    spans = tuple((start, end) for start, end in raw)
     return TemplateArtifact(
         value["source"],
         name,
@@ -552,9 +531,9 @@ def from_json(
         if kind == "png" and "scale" in value:
             fields.add("scale")
         if kind == "template":
-            fields |= {"char", "setters"}
-            # Early version-1 writers relied on the template's inferred spans.
-            fields |= value.keys() & {"spans", "generation_width"}
+            fields |= {"char", "setters", "spans"}
+            if "generation_width" in value:
+                fields.add("generation_width")
         elif "input_arity" in value:
             fields.add("input_arity")
         if set(value) != fields:

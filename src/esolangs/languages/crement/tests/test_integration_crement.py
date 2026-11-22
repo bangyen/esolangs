@@ -23,7 +23,7 @@ def test_a_large_integer_cycle_retains_declared_record_types():
     assert native.decision.cycle.state.program[0].data == 10**5000
     assert termination_result_isolated("Crement", source, "", 5) == native
 
-    encoded["cycle"]["state"]["record"]["name"] = "_Machine"
+    encoded["cycle"]["state"]["define"][1]["record"]["name"] = "_Machine"
     with pytest.raises(ValueError, match="undeclared immutable snapshot record"):
         decode_decision(encoded)
 
@@ -34,7 +34,10 @@ def test_debug_and_proof_repr_preserve_large_crement_values() -> None:
     digits = "1" + "0" * 5000
     spelling = hex(10**5000)
     template = TemplateArtifact(
-        "+J 0 " + digits, api.name, TemplateBindings(setters=(("", ""),))
+        "+J 0 " + digits,
+        api.name,
+        TemplateBindings(setters=(("", ""),)),
+        spans=((0, 0),),
     )
     local = api.evaluate(template, [0], limits=ExecutionLimits(max_steps=2))
     worker = api.evaluate(

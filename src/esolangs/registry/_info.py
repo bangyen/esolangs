@@ -32,7 +32,6 @@ class LanguageInfo:
     generator_shape: GeneratorShape | None
     boolean_generator: bool
     generator_scaling: str | None
-    well_known: bool
     generator_max_inputs: int | None
     generator_restrictions: str | None
     parameterized: bool
@@ -51,6 +50,12 @@ class LanguageInfo:
     random: bool
     examples: tuple[str, ...]
     wiki_url: str
+    well_known: bool
+
+    def __setstate__(self, state: list[object]) -> None:
+        """Restore pickles with the current field count."""
+        for slot, value in zip(fields(self), state, strict=True):
+            object.__setattr__(self, slot.name, value)
 
     @recursive_repr()
     def __repr__(self) -> str:

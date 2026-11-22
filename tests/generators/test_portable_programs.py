@@ -188,7 +188,7 @@ def test_template_kind_requires_parameterized_language() -> None:
     with pytest.raises(esolangs.ProgramError, match="does not support input templates"):
         esolangs.from_json("Brainfuck", json.dumps(document))
     bindings = esolangs.TemplateBindings(char="@", setters=(("+", "-"),))
-    explicit = esolangs.TemplateArtifact("@", REFERENCE, bindings)
+    explicit = esolangs.TemplateArtifact("@", REFERENCE, bindings, spans=((0, 1),))
     with pytest.raises(esolangs.ProgramError, match="does not support input templates"):
         esolangs.to_json(REFERENCE, explicit)
 
@@ -403,12 +403,16 @@ def test_explicit_zero_input_template_can_be_filled_after_reload(language: str) 
         language,
         esolangs.TemplateBindings(char=generated.bindings.char),
         settings=filled.settings,
+        spans=(),
     )
     restored = api.from_json(api.to_json(record))
     assert isinstance(restored, esolangs.TemplateArtifact)
     assert restored == record
     for bits in ([], ()):
-        assert restored.bindings.fill(restored.source, bits) == filled.source
+        assert (
+            restored.bindings.fill(restored.source, bits, spans=restored.spans)
+            == filled.source
+        )
         assert restored.fill(bits) == api.instantiate(restored, bits) == filled
         assert (
             restored.evaluate(bits).answer == api.evaluate(restored, bits).answer == "0"
@@ -949,8 +953,10 @@ def test_checked_portable_instantiation_uses_the_requested_native_width() -> Non
         [replace(original, backend=replace(backend, entrypoint=replacement_emit))]
     ).bind(REFERENCE)
     migrated = replacement.from_json(api.to_json(restored))
+    with pytest.raises(esolangs.TemplateError, match="not the template"):
+        replacement.instantiate(migrated, [1], truth_table="01")
     for bit in (0, 1):
-        filled = replacement.instantiate(migrated, [bit], truth_table="01")
+        filled = replacement.instantiate(migrated, [bit], truth_table="01", width=7)
         assert replacement.run(filled).output == str(bit)
     with pytest.raises(esolangs.ArgumentError) as caught:
         replacement.instantiate(migrated, [1], truth_table="01", width=8)

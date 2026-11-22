@@ -46,6 +46,9 @@ See each command’s `--help` for option details.
 | `--inputs N` | list | declared generator cap permits N; table restrictions still apply |
 | `--spec` | describe | print the interpreter's own description of the language |
 
+`list --json --details` uses the filter's `input_shape` value. Template
+languages show `"template"` in the list and `None` in `describe()`.
+
 `encode-inputs` and `read-answer` wrap `run` for one input row:
 
 - LaserFuck:
@@ -598,7 +601,7 @@ unsupported stepping is distinct from a cap or timeout.
 
 `describe(language)` returns the language’s API metadata.
 `esolangs describe --json <language>` prints it; `esolangs list --details`
-shows the `gen`, `tmpl`, and `ex` markers. Fields include:
+shows the `gen`, `tmpl`, `ex`, `int`, and `known` markers. Fields include:
 
 | Field | Meaning |
 | --- | --- |
@@ -611,6 +614,7 @@ shows the `gen`, `tmpl`, and `ex` markers. Fields include:
 | `parameterized` | `generate` returns a template for `instantiate` |
 | `reads_input` | Boolean rows use the language's stdin encoding |
 | `random` | the interpreter draws at random, so `run(seed=...)` applies |
+| `well_known` | at least 50 esolangs wiki pages link to the language |
 
 `help(esolangs.describe)` lists every field. `name` is the display name
 (`///`); `id` is the same language as an identifier (`slashes`), accepted
@@ -626,9 +630,11 @@ Interpreter specs come from docstrings. Python's `-OO` strips them, so
 Version 2.0 changes the default return types: `generate` and `from_json`
 return `ProgramArtifact | TemplateArtifact`, `instantiate` returns a runnable
 `ProgramArtifact`, and `run` returns `ExecutionResult`. `Language` methods use
-these same defaults. Portable template exports include `spans`. Imports infer
-them for older version-1 records that omit them. Gzip records require `limits`
-(which may be null). Unknown PNG metadata versions are rejected.
+these same defaults. Template constructors and portable records require `spans`.
+Checked replay uses a supplied or retained width to match width-specific builds.
+Saved integer dialect settings use tagged hexadecimal values. Gzip records require `limits`
+(which may be null). Version-1 PNG source tags require `language`, `settings`,
+and `scale` keys, which may hold null values. Version 1 is the supported tag version.
 
 The 1.x source facade is removed. Retain artifacts through generation, filling
 and execution; use `.source` for native measurements and portable JSON to
@@ -664,8 +670,8 @@ generated program text, debugger presentation, internal modules, and private
 `_` names may change without deprecation; generated programs retain
 behaviour, not spelling or size.
 
-From 2.0, a breaking public change requires a major release; until then a
-minor release may break any of the above.
-[CHANGELOG.md](CHANGELOG.md) lists every break first. Coexisting replacements
-are documented for at least one minor release.
+A breaking public change requires a major release. Before 2.0, minor
+releases could break any of the above. [CHANGELOG.md](CHANGELOG.md) lists
+breaks first, including the exceptions in 2.1.0. Coexisting replacements are
+documented for at least one minor release.
 Security and correctness fixes may reject input accepted by mistake.

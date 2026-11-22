@@ -1,6 +1,7 @@
 """Immutable artifacts retain bindings, execution and persistence metadata."""
 
 import io
+import json
 import os
 import pickle
 import stat
@@ -56,28 +57,37 @@ def _check_template_width_pickle(template: esolangs.TemplateArtifact) -> None:
         generation_width=template.generation_width,
     )
 
-    class PreWidth:
-        def __reduce__(self):
-            return (
-                object.__new__,
-                (_TemplateWithLabel,),
-                [
-                    labeled.source,
-                    labeled.language,
-                    labeled.bindings,
-                    labeled.settings,
-                    labeled.spans,
-                    labeled.label,
-                ],
-            )
+    class FormerOrder:
+        def __init__(self, cls, state):
+            self.cls = cls
+            self.state = state
 
-    restored = pickle.loads(pickle.dumps(labeled))
-    assert restored == labeled
-    assert restored.generation_width == labeled.generation_width
-    legacy = pickle.loads(pickle.dumps(PreWidth()))
-    assert legacy == replace(labeled, generation_width=None)
-    assert legacy.label == labeled.label
-    assert legacy.generation_width is None
+        def __reduce__(self):
+            return (object.__new__, (self.cls,), self.state)
+
+    for base in (template, labeled):
+        for artifact in (base, replace(base, generation_width=None)):
+            assert isinstance(artifact.__getstate__(), dict)
+            restored = pickle.loads(pickle.dumps(artifact))
+            assert restored == artifact
+            assert restored.generation_width == artifact.generation_width
+        with pytest.raises(ValueError, match="requires all named fields"):
+            pickle.loads(
+                pickle.dumps(
+                    FormerOrder(type(base), list(base.__getstate__().values()))
+                )
+            )
+    former = [
+        labeled.source,
+        labeled.language,
+        labeled.bindings,
+        labeled.settings,
+        labeled.spans,
+        labeled.label,
+    ]
+    for state in (former, [*former, labeled.generation_width]):
+        with pytest.raises(ValueError, match="requires all named fields"):
+            pickle.loads(pickle.dumps(FormerOrder(_TemplateWithLabel, state)))
 
 
 @pytest.mark.medium
@@ -160,7 +170,9 @@ def test_text_generation_returns_an_immutable_record(language: str) -> None:
         artifact.language = "other"
     if isinstance(artifact, TemplateArtifact):
         filled = artifact.fill([0, 1])
-        assert filled.source == artifact.bindings.fill(artifact.source, [0, 1])
+        assert filled.source == artifact.bindings.fill(
+            artifact.source, [0, 1], spans=artifact.spans
+        )
         assert esolangs.run(language, filled).output == "1"
     else:
         assert isinstance(artifact, ProgramArtifact)
@@ -169,19 +181,36 @@ def test_text_generation_returns_an_immutable_record(language: str) -> None:
 @pytest.mark.parametrize("bits", [[0], [0, 1, 0], [0, True], [0, 2]])
 def test_template_record_refuses_invalid_bindings(bits: list[int]) -> None:
     template = TemplateArtifact(
-        "$$", REFERENCE, TemplateBindings(setters=(("0", "1"),) * 2)
+        "$$",
+        REFERENCE,
+        TemplateBindings(setters=(("0", "1"),) * 2),
+        spans=((0, 1), (1, 2)),
     )
     with pytest.raises((esolangs.TemplateError, esolangs.ArgumentError)):
-        template.bindings.fill(template.source, bits)
+        template.bindings.fill(template.source, bits, spans=template.spans)
 
 
 @pytest.mark.parametrize(
-    ("source", "setters"),
-    [("$", (("0", "11"),)), ("$$", (("0", "1"),)), ("x", (("0", "1"),))],
+    ("source", "setters", "message"),
+    [
+        ("$", (("0", "11"),), "width"),
+        ("$$", (("0", "1"),), "unbound placeholder"),
+        ("x", (("0", "1"),), "invalid template span"),
+    ],
 )
-def test_template_record_refuses_invalid_shape(source, setters) -> None:
-    with pytest.raises(ValueError, match=r"width|belongs to no input|run"):
-        TemplateArtifact(source, REFERENCE, TemplateBindings(setters=setters))
+def test_template_record_refuses_invalid_shape(source, setters, message) -> None:
+    with pytest.raises(ValueError, match=message):
+        TemplateArtifact(
+            source, REFERENCE, TemplateBindings(setters=setters), spans=((0, 1),)
+        )
+
+
+def test_template_record_requires_explicit_spans() -> None:
+    bindings = TemplateBindings(setters=(("0", "1"),))
+    with pytest.raises(TypeError, match="spans"):
+        TemplateArtifact("$", REFERENCE, bindings)
+    with pytest.raises(esolangs.TemplateError, match="one span per input"):
+        TemplateArtifact("$", REFERENCE, bindings, spans=None)
 
 
 def test_template_bindings_require_ordered_pairs() -> None:
@@ -207,7 +236,7 @@ def test_template_bindings_require_ordered_pairs() -> None:
     with pytest.raises(esolangs.TemplateError, match="char must be one character"):
         TemplateBindings(char=ReportedString())
     with pytest.raises(esolangs.TemplateError, match="template needs text source"):
-        TemplateArtifact(ReportedString(), REFERENCE, TemplateBindings())
+        TemplateArtifact(ReportedString(), REFERENCE, TemplateBindings(), spans=())
 
     class OrderedPair:
         @property
@@ -218,7 +247,7 @@ def test_template_bindings_require_ordered_pairs() -> None:
             return iter(("0", "1"))
 
     bindings = TemplateBindings(setters=[OrderedPair()])
-    assert bindings.fill("$", [1]) == "1"
+    assert bindings.fill("$", [1], spans=((0, 1),)) == "1"
 
     class Offset(int):
         def __int__(self):
@@ -323,10 +352,14 @@ def test_template_record_copies_bindings_and_retains_settings() -> None:
     settings = esolangs.Language("brainfuck").settings()
     pairs = [["0", "1"]]
     template = TemplateArtifact(
-        "$", REFERENCE, TemplateBindings(setters=pairs), settings=settings
+        "$",
+        REFERENCE,
+        TemplateBindings(setters=pairs),
+        settings=settings,
+        spans=((0, 1),),
     )
     pairs[0][1] = "changed"
-    assert template.bindings.fill(template.source, [1]) == "1"
+    assert template.bindings.fill(template.source, [1], spans=template.spans) == "1"
     assert template.language == REFERENCE
     assert template.settings is settings
     _check_wrapped_template_width()
@@ -403,7 +436,6 @@ def test_template_record_reuses_validated_runs_and_retains_provenance(
     language, monkeypatch
 ):
     import esolangs._bindings as bindings
-    import esolangs.artifacts as artifacts
 
     choices = esolangs.Language(language).settings()
     artifact = esolangs.generate(language, "0110", settings=choices)
@@ -414,7 +446,6 @@ def test_template_record_reuses_validated_runs_and_retains_provenance(
         raise AssertionError("rescanned a validated template")
 
     monkeypatch.setattr(bindings, "runs", refuse_rescan)
-    monkeypatch.setattr(artifacts, "runs", refuse_rescan)
     for bits, answer in [([0, 0], "0"), ([0, 1], "1"), ([1, 0], "1"), ([1, 1], "0")]:
         filled = artifact.fill(bits)
         assert isinstance(filled, ProgramArtifact)
@@ -469,7 +500,7 @@ def test_public_records_canonicalize_and_validate_metadata():
         ProgramArtifact("+.", REFERENCE, settings={})
     with pytest.raises(esolangs.TemplateError):
         TemplateBindings(char="")
-    template = TemplateArtifact("", REFERENCE.upper(), TemplateBindings())
+    template = TemplateArtifact("", REFERENCE.upper(), TemplateBindings(), spans=())
     with pytest.raises(esolangs.TemplateError):
         esolangs.run(REFERENCE, template)
     with pytest.raises(esolangs.TemplateError, match="fill the template"):
@@ -541,6 +572,25 @@ def test_retained_settings_accept_lexical_owner_spelling(language: str) -> None:
         assert api.catalog.resolve(foreign) == api.name
         with pytest.raises(esolangs.ArgumentError, match="settings belong to"):
             replace(generated, language=foreign, settings=settings)
+
+
+def test_saved_owner_must_keep_its_punctuation() -> None:
+    declaration = esolangs.Language(REFERENCE).catalog.languages[REFERENCE]
+    for name in ("Scoped (Runtime)", "Scoped Runtime!"):
+        owner = replace(declaration, name=name, id="")
+        catalog = esolangs.Catalog([owner])
+        slug = "scoped_runtime"
+        assert catalog.resolve(slug) == name
+        api = catalog.bind(name)
+        artifact = api.from_source("+.", settings=api.settings())
+        document = api.to_json(artifact)
+        assert api.run(api.from_json(document)).output == "\x01"
+        with pytest.raises(esolangs.ArgumentError, match="settings belong to"):
+            replace(artifact, language=slug)
+        saved = json.loads(document)
+        saved["language"] = slug
+        with pytest.raises(esolangs.ProgramError, match="program language must be"):
+            api.from_json(json.dumps(saved))
 
 
 @pytest.mark.skipif(os.name != "posix", reason="requires POSIX symlink traversal")

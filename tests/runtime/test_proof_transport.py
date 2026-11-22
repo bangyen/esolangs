@@ -147,7 +147,10 @@ def test_actual_termination_workers_retain_every_halt_and_cycle():
         assert len(list(pool.map(check_worker, cases))) == len(cases)
 
     template = esolangs.TemplateArtifact(
-        "$", REFERENCE, esolangs.TemplateBindings(setters=((">", "<"),))
+        "$",
+        REFERENCE,
+        esolangs.TemplateBindings(setters=((">", "<"),)),
+        spans=((0, 1),),
     )
     with pytest.raises(esolangs.TemplateError, match="fill the template"):
         termination_result_isolated(REFERENCE, template, "", 5)
@@ -299,7 +302,12 @@ def test_wire_decisions_require_proof_and_matching_counts():
         (_state_wire((0, (0,), None)), "invalid branching transition"),
         (_state_wire((0, ((0, 1),), None)), "invalid branching transition"),
         (
-            {"tuple": [{"ref": 0}, {"define": [0, {"tuple": []}]}, None]},
+            {
+                "define": [
+                    0,
+                    {"tuple": [{"ref": 1}, {"define": [1, {"tuple": []}]}, None]},
+                ]
+            },
             "snapshot reference needs a completed definition",
         ),
     ):
