@@ -32,7 +32,6 @@ Exceptions and per-language notes:
 - Unsquare uses Unicode character codes where input framing is unspecified.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
-- Forbin expression calls retain their documented host-recursion limit.
 - Streetcode's four-way junction is an implementation convention: the source
   specifies only a two-road choice.
 
@@ -96,7 +95,6 @@ DFS; test-only oracles may.
 The removed screen script recorded permuted tables, not admissible reorders
 under a fixed template and fill mapping.
 
-- Dig must read in order.
 - Flowchart must read in order.
 - BrainIf must read in order.
 - SLOW ACV MAMMALIAN must read in order.
@@ -128,30 +126,16 @@ measurements for the other trials.
 
 ### Searches
 
-Malbolge's table-independent navigation (`emitter.py`'s `goto`) scans the
-next 32 cells and weighs jumps against walking, using pointer chains, cycle
-follows and bounded second-jump scans. Its main line ends at cell 6,548 for
-one input, below the 6,561 boundary. On the recorded memory states, the
-cheapest paths with at most three jumps per `goto` end at 6,607, and
-allowing four jumps brings the end to 6,558.
+Malbolge routes the data pointer through fixed landing intervals. Each
+interval is read from cumulative bit masks indexed by landing, and the
+lowest eligible source bit gives the jump. A fixed reset handles
+backward walks. Continuation pages occupy gaps between readout blocks.
+The earlier scan-greedy router and its fixed-probe lower bounds are
+recorded in the history of this section.
 
-The bounded-read lower bound concerns fixed probes plus cycle data
-(effective start and target). Across the traced states and their
-single-cell unwrite variants, changing any of 59 distinct cells can
-change the optimal first step. A fixed probe set of at most 58 cells
-therefore fails. A separate witness excludes even the full written
-pattern, and one state forces 15 reads with adaptive probes. The
-restricted algebraic signature (derived indices and per-trit algebra,
-with arbitrary constant equality and random access excluded) remains
-open for terms of any size. The classified invariant relations gave no
-separating product relation.
-
-Short-layout seeds and stubs through fifteen inputs use canonical actions.
-Rotation count and the composed per-trit map reduce 1,365 chains of up to
-five operations to 59 actions, preserving all 939 reachable addresses.
-Placement selects the lowest-cost feasible action. Hub addresses need
-trits in {0, 2}, and their two data cells must clear tables and earlier
-placements.
+Short-layout hubs use ternary masks, and stubs use the gaps left by
+held reads. The hub and stub layout checks every occupied cell against the
+readout set.
 
 ### Largest input counts
 
@@ -241,11 +225,8 @@ compare complete layouts by emitted area. Their standalone proofs describe
 the constructions and witnesses
 ([Line](proofs/line-sharing.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md)).
 
-thisthat, Back and Dig have construction exemptions supported by their
-admission tests. Dig's shared pool uses 2–10 distinct 64-row classes, indexed
-by a decimal digit. A layout that crosses another class's lane arrow or
-branch falls back to an unshared layout. At n=12 the indexed leaf decoder
-was 11–22 times smaller in area than the shared layouts measured there.
+thisthat and Back have construction exemptions supported by their
+admission tests.
 Home Row, ROTfuck and Dimensional use lookups without decision-tree nodes.
 
 #### Ignored inputs and constants
@@ -285,9 +266,6 @@ measurements, witnesses and reopening conditions for the older audits.
   arity-only formulas give conservative ceilings.
 - S*bleq's source bound was attained at n=26–28 in one-off builds. The
   n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
-- What!? built a witness to n=26. At n=22 it executed 8,519,845 steps
-  and used 587 written bits. The parser used 3.15 GB at n=22 and failed
-  at n=23. A leaner parse would extend the executable range.
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run.
@@ -296,7 +274,7 @@ and every 128th row at fifteen and sixteen in the weekly run.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 132 languages.
+The collection has 113 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -359,6 +337,13 @@ pairs found none among collected languages, each refuted by a run
 counterexample (S\*bleq reads 0 at EOF where Subleq raises; Piet++ has 32
 commands to Piet's 17). Fame admissions are never excluded.
 
+First implementations must have a semantic constraint that changes how an
+algorithm is constructed. Trace a worked example. IEBEL's AND discards the
+assignment on each comparison branch, leaving an ordinary decision tree.
+Blindfolded Arithmetic qualifies because its fixed cycle forces termination
+to be encoded as a zero divisor. Example size is not an admission threshold.
+This rule applies retroactively and exempts fame admissions.
+
 Scaling removes: an uncapped generator whose `O(T)` generation time and
 emitted size are neither proved nor ruled out by a language lower bound
 takes its language with it (Unary and Ascenic keep theirs on proved
@@ -388,11 +373,21 @@ admission records are in each language's `language.toml`.
 
 | Ground | Languages |
 |---|---|
-| route | 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
-| spec | 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
+| route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
+| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
+| direct scripting or register-machine translation | RAM0, BASICER, IEBEL, Between, Minsky Swap, SwitchCase, NB, Basicfuck, Forbin, lol waht i cant edit talk pages, CreativeScript v2, Help., DINAC, Qoibl, CARP, Packlang |
 | token substitution | Trivial brainfuck substitution |
 | scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
+
+ABCDirection's specification leaves grid edges and queue startup undefined.
+With a zero tape and an empty queue that reads as zero, the downward tracer
+cannot reach any input without crossing the left edge.
+
+Dig's [Lua interpreter](https://github.com/DeybisMelendez/Dig.lua/commit/6287c495605aeffba33813ec2cac763dfdfa6cbb)
+was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
+[first implementation](https://github.com/bangyen/esolangs/commit/6bce16af6dc7e9677982d098d5d7d012baa644eb)
+at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Bytemap, removed on 2026-09-27 for undefined byte order, division faults
 and 8bpp images, was readmitted on 2026-11-17: no example depends on byte
@@ -408,7 +403,10 @@ admission. The archive gives those implementations and dates.
 
 Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
-rungs made the construction linear.
+rungs made the construction linear within its 40-input cap. It left
+again because that cap remained. What!? left because its nonconstant
+generator needs a string of length n-15, exceeding the runtime limit
+above 271 inputs. Both can return with an uncapped linear construction.
 
 ### Notes on individual languages
 
@@ -542,10 +540,6 @@ one reading. These are those choices.
   adapt their literals. The same page’s truth machine requires 1 rather than
   the prose’s 10. An unset variable reads as its own name, which the page’s
   variables example (`VARIABL`) requires.
-- Packlang literals default to decimal; `literal_policy="binary_digits"`
-  treats literals containing only `0` and `1` as binary. The same page uses
-  decimal `101` in Hello World and binary digits in PlusOrMinus and dependency
-  examples. Character input preserves newlines; EOF supplies newline to `charGet`.
 - ROTfuck defaults to `rotation="backward"` (`+` turns into `]`): the wiki's
   one-character cat `,[` then echoes; `"forward"` follows the prose (`+` into
   `-`), under which the cat fires an unmatched `]`. A jump seeks its partner

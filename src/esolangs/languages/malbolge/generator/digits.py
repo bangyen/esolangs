@@ -21,14 +21,13 @@ arrives at trit 0 holding exactly the 1 or 2 it needs (:func:`_d_outputs`,
 Each digit misses one of its nine values.  A ``swap12`` on group 4's ``v``
 and on group 1's ``u`` and a final ``swap01`` of the whole word make the top
 digit miss ``(0, 0)`` and digit 1 miss ``(2, 2)``: every readout lies in
-6561..59039, so the code fits below the table and no cell wraps past 59048.
+6561..59039, and no cell wraps past 59048. Continuation pages use missing digit blocks.
 
 Up to fifteen inputs the last group's held reads are chosen so the tables
 pack low (``'1','0','1'`` to thirteen: 6562..13113; fourteen ``'1','0'``:
 ..19674; fifteen ``'0'``: 19684..52479), and each label has one hub and a
 stub in the gaps or just past the tables (:func:`_short_layout`): the source
-ends at its highest live cell, 13,340 characters to thirteen inputs, 19,683
-at fourteen, 52,480 at fifteen, instead of the 59,049-cell store.
+ends at its highest live cell, including any continuation page.
 
 Fewer than sixteen inputs hold ``16 - n`` of the fifteen reads at a
 constant, ``'0'`` unless the arity's tables need the ``'1'`` above: three per
@@ -54,26 +53,24 @@ weight, so one cell serves every row of a weight.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import cache
-from itertools import product
 from typing import NamedTuple
 
-from esolangs.generation.helpers import _depends_on, read_at
+from esolangs.generation.helpers import read_at
 from esolangs.languages.malbolge.descriptor import _DIGITS_N as _DIGITS_N
 from esolangs.languages.malbolge.interpreter import _crazy
 
 from .core import (
     _ANSWER,
-    _ENTRY,
     _K_CELL,
+    _LANE_CHAIN,
     _OPERAND_CHAIN,
     _SEED_CHAIN,
     _T_HELPERS,
     _T_HUB_LABELS,
     _T_LABELS,
     _T_LOW,
-    _T_STUBS,
     _Build,
     _build_constants,
     _chain,
@@ -94,11 +91,11 @@ from .core import (
     _walker,
     _write_hubs,
 )
-from .emitter import _Planner, _valid_chars
+from .emitter import _Page, _Planner, _valid_chars
 from .isa import (
     _CONSTS,
     _WORDS,
-    _first_free,
+    _printable_slot,
     _program,
     _render,
     _rot,
@@ -160,7 +157,7 @@ _D_SEEDS = {lab: _seed_g(m) for m, lab in enumerate(_T_HUB_LABELS, 1)}
 #: held reads are ``'1','0','1'`` (49, 48, 49), which puts every table in
 #: 6562..13113.  Each label has one hub (pointer value ``s01(chain(g))``, all
 #: its cells equal) at 13122..13130; its stub sits in the table-free run
-#: 11664..12392 or past 13113, so the source ends at 13,340.  Arities up to
+#: 11664..12392 or past 13113. Arities up to
 #: ``_SHORT_MAX`` get their own layout over their own tables: 14 holds
 #: ``'1','0'`` (tables 6562..19674), 15 holds ``'0'`` (tables 19684..52479;
 #: ``'1'`` would reach 59,039); 16 fills the store.
@@ -171,12 +168,6 @@ _TOP_HELD_N = 14
 _TOP_HELD = (49, 48, 49)
 #: ``p`` under ``A = all-2`` swaps 71 and 49 as it does 69 and 48.
 _ONE_CELL_G = 71
-#: Short layout: seeds and stubs are chains of at most this many ops on a
-#: pointer-region ``g`` (:func:`_short_layout`).
-_SHORT_DEPTH = 5
-_SHORT_G = range(33, 127)
-#: Stubs sit in the table-free run 11664..12392 (3**6 cells) or past the tables.
-_SHORT_STUB_FLOOR = 11664
 
 
 class _Layout(NamedTuple):
@@ -186,140 +177,70 @@ class _Layout(NamedTuple):
     stubs: dict[str, tuple[int, str]]
 
 
-#: The per-trit maps of the three ``K`` ops: ``Kk`` is ``crazy`` with the
-#: constant whose trits are all ``k``, and ``crazy`` works trit by trit, so
-#: trit 0 of the result names the map (``K0 = [1, 1, 2]``, ``K1 = [0, 0, 2]``,
-#: ``K2 = [0, 2, 1]``, the images of 0, 1, 2).
-_K_MAPS: dict[str, tuple[int, int, int]] = {
-    op: (_crazy(const, 0) % 3, _crazy(const, 1) % 3, _crazy(const, 2) % 3)
-    for op, const in zip(("K0", "K1", "K2"), _CONSTS, strict=True)
-}
-
-
-def _k_action(word: tuple[str, ...]) -> tuple[int, int, int]:
-    """Return the per-trit map ``F`` the ``K`` ops of ``word`` compose to."""
-    action = (0, 1, 2)
-    for op in word:
-        kmap = _K_MAPS[op]
-        action = (kmap[action[0]], kmap[action[1]], kmap[action[2]])
-    return action
-
-
-def _canonical_chains() -> tuple[str, ...]:
-    """Return one shortest chain per chain action, 59 in all.
-
-    A chain's action on a pointer-region value is fully determined by
-    ``(r, F)``: ``r`` its number of ``rot`` ops and ``F`` the composition
-    of its ``K`` ops' per-trit maps in string order -- a trit travelling
-    through the chain meets the ``K`` ops in that order wherever the
-    ``rot`` ops sit, and lands at the position ``r`` below its start.  So
-    a chain's landing ``s01(chain(g))`` depends only on its action and
-    ``g``, and the 1,365 chains of at most ``_SHORT_DEPTH`` ops collapse
-    to 59 actions.  For each of the 17 maps ``F`` composable from
-    ``K0, K1, K2`` this takes its shortest word over those ops (in every
-    case unique; the enumeration is in increasing length and in
-    lexicographic order, so the first word met for an ``F`` is the
-    lexicographically least shortest one), followed by ``r >= 0``
-    ``rot`` ops with total length at most ``_SHORT_DEPTH``, and never
-    the empty chain: the identity action at ``r = 0``, whose shortest
-    chain is empty, is carried by ``K2 K2``, its shortest non-empty
-    chain (``K2`` composed with itself is the identity map).
-    """
-    words: dict[tuple[int, int, int], str] = {}
-    for length in range(_SHORT_DEPTH + 1):
-        for word in product(("K0", "K1", "K2"), repeat=length):
-            words.setdefault(_k_action(word), " ".join(word))
-    chains = set()
-    for k_word in words.values():
-        k = len(k_word.split()) if k_word else 0
-        for r in range(_SHORT_DEPTH - k + 1):
-            parts = ([k_word] if k_word else []) + ["rot"] * r
-            if parts:
-                chains.add(" ".join(parts))
-    chains.add("K2 K2")
-    return tuple(sorted(chains))
-
-
-def _seedable(address: int) -> bool:
-    """Return whether ``address`` is seedable: every trit of it is 0 or 2.
-
-    A label's second cell is re-swapped by ``p`` under ``A = all-1``,
-    which is ``s01`` only if the chain value ``v = s01(address)`` has no
-    0 trit.  ``s01`` swaps 0 and 1 trits, so that is exactly the trits
-    of ``address`` lying in {0, 2} -- a form that names no chain.
-    """
-    while address:
-        if address % 3 == 1:
-            return False
-        address //= 3
-    return True
+def _rotated_stub(address: int, rotations: int) -> tuple[int, str]:
+    """Undo the hub's 0/1 swap and rotations to get its stub builder."""
+    scale = 3**rotations
+    high, low = divmod(_s01(address), _WORDS // scale)
+    return low * scale + high, " ".join(["rot"] * rotations)
 
 
 @cache
 def _short_layout(arity: int = _SHORT_N) -> _Layout:
-    """Return the seeds and stubs for ``arity`` inputs (``n <= 13`` share 13's).
+    """Place four hubs and their stubs in the held-read layout's gaps."""
+    if arity == 14:
+        # K0 K2 makes 2 except at input trits set to 2, which make 0.
+        # Keep n just below block 21, then vary the low two trits of
+        # the three other hubs immediately below 3**9.
+        seeds = {"n": (2 + 3 + 2 * 3**2 + 2 * 3**3, "K0 K2 rot rot rot")}
+        for slot, label in enumerate("01x"):
+            g = 3**3 + 2 + 6 * (not slot & 1) + 18 * (not slot & 2)
+            seeds[label] = g, "K0 K2 rot"
+    else:
+        # K0 keeps just the 2s after the hub swap. Rotate trit 0 to
+        # position 8, and place the slot's two bits at positions 0, 1.
+        seeds = {
+            label: (
+                3**3 + 3**2 + 3 + 2 + 9 * (slot & 1) + 27 * (slot >> 1),
+                "K0 rot rot",
+            )
+            for slot, label in enumerate(_T_HUB_LABELS)
+        }
 
-    A construction over the canonical chains of :func:`_canonical_chains`,
-    not a search over all chains of at most five ops: because a chain's
-    landing depends only on its action ``(r, F)`` and the canonical set
-    holds a chain of every action any such chain realises, its landing
-    set over ``g`` in 33..126 equals the full reach (939 addresses on
-    both sides), and feasibility of an address depends only on the
-    address and the picks before it, never on which chain reaches it --
-    so the lowest feasible address over the canonical chains is the
-    lowest over all chains, in every pick state.
+    # The missing digit at trits 6, 7 leaves block 16 free. Its three
+    # lanes fit a stub each. Rotating five times gives the lane center;
+    # rotating three times puts the middle stub four cells earlier.
+    lane = 3**5
+    gap = 16 * 3**6
+    midpoint = (lane - 1) // 2
+    one = _rotated_stub(gap + midpoint, 5)
+    negated = _rotated_stub(gap + lane + midpoint - 4, 3)
+    identity = _rotated_stub(gap + 2 * lane + midpoint, 5)
+    if arity == 15:
+        # The tables start beyond the next lane as well.
+        zero, identity = identity, _rotated_stub(gap + 3 * lane + midpoint, 5)
+    elif arity == 14:
+        zero = _rotated_stub(25 * 3**6 + (3**6 - 1) // 2 - 4, 3)
+    else:
+        # K2 K0 retains only the 1s after the hub swap, placing the
+        # fourth stub just above the top table and the four hubs.
+        zero = (3**4 + 1, "K2 K0 rot rot")
+    return _Layout(seeds, {"1": one, "n": negated, "0": zero, "x": identity})
 
-    Greedy, hubs in ``n01x`` order then stubs in ``1n0x``: each takes the
-    lowest address that clears the tables and the picks before it, by the
-    shortest chain, then the ``g`` whose walked cell is nearest the first: each
-    op walks to its cell, and the main code must end below the lowest table
-    cell (6548 against 6562).  A hub is any seedable address (every trit
-    0 or 2, :func:`_seedable`) whose two data cells are free, below the
-    top table cell too (14's land in its gaps).
-    """
-    tables = {s + 1 for s in _readouts(arity)}
-    reach: dict[int, list[tuple[int, str, int]]] = {}
-    for chain in _canonical_chains():
-        n_ops = len(chain.split())
-        for g in _SHORT_G:
-            reach.setdefault(_s01(_chain(g, chain)), []).append((n_ops, chain, g))
-    addresses = sorted(reach)
-    taken: set[int] = set()
-    at: dict[tuple[str, str], int] = {}
-    for lab in _T_HUB_LABELS:
-        hub = next(
-            a
-            for a in addresses
-            if a > _D_FLOOR and _seedable(a) and not {a + 1, a + 2} & (tables | taken)
-        )
-        at["seed", lab] = hub
-        taken |= {hub + 1, hub + 2}
-    operands = _operand_cells()
-    for lab in "1n0x":
-        hub = at["seed", lab]
-        stub = _T_STUBS.get(lab) or _operand_stub(
-            min(_valid_chars(hub + 2)) + 1, operands[lab]
-        )
-        busy = tables | taken
-        address = next(
-            a
-            for a in addresses
-            if a >= _SHORT_STUB_FLOOR and busy.isdisjoint(range(a, a + 1 + len(stub)))
-        )
-        at["stub", lab] = address
-        taken |= set(range(address, address + 1 + len(stub)))
 
-    def pick(address: int) -> tuple[int, str]:
-        """Return the ``(g, chain)``: fewest ops, then the nearest walked cell."""
-        _, ops, g = min(
-            reach[address],
-            key=lambda c: (c[0], _first_free(c[2], 128, _ENTRY, set()), c[1]),
-        )
-        return g, ops
-
+def _full_layout(*, weight_fold: bool = False) -> _Layout:
+    """Pack the operand stubs in the three lanes of the first free block."""
+    seeds = {label: (g, _SEED_CHAIN) for label, g in _D_SEEDS.items()}
+    identity = (113, "rot K2")
+    if weight_fold:
+        # Rotating the readout moves a table onto the ordinary n hub.
+        seeds["n"] = _seed_g(5), _SEED_CHAIN
+        identity = 51, _LANE_CHAIN
     return _Layout(
-        {lab: pick(at["seed", lab]) for lab in _T_HUB_LABELS},
-        {lab: pick(at["stub", lab]) for lab in "1n0x"},
+        seeds,
+        {
+            "x": identity,
+            **{label: (48 + lane, _LANE_CHAIN) for lane, label in enumerate("01n")},
+        },
     )
 
 
@@ -360,19 +281,6 @@ def _held_read(n: int, group: int, index: int) -> int:
 def _swap12(value: int) -> int:
     """``p`` with ``A = 2``: trit 0 swaps 1 and 2, constant 1s and 2s stay."""
     return _crazy(2, value)
-
-
-def _trit_gadget(cells: tuple[int, ...], read: int) -> tuple[int, int]:
-    """Return ``(u, v)`` at one trit from the cells' trits and the reads' trit."""
-    c, a = list(cells), 0
-    for op in _GADGET:
-        if op == "/":
-            a = read
-        elif op[0] == "K":
-            a = int(op[1])
-        else:
-            a = c[int(op)] = _crazy(a, c[int(op)]) % 3
-    return c[1], c[2]
 
 
 def _fold(s: tuple[int, ...], choice: _Choice, group: int) -> tuple[int, ...] | None:
@@ -416,21 +324,15 @@ def _d_choice(s: tuple[int, ...], group: int) -> _Choice:
     ``S_1`` 1, or 2 when ``S_3 = 2``, from which 1 is out of reach.  Digits of
     ``S`` need ``v = 2`` above them and ``u = 1`` one trit lower.
     """
-    swap_u, swap_v = group == _D_SWAP_U, group == _D_SWAP_V
-    us = [_crazy(0, a) % 3 if swap_u else a for a in range(3)]
-    vs = [_crazy(0, a) % 3 if swap_v else a for a in range(3)]
     _, s1, s2, s3 = s[:4]
     trit1 = (0, 1) if s1 == 2 else (2, 2) if s2 == 2 else (1, 2)
     if s2 == _DIGIT:
-        v2 = vs.index(2)
+        v2 = 2
+    elif s2 == 2:
+        v2 = 0
     else:
-        target = 2 if us[trit1[0]] == 2 else 0
-        v2 = [_crazy(v, s2) % 3 for v in vs].index(target)
-    if s3 == _DIGIT:
-        u2 = us.index(1)
-    else:
-        a = _crazy(vs[2], s3) % 3
-        u2 = [_crazy(a, u) % 3 for u in us].index(2 if s3 == 2 else 1)
+        v2 = int(group != _D_SWAP_V)
+    u2 = int(group != _D_SWAP_U) if s3 == _DIGIT else 2 * int(s3 != 0)
     return trit1, (u2, v2), (1, 2)
 
 
@@ -461,13 +363,26 @@ def _helper_cells(used: set[int]) -> dict[str, int]:
     return helper
 
 
-@cache
-def _preimages(read: int) -> dict[tuple[int, int], list[tuple[int, ...]]]:
-    """Return each gadget output's cell trit triples at ``read``, descending."""
-    preimages: dict[tuple[int, int], list[tuple[int, ...]]] = {}
-    for cells in reversed(list(product(range(3), repeat=3))):
-        preimages.setdefault(_trit_gadget(cells, read), []).append(cells)
-    return preimages
+def _gadget_preimage(
+    read: int, output: tuple[int, int], occurrence: int
+) -> tuple[int, int, int]:
+    """Invert the gadget on the output pairs used by the positional fold."""
+    u, v = output
+    if read == 1:
+        if u == 1:
+            # Cell 2 must be 2; cells 0 and 1 give six free choices.
+            outer, inner = divmod(occurrence % 6, 3)
+            return 1 - outer, 2 - inner, 2
+        return 2, 2, v
+
+    if u == 0:
+        return 1, 1, 0
+    if u == 1:
+        return 2, 2, 2
+    if v == 0:
+        return 1, 2, 0
+    # The two occurrences of (2, 1) swap the last two cells.
+    return 2, 2 - occurrence, 1 + occurrence
 
 
 @cache
@@ -479,8 +394,7 @@ def _d_inits() -> tuple[tuple[int, ...], ...]:
     cells share trits 1..3.  Trit 0 is 0 or 1, since a 2 lets two reads
     collide, and any such triple misses ``(2, 2)`` as the swaps need.  A
     cell's slot, the count of earlier cells sharing its trits 1..3, picks
-    trit 0 and then trit 4 inside 33..126.  The least-address-sum triples
-    took 2.8-4.7% fewer steps, but only by search.
+    trit 0 and then trit 4 inside 33..126.
     """
     uses: dict[tuple[int, tuple[int, int]], int] = {}
     slots: dict[int, int] = {}
@@ -488,15 +402,12 @@ def _d_inits() -> tuple[tuple[int, ...], ...]:
     for outputs in _d_outputs():
         trits = []
         for read, uv in zip(_READ_TRITS, outputs, strict=True):
-            preimages, j = _preimages(read)[uv], uses.get((read, uv), 0)
-            trits.append(preimages[j % len(preimages)])
+            j = uses.get((read, uv), 0)
+            trits.append(_gadget_preimage(read, uv, j))
             uses[read, uv] = j + 1
         group = []
-        for cell in range(_READS):
-            low = sum(t[cell] * 3**k for k, t in enumerate(trits, 1))
-            values = [v for v in (low, low + 1, low + 81, low + 82) if 33 <= v <= 126]
-            group.append(values[slots.get(low, 0)])
-            slots[low] = slots.get(low, 0) + 1
+        for t1, t2, t3 in zip(*trits, strict=True):
+            group.append(_printable_slot(3 * t1 + 9 * t2 + 27 * t3, slots))
         inits.append(tuple(group))
     return tuple(inits)
 
@@ -557,12 +468,11 @@ def _readouts(n: int) -> tuple[int, ...]:
 
 
 class _Digits(NamedTuple):
-    """One arity's build: code, data, table cell per prefix, labels."""
+    """One arity's build: code, data, table cell per prefix, words."""
 
     code: dict[int, str]
     data: dict[int, int]
     tables: tuple[int, ...]
-    labels: dict[int, str]
     words: int
 
 
@@ -570,7 +480,7 @@ class _Digits(NamedTuple):
 def _digits(
     n: int, drop: tuple[int, int] | None = None, *, drain_last: bool = False
 ) -> _Digits:
-    """Return ``(code, data, table cell per prefix, labels)`` for ``n`` inputs.
+    """Return ``(code, data, table cell per prefix, words)`` for ``n`` inputs.
 
     ``drop`` is a ``(group, token)`` pair naming one discarded read in
     that gadget group (the seventeen-input projection build); the
@@ -578,40 +488,38 @@ def _digits(
     any code, stub, hub or data cell collides with another or with a
     table cell, or if the readouts are not distinct.
     """
-    tables = tuple(s + 1 for s in _readouts(n))
+    tables = _readouts_cells() if n == _DIGITS_N else tuple(s + 1 for s in _readouts(n))
     if len(set(tables)) != len(tables) or max(tables) >= _WORDS:
         raise AssertionError("readouts collide or wrap")
-    # Sixteen's cells hold every arity's, so every build avoids the same set.
-    arity = max(n, _SHORT_N)
-    layout = _short_layout(arity) if _short(n) else None
-    if layout:
-        # Smaller arities' cells are a subset of the largest short one's.
-        cells_of_tables = {s + 1 for s in _readouts(arity)}
-    else:
-        cells_of_tables = set(_readouts_cells())
+    short = _short(n)
+    layout = _short_layout(max(n, _SHORT_N)) if short else _full_layout()
     cells = _allocate_cells(layout)
-    _, pointer = _pointers(
-        _D_LABEL, _seed_values(layout).items(), single=layout is not None
+    _, pointer = _pointers(_D_LABEL, _seed_values(layout).items(), single=True)
+    occupied = set(tables)
+    claimed: set[int] = set()
+    data, stubs = _hub_layout(
+        _hubs(layout),
+        occupied,
+        _D_FLOOR,
+        cells.builds,
+        packed=not short,
+        claimed=claimed,
     )
-    builds = _stub_builds(_hubs(layout), layout.stubs) if layout else None
-    data, stubs = _hub_layout(_hubs(layout), cells_of_tables, _D_FLOOR, builds)
 
     main, _ = _main_planner(data)
     _emit_digit_setup(main, cells)
+    walked = _continuation_cells(cells)
+    _paginate(main, cells, walked, n, min(tables), claimed | occupied)
     _emit_digit_groups(main, n, cells, drop)
-    _emit_digit_jump(main, cells, pointer, layout, drain_last=drain_last)
+    swap_cell = None if short else walked()
+    _emit_digit_jump(
+        main, cells, pointer, layout, drain_last=drain_last, swap_cell=swap_cell
+    )
     if drain_last:
         stubs = {a: "o" if op == "/" else op for a, op in stubs.items()}
-    code_end = main.c
-
-    code = _merge_code(
-        (main.code, stubs), data, cells_of_tables, code_end, ceiling=_D_FLOOR
-    )
-    labels = {p - 1: lab for p, lab in _D_LABEL.items()}
-    words = _WORDS
-    if layout:
-        words = max(*code, *data, *tables) + 1
-    return _Digits(code, data, tables, labels, words)
+    code = _merge_code(main.code, stubs, data, occupied, claimed)
+    words = max(*code, *data, *tables) + 1 if short else _WORDS
+    return _Digits(code, data, tables, words)
 
 
 class _DCells(NamedTuple):
@@ -630,7 +538,11 @@ class _DCells(NamedTuple):
     to_49: int = -1
 
 
-def _allocate_cells(layout: _Layout | None = None) -> _DCells:
+def _allocate_cells(
+    layout: _Layout | None = None,
+    *,
+    inits: tuple[tuple[int, ...], ...] | None = None,
+) -> _DCells:
     """Allocate the working cells, each the least free one of its ``g`` value.
 
     Cells dead before the labels are written -- the setup helpers, the
@@ -638,14 +550,15 @@ def _allocate_cells(layout: _Layout | None = None) -> _DCells:
     through an unwritten cell lands, so a back jump is a short walk.  ``g``
     has period 94, so a value has one cell there.  The rest take walked
     cells ``128..``, past the operand cells.  With every cell walked the
-    main line would end past the tables. Its closing ``i`` is at 6,548
-    for n=1 and 5,753 for n=16.
+    main line would end past the tables.
     """
     operands = _operand_cells()
     used = {*_T_LOW, *(cell for cells in operands.values() for cell in cells)}
     helper = _helper_cells(used)
     low, walked = _walker(used, 34), _walker(used)
-    gadget = [[low(v) for v in init] for init in _d_inits()]
+    gadget = [
+        [low(v) for v in init] for init in (_d_inits() if inits is None else inits)
+    ]
     s_cell, z_cell = low(), walked()
     # ``p`` under ``A = all-1`` takes 38 to 2 and keeps 2.
     two = low(38)
@@ -676,6 +589,54 @@ def _allocate_cells(layout: _Layout | None = None) -> _DCells:
     )
 
 
+def _continuation_cells(cells: _DCells) -> Callable[..., int]:
+    """Allocate bridge words after reserving the fold's live operands."""
+    used = {
+        *cells.helper.values(),
+        *cells.builders,
+        *cells.seeds.values(),
+        cells.s_cell,
+        cells.z_cell,
+        cells.to_48,
+        cells.to_49,
+        cells.two,
+        cells.operand,
+        *(v for group in cells.gadget for v in group),
+        *(v for group in _operand_cells().values() for v in group),
+    }
+    return _walker(used)
+
+
+def _paginate(
+    main: _Planner,
+    cells: _DCells,
+    walked: Callable[..., int],
+    n: int,
+    limit: int,
+    occupied: set[int],
+) -> None:
+    """Put continuation pages in the held-read tail or in empty radix blocks."""
+    if n == _DIGITS_N:
+        # Top digits 2 through 8 have a free 729-cell block at digit 7.
+        specs = [(75, 5, 3**6)] + [(9 * top + 7, 4, 3**6) for top in range(3, 9)]
+    elif n in (12, 13, 14):
+        specs = [(82 if n == 14 else 55, 5, 3001)]
+    else:
+        return
+    pages = []
+    for seed, rotations, width in specs:
+        pointer = walked(seed)
+        chain = " ".join(["rot"] * rotations)
+        _emit_chain(main, pointer, chain, cells.helper)
+        base = _chain(seed, chain)
+        if main.mem[pointer] != base or any(
+            a in occupied for a in range(base, base + width)
+        ):
+            raise AssertionError("continuation page collides with occupied cells")
+        pages.append(_Page(pointer, base + 1, base + width))
+    main.paginate(limit, pages)
+
+
 def _emit_digit_setup(main: _Planner, cells: _DCells) -> None:
     """Emit the setup: the constants, then priming the working cells."""
     helper = cells.helper
@@ -692,6 +653,7 @@ def _emit_labels(
     cells: _DCells,
     pointer: dict[int, int],
     layout: _Layout | None = None,
+    swap_cell: int | None = None,
 ) -> None:
     """Emit the label cells, the hubs' stub addresses and the middle operand.
 
@@ -712,7 +674,7 @@ def _emit_labels(
     _seed_label_chains(
         main, helper, chains, cells.seeds, _D_LABEL, single=layout is not None
     )
-    _write_hubs(main, helper, pointer, cells.builds, cells.builders)
+    _write_hubs(main, helper, pointer, cells.builds, cells.builders, swap_cell)
     _emit_chain(main, cells.operand, _OPERAND_CHAIN, helper)
 
 
@@ -798,17 +760,19 @@ def _emit_digit_jump(
     layout: _Layout | None = None,
     *,
     drain_last: bool = False,
+    swap_cell: int | None = None,
+    rotate_readout: bool = False,
 ) -> None:
     """Emit the finish: the readout, the labels, then the jump to the row's stub."""
     main.op("p", cells.z_cell)
-    _emit_labels(main, cells, pointer, layout)
+    _emit_labels(main, cells, pointer, layout, swap_cell)
     _emit_zero(main, cells)
     if drain_last:
         # An unlabelled boot cell is dead. Save the final essential read there;
         # two all-2 swaps restore it after the discarded byte, then all-1
         # undoes the initial save. Stubs now receive A instead of reading it.
         helper = cells.helper
-        scratch = next(a for a in range(34, 128) if a not in _D_LABEL)
+        scratch = cells.two
         main.op("*", helper["all1"])
         main.op("p", scratch)
         main.op("p", scratch)
@@ -820,6 +784,9 @@ def _emit_digit_jump(
         main.op("*", helper["all2"])
         main.op("p", scratch)
         main.op("p", helper["all1"])
+    if rotate_readout:
+        main.op("*", cells.z_cell)
+        main.op("*", cells.z_cell)
     _t_jump(main, cells.z_cell)
 
 
@@ -847,12 +814,12 @@ def _hubs(layout: _Layout | None = None) -> dict[str, tuple[int, ...]]:
 
 def _render_build(truth_table: str, build: _Digits) -> str:
     """Return ``build``'s program with ``truth_table``'s answer cells filled."""
-    code, data, tables, labels, words = build
+    code, data, tables, words = build
     program = _program(code)
     program.update(data)
     for row, h in enumerate(tables):
         label = _ANSWER[truth_table[2 * row : 2 * row + 2]]
-        program[h] = _table_char(h, label, labels)
+        program[h] = _table_char(h, label)
     return _render(program, words)
 
 
@@ -869,17 +836,20 @@ def _seventeen_program(truth_table: str) -> str | None:
     in the gadget group that would have folded position ``p``.  Returns
     ``None`` when the table uses all seventeen inputs.
     """
-    # Preserve the last ignored stream position when several inputs are unused.
-    ignored = next(
-        (
-            i
-            for i in range(_DIGITS_N, -1, -1)
-            if not _depends_on(truth_table, 1 << (_DIGITS_N - i))
-        ),
-        None,
-    )
-    if ignored is None:
+    packed = int(truth_table, 2)
+    rows = (1 << len(truth_table)) - 1
+    ignored_mask = 0
+    for bit in range(_DIGITS_N + 1):
+        half = 1 << bit
+        # Dividing by 2**half + 1 leaves alternating runs of half ones.
+        # Keep one XOR per pair of rows that differ only in this input.
+        lower = rows // ((1 << half) + 1)
+        equal = not ((packed ^ (packed >> half)) & lower)
+        ignored_mask |= int(equal) << bit
+    if not ignored_mask:
         return None
+    # The low row-index bit is the last input in stream order.
+    ignored = _DIGITS_N + 1 - (ignored_mask & -ignored_mask).bit_length()
     projected = read_at(
         truth_table, [i for i in range(_DIGITS_N + 1) if i != ignored], _DIGITS_N + 1
     )

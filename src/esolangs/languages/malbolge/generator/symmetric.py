@@ -13,15 +13,13 @@ group's weight, hence the sixteen's whole weight.  One cell per
 readout -- 20,480 of them, in 6565..59040 -- holds the label for
 its weight's class pair, and the stub reads the last input as
 before.  The fold contract is the positional build's: choices at
-trits 1..3 complete the abstract fold, cell values are searched
-over the gadgets' preimages so all fifteen are distinct, and the
-readouts are computed state by state, never per row.
+trits 1..3 complete the abstract fold, a trit assignment gives
+fifteen distinct cell values, and readouts are computed state by state.
 """
 
 from __future__ import annotations
 
 from functools import cache
-from itertools import product
 from typing import NamedTuple
 
 from esolangs.generation.lookup import symmetric_outputs
@@ -30,37 +28,31 @@ from esolangs.languages.malbolge.interpreter import _crazy
 from .core import (
     _ANSWER,
     _K_CELL,
-    _T_LOW,
-    _Build,
     _hub_layout,
     _main_planner,
     _merge_code,
-    _operand_cells,
     _pointers,
-    _stub_builds,
     _table_char,
-    _walker,
 )
 from .digits import (
     _D_FLOOR,
     _D_LABEL,
-    _D_SEEDS,
     _D_SWAP_U,
     _D_SWAP_V,
     _GADGET,
-    _READ_TRITS,
+    _allocate_cells,
+    _continuation_cells,
     _DCells,
     _emit_digit_jump,
     _emit_digit_setup,
     _emit_swap12,
     _fold_state,
-    _helper_cells,
+    _full_layout,
     _hubs,
-    _preimages,
     _seed_values,
 )
 from .emitter import _Planner
-from .isa import _WORDS, _program, _render
+from .isa import _printable_slot, _program, _render
 
 #: The four-read gadget: the positional gadget's first two read
 #: blocks, a suffix folding in the fourth input, and a closing block
@@ -122,77 +114,30 @@ _S_OUTPUTS = (
 )
 
 
-def _s_trit_gadget(cells: tuple[int, ...], read: int) -> tuple[int, int]:
-    """Return the four-read gadget's ``(u, v)`` at one trit."""
-    c, a = list(cells), 0
-    for op in _S_GADGET:
-        if op == "/":
-            a = read
-        elif op[0] == "K":
-            a = int(op[1])
-        else:
-            a = c[int(op)] = _crazy(a, c[int(op)]) % 3
-    return c[1], c[2]
-
-
-@cache
-def _s_preimages(read: int) -> dict[tuple[int, int], list[tuple[int, ...]]]:
-    """Return the four-read gadget's output preimages at ``read``."""
-    preimages: dict[tuple[int, int], list[tuple[int, ...]]] = {}
-    for cells in reversed(list(product(range(3), repeat=3))):
-        preimages.setdefault(_s_trit_gadget(cells, read), []).append(cells)
-    return preimages
-
-
 @cache
 def _s_inits() -> tuple[tuple[int, ...], ...]:
-    """Return per group the ``g`` values of its three gadget cells.
+    """Assign distinct printable words to the five triples of gadget cells."""
+    # (2, 1, 2) yields (2, 2) under either read trit of the four-read
+    # gadget. The two outer cells share their middle trits and use slots 0, 1.
+    trits = [((2, 1, 2),) * 3]
+    for first, middle, last in _S_OUTPUTS[1:]:
+        u, v = first
+        low = (2 - u, 2, v)
+        u, _ = middle
+        center = (1 - u if u < 2 else u, 1, int(u == 1))
+        # When the outside outputs agree, lower the first two high
+        # trits to 1 to spread the cells over distinct printable prefixes.
+        high = (1, 1, last[1]) if first == last else (2, 2, last[1])
+        trits.append((low, center, high))
 
-    Mirrors the positional search over preimages and value options
-    (``low``, ``low + 1``, ``low + 81``, ``low + 82`` in 33..126),
-    backtracking over the preimages of :data:`_S_OUTPUTS` until all
-    fifteen values are distinct -- the cycling assignment the
-    positional build uses leaves some of these choices unplaceable.
-    """
-    per_group = []
-    for group, outputs in enumerate(_S_OUTPUTS):
-        gadget_pre = _s_preimages if group == 0 else _preimages
-        lists = []
-        for read, uv in zip(_READ_TRITS, outputs, strict=True):
-            if uv not in gadget_pre(read):
-                raise AssertionError(f"group {group}: no preimage of {uv}")
-            lists.append(gadget_pre(read)[uv])
-        per_group.append(lists)
-
-    def assign(
-        group: int, used: set[int], acc: tuple[tuple[int, ...], ...]
-    ) -> tuple[tuple[int, ...], ...] | None:
-        if group == len(_S_OUTPUTS):
-            return acc
-        for combo in product(*per_group[group]):
-            cells = []
-            taken = set(used)
-            for cell in range(3):
-                low = sum(t[cell] * 3**k for k, t in enumerate(combo, 1))
-                options = [
-                    v
-                    for v in (low, low + 1, low + 81, low + 82)
-                    if 33 <= v <= 126 and v not in taken
-                ]
-                if not options:
-                    break
-                cells.append(options[0])
-                taken.add(options[0])
-            else:
-                got = assign(group + 1, taken, (*acc, tuple(cells)))
-                if got is not None:
-                    return got
-        return None
-
-    inits = assign(0, set(), ())
-    if inits is None:
-        raise AssertionError("no distinct init values for the popcount fold")
-    return inits
+    slots: dict[int, int] = {}
+    inits = []
+    for group in trits:
+        cells = []
+        for t1, t2, t3 in zip(*group, strict=True):
+            cells.append(_printable_slot(3 * t1 + 9 * t2 + 27 * t3, slots))
+        inits.append(tuple(cells))
+    return tuple(inits)
 
 
 @cache
@@ -227,38 +172,6 @@ class _Symmetric(NamedTuple):
     code: dict[int, str]
     data: dict[int, int]
     weights: dict[int, int]
-    labels: dict[int, str]
-
-
-def _s_allocate_cells() -> _DCells:
-    """Allocate the working cells, as the positional build does."""
-    operands = _operand_cells()
-    used = {*_T_LOW, *(cell for cells in operands.values() for cell in cells)}
-    helper = _helper_cells(used)
-    low, walked = _walker(used, 34), _walker(used)
-    gadget = [[low(v) for v in init] for init in _s_inits()]
-    s_cell, z_cell = low(), walked()
-    # ``p`` under ``A = all-1`` takes 38 to 2 and keeps 2.
-    two = low(38)
-    # ``p`` under ``A = all-2`` swaps 69 and 48.
-    to_48 = walked(69)
-    seeds = {lab: walked(g) for lab, g in _D_SEEDS.items()}
-    builds: list[_Build] = _stub_builds(_hubs())
-    builders = [walked(g) for g, _, _ in builds]
-    # Every operand stub shares the middle cell.
-    operand = operands["1"][1]
-    return _DCells(
-        helper,
-        gadget,
-        s_cell,
-        z_cell,
-        two,
-        to_48,
-        seeds,
-        builds,
-        builders,
-        operand,
-    )
 
 
 def _s_emit_groups(main: _Planner, cells: _DCells) -> None:
@@ -292,25 +205,39 @@ def _symmetric() -> _Symmetric:
     readout cell (the positional build's checks, over the 20,480
     readout cells instead of its 32,768).
     """
-    weights = _s_readouts()
-    if not weights or min(weights) < 0 or max(weights) >= _WORDS:
-        raise AssertionError("readouts wrap")
+    # The five-valued popcount digit becomes the most significant digit.
+    # Its three empty low blocks leave room for a contiguous main line.
+    weights = {
+        (cell - 1) // 9 + (cell - 1) % 9 * 9**4 + 1: weight
+        for cell, weight in _s_readouts().items()
+    }
     cells_of_tables = set(weights)
-    cells = _s_allocate_cells()
-    _, pointer = _pointers(_D_LABEL, _seed_values().items())
-    data, stubs = _hub_layout(_hubs(), cells_of_tables, _D_FLOOR)
+    layout = _full_layout(weight_fold=True)
+    cells = _allocate_cells(layout, inits=_s_inits())
+    _, pointer = _pointers(_D_LABEL, _seed_values(layout).items(), single=True)
+    claimed: set[int] = set()
+    data, stubs = _hub_layout(
+        _hubs(layout),
+        cells_of_tables,
+        _D_FLOOR,
+        cells.builds,
+        packed=True,
+        claimed=claimed,
+    )
 
     main, _ = _main_planner(data)
     _emit_digit_setup(main, cells)
     _s_emit_groups(main, cells)
-    _emit_digit_jump(main, cells, pointer)
-    code_end = main.c
-
-    code = _merge_code(
-        (main.code, stubs), data, cells_of_tables, code_end, ceiling=_D_FLOOR
+    _emit_digit_jump(
+        main,
+        cells,
+        pointer,
+        layout,
+        swap_cell=_continuation_cells(cells)(),
+        rotate_readout=True,
     )
-    labels = {p - 1: lab for p, lab in _D_LABEL.items()}
-    return _Symmetric(code, data, weights, labels)
+    code = _merge_code(main.code, stubs, data, cells_of_tables, claimed)
+    return _Symmetric(code, data, weights)
 
 
 def _symmetric_program(truth_table: str) -> str | None:
@@ -326,10 +253,10 @@ def _symmetric_program(truth_table: str) -> str | None:
     classes = symmetric_outputs(truth_table, 17)
     if classes is None:
         return None
-    code, data, weights, labels = _symmetric()
+    code, data, weights = _symmetric()
     program = _program(code)
     program.update(data)
     for cell, weight in weights.items():
         label = _ANSWER[classes[weight] + classes[weight + 1]]
-        program[cell] = _table_char(cell, label, labels)
+        program[cell] = _table_char(cell, label)
     return _render(program)
