@@ -10,6 +10,33 @@ from esolangs.languages.malbolge.interpreter import _crazy
 
 from .isa import _ACTIVE, _char_for, _rot
 
+# Holding a source byte fixed, the legal addresses repeat every 94
+# cells. The largest cyclic gap bounds the cost of walking to a legal
+# encoding and taking its jump (at most gap - 1 walks and one jump).
+_ENCODING_PERIOD = 94
+_ENCODING_OFFSETS = sorted(_char_for(op, 0) - 33 for op in _ACTIVE)
+_ENCODING_GAP = max(
+    right - left
+    for left, right in zip(
+        _ENCODING_OFFSETS,
+        [*_ENCODING_OFFSETS[1:], _ENCODING_OFFSETS[0] + _ENCODING_PERIOD],
+        strict=True,
+    )
+)
+_RESET_OFFSET = _ENCODING_OFFSETS[0]
+# Halve the walk budget, rounding up, until it fits within the reset's
+# alignment walk. At that scale, go straight to the exact-landing tier.
+_NARROWINGS = ((_ENCODING_GAP - 1) // _RESET_OFFSET).bit_length()
+_LANDING_WIDTHS = (
+    *(1 + ((_ENCODING_GAP - 1) >> shift) for shift in range(_NARROWINGS + 1)),
+    0,
+)
+
+
+_READ = "/"
+_DISCARD_AND_READ = _READ + _READ
+_DISPATCH = "jjji"
+
 
 class _Landings:
     """Index each upper landing bound by a bit per known source cell."""
@@ -145,14 +172,14 @@ class _Planner:
                 pos = value + 1
 
         if target >= 128:
-            tier(16, target)
-        for width in (24, 12, 6, 0):
+            tier(_ENCODING_GAP, target)
+        for width in _LANDING_WIDTHS:
             tier(width, min(127, target))
 
         if pos > target:
-            # The walked region ends on a 94-cell boundary. Six cells later
-            # byte 33 is a legal source character and jumps back to 34.
-            reset = self.ceiling + 6
+            # The walked region ends on an encoding-period boundary.
+            # The first legal site for byte 33 jumps back to 34.
+            reset = self.ceiling + _RESET_OFFSET
             ops.append("o" * (reset - pos))
             pos = data_jump(reset, 33)
             assert pos == 34
@@ -173,8 +200,12 @@ class _Planner:
                 return
             reserve = 0
             if self._pages:
-                # Raw reads may advance D by up to two after the operation.
+                # A gadget read can follow a discarded read. Reserve
+                # the transfer from every position through that pair.
                 after = target + 1 if after_hub is None else after_hub
+                offsets = (
+                    range(len(_DISCARD_AND_READ) + 1) if after_hub is None else (0,)
+                )
                 branch = self._pages[0].pointer
                 reserve = 1 + max(
                     len(
@@ -182,9 +213,9 @@ class _Planner:
                             after + offset, branch, route.data, exclude=target
                         ).ops
                     )
-                    for offset in range(3 if after_hub is None else 1)
+                    for offset in offsets
                 )
-            if self.c + len(route.ops) + reserve + 4 <= self._limit:
+            if self.c + len(route.ops) + reserve + len(_DISPATCH) <= self._limit:
                 self._take(route, target)
                 return
             if not self._pages:
@@ -198,6 +229,17 @@ class _Planner:
         """Route D to target and emit the operation."""
         self.goto(target)
         self.raw(op)
+
+    def read(self, *, discard: bool = False) -> None:
+        """Read a gadget input, optionally discarding the preceding byte."""
+        for op in _DISCARD_AND_READ if discard else _READ:
+            self.raw(op)
+
+    def dispatch(self, readout: int) -> None:
+        """Jump through the table, pointer and hub to the answer stub."""
+        self.op(_DISPATCH[0], readout)
+        for op in _DISPATCH[1:]:
+            self.raw(op)
 
     def hub(self, pointer: int, value: int) -> None:
         """Jump through a pointer holding value to the hub at value + 1."""

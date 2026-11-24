@@ -1,6 +1,11 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# The 16-block strip fills before paging starts at n = 12. Measure six
+# further increments so the dense fit sees the paged layout on both sides.
+workspace = 18
+
 [curation]
 # Wiki rev. 169841; 3 backlinks (Language list, User:Milcho, Unimplemented
 # By Date) in the 2026-11-17 screen; the page says no interpreter exists.
@@ -64,7 +69,7 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Written cells: the counters and their scratch, the chosen page's strip;
@@ -78,7 +83,7 @@ exact = false
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # 10 chars a table row; ~530 a 2,048-row page; O(n) reading, worst over
@@ -93,7 +98,7 @@ exact = false
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

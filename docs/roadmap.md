@@ -50,16 +50,18 @@ check or weakening a contract.
 
 ## Engineering
 
-Next experiments; budgets are wall time, not permission for an unpriced search.
-
-| Work | Next experiment | Success criterion | Budget |
-| --- | --- | --- | --- |
-| Unreached code | Triage new gaps from the weekly scan; the current baseline records invariant-backed unreachable arms | Executed witness, invariant, or byte-identical removal; confirm scoped gaps against whole-tree coverage before updating the baseline | 60 s per scoped scan; price whole-tree coverage separately |
-| Timing regressions | Inspect weekly environment-matched timing report | Reproduce persistent increases locally before changing code | Existing weekly sweep; no extra generation runs |
-
-A removal must leave the generated corpus byte-identical, including tiled,
-constant and ignored-input tables. The completed constant-table audit is in
-history at `f35aa4023`.
+- **Streaming DFA generator.** Pilot Brainfuck and 6-5. Emit one fixed
+  program for an arbitrary binary DFA, then run it on a terminator-ended
+  stream and report acceptance. Start with the two-state parity witness,
+  then use a DFA with at least three states and distinct transitions on both
+  bits. Compare empty and long inputs against a reference DFA and account
+  for source size in states and execution steps in stream length. Use the
+  two backends to settle the input and output contract before expanding.
+- **Malbolge read-only decoder placement.** Reuse the 20-target control
+  with four late frames. The 21-target layout needs a fifth. Derive a frame
+  placement or shorten the writer to free one, then run the resulting
+  installer and replay the 7,112 queries with zero writes to the packed
+  table. Price the replay under the existing Malbolge budget.
 
 - **Malbolge navigation, inexpressibility for an algebraic
   signature:** the [bounded-read lower bound](limitations.md#searches)
@@ -67,8 +69,9 @@ history at `f35aa4023`.
   signature can compute the optimal first step. The classified invariant
   relations give no separation. Reopen with a separating non-product or
   non-uniform relation, or a term computing the step.
-- **Wiki shortlist.** Six screened candidates advance to the next
-  implementation pass. Each subset probe passed all 65,536 arity-four tables
+## Wiki shortlist
+
+- Six screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
   on all 16 inputs, plus sampled inputs through arity ten. Each emitter has
   O(T) generation time and source size. Order favors direct constructions
   using documented operations with few open questions on the generator's path.

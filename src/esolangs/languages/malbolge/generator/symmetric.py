@@ -39,13 +39,17 @@ from .digits import (
     _D_LABEL,
     _D_SWAP_U,
     _D_SWAP_V,
+    _DIGIT,
     _GADGET,
     _allocate_cells,
+    _Choice,
     _continuation_cells,
+    _d_choice,
     _DCells,
     _emit_digit_jump,
     _emit_digit_setup,
     _emit_swap12,
+    _fold,
     _fold_state,
     _full_layout,
     _hubs,
@@ -54,64 +58,79 @@ from .digits import (
 from .emitter import _Planner
 from .isa import _printable_slot, _program, _render
 
-#: The four-read gadget: the positional gadget's first two read
-#: blocks, a suffix folding in the fourth input, and a closing block
-#: restoring the digit constants (1, 2) at the trits above 0.  Trit 0
-#: maps each weight to a distinct digit: 0:(1, 2), 1:(2, 1),
-#: 2:(1, 0), 3:(2, 2), 4:(1, 1).
-_S_GADGET = (
-    "/",
-    "0",
-    "K2",
-    "0",
-    "/",
-    "2",
-    "0",
-    "2",
-    "0",
-    "K2",
-    "0",
-    "/",
-    "1",
-    "2",
-    "1",
-    "0",
-    "2",
-    "1",
-    "0",
-    "0",
-    "K2",
-    "1",
-    "/",
-    "0",
-    "K2",
-    "0",
-    "1",
-    "1",
-    "0",
-    "2",
-    "K2",
-    "1",
-    "K0",
-    "1",
-    "K2",
-    "2",
-)
+
+def _weight_gadget() -> tuple[str, ...]:
+    """Factor four-bit popcount into crazy operations on three cells."""
+    a, b, c = "0", "1", "2"
+    # Write C for crazy mod 3 and Kk(t) for C(k, t).
+    # From a binary cell, C(x, a) = 1-x and K2 makes it X = 2(1-x).
+    first = ("/", a, "K2", a)
+
+    # Start with Y = 1-y in c. Alternating a,c,a computes
+    # P = C(Y,X), Q = C(P,Y), R = C(Q,P). Store K2(R) in a.
+    # For xy = 00, 01, 10, 11, the pair (K2(R), Q) is respectively
+    # (2,2), (1,0), (0,1), (2,0).
+    second = ("/", c, a, c, a, "K2", a)
+
+    # Start with Z = 1-z. C(Z,Q) and C(C(Z,Q),Z) fold z into the
+    # two-read encoding. Combine the latter with a, then feed that
+    # result back through c and b. Substitution of the four pairs
+    # above gives (K2(b),c) = (2,2), (0,1), (2,0), (0,2) for
+    # weights 0..3. Self-mixing a via C(a,a) makes it binary again.
+    mix_third = ("/", b, c, b, a, c, b)
+    finish_third = (a, a, "K2", b)
+
+    # Encode D = 2(1-w) as in the first read. B = C(D,b) gives
+    # C(B,B) = parity of the total, since b is 2 for even prior
+    # weight and 0 for odd. Feed parity through D and c to get
+    # V = K2(C(C(parity,D),c)). U = K0(K2(parity)) = 1 + parity.
+    fourth = ("/", a, "K2", a)
+    parity_and_carry = (b, b, a, c)
+    encode_digit = ("K2", b, "K0", b, "K2", c)
+    return (
+        *first,
+        *second,
+        *mix_third,
+        *finish_third,
+        *fourth,
+        *parity_and_carry,
+        *encode_digit,
+    )
+
+
+_S_GADGET = _weight_gadget()
 #: Gadget per group: the four-read one first, then the positional.
 _S_GADGETS = (_S_GADGET, _GADGET, _GADGET, _GADGET, _GADGET)
 #: Inputs read per group.
 _S_READS = (4, 3, 3, 3, 3)
-#: Each group's ``(u, v)`` at trits 1..3, completing the abstract
-#: fold (found by search over the gadgets' attainable outputs; the
-#: positional trajectory's choices do not complete with a four-read
-#: first group, and a four-read last group completes for none).
-_S_OUTPUTS = (
-    ((2, 2), (2, 2), (2, 2)),
-    ((1, 2), (0, 1), (0, 1)),
-    ((0, 1), (0, 1), (0, 1)),
-    ((1, 2), (2, 1), (1, 2)),
-    ((1, 2), (1, 2), (1, 2)),
-)
+
+
+def _s_outputs() -> list[_Choice]:
+    """Propagate the fold trits from the four-read group's seed."""
+    # On read trit 1 or 2, the four-read circuit sends (2, 1, 2)
+    # to (0, 2, 2), giving (u, v) = (2, 2) at all three trits.
+    outputs: list[_Choice] = [((2, 2),) * 3]
+    state = _fold((1,) * 10, outputs[0], 0)
+    for group in range(1, len(_S_GADGETS)):
+        assert state is not None, group
+        first, middle, last = _d_choice(state, group)
+        # Use v3 = 1 where it leaves the fold unchanged and gives
+        # enough printable slots. When S3 is 0, crazy(1, 0)
+        # equals crazy(2, 0). When S3 is 2, changing v3 to 1 makes
+        # the intermediate trit 2, so effective u2 = 1 keeps it 2.
+        if state[3] == 2:
+            assert group == _D_SWAP_U
+            middle = (0, middle[1])  # The swap maps the raw 0 to 1.
+        if state[3] in (0, 2):
+            # u3 = 0 is attainable with v3 = 1. It folds like u3 = 1:
+            # the swap merges them in the first case, and crazy(0, .)
+            # merges them under the following zero trit in the second.
+            last = (0, 1)
+        choice = first, middle, last
+        outputs.append(choice)
+        state = _fold(state, choice, group)
+    assert state == (_DIGIT,) * 10, state
+    return outputs
 
 
 @cache
@@ -120,7 +139,7 @@ def _s_inits() -> tuple[tuple[int, ...], ...]:
     # (2, 1, 2) yields (2, 2) under either read trit of the four-read
     # gadget. The two outer cells share their middle trits and use slots 0, 1.
     trits = [((2, 1, 2),) * 3]
-    for first, middle, last in _S_OUTPUTS[1:]:
+    for first, middle, last in _s_outputs()[1:]:
         u, v = first
         low = (2 - u, 2, v)
         u, _ = middle
@@ -181,7 +200,7 @@ def _s_emit_groups(main: _Planner, cells: _DCells) -> None:
     for group, cell in enumerate(cells.gadget):
         for op in _S_GADGETS[group]:
             if op == "/":
-                main.raw("/")
+                main.read()
             elif op[0] == "K":
                 main.op("*", helper[_K_CELL[op]])
             else:
@@ -205,8 +224,10 @@ def _symmetric() -> _Symmetric:
     readout cell (the positional build's checks, over the 20,480
     readout cells instead of its 32,768).
     """
-    # The five-valued popcount digit becomes the most significant digit.
-    # Its three empty low blocks leave room for a contiguous main line.
+    # The fold inserts crazy(2, u) as the upper weight trit, with
+    # u = 1 + parity. The four later folds add 1 modulo 3 each, then
+    # swap01 restores that trit to u. Moving this digit to the top
+    # leaves the three bands with upper trit 0 clear.
     weights = {
         (cell - 1) // 9 + (cell - 1) % 9 * 9**4 + 1: weight
         for cell, weight in _s_readouts().items()

@@ -23,53 +23,94 @@ from collections.abc import Callable, Iterable
 from esolangs.languages.malbolge.interpreter import _XLAT1, _crazy
 
 from .emitter import _Planner, _valid_chars
-from .isa import _ACTIVE, _ALL1, _CONSTS, _first_free, _g, _progression, _rot
+from .isa import (
+    _ACTIVE,
+    _ALL1,
+    _ALL2,
+    _CONSTS,
+    _ONE_OPERAND,
+    _ROTATE,
+    _WORD_TRITS,
+    _ZERO_OPERAND,
+    _char_for,
+    _first_free,
+    _g,
+    _progression,
+    _rot,
+)
 
-_ENTRY = 282
-#: ``d`` after the entry ``j`` at ``_ENTRY``: the walked cell its character names.
-_START_D = 34 + (7 - _ENTRY) % 94
-#: Label of the pointer cell ``T + 1`` for ``T`` in ``33..126`` (``n`` is
-#: ``not x``; ``-`` is unlabelled).  A function of ``T mod 47``, so it wraps
-#: cleanly mod 94: the active ops' ``_XLAT1`` offsets, scaled by 23 mod 47
-#: and read mod 10, meet every label's class at every ``h``.
-_T_LABELS = "".join("--0n1xn1x0"[23 * t % 47 % 10] for t in range(94))
+_ENCODING_PERIOD = len(_XLAT1)
+#: The labels in seed order (:func:`_seed_g`).
+_T_HUB_LABELS = "n01x"
+# Repeat over two equal halves of the encoding period. In each half,
+# four pointer cells advance the label coordinate by one.
+_LABEL_PERIOD = _ENCODING_PERIOD // 2
+_LABEL_STEP = pow(len(_T_HUB_LABELS), -1, _LABEL_PERIOD)
+_LABEL_CYCLE = "-" + _T_HUB_LABELS
+_T_LABELS = "".join(
+    _LABEL_CYCLE[_LABEL_STEP * t % _LABEL_PERIOD % len(_LABEL_CYCLE)]
+    for t in range(_ENCODING_PERIOD)
+)
 #: Every stub reads the last input (a program consumes all ``n`` whatever
 #: the table) and prints only after it.  ``x`` prints the character read;
 #: ``0``, ``1`` and ``n`` are :func:`_operand_stub`.
 _T_STUBS = {"x": "/<v"}
-#: The labels in seed order (:func:`_seed_g`).
-_T_HUB_LABELS = "n01x"
 #: ``K0 K2`` sends trits 0 and 1 to 2 and 2 to 1; three rotations then put
 #: the five former zeros of ``g`` at trits 2..6 and ``g``'s trits 0..2 at
 #: 7..9.  With ``g``'s trit 3 at 2 and trit 4 at 0, trits 0, 1 are ``(1, 2)``,
 #: so both of a label's hubs, the value and its 0/1 swap, own two cells of
 #: a block no table cell enters.
 _SEED_CHAIN = "K0 K2 rot rot rot"
-#: ``p`` over these cells' values takes ``'0' + x`` to the answer exactly,
-#: trit by trit: a ``p`` over 0 or 1 swaps trit 0's 0 and 1 and over 2
-#: merges them, so ``n`` takes three swaps and ``1`` a merge; over 69..71 and
-#: 59008 every other trit of 48 comes back.  59008 is ``K0 K2`` on 80 (four
-#: 2-trits); the others are unwritten walked cells, the nearest of their
-#: ``g`` either side of the first walked 80.
-_OPERAND_G = {"1": (71, 80, 71), "n": (70, 80, 69)}
+# The hub and its return byte fit below the first fixed all-2 digit.
+_HUB_LOW_TRITS = 2
+# Fill the word from three adjacent blocks. Put the remainder in the
+# low block, and shift the reusable seed one trit up so its first
+# rotation run lands it at the high end.
+_BOOTSTRAP_BLOCK_TRITS, _BOOTSTRAP_REMAINDER = divmod(_WORD_TRITS, 3)
+_BOOTSTRAP_LOW_TRITS = _BOOTSTRAP_BLOCK_TRITS + _BOOTSTRAP_REMAINDER
+_BOOTSTRAP_W = 3**_BOOTSTRAP_LOW_TRITS - 1
+_BOOTSTRAP_V = 3 * (3**_BOOTSTRAP_BLOCK_TRITS - 1)
+_BOOTSTRAP_Z1 = _BOOTSTRAP_W // 2
+# Distinguish the two binary-trit seeds by clearing the lowest
+# non-unit trit. The constant-building operations accept either bit.
+_BOOTSTRAP_Z0 = _BOOTSTRAP_Z1 - 3
+# Use the ASCII inverse's upper trits to preserve the input's upper
+# trits across the middle operand. At the units trit, 2 merges both
+# inputs to 2, then the middle unit 1 keeps 2 and the final 2 makes 1.
+# For negation all three units are binary and each flips the input.
+# Place unit 1 before the middle and unit 0 after it.
+_OPERAND_G = {
+    "1": (_ONE_OPERAND, _ONE_OPERAND),
+    "n": (_ZERO_OPERAND + 1, _ZERO_OPERAND),
+}
 _OPERAND_CHAIN = "K0 K2"
-#: Stub address chains.  ``rot K2`` on ``g`` = 108 + 3 + ``g0`` (trits ``g0``,
-#: 1, 0, 1, 1) is ``(2, 0, 2, 2, 0, .., 0, s)`` with ``s`` 2 or 1: it and its
-#: 0/1 swap start three-cell stubs in clear nine-cell blocks, so one chain
-#: serves both hubs of ``0`` (``g0`` 1) or ``x`` (2).  ``rot`` three times on
-#: ``g`` = 83 + 3 * ``k`` (trits 2, ``k`` in base 3, 0, 0, 1) swaps to 361
-#: cells into the 729-cell run of trits 6, 7 = ``(1, 2)`` that trits 1, 2
-#: pick, room for an operand stub; each ``1`` and ``n`` hub takes its own.
-_SHORT_STUB_G = {"x": 113}
-_SHORT_STUB_CHAIN = "rot K2"
-_LONG_STUB_G = {"1": (83, 86), "n": (89, 92), "0": (98, 101)}
-_LONG_STUB_CHAIN = "rot rot rot"
-_LANE_CHAIN = "rot rot rot rot rot"
-#: Fresh all-1 and all-2 cells just past the pointer region, for the paths.
-_T_LOW = (128, 129)
+# A half-word rotation maps the lane number straight to its base address.
+_LANE_TRITS = _WORD_TRITS // 2
+_LANE_WIDTH = 3**_LANE_TRITS
+_LANE_CHAIN = " ".join(["rot"] * _LANE_TRITS)
+# The missing digit (trits 6, 7) gives one 3**6-cell gap per top digit.
+_STUB_GAP_DIGIT = 1 + 2 * 3
+_STUB_GAP_WIDTH = 3**6
+# A printable jump lands at most at 127. The constants take the first
+# two walked cells immediately above that region.
+_WALKED_START = 128
+_T_LOW = (_WALKED_START, _WALKED_START + 1)
+# The bridge in top band 7 and the lower n operand both need g = 70.
+# Walk through the second occurrence, then align the reset to a period.
+_SHARED_BRIDGE_SEED = 7 * 3**2 + _STUB_GAP_DIGIT
+_LAST_REQUIRED = _progression(
+    _SHARED_BRIDGE_SEED, _WALKED_START, _WALKED_START + 2 * _ENCODING_PERIOD
+)[1]
+_ENTRY = (_LAST_REQUIRED // _ENCODING_PERIOD + 1) * _ENCODING_PERIOD
+_START_D = _char_for("j", _ENTRY) + 1
 #: ``g`` values of the constant-building cells; only ``z0`` (``K0``) is read
 #: after the setup.
-_T_HELPERS = {"z1": 40, "z0": 37, "w": 80, "v": 78}
+_T_HELPERS = {
+    "z1": _BOOTSTRAP_Z1,
+    "z0": _BOOTSTRAP_Z0,
+    "w": _BOOTSTRAP_W,
+    "v": _BOOTSTRAP_V,
+}
 #: The helper cell each chain constant (0, all-1, all-2) names.
 _K_CELL = {"K0": "z0", "K1": "all1", "K2": "all2"}
 _CHAIN_A = dict(zip(_K_CELL, _CONSTS, strict=True))
@@ -90,17 +131,17 @@ def _build_constants(main: _Planner, helper: dict[str, int]) -> None:
     """Run the op chain the build opens with.
 
     ``A`` starts at 0, so a ``{0,1}``-trit cell becomes all-1 and the next
-    one 0; all-2 is two rotated 2-blocks folded into ``op(0, 80)``.  The
-    closing ``*`` leaves ``A`` at all-1, from which ``p`` twice maps any
+    one 0. Two rotation runs fill the middle and high blocks of all-2.
+    The closing ``*`` leaves ``A`` at all-1, from which ``p`` twice maps any
     walked value to all-1.
     """
     main.op("p", helper["z1"])
     main.op("p", helper["z0"])
     main.op("p", helper["w"])
-    for _ in range(4):
+    for _ in range(_BOOTSTRAP_LOW_TRITS):
         main.op("*", helper["v"])
     main.op("p", helper["w"])
-    for _ in range(3):
+    for _ in range(_BOOTSTRAP_BLOCK_TRITS):
         main.op("*", helper["v"])
     main.op("p", helper["w"])
     main.op("*", helper["z1"])
@@ -167,14 +208,6 @@ def _seed_label_chains(
             main.op("p", p)
 
 
-def _t_jump(path: _Planner, readout: int) -> None:
-    """``j`` to the table cell, ``j`` to its pointer, ``j`` to the hub, ``i``."""
-    path.op("j", readout)
-    path.raw("j")
-    path.raw("j")
-    path.raw("i")
-
-
 def _walker(used: set[int], lo: int = 128, hi: int = _ENTRY) -> Callable[..., int]:
     """Return an allocator of the least unused cell in ``lo..hi``.
 
@@ -217,6 +250,21 @@ def _s01(value: int) -> int:
     return _crazy(value, _ALL1)
 
 
+def _identity_stub_seed() -> int:
+    """Invert the chain for the identity stub at the end of a hub-sized block."""
+    block = 3**_HUB_LOW_TRITS
+    # Use the first nonzero top digit. Printable seeds have zero high
+    # trits, which become ones after the hub swap. The all-2 hub digit
+    # clears this block, and the final three cells hold the stub.
+    upper = (_ALL1 % _ROTATE) // block**2
+    base = (upper * block + block - 1) * block + block - 1 - len(_T_STUBS["x"])
+    rotated = _crazy(_ALL2, _s01(base))
+    return 3 * (rotated % _ROTATE) + rotated // _ROTATE
+
+
+_IDENTITY_STUB = _identity_stub_seed(), "rot K2"
+
+
 def _seed_g(m: int) -> int:
     """Return the ``m``-th label's seed ``g`` (:data:`_SEED_CHAIN`).
 
@@ -228,14 +276,14 @@ def _seed_g(m: int) -> int:
 
 def _operand_cells() -> dict[str, tuple[int, ...]]:
     """Return the cells each operand stub ``p``s over, in address order."""
-    middle = _progression(80, 128, _ENTRY)[0]
+    middle = _progression(_BOOTSTRAP_W, _WALKED_START, _ENTRY)[0]
     cells = {
         lab: (
             _progression(below, 128, middle)[-1],
             middle,
             _progression(above, middle + 1, _ENTRY)[0],
         )
-        for lab, (below, _, above) in _OPERAND_G.items()
+        for lab, (below, above) in _OPERAND_G.items()
     }
     # ``p`` over 1's last and n's last cell sends '0' and '1' alike to '0'.
     return {"0": (cells["1"][2], cells["n"][2]), **cells}
@@ -257,31 +305,20 @@ type _Build = tuple[int, str, tuple[int, ...]]
 
 
 def _stub_builds(
-    hubs: dict[str, tuple[int, ...]], single: dict[str, tuple[int, str]] | None = None
+    hubs: dict[str, tuple[int, ...]], stubs: dict[str, tuple[int, str]]
 ) -> list[_Build]:
-    """Return each stub-address build: ``g``, chain, and the hubs it writes.
-
-    The chain value ``C`` leaves ``A = C``; the build's hubs, primed to
-    all-1, then take ``s01(C)``, ``C``, ... in turn.  ``single`` gives each
-    label's own ``(g, chain)`` for its one hub.
-    """
-    if single is not None:
-        return [(g, chain, hubs[lab]) for lab, (g, chain) in single.items()]
-    builds = [(g, _SHORT_STUB_CHAIN, hubs[lab]) for lab, g in _SHORT_STUB_G.items()]
-    for lab, gs in _LONG_STUB_G.items():
-        pairs = zip(gs, hubs[lab], strict=True)
-        builds += [(g, _LONG_STUB_CHAIN, (v,)) for g, v in pairs]
-    return builds
+    """Return each stub's seed, chain and hub in layout order."""
+    return [(g, chain, hubs[lab]) for lab, (g, chain) in stubs.items()]
 
 
 def _hub_layout(
     hubs: dict[str, tuple[int, ...]],
     avoid: set[int],
     floor: int,
-    builds: list[_Build] | None = None,
+    builds: list[_Build],
     *,
     packed: bool = False,
-    claimed: set[int] | None = None,
+    claimed: set[int],
 ) -> tuple[dict[int, int], dict[int, str]]:
     """Return the hubs' ``j`` characters and the stub code, by label's hubs.
 
@@ -293,7 +330,7 @@ def _hub_layout(
     data: dict[int, int] = {}
     stubs: dict[int, str] = {}
     reserved: list[int] = []
-    for g, chain, vs in _stub_builds(hubs) if builds is None else builds:
+    for g, chain, vs in builds:
         address = _chain(g, chain)
         for v in vs:
             if not packed or chain != _LANE_CHAIN:
@@ -307,8 +344,7 @@ def _hub_layout(
         raise AssertionError("a hub or stub collides")
     if min(reserved) < floor:
         raise AssertionError("a hub or stub sits below the floor")
-    if claimed is not None:
-        claimed.update(reserved)
+    claimed.update(reserved)
     return data, stubs
 
 
