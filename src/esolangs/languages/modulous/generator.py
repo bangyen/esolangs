@@ -21,12 +21,12 @@ import re
 from collections.abc import Sequence
 from math import isqrt
 
+from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
-    grid_width,
     input_weights,
-    symmetric_weights,
+    symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -80,7 +80,7 @@ def modulous(truth_table: str, width: int | None = None) -> str:
         if grid_width(wrapped) <= width:
             return wrapped
         return wrap_space_delimited(" ".join(_TOKEN.findall(program)), width)
-    symmetric = symmetric_weights(truth_table, n)
+    symmetric = symmetric_lookup(projected)
     if symmetric is not None:
         # The count reader preserves O(n) source on symmetric functions.
         return _lookup(*symmetric, width)
@@ -172,7 +172,7 @@ def _chunked_columns(size: int, suffix_lengths: list[int]) -> int:
     return max(_MIN_CHUNK_WIDTH + 3, isqrt(4 * size + 2 * suffix) + 1)
 
 
-def _balance(table: str, default: str) -> str:
+def _balance(default: str) -> str:
     """Return the squarest rendering of the table lookup program.
 
     Keeps the ``balance_score`` minimum of the unwrapped ``default``, whole
@@ -184,25 +184,23 @@ def _balance(table: str, default: str) -> str:
     atoms = re.findall(_BRACKET_LITERAL, default)
     floor = max(map(len, atoms))
     width = balanced_token_width(atoms, minimum=floor)
-    candidates = [default, modulous(table, width)]
+    candidates = [default, _bracket_literal(default, width)]
     if default.startswith("[INP INT]"):
         return min(candidates, key=balance_score)
-    size = len(atoms[0]) - _TABLE_PUSH_OVERHEAD
-    # Skip the ``[PSH STR "`` prologue, the table, and the ``"]`` closer: the
-    # rest is the instruction suffix the chunked rows pack beside the pushes.
-    suffix = _TOKEN.findall(default[size + _TABLE_PUSH_OVERHEAD :])
-    centre = _chunked_columns(size, list(map(len, suffix)))
-    candidates.extend(modulous(table, centre + offset) for offset in (-3, -1, 1, 3))
+    literal = atoms[0].removeprefix('[PSH STR "').removesuffix('"]')
+    suffix = _TOKEN.findall(default[len(atoms[0]) :])
+    centre = _chunked_columns(len(literal), list(map(len, suffix)))
+    candidates.extend(
+        _fit(default, literal, centre + offset) for offset in (-3, -1, 1, 3)
+    )
     return min(candidates, key=balance_score)
 
 
 def modulous_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    if request.width is not None:
-        return modulous(request.table, request.width)
-    return modulous(request.table)
+    return modulous(request.table, request.width)
 
 
 def modulous_balance_request(request: BalanceRequest) -> Program:
     """Lay out source through the declared balance request interface."""
-    return _balance(request.table, request.text_source())
+    return _balance(request.text_source())

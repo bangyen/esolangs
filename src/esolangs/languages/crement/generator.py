@@ -31,13 +31,9 @@ from math import isqrt
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.decision import reduced_diagram
-from esolangs.generation.helpers import (
-    _validate_truth_table,
-    essential_inputs,
-    grid_width,
-    symmetric_weights,
-)
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.grid import grid_width
+from esolangs.generation.helpers import _validate_truth_table, essential_inputs, read_at
+from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -150,12 +146,14 @@ def _short_operand(source: str, here: int) -> str:
 
 def _preset_family(table: str, n: int) -> bool:
     """Recognize parity and thresholds over the inputs the table retains."""
-    if len(essential_inputs(table, n)) == 1:
-        return True
-    symmetric = symmetric_weights(table, n)
+    essential = essential_inputs(table, n)
+    kept = len(essential)
+    if kept < 2:
+        return kept == 1
+    symmetric = symmetric_outputs(read_at(table, essential, n), kept)
     if symmetric is None:
         return False
-    changes = [a != b for a, b in pairwise(symmetric.table)]
+    changes = [a != b for a, b in pairwise(symmetric)]
     return all(changes) or sum(changes) == 1
 
 
@@ -185,7 +183,9 @@ def _preset_template(table: str, n: int) -> list[_Line]:
             position[ref] = _HEADER_LINES + 2 * level
         else:
             position[ref] = end
-            end += 1 + (zero != z0) + (one != o0)
+            # Parity swaps its children. Distinct threshold needs
+            # yield distinct residuals in each slot.
+            end += 3
 
     def address(ref: int) -> int:
         return (_LOOP + 1 if ref else _HALT + 1) if ref < 2 else position[ref]
@@ -197,11 +197,13 @@ def _preset_template(table: str, n: int) -> list[_Line]:
         if (zero, one) == (z0, o0):
             continue
         cell = _HEADER_LINES + 2 * level
-        if one != o0:
-            body.append(("+A", str(cell), str(address(one) - 1)))
-        if zero != z0:
-            body.append(("+A", str(cell + 1), str(address(zero) - 1)))
-        body.append(("+J", str(cell), "1"))
+        body.extend(
+            (
+                ("+A", str(cell), str(address(one) - 1)),
+                ("+A", str(cell + 1), str(address(zero) - 1)),
+                ("+J", str(cell), "1"),
+            )
+        )
     testers: list[_Line] = []
     for name in range(n):
         state = defaults.get(name)
@@ -251,7 +253,7 @@ def _shared_template(table: str, n: int) -> list[_Line]:
     ]
 
 
-def _balance(_table: str, default: str) -> str:
+def _balance(default: str) -> str:
     """Compare ``default`` with k whole instructions per line."""
     return min([default, *_packed(default)], key=balance_score)
 
@@ -279,6 +281,4 @@ def crement_balance_request(request: BalanceRequest) -> TemplateLayout:
     """Pack instructions without moving their source offsets."""
     if not isinstance(request.source, TemplateLayout):
         raise TypeError("Crement balancing needs a rendered template with slots")
-    return TemplateLayout(
-        _balance(request.table, request.source.source), request.source.spans
-    )
+    return TemplateLayout(_balance(request.source.source), request.source.spans)

@@ -50,7 +50,12 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._state import (
+    WorkspaceModel,
+    WorkspaceSnapshot,
+    WorkspaceVariant,
+    pending_input_cursor,
+)
 from esolangs.runtime._validate import check_address
 from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import format_integer
@@ -249,13 +254,7 @@ class _Machine:
         return boundary if pending is None else (*boundary, pending)
 
     def _input_cursor(self) -> int | WorkspaceVariant:
-        cursor = self.io.progress()
-        byte = self._input_byte
-        return (
-            cursor
-            if byte is None
-            else WorkspaceVariant("pending_input", (cursor, byte))
-        )
+        return pending_input_cursor(self.io.progress(), self._input_byte)
 
     def _pending_output(self) -> int | tuple[int | None, int, bool] | None:
         accepted = self._writer.accepted or 0
@@ -327,14 +326,10 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
     indirect = options.get("indirect", False)
 
     image = tuple(_parse(source))
-
-    def build(io: IO) -> _Machine:
-        return _Machine(image, io, store=store, indirect=indirect)
-
-    def execute(io: IO) -> CompletionReport:
-        return drive(build(io), policy=CAPABILITIES.completion)
-
-    return RuntimePlan(build, execute)
+    return RuntimePlan.driven(
+        partial(_Machine, image, store=store, indirect=indirect),
+        policy=CAPABILITIES.completion,
+    )
 
 
 def _execute(

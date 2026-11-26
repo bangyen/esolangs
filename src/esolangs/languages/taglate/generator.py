@@ -14,6 +14,7 @@ from esolangs.generation.helpers import (
     essential_inputs,
     read_at,
 )
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score, wrap_program
@@ -120,15 +121,13 @@ def _taglate_raw(truth_table: str) -> str:
     """
     n = _validate_truth_table(truth_table)
 
-    if len(set(truth_table)) == 1:
-        return truth_table[0] + "\n" + "h" * n + "i"
+    if (bit := constant_output(truth_table)) is not None:
+        return bit + "\n" + "h" * n + "i"
     used = essential_inputs(truth_table, n)
-    if 0 < len(used) < n:
-        reduced = _taglate_raw(read_at(truth_table, used, n))
-        return _with_discards(reduced, used, n)
-    if n == 1:
-        return _affine(truth_table)
-    return _full_layout(truth_table, n)
+    kept = len(used)
+    table = read_at(truth_table, used, n) if kept < n else truth_table
+    program = _affine(table) if kept == 1 else _full_layout(table, kept)
+    return _with_discards(program, used, n) if kept < n else program
 
 
 def _seed_commands(seed: str) -> str:
@@ -187,7 +186,7 @@ def taglate(truth_table: str, width: int | None = None) -> str:
     return wrap_program(program, "taglate", width)
 
 
-def balance_taglate(_table: str, default: str) -> str:
+def balance_taglate(default: str) -> str:
     """Compare literal and bootstrapped folds of one queue construction."""
     seed, _, commands = default.partition("\n")
     candidates = [default]
@@ -210,11 +209,9 @@ def balance_taglate(_table: str, default: str) -> str:
 
 def taglate_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    if request.width is not None:
-        return taglate(request.table, request.width)
-    return taglate(request.table)
+    return taglate(request.table, request.width)
 
 
 def taglate_balance_request(request: BalanceRequest) -> Program:
     """Lay out source through the declared balance request interface."""
-    return balance_taglate(request.table, request.text_source())
+    return balance_taglate(request.text_source())

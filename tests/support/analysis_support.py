@@ -17,10 +17,10 @@ from esolangs.generation.helpers import (
     input_weights,
     read_at,
     subtree_ids,
-    symmetric_weights,
+    symmetric_lookup,
 )
-from esolangs.generation.lookup import prefix_counts
-from esolangs.generation.packed_decoder import packed_decoder
+from esolangs.generation.lookup import prefix_counts, symmetric_outputs
+from esolangs.generation.packed_decoder import _packed_nonconstant, packed_decoder
 from esolangs.generation.shared_flag import flag_tree_body
 from esolangs.registry import LANGUAGES
 from esolangs.registry._operations import OperationRef
@@ -50,6 +50,7 @@ def assert_analysis_complement(
         "hoisted_tree": hoisted_tree,
         "_sbleq_hoisted": hoisted_tree,
         "packed_decoder": packed_decoder,
+        "_packed_nonconstant": _packed_nonconstant,
         "affine_form": affine_form,
         "parity_bias": parity_bias,
         "decision_layers": decision_layers,
@@ -58,17 +59,21 @@ def assert_analysis_complement(
         "prefix_counts": prefix_counts,
         "read_at": read_at,
         "input_weights": input_weights,
-        "symmetric_weights": symmetric_weights,
+        "symmetric_outputs": symmetric_outputs,
+        "symmetric_lookup": symmetric_lookup,
         "flag_tree_body": flag_tree_body,
     }[attribute]
     assert getattr(module, attribute) is query
-    with patch.object(
-        module,
-        attribute,
-        side_effect=lambda table, *args, **kwargs: query(
-            table.translate(str.maketrans("01", "10")), *args, **kwargs
-        ),
-    ) as corrupted:
+
+    def complement(source, *args, **kwargs):
+        flip = str.maketrans("01", "10")
+        if attribute == "symmetric_lookup":
+            source = source._replace(table=source.table.translate(flip))
+        else:
+            source = source.translate(flip)
+        return query(source, *args, **kwargs)
+
+    with patch.object(module, attribute, side_effect=complement) as corrupted:
         expected = table.translate(str.maketrans("01", "10"))
         if rows is None:
             assert evaluate_generated(name, table, width=width) == expected

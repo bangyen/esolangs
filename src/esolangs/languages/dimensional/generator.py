@@ -34,7 +34,7 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
     input_weights,
 )
-from esolangs.generation.lookup import change_points
+from esolangs.generation.lookup import change_points, constant_output
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import (
@@ -74,12 +74,12 @@ def dimensional(truth_table: str, width: int | None = None) -> str:
 def _program(truth_table: str, width: int | None = None) -> str:
     """Build an indexed lookup or read into scratch and print a fresh literal."""
     n = _validate_truth_table(truth_table)
-    if len(set(truth_table)) == 1:
+    if (bit := constant_output(truth_table)) is not None:
         if width == 1 and n <= 2:
             # A character literal cannot fit the existing one-column layouts.
-            tail = "[-]" + "+" * (_ASCII_ZERO + int(truth_table[0])) + "."
+            tail = "[-]" + "+" * (_ASCII_ZERO + int(bit)) + "."
         else:
-            tail = f":{truth_table[0]}."
+            tail = f":{bit}."
         constant = "d" * n + tail
         return wrap_program(constant, "dimensional", width)
     if width == 1 and n <= 2:
@@ -225,20 +225,18 @@ def _dimensional_bare(table: str, n: int) -> str:
     return "".join(parts)
 
 
-def _balance(table: str, default: str) -> str:
+def _balance(default: str) -> str:
     """Return a token-balanced layout with a two-column literal floor."""
     tokens = re.findall(_DIMENSIONAL_COMMAND, default)
     width = balanced_token_width(tokens, minimum=2)
-    return _program(table, width)
+    return wrap_program(default, "dimensional", width)
 
 
 def dimensional_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    if request.width is not None:
-        return dimensional(request.table, request.width)
-    return dimensional(request.table)
+    return dimensional(request.table, request.width)
 
 
 def dimensional_balance_request(request: BalanceRequest) -> Program:
     """Lay out source through the declared balance request interface."""
-    return _balance(request.table, request.text_source())
+    return _balance(request.text_source())

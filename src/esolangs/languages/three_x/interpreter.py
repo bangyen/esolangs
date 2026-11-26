@@ -38,7 +38,12 @@ from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._state import (
+    WorkspaceModel,
+    WorkspaceSnapshot,
+    pending_output_cursor,
+)
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
@@ -209,11 +214,7 @@ class _Machine:
             operands=self.state[1],
             loop_returns=self.state[2],
             variables=frozenset(self.state[3]),
-            input_cursor=(
-                cursor
-                if accepted is None
-                else WorkspaceVariant("pending_output", (cursor, accepted))
-            ),
+            input_cursor=pending_output_cursor(cursor, accepted),
         )
 
     def snapshot(self) -> tuple[object, ...]:
@@ -221,8 +222,7 @@ class _Machine:
         # ?(!?)! can revisit this state while consuming 1 1 0; the input
         # cursor separates the repeat from the later zero that ends the loop.
         boundary = self._rejected.snapshot((*self.state, self.io.progress()))
-        accepted = self._writer.accepted
-        return boundary if accepted is None else (*boundary, accepted)
+        return self._writer.snapshot(boundary)
 
     def step(self) -> None:
         """Execute one command, advancing (or jumping) the cursor."""
@@ -352,10 +352,7 @@ def _advance(
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Retain source and bracket offsets for each invocation."""
-    if not isinstance(source, str):
-        raise TypeError("three_x machines require text source")
-    if options:
-        raise TypeError("three_x machines accept no runtime options")
+    source = require_text_source(source, options, "three_x")
 
     image = _prepare_source(source)
     return RuntimePlan(lambda io: _Machine(image, io), lambda io: _execute(image, io))

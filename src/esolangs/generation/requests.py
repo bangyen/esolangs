@@ -59,12 +59,14 @@ class GenerationRequest:
     table: str
     width: int | None = None
     options: Options = Options()
+    balance: bool = False
 
     def __repr__(self) -> str:
         """Represent the request even when its integer width exceeds the digit cap."""
         return (
             f"{type(self).__qualname__}(table={self.table!r}, "
-            f"width={repr_value(self.width)}, options={self.options!r})"
+            f"width={repr_value(self.width)}, options={self.options!r}"
+            f"{', balance=True' if self.balance else ''})"
         )
 
 
@@ -92,4 +94,11 @@ class BalanceRequest:
         source = self.source
         if not _has_backing_type(source, Raster):
             raise ProgramError("raster layout requires raster source")
+        return source
+
+    def template_source(self) -> TemplateLayout:
+        """Return the template's source and ordered slots for reflow."""
+        source = self.source
+        if not isinstance(source, TemplateLayout):
+            raise TypeError("balancing needs a rendered template with slots")
         return source

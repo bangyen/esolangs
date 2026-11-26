@@ -19,8 +19,9 @@ from collections.abc import Sequence
 from esolangs.generation.helpers import (
     _validate_truth_table,
     input_weights,
-    symmetric_weights,
+    symmetric_lookup,
 )
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score, balance_width
 from esolangs.runtime._program import Program
@@ -29,9 +30,10 @@ from esolangs.runtime._program import Program
 def egl(truth_table: str, width: int | None = None) -> str:
     """Build an EGL program computing ``truth_table``; ``width`` wraps it."""
     n = _validate_truth_table(truth_table)
-    if len(set(truth_table)) == 1:
-        return _wrap("2,1:" + "x" * n + ">" + "+" * int(truth_table[0]) + "=", width)
-    builds = [input_weights(truth_table, n), symmetric_weights(truth_table, n)]
+    if (bit := constant_output(truth_table)) is not None:
+        return _wrap("2,1:" + "x" * n + ">" + "+" * int(bit) + "=", width)
+    projected = input_weights(truth_table, n)
+    builds = (projected, symmetric_lookup(projected))
     # A symmetric table walks one cell a 1 over m + 1 entries
     # ([ablations.symmetric_count]).
     return min(
@@ -89,7 +91,7 @@ def _wrap(program: str, width: int | None) -> str:
     return "\n".join(rows)
 
 
-def _balance(_table: str, default: str) -> str:
+def _balance(default: str) -> str:
     """Return the fold at the balanced width, never narrower than the header.
 
     The neighbouring widths and ``floor - 1`` never won on 564 tables at
@@ -103,11 +105,9 @@ def _balance(_table: str, default: str) -> str:
 
 def egl_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    if request.width is not None:
-        return egl(request.table, request.width)
-    return egl(request.table)
+    return egl(request.table, request.width)
 
 
 def egl_balance_request(request: BalanceRequest) -> Program:
     """Lay out source through the declared balance request interface."""
-    return _balance(request.table, request.text_source())
+    return _balance(request.text_source())

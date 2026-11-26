@@ -19,7 +19,7 @@ from esolangs.languages.circuit_diagram.generator.hpool import (
 from esolangs.languages.circuit_diagram.interpreter import _compile, _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from scripts.docs.evidence import construct_witness, construction_boundaries
+from scripts.docs.evidence import construction_boundaries
 from tests.support.screen_support import ignore
 from tests.support.witness_tables import dense
 
@@ -33,10 +33,9 @@ def _best_linear_fold(table, n):
 
 def _execute(table, code, rows=None):
     n = len(table).bit_length() - 1
-    lines = code.splitlines()
     maximum = 0
     # Reparse avoidance: 21M-cell code took 8s/row, 290s for 36 rows.
-    topology = _compile(tuple(lines))
+    topology = _compile(tuple(code.splitlines()))
     expand = functions._expand_function_body
     expanded = cache(lambda gate, body, bindings: expand(gate, body, dict(bindings)))
     # Width substitution reuse cut n=7/8/9 from .24/.91/3.49s to .20/.75/2.67s.
@@ -48,8 +47,7 @@ def _execute(table, code, rows=None):
     ):
         for row in range(1 << n) if rows is None else rows:
             io = ScriptedIO(f"{row:0{n}b}")
-            with mock.patch(f"{_Machine.__module__}._compile", return_value=topology):
-                vm = _Machine(lines, io)
+            vm = _Machine(topology, io)
             assert io.progress() == n
             written = (
                 WrittenState(vm.workspace_snapshot())
@@ -96,7 +94,7 @@ def test_public_dense_candidates_beat_minterms_without_relaxing_contracts(
     assert len(routed) == int(witness.arity == 9)
     if routed:
         _execute(table, model.render(), (0, 1, 128, 255, 256, 511))
-    code = construct_witness("Circuit Diagram", table, circuit_diagram)
+    code = circuit_diagram(table)
     lines = code.splitlines()
     assert len(lines) * max(map(len, lines)) <= prod(model.bounds())
     assert prod(model.bounds()) < prod(_h_term_layout(table).bounds())
@@ -110,7 +108,7 @@ def test_projected_pool_reads_every_original_port_in_order(ignored) -> None:
     core = dense(8)
     table = ignore(core, ignored)
     model = _large_pool_layout(core, input_order=kept, port_inputs=9)
-    code = construct_witness("Circuit Diagram", table, circuit_diagram)
+    code = circuit_diagram(table)
     lines = code.splitlines()
     assert len(lines) * max(map(len, lines)) <= prod(model.bounds())
     _execute(table, code)

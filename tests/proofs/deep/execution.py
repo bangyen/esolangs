@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from esolangs import describe, encode_inputs, generate, instantiate
 from esolangs.debugger import make_vm
 from esolangs.registry import BY_BOOLEAN
+from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime._vm_protocol import VM
-from esolangs.vm import _capture_workspace
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs.deep import deep_arities
 from tests.proofs.deep.linearity import _regime_start
@@ -124,7 +124,9 @@ def run_to_answer(
     The answer is a halt or a repeated pass-start state, found by Brent's
     over pass starts. EOF on a wrapped read is already spelled ``halted``.
     """
-    tortoise, power, passes, steps = machine.snapshot(), 1, 0, 0
+    check_cycle = not machine.steppable_to_answer
+    tortoise = machine.snapshot() if check_cycle else None
+    power, passes, steps = 1, 0, 0
     while not machine.halted:
         if cap is not None and steps >= cap:
             return None
@@ -132,7 +134,7 @@ def run_to_answer(
         steps += 1
         if sample is not None:
             sample(_capture_workspace(machine))
-        if not machine.steppable_to_answer and machine.ip == 0:
+        if check_cycle and machine.ip == 0:
             passes += 1
             state = machine.snapshot()
             if state == tortoise:

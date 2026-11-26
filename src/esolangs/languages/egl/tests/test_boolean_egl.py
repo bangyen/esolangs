@@ -29,7 +29,7 @@ def test_the_walk_is_branch_free() -> None:
     """One guard and one counter loop an input, no other: the table is not a tree."""
     _check_folded()
     assert_analysis_complement("EGL", "input_weights")
-    assert_analysis_complement("EGL", "symmetric_weights", "0110")
+    assert_analysis_complement("EGL", "symmetric_lookup", "0110")
     program = tools.egl("01101001")
     assert program.count("(") == 6
     assert program.count("(->") == 3
@@ -47,7 +47,7 @@ def test_constant_reads_into_scratch_and_prints_a_literal(n: int, bit: str) -> N
         assert program.startswith("2,1:")
         assert program.count("x") == n
         assert "(" not in program
-    for program in [*programs, _balance(table, default)]:
+    for program in [*programs, _balance(default)]:
         for bits in itertools.product((0, 1), repeat=n):
             assert execute(program, bits) == (bit, n)
 

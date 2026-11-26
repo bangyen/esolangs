@@ -33,11 +33,11 @@ from collections import Counter
 from math import isqrt
 from string import ascii_letters
 
+from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
     _residual_ids,
     _validate_truth_table,
     essential_inputs,
-    grid_width,
     read_at,
     subtree_ids,
 )
@@ -165,6 +165,13 @@ def thue(truth_table: str, width: int | None = None) -> str:
     out at the rest; the queue's five rules lose below that saving.  Plain
     and queued layouts compete on every path, nearest the width first.
     """
+    return _render(truth_table, width)
+
+
+def _render(
+    truth_table: str, width: int | None, *, tables: list[_Layout] | None = None
+) -> str:
+    """Render the best fit, reusing the balanced request's table plan."""
     n = _validate_truth_table(truth_table)
     limit = _width_limit(width)
     constant = None
@@ -172,7 +179,8 @@ def thue(truth_table: str, width: int | None = None) -> str:
         constant = _constant(n, bit, limit)
         if limit is None or n > 3 or grid_width(constant) <= limit:
             return constant
-    tables = _tables(truth_table)
+    if tables is None:
+        tables = _tables(truth_table)
     layouts = [_thue_layout(*layout, width) for layout in tables]
     layouts.extend(
         shared
@@ -210,9 +218,15 @@ def _fold(truth_table: str) -> tuple[str, str, tuple[str, ...]] | None:
     """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
+    return _fold_projected(read_at(truth_table, essential, n), n, essential)
+
+
+def _fold_projected(
+    table: str, n: int, essential: list[int]
+) -> tuple[str, str, tuple[str, ...]] | None:
+    """Fold a constant half after projecting away ignored inputs."""
     if len(essential) < 2:
         return None
-    table = read_at(truth_table, essential, n)
     half = len(table) // 2
     low, high = table[:half], table[half:]
     if (constant := constant_output(high)) is not None:
@@ -247,10 +261,13 @@ def _tables(truth_table: str) -> list[_Layout]:
     n = _validate_truth_table(truth_table)
     layouts: list[_Layout] = [(truth_table, None, ())]
     essential = essential_inputs(truth_table, n)
+    projected = (
+        read_at(truth_table, essential, n) if len(essential) < n else truth_table
+    )
     if len(essential) < n:
         rounds = "".join("K" if i in essential else "S" for i in reversed(range(n)))
-        layouts.append((read_at(truth_table, essential, n), rounds, ()))
-    if (fold := _fold(truth_table)) is not None:
+        layouts.append((projected, rounds, ()))
+    if (fold := _fold_projected(projected, n, essential)) is not None:
         layouts.append(fold)
     layouts += [
         (table, rounds, (*extra, *_PACK_RULES))
@@ -464,7 +481,7 @@ def _marker_digits(length: int, base: int) -> int:
     return digits
 
 
-def balance_thue(truth_table: str, default: str) -> str:
+def balance_thue(truth_table: str, default: str | None = None) -> str:
     """Balance chunk payloads at their quadratic crossing, plus the small tree.
 
     H=23+ceil(T/p). Above the rule floor, W=p+2d+3, plus at most one cell for d=1.
@@ -472,12 +489,13 @@ def balance_thue(truth_table: str, default: str) -> str:
     sweep around it saved 8 of 13,486 side over the corpus (0.06%).
     Each layout (see :func:`_tables`) is tuned at its own rule count.
     """
-    plain = min(
-        (_thue_layout(*layout, None) for layout in _tables(truth_table)), key=len
-    )
-    candidates = [default, plain, thue(truth_table, 1)]
+    layouts = _tables(truth_table)
+    if default is None:
+        default = _render(truth_table, None, tables=layouts)
+    plain = min((_thue_layout(*layout, None) for layout in layouts), key=len)
+    candidates = [default, plain, _render(truth_table, 1, tables=layouts)]
     cap = max(grid_width(default), grid_width(plain))
-    for table, rounds, extra in _tables(truth_table):
+    for table, rounds, extra in layouts:
         size = len(table) // (2 if _is_packed(extra) else 1)
         digits = _marker_digits(size, len(_alphabet(rounds, extra)))
         base = _RULES if rounds is None else _QUEUED_RULES
@@ -496,11 +514,11 @@ def balance_thue(truth_table: str, default: str) -> str:
 
 def thue_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    if request.width is not None:
-        return thue(request.table, request.width)
-    return thue(request.table)
+    if request.balance:
+        return balance_thue(request.table)
+    return thue(request.table, request.width)
 
 
 def thue_balance_request(request: BalanceRequest) -> Program:
-    """Lay out source through the declared balance request interface."""
+    """Balance source emitted by a replacement entrypoint."""
     return balance_thue(request.table, request.text_source())

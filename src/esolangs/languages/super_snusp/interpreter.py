@@ -508,8 +508,7 @@ class _Machine:
             self.io.progress(),
         )
         snapshot = self._input_retry.snapshot(boundary)
-        accepted = self._writer.accepted
-        return snapshot if accepted is None else (*snapshot, accepted)
+        return self._writer.snapshot(snapshot)
 
     # The all-random-outcomes search.  ``_State`` is already the whole
     # machine -- ``done`` included -- so the branching state is that value
@@ -624,14 +623,9 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
     if options.keys() - {"rng"}:
         raise TypeError("super_snusp machines accept only the rng runtime option")
     image = _prepare_grid(source)
-
-    def build(io: IO, rng: Randomness | None) -> _Machine:
-        return _Machine(image, io, rng)
-
-    def execute(io: IO, rng: Randomness | None) -> CompletionReport:
-        return drive(build(io, rng), policy=CAPABILITIES.completion)
-
-    return RandomRuntimePlan(build, execute).bind(options.get("rng"))
+    return RandomRuntimePlan.driven(
+        partial(_Machine, image), policy=CAPABILITIES.completion
+    ).bind(options.get("rng"))
 
 
 def _execute(

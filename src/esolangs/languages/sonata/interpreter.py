@@ -52,6 +52,7 @@ from esolangs.runtime._state import (
     WorkspaceSnapshot,
     WorkspaceVariant,
 )
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
@@ -180,8 +181,7 @@ class _Machine:
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         boundary = (self.text, self.halted, self.rendered)
-        accepted = self._writer.accepted
-        return boundary if accepted is None else (*boundary, accepted)
+        return self._writer.snapshot(boundary)
 
     def step(self) -> None:
         """Rewrite once; the step that finds no rule prints and halts."""
@@ -202,10 +202,7 @@ class _Machine:
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Parse source once and build fresh state for each run."""
-    if not isinstance(source, str):
-        raise TypeError("sonata machines require text source")
-    if options:
-        raise TypeError("sonata machines accept no runtime options")
+    source = require_text_source(source, options, "sonata")
     image = _parse(source)
     return RuntimePlan(lambda io: _Machine(image, io), lambda io: _execute(image, io))
 

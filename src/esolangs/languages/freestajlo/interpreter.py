@@ -59,6 +59,7 @@ Decisions:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from string import ascii_lowercase, ascii_uppercase
 from typing import Any, NamedTuple
 
@@ -71,6 +72,7 @@ from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer, trunc_div
 from esolangs.runtime.source_hints import syntax_error
@@ -569,20 +571,12 @@ class _Machine:
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Retain immutable instructions; each invocation owns its runtime state."""
-    if not isinstance(source, str):
-        raise TypeError("freestajlo machines require text source")
-    if options:
-        raise TypeError("freestajlo machines accept no runtime options")
+    source = require_text_source(source, options, "freestajlo")
 
     program = (_parse(source), len(source))
-
-    def build(io: IO) -> _Machine:
-        return _Machine(program, io)
-
-    def execute(io: IO) -> CompletionReport:
-        return drive(build(io), policy=CAPABILITIES.completion)
-
-    return RuntimePlan(build, execute)
+    return RuntimePlan.driven(
+        partial(_Machine, program), policy=CAPABILITIES.completion
+    )
 
 
 def _execute(code: str, io: IO) -> CompletionReport:

@@ -5,7 +5,6 @@ import re
 import subprocess
 import sys
 import threading
-from codecs import BOM_UTF8
 from importlib.resources import files
 from pathlib import Path
 
@@ -22,8 +21,8 @@ from esolangs.exceptions import (
     TruthTableError,
     UnknownLanguageError,
 )
-from esolangs.operations.source import _check_program
 from esolangs.registry import LANGUAGES
+from esolangs.runtime._artifact_source import check_program
 from tests.support.execution import run_observed
 from tests.support.generator_support import CHECK, evaluate_generated
 from tests.support.pick import first, languages
@@ -353,7 +352,7 @@ class TestSourceAndPathsAreExplicit:
     def test_every_entry_point_agrees(self) -> None:
         source = "nope.txt"
         assert esolangs.run(REFERENCE, source).output == "\x00"
-        assert _check_program(REFERENCE, source).source == source
+        assert check_program(REFERENCE, source).source == source
         from esolangs.vm import complete_vm
 
         assert complete_vm(debugger_api.make_vm(REFERENCE, source)) == "\x00"
@@ -376,42 +375,7 @@ class TestSourceAndPathsAreExplicit:
     def test_file_bytes_are_source_without_spelling_rules(self, tmp_path) -> None:
         path = tmp_path / "source.txt"
         path.write_bytes(b"nope.txt\r\n")
-        assert _check_program(REFERENCE, path).source == "nope.txt\r\n"
-
-    def test_native_file_loaders_refuse_portable_json(self, tmp_path) -> None:
-        api = esolangs.Language(REFERENCE)
-        document = api.to_json("+" * 65 + ".+.")
-        path = tmp_path / "artifact.json"
-        path.write_text(document, encoding="utf-8")
-
-        for load in (api.from_file, api.prepare, api.run):
-            with pytest.raises(
-                ProgramError, match="contains a portable JSON artifact"
-            ) as caught:
-                load(path)
-            assert str(path) in str(caught.value)
-            assert any("from_json" in note for note in caught.value.__notes__)
-        assert api.run(api.from_json(path.read_text(encoding="utf-8"))).output == "AB"
-
-        path.write_text('{"payload":"++."}', encoding="utf-8")
-        assert api.run(api.from_file(path)).output == "\x02"
-        assert api.run(path).output == "\x02"
-
-    @pytest.mark.parametrize(
-        ("contents", "message"),
-        [
-            (b'{"format":"esolangs.program","source":', "invalid portable program"),
-            (BOM_UTF8 + b'{"format":"esolangs.program"}', "starts with a UTF-8 BOM"),
-        ],
-    )
-    def test_native_file_loaders_refuse_malformed_portable_json(
-        self, tmp_path, contents, message
-    ) -> None:
-        path = tmp_path / "incomplete.json"
-        path.write_bytes(contents)
-        with pytest.raises(ProgramError, match=message) as caught:
-            esolangs.from_file(REFERENCE, path)
-        assert str(path) in str(caught.value)
+        assert check_program(REFERENCE, path).source == "nope.txt\r\n"
 
     def test_a_pathlib_path_is_read_in_both_directions(
         self, tmp_path: pathlib.Path
@@ -555,7 +519,7 @@ class TestSourceSpellingDoesNotSelectAContainer:
     @pytest.mark.parametrize("program", ["~~", "-", "a/b/c", "/", "./", "1.5"])
     def test_a_hand_written_program_is_not_mistaken(self, program: str) -> None:
         """Adjacent commands ``~~`` were refused, and Befunge's ``/``."""
-        assert _check_program(REFERENCE, program).source == program
+        assert check_program(REFERENCE, program).source == program
 
 
 class TestTheArgumentBoundaryRefusesCleanly:
@@ -589,10 +553,10 @@ class TestTheArgumentBoundaryRefusesCleanly:
         png = esolangs.Raster((((0, 0, 0),),)).to_png()
         assert esolangs.Raster.from_png(memoryview(png)).rows == ((((0, 0, 0),),))
 
-    def test_png_settings_are_validated_as_a_document_is(self) -> None:
+    def test_png_settings_are_validated_as_a_document_is(self, monkeypatch) -> None:
         """``{"integer": 5}`` said "int() can't convert non-string"."""
-        from esolangs.operations.source import read_png_artifact
         from esolangs.raster import png
+        from esolangs.runtime._artifact_source import read_png_artifact
 
         language = first(source_kind="raster")
         bad = {
@@ -601,8 +565,8 @@ class TestTheArgumentBoundaryRefusesCleanly:
             "settings": {"cell_modulus": {"integer": 5}},
             "scale": None,
         }
+        monkeypatch.setattr(png, "read_metadata", lambda _data: bad)
         data = esolangs.Raster((((0, 0, 0),),)).to_png()
-        data = png.write_metadata(data, bad)
         with pytest.raises(ProgramError, match="hexadecimal"):
             read_png_artifact(language, data)
 

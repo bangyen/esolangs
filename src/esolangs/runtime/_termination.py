@@ -26,19 +26,20 @@ from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._drive import _check_snapshot_hash
 from esolangs.runtime._input import InputSource
-from esolangs.runtime._prepared import PreparedProgram
+from esolangs.runtime._prepared import _PreparedRuntime
 from esolangs.runtime._program import Program
 from esolangs.runtime._proof import (
     BranchProof,
     TerminationResult,
-    _branch_snapshot,
     checked_decision,
     checked_termination,
 )
+from esolangs.runtime._proof_runtime import _branch_snapshot
+from esolangs.runtime._vm_adapter import _capture_observation, _record_vm_fault
 from esolangs.runtime._vm_protocol import VM
 from esolangs.runtime.io import ScriptedIO
 from esolangs.settings import DialectSettings, dialect_options
-from esolangs.vm import _capture_observation, _make_vm, _record_vm_fault
+from esolangs.vm import _make_vm
 
 
 def _observe_branch_path(machine: VM, proof: BranchProof) -> None:
@@ -95,7 +96,7 @@ def _termination_result(
     settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
     io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
-    prepared: PreparedProgram | None = None,
+    prepared: _PreparedRuntime | None = None,
 ) -> TerminationResult:
     """Retain live IO and proof evidence without taking a post-halt dump step."""
     from esolangs.registry._catalog import get_catalog

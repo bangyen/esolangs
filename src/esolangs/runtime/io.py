@@ -15,13 +15,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Never
 
 from esolangs.exceptions import ArgumentError, InputExhaustedError
-from esolangs.runtime._input import (
-    CheckedInput,
-    InputFrame,
-    InputSource,
-    _BoundReader,
-    read_input,
-)
+from esolangs.runtime._input import CheckedInput, InputFrame, InputSource, read_input
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
@@ -426,6 +420,11 @@ class _BufferedOutput:
 
     accepted: int | None = None
 
+    def snapshot(self, boundary: tuple[object, ...]) -> tuple[object, ...]:
+        """Keep the accepted prefix in the cycle key until the write commits."""
+        accepted = self.accepted
+        return boundary if accepted is None else (*boundary, accepted)
+
     def write(
         self, io: IO, text: str, *, first: Callable[[], None] | None = None
     ) -> None:
@@ -470,6 +469,6 @@ def _scripted_io(
         return factory(read_input(stdin, frame=frame))
     if isinstance(stdin, str):
         return factory(stdin)
-    if isinstance(stdin, _BoundReader) and factory is not ScriptedIO:
-        return factory(stdin.stream)
-    return factory(read_input(stdin))
+    if factory is ScriptedIO:
+        return ScriptedIO(read_input(stdin))
+    return factory(stdin.stream)

@@ -156,3 +156,25 @@ class WorkspaceVariant:
             elif left != right:
                 return False
         return True
+
+
+def pending_input_cursor(
+    progress: int, pending: Hashable | None
+) -> int | WorkspaceVariant:
+    """Include a consumed value until the instruction commits it."""
+    return (
+        progress
+        if pending is None
+        else WorkspaceVariant("pending_input", (progress, pending))
+    )
+
+
+def pending_output_cursor[T: Hashable](
+    cursor: T, accepted: int | None
+) -> T | WorkspaceVariant:
+    """Include a failed write's accepted prefix, even when it is empty."""
+    return (
+        cursor
+        if accepted is None
+        else WorkspaceVariant("pending_output", (cursor, accepted))
+    )

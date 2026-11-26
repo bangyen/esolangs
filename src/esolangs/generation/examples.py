@@ -16,7 +16,8 @@ Template bindings come from the backend declaration, shared with runtime.
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Any
+from threading import Lock
+from typing import TYPE_CHECKING, Any, cast
 
 from esolangs._bindings import TEMPLATE_CHAR, Setters, fill_runs
 from esolangs.artifacts import ProgramArtifact, TemplateArtifact
@@ -26,8 +27,10 @@ from esolangs.generation.template import TemplateLayout
 from esolangs.generation.wrap import DEFAULT_WIDTH, wrap_program
 from esolangs.raster import Raster
 from esolangs.registry import (
-    LANGUAGES,
+    LanguageDeclaration,
+    canonical_id,
     example_stems,
+    get_catalog,
     resolve,
 )
 from esolangs.registry._backend import Generator
@@ -52,16 +55,14 @@ class BooleanExample:
     ``generator(table)`` produces the program (or the template ``fill``
     instantiates with ``bits``); ``interpreter`` is the dotted module,
     ``split`` passes lines, ``kwargs`` extra ``run()`` ints (``seed`` becomes
-    a ``Seeded`` where the language is random); ``bits`` are the input row,
-    ``inputs`` are encoded stdin chunks, and ``expected`` is the whole stdout.
+    a ``Seeded`` where the language is random); ``inputs`` are encoded stdin
+    chunks; ``expected`` is the whole stdout.
     """
 
     generator: Generator
     table: str
     interpreter: str
     expected: str
-    #: Canonical registry ID.
-    language: str
     inputs: tuple[str, ...] = ()
     #: Whether ``expected`` is the program's actual output.  False where the
     #: answer is the *halt* and the bytes written on the way out are junk:
@@ -123,7 +124,12 @@ class BooleanExample:
     @property
     def filename(self) -> str:
         """Return the example filename in the language's source format."""
-        return self.stem + LANGUAGES[resolve(self.language)].source_suffix
+        return self.stem + get_catalog().languages[resolve(self.language)].source_suffix
+
+    @property
+    def language(self) -> str:
+        """Return the canonical id of the language ``stem`` names."""
+        return canonical_id(self.stem.replace("-", " "))
 
     def build(
         self, width: int | None = DEFAULT_WIDTH, *, balance: bool = False
@@ -146,9 +152,10 @@ class BooleanExample:
                 artifact = artifact.fill(self.bits)
             assert isinstance(artifact, ProgramArtifact)
             return artifact
-        backend = LANGUAGES[resolve(self.language)].backend
-        assert backend is not None
-        program = self.emit(self.table, width=width)
+        return self._layout(self.emit(self.table, width=width), width)
+
+    def _layout(self, program: Program, width: int | None) -> ProgramArtifact[Program]:
+        """Render an emitted program with this example's inputs and scale."""
         if isinstance(program, CompressedText):
             return ProgramArtifact(program.wrapped(width), self.language)
         if isinstance(program, Raster):
@@ -163,7 +170,7 @@ class BooleanExample:
 
     def emit(self, table: str, *, width: int | None = None) -> Program:
         """Emit example source through the canonical backend request."""
-        language = LANGUAGES[resolve(self.language)]
+        language = get_catalog().languages[resolve(self.language)]
         backend = language.backend
         assert backend is not None
         schema = language.runtime.dialect_schema
@@ -196,7 +203,7 @@ def _contract_fields(interpreter: str, contract: BooleanContract) -> dict[str, A
 
 def _contract_for(interpreter: str) -> BooleanContract:
     """Return the registered Boolean I/O contract for an interpreter."""
-    for lang in LANGUAGES.values():
+    for lang in get_catalog().languages.values():
         if lang.runtime.interpreter == interpreter:
             return lang.contract
     raise LookupError(
@@ -210,8 +217,6 @@ def _reader(
     generator: Generator,
     interpreter: str,
     *,
-    language: str,
-    bits: tuple[int, ...],
     table: str = AND2,
     inputs: tuple[str, ...] = ("0", "1"),
     expected: str = "0",
@@ -228,9 +233,7 @@ def _reader(
         table=table,
         interpreter=interpreter,
         expected=expected,
-        language=language,
         inputs=inputs,
-        bits=bits,
         split=split,
         kwargs=kwargs,
     )
@@ -240,7 +243,6 @@ def _embedded(
     generator: Generator,
     interpreter: str,
     *,
-    language: str,
     setters: Callable[[str, int], Setters],
     char: str = TEMPLATE_CHAR,
     table: str = AND2,
@@ -256,7 +258,6 @@ def _embedded(
         table=table,
         interpreter=interpreter,
         expected=expected,
-        language=language,
         bits=bits,
         fill=_fill_from(setters, char),
         setters=setters,
@@ -278,28 +279,31 @@ def _fill_from(
     return fill
 
 
-def _register() -> dict[str, BooleanExample]:
+_EXAMPLES_LOCK = Lock()
+
+if TYPE_CHECKING:
+    BOOLEAN_EXAMPLES: dict[str, BooleanExample]
+
+
+def _stem(lang: LanguageDeclaration) -> str:
+    """Return the stem shared with catalog metadata."""
+    return example_stems()[lang.id]
+
+
+def _build_example_index() -> dict[str, BooleanExample]:
     from esolangs.operations.boolean_io import encode_inputs
 
     examples: dict[str, BooleanExample] = {}
-    stems = example_stems()
     # Everything an example needs is in its ``LANGUAGE``: the registry facts
     # ``_reader`` takes, backend bindings, and the committed invocation.
-    for lang in LANGUAGES.values():
+    for lang in get_catalog().languages.values():
         if lang.backend is None or lang.runtime.interpreter is None:
             continue
-        stem = stems[lang.id]
-        if previous := examples.get(stem):
-            raise ValueError(
-                f"duplicate example stem {stem!r} for "
-                f"{previous.language!r} and {lang.id!r}"
-            )
         spec = lang.example
         if lang.backend.template is not None:
             example = _embedded(
                 lang.backend.entrypoint,
                 lang.runtime.interpreter,
-                language=lang.id,
                 table=spec.table,
                 bits=spec.bits,
                 setters=lang.backend.template.bindings,
@@ -313,9 +317,7 @@ def _register() -> dict[str, BooleanExample]:
             example = _reader(
                 lang.backend.entrypoint,
                 lang.runtime.interpreter,
-                language=lang.id,
                 table=spec.table,
-                bits=spec.bits,
                 inputs=(stdin,)
                 if lang.contract.input_shape == "char_stream"
                 else tuple(stdin.splitlines()),
@@ -323,16 +325,32 @@ def _register() -> dict[str, BooleanExample]:
                 split=lang.runtime.split,
                 kwargs=spec.kwargs,
             )
+        stem = _stem(lang)
         examples[stem] = replace(
             example,
             stem=stem,
             scale=spec.scale,
             expected_compared=spec.expected_compared,
         )
+
     return examples
 
 
-# Example file stem -> how that example is built and run.
-BOOLEAN_EXAMPLES = _register()
+def __getattr__(name: str) -> dict[str, BooleanExample]:
+    """Build the shared example index only on first access."""
+    if name != "BOOLEAN_EXAMPLES":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    # Concurrent first accesses must return the same mutable index.
+    with _EXAMPLES_LOCK:
+        namespace = globals()
+        if name not in namespace:
+            namespace[name] = _build_example_index()
+        return cast("dict[str, BooleanExample]", namespace[name])
+
+
+def __dir__() -> list[str]:
+    """Include the deferred example index in module discovery."""
+    return sorted(globals().keys() | {"BOOLEAN_EXAMPLES"})
+
 
 __all__ = ["AND2", "BOOLEAN_EXAMPLES", "BooleanExample"]

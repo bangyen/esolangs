@@ -64,7 +64,13 @@ from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._state import (
+    WorkspaceModel,
+    WorkspaceSnapshot,
+    WorkspaceVariant,
+    pending_output_cursor,
+)
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import trunc_div, trunc_mod
 from esolangs.runtime.source_hints import syntax_error
@@ -279,8 +285,7 @@ class _Machine:
                 self.io.progress(),
             )
         )
-        accepted = self._writer.accepted
-        return boundary if accepted is None else (*boundary, accepted)
+        return self._writer.snapshot(boundary)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture the pointer, the written cells and the input cursor."""
@@ -292,11 +297,7 @@ class _Machine:
             stopped=self.state[2],
             writes=tuple(sorted(self.writes.items())),
             pending=self._pending_input(),
-            input_cursor=(
-                cursor
-                if accepted is None
-                else WorkspaceVariant("pending_output", (cursor, accepted))
-            ),
+            input_cursor=pending_output_cursor(cursor, accepted),
         )
 
     def _pending_input(self) -> tuple[int, ...] | WorkspaceVariant:
@@ -368,10 +369,7 @@ class _Machine:
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Parse once; each IO port receives fresh machine state."""
-    if not isinstance(source, str):
-        raise TypeError("Bytemap machines require text source")
-    if options:
-        raise TypeError("Bytemap machines accept no runtime options")
+    source = require_text_source(source, options, "Bytemap")
     grid = _parse(source)
     return RuntimePlan(lambda io: _Machine(grid, io), lambda io: _execute(grid, io))
 

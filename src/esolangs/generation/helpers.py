@@ -39,26 +39,6 @@ def short_name(index: int, alphabet: str) -> str:
     return "".join(reversed(chars))
 
 
-def grid_width(program: str) -> int:
-    """Return the widest rendered row, including its padding."""
-    return max(map(len, program.split("\n")))
-
-
-def grid_area(program: str) -> int:
-    """Return the cells of the program's bounding rectangle."""
-    return grid_width(program) * (program.count("\n") + 1)
-
-
-def grid_rank(program: str) -> tuple[int, int]:
-    """Rank a 2D grid by area, then characters: grids are judged by area."""
-    return grid_area(program), len(program)
-
-
-def narrowest_grid(*candidates: str) -> str:
-    """Return the narrowest layout, keeping the earlier one on a tie."""
-    return min(candidates, key=grid_width)
-
-
 def constant_span_test(truth_table: str) -> Callable[[int, int], bool]:
     """Return an O(1) test for whether a half-open table span is constant."""
     ones: Sequence[int]
@@ -239,12 +219,9 @@ def _validate_shape(truth_table: str) -> int:
         # reads like a shell-quoting bug rather than a typo.  The sibling
         # validator in ``encode-inputs`` echoed the argument all along.
         bad = next((i, c) for i, c in enumerate(truth_table) if c not in {"0", "1"})
-        preview = repr(truth_table[:64])
-        if len(truth_table) > 64:
-            preview += f"... ({len(truth_table)} characters)"
         raise with_hint(
             TruthTableError(
-                f"truth table must contain only '0' and '1', got {preview} "
+                f"truth table must contain only '0' and '1', got {truth_table!r} "
                 f"-- {bad[1]!r} at position {bad[0]} is not one of them"
             ),
             ("write adjacent 0/1 results in row order, without spaces or separators"),
@@ -433,34 +410,29 @@ class WeightedLookup(NamedTuple):
     table: str
 
 
-def input_weights(truth_table: str, n: int) -> WeightedLookup:
+def input_weights(
+    truth_table: str, n: int, *, essential: list[int] | None = None
+) -> WeightedLookup:
     """Each input's row weight in the table read at its essential inputs.
 
     An ignored input weighs 0, so a positional embed spends nothing on it:
     holding it at 0 cannot change the answer (see :func:`read_at`).
     """
-    essential = essential_inputs(truth_table, n)
+    if essential is None:
+        essential = essential_inputs(truth_table, n)
     weights = [0] * n
     for rank, i in enumerate(essential):
         weights[i] = 1 << (len(essential) - 1 - rank)
     return WeightedLookup(tuple(weights), read_at(truth_table, essential, n))
 
 
-def symmetric_weights(truth_table: str, n: int) -> WeightedLookup | None:
-    """Weight 1 per essential input and the table by popcount, if it is symmetric.
-
-    A table that depends only on how many essential inputs are 1 (parity,
-    majority, thresholds, and/or) is indexed by their sum: ``m + 1`` entries
-    against ``2**m``.  None for asymmetric tables and fewer than two inputs.
-    """
-    essential = essential_inputs(truth_table, n)
-    if len(essential) < 2:
+def symmetric_lookup(projected: WeightedLookup) -> WeightedLookup | None:
+    """Index an already projected binary lookup by popcount if it is symmetric."""
+    weights, table = projected
+    kept = sum(map(bool, weights))
+    if kept < 2 or (outputs := _symmetric_outputs(table, kept)) is None:
         return None
-    outputs = _symmetric_outputs(read_at(truth_table, essential, n), len(essential))
-    if outputs is None:
-        return None
-    weights = tuple(int(i in essential) for i in range(n))
-    return WeightedLookup(weights, outputs)
+    return WeightedLookup(tuple(int(bool(weight)) for weight in weights), outputs)
 
 
 def stored_inputs(truth_table: str, perm: tuple[int, ...]) -> set[int]:

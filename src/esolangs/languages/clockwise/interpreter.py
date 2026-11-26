@@ -29,7 +29,12 @@ from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._source import native_text_source
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._state import (
+    WorkspaceModel,
+    WorkspaceSnapshot,
+    pending_output_cursor,
+)
+from esolangs.runtime._validate import require_split_source
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput, _input_exhausted
 from esolangs.runtime.source_hints import syntax_error
 
@@ -223,18 +228,13 @@ class _Machine:
             accumulator=self.state[3],
             output_bits=self.state[4],
             input_bits=self.state[5],
-            input_cursor=(
-                cursor
-                if accepted is None
-                else WorkspaceVariant("pending_output", (cursor, accepted))
-            ),
+            input_cursor=pending_output_cursor(cursor, accepted),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
         boundary = (*self.state, self.io.progress())
-        accepted = self._writer.accepted
-        return boundary if accepted is None else (*boundary, accepted)
+        return self._writer.snapshot(boundary)
 
     def step(self) -> None:
         """Move the pointer one cell and execute the instruction it left."""
@@ -264,10 +264,7 @@ class _Machine:
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Retain prepared source and allocate state per invocation."""
-    if not isinstance(source, list):
-        raise TypeError("clockwise machines require split text source")
-    if options:
-        raise TypeError("clockwise machines accept no runtime options")
+    source = require_split_source(source, options, "clockwise")
 
     image = _prepare_source(source)
     return RuntimePlan(lambda io: _Machine(image, io), lambda io: _execute(image, io))

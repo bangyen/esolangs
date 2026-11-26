@@ -41,8 +41,13 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
-from esolangs.runtime._validate import check_address
+from esolangs.runtime._state import (
+    WorkspaceModel,
+    WorkspaceSnapshot,
+    WorkspaceVariant,
+    pending_input_cursor,
+)
+from esolangs.runtime._validate import check_address, require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import format_integer
 from esolangs.runtime.memory import parse_int_memory as _parse
@@ -178,13 +183,7 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def _input_cursor(self) -> int | WorkspaceVariant:
-        cursor = self.io.progress()
-        byte = self._input_byte
-        return (
-            cursor
-            if byte is None
-            else WorkspaceVariant("pending_input", (cursor, byte))
-        )
+        return pending_input_cursor(self.io.progress(), self._input_byte)
 
     def step(self) -> None:
         """Execute one instruction, advancing the pointer.
@@ -212,20 +211,10 @@ class _Machine:
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Retain an immutable parsed image; each invocation owns its run state."""
-    if not isinstance(source, str):
-        raise TypeError("decleq machines require text source")
-    if options:
-        raise TypeError("decleq machines accept no runtime options")
+    source = require_text_source(source, options, "decleq")
 
     image = tuple(_parse(source))
-
-    def build(io: IO) -> _Machine:
-        return _Machine(image, io)
-
-    def execute(io: IO) -> CompletionReport:
-        return drive(build(io), policy=CAPABILITIES.completion)
-
-    return RuntimePlan(build, execute)
+    return RuntimePlan.driven(partial(_Machine, image), policy=CAPABILITIES.completion)
 
 
 def _execute(code: str, io: IO) -> CompletionReport:

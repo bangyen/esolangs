@@ -14,7 +14,7 @@ PAIR = (".", "~")
 
 
 def _backend() -> BackendDefinition:
-    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.template import TemplateLayout
     from esolangs.registry._backend import BooleanBackend, TemplateSpec
     from esolangs.registry._operations import OperationRef
@@ -24,9 +24,7 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.arrowqueue.generator", "arrowqueue_request"
         ),
         layout_width=True,
-        balance=OperationRef[BalanceRequest, TemplateLayout](
-            "esolangs.languages.arrowqueue.generator", "arrowqueue_balance_request"
-        ),
+        layout_balance=True,
         no_wrap="the queue and decision tree occupy fixed grid coordinates",
         template=TemplateSpec(pair=PAIR),
         grid=True,

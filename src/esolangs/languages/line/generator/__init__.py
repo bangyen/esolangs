@@ -22,11 +22,12 @@ Size:
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from functools import lru_cache, partial
 from typing import NamedTuple, cast
 
 from esolangs.generation.helpers import (
+    ResidualDiagram,
     _residual_ids,
     _validate_truth_table,
     essential_inputs,
@@ -63,12 +64,26 @@ def line_boolean(
     grow past the tested tree's ([ablations.level_skip]).
     """
     n = _validate_truth_table(truth_table)
-    if skip is None:
-        skip = n <= _SMALL_MAX
+    plan = _line_plan(truth_table, n, reverse=reverse)
+    return _line_tree(*plan, skip=n <= _SMALL_MAX if skip is None else skip)
+
+
+def _line_plan(
+    truth_table: str, n: int, *, reverse: bool
+) -> tuple[tuple[int, ...], ResidualDiagram]:
+    """Analyze the residuals in one input order."""
     order = tuple(range(n - 1, -1, -1)) if reverse else tuple(range(n))
     if reverse:
         truth_table = permute_truth_table(truth_table, order)
-    levels, children, _ = _residual_ids(truth_table, n)
+    return order, _residual_ids(truth_table, n)
+
+
+def _line_tree(
+    order: tuple[int, ...], residuals: ResidualDiagram, *, skip: bool
+) -> Node:
+    """Build fresh nodes for a tested or skipped tree."""
+    n = len(order)
+    levels, children, _ = residuals
 
     # Read n inputs into cells 0..n-1, one `i` per cell, `>` between them.
     head = chain(*("i" + ">i" * (n - 1)))
@@ -124,17 +139,28 @@ def _inline_boolean(truth_table: str) -> Node:
 
 def projected_boolean(truth_table: str, *, reverse: bool = False) -> Node | None:
     """Store only essential inputs, overwriting the next kept slot for ignores."""
+    return next(_projected_booleans(truth_table, (reverse,)), None)
+
+
+def _projected_booleans(
+    truth_table: str, orientations: tuple[bool, ...]
+) -> Iterator[Node]:
+    """Project the table once before constructing the requested orientations."""
     n = _validate_truth_table(truth_table)
     kept = essential_inputs(truth_table, n)
     if len(kept) == n:
-        return None
+        return
     if not kept:
-        return chain(*("i" * n + ">" + "+" * int(truth_table[0]) + "o"))
+        commands = "i" * n + ">" + "+" * int(truth_table[0]) + "o"
+        for _ in orientations:
+            yield chain(*commands)
+        return
     reduced = read_at(truth_table, kept, n)
     # The skip scope keys on the original table's arity, not the reduced one.
-    return _project_loader(
-        n, kept, line_boolean(reduced, reverse=reverse, skip=n <= _SMALL_MAX)
-    )
+    for reverse in orientations:
+        yield _project_loader(
+            n, kept, line_boolean(reduced, reverse=reverse, skip=n <= _SMALL_MAX)
+        )
 
 
 def _project_loader(n: int, kept: list[int], node: Node) -> Node:
@@ -261,57 +287,59 @@ class _Choice(NamedTuple):
     score: _Score
     node: Node
     canvas: Canvas | None
-    compact: bool
     tight: bool
 
 
 def _best_choice(
-    options: list[Node], *, compact: bool, tight: bool = True, small: bool, unit: int
+    options: list[Node],
+    *,
+    tight: bool = True,
+    small: bool,
+    unit: int,
+    initial: _Choice | None = None,
 ) -> _Choice:
     """Return the most balanced option."""
-    choices = []
+    choices = [] if initial is None else [initial]
     for node in options:
         canvas = (
-            small_tree_canvas(node, compact=compact, tight=tight, unit=unit)
+            small_tree_canvas(node, compact=True, tight=tight, unit=unit)
             if small
             else None
         )
         if canvas is not None:
             width, height = canvas.width, canvas.height
         else:
-            y0, y1, x0, x1 = tree_extents(node, compact=compact, tight=tight)[id(node)]
+            y0, y1, x0, x1 = tree_extents(node, tight=tight)[id(node)]
             width, height = (x1 - x0 + 2) * unit, (y1 - y0 + 2) * unit
         score = _Score(max(width, height), width * height, 0 if small else width)
-        choices.append(_Choice(score, node, canvas, compact, tight))
+        choices.append(_Choice(score, node, canvas, tight))
     return min(choices, key=lambda choice: choice.score)
 
 
 def _balanced_choice(truth_table: str, *, small: bool, unit: int) -> _Choice:
     """Most balanced compact tree over the previous and projected trees."""
-    previous = [line_boolean(truth_table, reverse=reverse) for reverse in (False, True)]
-    nodes = previous + [
-        projected
-        for reverse in (False, True)
-        if (projected := projected_boolean(truth_table, reverse=reverse)) is not None
-    ]
-    chosen = _ceilinged_choice(nodes, small=small, unit=unit)
+    n = _validate_truth_table(truth_table)
+    plans = [_line_plan(truth_table, n, reverse=reverse) for reverse in (False, True)]
+    previous = [_line_tree(*plan, skip=n <= _SMALL_MAX) for plan in plans]
+    nodes = [*previous, *_projected_booleans(truth_table, (False, True))]
+    preceding = _best_choice(nodes, tight=False, small=small, unit=unit)
+    tight = _best_choice(nodes, small=small, unit=unit)
+    chosen = _ceilinged_choice(preceding, tight)
     if small:
         return chosen
     # Skipped trees stay candidates past five inputs: compact, they balance
     # OR n=8 to 900x1880 where the tested tree gives 3480x4440.  Raced as a
     # second pool so the area rules never make the tested choice worse.
-    skipped = [
-        line_boolean(truth_table, reverse=reverse, skip=True)
-        for reverse in (False, True)
-    ]
-    other = _ceilinged_choice(nodes + skipped, small=small, unit=unit)
+    skipped = [_line_tree(*plan, skip=True) for plan in plans]
+    other = _ceilinged_choice(
+        _best_choice(skipped, tight=False, small=False, unit=unit, initial=preceding),
+        _best_choice(skipped, small=False, unit=unit, initial=tight),
+    )
     return min(chosen, other, key=lambda choice: choice.score)
 
 
-def _ceilinged_choice(nodes: list[Node], *, small: bool, unit: int) -> _Choice:
-    """Most balanced compact node, capped by the untightened layout's area."""
-    preceding = _best_choice(nodes, compact=True, tight=False, small=small, unit=unit)
-    chosen = _best_choice(nodes, compact=True, small=small, unit=unit)
+def _ceilinged_choice(preceding: _Choice, chosen: _Choice) -> _Choice:
+    """Prefer the tight layout when it fits the untightened layout's area."""
     # Winning on side can still grow the area: 00011100 grows 248087 ->
     # 274287 pixels without this (6 of the 256 n=3 tables).
     if chosen.score.area > preceding.score.area:
@@ -323,7 +351,7 @@ def balance(truth_table: str, default: Raster, *, unit: int = _BOOLEAN_UNIT) -> 
     """Preserve balanced feasibility layouts, considering the default raster."""
     _check_unit(unit)
     small = _validate_truth_table(truth_table) <= _SMALL_MAX
-    score, selected, canvas, compact, tight = _balanced_choice(
+    score, selected, canvas, tight = _balanced_choice(
         truth_table, small=small, unit=unit
     )
     width = canvas.width if canvas is not None else score.tiebreak
@@ -342,7 +370,7 @@ def balance(truth_table: str, default: Raster, *, unit: int = _BOOLEAN_UNIT) -> 
         lambda: (
             _grey_rows(canvas)
             if canvas is not None
-            else _render_node(selected, compact=compact, tight=tight, unit=unit)
+            else _render_node(selected, compact=True, tight=tight, unit=unit)
         ),
         selected,
     )
