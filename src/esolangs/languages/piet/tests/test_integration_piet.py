@@ -12,9 +12,9 @@ from threading import Event, current_thread
 import pytest
 
 import esolangs
-from esolangs import Raster, run
+from esolangs import Raster, run, serialization
 from esolangs.exceptions import TemplateError
-from esolangs.raster import png
+from esolangs.raster import _png_validation, png
 from esolangs.registry import CATALOG, INTERPRETERS, LANGUAGES
 from esolangs.runtime._artifact_source import check_program
 from tests.support.evaluation import _evaluate
@@ -51,7 +51,9 @@ def test_raster_interpreter_owns_loading_and_scale_support() -> None:
     program = esolangs.generate("Piet", "01", scale=2)
     catalog = CATALOG.with_language(replace(LANGUAGES["Piet"], backend=None))
     assert (
-        run("Piet", program.source.to_png(), stdin="1", scale=2, catalog=catalog).output
+        run("Piet", program.source.to_png(), stdin="1", scale=2, catalog=catalog)
+        .unwrap()
+        .output
         == "1"
     )
     assert (
@@ -62,7 +64,9 @@ def test_raster_interpreter_owns_loading_and_scale_support() -> None:
             scale=2,
             limits=esolangs.ExecutionLimits(max_steps=100),
             catalog=catalog,
-        ).output
+        )
+        .unwrap()
+        .output
         == "1"
     )
 
@@ -86,14 +90,14 @@ def test_raster_interpreter_retains_geometry_hint() -> None:
     with pytest.raises(esolangs.ProgramError, match=r".+") as caught:
         run(
             "Piet", image, scale=2, limits=esolangs.ExecutionLimits(execution_timeout=1)
-        )
+        ).unwrap()
     assert "dividing both image dimensions" in caught.value.__notes__[0]
 
 
 def test_a_raster_is_refused_as_a_template() -> None:
     """Typed ``Program`` so generate's result type-checks; no raster embeds."""
     with pytest.raises(TemplateError, match="raster programs read"):
-        esolangs.instantiate("Piet", esolangs.generate("Piet", XOR), [0, 1])
+        esolangs.Language("Piet").instantiate(esolangs.generate("Piet", XOR), [0, 1])
 
 
 @pytest.mark.medium
@@ -103,9 +107,9 @@ def test_piet_explicit_scale_resolves_ambiguous_image(tmp_path, monkeypatch) -> 
         ((light, black, terminal), (light, red, terminal), (black, black, terminal))
     )
     image = Raster.from_png(logical.upscaled(2).to_png())
-    assert run("Piet", image).output == "2"
-    assert run("Piet", image, scale=1).output == "8"
-    assert run("Piet", image, scale=2, isolated=True).output == "2"
+    assert run("Piet", image).unwrap().output == "2"
+    assert run("Piet", image, scale=1).unwrap().output == "8"
+    assert run("Piet", image, scale=2, isolated=True).unwrap().output == "2"
     _check_worker_proof_scale(image)
 
     path = tmp_path / "ambiguous.png"
@@ -116,7 +120,7 @@ def test_piet_explicit_scale_resolves_ambiguous_image(tmp_path, monkeypatch) -> 
             path.write_bytes(pixels)
         else:
             artifact = esolangs.ProgramArtifact(image, "Piet", scale=scale)
-            esolangs.to_file("Piet", artifact, path)
+            serialization.to_file("Piet", artifact, path)
         result = subprocess.run(
             command, input=b"", capture_output=True, check=True, timeout=5
         )
@@ -161,7 +165,7 @@ def _check_png_acquisition_timeout(path, monkeypatch) -> None:
     stdin = BytesIO(api.encode_inputs([1]).encode())
     paused, resume = Event(), Event()
     threads, opens = [], []
-    inflate = png._inflate_checked
+    inflate = _png_validation._inflate_checked
     pillow = png._require_image()
     image_open = pillow.open
 
@@ -177,10 +181,10 @@ def _check_png_acquisition_timeout(path, monkeypatch) -> None:
         return image_open(*args, **options)
 
     with monkeypatch.context() as edit, ThreadPoolExecutor() as callers:
-        edit.setattr(png, "_inflate_checked", pause_inflate)
+        edit.setattr(_png_validation, "_inflate_checked", pause_inflate)
         edit.setattr(pillow, "open", observe_open)
         pending = callers.submit(
-            api.execute,
+            api.run,
             path,
             stdin=stdin,
             isolated=True,
@@ -198,21 +202,24 @@ def _check_png_acquisition_timeout(path, monkeypatch) -> None:
     assert not opens
     assert stdin.tell() == 0
     assert (
-        api.run(
-            path, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=100)
-        ).output
+        api.run(path, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=100))
+        .unwrap()
+        .output
         == "1"
     )
     restored = api.from_json(api.to_json(api.from_file(path)))
     assert restored == program
-    assert [api.evaluate(restored, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+    assert [restored.evaluate([bit]).answer for bit in (0, 1)] == [
+        "0",
+        "1",
+    ]
     _check_inflate_block_timeout(path, monkeypatch)
 
 
 def _check_inflate_block_timeout(path, monkeypatch) -> None:
     from esolangs.runtime import _files
 
-    original = png.zlib.decompressobj
+    original = _png_validation.zlib.decompressobj
     blocks = []
 
     class TimedDecoder:
@@ -228,7 +235,7 @@ def _check_inflate_block_timeout(path, monkeypatch) -> None:
             return getattr(self.decoder, name)
 
     with monkeypatch.context() as edit:
-        edit.setattr(png.zlib, "decompressobj", TimedDecoder)
+        edit.setattr(_png_validation.zlib, "decompressobj", TimedDecoder)
         edit.setattr(_files, "monotonic", lambda: 2.0 if blocks else 0.0)
         with (
             _files.stream_read_deadline(1),
@@ -269,7 +276,7 @@ def test_empty_piet_operation_path_halts() -> None:
     from esolangs.languages.piet.generator.balance import _emit, _plan
 
     image = _emit([], _plan([], 13, 14))
-    assert run("Piet", image).output == ""
+    assert run("Piet", image).unwrap().output == ""
 
 
 @pytest.mark.medium

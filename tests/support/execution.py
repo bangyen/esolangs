@@ -7,9 +7,10 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, cast
 
-from esolangs import Catalog, ExecutionLimits, Language
+from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import ArgumentError, ExecutionTimeoutError
 from esolangs.operations.execution import _execute_invocation
+from esolangs.registry import Catalog
 from esolangs.results import ExecutionResult
 from esolangs.runtime._proof import TerminationResult
 from esolangs.runtime._source import ProgramSource
@@ -148,9 +149,9 @@ def assert_branch_proof_replays(
     name: str, source: str, output: str, *, halts: bool = True
 ) -> None:
     """Replay the exact named states retained by a real worker."""
-    from esolangs._cycles import _BranchingStepMachine
     from esolangs.runtime._isolated import termination_result_isolated
     from esolangs.runtime._vm_adapter import _DelegatingVM
+    from esolangs.runtime._vm_protocol import _BranchingStepMachine
     from esolangs.vm import make_vm
     from tests.support.certification_barrier import guarded_worker
 
@@ -203,8 +204,8 @@ def assert_cycle_proof_replays(
     with guarded_worker(expected=2):
         for source, answer in ((halting, "0"), (cycling, "1")):
             artifact = scoped.from_source(source)
-            observed = scoped.evaluate(artifact, bits, limits=local)
-            worker = scoped.evaluate(artifact, bits, limits=isolated)
+            observed = artifact.evaluate(bits, limits=local, catalog=scoped.catalog)
+            worker = artifact.evaluate(bits, limits=isolated, catalog=scoped.catalog)
             assert worker == observed
             assert worker.answer == answer
             assert worker.observation.output == output
@@ -239,8 +240,8 @@ def assert_digit_cap_independent(
     previous = sys.get_int_max_str_digits()
     try:
         sys.set_int_max_str_digits(640)
-        native = api.run(source, stdin=stdin)
+        native = api.run(source, stdin=stdin).unwrap()
         assert native.output == output
-        assert api.run(source, stdin=stdin, isolated=True) == native
+        assert api.run(source, stdin=stdin, isolated=True).unwrap() == native
     finally:
         sys.set_int_max_str_digits(previous)

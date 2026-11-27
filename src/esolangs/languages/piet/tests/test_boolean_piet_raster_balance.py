@@ -57,7 +57,9 @@ def test_dense_bends_and_final_halt_execute(width: int) -> None:
                 program,
                 stdin="\n".join(f"{row:03b}") + "\n",
                 limits=esolangs.ExecutionLimits(max_steps=1000),
-            ).output
+            )
+            .unwrap()
+            .output
             == table[row]
         )
 
@@ -79,7 +81,9 @@ def test_tight_routing_never_grows_and_executes(width: int) -> None:
                         program,
                         stdin="\n".join(f"{row:0{inputs}b}") + "\n",
                         limits=esolangs.ExecutionLimits(max_steps=2000),
-                    ).output
+                    )
+                    .unwrap()
+                    .output
                     == table[row]
                 )
 
@@ -110,7 +114,9 @@ def test_white_bridge_lanes_execute_exhaustively(
                         program,
                         stdin="\n".join(f"{row:0{inputs}b}") + "\n",
                         limits=esolangs.ExecutionLimits(max_steps=3000),
-                    ).output
+                    )
+                    .unwrap()
+                    .output
                     == table[row]
                 )
 
@@ -129,7 +135,7 @@ def test_white_bridge_lanes_execute_exhaustively(
 def test_white_bridge_turn_colors_and_halt_execute(table: str) -> None:
     from esolangs.languages.piet.generator.balance import _balanced_plan
     from esolangs.languages.piet.generator.packing import pack
-    from esolangs.languages.piet.interpreter import BLACK, WHITE
+    from esolangs.runtime.codels import BLACK, WHITE
 
     operations = _bounded_operations(table)
     default = esolangs.generate("Piet", table).source
@@ -151,7 +157,9 @@ def test_white_bridge_turn_colors_and_halt_execute(table: str) -> None:
                 program,
                 stdin="\n".join(f"{row:0{inputs}b}") + "\n",
                 limits=esolangs.ExecutionLimits(max_steps=10000),
-            ).output
+            )
+            .unwrap()
+            .output
             == table[row]
         )
 

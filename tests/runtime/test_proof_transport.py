@@ -11,7 +11,6 @@ from esolangs.debugger import make_debugger
 from esolangs.registry import LANGUAGES
 from esolangs.results import ExecutionResult
 from esolangs.runtime._isolated import termination_result_isolated
-from esolangs.runtime._json import worker_dumps
 from esolangs.runtime._lifecycle import BoundaryCycle
 from esolangs.runtime._proof import BranchProof, CycleDecision
 from esolangs.runtime._result_wire import (
@@ -21,6 +20,7 @@ from esolangs.runtime._result_wire import (
 )
 from esolangs.runtime._snapshot_wire import _state_wire
 from esolangs.runtime._vm_adapter import _capture_observation
+from esolangs.runtime._worker_json import worker_dumps
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
 from tests.support.certification_barrier import guarded_worker
@@ -33,7 +33,9 @@ def _request(name, bit):
     lang = LANGUAGES[name]
     template = esolangs.generate(name, "01")
     source = (
-        esolangs.instantiate(name, template, [bit]) if lang.parameterized else template
+        esolangs.Language(name).instantiate(template, [bit])
+        if lang.parameterized
+        else template
     )
     stdin = "" if lang.parameterized else esolangs.encode_inputs(name, [bit])
     return source, stdin
@@ -96,7 +98,7 @@ def test_termination_proofs_round_trip_every_halt_and_cycle():
             for row, answer in enumerate(table):
                 bits = [int(bit) for bit in f"{row:0{inputs}b}"]
                 source = (
-                    esolangs.instantiate(name, artifact, bits)
+                    esolangs.Language(name).instantiate(artifact, bits)
                     if lang.parameterized
                     else artifact
                 )

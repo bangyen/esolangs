@@ -6,7 +6,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.wrap import wrap_chars
-from esolangs.registry import LANGUAGES
+from esolangs.registry import LANGUAGES, Catalog
 from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._language import LanguageDeclaration
@@ -71,7 +71,7 @@ def test_scoped_arity_cap_refuses_before_generation_or_layout() -> None:
 
     record = LANGUAGES[REFERENCE]
     backend = BooleanBackend(generate, max_inputs=1, balance=balance, wrap=wrap_chars)
-    scoped = esolangs.Catalog([replace(record, backend=backend)]).bind(REFERENCE)
+    scoped = Catalog([replace(record, backend=backend)]).bind(REFERENCE)
     assert scoped.describe().generator_max_inputs == 1
     for layout in ({}, {"width": 1}, {"balance": True}):
         with pytest.raises(esolangs.GeneratorCapError, match="max-inputs=1, got 2"):
@@ -79,14 +79,14 @@ def test_scoped_arity_cap_refuses_before_generation_or_layout() -> None:
     assert entered == []
     program = scoped.generate("01", balance=True)
     assert entered == ["01", "01"]
-    assert [scoped.evaluate(program, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+    assert [program.evaluate([bit]).answer for bit in (0, 1)] == ["0", "1"]
     wrapped = scoped.generate("01", width=1)
     assert type(wrapped.source) is str
     assert wrapped.source == ",\n."
     assert wrapped == esolangs.generate(
         REFERENCE, "01", width=1, catalog=scoped.catalog
     )
-    assert [scoped.evaluate(wrapped, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+    assert [wrapped.evaluate([bit]).answer for bit in (0, 1)] == ["0", "1"]
 
 
 def test_arity_refusal_does_not_load_the_entrypoint() -> None:
@@ -94,7 +94,7 @@ def test_arity_refusal_does_not_load_the_entrypoint() -> None:
     backend = BooleanBackend(
         OperationRef("esolangs", "_absent_generator"), max_inputs=1
     )
-    scoped = esolangs.Catalog([replace(record, backend=backend)]).bind(REFERENCE)
+    scoped = Catalog([replace(record, backend=backend)]).bind(REFERENCE)
     with pytest.raises(esolangs.GeneratorCapError, match="max-inputs=1"):
         scoped.generate("0110")
     with pytest.raises(esolangs.ProgramError, match="_absent_generator"):
@@ -105,3 +105,30 @@ def test_arity_refusal_does_not_load_the_entrypoint() -> None:
 def test_arity_caps_are_positive_integers(cap) -> None:
     with pytest.raises(ValueError, match="max_inputs must be a positive integer"):
         BooleanBackend(str, max_inputs=cap)
+
+
+@pytest.mark.parametrize("bits", ["0110", "0001"])
+def test_table_analysis_is_lazy_and_keeps_negative_results(bits, monkeypatch):
+    from unittest.mock import Mock
+
+    from esolangs.generation import requests
+
+    inputs = Mock(wraps=requests.essential_inputs)
+    affine = Mock(wraps=requests.affine_form)
+    monkeypatch.setattr(requests, "essential_inputs", inputs)
+    monkeypatch.setattr(requests, "affine_form", affine)
+    table = requests.GenerationRequest(bits).truth_table
+    initial_hash = hash(table)
+    inputs.assert_not_called()
+    affine.assert_not_called()
+    assert table.essential_inputs() == (0, 1)
+    assert table.essential_inputs() is table.essential_inputs()
+    projection = requests.project_inputs(table)
+    assert projection is requests.project_inputs(table)
+    assert projection == (2, (0, 1), bits)
+    form = table.affine()
+    assert (form is None) == (bits == "0001")
+    assert table.affine() is form
+    inputs.assert_called_once_with(bits, 2)
+    affine.assert_called_once_with(bits, 2)
+    assert hash(table) == initial_hash

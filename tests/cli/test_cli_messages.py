@@ -14,11 +14,12 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs import serialization
 from esolangs.cli import main
 from esolangs.cli.help import help_text
 from esolangs.cli.hints import _timeout_text
 from esolangs.cli.io import _StdoutEncodingError, _write_output
-from esolangs.registry import LANGUAGES, _table
+from esolangs.registry import LANGUAGES, Catalog, _table
 from esolangs.runtime.source_hints import error_text
 from tests.support.cli_support import (
     _failure,
@@ -112,7 +113,7 @@ class TestRoundSixQol:
     ) -> None:
         """The pipeline the help now recommends, at an odd arity."""
         path = tmp_path / "tg.txt"
-        esolangs.to_file(stream, esolangs.generate(stream, "10010110"), path)
+        serialization.to_file(stream, esolangs.generate(stream, "10010110"), path)
         got = ""
         for row in range(8):
             stdin = call_main(["encode-inputs", stream, f"{row:03b}"], capsys)
@@ -149,7 +150,7 @@ class TestRoundSixQol:
 
         alias = "clear\x1b[2J\nlabel"
         declaration = replace(LANGUAGES[REFERENCE], aliases=(alias,))
-        scope = esolangs.Catalog([declaration])
+        scope = Catalog([declaration])
         silent = tmp_path / "silent.txt"
         silent.write_text("+")
         with (
@@ -163,12 +164,12 @@ class TestRoundSixQol:
             "",
             r"clear\x1b[2J\nlabel: the program ran and printed nothing" + "\n",
         )
-        assert scope.bind(alias).run(silent).output == ""
+        assert scope.bind(alias).run(silent).unwrap().output == ""
 
         renamed = replace(declaration, name=alias, aliases=())
         random = next(lang for lang in LANGUAGES.values() if lang.runtime.random)
         random_name = "draw\x1b[2J\nrandom"
-        scope = esolangs.Catalog([renamed, replace(random, name=random_name)])
+        scope = Catalog([renamed, replace(random, name=random_name)])
         with patch.object(_table, "CATALOG", scope):
             output, diagnostic = _failure(
                 ["run", "--seed", "1", REFERENCE, str(silent)], capsys
@@ -183,7 +184,10 @@ class TestRoundSixQol:
         assert scope.resolve(random.id) == random_name
 
         api = scope.bind(alias)
-        assert api.prepare(api.from_json(api.to_json("+."))).run().output == "\x01"
+        assert (
+            api.prepare(api.from_json(api.to_json("+."))).run().unwrap().output
+            == "\x01"
+        )
         raster = esolangs.Language(one(source_kind="raster")[0])
         pixels = raster.generate("01").source
         image = tmp_path / "program.png"
@@ -232,7 +236,7 @@ class TestRoundSixQol:
             assert missing.value.__cause__.filename == str(path)
 
             path.write_bytes(b"A\xff")
-            outcome = api.execute(path)
+            outcome = api.run(path)
             assert outcome.status == "rejected"
             assert isinstance(outcome.error, esolangs.ProgramError)
             message = f"cannot read {label}: not text (invalid UTF-8 at byte 1)"
@@ -390,7 +394,7 @@ def test_read_answer_checks_the_catalog_before_stdin(
     original = LANGUAGES[REFERENCE]
     contract = replace(original.contract, **changes)
     name = "-Scoped answer"
-    scope = esolangs.Catalog(
+    scope = Catalog(
         [replace(original, name=name, id="scoped_answer", contract=contract)]
     )
     monkeypatch.setattr(_table, "CATALOG", scope)
@@ -416,7 +420,7 @@ def test_read_answer_checks_the_catalog_before_stdin(
 
         unsafe = "clear\x1b[2J\nlabel"
         renamed = replace(scope.languages[name], name=unsafe)
-        renamed_scope = esolangs.Catalog([renamed])
+        renamed_scope = Catalog([renamed])
         monkeypatch.setattr(_table, "CATALOG", renamed_scope)
         help_page = help_text("read-answer", catalog=renamed_scope)
         assert r"The languages that answer by terminating are clear\x1b[2J\nlabel." in (
@@ -449,9 +453,9 @@ def test_read_answer_lets_a_regex_recognize_empty_output(monkeypatch, capsys) ->
     contract = replace(
         original.contract, answer_pattern="^$", answer_values=AnswerValues(("", "1"))
     )
-    scope = esolangs.Catalog([replace(original, contract=contract)])
+    scope = Catalog([replace(original, contract=contract)])
     monkeypatch.setattr(_table, "CATALOG", scope)
-    output = scope.bind(REFERENCE).run("").output
+    output = scope.bind(REFERENCE).run("").unwrap().output
     assert output == ""
     description = call_main(["describe", REFERENCE], capsys)
     assert "printed output ( for 0, 1 for 1)" in description
@@ -463,10 +467,10 @@ def test_read_answer_lets_a_regex_recognize_empty_output(monkeypatch, capsys) ->
     label = r"clear\x1b[2J\nreader"
     contract = replace(original.contract, note="first line\nsecond line")
     declaration = replace(original, name=name, contract=contract)
-    scope = esolangs.Catalog([declaration])
+    scope = Catalog([declaration])
     monkeypatch.setattr(_table, "CATALOG", scope)
     api = scope.bind(REFERENCE)
-    output = api.run("+.").output
+    output = api.run("+.").unwrap().output
     assert output == "\x01"
     with pytest.raises(esolangs.ProgramError) as refused:
         api.read_answer(output)
@@ -476,7 +480,7 @@ def test_read_answer_lets_a_regex_recognize_empty_output(monkeypatch, capsys) ->
         str(refused.value).replace(name, label, 1) + "\n",
     )
     generated = api.generate("01")
-    answer = api.run(generated, stdin=api.encode_inputs([1])).output
+    answer = api.run(generated, stdin=api.encode_inputs([1])).unwrap().output
     assert call_both(["read-answer", REFERENCE], capsys, stdin=answer) == ("1\n", "")
     assert (
         json.loads(call_main(["describe", "--json", REFERENCE], capsys))["name"] == name
@@ -485,13 +489,13 @@ def test_read_answer_lets_a_regex_recognize_empty_output(monkeypatch, capsys) ->
     assert diagnostic.startswith(f"{label} reads its inputs")
 
     invalid = replace(declaration, contract=replace(contract, answer_pattern="("))
-    monkeypatch.setattr(_table, "CATALOG", esolangs.Catalog([invalid]))
+    monkeypatch.setattr(_table, "CATALOG", Catalog([invalid]))
     for command in ("describe", "read-answer"):
         _, diagnostic = _failure([command, REFERENCE], capsys)
         assert diagnostic.startswith(f"{label} has an invalid answer pattern")
 
     invalid = replace(declaration, contract=replace(contract, alphabet=("0", "0")))
-    monkeypatch.setattr(_table, "CATALOG", esolangs.Catalog([invalid]))
+    monkeypatch.setattr(_table, "CATALOG", Catalog([invalid]))
     for arguments in (["encode-inputs", REFERENCE, "1"], ["describe", REFERENCE]):
         _, diagnostic = _failure(arguments, capsys)
         assert diagnostic.startswith(f"{label} has an invalid input encoding")
@@ -507,7 +511,7 @@ def test_run_checks_saved_metadata_before_stdin(
         original.runtime, dialect=lambda mode=1: mode, dialect_schema=schema
     )
     declaration = replace(original, runtime=runtime)
-    scope = esolangs.Catalog([declaration])
+    scope = Catalog([declaration])
     bound = scope.bind(language)
     source = esolangs.ProgramArtifact(
         esolangs.Raster((((0, 0, 0),),)),
@@ -531,7 +535,7 @@ def test_run_checks_saved_metadata_before_stdin(
 
     capabilities = replace(runtime.capabilities, supports_scale=False)
     no_scale = replace(declaration, runtime=replace(runtime, capabilities=capabilities))
-    monkeypatch.setattr(_table, "CATALOG", esolangs.Catalog([no_scale]))
+    monkeypatch.setattr(_table, "CATALOG", Catalog([no_scale]))
     out, error = _failure(["run", language, str(path)], capsys)
     assert not out
     assert "scale is only supported" in error
@@ -555,7 +559,7 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
     schema = esolangs.DialectSchema(name, {"mode": (1,)}, {"mode": 1})
     runtime = replace(original.runtime, dialect=validate, dialect_schema=schema)
     declaration = replace(original, name=name, id="scoped_runtime", runtime=runtime)
-    scope = esolangs.Catalog([original, declaration])
+    scope = Catalog([original, declaration])
     monkeypatch.setattr(_table, "CATALOG", scope)
     path = tmp_path / "source"
     path.write_text(",.")
@@ -593,7 +597,7 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
     assert "cannot read" not in diagnostic
 
     missing = path.with_name("missing")
-    expected = scope.bind(name).execute(missing, isolated=True)
+    expected = scope.bind(name).run(missing, isolated=True)
     assert expected.status == "rejected"
     assert isinstance(expected.error, esolangs.ArgumentError)
     worker_options = [
@@ -610,7 +614,7 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
             "",
             f"{expected.error}\n",
         )
-    combined = scope.bind(name).execute(missing, isolated=True, scale=2, seed=1)
+    combined = scope.bind(name).run(missing, isolated=True, scale=2, seed=1)
     assert combined.error is not None
     assert str(combined.error) == str(expected.error)
     assert _failure(
@@ -629,7 +633,7 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
     bound = scope.bind(name)
     checked = esolangs.DialectSettings(schema, mode=1)
     checks.clear()
-    rejected = bound.execute(path, stdin="Q", isolated=True, settings=checked)
+    rejected = bound.run(path, stdin="Q", isolated=True, settings=checked)
     assert rejected.error is not None
     assert str(rejected.error) == str(expected.error)
     for flags, diagnostic in (
@@ -644,7 +648,7 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
         ([], None),
         (["--set", "mode=1"], checked),
     ):
-        outcome = bound.execute(path, stdin="Q", settings=settings)
+        outcome = bound.run(path, stdin="Q", settings=settings)
         assert outcome.status == "limit"
         assert outcome.bound == "preparation_timeout"
         assert outcome.error is budget
@@ -689,9 +693,9 @@ def _check_run_validates_runtime_before_reading(path, capsys) -> None:
             "not_an_installed_runtime",
         ),
     ):
-        catalog = esolangs.Catalog([replace(original, runtime=runtime)])
+        catalog = Catalog([replace(original, runtime=runtime)])
         api = catalog.bind(original.name)
-        expected = api.execute(path, stdin=BrokenInput("Q"), limits=budget)
+        expected = api.run(path, stdin=BrokenInput("Q"), limits=budget)
         assert isinstance(expected.error, esolangs.ProgramError)
         assert missing in str(expected.error)
         with (
@@ -705,7 +709,7 @@ def _check_run_validates_runtime_before_reading(path, capsys) -> None:
         assert capsys.readouterr() == ("", error_text(expected.error) + "\n")
 
     runtime = replace(original.runtime, completion_entrypoint="absent_completion")
-    catalog = esolangs.Catalog([replace(original, runtime=runtime)])
+    catalog = Catalog([replace(original, runtime=runtime)])
     with (
         patch.object(_table, "CATALOG", catalog),
         patch(
@@ -724,7 +728,7 @@ def _check_described_input_samples(monkeypatch, capsys, tmp_path) -> None:
         ("row_index", (), ",.", "2"),
     ):
         contract = replace(declaration.contract, input_shape=shape, alphabet=alphabet)
-        catalog = esolangs.Catalog([replace(declaration, contract=contract)])
+        catalog = Catalog([replace(declaration, contract=contract)])
         bound = catalog.bind(name)
         monkeypatch.setattr(_table, "CATALOG", catalog)
         description, notices = call_both(["describe", name], capsys)
@@ -736,7 +740,7 @@ def _check_described_input_samples(monkeypatch, capsys, tmp_path) -> None:
         encoded, notices = call_both(["encode-inputs", name, "10"], capsys)
         assert (encoded, notices) == (bound.encode_inputs([1, 0]), "")
         assert shown == (encoded if shape == "line_per_bit" else "2")
-        assert bound.run(source, stdin=shown).output == answer
+        assert bound.run(source, stdin=shown).unwrap().output == answer
         path = _program(tmp_path, source)
         assert call_both(["run", name, path], capsys, stdin=shown) == (answer, "")
 
@@ -858,7 +862,7 @@ def test_generate_swap_suggestion_quotes_metacharacters(
     name: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     declaration = replace(LANGUAGES[REFERENCE], name=name, id="scoped_source")
-    scope = esolangs.Catalog([declaration])
+    scope = Catalog([declaration])
     monkeypatch.setattr(_table, "CATALOG", scope)
     _, error = _failure(["generate", "--", "01", name], capsys)
     command = error.split("first: ", 1)[1]
@@ -880,4 +884,4 @@ def test_generate_swap_suggestion_quotes_metacharacters(
         "01",
     ]
     program = call_main(repair[1:], capsys)
-    assert scope.bind(name).run(program, stdin="1").output == "1"
+    assert scope.bind(name).run(program, stdin="1").unwrap().output == "1"

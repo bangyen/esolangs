@@ -50,7 +50,7 @@ def _check_row(name: str, artifact: esolangs.Artifact, table: str, row: int) -> 
     inputs = len(table).bit_length() - 1
     bits = [int(bit) for bit in f"{row:0{inputs}b}"]
     if LANGUAGES[name].parameterized:
-        program = esolangs.instantiate(name, artifact, bits)
+        program = esolangs.Language(name).instantiate(artifact, bits)
         stdin = ""
     else:
         program = artifact
@@ -63,7 +63,7 @@ def _check_row(name: str, artifact: esolangs.Artifact, table: str, row: int) -> 
         stdin=stdin,
         seed=seed,
         limits=esolangs.ExecutionLimits(max_steps=_STEP_BUDGET),
-    )
+    ).unwrap()
     vm = debugger_api.make_vm(name, program, stdin=stdin, seed=seed)
     steps = _drive_steps(vm)
     got = _capture_result(vm)

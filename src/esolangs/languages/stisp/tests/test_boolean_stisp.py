@@ -1,12 +1,12 @@
 """Tests for the Stisp Boolean generator."""
 
 import esolangs
+from checks.certification.resource_evidence import resource_bounds
 from esolangs.languages.stisp.generator import stisp
 from esolangs.languages.stisp.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
-from scripts.docs.resource_evidence import resource_bounds
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.execution import run_observed as run
 from tests.support.generator_support import (
@@ -28,7 +28,7 @@ def test_every_row_results_in_its_answer() -> None:
         workspace = resource_bounds("Stisp")["workspace"].formula
         for row in range(len(table)):
             bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
-            program = esolangs.instantiate("Stisp", template, bits)
+            program = esolangs.Language("Stisp").instantiate(template, bits)
             got = run("Stisp", program, timeout=5).output
             assert esolangs.read_answer("Stisp", got) == table[row], (table, row)
             io = ScriptedIO("7")

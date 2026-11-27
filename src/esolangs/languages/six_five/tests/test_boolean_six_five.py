@@ -80,7 +80,8 @@ class TestSixFive:
         # read: a node, whose leaves add 18 to the 31 and 16 to the 32.
         assert boolean.six_five("0110").endswith("7V83666A04655A0")
 
-        from esolangs.generation.helpers import input_weights, stored_inputs
+        from esolangs.generation.helpers import stored_inputs
+        from esolangs.generation.projection import input_weights
 
         assert boolean.subtree_ids is subtree_ids
         assert boolean.stored_inputs is stored_inputs
@@ -490,10 +491,11 @@ def test_six_five_keeps_a_guard_with_the_instruction_it_skips() -> None:
     """``7n`` skips the next *token*, and a newline is one."""
     program = "70621A"
     stdin = BOOLEAN_EXAMPLES["6-5"].stdin
-    unwrapped = execute("6-5", program, stdin=stdin).output
+    unwrapped = execute("6-5", program, stdin=stdin).unwrap().output
     for width in range(2, 12):
         assert (
-            execute("6-5", _six_five(program, width), stdin=stdin).output == unwrapped
+            execute("6-5", _six_five(program, width), stdin=stdin).unwrap().output
+            == unwrapped
         )
 
 

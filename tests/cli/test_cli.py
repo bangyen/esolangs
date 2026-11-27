@@ -14,9 +14,10 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs import serialization
 from esolangs.cli import _emit, _generate, main
 from esolangs.cli.io import _StdoutEncodingError
-from esolangs.registry import LANGUAGES, _table
+from esolangs.registry import LANGUAGES, Catalog, _table
 from esolangs.registry._backend import BooleanBackend
 from tests.support.cli_support import (
     _failure,
@@ -60,12 +61,12 @@ class TestInProcess:
         api = esolangs.Language(_RASTER)
         restored = api.from_file(path)
         assert restored.input_arity == 2
-        assert api.evaluate(restored, [1, 0]).answer == "1"
+        assert restored.evaluate([1, 0]).answer == "1"
         image = esolangs.Raster.from_png(out)
         stdin = esolangs.encode_inputs(_RASTER, [1, 0])
         assert (
             esolangs.read_answer(
-                _RASTER, esolangs.run(_RASTER, image, stdin=stdin).output
+                _RASTER, esolangs.run(_RASTER, image, stdin=stdin).unwrap().output
             )
             == "1"
         )
@@ -117,7 +118,7 @@ class TestInProcess:
             path.read_bytes(),
             b"",
         )
-        assert api.evaluate(api.from_file(path), [1]).answer == "1"
+        assert api.from_file(path).evaluate([1]).answer == "1"
 
     def test_raster_scale_hint_names_the_working_cli_flag(
         self, tmp_path, capsys
@@ -126,7 +127,7 @@ class TestInProcess:
         program = esolangs.generate(language, "01")
         assert isinstance(program.source, esolangs.Raster)
         path = tmp_path / "program.png"
-        esolangs.to_file(language, program, path)
+        serialization.to_file(language, program, path)
         invalid_scale = len(program.source.rows) + 1
         _, error = _failure(
             ["run", "--scale", str(invalid_scale), language, str(path)], capsys
@@ -197,7 +198,7 @@ class TestInProcess:
         assert diagnostic.startswith("program read past the end of input")
 
         api = esolangs.Language(REFERENCE)
-        first = api.execute(path)
+        first = api.run(path)
         shared = first.error
         assert isinstance(shared, esolangs.InputExhaustedError)
         assert shared.partial_output == first.observation.output == output
@@ -213,7 +214,7 @@ class TestInProcess:
 
         monkeypatch.setattr(module, hook, reuse_error)
         path.write_text("++.,")
-        result = api.execute(path)
+        result = api.run(path)
         assert result.error is shared
         assert shared.partial_output == "\x01"
         assert result.observation.output == "\x02"
@@ -226,7 +227,7 @@ class TestInProcess:
             def read(self):
                 raise shared
 
-        assert api.execute(path, stdin=RefusesInput()).observation.output == ""
+        assert api.run(path, stdin=RefusesInput()).observation.output == ""
         with (
             patch.object(sys, "argv", ["esolangs", *command]),
             patch.object(sys, "stdin", RefusesInput()),
@@ -251,7 +252,7 @@ class TestInProcess:
         assert "--max-memory is supported only on Linux" in capsys.readouterr().err
         name = "No such language"
         limits = esolangs.ExecutionLimits(max_memory=1000)
-        expected = esolangs.execute(name, path, limits=limits)
+        expected = esolangs.run(name, path, limits=limits)
         assert isinstance(expected.error, esolangs.UnknownLanguageError)
         assert _failure(["run", "--max-memory", "1000", name, str(path)], capsys) == (
             "",
@@ -283,7 +284,7 @@ class TestInProcess:
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         program = tmp_path / "prog.txt"
-        esolangs.to_file(REFERENCE, esolangs.generate(REFERENCE, "1101"), program)
+        serialization.to_file(REFERENCE, esolangs.generate(REFERENCE, "1101"), program)
         stdin = esolangs.encode_inputs(REFERENCE, [1, 0])
         out = call_main(["run", REFERENCE, str(program)], capsys, stdin=stdin)
         assert esolangs.read_answer(REFERENCE, out) == "0"
@@ -346,7 +347,7 @@ def test_width_option(
         assert max(len(line) for line in out.rstrip("\n").split("\n")) <= limit
         assert "\n" in out.rstrip("\n")
     if runs:
-        assert esolangs.run(REFERENCE, out, stdin="011").output == "0"
+        assert esolangs.run(REFERENCE, out, stdin="011").unwrap().output == "0"
 
 
 class TestHelp:
@@ -416,12 +417,12 @@ class TestOutputAndAbridging:
         data = capsysbinary.readouterr().out
         expected = esolangs.generate(REFERENCE, "01").source + "\n"
         assert gzip.decompress(data).decode() == expected
-        assert esolangs.run(REFERENCE, data, stdin="1").output == "1"
+        assert esolangs.run(REFERENCE, data, stdin="1").unwrap().output == "1"
 
         declaration = LANGUAGES[REFERENCE]
         source = ",."
         backend = BooleanBackend(entrypoint=lambda _request: source)
-        scope = esolangs.Catalog([replace(declaration, backend=backend)])
+        scope = Catalog([replace(declaration, backend=backend)])
         monkeypatch.setattr(_table, "CATALOG", scope)
         for flags in ([], ["--gzip"]):
             args = ["esolangs", "generate", *flags, REFERENCE, "01"]
@@ -429,11 +430,11 @@ class TestOutputAndAbridging:
             main()
             rendered, diagnostic = capsysbinary.readouterr()
             assert not diagnostic
-            assert esolangs.run(REFERENCE, rendered, stdin="1").output == "1"
+            assert esolangs.run(REFERENCE, rendered, stdin="1").unwrap().output == "1"
 
         source += "\ud800"
         artifact = scope.bind(REFERENCE).generate("01")
-        assert scope.bind(REFERENCE).run(artifact, stdin="1").output == "1"
+        assert scope.bind(REFERENCE).run(artifact, stdin="1").unwrap().output == "1"
         for flags in ([], ["--gzip"]):
             monkeypatch.setattr(
                 sys, "argv", ["esolangs", "generate", *flags, REFERENCE, "01"]
@@ -487,7 +488,7 @@ class TestOutputAndAbridging:
         _generate(repaired[2:])
         path = tmp_path / "program.png"
         path.write_bytes(capsysbinary.readouterr().out)
-        assert esolangs.from_file(_RASTER, path).scale == 2
+        assert serialization.from_file(_RASTER, path).scale == 2
         encoded = run_cli("encode-inputs", _RASTER, "1")
         assert encoded.returncode == 0, encoded.stderr
         execution = run_cli("run", _RASTER, str(path), stdin=encoded.stdout)
@@ -561,7 +562,7 @@ class TestOutputAndAbridging:
         label = "clear\x1b[2J\nlabel"
         shown = r"clear\x1b[2J\nlabel"
         raster = LANGUAGES[_RASTER]
-        scope = esolangs.Catalog([replace(raster, name=label)])
+        scope = Catalog([replace(raster, name=label)])
         with (
             patch.object(_table, "CATALOG", scope),
             patch.object(sys.stdout, "isatty", lambda: True),
@@ -571,7 +572,7 @@ class TestOutputAndAbridging:
                 f"{shown} generates a PNG; redirect stdout to a file\n",
             )
         bound = scope.bind(raster.id)
-        assert bound.evaluate(bound.generate("01"), [1]).answer == "1"
+        assert bound.generate("01").evaluate([1]).answer == "1"
 
         text = LANGUAGES[
             first(
@@ -582,7 +583,7 @@ class TestOutputAndAbridging:
                 width_effect="none",
             )
         ]
-        scope = esolangs.Catalog([replace(text, name=label)])
+        scope = Catalog([replace(text, name=label)])
         with patch.object(_table, "CATALOG", scope):
             source, error = call_both(["generate", "--width=3", text.id, "01"], capsys)
         assert error == (
@@ -590,7 +591,7 @@ class TestOutputAndAbridging:
             "the generator retains its original layout\n"
         )
         bound = scope.bind(text.id)
-        result = bound.run(source, stdin=bound.encode_inputs([1]))
+        result = bound.run(source, stdin=bound.encode_inputs([1])).unwrap()
         assert bound.read_answer(result.output) == "1"
 
 
@@ -608,7 +609,7 @@ def _check_dialect_repair(language, capsysbinary, monkeypatch) -> None:
         observed.append(choices)
 
     runtime = replace(declaration.runtime, dialect_schema=schema, dialect=validate)
-    scope = esolangs.Catalog([replace(declaration, runtime=runtime)])
+    scope = Catalog([replace(declaration, runtime=runtime)])
     monkeypatch.setattr(_table, "CATALOG", scope)
 
     class Diagnostic(StringIO):
@@ -666,7 +667,7 @@ def _check_dialect_repair(language, capsysbinary, monkeypatch) -> None:
                 _generate(repaired[2:])
                 assert observed[-1] == expected
                 source = capsysbinary.readouterr().out
-                assert original.read_answer(original.run(source).output) == "1"
+                assert original.read_answer(original.run(source).unwrap().output) == "1"
 
     with monkeypatch.context() as active:
         stderr = Diagnostic("ascii", None)
@@ -787,7 +788,7 @@ def test_option_passes_cannot_steal_another_options_value(capsys, tmp_path) -> N
     path = _program(tmp_path, ",.")
     for args in (["--settings", "{}"], ["-s", "{}"], ["-s={}"]):
         program = call_main(["generate", *args, REFERENCE, "01"], capsys)
-        assert esolangs.run(REFERENCE, program, stdin="1").output == "1"
+        assert esolangs.run(REFERENCE, program, stdin="1").unwrap().output == "1"
         assert call_main(["run", *args, REFERENCE, path], capsys, stdin="Q") == "Q"
 
 

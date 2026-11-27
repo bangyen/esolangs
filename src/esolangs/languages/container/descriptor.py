@@ -12,7 +12,7 @@ from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._backend import BooleanBackend, ConstructedLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -20,9 +20,10 @@ def _backend() -> BackendDefinition:
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.container.generator", "container_request"
         ),
-        layout_width=True,
-        layout_balance=True,
-        no_wrap="each line declares a container or one of its rules",
+        layout=ConstructedLayout(
+            layout_balance=True,
+            no_wrap="each line declares a container or one of its rules",
+        ),
     )
 
 
@@ -37,7 +38,7 @@ LANGUAGE = LanguageDeclaration(
         source_policy=LineSourcePolicy(),
         # Wiki: the empty container sets IN "with EOF returning 0".
         eof="an exhausted read sets IN to the spec's 0",
-    ),
+    ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         note="Container prints the answer; module.run returns the EXIT code.",

@@ -12,7 +12,7 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.registry._backend import BooleanBackend, Shape
+    from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -20,9 +20,12 @@ def _backend() -> BackendDefinition:
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.chicken.generator", "chicken_request"
         ),
-        layout_width=False,
+        layout=SourceLayout(
+            no_wrap=(
+                "a line break is the instruction boundary and a blank line is a cell"
+            ),
+        ),
         shape=Shape.LOOKUP,
-        no_wrap="a line break is the instruction boundary and a blank line is a cell",
     )
 
 
@@ -35,7 +38,7 @@ LANGUAGE = LanguageDeclaration(
         capabilities=CAPABILITIES,
         category="stack_based",
         eof="a short input is a shorter string; a missing bit is not 1, so reads 0",
-    ),
+    ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         input_shape="char_stream",

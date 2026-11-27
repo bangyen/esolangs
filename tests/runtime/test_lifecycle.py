@@ -13,7 +13,7 @@ from esolangs import vm
 from esolangs.debugger import make_debugger
 from esolangs.exceptions import ExecutionTimeoutError
 from esolangs.registry import LANGUAGES
-from esolangs.runtime._drive import drive, drive_periodic, finalize
+from esolangs.runtime._drive import drive, drive_periodic, drive_until_repeat, finalize
 from esolangs.runtime._execution import interpreter_module
 from esolangs.runtime._lifecycle import (
     HALTED_REPORT,
@@ -197,10 +197,12 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
             continue
         source, stdin = SAMPLES[name]
         seed = language.runtime.reproducible_seed if language.runtime.random else None
-        native = esolangs.run(name, source, stdin=stdin, seed=seed)
+        native = esolangs.run(name, source, stdin=stdin, seed=seed).unwrap()
         with guarded_worker():
             assert (
-                esolangs.run(name, source, stdin=stdin, seed=seed, isolated=True)
+                esolangs.run(
+                    name, source, stdin=stdin, seed=seed, isolated=True
+                ).unwrap()
                 == native
             )
         module = interpreter_module(name)
@@ -238,14 +240,14 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
             assert debug.snapshot() == snapshot
             assert debug.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
             assert debug.observation == result
-            assert esolangs.run(name, source, stdin=stdin, seed=seed) == native
+            assert esolangs.run(name, source, stdin=stdin, seed=seed).unwrap() == native
             control.setattr(
                 module,
                 language.runtime.completion_entrypoint,
                 lambda *_args, **_options: HALTED_REPORT,
             )
             with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
-                esolangs.run(name, source, stdin=stdin, seed=seed)
+                esolangs.run(name, source, stdin=stdin, seed=seed).unwrap()
 
 
 def test_native_completion_sets_preserve_the_stepped_policy():
@@ -322,7 +324,7 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
         caps = language.runtime.capabilities
         source, stdin = SAMPLES[name]
         seed = language.runtime.reproducible_seed if language.runtime.random else None
-        native = esolangs.run(name, source, stdin=stdin, seed=seed)
+        native = esolangs.run(name, source, stdin=stdin, seed=seed).unwrap()
         assert native.completion.kind is Completion.HALTED
         module = interpreter_module(name)
         with monkeypatch.context() as control:
@@ -383,14 +385,14 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
             assert debug.snapshot() == snapshot
             assert debug.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "halted"
             assert debug.observation == result
-            assert esolangs.run(name, source, stdin=stdin, seed=seed) == native
+            assert esolangs.run(name, source, stdin=stdin, seed=seed).unwrap() == native
             control.setattr(
                 module,
                 language.runtime.completion_entrypoint,
                 lambda *_args, **_options: POST_HALT_REPORT,
             )
             with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
-                esolangs.run(name, source, stdin=stdin, seed=seed)
+                esolangs.run(name, source, stdin=stdin, seed=seed).unwrap()
 
 
 def test_every_runtime_declares_preparation_and_capabilities():
@@ -431,3 +433,20 @@ def test_every_runtime_declares_preparation_and_capabilities():
         for field in ("machine_preparation", "completion_entrypoint"):
             with pytest.raises(ValueError, match="declared entry point"):
                 replace(runtime, **{field: ""})
+
+
+def test_exact_repeat_retains_the_first_step_after_a_long_prefix():
+    class Machine:
+        halted = False
+        position = 0
+
+        def snapshot(self):
+            return (self.position,)
+
+        def step(self):
+            self.position = self.position + 1 if self.position < 4102 else 4096
+
+    machine = Machine()
+    cycle = drive_until_repeat(machine).cycle
+    assert cycle == BoundaryCycle((4096,), 4096, 4103, 1)
+    assert machine.position == 4096

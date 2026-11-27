@@ -4,12 +4,11 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import ArgumentError
+from esolangs.generation.reflow import balance_program, wrap_program
 from esolangs.generation.wrap import (
-    balance_program,
     balance_score,
     wrap_chars,
     wrap_grid,
-    wrap_program,
     wrap_space_delimited,
 )
 from esolangs.registry import LANGUAGES, SourceKind
@@ -75,7 +74,7 @@ def test_balance_executes(name: str, table: str) -> None:
     for row, expected in enumerate(table):
         bits = row_bits(row, inputs)
         if esolangs.describe(name).parameterized:
-            source, stdin = esolangs.instantiate(name, program, bits), ""
+            source, stdin = esolangs.Language(name).instantiate(program, bits), ""
         else:
             source, stdin = program, esolangs.encode_inputs(name, bits)
         assert (

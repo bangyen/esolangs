@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 from esolangs.artifacts import BooleanEvaluation, ProgramArtifact
 from esolangs.debugger import Debugger
@@ -13,7 +14,6 @@ from esolangs.outcomes import ExecutionOutcome
 # The generated initializer resolves the base dataclass's annotations here.
 from esolangs.registry._catalog import Catalog as Catalog
 from esolangs.registry._catalog import get_catalog, resolve_origin
-from esolangs.results import ExecutionResult
 from esolangs.runtime._artifact_source import check_program
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._prepared import _PreparedRuntime
@@ -34,6 +34,18 @@ class PreparedProgram(_PreparedRuntime):
     The public artifact retains compressed source and its export limits.
     """
 
+    _evaluate_row: (
+        Callable[
+            [
+                list[int] | tuple[int, ...],
+                ExecutionLimits | None,
+                _PreparedRuntime | None,
+            ],
+            BooleanEvaluation,
+        ]
+        | None
+    ) = field(default=None, init=False, repr=False, compare=False)
+
     def __post_init__(self) -> None:
         """Validate source and retain its machine preparation."""
         if not _has_backing_type(self.artifact, ProgramArtifact):
@@ -51,7 +63,7 @@ class PreparedProgram(_PreparedRuntime):
         self._bind_artifact(artifact, catalog)
         self._bind_machine()
 
-    def execute(
+    def run(
         self,
         *,
         stdin: InputSource = "",
@@ -80,28 +92,18 @@ class PreparedProgram(_PreparedRuntime):
         limits: ExecutionLimits | None = None,
     ) -> BooleanEvaluation:
         """Evaluate a generated stdin row against the retained preparation."""
-        from esolangs.operations.evaluation import evaluate_artifact
+        from esolangs.exceptions import ArgumentError
+        from esolangs.operations.evaluation import _prepare_evaluator
 
-        return evaluate_artifact(
-            self._runnable_artifact,
-            bits,
-            limits=limits,
-            catalog=self.catalog,
-            prepared=self,
-        )
-
-    def run(
-        self,
-        *,
-        stdin: InputSource = "",
-        limits: ExecutionLimits | None = None,
-        seed: int | None = None,
-        isolated: bool = False,
-    ) -> ExecutionResult:
-        """Run fresh state; arguments and errors follow :func:`esolangs.run`."""
-        return self.execute(
-            stdin=stdin, limits=limits, seed=seed, isolated=isolated
-        ).unwrap()
+        if limits is not None and not _has_backing_type(limits, ExecutionLimits):
+            raise ArgumentError("limits must be ExecutionLimits or None")
+        evaluator = getattr(self, "_evaluate_row", None)
+        if evaluator is None:
+            evaluator = _prepare_evaluator(
+                self._runnable_artifact, catalog=self.catalog
+            )
+            object.__setattr__(self, "_evaluate_row", evaluator)
+        return evaluator(bits, limits, self)
 
     def make_debugger(
         self, *, stdin: InputSource = "", seed: int | None = None

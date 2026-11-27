@@ -79,12 +79,16 @@ class TestGraphemeTable:
         for row in (0, 5461, len(table) - 1):
             bits = [(row >> (13 - i)) & 1 for i in range(14)]
             stdin = esolangs.encode_inputs("Grapheme", bits)
-            got = execute(
-                "Grapheme",
-                program,
-                stdin=stdin,
-                limits=esolangs.ExecutionLimits(execution_timeout=60),
-            ).output
+            got = (
+                execute(
+                    "Grapheme",
+                    program,
+                    stdin=stdin,
+                    limits=esolangs.ExecutionLimits(execution_timeout=60),
+                )
+                .unwrap()
+                .output
+            )
             assert esolangs.read_answer("Grapheme", got) == table[row], row
 
     def test_an_off_by_one_shift_returns_a_wrong_answer(
@@ -100,7 +104,7 @@ class TestGraphemeTable:
 
 @pytest.mark.parametrize("mode", ["between_letters", "after_each_letter"])
 def test_generator_literals_are_exact(mode: str) -> None:
-    from esolangs.generation.helpers import read_at
+    from esolangs.generation.projection import read_at
     from esolangs.languages.grapheme.generator import grapheme
 
     assert boolean.read_at is read_at

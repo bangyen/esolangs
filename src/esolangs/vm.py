@@ -24,7 +24,7 @@ from collections.abc import Callable, Hashable
 from dataclasses import replace
 from typing import Protocol, runtime_checkable
 
-from esolangs._cycles import _check_driver, _check_driver_fields, _drive_until_halt
+from esolangs._cycles import _drive_until_halt
 from esolangs._cycles import (
     run_until_halt as run_until_halt,
 )
@@ -55,10 +55,10 @@ from esolangs.runtime._drive import (
 )
 from esolangs.runtime._execution import (
     check_seed_for,
-    interpreter_errors,
     interpreter_module,
 )
 from esolangs.runtime._input import CheckedInput, InputSource, check_input
+from esolangs.runtime._interpreter_errors import interpreter_errors
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime._prepared import (
     _check_source_options,
@@ -76,7 +76,7 @@ from esolangs.runtime._vm_adapter import (
     _raise_halt_fault,
     _retain_fault_steps,
 )
-from esolangs.runtime._vm_protocol import VM
+from esolangs.runtime._vm_protocol import VM, _check_driver, _check_driver_fields
 from esolangs.runtime.io import ScriptedIO
 from esolangs.settings import DialectSettings
 

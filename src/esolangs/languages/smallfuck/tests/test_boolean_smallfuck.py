@@ -8,18 +8,20 @@ import pytest
 
 import esolangs
 from esolangs import run as execute
+from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.debugger import make_vm
 from esolangs.generation.anf import anf_coefficients
 from esolangs.generation.helpers import in_input_order
 from esolangs.generation.lookup import constant_output
+from esolangs.languages.smallfuck import _tree
 from esolangs.languages.smallfuck import generator as boolean
+from esolangs.languages.smallfuck._tree import _smallfuck_tree
 from esolangs.languages.smallfuck.generator import (
     BAND,
     PAIR,
     _paired_roots,
     _smallfuck_ordered,
-    _smallfuck_tree,
     smallfuck,
 )
 from esolangs.languages.smallfuck.interpreter import run
@@ -99,11 +101,13 @@ def test_constant_arms_and_banded_results_shrink_the_tree() -> None:
     assert len(template.source) <= 641
     for row, expected in enumerate(table):
         bits = [int(bit) for bit in format(row, "06b")]
-        program = esolangs.instantiate("Smallfuck", template, bits)
+        program = esolangs.Language("Smallfuck").instantiate(template, bits)
         assert (
             execute(
                 "Smallfuck", program, limits=esolangs.ExecutionLimits(max_steps=10_000)
-            ).output
+            )
+            .unwrap()
+            .output
             == expected
         )
 
@@ -117,8 +121,10 @@ def test_fresh_setters_lower_the_public_floor() -> None:
             assert max(map(len, template.source.splitlines())) == 1
             for row, expected in enumerate(table):
                 bits = [int(bit) for bit in format(row, f"0{inputs}b")]
-                source = esolangs.instantiate("Smallfuck", template, bits, width=1)
-                assert execute("Smallfuck", source).output == expected
+                source = esolangs.Language("Smallfuck").instantiate(
+                    template, bits, width=1
+                )
+                assert execute("Smallfuck", source).unwrap().output == expected
 
 
 @pytest.mark.parametrize("restored", [False, True])
@@ -126,18 +132,20 @@ def test_narrow_smallfuck_saved_provenance(*, restored: bool) -> None:
     table = "0110"
     template = esolangs.generate("Smallfuck", table, width=1)
     source = (
-        esolangs.from_json("Smallfuck", esolangs.to_json("Smallfuck", template))
+        serialization.from_json(
+            "Smallfuck", serialization.to_json("Smallfuck", template)
+        )
         if restored
         else template
     )
     for row, expected in enumerate(table):
-        program = esolangs.instantiate(
-            "Smallfuck", source, [row >> 1, row & 1], width=1, truth_table=table
+        program = esolangs.Language("Smallfuck").instantiate(
+            source, [row >> 1, row & 1], width=1, truth_table=table
         )
         assert max(map(len, program.source.splitlines())) == 1
-        assert execute("Smallfuck", program).output == expected
+        assert execute("Smallfuck", program).unwrap().output == expected
     with pytest.raises(ValueError, match="does not compute that table"):
-        esolangs.instantiate("Smallfuck", source, [0, 1], truth_table="1001")
+        esolangs.Language("Smallfuck").instantiate(source, [0, 1], truth_table="1001")
 
 
 def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
@@ -152,8 +160,10 @@ def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
             assert (
                 execute(
                     "Smallfuck",
-                    esolangs.instantiate("Smallfuck", template, bits),
-                ).output
+                    esolangs.Language("Smallfuck").instantiate(template, bits),
+                )
+                .unwrap()
+                .output
                 == table[row]
             )
 
@@ -342,7 +352,7 @@ def test_one_pair_keeps_completed_constant_paths_and_fixed_code_bits(word) -> No
             [PAIR] * 4,
             [int(bit) for bit in f"{row:04b}"],
         )
-        assert execute("Smallfuck", program).output == expected
+        assert execute("Smallfuck", program).unwrap().output == expected
 
 
 @pytest.mark.parametrize("n", [4, 9])
@@ -360,14 +370,15 @@ def test_davio_weights_use_spare_band_cells(
     for row in range(0, 1 << n, max(1, (1 << n) // 16)):
         assert run_filled(run, template, [PAIR] * n, row, n) == table[row]
 
-    assert boolean.anf_coefficients is anf_coefficients
-    assert boolean.constant_output is constant_output
-    for name, broken, table, row, expected in (
-        ("anf_coefficients", lambda _: (0,) * 4, "0001", 3, "1"),
-        ("constant_output", lambda _: "1", "00000010", 0, "0"),
+    assert _tree.anf_coefficients is anf_coefficients
+    assert _tree.constant_output is boolean.constant_output is constant_output
+    for modules, name, broken, table, row, expected in (
+        ((_tree,), "anf_coefficients", lambda _: (0,) * 4, "0001", 3, "1"),
+        ((_tree, boolean), "constant_output", lambda _: "1", "00000010", 0, "0"),
     ):
         with monkeypatch.context() as fault:
-            fault.setattr(boolean, name, broken)
+            for module in modules:
+                fault.setattr(module, name, broken)
             n = len(table).bit_length() - 1
             assert run_filled(run, smallfuck(table), [PAIR] * n, row, n) != expected
 
@@ -397,7 +408,7 @@ def _check_constants() -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("Smallfuck", bit * (1 << n), **options)
                 for bits in ([0] * n, [1] * n):
-                    program = esolangs.instantiate("Smallfuck", template, bits)
+                    program = esolangs.Language("Smallfuck").instantiate(template, bits)
                     assert "[" not in program.source
                     assert "]" not in program.source
                     io = ScriptedIO("7")

@@ -8,6 +8,8 @@ import pytest
 from esolangs import ExecutionLimits, ExecutionResult, InputExhaustedError, Language
 from esolangs.debugger import Debugger, make_debugger
 from esolangs.exceptions import HaltError, InterpreterLimitError
+from esolangs.languages.painfuck._transition import _advance as _advance_sparse
+from esolangs.languages.painfuck._transition import _get, _put
 from esolangs.languages.painfuck.interpreter import _Machine as Painfuck
 from esolangs.languages.painfuck.interpreter import prepare_machine
 from esolangs.runtime._state import WorkspaceVariant
@@ -29,7 +31,6 @@ from tests.support.vm_support import assert_random_steps_reproduce
 
 _interpreter = importlib.import_module("esolangs.languages.painfuck.interpreter")
 run = _interpreter.run
-_put = _interpreter._put
 
 
 def _set(tape: tuple[int, ...], ptr: int, value: int) -> tuple[int, ...]:
@@ -43,7 +44,7 @@ def _advance(state, prog, n, reads, coins):
     cells = (tuple(i for i, _ in kept), tuple(v for _, v in kept))
     span = (-origin, len(tape) - 1 - origin)
     sparse = (cells, loop, ptr - origin, ind, rep, span)
-    (cells, loop, pos, ind, rep, span), effects = _interpreter._advance(
+    (cells, loop, pos, ind, rep, span), effects = _advance_sparse(
         sparse, prog, n, reads, coins
     )
     dense = _interpreter._dense(cells, span)
@@ -169,7 +170,7 @@ def test_read_number_rejects_garbage() -> None:
         plan = api.prepare(_encode(commands))
         expected = ExecutionResult("2", position, reads, 0, steps=2)
         for isolated in (False, True):
-            outcome = plan.execute(stdin=stdin, limits=limits, isolated=isolated)
+            outcome = plan.run(stdin=stdin, limits=limits, isolated=isolated)
             assert type(outcome.error) is HaltError
             assert outcome.observation == expected
         machine = plan.make_debugger(stdin=stdin)
@@ -192,7 +193,7 @@ def test_read_number_rejects_garbage() -> None:
             assert machine.ip == 3
             assert machine.snapshot() == saved
 
-    valid = api.run(_encode("poioe"), stdin="7", limits=limits)
+    valid = api.run(_encode("poioe"), stdin="7", limits=limits).unwrap()
     assert (valid.output, valid.input_reads, valid.steps) == ("27", 1, 5)
 
 
@@ -224,7 +225,7 @@ def _check_repeated_port_retry(target, stdin, *, refusal, monkeypatch) -> None:
     with monkeypatch.context() as port:
         port.setattr(interpreter, "draw", draw_zero)
         port.setattr(ScriptedIO, operand, read_operand)
-        expected = api.run(source, stdin=stdin, limits=limits, seed=0)
+        expected = api.run(source, stdin=stdin, limits=limits, seed=0).unwrap()
         assert (expected.output, expected.input_reads, expected.steps) == (
             "7" if numeric else "g",
             7,
@@ -564,9 +565,9 @@ def test_branch_search_keeps_clean_and_faulting_outcomes(
     for program, error in (("yj", InputExhaustedError), ("yb", HaltError)):
         source = _encode(program)
         limits = ExecutionLimits(max_steps=1)
-        assert api.run(source, seed=0, limits=limits).steps == 1
+        assert api.run(source, seed=0, limits=limits).unwrap().steps == 1
         with pytest.raises(error):
-            api.run(source, seed=4, limits=limits)
+            api.run(source, seed=4, limits=limits).unwrap()
         machine = api.make_vm(source, seed=4)
         saved = machine.snapshot()
         with pytest.raises(TimeoutError, match="coin outcomes"):
@@ -583,7 +584,7 @@ def test_branch_search_keeps_clean_and_faulting_outcomes(
     ):
         source = _encode(target)
         limits = ExecutionLimits(max_steps=steps)
-        expected = api.run(source, seed=4, limits=limits)
+        expected = api.run(source, seed=4, limits=limits).unwrap()
         assert (expected.output, expected.steps) == (answer, steps)
         attempts = []
         faults = 2 if accepted < len(answer) else 1
@@ -722,9 +723,7 @@ def test_branching_limit_admits_exactly_its_outcomes() -> None:
     assert pending != initial
     outcomes = machine.branching_successors(pending, 64)
     assert outcomes is not None
-    assert {_interpreter._get(state[0], 0) for state in outcomes} == set(
-        range(0, 13, 2)
-    )
+    assert {_get(state[0], 0) for state in outcomes} == set(range(0, 13, 2))
     assert machine.branching_snapshot() == pending
     assert coins.draws == 2  # Analysis used only the remembered first draw.
     machine.step()

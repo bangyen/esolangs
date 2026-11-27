@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field, fields
+from copy import deepcopy
+from dataclasses import dataclass, field, fields, replace
 from inspect import getattr_static
 from reprlib import recursive_repr
+from typing import Any, Self, cast
 
 import esolangs
 from esolangs._bindings import (
@@ -40,6 +42,7 @@ from esolangs.runtime.memory import repr_value
 __all__ = [
     "Artifact",
     "BooleanEvaluation",
+    "BoundRow",
     "ProgramArtifact",
     "TemplateArtifact",
     "TemplateBindings",
@@ -112,7 +115,52 @@ def _restore_artifact_slots(artifact: Artifact, state: list[object]) -> None:
 
 
 @dataclass(frozen=True, slots=True)
-class ProgramArtifact[Source: Program]:
+class BoundRow:
+    """Runnable artifact and literal stdin for one Boolean row."""
+
+    program: ProgramArtifact[Program]
+    stdin: str
+
+
+class _CatalogOwner:
+    """Live evaluation scope. Portable and pickle records carry source data only.
+
+    ``copy.copy``, ``copy.deepcopy`` and ``copy.replace`` keep the scope;
+    ``dataclasses.replace`` has no hook and drops it.
+    """
+
+    __slots__ = ("_catalog",)
+
+    def _evaluation_catalog(
+        self, catalog: esolangs.registry.Catalog | None
+    ) -> esolangs.registry.Catalog | None:
+        return catalog if catalog is not None else getattr(self, "_catalog", None)
+
+    def _keep_catalog[T: _CatalogOwner](self, other: T) -> T:
+        catalog = getattr(self, "_catalog", None)
+        return other if catalog is None else bind_catalog(other, catalog)
+
+    def __copy__(self) -> Self:
+        live: Any = self
+        clone = object.__new__(type(self))
+        cast("Any", clone).__setstate__(live.__getstate__())
+        return self._keep_catalog(clone)
+
+    def __deepcopy__(self, memo: dict[int, object]) -> Self:
+        live: Any = self
+        clone = object.__new__(type(self))
+        memo[id(self)] = clone
+        cast("Any", clone).__setstate__(deepcopy(live.__getstate__(), memo))
+        # The catalog is a shared immutable scope, not copied data.
+        return self._keep_catalog(clone)
+
+    def __replace__(self, /, **changes: object) -> Self:
+        replaced: Self = replace(cast("Any", self), **changes)
+        return self._keep_catalog(replaced)
+
+
+@dataclass(frozen=True, slots=True)
+class ProgramArtifact[Source: Program](_CatalogOwner):
     """Runnable source with its language and retained dialect choices."""
 
     source: Source
@@ -160,17 +208,26 @@ class ProgramArtifact[Source: Program]:
             f"input_arity={repr_value(self.input_arity)})"
         )
 
+    def bind(self, bits: list[int] | tuple[int, ...]) -> BoundRow:
+        """Return this row's runnable program and stdin."""
+        from esolangs.operations.evaluation import _row_binder
+
+        _, _, bind = _row_binder(self, catalog=self._evaluation_catalog(None))
+        return bind(bits)
+
     def evaluate(
         self,
         bits: list[int] | tuple[int, ...],
         *,
         limits: ExecutionLimits | None = None,
-        catalog: esolangs.Catalog | None = None,
+        catalog: esolangs.registry.Catalog | None = None,
     ) -> BooleanEvaluation:
-        """Run a Boolean row in the supplied or installed catalog."""
+        """Run a Boolean row in its owning catalog or an explicit override."""
         from esolangs.operations.evaluation import evaluate_artifact
 
-        return evaluate_artifact(self, bits, limits=limits, catalog=catalog)
+        return evaluate_artifact(
+            self, bits, limits=limits, catalog=self._evaluation_catalog(catalog)
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,10 +295,11 @@ def _freeze_span(span: tuple[int, int]) -> tuple[int, int]:
 
 
 @dataclass(frozen=True, slots=True)
-class TemplateArtifact:
+class TemplateArtifact(_CatalogOwner):
     """Text with explicit input bindings; never runnable source.
 
-    The generation width, when present, identifies the layout to check.
+    Generated templates retain the requested width and balance. Older records
+    may have only a width or no layout metadata.
     """
 
     source: str
@@ -252,6 +310,19 @@ class TemplateArtifact:
     generation_width: int | None = field(
         default=None, kw_only=True, repr=False, compare=False
     )
+
+    generation_balance: bool | None = field(
+        default=None, kw_only=True, repr=False, compare=False
+    )
+
+    def _check_layout(self) -> None:
+        width = check_width(self.generation_width)
+        balance = self.generation_balance
+        if balance is not None and type(balance) is not bool:
+            raise TemplateError("generation_balance must be True, False or None")
+        if balance and width is not None:
+            raise TemplateError("balanced templates cannot have a generation width")
+        object.__setattr__(self, "generation_width", width)
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         """Use named pickle state for frozen slotted dataclass subclasses."""
@@ -292,8 +363,7 @@ class TemplateArtifact:
         except (TypeError, ValueError) as error:
             raise TemplateError(str(error)) from error
 
-        width = check_width(self.generation_width)
-        object.__setattr__(self, "generation_width", width)
+        self._check_layout()
 
     def __getstate__(self) -> dict[str, object]:
         """Store template fields by name."""
@@ -301,40 +371,65 @@ class TemplateArtifact:
 
     def __setstate__(self, state: dict[str, object]) -> None:
         """Restore exactly the fields of the template being unpickled."""
+        if isinstance(state, dict) and "generation_balance" not in state:
+            state = {**state, "generation_balance": None}
         if not isinstance(state, dict) or state.keys() != {
             item.name for item in fields(self)
         }:
             raise ValueError("template pickle requires all named fields")
         for name, value in state.items():
             object.__setattr__(self, name, value)
-        object.__setattr__(self, "generation_width", check_width(self.generation_width))
+        self._check_layout()
+
+    def bind(self, bits: list[int] | tuple[int, ...]) -> BoundRow:
+        """Return this row's runnable program and stdin."""
+        from esolangs.operations.evaluation import _row_binder
+
+        _, _, bind = _row_binder(self, catalog=self._evaluation_catalog(None))
+        return bind(bits)
 
     def evaluate(
         self,
         bits: list[int] | tuple[int, ...],
         *,
         limits: ExecutionLimits | None = None,
-        catalog: esolangs.Catalog | None = None,
+        catalog: esolangs.registry.Catalog | None = None,
     ) -> BooleanEvaluation:
-        """Run a Boolean row in the supplied or installed catalog."""
+        """Run a Boolean row in its owning catalog or an explicit override."""
         from esolangs.operations.evaluation import evaluate_artifact
 
-        return evaluate_artifact(self, bits, limits=limits, catalog=catalog)
+        return evaluate_artifact(
+            self, bits, limits=limits, catalog=self._evaluation_catalog(catalog)
+        )
 
     def fill(self, bits: list[int] | tuple[int, ...]) -> ProgramArtifact[str]:
         """Bind inputs without rescanning the immutable template's runs.
 
-        Needs no catalog, unlike :func:`esolangs.instantiate`, which also
+        Needs no catalog, unlike :func:`esolangs.Language.instantiate`, which also
         checks the language and table and re-wraps.
         """
         inputs = len(self.bindings.setters)
         bits = check_bits(bits, "bits", allow_empty=inputs == 0)
         check_bit_count(bits, inputs, f"{self.language} template")
-        return ProgramArtifact(
+        filled = ProgramArtifact(
             fill_spans(self.source, self.bindings.setters, bits, self.spans),
             self.language,
             settings=self.settings,
         )
+        catalog = self._evaluation_catalog(None)
+        return filled if catalog is None else bind_catalog(filled, catalog)
 
 
 type Artifact = ProgramArtifact[Program] | TemplateArtifact
+
+# Each dataclass installs its own ``__replace__``; restore the scoped one.
+ProgramArtifact.__replace__ = _CatalogOwner.__replace__  # type: ignore[method-assign]
+TemplateArtifact.__replace__ = _CatalogOwner.__replace__  # type: ignore[method-assign]
+
+
+def bind_catalog[T: _CatalogOwner](
+    artifact: T, catalog: esolangs.registry.Catalog
+) -> T:
+    """Attach the live catalog to a freshly constructed artifact."""
+    object.__setattr__(artifact, "_catalog", catalog)
+    return artifact

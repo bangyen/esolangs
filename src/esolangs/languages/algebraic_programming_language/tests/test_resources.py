@@ -5,6 +5,7 @@ import random
 import pytest
 
 import esolangs
+from checks.certification.resource_evidence import resource_bounds
 from esolangs import run
 from esolangs.languages.algebraic_programming_language.generator import (
     _apl_reduced_ordered,
@@ -16,7 +17,6 @@ from esolangs.languages.algebraic_programming_language.interpreter import _Machi
 from esolangs.operations.boolean_io import read_answer
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from scripts.docs.resource_evidence import resource_bounds
 
 NAME = "Algebraic Programming Language"
 
@@ -103,5 +103,7 @@ def test_named_groups_keep_large_input_bindings(n) -> None:
     assert definitions > (26 if n == 10 else 0)
     for row in (0, (1 << n) // 2, (1 << n) - 1):
         bits = [int(bit) for bit in format(row, f"0{n}b")]
-        actual = run(NAME, source, stdin=esolangs.encode_inputs(NAME, bits)).output
+        actual = (
+            run(NAME, source, stdin=esolangs.encode_inputs(NAME, bits)).unwrap().output
+        )
         assert read_answer(NAME, actual) == table[row]

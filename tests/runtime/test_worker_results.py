@@ -14,11 +14,13 @@ from esolangs.registry import LANGUAGES
 from esolangs.results import ExecutionResult
 from esolangs.runtime import _snapshot_wire
 from esolangs.runtime._execution import interpreter_module
+from esolangs.runtime._failure_wire import _failure_wire
 from esolangs.runtime._lifecycle import BoundaryCycle, Completion, CompletionReport
 from esolangs.runtime._proof import CycleDecision
 from esolangs.runtime._request_wire import encode_request
 from esolangs.runtime._result_wire import decode_result, encode_decision, encode_result
 from esolangs.runtime._snapshot_wire import _state_from_wire, _state_wire
+from esolangs.runtime._worker_main import _worker
 from esolangs.vm import make_vm
 from tests.support.execution import run_observed
 from tests.support.reference import REFERENCE
@@ -45,7 +47,7 @@ def _assert_catalog_snapshot_round_trips(result, interpreter_only_samples):
             artifact = esolangs.generate(name, "01")
             cases = [
                 (
-                    esolangs.instantiate(name, artifact, [row])
+                    esolangs.Language(name).instantiate(artifact, [row])
                     if spec.parameterized
                     else artifact,
                     "" if spec.parameterized else esolangs.encode_inputs(name, [row]),
@@ -87,7 +89,7 @@ def test_snapshot_definitions_preserve_aliases_and_distinct_nodes(
 ) -> None:
     from typing import NamedTuple
 
-    from esolangs.runtime._json import worker_dumps, worker_loads
+    from esolangs.runtime._worker_json import worker_dumps, worker_loads
 
     first = (8,)
     second = tuple(iter(first))
@@ -207,7 +209,7 @@ def test_immutable_cycle_state_survives_json(interpreter_only_samples):
     )
     program = esolangs.generate(name, "01")
     if isinstance(program, esolangs.TemplateArtifact):
-        program = esolangs.instantiate(name, program, [1])
+        program = esolangs.Language(name).instantiate(program, [1])
     machine = make_vm(name, program)
     assert not machine.halted
     machine.step()
@@ -322,7 +324,7 @@ def test_immutable_cycle_state_survives_json(interpreter_only_samples):
             del changed[key]
         refuses(broken, "snapshot record")
 
-    from esolangs.runtime._json import worker_dumps, worker_loads
+    from esolangs.runtime._worker_json import worker_dumps, worker_loads
 
     for malformed in (
         {"bytes": "AA"},
@@ -441,8 +443,8 @@ def test_worker_refuses_partial_counters_and_wrong_periodic_steps() -> None:
 
 
 def test_large_worker_counters_keep_completion_proof_and_failure() -> None:
-    from esolangs.runtime._isolated import _failure_wire
-    from esolangs.runtime._json import worker_dumps
+    from esolangs.runtime._failure_wire import _failure_wire
+    from esolangs.runtime._worker_json import worker_dumps
 
     count = 1 << 18000
     cycle = BoundaryCycle((count,), count - 1, count, 1)
@@ -484,7 +486,7 @@ def test_large_worker_counters_keep_completion_proof_and_failure() -> None:
 
 
 def test_worker_integer_tag_is_lossless_and_canonical() -> None:
-    from esolangs.runtime._json import worker_dumps, worker_loads
+    from esolangs.runtime._worker_json import worker_dumps, worker_loads
 
     number = 1 << 18000
     literal = {"$python_integer": hex(number)}
@@ -498,7 +500,7 @@ def test_worker_integer_tag_is_lossless_and_canonical() -> None:
 
 @pytest.mark.parametrize("termination", [None, CycleDecision(halts=True, commands=0)])
 def test_successful_workers_must_report_known_input_counters(termination) -> None:
-    from esolangs.runtime._isolated import _decode_outcome
+    from esolangs.runtime._worker_response import _decode_outcome
 
     report = CompletionReport(Completion.HALTED) if termination is None else None
     unknown = ExecutionResult("prefix", None, None, None, completion=report)
@@ -520,12 +522,12 @@ def test_successful_workers_must_report_known_input_counters(termination) -> Non
 
 
 def test_worker_budget_errors_preserve_the_named_bound() -> None:
-    from esolangs.runtime import _isolated
+    from esolangs.runtime import _worker_response
 
     unknown = esolangs.ExecutionBudgetError("no phase declared")
     assert (
-        _isolated._decode_outcome(
-            json.dumps(_isolated._failure_wire(unknown)), expired=False
+        _worker_response._decode_outcome(
+            json.dumps(_failure_wire(unknown)), expired=False
         ).bound
         is None
     )
@@ -534,8 +536,8 @@ def test_worker_budget_errors_preserve_the_named_bound() -> None:
         (esolangs.ExecutionTimeoutError("preparation expired"), "preparation_timeout"),
     ):
         error.bound = bound
-        outcome = _isolated._decode_outcome(
-            json.dumps(_isolated._failure_wire(error)), expired=False
+        outcome = _worker_response._decode_outcome(
+            json.dumps(_failure_wire(error)), expired=False
         )
         assert type(outcome.error) is type(error)
         assert outcome.bound == bound
@@ -563,7 +565,9 @@ def test_seeded_worker_result_matches_native(language):
     template = esolangs.generate(language, "01")
     parameterized = LANGUAGES[language].parameterized
     source = (
-        esolangs.instantiate(language, template, [1]) if parameterized else template
+        esolangs.Language(language).instantiate(template, [1])
+        if parameterized
+        else template
     )
     stdin = "" if parameterized else esolangs.encode_inputs(language, [1])
     native = run_observed(language, source, stdin=stdin, seed=7)
@@ -647,7 +651,6 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
     import sys
 
     from esolangs.registry import SourceKind
-    from esolangs.runtime import _isolated
 
     _check_request_serialization(monkeypatch)
     _check_raster_acquisition_deadline(monkeypatch)
@@ -655,7 +658,7 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
     def serve(value):
         document = json.dumps(value) if isinstance(value, dict) else value
         monkeypatch.setattr(sys, "stdin", io.StringIO(document))
-        _isolated._worker()
+        _worker()
         return json.loads(capsys.readouterr().out.splitlines()[-1])["result"]
 
     request = encode_request(REFERENCE, "", "")
@@ -683,7 +686,7 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
     empty = encode_request(REFERENCE, esolangs.CompressedText.from_chunks(("",)), "")
     assert serve(empty) == ""
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({**empty, "program": ""})))
-    _isolated._worker()
+    _worker()
     reply = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert reply["error"] == "ProgramError"
     assert reply["execution"] is None
@@ -769,39 +772,39 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
 def _check_request_serialization(monkeypatch) -> None:
     from time import monotonic
 
-    from esolangs.runtime import _isolated, _json
+    from esolangs.runtime import _isolated, _worker_json
 
     with monkeypatch.context() as patch:
-        patch.setattr(_json, "_WORKER_TEXT_BLOCK", 8)
-        patch.setattr(_json, "_WORKER_REQUEST_BLOCK", 128)
+        patch.setattr(_worker_json, "_WORKER_TEXT_BLOCK", 8)
+        patch.setattr(_worker_json, "_WORKER_REQUEST_BLOCK", 128)
         source = esolangs.CompressedText.from_chunks(
             ("".join(map(chr, range(65, 126))),)
         )
         stdin = ('é\ud800\U000103ff\r\\"' * 64) + "a"
         plain = encode_request(REFERENCE, source, stdin)
         packed = encode_request(REFERENCE, source, stdin, chunked=True)
-        parts = _json.worker_request(packed, lambda: False)
+        parts = _worker_json.worker_request(packed, lambda: False)
         assert isinstance(parts, list)
         assert max(map(len, parts)) <= 128
-        assert "".join(parts) == _json.worker_dumps(plain)
-        assert _json.worker_loads("".join(parts)) == plain
+        assert "".join(parts) == _worker_json.worker_dumps(plain)
+        assert _worker_json.worker_loads("".join(parts)) == plain
 
         chunks = []
-        encode = _json.b64encode
+        encode = _worker_json.b64encode
 
         def stop_after_base64(block):
             chunks.append(block)
             return encode(block)
 
-        patch.setattr(_json, "b64encode", stop_after_base64)
-        assert _json.worker_request(packed, lambda: bool(chunks)) is None
+        patch.setattr(_worker_json, "b64encode", stop_after_base64)
+        assert _worker_json.worker_request(packed, lambda: bool(chunks)) is None
         assert chunks == [source.to_gzip()[:24]]
 
     with monkeypatch.context() as patch:
         payload = "é" * 64
         clock = [monotonic()]
         chunks = []
-        dumps = _json.json.dumps
+        dumps = _worker_json.json.dumps
 
         def stop_after_escape(value):
             if isinstance(value, str) and value.startswith("é"):
@@ -812,11 +815,11 @@ def _check_request_serialization(monkeypatch) -> None:
         def no_launch(*_args, **_kwargs):
             pytest.fail("expired request serialization launched a worker")
 
-        patch.setattr(_json, "_WORKER_TEXT_BLOCK", 8)
-        patch.setattr(_json.json, "dumps", stop_after_escape)
+        patch.setattr(_worker_json, "_WORKER_TEXT_BLOCK", 8)
+        patch.setattr(_worker_json.json, "dumps", stop_after_escape)
         patch.setattr(_isolated, "monotonic", lambda: clock[0])
         patch.setattr(_isolated, "_launch", no_launch)
-        outcome = esolangs.execute(
+        outcome = esolangs.run(
             REFERENCE,
             ",.",
             stdin=payload,
@@ -880,7 +883,7 @@ def _check_raster_acquisition_deadline(monkeypatch) -> None:
         for image in (lazy, solid):
             stdin = StringIO("1")
             try:
-                outcome = api.execute(image, stdin=stdin, limits=limits)
+                outcome = api.run(image, stdin=stdin, limits=limits)
             finally:
                 for thread in threads:
                     thread.join(2)
@@ -1007,8 +1010,8 @@ def test_worker_error_requires_explicit_unavailable_observation_and_options():
 
 
 def _check_worker_explicit_causes() -> None:
-    from esolangs.runtime._isolated import _failure_wire
-    from esolangs.runtime._json import worker_dumps
+    from esolangs.runtime._failure_wire import _failure_wire
+    from esolangs.runtime._worker_json import worker_dumps
 
     causes = (
         ValueError(1),

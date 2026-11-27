@@ -6,15 +6,7 @@ from functools import partial
 from typing import cast
 
 import esolangs.runtime._execution as _execution_runtime
-from esolangs._cycles import (
-    _BranchingStepMachine,
-    _BranchingUnavailableError,
-    _DrawDependentHaltError,
-    _halt_or_cycle_result,
-    _ProofBudgetExhaustedError,
-    _ProofSnapshotUnavailableError,
-    _unwrap,
-)
+from esolangs._cycles import _DrawDependentHaltError, _halt_or_cycle_result, _unwrap
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
 from esolangs.exceptions import (
     EsolangError,
@@ -24,6 +16,7 @@ from esolangs.exceptions import (
 )
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
+from esolangs.runtime._branch_search import _BranchingUnavailableError
 from esolangs.runtime._drive import _check_snapshot_hash
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._prepared import _PreparedRuntime
@@ -34,9 +27,13 @@ from esolangs.runtime._proof import (
     checked_decision,
     checked_termination,
 )
-from esolangs.runtime._proof_runtime import _branch_snapshot
+from esolangs.runtime._proof_runtime import (
+    _branch_snapshot,
+    _ProofBudgetExhaustedError,
+    _ProofSnapshotUnavailableError,
+)
 from esolangs.runtime._vm_adapter import _capture_observation, _record_vm_fault
-from esolangs.runtime._vm_protocol import VM
+from esolangs.runtime._vm_protocol import VM, _BranchingStepMachine
 from esolangs.runtime.io import ScriptedIO
 from esolangs.settings import DialectSettings, dialect_options
 from esolangs.vm import _make_vm

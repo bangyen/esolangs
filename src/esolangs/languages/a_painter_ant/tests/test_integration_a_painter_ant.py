@@ -8,6 +8,7 @@ import pytest
 
 import esolangs
 from esolangs._bindings import runs
+from esolangs.registry import Catalog
 from esolangs.runtime._lifecycle import HALTED_REPORT, Completion
 from esolangs.runtime.io import ScriptedIO
 from tests.support.cli_support import _program, call_both, call_main
@@ -67,8 +68,8 @@ def test_a_painter_ant_is_the_one_that_cannot_be_stepped() -> None:
 def test_run_read_answer_prints_the_bit_for_a_dump(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    program = esolangs.instantiate(
-        "A Painter Ant", esolangs.generate("A Painter Ant", "0110"), [0, 1]
+    program = esolangs.Language("A Painter Ant").instantiate(
+        esolangs.generate("A Painter Ant", "0110"), [0, 1]
     )
     out = call_main(
         ["run", "A Painter Ant", _program(tmp_path, program.source)], capsys
@@ -148,11 +149,11 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
     from esolangs import vm
     from esolangs.languages.a_painter_ant import interpreter
 
-    native = esolangs.run("A Painter Ant", "P")
-    assert esolangs.run("A Painter Ant", "P", isolated=True) == native
+    native = esolangs.run("A Painter Ant", "P").unwrap()
+    assert esolangs.run("A Painter Ant", "P", isolated=True).unwrap() == native
     assert native.completion == report
     monkeypatch.setattr(interpreter._Machine, "completion", Completion.HALTED)
-    assert esolangs.run("A Painter Ant", "P") == native
+    assert esolangs.run("A Painter Ant", "P").unwrap() == native
 
     api = esolangs.Language("A Painter Ant")
     record = api.catalog.languages[api.name]
@@ -166,7 +167,7 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
         return initialize
 
     monkeypatch.setattr(interpreter, "custom_prepare", prepare, raising=False)
-    scoped = esolangs.Catalog(
+    scoped = Catalog(
         [
             replace(
                 record,
@@ -185,14 +186,14 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
         expected = esolangs.ExecutionResult("A", 1, 1, 0, steps=steps)
         for failure in ({}, {name: object()}):
             hooks.update(failure)
-            outcome = prepared.execute(stdin="A", limits=limits)
+            outcome = prepared.run(stdin="A", limits=limits)
             assert isinstance(outcome.error, esolangs.InterpreterLimitError)
             assert diagnostic in str(outcome.error)
             assert outcome.observation == outcome.error.observation == expected
         hooks[name] = valid
     for snapshot in (lambda: [0], lambda: ([0],)):
         hooks["snapshot"] = snapshot
-        outcome = prepared.execute(stdin="A", limits=limits)
+        outcome = prepared.run(stdin="A", limits=limits)
         assert isinstance(outcome.error, esolangs.InterpreterLimitError)
         assert "hashable state" in str(outcome.error)
         assert (
@@ -201,7 +202,7 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
             == esolangs.ExecutionResult("A", 1, 1, 0, steps=0)
         )
     hooks["snapshot"] = lambda: (0,)
-    observed = prepared.run(stdin="A", limits=limits)
+    observed = prepared.run(stdin="A", limits=limits).unwrap()
     assert observed.completion.cycle.state == (0,)
     assert (observed.output, observed.steps, observed.completion.kind) == (
         "A",
@@ -215,7 +216,7 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
         raise original
 
     hooks["snapshot"] = refuse
-    outcome = scoped.execute("P", stdin="A", limits=limits)
+    outcome = scoped.run("P", stdin="A", limits=limits)
     assert outcome.error is original
     assert (
         outcome.observation
@@ -241,12 +242,14 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
         vm.complete_vm(debug.vm, max_steps=0)
     monkeypatch.setattr(interpreter, "_execute", lambda *_args: HALTED_REPORT)
     with pytest.raises(esolangs.InterpreterLimitError, match="declared policy"):
-        esolangs.run("A Painter Ant", "P")
+        esolangs.run("A Painter Ant", "P").unwrap()
 
 
 def test_a_step_bound_requires_a_periodic_witness():
     with pytest.raises(esolangs.ExecutionCapError) as caught:
-        esolangs.run("A Painter Ant", "P", limits=esolangs.ExecutionLimits(max_steps=1))
+        esolangs.run(
+            "A Painter Ant", "P", limits=esolangs.ExecutionLimits(max_steps=1)
+        ).unwrap()
     assert caught.value.bound == "max_steps"
     assert caught.value.partial_output == ""
     assert caught.value.observation.steps == 1
@@ -256,7 +259,7 @@ def test_a_step_bound_requires_a_periodic_witness():
         "P",
         limits=esolangs.ExecutionLimits(max_steps=2),
         isolated=True,
-    )
+    ).unwrap()
     assert result.output == "@"
     assert result.steps == 2
     assert result.completion.kind is Completion.PERIODIC

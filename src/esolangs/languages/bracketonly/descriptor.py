@@ -14,7 +14,7 @@ from esolangs.runtime._lifecycle import Completion
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.wrap import wrap_chars
-    from esolangs.registry._backend import BooleanBackend, Shape
+    from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -23,7 +23,9 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.bracketonly.generator", "bracketonly_request"
         ),
         shape=Shape.TREE,
-        wrap=wrap_chars,
+        layout=SourceLayout(
+            wrap=wrap_chars,
+        ),
     )
 
 
@@ -40,7 +42,7 @@ LANGUAGE = LanguageDeclaration(
             eof_is_a_value=False,
             debug=DebugSpec(ip="ip", memory="_debug_memory", memory_at="memory_at"),
         ),
-    ),
+    ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(input_shape="char_stream"),
 )

@@ -23,12 +23,9 @@ Decisions:
 
 from itertools import groupby
 
-from esolangs.generation.helpers import (
-    _validate_truth_table,
-    essential_inputs,
-    read_at,
-)
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -36,10 +33,11 @@ from esolangs.generation.template import (
     TemplateToken,
     layout_fragments,
 )
+from esolangs.languages.home_row.descriptor import HOME_ROW_PAIR
 
 __all__ = ["home_row"]
 
-_INPUT = InputSlot(1)
+_INPUT = InputSlot(1, HOME_ROW_PAIR)
 
 
 _CONSTANT_SETUP = "aaaaaalsfaaaaaaaaffffl"

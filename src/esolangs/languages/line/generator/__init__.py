@@ -21,20 +21,17 @@ Size:
 
 from __future__ import annotations
 
-import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator, Sequence
 from functools import lru_cache, partial
 from typing import NamedTuple, cast
 
-from esolangs.generation.helpers import (
+from esolangs.generation.helpers import _validate_truth_table, permute_truth_table
+from esolangs.generation.projection import (
+    InputProjection,
     ResidualDiagram,
     _residual_ids,
-    _validate_truth_table,
-    essential_inputs,
-    permute_truth_table,
-    read_at,
 )
-from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.requests import GenerationRequest, TruthTable, project_inputs
 from esolangs.languages.line.generator.forward import streaming_canvas
 from esolangs.languages.line.generator.layout import (
     Node,
@@ -47,9 +44,10 @@ from esolangs.languages.line.generator.layout import (
 )
 from esolangs.languages.line.generator.render import _UNIT, Canvas, _check_unit
 from esolangs.languages.line.generator.shared import CanvasPlan
-from esolangs.languages.line.generator.small_tree import small_tree_canvas
+from esolangs.languages.line.generator.small_tree import small_tree_plan
 from esolangs.languages.line.generator.tree_layout import tree_extents
-from esolangs.raster import Pixel, Raster, Rows, lazy_raster
+from esolangs.raster import Raster, lazy_raster
+from esolangs.raster._grey import GreyImage, GreyRows
 from esolangs.runtime._program import Program
 
 
@@ -108,13 +106,11 @@ def _line_tree(
     return head
 
 
-def _inline_boolean(truth_table: str) -> Node:
+def _inline_boolean(projection: InputProjection) -> Node:
     """Read physical inputs on essential-test stems; drain trailing ignores."""
-    n = _validate_truth_table(truth_table)
-    kept = essential_inputs(truth_table, n)
+    n, kept, reduced = projection
     if not kept:
-        return chain(*("i" * n + ">" + "+" * int(truth_table[0]) + "o"))
-    reduced = read_at(truth_table, kept, n)
+        return chain(*("i" * n + ">" + "+" * int(reduced[0]) + "o"))
     levels, children, _ = _residual_ids(reduced, len(kept))
 
     def fork(state: int, depth: int, known: int | None) -> Node:
@@ -139,23 +135,23 @@ def _inline_boolean(truth_table: str) -> Node:
 
 def projected_boolean(truth_table: str, *, reverse: bool = False) -> Node | None:
     """Store only essential inputs, overwriting the next kept slot for ignores."""
-    return next(_projected_booleans(truth_table, (reverse,)), None)
+    return next(
+        _projected_booleans(project_inputs(TruthTable(truth_table)), (reverse,)), None
+    )
 
 
 def _projected_booleans(
-    truth_table: str, orientations: tuple[bool, ...]
+    projection: InputProjection, orientations: tuple[bool, ...]
 ) -> Iterator[Node]:
     """Project the table once before constructing the requested orientations."""
-    n = _validate_truth_table(truth_table)
-    kept = essential_inputs(truth_table, n)
+    n, kept, reduced = projection
     if len(kept) == n:
         return
     if not kept:
-        commands = "i" * n + ">" + "+" * int(truth_table[0]) + "o"
+        commands = "i" * n + ">" + "+" * int(reduced[0]) + "o"
         for _ in orientations:
             yield chain(*commands)
         return
-    reduced = read_at(truth_table, kept, n)
     # The skip scope keys on the original table's arity, not the reduced one.
     for reverse in orientations:
         yield _project_loader(
@@ -163,7 +159,7 @@ def _projected_booleans(
         )
 
 
-def _project_loader(n: int, kept: list[int], node: Node) -> Node:
+def _project_loader(n: int, kept: Sequence[int], node: Node) -> Node:
     for _ in range(2 * len(kept) - 1):
         if node.next is None:
             raise ValueError("projected Line tree has no decision body")
@@ -176,103 +172,63 @@ def _project_loader(n: int, kept: list[int], node: Node) -> Node:
 
 _SMALL_MAX = 5  # tight tree layout through n=5 (see small_tree)
 _BOOLEAN_UNIT = _UNIT
-_GREY_RUN = re.compile(rb"(.)\1*", re.DOTALL)
 
 
-def _render_node(
-    node: Node,
-    *,
-    compact: bool = True,
-    tight: bool = True,
-    unit: int = _BOOLEAN_UNIT,
-) -> Rows:
-    """Render a generated Line graph into shared RGB rows."""
-    # Local: a top-level `render` would shadow the submodule on the package.
+def _tree_plan(node: Node, *, small: bool, unit: int, tight: bool = True) -> CanvasPlan:
+    if small:
+        return small_tree_plan(node, tight=tight, unit=unit)
     from esolangs.languages.line.generator.render import render
 
-    return _grey_rows(
-        render(
-            node,
-            acyclic=True,
-            compact=compact,
-            tight=tight,
-            unit=unit,
-        )
+    y0, y1, x0, x1 = tree_extents(node, tight=tight)[id(node)]
+    return CanvasPlan(
+        partial(render, node, acyclic=True, tight=tight, unit=unit),
+        (x1 - x0 + 2) * unit,
+        (y1 - y0 + 2) * unit,
     )
 
 
-def _grey_rows(canvas: Canvas) -> Rows:
-    """Expand a greyscale canvas into shared RGB rows."""
-    palette = tuple((level, level, level) for level in range(256))
-    cache: dict[bytes, tuple[Pixel, ...]] = {}
-    rows = []
-    for row in canvas.pixels:
-        key = bytes(row)
-        pixels = cache.get(key)
-        if pixels is None:
-            expanded = []
-            for run in _GREY_RUN.finditer(key):
-                expanded.extend([palette[run[1][0]]] * (run.end() - run.start()))
-            pixels = tuple(expanded)
-            if len(cache) < 1024:
-                cache[key] = pixels
-        rows.append(pixels)
-    return tuple(rows)
+def _raster(node: Node, plan: CanvasPlan) -> Raster:
+    def scanlines() -> GreyRows:
+        return tuple(map(bytes, plan().pixels))
 
-
-class _Candidate(NamedTuple):
-    """Smallest layout so far; ``rows`` draws it only when the raster is read."""
-
-    node: Node
-    area: int
-    rows: Callable[[], Rows]
-
-
-def _planned_rows(plan: CanvasPlan) -> Rows:
-    """Run a deferred canvas plan into shared RGB rows."""
-    return _grey_rows(plan())
+    return lazy_raster(GreyImage((plan.width, plan.height), scanlines), node)
 
 
 @lru_cache(maxsize=8)
-def _generate(truth_table: str, unit: int = _BOOLEAN_UNIT) -> Raster:
+def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     """Return a Line raster computing ``truth_table``."""
     _check_unit(unit)
-    n = _validate_truth_table(truth_table)
-
-    def candidate(tree: Node) -> _Candidate:
-        if n <= _SMALL_MAX and (drawn := small_tree_canvas(tree, unit=unit)):
-            return _Candidate(
-                tree, drawn.width * drawn.height, partial(_grey_rows, drawn)
-            )
-        top, bottom, left, right = tree_extents(tree)[id(tree)]
-        return _Candidate(
-            tree,
-            (bottom - top + 2) * (right - left + 2) * unit**2,
-            partial(_render_node, tree, unit=unit),
-        )
+    n, truth_table = table.arity, table.bits
 
     # Inline tests plus projected readers cost at most 3n+2 commands; folds
     # retain 3n+4. See [ablations.inline_level_reads] for the pixel cost.
-    best = candidate(
-        line_boolean(truth_table) if n <= _SMALL_MAX else _inline_boolean(truth_table)
+    tree = (
+        line_boolean(truth_table)
+        if n <= _SMALL_MAX
+        else _inline_boolean(project_inputs(table))
     )
+    best = _tree_plan(tree, small=n <= _SMALL_MAX, unit=unit)
     # Large inline readers already project; small trees retain their loader.
-    projected = projected_boolean(truth_table) if n <= _SMALL_MAX else None
+    projected = (
+        next(_projected_booleans(project_inputs(table), (False,)), None)
+        if n <= _SMALL_MAX
+        else None
+    )
     if projected is not None:
-        other = candidate(projected)
+        other = _tree_plan(projected, small=True, unit=unit)
         if other.area < best.area:
-            best = other
+            tree, best = projected, other
     # Sharing stays canonical; complete folds must fit the inline fallback.
     # A complete fold wins a fallback tie.
     fold = streaming_canvas(truth_table, best.area + 1, unit=unit)
     if fold is not None:
-        best = _Candidate(fold[0], fold[1].area, partial(_planned_rows, fold[1]))
-    return lazy_raster(best.rows, best.node)
+        tree, best = fold
+    return _raster(tree, best)
 
 
 def line(truth_table: str, *, scale: int = 1, unit: int = _BOOLEAN_UNIT) -> Raster:
     """Return a Line raster enlarged by an integer pixel factor."""
-    return _generate(truth_table, unit).upscaled(scale)
+    return _generate(TruthTable(truth_table), unit).upscaled(scale)
 
 
 class _Score(NamedTuple):
@@ -286,8 +242,7 @@ class _Score(NamedTuple):
 class _Choice(NamedTuple):
     score: _Score
     node: Node
-    canvas: Canvas | None
-    tight: bool
+    plan: CanvasPlan
 
 
 def _best_choice(
@@ -301,27 +256,19 @@ def _best_choice(
     """Return the most balanced option."""
     choices = [] if initial is None else [initial]
     for node in options:
-        canvas = (
-            small_tree_canvas(node, compact=True, tight=tight, unit=unit)
-            if small
-            else None
-        )
-        if canvas is not None:
-            width, height = canvas.width, canvas.height
-        else:
-            y0, y1, x0, x1 = tree_extents(node, tight=tight)[id(node)]
-            width, height = (x1 - x0 + 2) * unit, (y1 - y0 + 2) * unit
+        plan = _tree_plan(node, small=small, unit=unit, tight=tight)
+        width, height = plan.width, plan.height
         score = _Score(max(width, height), width * height, 0 if small else width)
-        choices.append(_Choice(score, node, canvas, tight))
+        choices.append(_Choice(score, node, plan))
     return min(choices, key=lambda choice: choice.score)
 
 
-def _balanced_choice(truth_table: str, *, small: bool, unit: int) -> _Choice:
+def _balanced_choice(table: TruthTable, *, small: bool, unit: int) -> _Choice:
     """Most balanced compact tree over the previous and projected trees."""
-    n = _validate_truth_table(truth_table)
+    n, truth_table = table.arity, table.bits
     plans = [_line_plan(truth_table, n, reverse=reverse) for reverse in (False, True)]
     previous = [_line_tree(*plan, skip=n <= _SMALL_MAX) for plan in plans]
-    nodes = [*previous, *_projected_booleans(truth_table, (False, True))]
+    nodes = [*previous, *_projected_booleans(project_inputs(table), (False, True))]
     preceding = _best_choice(nodes, tight=False, small=small, unit=unit)
     tight = _best_choice(nodes, small=small, unit=unit)
     chosen = _ceilinged_choice(preceding, tight)
@@ -349,16 +296,18 @@ def _ceilinged_choice(preceding: _Choice, chosen: _Choice) -> _Choice:
 
 def balance(truth_table: str, default: Raster, *, unit: int = _BOOLEAN_UNIT) -> Raster:
     """Preserve balanced feasibility layouts, considering the default raster."""
+    return _balance(TruthTable(truth_table), default, unit)
+
+
+def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
     _check_unit(unit)
-    small = _validate_truth_table(truth_table) <= _SMALL_MAX
-    score, selected, canvas, tight = _balanced_choice(
-        truth_table, small=small, unit=unit
-    )
-    width = canvas.width if canvas is not None else score.tiebreak
+    small = table.arity <= _SMALL_MAX
+    score, selected, plan = _balanced_choice(table, small=small, unit=unit)
+    width = plan.width
     if default._payload is not None and (  # noqa: SLF001 - generator-owned graph
         not small or _has_goto(cast("Node | None", default._payload))  # noqa: SLF001
     ):
-        height, shared_width = len(default.rows), len(default.rows[0])
+        shared_width, height = default.dimensions
         shared_area = shared_width * height
         if (max(shared_width, height), shared_area, shared_width) <= (
             score.side,
@@ -366,21 +315,11 @@ def balance(truth_table: str, default: Raster, *, unit: int = _BOOLEAN_UNIT) -> 
             width,
         ) and shared_area <= score.area:
             return default
-    return lazy_raster(
-        lambda: (
-            _grey_rows(canvas)
-            if canvas is not None
-            else _render_node(selected, compact=True, tight=tight, unit=unit)
-        ),
-        selected,
-    )
+    return _raster(selected, plan)
 
 
 def line_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    return line(request.table)
-
-
-def line_balance_request(request: BalanceRequest) -> Program:
-    """Lay out source through the declared balance request interface."""
-    return balance(request.table, request.raster_source())
+    table = request.truth_table
+    default = _generate(table, _BOOLEAN_UNIT)
+    return _balance(table, default, _BOOLEAN_UNIT) if request.balance else default

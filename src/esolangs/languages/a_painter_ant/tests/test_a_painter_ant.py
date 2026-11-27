@@ -60,7 +60,7 @@ class TestPaintingAndLoop:
 
         language = esolangs.Language("A Painter Ant")
         source = "N P\nsP"
-        expected = language.run(source)
+        expected = language.run(source).unwrap()
         calls = []
         parse = native_interpreter._prepare_source
 
@@ -77,8 +77,8 @@ class TestPaintingAndLoop:
             first.step()
             assert first.snapshot() != before
             assert second.snapshot() == before
-            assert prepared.run() == expected
-            assert prepared.execute().unwrap() == expected
+            assert prepared.run().unwrap() == expected
+            assert prepared.run().unwrap() == expected
             assert calls == [source]
 
         from .oracle_checks import _check
@@ -100,7 +100,9 @@ class TestPaintingAndLoop:
                 template = esolangs.generate("A Painter Ant", table)
                 for row in range(len(table)):
                     bits = [int(bit) for bit in f"{row:0{inputs}b}"]
-                    source = esolangs.instantiate("A Painter Ant", template, bits)
+                    source = esolangs.Language("A Painter Ant").instantiate(
+                        template, bits
+                    )
                     native = run_observed("A Painter Ant", source, timeout=5)
                     cycle = native.completion.cycle
                     _check(

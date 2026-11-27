@@ -10,6 +10,7 @@ from dataclasses import fields
 import pytest
 
 import esolangs
+from esolangs import serialization
 from esolangs.registry import LANGUAGES
 from esolangs.registry._certification import CertificationSpec
 from esolangs.registry._certification import load as load_certification
@@ -88,12 +89,12 @@ def test_clearing_certification_preserves_generated_source(language, monkeypatch
         and node.module is not None
         and node.module.endswith(".proof_formulas")
     }
-    before = esolangs.to_json(language, esolangs.generate(language, "01"))
+    before = serialization.to_json(language, esolangs.generate(language, "01"))
     path = f"esolangs.languages.{original.id}.certification"
     load_certification(original)
     if path in sys.modules:
         monkeypatch.setattr(sys.modules[path], "CERTIFICATION", CertificationSpec())
-    after = esolangs.to_json(language, esolangs.generate(language, "01"))
+    after = serialization.to_json(language, esolangs.generate(language, "01"))
     assert after == before
 
 
@@ -123,6 +124,7 @@ class Barrier(importlib.abc.MetaPathFinder):
 barrier = Barrier()
 sys.meta_path.insert(0, barrier)
 import esolangs
+from esolangs import serialization
 from unittest.mock import patch
 from esolangs.registry import LANGUAGES
 from dataclasses import replace
@@ -141,17 +143,17 @@ for name in esolangs.list_languages():
         termination = language.contract.answer_mode == 'termination'
         table, bit = ('00', 0) if termination else ('01', 1)
         artifact = esolangs.generate(name, table)
-        restored = esolangs.from_json(name, esolangs.to_json(name, artifact))
+        restored = serialization.from_json(name, serialization.to_json(name, artifact))
         assert restored == artifact, name
         if language.parameterized:
-            program = esolangs.instantiate(name, restored, [bit])
+            program = esolangs.Language(name).instantiate(restored, [bit])
             stdin = ''
         else:
             program = restored
             stdin = esolangs.encode_inputs(name, [bit], truth_table=table)
         generated += 1
     seed = language.runtime.reproducible_seed if language.runtime.random else None
-    result = esolangs.run(name, program, stdin=stdin, seed=seed)
+    result = esolangs.run(name, program, stdin=stdin, seed=seed).unwrap()
     assert result.completion is not None, name
     assert language.runtime.capabilities.accepts_native(result.completion.kind), name
     assert result.input_position is not None and result.input_reads is not None, name
@@ -191,7 +193,7 @@ launched = []
 def guarded_popen(command, **kwargs):
     assert command[:-1] == [sys.executable, '-P', '-c'], command
     assert command[-1].endswith(
-        'from esolangs.runtime._isolated import _worker; '
+        'from esolangs.runtime._worker_main import _worker; '
         f'sys.setrecursionlimit({sys.getrecursionlimit()}); _worker()')
     launched.append(command)
     return original_popen(command[:-1] + [worker_guard + command[-1]], **kwargs)
@@ -207,7 +209,7 @@ with patch.object(_isolated.subprocess, 'Popen', guarded_popen):
              esolangs.ExecutionResult('é', 1, 1, 1, steps=2)),
         ):
             try:
-                esolangs.run(sys.argv[1], source, isolated=isolated, **options)
+                esolangs.run(sys.argv[1], source, isolated=isolated, **options).unwrap()
             except error_type as error:
                 assert error.observation == expected, (isolated, error.observation)
                 assert error.partial_output == expected.output

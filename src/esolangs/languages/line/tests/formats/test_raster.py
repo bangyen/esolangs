@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 import esolangs
-from esolangs import run
+from esolangs import run, serialization
 from esolangs.languages.line.generator import line_boolean
 from esolangs.languages.line.generator.render import render
 from esolangs.languages.line.interpreter import run as run_line
@@ -65,7 +65,7 @@ def test_line_is_a_public_raster_language() -> None:
     assert isinstance(program, esolangs.ProgramArtifact)
     assert isinstance(program.source, Raster)
     assert esolangs.describe("Line").source_kind == "raster"
-    assert run("Line", program, stdin="1\n").output == "1"
+    assert run("Line", program, stdin="1\n").unwrap().output == "1"
 
 
 @pytest.mark.slow
@@ -74,8 +74,8 @@ def test_public_run_loads_line_png(tmp_path: Path) -> None:
     assert isinstance(program, esolangs.ProgramArtifact)
     assert isinstance(program.source, Raster)
     path = tmp_path / "line.png"
-    esolangs.to_file("Line", program, path)
-    assert run("Line", path, stdin="0\n").output == "0"
+    serialization.to_file("Line", program, path)
+    assert run("Line", path, stdin="0\n").unwrap().output == "0"
 
 
 def test_a_corrupt_png_is_a_value_error(tmp_path: Path) -> None:
@@ -140,7 +140,7 @@ def test_the_graph_walker_matches_the_pixels() -> None:
 def test_the_graph_walker_decrements() -> None:
     """``-`` is the one opcode no generated Line program emits."""
     from esolangs.languages.line.generator.layout import Node
-    from esolangs.languages.line.interpreter import _Machine
+    from esolangs.languages.line.interpreter.simulate import IO, run_node
 
     minus = Node("-")
     minus.next = Node("o")
@@ -148,20 +148,20 @@ def test_the_graph_walker_decrements() -> None:
     start.next = minus
 
     io = ScriptedIO()
-    _Machine.run_node(start, io)
+    run_node(start, IO(read=io.input_num, write=io.print_num))
     assert io.getvalue() == "0"
 
 
 def test_the_graph_walker_steps_over_an_opcode_it_does_not_know() -> None:
     """Characterizing the fall-through: an unknown op advances, silently."""
     from esolangs.languages.line.generator.layout import Node
-    from esolangs.languages.line.interpreter import _Machine
+    from esolangs.languages.line.interpreter.simulate import IO, run_node
 
     start = Node("!")
     start.next = Node("o")
 
     io = ScriptedIO()
-    _Machine.run_node(start, io)
+    run_node(start, IO(read=io.input_num, write=io.print_num))
     assert io.getvalue() == "0"
 
 
@@ -187,3 +187,41 @@ def test_a_jpeg_is_refused_with_a_usable_message(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="is a JPEG") as caught:
         extract.load_binary(str(path))
     assert "PNG" in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("n", "unit", "scale"), [(1, 8, 1), (2, 12, 2), (3, 16, 3), (4, 20, 1), (5, 24, 2)]
+)
+def test_balanced_tree_paints_only_its_selected_canvas(n, unit, scale, monkeypatch):
+    from esolangs.languages.line.generator import _generate, balance, line
+    from esolangs.languages.line.generator.render import Canvas
+    from esolangs.raster import Raster
+
+    calls = []
+    paint = Canvas.__init__
+
+    def count(canvas, width, height):
+        calls.append((width, height))
+        paint(canvas, width, height)
+
+    monkeypatch.setattr(Canvas, "__init__", count)
+    table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
+    _generate.cache_clear()
+    image = balance(table, line(table, unit=unit), unit=unit).upscaled(scale)
+    width, height = image.dimensions
+    assert calls == []
+    encoded = image.to_png()
+    assert calls == [(width // scale, height // scale)]
+    rgb = Raster.from_png(encoded)
+    from esolangs.languages.line.interpreter import _compiled
+
+    if unit == 20:
+        _compiled.cache_clear()
+        generated = _compiled(image, scale)
+        _compiled.cache_clear()
+        assert generated == _compiled(rgb, scale)
+    assert rgb.dimensions == (width, height)
+    assert rgb == image
+    assert hash(rgb) == hash(image)
+    assert rgb.to_png() == encoded
+    assert image._rows is None

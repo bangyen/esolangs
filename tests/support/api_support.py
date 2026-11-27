@@ -7,6 +7,9 @@ from pathlib import Path
 
 import esolangs
 import esolangs.debugger as debugger_api
+import esolangs.registry
+from esolangs.artifacts import BoundRow
+from esolangs.planning import Ready, Unsupported
 
 SIGNATURES: dict[str, str] = json.loads(
     (Path(__file__).resolve().parents[1] / "api/signatures.json").read_text()
@@ -14,7 +17,10 @@ SIGNATURES: dict[str, str] = json.loads(
 
 
 PUBLIC_MEMBERS = {
-    esolangs.Catalog: {
+    BoundRow: {"program", "stdin"},
+    Ready: {"artifact", "build"},
+    Unsupported: {"cap", "reason"},
+    esolangs.registry.Catalog: {
         "languages",
         "resolve",
         "bind",
@@ -45,9 +51,9 @@ PUBLIC_MEMBERS = {
         "run",
         "make_vm",
         "make_debugger",
-        "execute",
     },
     esolangs.ProgramArtifact: {
+        "bind",
         "source",
         "language",
         "settings",
@@ -56,6 +62,7 @@ PUBLIC_MEMBERS = {
         "evaluate",
     },
     esolangs.TemplateArtifact: {
+        "bind",
         "source",
         "language",
         "bindings",
@@ -64,20 +71,21 @@ PUBLIC_MEMBERS = {
         "evaluate",
         "spans",
         "generation_width",
+        "generation_balance",
     },
     esolangs.TemplateBindings: {"char", "setters", "inputs", "fill"},
     esolangs.Language: {
+        "dialect",
         "catalog",
         "settings",
         "from_source",
         "from_file",
-        "execute",
         "prepare",
         "describe",
         "to_json",
         "encode_inputs",
-        "evaluate",
         "generate",
+        "plan_generation",
         "instantiate",
         "from_json",
         "name",
@@ -88,6 +96,7 @@ PUBLIC_MEMBERS = {
         "make_debugger",
     },
     esolangs.Raster: {
+        "dimensions",
         "from_png",
         "rows",
         "to_png",
@@ -109,7 +118,7 @@ PUBLIC_MEMBERS = {
     esolangs.TextLimits: set(),
     esolangs.LanguageInfo: set(esolangs.LanguageInfo.__slots__),
     # Fields without defaults are not class attributes.
-    esolangs.LanguageDeclaration: {
+    esolangs.registry.LanguageDeclaration: {
         "aliases",
         "backend",
         "has_backend",
@@ -119,6 +128,7 @@ PUBLIC_MEMBERS = {
     },
     esolangs.DialectSchema: {"language", "choices", "defaults", "validate"},
     debugger_api.Debugger: {
+        "read_cell",
         "break_at",
         "break_on_cell",
         "break_on_output",

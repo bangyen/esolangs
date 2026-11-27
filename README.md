@@ -66,14 +66,11 @@ row = program.evaluate([0, 1], limits=esolangs.ExecutionLimits(max_steps=10_000)
 assert row.answer == "1"
 ```
 
-| Call | Does |
+| Task | Call |
 |---|---|
-| `generate` | Returns a program artifact or input template for a truth table. |
-| `encode_inputs` | Builds the stdin for one input row; each language reads input its own way. |
-| `run` | Returns output, input consumption, and completion evidence. A `str` is source; pass a `Path` to run a file. |
-| `read_answer` | Pulls the `0`/`1` answer out of the output. |
-| `describe` | Says how a language takes input and where its answer lands. |
-| `instantiate` | Fills a template: some languages put inputs in the source, so `generate` returns a template instead. |
+| Compute a Boolean answer | `program.evaluate(bits).answer` |
+| Get runnable source and stdin for a row | `row = program.bind(bits)`, then `row.program` and `row.stdin` |
+| Execute supplied source | `esolangs.run(language, source, stdin=stdin).unwrap()` |
 
 Bound a run with `limits=esolangs.ExecutionLimits(...)`:
 
@@ -85,9 +82,9 @@ Bound a run with `limits=esolangs.ExecutionLimits(...)`:
 The row includes an execution observation and, for termination answers,
 a halt or divergence proof. A deadline raises `ExecutionTimeoutError`; `max_steps`, `max_output` or `max_memory` raises `ExecutionCapError`. Both are `ExecutionBudgetError`s.
 Generated artifacts expose `.source` and templates expose `.fill(bits)`.
-For a custom catalog, use `Language.evaluate(artifact, bits)`.
-The [2.0 migration guide](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#compatibility) covers the changed return
-types and migrating 1.x source/output callers.
+Artifacts generated or loaded through a custom catalog use that catalog for
+`.evaluate(bits)`. Portable JSON takes its catalog from the loader.
+The [migration guide](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#compatibility) covers the 3.0 execution and planning changes.
 
 The [usage guide](https://github.com/bangyen/esolangs/blob/main/docs/usage.md)
 covers [input](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#feeding-a-program),

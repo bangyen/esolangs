@@ -25,7 +25,7 @@ class TestRun:
         dbg = debugger_api.make_debugger(REFERENCE, "+++[>+++<-]>.")
         dbg.run()
         assert dbg.halted
-        assert dbg.output == esolangs.run(REFERENCE, "+++[>+++<-]>.").output
+        assert dbg.output == esolangs.run(REFERENCE, "+++[>+++<-]>.").unwrap().output
 
         _check_overridden_step_dispatch()
         _check_replacement_during_halt_inspection()
@@ -573,7 +573,7 @@ def _runnable(name: str, table: str = "0110") -> tuple[esolangs.ProgramArtifact,
     """Return a filled program and the stdin to drive it with."""
     program = esolangs.generate(name, table)
     if esolangs.describe(name).parameterized:
-        return esolangs.instantiate(name, program, [0, 0]), ""
+        return esolangs.Language(name).instantiate(program, [0, 0]), ""
     return program, esolangs.encode_inputs(name, [0, 0])
 
 
@@ -611,7 +611,9 @@ class TestABreakpointAtTheHaltIsReported:
                 program,
                 stdin=stdin,
                 limits=esolangs.ExecutionLimits(execution_timeout=30),
-            ).output
+            )
+            .unwrap()
+            .output
         )
 
     @pytest.mark.parametrize("name", _DUMPERS)
@@ -674,3 +676,20 @@ class TestPointerFallback:
         assert dbg.ptr == 0
         dbg.step()
         assert dbg.ptr == 1
+
+
+def test_nested_watch_uses_wrapper_indexed_view():
+    class Sparse(debugger_api.Debugger):
+        @property
+        def memory(self):
+            raise AssertionError("materialized sparse memory")
+
+        def read_cell(self, index):
+            return 42 if index == 10**9 else None
+
+    sparse = Sparse(debugger_api.make_vm(REFERENCE, "+"))
+    outer = debugger_api.Debugger(debugger_api.Debugger(sparse))
+    history = outer.watch_cell(10**9)
+    outer.step()
+    assert history == [42]
+    assert outer.read_cell(10**9 + 1) is None

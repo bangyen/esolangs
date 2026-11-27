@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
-from esolangs import Raster, run
+from esolangs import Raster, run, serialization
 from esolangs.cli import main
 from esolangs.languages.line.interpreter.extract import detect_scale, normalize_scale
 from esolangs.languages.line.interpreter.mask import Mask
@@ -59,14 +59,14 @@ def test_raw_png_round_trip_executes(scale, tmp_path) -> None:
     settings = esolangs.Language("Line").settings()
     source = esolangs.generate("Line", "01", scale=scale, settings=settings)
     path = tmp_path / "program.png"
-    esolangs.to_file("Line", source, path)
+    serialization.to_file("Line", source, path)
     raw = esolangs.Language("Line").from_file(path)
     assert raw.settings == settings
     assert raw.scale == scale
     assert Raster.from_png(path.read_bytes()).rows == raw.source.rows
     assert not hasattr(raw.source, "settings")
-    restored = esolangs.from_json(
-        "Line", esolangs.to_json("Line", raw, settings=settings)
+    restored = serialization.from_json(
+        "Line", serialization.to_json("Line", raw, settings=settings)
     )
     assert isinstance(restored, esolangs.ProgramArtifact)
     assert restored.source.rows == source.source.rows
@@ -75,10 +75,12 @@ def test_raw_png_round_trip_executes(scale, tmp_path) -> None:
 
 @pytest.mark.parametrize("value", ["!", "abcd", "é"])
 def test_invalid_png(value) -> None:
-    document = json.loads(esolangs.to_json("Line", esolangs.generate("Line", "01")))
+    document = json.loads(
+        serialization.to_json("Line", esolangs.generate("Line", "01"))
+    )
     document["source"] = value
     with pytest.raises(esolangs.ProgramError):
-        esolangs.from_json("Line", json.dumps(document))
+        serialization.from_json("Line", json.dumps(document))
 
 
 class TestTheSmallInconsistencies:
@@ -113,14 +115,16 @@ class TestTheSmallInconsistencies:
         captured = capsysbinary.readouterr()
         assert b"no effect on Line" in captured.err
         image = esolangs.Raster.from_png(captured.out)
-        assert run("Line", image, stdin="0\n0\n").output == "0"
+        assert run("Line", image, stdin="0\n0\n").unwrap().output == "0"
 
 
 def test_source_kind_cannot_change_language_contract() -> None:
-    document = json.loads(esolangs.to_json("Line", esolangs.generate("Line", "01")))
+    document = json.loads(
+        serialization.to_json("Line", esolangs.generate("Line", "01"))
+    )
     document["language"] = REFERENCE
     with pytest.raises(esolangs.ProgramError):
-        esolangs.from_json("Brainfuck", json.dumps(document))
+        serialization.from_json("Brainfuck", json.dumps(document))
 
 
 @pytest.mark.medium
@@ -132,7 +136,7 @@ def test_raster_interpreter_retains_geometry_hint() -> None:
             image,
             scale=None,
             limits=esolangs.ExecutionLimits(execution_timeout=1),
-        )
+        ).unwrap()
     assert "dark connected paths" in caught.value.__notes__[0]
 
 
@@ -158,7 +162,7 @@ def test_a_one_pixel_path_below_a_stair_stepped_arrowhead_keeps_scale_one() -> N
     ]
     ink, blank = (0, 0, 0), (255, 255, 255)
     image = Raster(tuple(tuple(ink if c == "#" else blank for c in r) for r in art))
-    assert run("Line", image).output == ""
+    assert run("Line", image).unwrap().output == ""
 
 
 def test_a_two_pixel_speck_nearer_than_the_path_is_not_the_path() -> None:
@@ -167,8 +171,8 @@ def test_a_two_pixel_speck_nearer_than_the_path_is_not_the_path() -> None:
     for y in (1, 2):
         rows[y][51] = (0, 0, 0)
     image = Raster(tuple(map(tuple, rows)))
-    assert run("Line", image, stdin="0\n").output == "0"
-    assert run("Line", image, stdin="1\n").output == "1"
+    assert run("Line", image, stdin="0\n").unwrap().output == "0"
+    assert run("Line", image, stdin="1\n").unwrap().output == "1"
 
 
 def test_explicit_line_scale_checks_ink_blocks() -> None:
@@ -183,22 +187,23 @@ def test_explicit_line_scale_checks_ink_blocks() -> None:
 @pytest.mark.medium
 def test_explicit_scale_validates_lazy_line_pixels(tmp_path: Path) -> None:
     image = esolangs.generate("Line", "00", scale=2)
-    assert run("Line", image, stdin="1\n", scale=2).output == "0"
+    assert run("Line", image, stdin="1\n", scale=2).unwrap().output == "0"
     assert (
-        run("Line", Raster.from_png(image.source.to_png()), stdin="1\n").output == "0"
+        run("Line", Raster.from_png(image.source.to_png()), stdin="1\n").unwrap().output
+        == "0"
     )
     with pytest.raises(esolangs.ProgramError, match="uniform"):
-        run("Line", image, stdin="1\n", scale=3)
+        run("Line", image, stdin="1\n", scale=3).unwrap()
 
     path = tmp_path / "line.png"
     command = [sys.executable, "-m", INTERPRETERS["Line"], str(path)]
-    esolangs.to_file("Line", image, path)
+    serialization.to_file("Line", image, path)
     result = subprocess.run(
         command, input=b"1\n", capture_output=True, check=True, timeout=5
     )
     assert (result.stdout, result.stderr) == (b"Input: 0", b"")
 
-    esolangs.to_file("Line", replace(image, scale=3), path)
+    serialization.to_file("Line", replace(image, scale=3), path)
     rejected = subprocess.run(
         command, input=b"1\n", capture_output=True, check=False, timeout=5
     )

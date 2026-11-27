@@ -26,7 +26,7 @@ def test_nor_cancels_the_targets_old_value(target, left, right) -> None:
 
 def _execute(table, program, rows):
     n = len(table).bit_length() - 1
-    from scripts.docs.resource_evidence import resource_bounds
+    from checks.certification.resource_evidence import resource_bounds
 
     bounds = resource_bounds("Suffolk")
     cap = bounds["workspace"].formula(n, program)
@@ -91,7 +91,10 @@ def test_constants_keep_the_stream_drain(table, monkeypatch) -> None:
     assert boolean.suffolk(table) == _suffolk_lookup(table)
     assert boolean.constant_output is constant_output
     monkeypatch.setattr(boolean, "constant_output", lambda _: str(1 - int(table[0])))
-    assert run("Suffolk", generate("Suffolk", table), stdin="0").output != table[0]
+    assert (
+        run("Suffolk", generate("Suffolk", table), stdin="0").unwrap().output
+        != table[0]
+    )
 
 
 def test_repeated_passes_overwrite_every_shared_value() -> None:

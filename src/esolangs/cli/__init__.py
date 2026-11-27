@@ -353,7 +353,7 @@ def _layout_ignored(declaration: LanguageDeclaration, *, balance: bool) -> bool:
     """Whether the generator ignores ``--width`` or ``--balance``."""
     backend = declaration.backend
     return _width_effect(declaration) == "none" and not (
-        balance and backend is not None and backend.balance is not None
+        balance and backend is not None and backend.layout.balance is not None
     )
 
 
@@ -392,7 +392,7 @@ def _emit(
         assert isinstance(artifact, ProgramArtifact)
         _write_output(
             png.write_source(
-                program.rows,
+                program,
                 artifact.language,
                 artifact.settings,
                 artifact.scale,
@@ -431,7 +431,7 @@ def _generation_bits(
     inputs = _validate_truth_table(table)
     if bits is None:
         _fail("gzip export requires text; rasters use PNG")
-    from esolangs.operations.generation import (
+    from esolangs.operations.instantiation import (
         _check_template_bits,
         _raster_template_error,
         _stdin_template_error,
@@ -449,7 +449,8 @@ def _generation_bits(
 
 def _generate(rest: list[str]) -> None:
     """Print a program computing a truth table."""
-    from esolangs.operations.generation import _fill_checked_template, _generate_checked
+    from esolangs.operations.generation import _generate_checked
+    from esolangs.operations.instantiation import _fill_checked_template
     from esolangs.settings import DialectSettings
 
     value_options = _VALUE_OPTIONS["generate"] - {"--set"}

@@ -80,7 +80,7 @@ def test_every_kept_level_is_tested_at_every_node(monkeypatch) -> None:
         for row, expected in enumerate(table):
             assert _run(table, row) == (expected, 3)
 
-    from esolangs.generation.helpers import essential_inputs, read_at
+    from esolangs.generation.projection import essential_inputs, read_at
     from esolangs.languages.thisthat import generator
 
     assert generator.essential_inputs is essential_inputs
@@ -105,7 +105,7 @@ def test_every_kept_level_is_tested_at_every_node(monkeypatch) -> None:
 
 
 def _check_literal_leaf_outputs() -> None:
-    from scripts.docs.resource_evidence import resource_bounds
+    from checks.certification.resource_evidence import resource_bounds
 
     execution = resource_bounds("thisthat")["execution"].formula
     for table in ("01", "10", "01010101", "10101010", "11110000"):
@@ -369,9 +369,11 @@ def test_shared_residual_buses_execute_within_ledger(monkeypatch) -> None:
         assert generator._diagram(table, width) == plain
         assert len(calls) == 2
 
-    assert generator.decision_layers is decision_layers
+    from esolangs.languages.thisthat import _shared
+
+    assert _shared.decision_layers is decision_layers
     monkeypatch.setattr(
-        generator,
+        _shared,
         "decision_layers",
         lambda table: decision_layers(table.translate(str.maketrans("01", "10"))),
     )
@@ -549,7 +551,7 @@ def test_coalescing_preserves_the_single_pointer_schedule() -> None:
 
 
 def _check_constants() -> None:
-    from scripts.docs.resource_evidence import resource_bounds
+    from checks.certification.resource_evidence import resource_bounds
 
     workspace = resource_bounds("thisthat")["workspace"].formula
     for n, bit, options, program in constant_programs("thisthat", range(1, 13)):

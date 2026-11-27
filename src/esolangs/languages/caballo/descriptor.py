@@ -14,7 +14,7 @@ from esolangs.runtime._definition import RuntimeSpec
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.wrap import wrap_chars
-    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._backend import BooleanBackend, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -22,8 +22,9 @@ def _backend() -> BackendDefinition:
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.caballo.generator", "caballo_request"
         ),
-        layout_width=False,
-        wrap=wrap_chars,
+        layout=SourceLayout(
+            wrap=wrap_chars,
+        ),
     )
 
 
@@ -37,7 +38,7 @@ LANGUAGE = LanguageDeclaration(
         capabilities=CAPABILITIES,
         random=True,
         eof="the whole input is read once as the initial stack; no read meets EOF",
-    ),
+    ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         frame_stdin=True,

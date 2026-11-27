@@ -16,7 +16,9 @@ from pathlib import Path
 import pytest
 
 import esolangs
-from esolangs.raster import png
+from esolangs import serialization
+from esolangs.raster import _png_chunks, _png_validation, png
+from esolangs.registry import Catalog
 from esolangs.runtime._artifact_source import read_png_artifact
 from tests.support.pick import one
 from tests.support.reference import REFERENCE
@@ -83,7 +85,7 @@ def _encode(
 
     ihdr = struct.pack(">IIBBBBB", width, height, depth, colour, 0, 0, 0)
     return (
-        png._SIGNATURE
+        _png_chunks._SIGNATURE
         + _chunk(b"IHDR", ihdr)
         + _chunk(b"IDAT", zlib.compress(b"".join(rows)))
         + _chunk(b"IEND", b"")
@@ -148,10 +150,10 @@ def test_palette_is_resolved_through_plte() -> None:
 
     # Index 0 -> white, index 1 -> black: the fixtures' own palette.
     blob = (
-        png._SIGNATURE
+        _png_chunks._SIGNATURE
         + _chunk(
             b"IHDR",
-            struct.pack(">IIBBBBB", 2, 1, 1, png._PALETTE, 0, 0, 0),
+            struct.pack(">IIBBBBB", 2, 1, 1, _png_validation._PALETTE, 0, 0, 0),
         )
         + _chunk(b"PLTE", bytes([255, 255, 255, 0, 0, 0]))
         + _chunk(b"IDAT", zlib.compress(bytes([0, 0b01000000])))
@@ -166,12 +168,12 @@ def test_palette_is_resolved_through_plte() -> None:
     [
         # Luma weights are ITU-R 601-2, rounded to nearest as Pillow rounds:
         # (r*19595 + g*38470 + b*7471 + 0x8000) >> 16.
-        (png._RGB, [255, 0, 0], 76),
-        (png._RGB, [170, 85, 42], 106),
+        (_png_validation._RGB, [255, 0, 0], 76),
+        (_png_validation._RGB, [170, 85, 42], 106),
         # Alpha is dropped, not composited -- the colour reads the same
         # whatever the alpha channel says.
-        (png._RGBA, [255, 0, 0, 0], 76),
-        (png._GREY_ALPHA, [200, 0], 200),
+        (_png_validation._RGBA, [255, 0, 0, 0], 76),
+        (_png_validation._GREY_ALPHA, [200, 0], 200),
     ],
 )
 def test_colour_types_reduce_to_grey_as_pillow_does(
@@ -181,7 +183,7 @@ def test_colour_types_reduce_to_grey_as_pillow_does(
     blob = _encode([bytes([0, *pixel])], 1, 1, colour=colour)
     assert png.read_grey(blob) == [bytearray([expected])]
     rgb = png.read_rgb(blob)
-    if colour in (png._RGB, png._RGBA):
+    if colour in (_png_validation._RGB, _png_validation._RGBA):
         assert rgb == [[tuple(pixel[:3])]]
     else:
         assert rgb == [[(pixel[0],) * 3]]
@@ -196,7 +198,7 @@ def test_multi_channel_filters_step_by_a_whole_pixel() -> None:
         row += bytes(
             (channel - prev[j]) & 0xFF for j, channel in enumerate((red, green, blue))
         )
-    blob = _encode([bytes(row)], 3, 1, colour=png._RGB)
+    blob = _encode([bytes(row)], 3, 1, colour=_png_validation._RGB)
     expected = bytearray(
         (r * 19595 + g * 38470 + b * 7471 + 0x8000) >> 16 for r, g, b in want
     )
@@ -206,7 +208,7 @@ def test_multi_channel_filters_step_by_a_whole_pixel() -> None:
 def _adam7_encode(pixels: list[list[int]], width: int, height: int) -> bytes:
     """Encode 8-bit greyscale as an interlaced PNG, filter 0 throughout."""
     raw = bytearray()
-    for row0, col0, row_step, col_step in png._ADAM7:
+    for row0, col0, row_step, col_step in _png_validation._ADAM7:
         cols = list(range(col0, width, col_step))
         rows = list(range(row0, height, row_step))
         if not cols or not rows:
@@ -214,10 +216,10 @@ def _adam7_encode(pixels: list[list[int]], width: int, height: int) -> bytes:
         for y in rows:
             raw.append(0)
             raw += bytes(pixels[y][x] for x in cols)
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, png._GREY, 0, 0, 1)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, _png_validation._GREY, 0, 0, 1)
 
     return (
-        png._SIGNATURE
+        _png_chunks._SIGNATURE
         + _chunk(b"IHDR", ihdr)
         + _chunk(b"IDAT", zlib.compress(bytes(raw)))
         + _chunk(b"IEND", b"")
@@ -232,7 +234,7 @@ def test_interlaced_reassembles_to_the_same_image(width: int, height: int) -> No
         [bytes([0, *row]) for row in pixels],
         width,
         height,
-        colour=png._GREY,
+        colour=_png_validation._GREY,
     )
     interlaced = _adam7_encode(pixels, width, height)
     assert png.read_grey(interlaced) == png.read_grey(plain)
@@ -245,7 +247,7 @@ def test_sixteen_bit_scales_down_rather_than_clipping() -> None:
     row = bytearray([0])
     for value in values:
         row += struct.pack(">H", value)
-    blob = _encode([bytes(row)], len(values), 1, depth=16, colour=png._GREY)
+    blob = _encode([bytes(row)], len(values), 1, depth=16, colour=_png_validation._GREY)
     assert png.read_grey(blob) == [bytearray(v >> 8 for v in values)]
     assert png.read_rgb(blob) == [[(v >> 8,) * 3 for v in values]]
 
@@ -255,7 +257,7 @@ def test_sixteen_bit_colour_reduces_through_luma() -> None:
     row = bytearray([0])
     for value in (65535, 0, 0):  # pure red at full depth
         row += struct.pack(">H", value)
-    blob = _encode([bytes(row)], 1, 1, depth=16, colour=png._RGB)
+    blob = _encode([bytes(row)], 1, 1, depth=16, colour=_png_validation._RGB)
     assert png.read_grey(blob) == [bytearray([76])]
     assert png.read_rgb(blob) == [[(255, 0, 0)]]
 
@@ -284,15 +286,17 @@ def test_rgb_rejects_an_unknown_depth() -> None:
 
 def test_rgb_rejects_a_palette_without_entries() -> None:
     with pytest.raises(ValueError, match="no PLTE"):
-        png.read_rgb(_encode([bytes([0, 0])], 1, 1, colour=png._PALETTE))
+        png.read_rgb(_encode([bytes([0, 0])], 1, 1, colour=_png_validation._PALETTE))
     with pytest.raises(ValueError, match="no PLTE"):
-        png.read_grey(_encode([bytes([0, 0])], 1, 1, colour=png._PALETTE))
+        png.read_grey(_encode([bytes([0, 0])], 1, 1, colour=_png_validation._PALETTE))
 
 
 def test_rgb_rejects_an_index_outside_the_palette() -> None:
     blob = (
-        png._SIGNATURE
-        + _chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, png._PALETTE, 0, 0, 0))
+        _png_chunks._SIGNATURE
+        + _chunk(
+            b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, _png_validation._PALETTE, 0, 0, 0)
+        )
         + _chunk(b"PLTE", bytes([255, 255, 255]))
         + _chunk(b"IDAT", zlib.compress(bytes([0, 1])))
         + _chunk(b"IEND", b"")
@@ -307,8 +311,11 @@ def test_rejects_a_malformed_palette_length() -> None:
 
     def blob(plte: bytes) -> bytes:
         return (
-            png._SIGNATURE
-            + _chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, png._PALETTE, 0, 0, 0))
+            _png_chunks._SIGNATURE
+            + _chunk(
+                b"IHDR",
+                struct.pack(">IIBBBBB", 1, 1, 8, _png_validation._PALETTE, 0, 0, 0),
+            )
             + _chunk(b"PLTE", plte)
             + _chunk(b"IDAT", zlib.compress(bytes([0, 0])))
             + _chunk(b"IEND", b"")
@@ -441,7 +448,7 @@ def test_png_decompression_is_bounded_by_header(monkeypatch, raw_size) -> None:
         def eof(self):
             return self.decoder.eof
 
-    monkeypatch.setattr(png.zlib, "decompressobj", BoundedDecoder)
+    monkeypatch.setattr(_png_validation.zlib, "decompressobj", BoundedDecoder)
     blob = _encode([bytes(raw_size)], 1, 1, colour=2)
     if raw_size == 4:
         assert png.read_rgb(blob) == [[(0, 0, 0)]]
@@ -467,7 +474,7 @@ def test_png_hard_pixel_limit_applies_to_export_and_precedes_inflation(
     def unexpected_inflate(*_args: object) -> bytes:
         pytest.fail("oversized PNG reached IDAT inflation")
 
-    monkeypatch.setattr(png, "_inflate_checked", unexpected_inflate)
+    monkeypatch.setattr(_png_validation, "_inflate_checked", unexpected_inflate)
     match = r"3x1 \(3 pixels\).*2-pixel PNG limit"
     for operation in (
         lambda: esolangs.Raster.from_png(data),
@@ -505,7 +512,7 @@ def test_png_allows_exact_hard_limit_and_keeps_pillow_warning(
 def test_png_rejects_missing_compressed_checksum() -> None:
     blob = _encode([bytes(4)], 1, 1, colour=2)
     chunks = bytearray(blob[:8])
-    for kind, body in png._chunks(blob):
+    for kind, body in _png_chunks._chunks(blob):
         chunks.extend(_chunk(kind, body[:-1] if kind == b"IDAT" else body))
     with pytest.raises(ValueError, match="truncated PNG compressed stream"):
         png.read_rgb(bytes(chunks))
@@ -523,11 +530,11 @@ def test_png_final_idat_may_have_unused_bytes() -> None:
     image = png.write_grey([bytearray([0])])
     data = b"".join(
         _chunk(kind, body + b"\x00extra" if kind == b"IDAT" else body)
-        for kind, body in png._chunks(image)
+        for kind, body in _png_chunks._chunks(image)
     )
-    assert esolangs.Raster.from_png(png._SIGNATURE + data) == esolangs.Raster.from_png(
-        image
-    )
+    assert esolangs.Raster.from_png(
+        _png_chunks._SIGNATURE + data
+    ) == esolangs.Raster.from_png(image)
 
 
 @pytest.mark.parametrize("language", one(source_kind="raster"))
@@ -535,7 +542,7 @@ def test_png_metadata_stops_at_iend(language: str, tmp_path: Path) -> None:
     expected = esolangs.Language(language).from_source(esolangs.Raster((((0, 0, 0),),)))
     path = tmp_path / "program"
     path.write_bytes(expected.source.to_png() + _chunk(b"esOL", b'{"version":9}'))
-    assert esolangs.from_file(language, path) == expected
+    assert serialization.from_file(language, path) == expected
 
 
 @pytest.mark.parametrize(
@@ -604,7 +611,7 @@ def test_named_png_damage_and_portable_wrapper_keep_repair_notes(
     with pytest.raises(
         esolangs.ProgramError, match="requires text source"
     ) as wrong_kind:
-        esolangs.from_file(REFERENCE, path)
+        serialization.from_file(REFERENCE, path)
     assert str(path) in str(wrong_kind.value)
 
 
@@ -623,14 +630,14 @@ def test_png_source_kind_checked_before_dependency(
     portable["language"] = REFERENCE
     monkeypatch.setattr(png, "Image", None)
     with pytest.raises(esolangs.MissingDependencyError):
-        esolangs.from_file(language, path)
+        serialization.from_file(language, path)
     for load in (
-        lambda: esolangs.from_file(REFERENCE, path),
+        lambda: serialization.from_file(REFERENCE, path),
         lambda: esolangs.from_source(REFERENCE, generated.source),
         lambda: esolangs.prepare(REFERENCE, generated.source),
         lambda: esolangs.prepare(REFERENCE, image),
-        lambda: esolangs.to_json(REFERENCE, image),
-        lambda: esolangs.from_json(REFERENCE, json.dumps(portable)),
+        lambda: serialization.to_json(REFERENCE, image),
+        lambda: serialization.from_json(REFERENCE, json.dumps(portable)),
     ):
         with pytest.raises(
             esolangs.ProgramError, match="requires text source"
@@ -649,7 +656,7 @@ def test_raster_language_names_gzip_before_decoding(
     gzip_bytes = gzip.compress(b"+.", mtime=0)
     compressed = esolangs.CompressedText(gzip_bytes)
     text = esolangs.Language(REFERENCE)
-    assert text.run(compressed).output == "\x01"
+    assert text.run(compressed).unwrap().output == "\x01"
     document = json.loads(text.to_json(compressed))
     document["language"] = language
     path = tmp_path / "program.gz"
@@ -666,7 +673,7 @@ def test_raster_language_names_gzip_before_decoding(
         lambda: api.to_json(io.BytesIO(gzip_bytes)),
         lambda: api.prepare(compressed),
         lambda: api.from_source(compressed),
-        lambda: api.run(esolangs.ProgramArtifact(compressed, language)),
+        lambda: api.run(esolangs.ProgramArtifact(compressed, language)).unwrap(),
     ):
         with pytest.raises(esolangs.ProgramError, match=message) as refused:
             load()
@@ -696,13 +703,13 @@ _REFUSED = {
     # Palette indices are at most 8 bits, so 16-bit palette is malformed.
     "rejects_a_sixteen_bit_palette": (
         png.read_grey,
-        _encode([bytes([0, 0, 0])], 1, 1, depth=16, colour=png._PALETTE),
+        _encode([bytes([0, 0, 0])], 1, 1, depth=16, colour=_png_validation._PALETTE),
         "palette",
     ),
     # Sub-byte samples are single-channel only, per the spec.
     "rejects_sub_byte_depth_on_a_colour_image": (
         png.read_grey,
-        _encode([bytes([0, 0])], 1, 1, depth=4, colour=png._RGB),
+        _encode([bytes([0, 0])], 1, 1, depth=4, colour=_png_validation._RGB),
         "bit depth",
     ),
     "rejects_a_non_png": (png.read_grey, b"not a png at all", "signature"),
@@ -711,10 +718,10 @@ _REFUSED = {
         _encode([bytes([0, 0])], 1, 1, colour=5),
         "colour type 5",
     ),
-    "rejects_a_missing_header": (png.read_rgb, png._SIGNATURE, "no IHDR"),
+    "rejects_a_missing_header": (png.read_rgb, _png_chunks._SIGNATURE, "no IHDR"),
     "rejects_a_truncated_chunk": (
         png.read_rgb,
-        png._SIGNATURE + struct.pack(">I", 4) + b"IHDR" + b"x",
+        _png_chunks._SIGNATURE + struct.pack(">I", 4) + b"IHDR" + b"x",
         "truncated IHDR",
     ),
     # A filter byte outside 0-4 is corruption, not something to guess at.
@@ -746,6 +753,8 @@ def test_text_import_defers_pillow_until_png_io() -> None:
     source = """
 import sys
 import esolangs
+from esolangs import serialization
+from esolangs.registry import Catalog
 assert 'PIL.Image' not in sys.modules
 raster = esolangs.Raster((((1, 2, 3),),))
 data = raster.to_png()
@@ -971,7 +980,7 @@ def test_png_writer_retains_dialect_owner(language: str, tmp_path: Path) -> None
         aliases=(alias, language),
         backend=None,
     )
-    api = esolangs.Catalog([declaration]).bind(name)
+    api = Catalog([declaration]).bind(name)
     pixels = esolangs.Raster((((1, 2, 3),),))
     raw = pixels.to_png()
     settings = api.settings(ink=1)
@@ -1002,7 +1011,7 @@ def test_png_writer_retains_dialect_owner(language: str, tmp_path: Path) -> None
     assert api.from_file(path).settings == empty
     with pytest.raises(esolangs.ProgramError, match="generated for Scoped Raster"):
         installed.from_file(path)
-    other = esolangs.Catalog([replace(original, aliases=(name,))])
+    other = Catalog([replace(original, aliases=(name,))])
     with pytest.raises(esolangs.ArgumentError, match="dialect settings belong to"):
         png.attach_source_metadata(raw, None, settings, 1, catalog=other)
     with pytest.raises(esolangs.ArgumentError, match="catalog must be a Catalog"):
@@ -1036,9 +1045,7 @@ def test_typed_png_writers_validate_dialect_schema(
     original = api.catalog.languages[language]
     schema = esolangs.DialectSchema(language, {"ink": (0, 1)}, {"ink": 0})
     runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
-    scoped = esolangs.Catalog([replace(original, runtime=runtime, backend=None)]).bind(
-        language
-    )
+    scoped = Catalog([replace(original, runtime=runtime, backend=None)]).bind(language)
     artifact = api.generate("01")
     assert isinstance(artifact, esolangs.ProgramArtifact)
     pixels = artifact.source
@@ -1069,7 +1076,7 @@ def test_typed_png_writers_validate_dialect_schema(
         path.write_bytes(tagged)
         restored = api.from_file(path)
         assert restored == replace(artifact, settings=installed)
-        assert [api.evaluate(restored, [bit]).answer for bit in (0, 1)] == ["0", "1"]
+        assert [restored.evaluate([bit]).answer for bit in (0, 1)] == ["0", "1"]
 
 
 @pytest.mark.parametrize(
@@ -1147,7 +1154,7 @@ def test_non_ascii_dialect_metadata_uses_utf8_only_when_needed(
     note = "é" * 4096
     schema = esolangs.DialectSchema(language, {"note": ("é", note)}, {"note": "é"})
     runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
-    api = esolangs.Catalog([replace(original, runtime=runtime)]).bind(language)
+    api = Catalog([replace(original, runtime=runtime)]).bind(language)
     path = tmp_path / "source.png"
     ordinary = api.from_source(pixels, settings=api.settings(note="é"))
     api.to_file(ordinary, path)
@@ -1166,7 +1173,7 @@ def test_declarations_cannot_persist_surrogate_metadata(language, tmp_path) -> N
     original = esolangs.Language(language).catalog.languages[language]
     schema = esolangs.DialectSchema(language, {"note": ("\ud800",)}, {"note": "\ud800"})
     runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
-    api = esolangs.Catalog([replace(original, runtime=runtime)]).bind(language)
+    api = Catalog([replace(original, runtime=runtime)]).bind(language)
     path = tmp_path / "source.png"
     record = api.from_source(pixels, settings=api.settings(note="\ud800"))
     for save in (lambda: api.to_file(record, path), lambda: api.to_json(record)):

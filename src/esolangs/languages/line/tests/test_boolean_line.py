@@ -233,15 +233,17 @@ def test_line_extent_fast_path_preserves_merged_runs_and_shared_arms() -> None:
                 for canvas in (compact, legacy)
             ]
             assert (
-                run("Line", sources[0], stdin=str(value)).output
-                == run("Line", sources[1], stdin=str(value)).output
+                run("Line", sources[0], stdin=str(value)).unwrap().output
+                == run("Line", sources[1], stdin=str(value)).unwrap().output
             )
     assert (
         run(
             "Line",
             Raster.from_png(png.write_grey(render(leaf, acyclic=True).pixels)),
             stdin="",
-        ).output
+        )
+        .unwrap()
+        .output
         == "2"
     )
     leaf.goto = Node("o")
@@ -373,7 +375,7 @@ def test_balanced_choice_scores_the_drawn_extent(
     assert (len(image.rows[0]), len(image.rows)) == size
     for row in (0, 5, 33, 63):
         stdin = "\n".join(f"{row:06b}") + "\n"
-        assert run("Line", image, stdin=stdin).output == table[row]
+        assert run("Line", image, stdin=stdin).unwrap().output == table[row]
 
 
 @pytest.mark.medium
@@ -416,12 +418,13 @@ def test_line_fast_path_avoids_subtree_walks(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.medium
 def test_balance_retains_a_more_balanced_shared_raster() -> None:
     """A shared return can improve both area and the old orientation's shape."""
-    from esolangs.languages.line.generator import _render_node, balance, line
+    from esolangs.languages.line.generator import _raster, _tree_plan, balance, line
 
     residual = "0010" * 16
     table = residual * 3 + "0" * len(residual)
     program = line(table)
-    plain = Raster(_render_node(line_boolean(table)))
+    tree = line_boolean(table)
+    plain = Raster(_raster(tree, _tree_plan(tree, small=False, unit=20)).rows)
     balanced = balance(table, program)
     previous = balance(table, plain)
     h, w = len(balanced.rows), len(balanced.rows[0])

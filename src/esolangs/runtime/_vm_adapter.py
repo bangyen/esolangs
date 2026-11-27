@@ -10,8 +10,6 @@ from inspect import getattr_static
 from types import FunctionType, MethodType, ModuleType
 from typing import Any, cast
 
-import esolangs._cycles as _cycles
-from esolangs._cycles import _check_driver
 from esolangs.exceptions import ArgumentError, EsolangError, InterpreterLimitError
 from esolangs.registry._catalog import Catalog
 from esolangs.results import ExecutionResult
@@ -25,14 +23,14 @@ from esolangs.runtime._drive import (
     drive_periodic,
     drive_until_repeat,
 )
-from esolangs.runtime._execution import interpreter_errors
 from esolangs.runtime._input import CheckedInput, InputSource
+from esolangs.runtime._interpreter_errors import interpreter_errors
 from esolangs.runtime._lifecycle import Completion, CompletionReport
 from esolangs.runtime._prepared import _PreparedRuntime
 from esolangs.runtime._state import WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._traits import trait
 from esolangs.runtime._validate import check_whole
-from esolangs.runtime._vm_protocol import VM
+from esolangs.runtime._vm_protocol import VM, _check_driver, _StepMachine
 from esolangs.runtime._vm_views import machine_views
 from esolangs.runtime.io import ScriptedIO, _scripted_io
 
@@ -69,7 +67,7 @@ def _retain_fault_steps(vm: VM, error: EsolangError, steps: int) -> None:
 class _DelegatingVM:
     """Wrap a registered interpreter, copying its exposed memory and stack."""
 
-    _machine: _cycles._StepMachine
+    _machine: _StepMachine
     _fault_observation: ExecutionResult | None = None
     _halt_fault: EsolangError | None = None
     _replayed_halt_fault = False
@@ -322,8 +320,15 @@ class _DelegatingVM:
             return cells
         return []
 
-    def _memory_reader(self) -> Callable[[int], int | None] | None:
-        return cast("Callable[[int], int | None] | None", self._view("memory_at", None))
+    def read_cell(self, index: int) -> int | None:
+        """Read a declared indexed view without copying its store."""
+        index = check_whole(index, "index")
+        if getattr_static(self, "memory") is _DelegatingVM.memory:
+            reader = self._view("memory_at", None)
+            if reader is not None:
+                return cast("int | None", reader(index))
+        memory = self.memory
+        return memory[index] if index < len(memory) else None
 
     @property
     def ptr(self) -> int | None:

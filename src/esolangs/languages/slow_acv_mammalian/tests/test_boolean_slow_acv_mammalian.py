@@ -12,7 +12,13 @@ from esolangs import run as execute
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.slow_acv_mammalian import generator as boolean
+from esolangs.languages.slow_acv_mammalian._banking import (
+    _build_pool,
+    _pool_bank,
+    _w_raise,
+)
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
+from esolangs.languages.slow_acv_mammalian._sums import _Sums
 from esolangs.languages.slow_acv_mammalian.generator import (
     _merge_address,
     _stash_chunk,
@@ -62,12 +68,16 @@ def test_mod255_projected_chain_runs_nonadjacent_input_coordinates(
     )
     for row in (0, 1, 85, 128, 170, 255):
         bits = [int(bit) for bit in f"{row:08b}"]
-        output = execute(
-            "SLOW ACV MAMMALIAN",
-            program,
-            stdin=esolangs.encode_inputs("SLOW ACV MAMMALIAN", bits),
-            settings=settings,
-        ).output
+        output = (
+            execute(
+                "SLOW ACV MAMMALIAN",
+                program,
+                stdin=esolangs.encode_inputs("SLOW ACV MAMMALIAN", bits),
+                settings=settings,
+            )
+            .unwrap()
+            .output
+        )
         assert esolangs.read_answer("SLOW ACV MAMMALIAN", output) == table[row]
 
 
@@ -80,7 +90,8 @@ def test_mod255_projected_chain_runs_nonadjacent_input_coordinates(
 def test_mod255_ignored_inputs_keep_reads_and_the_smaller_candidate(
     inputs, io_modulus, kind
 ) -> None:
-    from esolangs.generation.wrap import balance_program, balance_score
+    from esolangs.generation.reflow import balance_program
+    from esolangs.generation.wrap import balance_score
     from esolangs.languages.slow_acv_mammalian.generator import _unprojected_255
 
     used = {"first": [0], "last": [inputs - 1], "ends": [0, inputs - 1]}[kind]
@@ -137,7 +148,7 @@ class TestSlowAcvMammalian:
             assert io_obj.position() == 2
         monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
         mutant = esolangs.generate("SLOW ACV MAMMALIAN", "00")
-        assert execute("SLOW ACV MAMMALIAN", mutant, stdin="0").output == "1"
+        assert execute("SLOW ACV MAMMALIAN", mutant, stdin="0").unwrap().output == "1"
 
     def test_a_node_opens_the_accumulator_on_a_clean_digit(self) -> None:
         """``ACCEPT`` is entered with ``acc % 256 == 48``, whatever the state."""
@@ -212,32 +223,22 @@ class TestSlowAcvMammalian:
 
     def test_a_pooled_weight_is_blind_to_what_array_16_holds(self) -> None:
         """The pool banks its byte from any starting sum, unchanged."""
-        import importlib
-
-        module = importlib.import_module(
-            "esolangs.languages.slow_acv_mammalian.generator"
-        )
         banked = set()
         for offset in (0, 1, 17, 255, 256, 4097):
-            st = module._Sums()
-            _ = module._build_pool(st, 32, 4)
+            st = _Sums()
+            _ = _build_pool(st, 32, 4)
             st.nw += offset
             before = st.nw
-            module._pool_bank(st, 32, 4)
+            _pool_bank(st, 32, 4)
             banked.add(st.nw - before)
         assert banked == {32}
 
     @pytest.mark.parametrize("amount", [0, 100, 255, 256, 600, 2000])
     def test_a_weight_raise_is_exact_on_the_machine(self, amount: int) -> None:
         """``_w_raise`` moves array 16's non-head sum by exactly its ask."""
-        import importlib
-
-        module = importlib.import_module(
-            "esolangs.languages.slow_acv_mammalian.generator"
-        )
-        st = module._Sums()
+        st = _Sums()
         st.ptr, st.hw, st.nw = 16, 9, 255
-        tokens = module._w_raise(st, amount)
+        tokens = _w_raise(st, amount)
         machine = _Machine(" ".join(tokens), ScriptedIO(""), io_modulus=256)
         machine.ptr = 16
         machine.lst = tuple((9, 200, 55) if k == 16 else (0,) for k in range(23))
@@ -1032,7 +1033,7 @@ def test_constant_print_array_is_independent_of_every_input(cell, io, bit) -> No
 @pytest.mark.parametrize("io", [255, 256])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_print_array_still_consumes_the_whole_stream(cell, io, bit) -> None:
-    from scripts.docs.resource_evidence import resource_bounds
+    from checks.certification.resource_evidence import resource_bounds
 
     workspace = resource_bounds("SLOW ACV MAMMALIAN")["workspace"].formula
 

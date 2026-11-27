@@ -10,7 +10,8 @@ import pytest
 import esolangs
 from esolangs import run as execute
 from esolangs.languages.brainif import generator as boolean
-from esolangs.languages.brainif.generator import _brainif_tree, _Strip
+from esolangs.languages.brainif._linear import _Strip
+from esolangs.languages.brainif.generator import _brainif_tree
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -202,8 +203,13 @@ def test_brainif_zero_landing_public_and_larger_samples(width: int) -> None:
         program = esolangs.generate("BrainIf", table, width=width).source
         for row in [0, 1, 2**n // 3, 2**n - 1]:
             stdin = format(row, f"0{n}b")
-            assert execute("BrainIf", program, stdin=stdin).output == table[row]
-            assert execute("BrainIf", str(program), stdin=stdin).output == table[row]
+            assert (
+                execute("BrainIf", program, stdin=stdin).unwrap().output == table[row]
+            )
+            assert (
+                execute("BrainIf", str(program), stdin=stdin).unwrap().output
+                == table[row]
+            )
 
 
 def test_brainif_unpruned_large_tree_uses_spatial_fallback() -> None:
@@ -247,7 +253,7 @@ def test_linear_lookup_drops_ignored_inputs() -> None:
 def test_linear_lookup_loops_stop_at_a_shared_marker_cell() -> None:
     """Ignored inputs 1-7 put levels 0 and 8 on one marker cell: only level 0 loops."""
     from esolangs import generate
-    from esolangs.generation.helpers import input_weights
+    from esolangs.generation.projection import input_weights
     from esolangs.languages.brainif.interpreter import run
 
     n, kept = 12, [0, 8, 9, 10, 11]
@@ -286,8 +292,8 @@ def test_loop_depth_rule_is_within_the_bar_of_the_measured_best(monkeypatch) -> 
     Checked at the arities where the rule and the old cap of 4 differ or
     agree on a seeded random table: n=5..10 (rule 1, 1, 2, 2, 3, 3).
     """
-    import esolangs.languages.brainif.generator as generator
-    from esolangs.languages.brainif.generator import _top_level
+    from esolangs.languages.brainif import _linear
+    from esolangs.languages.brainif._linear import _top_level
 
     rng = random.Random(11)
     for n in (5, 6, 7, 8, 9, 10):
@@ -295,7 +301,7 @@ def test_loop_depth_rule_is_within_the_bar_of_the_measured_best(monkeypatch) -> 
         sizes = []
         for top in range(5):
             monkeypatch.setattr(
-                generator, "_top_level", lambda m, top=top: min(top, (m - 2) // 2)
+                _linear, "_top_level", lambda m, top=top: min(top, (m - 2) // 2)
             )
             sizes.append(len(_brainif_tree(table)))
         monkeypatch.undo()
@@ -329,8 +335,8 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def _check_or_zero_entries() -> None:
+    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.brainif.interpreter import _Machine
-    from scripts.docs.resource_evidence import resource_bounds
 
     workspace = resource_bounds("BrainIf")["workspace"].formula
     for n, mask in ((1, 1), (3, 4), (6, 33), (8, 255), (8, 192)):

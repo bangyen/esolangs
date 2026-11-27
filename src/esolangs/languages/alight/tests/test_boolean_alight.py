@@ -47,7 +47,7 @@ def test_alight_balance_drops_ignored_inputs(syntax, monkeypatch) -> None:
     kept = esolangs.generate("Alight", full, balance=True, settings=settings).source
     assert len(program) < len(str(kept))
 
-    from esolangs.generation.helpers import input_weights
+    from esolangs.generation.projection import input_weights
 
     assert boolean.input_weights is input_weights
 
@@ -274,7 +274,7 @@ def test_alight_small_tables_at_width_40_keep_their_exact_silhouette() -> None:
 
 
 def _check_native_constants(syntax: str, update: str, bit: str) -> None:
-    from scripts.docs.resource_evidence import resource_bounds
+    from checks.certification.resource_evidence import resource_bounds
 
     workspace = resource_bounds("Alight")["workspace"].formula
     settings = esolangs.Language("Alight").settings(

@@ -11,9 +11,9 @@ import pytest
 import esolangs
 import esolangs.runtime._execution as _execution_runtime
 from esolangs.exceptions import ArgumentError, ProgramError
-from esolangs.raster import Raster, png
+from esolangs.raster import Raster, _png_chunks, png
 from esolangs.raster.scale import detect_scale, normalize
-from esolangs.registry import LANGUAGES
+from esolangs.registry import LANGUAGES, Catalog
 from esolangs.runtime._artifact_source import read_png_artifact
 from tests.support.evaluation import _evaluate
 from tests.support.pick import languages
@@ -78,7 +78,7 @@ def test_isolation_preserves_scale_beyond_the_decimal_limit() -> None:
     api = esolangs.Language(RASTER[0])
     source = Raster((((0, 0, 0),),))
     scale = 10**5000
-    native = api.execute(source, scale=scale)
+    native = api.run(source, scale=scale)
     assert isinstance(native.error, ProgramError)
     assert "scale" in str(native.error)
     for limits in (
@@ -86,7 +86,7 @@ def test_isolation_preserves_scale_beyond_the_decimal_limit() -> None:
         esolangs.ExecutionLimits(total_timeout=5),
         esolangs.ExecutionLimits(execution_timeout=5),
     ):
-        outcome = api.execute(source, limits=limits, scale=scale)
+        outcome = api.run(source, limits=limits, scale=scale)
         assert type(outcome.error) is type(native.error)
         assert str(outcome.error) == str(native.error)
         assert outcome.observation == native.observation
@@ -140,7 +140,9 @@ def test_scale_subclass_cannot_change_geometric_or_metadata_semantics(
     assert hash(record) == hash(
         esolangs.ProgramArtifact(enlarged.source, name, scale=2)
     )
-    assert esolangs.run(name, enlarged, stdin="1\n", scale=Scale(2)).output == "1"
+    assert (
+        esolangs.run(name, enlarged, stdin="1\n", scale=Scale(2)).unwrap().output == "1"
+    )
 
     class Arity(IntEnum):
         ONE = 1
@@ -154,7 +156,7 @@ def test_scale_subclass_cannot_change_geometric_or_metadata_semantics(
     )
     native = read_png_artifact(api.name, data)
     assert native == base
-    assert api.evaluate(native, [1]).answer == "1"
+    assert native.evaluate([1]).answer == "1"
 
 
 @pytest.mark.parametrize("name", RASTER)
@@ -176,11 +178,11 @@ def test_scale_validation_and_uniformity(name: str) -> None:
     with pytest.raises(ArgumentError, match="raster"):
         esolangs.generate(REFERENCE, "00", scale=2)
     with pytest.raises(ArgumentError, match="raster"):
-        esolangs.run(REFERENCE, "+.", scale=1)
+        esolangs.run(REFERENCE, "+.", scale=1).unwrap()
     with pytest.raises(ArgumentError, match="raster"):
         _evaluate(REFERENCE, "+.", inputs=1, scale=1)
     with pytest.raises(ProgramError, match="uniform"):
-        esolangs.run(name, image, scale=2)
+        esolangs.run(name, image, scale=2).unwrap()
 
 
 def test_monochrome_codel_grid() -> None:
@@ -222,7 +224,7 @@ def test_native_png_checks_explicit_settings_before_pillow(
         validations.append(choices)
 
     runtime = replace(original.runtime, dialect=validate, dialect_schema=schema)
-    api = esolangs.Catalog([replace(original, runtime=runtime)]).bind(name)
+    api = Catalog([replace(original, runtime=runtime)]).bind(name)
     generated = esolangs.generate(name, "01", scale=2)
     source = replace(generated, settings=api.settings(level=0))
     path = tmp_path / "source.png"
@@ -330,10 +332,10 @@ def test_native_png_checks_explicit_settings_before_pillow(
     for bit in (0, 1):
         stdin = api.encode_inputs([bit])
         assert api.read_answer(
-            api.run(path, stdin=stdin, settings=additions).output
+            api.run(path, stdin=stdin, settings=additions).unwrap().output
         ) == str(bit)
         assert api.read_answer(
-            api.run(generated, stdin=stdin, settings=alternate).output
+            api.run(generated, stdin=stdin, settings=alternate).unwrap().output
         ) == str(bit)
 
     monkeypatch.setattr(png, "Image", None)
@@ -365,7 +367,7 @@ def test_png_retains_settings_for_a_lexical_owner(tmp_path: Path) -> None:
     decoy = replace(
         declaration, name="Alias Drawing", id="", aliases=("scoped-drawing",)
     )
-    catalog = esolangs.Catalog([owner, decoy])
+    catalog = Catalog([owner, decoy])
     assert catalog.bind("scoped-drawing").name == decoy.name
     api = catalog.bind(owner.name)
     raster = Raster((((1, 2, 3),),))
@@ -394,7 +396,7 @@ def test_png_retains_settings_for_a_lexical_owner(tmp_path: Path) -> None:
             api.from_file(path)
 
     owner = replace(declaration, name="Café drawing!", id="")
-    api = esolangs.Catalog([owner]).bind(owner.name)
+    api = Catalog([owner]).bind(owner.name)
     settings = api.settings()
     record = api.generate("01", settings=settings, scale=2)
     api.to_file(record, path)
@@ -420,11 +422,11 @@ def test_png_retains_settings_for_a_lexical_owner(tmp_path: Path) -> None:
     rematerialized = api.from_json(json.dumps(portable))
     assert native_record == rematerialized == record
     for saved in (native_record, rematerialized):
-        assert "".join(api.evaluate(saved, [bit]).answer for bit in (0, 1)) == "01"
+        assert "".join(saved.evaluate([bit]).answer for bit in (0, 1)) == "01"
 
     owner = replace(declaration, name="Color\x1b[2J\nMachine", id="")
     decoy = replace(declaration, name="Other\x1b[2J\nMachine", id="")
-    api = esolangs.Catalog([owner, decoy]).bind(owner.name)
+    api = Catalog([owner, decoy]).bind(owner.name)
     label = r"Color\x1b[2J\nMachine"
     settings = api.settings()
     record = api.generate("01", settings=settings, scale=2)
@@ -433,7 +435,7 @@ def test_png_retains_settings_for_a_lexical_owner(tmp_path: Path) -> None:
     native = path.read_bytes()
     for restored in (api.from_file(path), api.from_json(api.to_json(record))):
         assert restored == record
-        assert "".join(api.evaluate(restored, [bit]).answer for bit in (0, 1)) == "01"
+        assert "".join(restored.evaluate([bit]).answer for bit in (0, 1)) == "01"
     malformed = png.write_metadata(
         raw, png.read_metadata(native) | {"settings": {"mode": "enabled"}}
     )
@@ -456,7 +458,7 @@ def test_critical_chunks_are_unique_and_ordered() -> None:
     from tests.runtime.raster.test_png import _chunk
 
     image = png.write_grey([bytearray([0])])
-    header, payload, trailer = [_chunk(k, b) for k, b in png._chunks(image)]
+    header, payload, trailer = [_chunk(k, b) for k, b in _png_chunks._chunks(image)]
     auxiliary = _chunk(b"aUNG", b"")
     empty_idat = _chunk(b"IDAT", b"")
     cases = (
@@ -468,7 +470,7 @@ def test_critical_chunks_are_unique_and_ordered() -> None:
     )
     for chunks, message in cases:
         with pytest.raises(esolangs.ProgramError, match=message):
-            esolangs.Raster.from_png(png._SIGNATURE + b"".join(chunks))
+            esolangs.Raster.from_png(_png_chunks._SIGNATURE + b"".join(chunks))
     control = b"\x1b[2J"
     chunk = _chunk(control, b"x")
     for invalid, message in (
@@ -478,10 +480,12 @@ def test_critical_chunks_are_unique_and_ordered() -> None:
         (chunk[:-4] + bytes(4), r"invalid \x1b[2J chunk CRC"),
     ):
         with pytest.raises(esolangs.ProgramError) as failure:
-            esolangs.Raster.from_png(png._SIGNATURE + header + payload + invalid)
+            esolangs.Raster.from_png(
+                _png_chunks._SIGNATURE + header + payload + invalid
+            )
         assert str(failure.value) == f"not a readable PNG: {message}"
     assert esolangs.Raster.from_png(
-        png._SIGNATURE + header + empty_idat + payload + auxiliary + trailer
+        _png_chunks._SIGNATURE + header + empty_idat + payload + auxiliary + trailer
     ) == esolangs.Raster.from_png(image)
 
 
@@ -500,7 +504,7 @@ def test_scoped_settings_hook_preserves_deliberate_failures(tmp_path: Path) -> N
         return choices
 
     runtime = replace(declaration.runtime, dialect=validate, dialect_schema=schema)
-    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(name)
+    scoped = Catalog([replace(declaration, runtime=runtime)]).bind(name)
     settings = scoped.settings()
     artifact = replace(installed.generate("01", scale=2), settings=settings)
     raw = artifact.source.to_png()
@@ -557,7 +561,7 @@ def test_scoped_settings_hook_preserves_deliberate_failures(tmp_path: Path) -> N
     path.write_bytes(tagged)
     restored = scoped.from_file(path)
     assert restored == artifact
-    assert "".join(scoped.evaluate(restored, [bit]).answer for bit in (0, 1)) == "01"
+    assert "".join(restored.evaluate([bit]).answer for bit in (0, 1)) == "01"
 
     scoped.to_file(artifact, path)
     portable = scoped.to_json(artifact)
@@ -566,9 +570,9 @@ def test_scoped_settings_hook_preserves_deliberate_failures(tmp_path: Path) -> N
         assert load() == artifact
         assert validations == [{}]
     prepared = scoped.prepare(path)
-    assert prepared.run(stdin="1").output == "1"
+    assert prepared.run(stdin="1").unwrap().output == "1"
 
-    nested = esolangs.Language(REFERENCE).execute(
+    nested = esolangs.Language(REFERENCE).run(
         "+.[+]", limits=esolangs.ExecutionLimits(max_steps=2)
     )
     assert nested.observation.output == "\x01"
@@ -596,9 +600,9 @@ def test_scoped_settings_hook_preserves_deliberate_failures(tmp_path: Path) -> N
                 load()
             assert caught.value is error
         for outcome in (
-            scoped.execute(path),
-            scoped.execute(artifact),
-            scoped.execute(artifact.source, settings=settings),
+            scoped.run(path),
+            scoped.run(artifact),
+            scoped.run(artifact.source, settings=settings),
         ):
             assert outcome.error is error
             assert outcome.status == ("limit" if error is timeout else "rejected")
@@ -657,4 +661,4 @@ def test_scoped_settings_hook_preserves_deliberate_failures(tmp_path: Path) -> N
     ):
         with pytest.raises(esolangs.ProgramError, match="invalid dialect settings"):
             load()
-    assert prepared.run(stdin="0").output == "0"
+    assert prepared.run(stdin="0").unwrap().output == "0"

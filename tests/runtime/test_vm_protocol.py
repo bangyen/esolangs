@@ -10,10 +10,10 @@ import pytest
 import esolangs
 import esolangs.debugger as debugger_api
 from esolangs import vm as vm_module
-from esolangs._cycles import _climbs_forever
 from esolangs.exceptions import InterpreterLimitError, ProgramError
 from esolangs.registry import INTERPRETERS
 from esolangs.runtime._execution import interpreter_module
+from esolangs.runtime._growth import _climbs_forever
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime._vm_protocol import VM
 from esolangs.vm import complete_vm, make_vm, run_until_halt
@@ -132,7 +132,7 @@ def _check_protocol(language: str, program: str, stdin: str) -> _Observed:
     vm.step()
     assert (vm.output != at_halt) == vm.dumps_on_the_post_halt_step
     if language not in NONDETERMINISTIC_AGAINST_RUN:
-        assert vm.output == esolangs.run(language, program, stdin=stdin).output
+        assert vm.output == esolangs.run(language, program, stdin=stdin).unwrap().output
 
     settled = _observe(vm)
     state = vm.snapshot()
@@ -232,7 +232,7 @@ def test_completion_agrees_with_running(name) -> None:
         with pytest.raises(esolangs.ArgumentError, match="self-halts"):
             complete_vm(vm)
         return
-    expected = esolangs.run(name, source, stdin=stdin).output
+    expected = esolangs.run(name, source, stdin=stdin).unwrap().output
     assert complete_vm(vm) == expected
     state = vm.snapshot()
     assert complete_vm(vm, max_steps=0) == expected

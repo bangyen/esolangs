@@ -111,8 +111,8 @@ def test_eof_continuation_only_prints_complete_records(table: str) -> None:
 
 
 def _check_stored_input_records() -> None:
+    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.suffolk.interpreter import _Machine
-    from scripts.docs.resource_evidence import resource_bounds
 
     workspace = resource_bounds("Suffolk")["workspace"].formula
     for n in (2, 6, 8):
@@ -163,4 +163,4 @@ def test_countdown_reader_cutoff() -> None:
 def test_untagged_source_runs_every_record() -> None:
     lang = esolangs.Language("Suffolk")
     source = lang.generate("0001").source
-    assert lang.run(source, stdin="0011").output == "01"
+    assert lang.run(source, stdin="0011").unwrap().output == "01"

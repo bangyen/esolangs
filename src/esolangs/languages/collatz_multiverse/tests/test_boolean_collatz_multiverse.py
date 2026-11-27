@@ -292,7 +292,7 @@ def test_balance_scores_the_spellings_without_a_threshold_sweep() -> None:
     narrowed = _cm_layout(original, len("_=z x+negativeOne,NOT PRINT."))
     assert narrowed.startswith("_=z x+negativeOne,NOT PRINT.\n")
     for source in (original, spaced, narrowed):
-        result = esolangs.run("Collatz Multiverse", source, stdin="1")
+        result = esolangs.run("Collatz Multiverse", source, stdin="1").unwrap()
         assert result.output == "0"
         assert result.input_position == 1
     rng = random.Random(3)
@@ -404,8 +404,8 @@ def test_three_input_corpus_size() -> None:
 
 
 def _check_affine_stream() -> None:
+    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.collatz_multiverse.interpreter import _Machine
-    from scripts.docs.resource_evidence import resource_bounds
 
     bounds = resource_bounds("Collatz Multiverse")
     execution = bounds["execution"].formula

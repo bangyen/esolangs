@@ -6,7 +6,7 @@ from itertools import product
 import pytest
 
 import esolangs
-from esolangs.registry import LANGUAGES
+from esolangs.registry import LANGUAGES, Catalog
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime._vm_adapter import _capture_result
 from esolangs.vm import complete_vm, make_vm
@@ -21,10 +21,14 @@ def test_step_exhaustion_does_not_publish_a_completed_result(monkeypatch):
 
     monkeypatch.setattr(Debugger, "__init__", refuse_debugger)
     with pytest.raises(esolangs.ExecutionCapError, match="max_steps") as caught:
-        esolangs.run(REFERENCE, "+.[]", limits=esolangs.ExecutionLimits(max_steps=10))
+        esolangs.run(
+            REFERENCE, "+.[]", limits=esolangs.ExecutionLimits(max_steps=10)
+        ).unwrap()
     assert caught.value.partial_output == "\x01"
     assert caught.value.bound == "max_steps"
-    result = esolangs.run(REFERENCE, "+.", limits=esolangs.ExecutionLimits(max_steps=2))
+    result = esolangs.run(
+        REFERENCE, "+.", limits=esolangs.ExecutionLimits(max_steps=2)
+    ).unwrap()
     assert result.output == "\x01"
     assert result.steps == 2
 
@@ -45,7 +49,7 @@ def test_vm_completion_cap_preserves_observed_io(steps, expected):
     from esolangs.debugger import make_debugger
 
     source = ",.[]"
-    bounded = esolangs.execute(
+    bounded = esolangs.run(
         REFERENCE, source, stdin="A", limits=esolangs.ExecutionLimits(max_steps=steps)
     )
     for make in (make_vm, make_debugger):
@@ -219,7 +223,7 @@ def test_a_failed_halt_cannot_be_completed_by_a_peer(monkeypatch):
         interpreter_module(api.name), "failed_halt", prepare, raising=False
     )
     runtime = replace(declaration.runtime, machine_preparation="failed_halt")
-    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
+    scoped = Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
     first = scoped.make_debugger("+.")
     first.step()
     with pytest.raises(esolangs.HaltError) as caught:
@@ -312,13 +316,13 @@ def _check_halt_read_fault_evidence(api, monkeypatch):
     )
     declaration = api.catalog.languages[api.name]
     runtime = replace(declaration.runtime, machine_preparation="halt_inspection")
-    scoped = esolangs.Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
+    scoped = Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
     limits = esolangs.ExecutionLimits(max_steps=2)
     expected = esolangs.ExecutionResult("A", 1, 1, 0, steps=1)
     for mode in ("typed", "bare"):
         error_type = esolangs.ProgramError if mode == "bare" else esolangs.HaltError
         calls = (
-            lambda: scoped.execute("+.", stdin="A", limits=limits).unwrap(),
+            lambda: scoped.run("+.", stdin="A", limits=limits).unwrap(),
             lambda: Debugger(scoped.make_debugger("+.", stdin="A")).run(limits=limits),
             lambda: complete_vm(scoped.make_vm("+.", stdin="A"), max_steps=2),
         )
@@ -336,8 +340,8 @@ def _check_halt_read_fault_evidence(api, monkeypatch):
     plan = scoped.prepare("+.")
     for mode in ("final_typed", "final_bare", "final_foreign"):
         for execute in (
-            lambda: scoped.execute("+.", stdin="A", limits=limits),
-            lambda: plan.execute(stdin="A", limits=limits),
+            lambda: scoped.run("+.", stdin="A", limits=limits),
+            lambda: plan.run(stdin="A", limits=limits),
         ):
             reads.clear()
             terminal_checks.clear()
@@ -373,10 +377,10 @@ def _check_halt_read_fault_evidence(api, monkeypatch):
     assert len(reads) == 1
 
     mode = "valid"
-    completed = scoped.run("+.", stdin="A", limits=limits)
+    completed = scoped.run("+.", stdin="A", limits=limits).unwrap()
     assert completed == replace(expected, completion=completed.completion)
     assert completed.completion.kind is Completion.HALTED
-    assert plan.run(stdin="A", limits=limits) == completed
+    assert plan.run(stdin="A", limits=limits).unwrap() == completed
     debug = scoped.make_debugger("+.", stdin="A")
     assert debug.run(limits=limits) == "halted"
     assert debug.observation == completed
@@ -495,9 +499,9 @@ def _check_observer_failure_evidence(api, monkeypatch):
         answer_mode="termination",
         answer_values=("halts", "diverges"),
     )
-    scoped = esolangs.Catalog(
-        [replace(declaration, runtime=runtime, contract=contract)]
-    ).bind(api.name)
+    scoped = Catalog([replace(declaration, runtime=runtime, contract=contract)]).bind(
+        api.name
+    )
     artifact = scoped.from_source("+.")
     limits = esolangs.ExecutionLimits(max_steps=2)
     expected = esolangs.ExecutionResult("1", 1, 1, 0, steps=1)
@@ -506,7 +510,7 @@ def _check_observer_failure_evidence(api, monkeypatch):
         lambda: run_until_halt_or_cycle(
             scoped.make_debugger(artifact, stdin="1"), limit=2
         ),
-        lambda: scoped.evaluate(artifact, [1], limits=limits),
+        lambda: artifact.evaluate([1], limits=limits, catalog=scoped.catalog),
     ):
         with pytest.raises(esolangs.HaltError, match="snapshot read") as caught:
             invoke()
@@ -637,7 +641,7 @@ def test_post_halt_completion_stays_pending_until_dump():
         and lang.contract.answer_mode != "termination"
         and esolangs.describe(name).dumps_on_the_post_halt_step
     )
-    source = esolangs.instantiate(name, esolangs.generate(name, "01"), [1])
+    source = esolangs.Language(name).instantiate(esolangs.generate(name, "01"), [1])
     debugger = make_debugger(name, source)
     # Stop at halt before the completion step.
     while not debugger.halted:
@@ -994,7 +998,7 @@ def test_failed_dump_remains_unfinished_and_can_be_retried(monkeypatch, drive):
         dumps_on_the_post_halt_step=True,
         steppable_to_answer=True,
     )[0]
-    source = esolangs.instantiate(name, esolangs.generate(name, "01"), [1])
+    source = esolangs.Language(name).instantiate(esolangs.generate(name, "01"), [1])
     debugger = make_debugger(name, source)
     assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=0)) == "max_steps"
     while not debugger.halted:

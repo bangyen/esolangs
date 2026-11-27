@@ -19,19 +19,18 @@ Size:
     cycle); n=8 and: 534 chars, n=16 and: 131,110 chars.
 """
 
-from esolangs.generation.helpers import (
-    _validate_truth_table,
-    input_weights,
-)
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
     layout_fragments,
 )
+from esolangs.languages.cyclic_tag.descriptor import PAIR
 
-_INPUT = InputSlot(1)
+_INPUT = InputSlot(1, PAIR)
 
 
 def cyclic_tag(truth_table: str) -> str:

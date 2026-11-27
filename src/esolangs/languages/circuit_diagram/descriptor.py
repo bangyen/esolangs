@@ -13,7 +13,7 @@ from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.registry._backend import BooleanBackend
+    from esolangs.registry._backend import BooleanBackend, ConstructedLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -21,9 +21,10 @@ def _backend() -> BackendDefinition:
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.circuit_diagram.generator", "circuit_diagram_request"
         ),
-        layout_width=True,
-        layout_balance=True,
-        grid=True,
+        layout=ConstructedLayout(
+            layout_balance=True,
+            grid=True,
+        ),
     )
 
 
@@ -37,7 +38,7 @@ LANGUAGE = LanguageDeclaration(
         capabilities=CAPABILITIES,
         source_policy=LineSourcePolicy(),
         eof="resolves its inputs while laying the grid",
-    ),
+    ).with_native_plan(),
     example=Example(slow_build=True),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(

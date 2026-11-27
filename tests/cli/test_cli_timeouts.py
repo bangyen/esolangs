@@ -11,7 +11,7 @@ from threading import Event
 import pytest
 
 import esolangs
-from esolangs import cli
+from esolangs import cli, serialization
 from esolangs.cli.help import help_text
 from tests.support.cli_support import _LOOPS, _program, _refused, call_both, call_main
 from tests.support.generator_support import evaluate_generated
@@ -46,7 +46,7 @@ def test_large_execution_budget_matches_python(tmp_path: Path, bound: str) -> No
     operand = " \t+1_" + "0" * 4400 + "1 "
     options = {bound: magnitude}
     limits = esolangs.ExecutionLimits(**options)
-    expected = esolangs.run(REFERENCE, Path(path), limits=limits).output
+    expected = esolangs.run(REFERENCE, Path(path), limits=limits).unwrap().output
     assert expected == "\x01"
     flag = f"--{bound.replace('_', '-')}"
     result = subprocess.run(
@@ -99,7 +99,7 @@ def test_cli_and_worker_share_acquisition_and_total_budgets(
         assert deadline == 100 + worker_total
         assert preparation_deadline == 106
         assert execution_timeout == int(options[-1])
-        return esolangs.execute(REFERENCE, "+.")
+        return esolangs.run(REFERENCE, "+.")
 
     monkeypatch.setattr(run_cli, "monotonic", lambda: now)
     monkeypatch.setattr(_isolated, "monotonic", lambda: now)
@@ -220,7 +220,7 @@ class TestTimeoutValuesAreCheckedOnce:
     ) -> None:
         """Between the floor and the ceiling, nothing changes."""
         path = tmp_path / "p.txt"
-        esolangs.to_file(REFERENCE, esolangs.generate(REFERENCE, "0110"), path)
+        serialization.to_file(REFERENCE, esolangs.generate(REFERENCE, "0110"), path)
         out = call_main(
             ["run", "--execution-timeout", "100000", REFERENCE, str(path)],
             capsys,

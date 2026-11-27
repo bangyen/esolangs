@@ -1,7 +1,6 @@
 """Match saved templates against the selected generator's renderings."""
 
 from collections.abc import Callable
-from typing import Protocol
 
 from esolangs._bindings import check_setters, validate_spans
 from esolangs.artifacts import Artifact, TemplateArtifact, TemplateBindings
@@ -15,7 +14,9 @@ from esolangs.exceptions import (
 from esolangs.generation.requests import (
     GeneratedProgram,
     GenerationRequest,
+    LayoutChoice,
     call_backend,
+    layout_choice,
 )
 from esolangs.generation.template import TemplateLayout, layout_fragments
 from esolangs.generation.wrap import can_balance_template, can_wrap_template
@@ -23,11 +24,7 @@ from esolangs.registry import template_setters
 from esolangs.registry._backend import Generator
 from esolangs.registry._catalog import Catalog
 
-
-class _Render(Protocol):
-    def __call__(
-        self, width: int | None = None, *, balance: bool = False
-    ) -> Artifact: ...
+type _Render = Callable[[LayoutChoice], Artifact]
 
 
 class TemplateProbes:
@@ -135,14 +132,57 @@ def matches_template(
     render: _Render,
 ) -> bool:
     """Match retained slots and layout against the cached renderings."""
+    if template.generation_balance is not None and (
+        width is None or width == template.generation_width
+    ):
+        try:
+            rendered = render(
+                layout_choice(
+                    template.generation_width, balance=template.generation_balance
+                )
+            )
+        except (ArgumentError, GeneratorCapError):
+            if width is not None or template.generation_width is None:
+                raise
+            return False
+        if not isinstance(rendered, TemplateArtifact):
+            return False
+        text = _template_text(template, rendered.bindings.char)
+        if text is None:
+            return False
+        if text == rendered.source:
+            return _same_generated_template(rendered, template, text)
+        # Edited templates can still use a backend-declared equivalent layout.
+        backend = catalog.languages[name].backend
+        if backend is None or backend.layout.same_layout is None:
+            return False
+    return _match_candidate_layouts(
+        template, name, width=width, catalog=catalog, probes=probes, render=render
+    )
+
+
+def _match_candidate_layouts(
+    template: TemplateArtifact,
+    name: str,
+    *,
+    width: int | None,
+    catalog: Catalog,
+    probes: TemplateProbes,
+    render: _Render,
+) -> bool:
+    """Try compatible layouts for older records or an explicit width override."""
     backend = catalog.languages[name].backend
     retained = template.generation_width if width is None else None
     try:
-        canonical = render()
+        canonical = render("default")
         default_available = True
     except GeneratorCapError:
         fallback_width = width if width is not None else retained
-        if fallback_width is None or backend is None or not backend.layout_width:
+        if (
+            fallback_width is None
+            or backend is None
+            or not backend.layout.constructs_width
+        ):
             raise
         canonical = render(fallback_width)
         default_available = False
@@ -167,8 +207,8 @@ def matches_template(
         return True
     assert backend is not None  # _generate above refuses absent backends
     canonical_layout = TemplateLayout(plain, canonical.spans)
-    width_aware = backend.layout_width or can_wrap_template(
-        canonical_layout, backend.wrap
+    width_aware = backend.layout.constructs_width or can_wrap_template(
+        canonical_layout, backend.layout.wrap
     )
 
     def layout(width: int) -> str:
@@ -187,20 +227,20 @@ def matches_template(
     def matches_balance() -> bool:
         if (
             not backend.balances_natively
-            and backend.balance is None
+            and backend.layout.balance is None
             and (
-                backend.wrap_balance is not None
-                or not can_balance_template(canonical_layout, backend.wrap)
+                backend.layout.wrap_balance is not None
+                or not can_balance_template(canonical_layout, backend.layout.wrap)
             )
         ):
             return False
         try:
-            balanced = render(balance=True)
+            balanced = render("balanced")
         except GeneratorCapError:
             return False
         return _same_generated_template(balanced, template, text)
 
-    matcher = backend.same_layout
+    matcher = backend.layout.same_layout
     if matcher is not None:
         try:
             if any(

@@ -7,12 +7,13 @@ import pytest
 
 import esolangs
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.flowchart import _layout, _stacked
 from esolangs.languages.flowchart import generator as boolean
+from esolangs.languages.flowchart._stacked import _flowchart_stacked
 from esolangs.languages.flowchart.generator import (
     _flowchart_cells,
     _flowchart_deque,
     _flowchart_render,
-    _flowchart_stacked,
 )
 from esolangs.runtime.io import IO, ScriptedIO
 from tests.generators.boolean_runners import _runner
@@ -38,18 +39,17 @@ class TestFlowchart:
         assert boolean.flowchart(table) == _flowchart_deque(table)
 
         if table == "0110":
-            from esolangs.generation.helpers import (
-                constant_span_test,
-                essential_inputs,
-                read_at,
-            )
+            from esolangs.generation import requests
+            from esolangs.generation.helpers import constant_span_test
+            from esolangs.generation.projection import essential_inputs, read_at
 
             assert boolean.constant_span_test is constant_span_test
             assert boolean.essential_inputs is essential_inputs
-            assert boolean.read_at is read_at
-            for query, damaged_query, expected in (
-                ("essential_inputs", lambda _table, _n: [], "0000"),
+            assert _layout.read_at is read_at
+            for module, query, damaged_query, expected in (
+                (requests, "essential_inputs", lambda _table, _n: [], "0000"),
                 (
+                    _layout,
                     "read_at",
                     lambda table, used, n: read_at(table, used, n).translate(
                         str.maketrans("01", "10")
@@ -57,13 +57,14 @@ class TestFlowchart:
                     "1001",
                 ),
                 (
+                    boolean,
                     "constant_span_test",
                     lambda _table: lambda _lo, _hi: True,
                     "0000",
                 ),
             ):
                 with monkeypatch.context() as patch:
-                    patch.setattr(boolean, query, damaged_query)
+                    patch.setattr(module, query, damaged_query)
                     damaged = (
                         _flowchart_render(_flowchart_cells(table))
                         if query == "constant_span_test"
@@ -284,10 +285,10 @@ def test_a_shared_drawing_has_an_exact_size(monkeypatch) -> None:
 
     from esolangs.generation.helpers import subtree_ids
 
-    assert boolean.subtree_ids is subtree_ids
-    assert not hasattr(boolean._Stacked("0001", share=True), "constant")
+    assert _stacked.subtree_ids is subtree_ids
+    assert not hasattr(_stacked._Stacked("0001", share=True), "constant")
     monkeypatch.setattr(
-        boolean,
+        _stacked,
         "subtree_ids",
         lambda table: [[0] * len(layer) for layer in subtree_ids(table)],
     )
@@ -380,7 +381,8 @@ def test_balance_of_parity_n8_is_banded() -> None:
 @pytest.mark.parametrize("table", ["0001", "0110", "01101001", "00010111", "11101000"])
 def test_balanced_tree_folds_and_still_computes(table: str, monkeypatch) -> None:
     """Snaking chains beats the tall tree's side by a third and keeps the table."""
-    from esolangs.languages.flowchart.generator import _ANSWER, _snake
+    from esolangs.languages.flowchart._layout import _ANSWER
+    from esolangs.languages.flowchart.generator import _snake
 
     shapes = set()
     padded_reads = []
@@ -401,3 +403,51 @@ def test_balanced_tree_folds_and_still_computes(table: str, monkeypatch) -> None
     tall = _flowchart_render(_flowchart_cells(table))
     assert balance_score(program)[0] * 3 <= balance_score(tall)[0] * 2
     assert _evaluate("Flowchart", program, inputs=len(table).bit_length() - 1) == table
+
+
+def test_width_candidates_share_one_input_analysis(monkeypatch):
+    from esolangs.generation import requests
+
+    calls = []
+    analyze = requests.essential_inputs
+
+    def counted(bits, arity):
+        calls.append((bits, arity))
+        return analyze(bits, arity)
+
+    def unexpected(*_args):
+        raise AssertionError("layout recalculated its input projection")
+
+    monkeypatch.setattr(requests, "essential_inputs", counted)
+    monkeypatch.setattr(_layout, "essential_inputs", unexpected)
+    table = "00111100"
+    program = boolean.flowchart(table, width=1)
+    assert calls == [(table, 3)]
+    for row, expected in enumerate(table):
+        assert run_flowchart(program, list(f"{row:03b}")) == expected
+
+
+@pytest.mark.parametrize("n", [3, 4, 5, 6])
+def test_deque_proof_landmarks(n: int) -> None:
+    import re
+
+    from esolangs.languages.flowchart.proof_formulas import _rail, _switch
+
+    table = "10" * ((1 << (n - 1)) - 1) + "01"
+    upper, spine = boolean.flowchart(table).splitlines()
+
+    def check(top: str) -> None:
+        switches = [m.start() for m in re.finditer("< >", spine)][::-1]
+        junctions = [m.start() for m in re.finditer("┌", top)][::-1]
+        assert len(switches) == n
+        assert len(junctions) == n - 1
+        for k, switch in enumerate(switches):
+            assert switch == _switch(n, k), (n, k, "switch")
+            if k < n - 1:
+                width = _rail(n, k)
+                assert switch - junctions[k] - 1 == width, (n, k, "rail")
+                assert spine[junctions[k] : switch] == "┴" + "─" * width
+
+    check(upper)
+    with pytest.raises(AssertionError, match="rail"):
+        check(upper.replace("┌", " ┌", 1))

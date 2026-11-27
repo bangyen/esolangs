@@ -247,7 +247,10 @@ def test_an_invalid_owned_adapter_cannot_fall_back(monkeypatch):
         assert measured.bits > 0
         assert isinstance(_capture_workspace(vm), WorkspaceSnapshot)
         assert saved in retained
-        assert vm.output == esolangs.run(language.name, artifact, stdin=stdin).output
+        assert (
+            vm.output
+            == esolangs.run(language.name, artifact, stdin=stdin).unwrap().output
+        )
         non_boolean += 1
     assert non_boolean > 0
     vm = make_vm("Brainfuck", "+.")
@@ -304,7 +307,7 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
     table = str(1 - int(expected)) + expected
     artifact = esolangs.generate(name, table)
     if isinstance(artifact, esolangs.TemplateArtifact):
-        artifact = esolangs.instantiate(name, artifact, [1])
+        artifact = esolangs.Language(name).instantiate(artifact, [1])
         stdin = ""
     else:
         stdin = str(esolangs.encode_inputs(name, [1], truth_table=table))

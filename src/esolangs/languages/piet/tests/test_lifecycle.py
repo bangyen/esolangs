@@ -26,13 +26,15 @@ def _echo() -> Raster:
 def test_factory_shares_rows_with_private_stack_and_read_count():
     factory = interpreter.prepare_machine(_echo(), {})
     first, second = factory(ScriptedIO("A")), factory(ScriptedIO("B"))
-    assert first.rows is second.rows
-    assert first._program_key is second._program_key
+    assert first.image is second.image
+    assert "key" not in vars(first.image)
     before = second.snapshot()
+    assert first.snapshot()[6] is before[6]
+    loaded = Raster.from_png(_echo().to_png())
+    assert interpreter._Machine(loaded, ScriptedIO("B")).snapshot() == before
     first.step()
     saved = first.workspace_snapshot()
     retained = {saved}
-    first._program_key = ()
     first.snapshot = lambda: ("unrelated cycle key",)
     assert first.workspace_snapshot() == saved
     assert saved in retained
@@ -64,14 +66,14 @@ def test_scale_binding_eof_and_unicode_match_all_routes():
         while not machine.halted:
             machine.step()
         assert machine.io.getvalue() == stdin
-        native = esolangs.run("Piet", source, stdin=stdin)
+        native = esolangs.run("Piet", source, stdin=stdin).unwrap()
         assert native.output == stdin
         assert (native.input_position, native.input_reads, native.input_past_end) == (
             int(bool(stdin)),
             int(bool(stdin)),
             int(not stdin),
         )
-        assert esolangs.run("Piet", source, stdin=stdin, scale=scale) == native
+        assert esolangs.run("Piet", source, stdin=stdin, scale=scale).unwrap() == native
         debug = make_debugger("Piet", source, stdin=stdin, scale=scale)
         assert tuple(name for name, _ in debug.views) == ("cc", "current", "dp")
         assert debug.ip_shape == "grid"
@@ -80,7 +82,9 @@ def test_scale_binding_eof_and_unicode_match_all_routes():
         result, snapshot = debug.observation, debug.snapshot()
         assert result == replace(native, steps=result.steps)
         assert (
-            esolangs.run("Piet", source, stdin=stdin, scale=scale, isolated=True)
+            esolangs.run(
+                "Piet", source, stdin=stdin, scale=scale, isolated=True
+            ).unwrap()
             == native
         )
         debug.step()

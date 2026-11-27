@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import esolangs
-from esolangs import run
+from esolangs import run, serialization
 
 
 class TestNameResolutionIsTrulyCaseInsensitive:
@@ -33,7 +33,9 @@ class TestPathAndTextTrailingNewline:
                 path,
                 stdin=stdin,
                 limits=esolangs.ExecutionLimits(execution_timeout=5),
-            ).output
+            )
+            .unwrap()
+            .output
             == "0"
         )
         assert (
@@ -42,7 +44,9 @@ class TestPathAndTextTrailingNewline:
                 path.read_text(),
                 stdin=stdin,
                 limits=esolangs.ExecutionLimits(execution_timeout=5),
-            ).output
+            )
+            .unwrap()
+            .output
             == "0"
         )
 
@@ -57,13 +61,17 @@ class TestPathAndTextTrailingNewline:
                 path,
                 stdin=stdin,
                 limits=esolangs.ExecutionLimits(execution_timeout=5),
-            ).output
+            )
+            .unwrap()
+            .output
             == run(
                 "CV(N)(C)",
                 path.read_text(),
                 stdin=stdin,
                 limits=esolangs.ExecutionLimits(execution_timeout=5),
-            ).output
+            )
+            .unwrap()
+            .output
         )
 
 
@@ -78,9 +86,9 @@ def test_the_override_name_specifically(name: str) -> None:
     for settings in (None, api.settings()):
         tagged = replace(artifact, language=" cv(n)(c) ", settings=settings)
         assert tagged.evaluate([1]) == api.prepare(tagged).evaluate([1]) == expected
-        restored = esolangs.from_json("cv_n_c", api.to_json(tagged))
+        restored = serialization.from_json("cv_n_c", api.to_json(tagged))
         assert restored.language == api.name
         assert restored.evaluate([1]) == expected
     for slug in ("cvnc", "cv_n_c"):
         with pytest.raises(esolangs.ProgramError, match="generated for"):
-            api.run(replace(artifact, language=slug))
+            api.run(replace(artifact, language=slug)).unwrap()

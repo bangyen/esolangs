@@ -11,11 +11,12 @@ import pytest
 import esolangs
 from esolangs.cli import main
 from esolangs.exceptions import TemplateError
-from esolangs.generation.wrap import balance_score, wrap_program
+from esolangs.generation.reflow import wrap_program
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.slashes import generator as boolean
 from esolangs.languages.slashes import interpreter
 from esolangs.languages.slashes.tests.template_shape import _is_unfilled_template
-from esolangs.registry import _table
+from esolangs.registry import Catalog, _table
 from esolangs.registry._backend import BooleanBackend
 from esolangs.runtime._definition import CompressedSourcePolicy
 from esolangs.runtime._vm_adapter import _capture_workspace
@@ -30,7 +31,7 @@ from tests.support.witness_tables import witnesses
 @pytest.mark.parametrize("n", [1, 2, 3, 4])
 def test_source_length_is_the_documented_formula(n: int) -> None:
     """Alternating run boundaries maximize the compressed sweep count."""
-    from scripts.docs.resource_evidence import resource_bounds
+    from checks.certification.resource_evidence import resource_bounds
 
     scaling = resource_bounds("///")["scaling"].formula
 
@@ -57,10 +58,10 @@ def test_constant_root_parses_inputs_without_selecting_a_table(inputs, bit) -> N
     assert _evaluate("///", template, inputs=inputs) == table
     assert _is_unfilled_template(template.source)
     with pytest.raises(TemplateError, match="fill the template"):
-        esolangs.run("///", template)
+        esolangs.run("///", template).unwrap()
     for row in (0, (1 << inputs) - 1):
         bits = [int(c) for c in format(row, f"0{inputs}b")]
-        program = esolangs.instantiate("///", template, bits)
+        program = esolangs.Language("///").instantiate(template, bits)
         assert not _is_unfilled_template(program.source)
         vm = make_vm("///", program)
         state = WrittenState(_capture_workspace(vm))
@@ -97,7 +98,7 @@ def test_more_ignored_slots_than_slots_is_a_program_not_a_template() -> None:
     # Two X in a three-character slot list once shifted by -1 and raised.
     program = boolean._UNARY + boolean._DECODE + "$XX>qAqB"
     assert not _is_unfilled_template(program)
-    assert isinstance(esolangs.run("///", program).output, str)
+    assert isinstance(esolangs.run("///", program).unwrap().output, str)
 
 
 def test_ignored_input_template_is_recognized_only_while_canonical() -> None:
@@ -112,7 +113,7 @@ def test_ignored_input_template_is_recognized_only_while_canonical() -> None:
 
 def test_partly_filled_constant_still_requires_its_remaining_input() -> None:
     assert _is_unfilled_template("/a$b//1")
-    assert esolangs.run("///", "$0").output == "$0"
+    assert esolangs.run("///", "$0").unwrap().output == "$0"
 
 
 def _check_cli_fill_dialect(capsysbinary, monkeypatch) -> None:
@@ -132,7 +133,7 @@ def _check_cli_fill_dialect(capsysbinary, monkeypatch) -> None:
 
     schema = esolangs.DialectSchema(name, {"mode": ("fast", "slow")}, {"mode": "fast"})
     runtime = replace(original.runtime, dialect=validate, dialect_schema=schema)
-    scope = esolangs.Catalog([replace(original, runtime=runtime)])
+    scope = Catalog([replace(original, runtime=runtime)])
     api = scope.bind(name)
     monkeypatch.setattr(_table, "CATALOG", scope)
     monkeypatch.setattr(interpreter, "_execute", run)
@@ -149,14 +150,17 @@ def _check_cli_fill_dialect(capsysbinary, monkeypatch) -> None:
         settings = api.settings(mode=mode)
         calls.clear()
         assert (
-            api.run(source.decode().removesuffix("\n"), settings=settings).output == "1"
+            api.run(source.decode().removesuffix("\n"), settings=settings)
+            .unwrap()
+            .output
+            == "1"
         )
 
 
 def _check_standalone_native_source(path) -> None:
     api = esolangs.Language("///")
     source = api.instantiate(api.generate("01"), [1])
-    expected = api.run(source).output.encode()
+    expected = api.run(source).unwrap().output.encode()
     assert expected == b"1"
     native = esolangs.registry.INTERPRETERS[api.name]
     emitted = subprocess.run(
@@ -176,7 +180,7 @@ def _check_standalone_native_source(path) -> None:
     ):
         path.write_bytes(transport)
         api_source = api.from_file(path, normalize=True)
-        assert api.run(api_source).output.encode() == output
+        assert api.run(api_source).unwrap().output.encode() == output
         result = subprocess.run(
             [sys.executable, "-m", native, str(path)],
             stdin=subprocess.DEVNULL,
@@ -214,7 +218,7 @@ def test_cli_preserves_literal_source(tmp_path, capsysbinary, monkeypatch) -> No
     for policy in (original.runtime.source_policy, CompressedSourcePolicy()):
         runtime = replace(original.runtime, source_policy=policy)
         entry = replace(original, backend=backend, runtime=runtime)
-        scope = esolangs.Catalog([entry])
+        scope = Catalog([entry])
         monkeypatch.setattr(_table, "CATALOG", scope)
         api = scope.bind(name)
         cases = [
@@ -228,7 +232,7 @@ def test_cli_preserves_literal_source(tmp_path, capsysbinary, monkeypatch) -> No
             )
             payload = esolangs.CompressedText.from_chunks((source, ""), limits=limits)
             artifact = api.from_json(api.to_json(api.generate("11")))
-            assert api.run(artifact).output == source
+            assert api.run(artifact).unwrap().output == source
             for flags in ([], ["--gzip"], ["--plain"]):
                 monkeypatch.setattr(sys, "argv", [*generate, *flags])
                 main()
@@ -287,9 +291,9 @@ def test_balanced_side_is_square_at_n8() -> None:
 
 
 def _check_run_macros() -> None:
+    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.slashes.generator import _SWEEP_DEF
     from esolangs.languages.slashes.interpreter import _Machine
-    from scripts.docs.resource_evidence import resource_bounds
 
     workspace = resource_bounds("///")["workspace"].formula
 
@@ -304,8 +308,8 @@ def _check_run_macros() -> None:
             template = esolangs.generate("///", table, balance=balanced)
             assert balanced or _is_unfilled_template(template.source)
             for row in range(1 << n):
-                program = esolangs.instantiate(
-                    "///", template, [int(c) for c in f"{row:0{n}b}"]
+                program = esolangs.Language("///").instantiate(
+                    template, [int(c) for c in f"{row:0{n}b}"]
                 )
                 io = ScriptedIO("Q")
                 machine = _Machine(program.source, io)
@@ -330,7 +334,7 @@ def _check_constants() -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("///", bit * (1 << n), **options)
                 for bits in ([0] * n, [1] * n):
-                    program = esolangs.instantiate("///", template, bits)
+                    program = esolangs.Language("///").instantiate(template, bits)
                     io = ScriptedIO("7")
                     machine = _Machine(program.source, io)
                     pattern = "".join("ab"[b] for b in bits)

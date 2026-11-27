@@ -7,9 +7,11 @@ from itertools import product
 
 import pytest
 
-from esolangs import Catalog, ExecutionLimits, ExecutionResult, Language
+from esolangs import ExecutionLimits, ExecutionResult, Language
 from esolangs.exceptions import InterpreterLimitError, ProgramError
-from esolangs.languages.bleh.interpreter import _Lazy, _Machine, run
+from esolangs.languages.bleh._syntax import _Lazy
+from esolangs.languages.bleh.interpreter import _Machine, run
+from esolangs.registry import Catalog
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.oracle_support import check_terminal
@@ -145,9 +147,9 @@ def test_a_forced_argument_is_read_once(monkeypatch) -> None:
         assert second.value is not first.value
         assert second.value.observation == debugger.observation == expected
         assert debugger.snapshot() == snapshot
-        valid = api.run(source, stdin="éA", limits=limits)
+        valid = api.run(source, stdin="éA", limits=limits).unwrap()
         assert (valid.output, valid.input_position, valid.input_reads) == ("é", 1, 1)
-        eof = api.run(source, limits=limits)
+        eof = api.run(source, limits=limits).unwrap()
         assert (eof.output, eof.input_reads, eof.input_past_end) == ("", 0, 1)
 
     from esolangs.languages.bleh import interpreter
@@ -177,11 +179,13 @@ def test_nested_source_respects_the_parent_recursion_limit() -> None:
         return f'^:std::io; f: {pattern} = "A"; main := io::print(f(1));'
 
     def check_routes(program: str, steps: int) -> None:
-        local = language.run(program, limits=ExecutionLimits(max_steps=600))
+        local = language.run(program, limits=ExecutionLimits(max_steps=600)).unwrap()
         assert (local.output, local.steps) == ("A", steps)
         for deadline in ({"total_timeout": 3}, {"execution_timeout": 3}):
             assert (
-                language.run(program, limits=ExecutionLimits(max_steps=600, **deadline))
+                language.run(
+                    program, limits=ExecutionLimits(max_steps=600, **deadline)
+                ).unwrap()
                 == local
             )
         debugger = language.make_debugger(program)
@@ -206,9 +210,9 @@ def test_nested_source_respects_the_parent_recursion_limit() -> None:
             {"isolated": True},
             {"limits": ExecutionLimits(execution_timeout=3)},
         ):
-            assert language.execute(source(1), **options).unwrap().output == "A"
+            assert language.run(source(1), **options).unwrap().output == "A"
             for program in (source(80), source(85), split(81)):
-                limited = language.execute(program, **options)
+                limited = language.run(program, **options)
                 assert limited.status == "limit"
                 assert isinstance(limited.error, InterpreterLimitError)
                 assert limited.observation == ExecutionResult("", 0, 0, 0)
@@ -216,7 +220,7 @@ def test_nested_source_respects_the_parent_recursion_limit() -> None:
                 assert "recursed deeper" in message
                 assert str(limited.error) == message
         sys.setrecursionlimit(400)
-        assert language.run(source(85), isolated=True).output == "A"
+        assert language.run(source(85), isolated=True).unwrap().output == "A"
         sys.setrecursionlimit(1000)
         check_routes(source(499), 504)
         _check_recursive_snapshot_formatting(language)
@@ -262,9 +266,13 @@ def _check_recursive_snapshot_formatting(language: Language) -> None:
     operand = "{" * 499 + '"A"' + "}" * 499
     source = f"loop: x = loop(x); main := loop({operand});"
     artifact = scoped.from_source(source)
-    local = scoped.evaluate(artifact, [1], limits=ExecutionLimits(max_steps=12))
-    worker = scoped.evaluate(
-        artifact, [1], limits=ExecutionLimits(max_steps=12, total_timeout=3)
+    local = artifact.evaluate(
+        [1], limits=ExecutionLimits(max_steps=12), catalog=scoped.catalog
+    )
+    worker = artifact.evaluate(
+        [1],
+        limits=ExecutionLimits(max_steps=12, total_timeout=3),
+        catalog=scoped.catalog,
     )
     assert local == worker
     assert local.answer == "1"
@@ -284,9 +292,13 @@ def _check_recursive_snapshot_formatting(language: Language) -> None:
 
     source = f"{forwards} f{depth}: x, _ = loop(x); loop: x = loop(x); main := f0(1);"
     artifact = scoped.from_source(source)
-    local = scoped.evaluate(artifact, [1], limits=ExecutionLimits(max_steps=64))
-    worker = scoped.evaluate(
-        artifact, [1], limits=ExecutionLimits(max_steps=64, total_timeout=3)
+    local = artifact.evaluate(
+        [1], limits=ExecutionLimits(max_steps=64), catalog=scoped.catalog
+    )
+    worker = artifact.evaluate(
+        [1],
+        limits=ExecutionLimits(max_steps=64, total_timeout=3),
+        catalog=scoped.catalog,
     )
     assert local == worker
     assert local.answer == "1"

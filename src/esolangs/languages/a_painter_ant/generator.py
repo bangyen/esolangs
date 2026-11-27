@@ -34,11 +34,9 @@ Decisions:
 
 from collections.abc import Sequence
 
-from esolangs.generation.helpers import (
-    _validate_truth_table,
-    input_weights,
-)
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, near_unanimity
+from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -46,10 +44,11 @@ from esolangs.generation.template import (
     TemplateToken,
     layout_fragments,
 )
+from esolangs.languages.a_painter_ant.descriptor import PAIR
 
 __all__ = ["a_painter_ant"]
 
-_INPUT = InputSlot(1)
+_INPUT = InputSlot(1, PAIR)
 
 
 def a_painter_ant(truth_table: str) -> str:
