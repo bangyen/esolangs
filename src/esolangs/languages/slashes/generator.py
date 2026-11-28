@@ -16,7 +16,8 @@ The table is a literal with no subtrees to fold or share.  Constants parse
 the input letters as a rule pattern that cannot match their literal answer.
 
 Size:
-    O(T) chars: run sweeps expand from one fixed macro
+    Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
+    Beyond, O(T) chars: run sweeps expand from one fixed macro
     ([ablations.sweep_macro_runs_20261102]); n=10 random
     1847: 2,404 chars, n=12 random 1847: 9,297 chars.
     Constants: n + 4 chars and three commands.
@@ -59,6 +60,29 @@ _IGNORE = "/Xa///Xb//"
 
 _INPUT = InputSlot(1, PAIR)
 
+#: Row rules beat the sweeps on every table through four inputs, none
+#: losing of 65,534; at five they lose on 17 of 64 random tables.
+_ROW_RULES_TO = 4
+#: Delete the input letters a default row leaves before its answer digit.
+_DROP_INPUTS = "/a///b//"
+
+
+def _row_rules(truth_table: str, n: int) -> list[TemplateToken]:
+    """One ``/row c/m/`` rule per minority-answer row, ``c`` the other answer.
+
+    Rules after the first see only distinct n-letter patterns and digits, so
+    a rule can rewrite nothing but the input, which it turns into a digit.
+    """
+    minority = "1" if 2 * truth_table.count("1") <= len(truth_table) else "0"
+    default = "10"[minority == "1"]
+    letters = str.maketrans("01", "ab")
+    rules = "".join(
+        f"/{f'{row:0{n}b}'.translate(letters)}{default}/{minority}/"
+        for row, bit in enumerate(truth_table)
+        if bit == minority
+    )
+    return [rules + _DROP_INPUTS, *(_INPUT,) * n, default]
+
 
 def _sweeps(bits: str) -> int:
     """Sweeps that delete the first ``len(bits) - 1`` entries.
@@ -93,6 +117,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         # The a/b pattern is parsed but cannot match the literal digit.
         return layout_fragments(("/", *(_INPUT,) * n, "//" + bit))
+    if n <= _ROW_RULES_TO:
+        return layout_fragments(_row_rules(truth_table, n))
     weights, bits = input_weights(truth_table, n)
     table = "".join("qA" if bit == "0" else "qB" for bit in bits)
     prefix = _IGNORE if 0 in weights else ""

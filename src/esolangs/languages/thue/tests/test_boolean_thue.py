@@ -138,19 +138,33 @@ def test_thue_proof_text_counts_the_emitted_rules() -> None:
     """The ledger's T + 187 case is the plain layout: 19 rules, 22 queued."""
     from scripts.docs.proof_status import load
 
-    for table, count in (("0110", 19), ("0110" * 32, 22)):
+    for table, count in (("0110" * 4, 19), ("0110" * 32, 22)):
         lines = boolean.thue(table).splitlines()
         assert len(lines[: lines.index("::=")]) == count, table
     scaling = next(row.scaling for row in load()[0] if row.generator == "Thue")
-    assert "worst T + 187 (n=1..6), T/2 + 223 (n≥7) characters" in scaling
+    assert "T + 187 (n=4..6), T/2 + 223 (n≥7) characters" in scaling
 
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
-    """Its emission is the table plus a constant: ``T + 187`` characters."""
-    sizes = [len(boolean.thue("01" * (2 ** (n - 1)))) for n in (1, 2, 3, 4)]
-    assert sizes == [2**n + 187 for n in (1, 2, 3, 4)]
+    """From four inputs, the table plus a constant: ``T + 187`` characters."""
+    sizes = [
+        len(boolean.thue("".join(str(row.bit_count() & 1) for row in range(1 << n))))
+        for n in (4, 5, 6)
+    ]
+    assert sizes == [2**n + 187 for n in (4, 5, 6)]
+
+
+def test_one_rule_a_row_through_three_inputs() -> None:
+    """Every nonconstant table takes ``(n + 7)T + 18n - 4`` characters."""
+    for n in (1, 2, 3):
+        width = 1 << n
+        sizes = {
+            len(boolean.thue(f"{value:0{width}b}"))
+            for value in range(1, (1 << width) - 1)
+        }
+        assert sizes == {(n + 7) * width + 18 * n - 4}
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 49606
+    assert total == 33096
 
 
 @pytest.mark.parametrize("table", _TABLES)
@@ -325,7 +339,7 @@ def test_balanced_fold_tables_keep_their_square(
 
 @pytest.mark.parametrize(
     ("table", "width", "size"),
-    [("00", 11, 36), ("00", 9, 36), ("00111011", 10, 211)],
+    [("00", 11, 36), ("00", 9, 36), ("00111011", 10, 130)],
 )
 def test_width_requests_keep_their_exact_size(
     table: str, width: int, size: int

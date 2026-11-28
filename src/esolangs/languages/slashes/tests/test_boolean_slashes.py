@@ -39,9 +39,10 @@ def test_source_length_is_the_documented_formula(n: int) -> None:
         _check_run_macros()
     for table in witnesses(n):
         assert len(esolangs.generate("///", table).source) <= scaling(n, ""), table
-    table = (
-        "10" if n == 1 else "10111011" if n == 3 else "10" * (2 ** (n - 1) - 1) + "11"
-    )
+    if n <= boolean._ROW_RULES_TO:
+        table = "10" * (1 << (n - 1))  # half the rows take a rule
+    else:
+        table = "10111011" if n == 3 else "10" * (2 ** (n - 1) - 1) + "11"
     assert len(esolangs.generate("///", table).source) == scaling(n, "")
 
 
@@ -102,13 +103,15 @@ def test_more_ignored_slots_than_slots_is_a_program_not_a_template() -> None:
 
 
 def test_ignored_input_template_is_recognized_only_while_canonical() -> None:
-    assert_analysis_complement("///", "input_weights")
-    template = esolangs.generate("///", "0011")  # slots "$X$": one ignored
-    assert template.source.endswith("$X$>qAqB")
+    # Five inputs, the third ignored: row rules stop at four.
+    table = "01100110100110011001100101100110"
+    assert_analysis_complement("///", "input_weights", table)
+    template = esolangs.generate("///", table)
+    tail = template.source[template.source.index("$$X$$$>") :]
     assert _is_unfilled_template(template.source)
-    body = template.source.removesuffix("$X$>qAqB")
-    assert not _is_unfilled_template(body + "$X1>qAqB")  # a filled slot
-    assert not _is_unfilled_template(body + "$X$>qAXB")  # a foreign cell
+    body = template.source.removesuffix(tail)
+    assert not _is_unfilled_template(body + tail.replace("$", "1", 1))  # filled
+    assert not _is_unfilled_template(body + tail[:-1] + "X")  # a foreign cell
 
 
 def test_partly_filled_constant_still_requires_its_remaining_input() -> None:

@@ -11,17 +11,17 @@ backlinks = 158
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose"
+qualification = "one rule a row matches the read inputs through three; beyond, the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 195 }
-"00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 195 }
-"00110110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 195 }
-"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 191 }
-"01101001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 195 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
+"00110110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
+"0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 68 }
+"01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
 "0110100110010110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 42, "10" = 42, "11" = 42, "12" = 42, "13" = 42, "14" = 42, "15" = 42 }, source_units = 203 }
 "1101001101101101" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 42, "10" = 42, "11" = 42, "12" = 42, "13" = 42, "14" = 42, "15" = 42 }, source_units = 203 }
-"11111110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 195 }
+"11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
 
 [ablations]
 archive_refs = [
@@ -85,7 +85,8 @@ construction = "esolangs.languages.thue.generator:thue_request"
 
 [resource_evidence.execution]
 # Halving and returning across the survivors cost 2(T-1).
-# The marker work is 3n-1 before the final print. Packing adds
+# The marker work is 3n-1 before the final print. Through n=3 one
+# rule a row reads in 2n rewrites; constants take 2n+1. Packing adds
 # T/2 expansions and one initial marker rewrite; its four rules
 # cost 36 characters, so it wins the full lookup only from n=7.
 # Projected and folded layouts hold at most T/2 entries. Each queued
@@ -94,6 +95,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 # further sweeps. The shared route is admitted only below
 # 2T+2n-1 rewrites. Parity stays full and attains either case.
 cases = [
+    { through = 3, expression = "2n+1" },
     { through = 6, expression = "2T+3n-2" },
     { expression = "5T/2+3n-1" },
 ]
@@ -101,18 +103,25 @@ exact = true
 arities = [1, 2, 3, 6, 7]
 first = 1
 unit = "rewrites"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; full lookup with pair expansion from seven inputs" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; row rules to three inputs, pair expansion from seven" }
 
 [resource_evidence.workspace]
-expression = "8T + 24 + bl(2n)"
+# Through n=3 the constant's n+2 characters top the row state's n+1.
+cases = [
+    { through = 3, expression = "8n+16+bl(2n)" },
+    { expression = "8T + 24 + bl(2n)" },
+]
 exact = true
 arities = [3, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the T + 3 character state string" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: the state string, T + 3 characters from four inputs" }
 
 [resource_evidence.scaling]
+# Row rules take n=1..3; at n=1 the n+35-character constant is longer.
 cases = [
+    { through = 1, expression = "36" },
+    { through = 3, expression = "(n+7)T+18n-4" },
     { through = 6, expression = "T + 187" },
     { expression = "T/2 + 223" },
 ]
@@ -140,8 +149,8 @@ tests = [
 [ablations.single_entry_chunk_sweep_20261104]
 kind = "measurement"
 audited = 2026-11-05
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 195 }
+witness = { arity = 5, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 219 }
 scale = 1
 budget = 10
 band = "fast"

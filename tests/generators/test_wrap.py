@@ -448,14 +448,18 @@ def _check_text_balancer_accepts_compressed_source(tmp_path: Path) -> None:
     declaration = LANGUAGES["Thue"]
     stock = esolangs.Language(declaration.name)
     backend = declaration.backend
-    original = stock.generate(TABLE).source
-    balanced = stock.generate(TABLE, balance=True).source
+    # Below six inputs the default is already balanced; parity reads all six.
+    table = "".join(str(row.bit_count() & 1) for row in range(64))
+    original = stock.generate(table).source
+    balanced = stock.generate(table, balance=True).source
     assert isinstance(original, str)
     assert isinstance(balanced, str)
     assert balanced != original
     data = gzip.compress(original.encode(), mtime=1)
+    # The cap admits the balanced fold, which is longer here than the default.
+    cap = max(len(original), len(balanced))
     limits = esolangs.TextLimits(
-        plain_chars=0, generation_chars=len(original), gzip_bytes=len(data) + 20
+        plain_chars=0, generation_chars=cap, gzip_bytes=len(data) + 20
     )
     source = esolangs.CompressedText(data, limits=limits)
 
@@ -464,7 +468,7 @@ def _check_text_balancer_accepts_compressed_source(tmp_path: Path) -> None:
         return Catalog([replace(declaration, backend=local)]).bind(stock.name)
 
     packed = scoped(backend.balance)
-    wrapped = packed.generate(TABLE, balance=True)
+    wrapped = packed.generate(table, balance=True)
     restored = packed.from_json(packed.to_json(wrapped))
     assert restored == wrapped
     assert isinstance(restored.source, esolangs.CompressedText)
@@ -473,16 +477,17 @@ def _check_text_balancer_accepts_compressed_source(tmp_path: Path) -> None:
     path = tmp_path / "balanced.gz"
     packed.to_file(restored, path, gzip=True)
     assert path.read_bytes() == restored.source.to_gzip()
+    rows = [[row >> shift & 1 for shift in range(5, -1, -1)] for row in range(64)]
     for result in (restored, packed.from_file(path)):
-        assert (
-            "".join(result.evaluate([i >> 1, i & 1]).answer for i in range(4)) == TABLE
-        )
+        assert "".join(result.evaluate(bits).answer for bits in rows) == table
 
-    same = scoped(lambda request: request.text_source()).generate(TABLE, balance=True)
+    same = scoped(lambda request: request.text_source()).generate(table, balance=True)
     assert same.source is source
-    longer = scoped(lambda request: request.text_source() + "\n")
+    longer = scoped(
+        lambda request: request.text_source() + "\n" * (cap - len(original) + 1)
+    )
     with pytest.raises(esolangs.GeneratorCapError, match="work cap"):
-        longer.generate(TABLE, balance=True)
+        longer.generate(table, balance=True)
 
 
 def test_wrap_grid_right_aligns_into_columns() -> None:
