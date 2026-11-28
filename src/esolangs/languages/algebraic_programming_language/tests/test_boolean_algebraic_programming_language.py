@@ -467,5 +467,6 @@ def _check_arithmetic_twins() -> None:
     assert io.getvalue() == "2\n"
 
 
+@pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Algebraic Programming Language")

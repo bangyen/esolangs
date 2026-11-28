@@ -45,5 +45,6 @@ def test_the_pages_examples_and_binding_rules() -> None:
         _out("* *.")
 
 
+@pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Bruijndejx")

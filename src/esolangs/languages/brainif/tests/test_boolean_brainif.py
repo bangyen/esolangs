@@ -373,5 +373,6 @@ def test_emitted_spelling_and_targets_match_the_spec(width: int | None) -> None:
         assert_runner_rows(run_brainif, "\n".join(lines), table)
 
 
+@pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("BrainIf")

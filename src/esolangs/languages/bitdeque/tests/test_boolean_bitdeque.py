@@ -240,5 +240,6 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
     assert three_input_corpus_size("Bitdeque") == 54_914
 
 
+@pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Bitdeque")

@@ -299,5 +299,6 @@ def _check_terminal_drops() -> None:
     assert not _terminal_family(mutant, 7)
 
 
+@pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Underload")

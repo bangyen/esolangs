@@ -145,5 +145,6 @@ def test_a_jump_past_the_file_halts() -> None:
     assert _out('start(0)\njump 65536\noutput("x")') == ""
 
 
+@pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Flipscript")

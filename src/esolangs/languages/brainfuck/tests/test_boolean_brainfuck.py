@@ -270,5 +270,6 @@ def _check_shared_body_must_be_strictly_shorter(monkeypatch) -> None:
             assert io.getvalue() == table[row]
 
 
+@pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("brainfuck")
