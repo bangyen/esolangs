@@ -48,9 +48,11 @@ def test_pair_table_prints_its_answer() -> None:
 
 
 def _check_constants() -> None:
-    # Row rules take n <= 3, so the analyses are witnessed at n = 4.
-    assert_analysis_complement("Sonata", "symmetric_outputs", "0110100110010110")
-    assert_analysis_complement("Sonata", "read_at", "0010001000100010")
+    # Row rules take n <= 4, so the analyses are witnessed at n = 5.
+    parity = "0110100110010110"
+    flipped = parity.translate(str.maketrans("01", "10"))
+    assert_analysis_complement("Sonata", "symmetric_outputs", parity + flipped)
+    assert_analysis_complement("Sonata", "read_at", "0010001000100010" * 2)
     from esolangs.languages.sonata.interpreter import _Machine
 
     language = esolangs.Language("Sonata")
@@ -86,8 +88,9 @@ def _check_constants() -> None:
                 machine.step()
                 total_steps += 1
             assert io.getvalue() == "=" + table[row]
-    # 254 row-rule programs of 63 chars, two 11-char constants; 2 steps a row.
-    assert (total_chars, total_steps) == (16024, 4096)
+    # 254 minority-row programs of (n+5)k+11 chars, two 11-char constants;
+    # 2 steps a row.
+    assert (total_chars, total_steps) == (8768, 4096)
 
 
 def test_projection_mask_avoids_the_unicode_name_boundary() -> None:

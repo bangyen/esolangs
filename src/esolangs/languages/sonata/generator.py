@@ -1,7 +1,8 @@
 """Sonata Boolean program generator: a unary row index strips the table.
 
-The input is the initial string. Through three inputs one rule a row
-rewrites it to its answer. Otherwise a rule with one s-var a bit keeps the
+The input is the initial string. Through four inputs one rule per
+minority-answer row rewrites it to its answer and a constant rule answers
+the rest. Otherwise a rule with one s-var a bit keeps the
 essential bits and appends their table. Each kept bit doubles the unary
 index between ``@`` and ``#`` in one rewrite (``_U_U``, or ``_U_Uu`` for a
 1), each ``u`` strips a table entry, and
@@ -14,10 +15,11 @@ is the last bit), ``b`` for 10 (its negation); the last essential bit rides
 after the table and only the other m - 1 double ([ablations.pair_table]).
 
 Size:
-    (n + 5)T - 1 chars through n = 3. Beyond, the projected table plus
+    At most (n + 5)T/2 + 2n + 5 chars from n = 3 through 4, (n + 5)k + 2n + 5
+    for k minority rows; (n + 5)T - 1 or less at n = 2. Beyond, the projected table plus
     4n + 80 chars (m <= 6); from m = 7 half the table plus 4n + 80 chars
     and at most 35 of final rules. n=4 parity:
-    97 chars, n=10 random 1847: 667 chars. Constants: 2n+5 chars (16 at n=2),
+    85 chars, n=10 random 1847: 667 chars. Constants: 2n+5 chars (16 at n=2),
     two commands and 8max(n,2)+2 written bits below the name limit.
     At 55,041 inputs the setup uses a mask with a fixed set of variable names.
 
@@ -41,10 +43,12 @@ from esolangs.runtime._program import Program
 # take n = 2, so no input marker is needed ([ablations.drop_input_marker]).
 _RULES = "{index}@u_U#^x_T->@_U#_T\n@#^x_T->=^x\n{setup}\n"
 _MARKER = "0_I->%0_I\n1_I->%1_I\n"
-#: Through this many inputs one ``row->=answer`` rule a row, (n + 5)T - 1
-#: chars in two steps, beats every other route: all 268 nonconstant tables
-#: at n = 2, 3 and none of 2,001 at n = 4.
-_ROW_RULES_TO = 3
+#: Through this many inputs ``row->=answer`` rules for the minority answer,
+#: then the constant program for the other, beat every other route in two
+#: steps: all 65,788 nonconstant tables at n = 3, 4 and 19 of 200 random
+#: tables at n = 5.  At n = 2 its guarded default loses to one rule a row
+#: on the six balanced tables.
+_ROW_RULES_TO = 4
 #: Doubling the index a bit, or counting its ones.
 _DOUBLE = "0_R@_U#_T->_R@_U_U#_T\n1_R@_U#_T->_R@_U_Uu#_T\n"
 _COUNT = "0_R@_U#_T->_R@_U#_T\n1_R@_U#_T->_R@_Uu#_T\n"
@@ -72,14 +76,9 @@ def sonata(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         if n >= _MASK_FROM:
             return _masked_program(n, [], bit)
-        # Only n=2 can match the two-character result again: guard its first bit.
-        if n == 2:
-            return "".join(f"{guard}^a->={bit}\n" for guard in "01")
-        bits = "".join("^" + _name(k) for k in range(n))
-        return f"{bits}->={bit}\n"
+        return _constant(n, bit)
     if 2 <= n <= _ROW_RULES_TO:
-        # A one-character answer cannot match a rule over two or more bits.
-        return "\n".join(f"{row:0{n}b}->={bit}" for row, bit in enumerate(truth_table))
+        return _row_rules(truth_table, n)
     essential = essential_inputs(truth_table, n)
     table = read_at(truth_table, essential, n)
     if n >= _MASK_FROM:
@@ -94,6 +93,35 @@ def sonata(truth_table: str) -> str:
     if len(essential) >= _PAIR_FROM:
         return _pair_program(n, essential, table)
     return _program(n, essential, table, _DOUBLE)
+
+
+def _constant(n: int, bit: str) -> str:
+    """Rewrite any n-character input to ``=bit``."""
+    # Only n=2 can match the two-character result again: guard its first bit.
+    if n == 2:
+        return "".join(f"{guard}^a->={bit}\n" for guard in "01")
+    bits = "".join("^" + _name(k) for k in range(n))
+    return f"{bits}->={bit}\n"
+
+
+def _row_rules(truth_table: str, n: int) -> str:
+    """Rules for the minority answer's rows, then the constant for the rest.
+
+    The first matching rule rewrites, so an unlisted row falls to the
+    constant.  A one-character answer cannot match a rule over two or more
+    bits, and the constant's guard keeps ``=b`` unmatched at n = 2.
+    """
+    minority = "1" if 2 * truth_table.count("1") <= len(truth_table) else "0"
+    rules = "".join(
+        f"{row:0{n}b}->={bit}\n"
+        for row, bit in enumerate(truth_table)
+        if bit == minority
+    )
+    program = rules + _constant(n, "10"[minority == "1"])
+    if n == 2:
+        every = "\n".join(f"{row:02b}->={bit}" for row, bit in enumerate(truth_table))
+        program = min(program, every, key=len)
+    return program
 
 
 def _masked_program(n: int, essential: list[int], table: str) -> str:
