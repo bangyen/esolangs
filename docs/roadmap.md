@@ -31,6 +31,13 @@ regime. A proof that covers only some arities leaves the row open.
 Track results in the [generator ledger](proofs/index.md#generator-ledger).
 Update the owning `language.toml` and run `just docs` as each proof lands.
 
+## Malbolge generator simplification
+
+- **Share the readout fold.** Use one instruction sequence to fold a gadget
+  group into the readout state. Keep input handling in the positional and
+  weight-class builders. Close when `just test` passes and the positional,
+  projection, and weight-class corpora match the baseline byte for byte.
+
 ## Wiki shortlist
 
 - Six screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
