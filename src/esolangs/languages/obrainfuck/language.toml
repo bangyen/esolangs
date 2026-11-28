@@ -71,20 +71,20 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # 2T one-bit cells, one widened to an ASCII byte; the head reaches 2T - 1.
 # A constant holds two ASCII bytes at the head's first two cells.
 expression = "max(2T + n + 6, 13) + bl(L) + bl(n)"
-exact = false
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
 # 3T + ones + 52n + 48 with ones <= T - 1; constants n + 50 + b.
 expression = "4T + 52n + 47"
-exact = false
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [semantic_evidence]
 version = 1
@@ -103,3 +103,8 @@ tests = [
 "0110100110010110" = { commands_by_row = { "0" = 289, "1" = 292, "2" = 293, "3" = 296, "4" = 295, "5" = 298, "6" = 299, "7" = 302, "8" = 299, "9" = 302, "10" = 303, "11" = 306, "12" = 305, "13" = 308, "14" = 309, "15" = 312 }, source_units = 312 }
 "1101001101101101" = { commands_by_row = { "0" = 291, "1" = 294, "2" = 295, "3" = 298, "4" = 297, "5" = 300, "6" = 301, "7" = 304, "8" = 301, "9" = 304, "10" = 305, "11" = 308, "12" = 307, "13" = 310, "14" = 311, "15" = 314 }, source_units = 314 }
 "11111110" = { commands_by_row = { "0" = 222, "1" = 225, "2" = 226, "3" = 229, "4" = 228, "5" = 231, "6" = 232, "7" = 235 }, source_units = 235 }
+
+[audits]
+trick_prototype = 2026-11-27
+plain_rewrite = 2026-11-27
+blind_reimplementation = 2026-11-27

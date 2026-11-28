@@ -17,52 +17,10 @@ Edit `[resource_evidence.scaling]` and `[proof_status.audit]` in its
 `just docs` to update it. Proved limits remain
 evidence, not optimization tasks.
 
-- **Malbolge:** generation at seventeen inputs is open (2026-10-26).
-  - *Why it is hard:* a table cell cannot carry eight
-    address-independent meanings (window conflict graph: independence
-    number 8, twelve classes); lockstep adjacent-cell reads reach 110 of
-    512 triples a phase; the seven-meaning build's 1,994 gotos have 2.77
-    cells each in the complement against a 3.6-cell annealed routing
-    floor (certified at least 2.99).
-  - *Ruled out:* hub substrates in the shipped and re-addressed
-    geometries, marching and data-initialized decoders, threaded and
-    streaming emission, membership dispatch, the permutation families;
-    see [limitations](limitations.md) for eligibility, mechanism or
-    measured rates.
-  - *Reopen with:* a decoder variant whose word-mediated landing is
-    realized in a full build that passes its gates (parity contract,
-    per-row cases and a fresh census at the new window embedding, then
-    placement and threaded rates inside the 9,897-cell complement), or
-    new mathematics toward the 46,076 bits an impossibility proof needs
-    beyond counting.
-  - *Bulk seeding lead:* a 296-cell fall-through sweep matched all 94 word
-    deposits against the stepper but placed 0 of the 74 shipped label cells
-    without steering (best steered case: 8–10). Revisit for bulk deposits inside
-    the paused loop.
-    Sweep results in `a7b3f7abd:docs/roadmap.md`.
-- **Open mathematics:** Whether some 17-input Malbolge table has no program
-  is open; the Malbolge row above is the constructive side
-  ([proofs](proofs/index.md#malbolge-bound)).
-
 Keep the registry-wide scaling regressions in `tests/proofs/deep/linearity.py`.
 An unresolved bound stays open; it does not authorize removing its regression
 check or weakening a contract.
 
-## Engineering
-
-- **Malbolge read-only decoder placement.** Filling each bounded hole
-  exactly with movable code blocks fits 22 one-port targets: 283 native
-  decoder words, 841 host-staged, 7,112 queries with zero writes to the
-  packed table. At 23 targets the zero-slack fill leaves 40 contiguous cells
-  for seven late frames that need 56. Free 16 cells by shortening the writer
-  or counted code, or place frames across fixed cells.
-
-- **Malbolge navigation, inexpressibility for an algebraic
-  signature:** the [bounded-read lower bound](limitations.md#searches)
-  excludes rules based on cycle data and bounded algebraic features. The open question is whether a term over the restricted algebraic
-  signature can compute the optimal first step. The classified invariant
-  relations give no separation. Reopen with a separating non-product or
-  non-uniform relation, or a term computing the step.
 ## Wiki shortlist
 
 - Six screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
