@@ -31,6 +31,12 @@ regime. A proof that covers only some arities leaves the row open.
 Track results in the [generator ledger](proofs/index.md#generator-ledger).
 Update the owning `language.toml` and run `just docs` as each proof lands.
 
+## Cyclic tag execution floor
+
+Cyclic tag's worst execution is `T+n+2` steps against a
+[locality floor](proofs/index.md#execution-locality) of `(K+1)**2 >= T`.
+Close it with a linear floor or an executed `O(sqrt T)` generator.
+
 ## Malbolge generator simplification
 
 - **Share the readout fold.** Use one instruction sequence to fold a gadget
