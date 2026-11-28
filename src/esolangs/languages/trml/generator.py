@@ -1,11 +1,15 @@
-"""Consume source-bound bits with a prefix tree or a parity state.
+"""Consume source-bound bits with row rules, a prefix tree or a parity state.
 
 Root rewrites select a child, discard an ignored input, or unwrap the leaf.
 A parity state flips on a selected one. Only the root matches a rule.
 
 Size:
-    At most 146 + 2T + 2n characters for T rows and n inputs.
-    Parity uses 121 + 2n characters. n=4 parity: 129 chars.
+    From n = 2 through 5, at most (n + 3)k + 4n + 8 characters for the
+    k <= T/2 minority rows, fewer when an ignored input folds rows into one
+    metavariable, raced against the tree. Otherwise at most
+    146 + 2T + 2n characters for T rows and n inputs.
+    Parity uses 121 + 2n characters, rows (n + 3)T/2 + 4n + 8 at most.
+    n=4 parity: 80 chars.
 """
 
 from collections.abc import Iterator
@@ -64,10 +68,47 @@ def _fragments(table: str) -> Iterator[TemplateToken]:
     yield from write(0, len(table))
 
 
+#: Through this many inputs, rules for the minority answer's rows race the
+#: tree: they win every table through n = 4 and lose five-input parity.
+_ROW_RULES_TO = 5
+
+
+def _row_rules(table: str, arity: int) -> Iterator[TemplateToken]:
+    """``row:answer`` rules for the minority answer, then a default.
+
+    Rules list the essential bits; an ignored slot is a metavariable, so the
+    rule count follows the projected table.  Every rule spans all n slots,
+    so the one-digit answer matches none; the leftmost tie falls to
+    declaration order, which puts the default last.
+    """
+    used = essential_inputs(table, arity)
+    projected = read_at(table, used, arity)
+    minority = "1" if 2 * projected.count("1") <= len(projected) else "0"
+    default = "10"[minority == "1"]
+    variables = [f"({chr(ord('a') + slot)})" for slot in range(arity)]
+
+    def pattern(row: int) -> str:
+        bits = dict(zip(used, f"{row:0{len(used)}b}", strict=True))
+        return "".join(bits.get(slot, variables[slot]) for slot in range(arity))
+
+    rules = "".join(
+        f"{pattern(row)}:{minority};"
+        for row, bit in enumerate(projected)
+        if bit == minority
+    )
+    yield f"0;1;{rules}{''.join(variables)}:{default};$"
+    for _ in range(arity):
+        yield InputSlot(1, PAIR)
+
+
 def trml(truth_table: str) -> TemplateLayout:
     """Render an ordered slot per input and the selected root rules."""
-    _validate_truth_table(truth_table)
-    return layout_fragments(_fragments(truth_table), char="@")
+    arity = _validate_truth_table(truth_table)
+    tree = layout_fragments(_fragments(truth_table), char="@")
+    if 2 <= arity <= _ROW_RULES_TO and len(set(truth_table)) == 2:
+        rows = layout_fragments(_row_rules(truth_table, arity), char="@")
+        return min(tree, rows, key=lambda layout: len(layout.source))
+    return tree
 
 
 def trml_request(request: GenerationRequest) -> TemplateLayout:

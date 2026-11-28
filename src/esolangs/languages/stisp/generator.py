@@ -3,9 +3,14 @@
 The head is a node atom or a pair of child expressions. Each input is one
 frame ``->s[b]``; native list-pattern equations select a pair's child,
 while named nodes use one or two equations. Leaves ``0`` and ``1`` drain
-remaining frames. For AND:
+remaining frames. With the first input ignored:
 
-    (l h)->s[0]=l;(l h)->s[1]=h;c->s[x]=c;(0 (0 1))->s[$]->s[$]
+    (l h)->s[0]=l;(l h)->s[1]=h;c->s[x]=c;((0 1) (0 1))->s[$]->s[$]->s[$]
+
+Through four inputs a list of the inputs under one frame races it: an
+equation per minority-answer row, then a variable default. For AND:
+
+    (1 1)->s[]=1;x->s[]=0;($ $)->s[]
 
 A bottom-up cost rule inlines cheap private nodes and names shared ones.
 Each literal head carries at most 2n atom bytes, matching the input frames'
@@ -14,7 +19,9 @@ There are O(T/n) distinct nodes, so their O(n)-character representations
 also build in O(T) time.
 
 Size:
-    O(T) text: one or two equations a node of the reduced diagram;
+    Through n = 4, equations for the k <= T/2 minority rows race the
+    diagram at (2n + 9)k + 2n + 15 chars (9k + 15 at n = 1).
+    Otherwise O(T) text: one or two equations a node of the reduced diagram;
     n=4 parity: 139 chars, n=10 random 1847: 1,964 chars.
     Constants match the input list once: 2n+15 chars (15 at n=1), one rewrite
     plus the halt dump, and at most 8n+8 written bits before the dump.
@@ -47,6 +54,35 @@ _DRAIN = "c->s[x]=c;"
 #: Native list-head selectors precede the variable-head drain.
 _CONS = "(l h)->s[0]=l;(l h)->s[1]=h;"
 #: A newline is whitespace, legal anywhere but inside an identifier or ``->``.
+
+
+#: Through this many inputs, equations for the minority answer's rows race
+#: the diagram: they win all tables through n = 2, 196 of 254 at n = 3 and
+#: 17,344 of 65,534 at n = 4.
+_ROW_RULES_TO = 4
+
+
+def _row_rules(truth_table: str, n: int) -> TemplateLayout:
+    """``(row)->s[]=answer`` equations, a variable default, one frame.
+
+    The first matching equation rewrites, so an unlisted row falls to the
+    default ``x``, and the frame's removal halts on the answer atom.
+    """
+    minority = "1" if 2 * truth_table.count("1") <= len(truth_table) else "0"
+    default = "10"[minority == "1"]
+
+    def head(bits: str) -> str:
+        return bits if n == 1 else "(" + " ".join(bits) + ")"
+
+    equations = "".join(
+        f"{head(f'{row:0{n}b}')}->s[]={minority};"
+        for row, bit in enumerate(truth_table)
+        if bit == minority
+    )
+    slots: tuple[TemplateToken, ...] = (_INPUT,)
+    if n > 1:
+        slots = ("(", *(_INPUT, " ") * (n - 1), _INPUT, ")")
+    return layout_fragments((f"{equations}x->s[]={default};", *slots, "->s[]"))
 
 
 def stisp(truth_table: str) -> str:
@@ -102,9 +138,13 @@ def _layout(truth_table: str) -> TemplateLayout:
             named.add(node)
     prefix = _CONS if len(named) != len(nodes) else ""
     equations = "".join(definitions[node] for node in nodes if node in named)
-    return layout_fragments(
+    walk = layout_fragments(
         (prefix + equations + _DRAIN + heads[diagram.root], *("->s[", _INPUT, "]") * n)
     )
+    if n > _ROW_RULES_TO:
+        return walk
+    rows = _row_rules(truth_table, n)
+    return min(walk, rows, key=lambda layout: len(layout.source))
 
 
 def stisp_request(request: GenerationRequest) -> TemplateLayout:

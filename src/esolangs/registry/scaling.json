@@ -102,7 +102,7 @@
   "thisthat": "linear: at most (16(2^\u2308n/2\u2309-1)+1)(16(2^\u230an/2\u230b-1)+3) cells past n = 2: H-tree `O(sqrt(T))` sides",
   "three_x": "linear: at most 13T+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+2 characters: the plain tree under fixed keys",
   "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n\u22657) characters; pairs pack from n = 7",
-  "trml": "linear: worst 150 (n=1), 156 (n=2), 146+2T+2n (n\u22653) characters for the largest emitted tree",
+  "trml": "linear: worst 148+2n (n=1..5), 146+2T+2n (n\u22656) characters for the largest emitted tree",
   "tubes": "linear: worst 3max(2T, T + 3n + 4) cells",
   "unary": "2**T, lower bound: worst source length at least 2**T - 1; zero-count encoding",
   "underload": "linear: at most 22 (n=1), 47 (n=2), 88 (n=3), 153 (n=4), 5n+31T/4-3 (n\u22655) characters, exact through n=5",
