@@ -10,6 +10,8 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.fargo import generator as boolean
 from esolangs.languages.fargo.generator import _expression_program, _packed_program
 from tests.interpreters.runner import run_program
+from tests.proofs.execution import FORMULAS as EXECUTION_FORMULAS
+from tests.proofs.test_scaling_formulas import check_exact_size, check_size_bound
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
@@ -226,3 +228,36 @@ def _check_constants() -> None:
             )
             assert_constant_output(run, program, io, bit, 1)
             assert io.input_num() == 7
+
+
+def _static_commands(program: str) -> int:
+    """Count fixed-arity calls without interpreting their operands."""
+    costs: dict[str, int] = {}
+    total = 0
+    for line in program.splitlines():
+        head, *body = line.split()
+        cost = sum(costs.get(token, 1) for token in body)
+        if head in {"%", "$"}:
+            total += 3 + cost
+        else:
+            costs[head] = 2 + cost
+    return total
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.slow)])
+def test_finite_resource_maxima(n: int) -> None:
+    name = "Fargo"
+    formula, _, _ = EXECUTION_FORMULAS[name]
+    width = 1 << n
+    commands_reached = size_reached = False
+    for row in range(1 << width):
+        table = f"{row:0{width}b}"
+        program = esolangs.generate(name, table)
+        source = str(program.source)
+        actual = _static_commands(source)
+        bound = formula(n, source)
+        assert actual <= bound, table
+        commands_reached |= actual == bound
+        size_reached |= check_size_bound(name, n, table, program)
+    assert commands_reached
+    check_exact_size(name, n, reached=size_reached)
