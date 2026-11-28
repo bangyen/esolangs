@@ -9,13 +9,15 @@ admitted = 2026-08-15T23:15:46-04:00
 labels = ["linear lookup"]
 qualification = "constants read and reset n inputs, then print and halt in 2n + 3 commands; otherwise Horner-reads V = 44T + v, then each rung sums and preserves the counter, prints, and copies V into the sum slot; that copy is a second no-op exactly at the selected row"
 
+[schemes]
+folds_without_tree = true
+
 [catalogue]
-folding_ignored = "the Horner read takes every input; an ignored one still doubles the rung count"
 folding_constant = "reads and resets n inputs, then prints the constant: 19n + 27 characters"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
-"00001100" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
+"00001100" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 26, "3" = 26, "4" = 30, "5" = 30, "6" = 34, "7" = 34 }, source_units = 305 }
 "00110110" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }
 "0110" = { commands_by_row = { "0" = 20, "1" = 24, "2" = 28, "3" = 32 }, source_units = 284 }
 "01101001" = { commands_by_row = { "0" = 26, "1" = 30, "2" = 34, "3" = 38, "4" = 42, "5" = 46, "6" = 50, "7" = 54 }, source_units = 464 }

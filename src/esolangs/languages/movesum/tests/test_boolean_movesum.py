@@ -28,7 +28,7 @@ def test_every_table_to_three_inputs_runs_every_row() -> None:
             for row in range(1 << n):
                 assert answer(program, row, n) == table[row], (table, row)
 
-    assert sum(len(movesum(f"{v:08b}")) for v in range(256)) == 118024
+    assert sum(len(movesum(f"{v:08b}")) for v in range(256)) == 111718
 
 
 def test_random_tables_to_eight_inputs_run_every_row() -> None:

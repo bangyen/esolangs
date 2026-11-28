@@ -394,6 +394,7 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Movesum: Constants read and reset each input, then print and halt.
   Otherwise walks one rung per row, each a no-op test against the row index and
   a print, until the test and the print are two no-ops in a row.
+  An ignored input is read and overwritten with the seed.
 - NOR machine: Packs the table into one integer by Horner's rule and halves
   it once per input by a NOR multiplexer; with no literals, even 0 and 1 are
   grown from the first input.

@@ -4,14 +4,16 @@ Movesum has no conditional, but the halt rule is one: ``move A B`` leaves
 the array unchanged iff cell A equals cell B, and the run ends at the first
 two such commands in a row.  Each input is read by ``V := 2V + x`` through
 ``sum`` over cells 1-4, starting from V = 44, so V ends as 44T + v for the
-row v. Each rung sums the next counter, copies it to cell 1, prints the
+row v of the table projected onto its essential inputs; an ignored input is
+read and overwritten. Each rung sums the next counter, copies it to cell 1, prints the
 answer, then copies V into cell 0. The print is one no-op; the copy is a
 second exactly when counter = V, halting at table[v]. A mismatch clobbers
 cell 0, but the next sum recomputes it from addends 1-4. That sum may be
 one no-op; copying its increasing counter to cell 1 always resets the pair.
 
 Size:
-    O(T): 4 commands a row plus 6 an input; n=4 parity: 772 chars.
+    O(T): 4 commands a projected row plus 6 an essential input and 2 an
+    ignored one; n=4 parity: 772 chars.
     Constants use 2n + 3 commands; n=8 zero: 179 chars.
 
 Decisions:
@@ -23,6 +25,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -41,12 +44,20 @@ def movesum(truth_table: str) -> str:
             + "move -1 0\nmove 1 0\n" * n
             + "move 2 -1\nmove 0 0\n"
         )
-    seed = _OFFSET * len(truth_table) - 1
+    essential = set(essential_inputs(truth_table, n))
+    table = read_at(truth_table, sorted(essential), n)
+    seed = _OFFSET * len(table) - 1
     lines = [f"1={seed} 2=1 5={_OFFSET} 8=1 9={seed}"]
-    for _ in range(n):
-        lines += ["move -1 10", "move 5 1", "move 5 3", "move 10 2", "sum", "move 0 5"]
+    for index in range(n):
+        lines.append("move -1 10")
+        if index in essential:
+            lines += ["move 5 1", "move 5 3", "move 10 2", "sum", "move 0 5"]
+        else:
+            # The seed differs from every input bit, so this move is never a
+            # no-op beside the read: an ignored input cannot halt the run.
+            lines.append("move 9 10")
     lines += ["move 9 1", "move 8 2", "move 4 3"]
-    for bit in truth_table:
+    for bit in table:
         lines += ["sum", "move 0 1"]
         lines.append("move 2 -1" if bit == "1" else "move 4 -1")
         lines.append("move 5 0")
