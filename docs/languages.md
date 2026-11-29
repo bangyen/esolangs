@@ -165,5 +165,6 @@ Languages that don't fit into the above categories.
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
 - [StrML](https://esolangs.org/wiki/StrML) ([code](../src/esolangs/languages/strml/interpreter.py))
+- [Thing of Shock](https://esolangs.org/wiki/Thing_of_Shock) ([code](../src/esolangs/languages/thing_of_shock/interpreter.py))
 
 <!-- IMPLEMENTED:END -->

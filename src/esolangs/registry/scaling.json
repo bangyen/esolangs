@@ -101,6 +101,7 @@
   "suffolk": "linear: at most 9T+52n+289+(2n\u00b2-max(2,n)(max(2,n)+1))/2+62max(17,4n-3)+77 (n=4..6), 289T/32+n\u00b2+56n+241+62max(17,4n-3)+77 (n=7..10), (17T+316n+482)/2+37+62max(17,4n-3)+77 (n=11..12), (17T+316n+482)/2+29+62max(17,4n-3)+77 (n\u226513) characters",
   "super_snusp": "linear: worst digits(2^(T-1))+8n+19 cells: one row",
   "taglate": "linear: worst 3T+12n\u00b2+17n+12 characters past n = 2: nibble leaves",
+  "thing_of_shock": "linear: at most n(floor(bl(3residuals_without_constants(n)+3n(n-1)/2+6n+1)/5)+6)+(3residuals_without_constants(n)+3n(n-1)/2+5n+1)(4floor(bl(3residuals_without_constants(n)+3n(n-1)/2+6n+1)/5)+11)+(3n+3)(3+digits(3n+3))+floor(bl(3residuals_without_constants(n)+3n(n-1)/2+6n+1)/5)+5+digits(3n+2) characters",
   "thisthat": "linear: at most (16(2^\u2308n/2\u2309-1)+1)(16(2^\u230an/2\u230b-1)+3) cells past n = 2: H-tree `O(sqrt(T))` sides",
   "three_x": "linear: at most 13T+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+2 characters: the plain tree under fixed keys",
   "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n\u22657) characters; pairs pack from n = 7",

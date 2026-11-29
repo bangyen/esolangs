@@ -121,6 +121,7 @@ don't edit by hand.
 | `suffolk/suffolk.txt` | Suffolk | `0001` | `01` | 01 | '0' |
 | `super_snusp/super-snusp.txt` | Super SNUSP | `0001` | `01` | 01 | '0' |
 | `taglate/taglate.txt` | Taglate | `0001` | `01` | 01 | '0' |
+| `thing_of_shock/thing-of-shock.txt` | Thing of Shock | `0001` | `01` | embedded 01 | '0' |
 | `thisthat/thisthat.txt` | thisthat | `0001` | `01` | 01 | '0' |
 | `thue/thue.txt` | Thue | `0001` | `01` | 0 1 | '0' |
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
@@ -165,5 +166,6 @@ don't edit by hand.
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
 - **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
+- **thing-of-shock** -- Inputs are starting counters; the answer is one node's counter read at tick 4m+3.
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
 - **unary** -- Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.
