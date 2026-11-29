@@ -42,32 +42,28 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
 
-- Six screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
+- Five screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
   on all 16 inputs, plus sampled inputs through arity ten. Each emitter has
   O(T) generation time and source size. Order favors direct constructions
   using documented operations with few open questions on the generator's path.
-    1. [StrML](https://esolangs.org/wiki/StrML) (rev. 179266).
-       A quoted source header carries the fixed base. One grouped test per
-       immutable input bit selects the result. The artifact is `8T` characters.
-    2. [Numlist](https://esolangs.org/wiki/Numlist) (rev. 138564).
+    1. [Numlist](https://esolangs.org/wiki/Numlist) (rev. 138564).
        Each input binds one contiguous block of relative jumps. Shared
        suffix states keep the decimal source linear. One forward pass
        prints the selected bit and exits past the instruction list.
-    3. [Pd.NA](https://esolangs.org/wiki/Pd.NA) (rev. 147169).
+    2. [Pd.NA](https://esolangs.org/wiki/Pd.NA) (rev. 147169).
        One tape cell selects branches and emits the bit. An EOF witness
        exercised the NA catch path. Source is exactly `11T−7` characters.
-    4. [Thing of Shock](https://esolangs.org/wiki/Thing_of_Shock) (rev. 204327).
+    3. [Thing of Shock](https://esolangs.org/wiki/Thing_of_Shock) (rev. 204327).
        An acyclic graph binds each input bit to one initial counter.
        Shared suffix graphs keep the serialized source linear. Read the
        designated counter at tick `4n+3` for `n` input bits.
-    5. [Globe](https://esolangs.org/wiki/Globe) (rev. 165023). State-dependent
+    4. [Globe](https://esolangs.org/wiki/Globe) (rev. 165023). State-dependent
        parity filters table symbols per embedded input bit. The last transition
        prints the remaining bit.
-    6. [Turing Code](https://esolangs.org/wiki/Turing_Code) (rev. 204341).
+    5. [Turing Code](https://esolangs.org/wiki/Turing_Code) (rev. 204341).
        An acyclic `!!DTM` graph leaves one string bit on the trimmed tape in
        `n+1` transitions. The printed tape format remains open.
-  - *Semantic screen:* StrML edits a base string through separate base and
-    input cursors. Numlist prints the magnitude of an underflowing jump, so
+  - *Semantic screen:* Numlist prints the magnitude of an underflowing jump, so
     character output depends on instruction placement. Pd.NA propagates
     missing tape values and catches them at control boundaries.
   - *Admission:* refresh the public-implementation check and apply the

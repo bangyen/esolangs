@@ -115,6 +115,7 @@ don't edit by hand.
 | `sstack/sstack.txt` | SStack | `0001` | `01` | 01 | '0' |
 | `stisp/stisp.txt` | Stisp | `0001` | `01` | embedded 01 | '0' |
 | `streetcode/streetcode.txt` | Streetcode | `0001` | `01` | 01 | '0' |
+| `strml/strml.txt` | StrML | `0001` | `01` | 01 | '0' |
 | `subleq/subleq.txt` | Subleq | `0001` | `01` | 01 | '0' |
 | `suffolk/suffolk.txt` | Suffolk | `0001` | `01` | 01 | '0' |
 | `super_snusp/super-snusp.txt` | Super SNUSP | `0001` | `01` | 01 | '0' |

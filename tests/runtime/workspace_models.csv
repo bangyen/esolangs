@@ -99,6 +99,7 @@ Sonata,yes,owned-adapter,sonata-v1
 SStack,yes,owned-adapter,sstack-v1
 Stisp,yes,owned-adapter,stisp-v1
 Streetcode,yes,owned-adapter,streetcode-v1
+StrML,yes,owned-adapter,strml-v1
 Subleq,yes,owned-adapter,subleq-v1
 Suffolk,yes,owned-adapter,suffolk-v1
 Super SNUSP,yes,owned-adapter,super-snusp-v1

@@ -1,0 +1,36 @@
+language = "StrML"
+oldid = 179266
+
+[[examples]]
+id = "concatenation"
+note = "the page's $\\0![>_`] appends the input to the base"
+source = '''
+seed
+$\0![>_`]'''
+stdin = "01"
+expected = "seed01"
+
+[[examples]]
+id = "truth-machine-zero"
+note = "the page's truth machine halts on base 0, printing it"
+source = '''
+0
+0?[1>1]'''
+stdin = ""
+expected = "0"
+
+[[spec_triggers]]
+program = '''
+x
+0?'''
+stdin = ""
+expect = "ProgramError"
+claim = "a test skips the next instruction, so one must follow"
+
+[[spec_triggers]]
+program = '''
+x
+\0a'''
+stdin = ""
+expect = "HaltError"
+claim = "a write substitutes the current character; a cut base has none"

@@ -163,5 +163,6 @@ Languages that don't fit into the above categories.
 - [Parenthesys](https://esolangs.org/wiki/Parenthesys) ([code](../src/esolangs/languages/parenthesys/interpreter.py))
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
+- [StrML](https://esolangs.org/wiki/StrML) ([code](../src/esolangs/languages/strml/interpreter.py))
 
 <!-- IMPLEMENTED:END -->
