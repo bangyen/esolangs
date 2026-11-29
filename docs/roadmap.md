@@ -42,25 +42,20 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
 
-- Four screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
+- Three screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
   on all 16 inputs, plus sampled inputs through arity ten. Each emitter has
   O(T) generation time and source size. Order favors direct constructions
   using documented operations with few open questions on the generator's path.
-    1. [Pd.NA](https://esolangs.org/wiki/Pd.NA) (rev. 147169).
-       One tape cell selects branches and emits the bit. An EOF witness
-       exercised the NA catch path. Source is exactly `11T−7` characters.
-    2. [Thing of Shock](https://esolangs.org/wiki/Thing_of_Shock) (rev. 204327).
+    1. [Thing of Shock](https://esolangs.org/wiki/Thing_of_Shock) (rev. 204327).
        An acyclic graph binds each input bit to one initial counter.
        Shared suffix graphs keep the serialized source linear. Read the
        designated counter at tick `4n+3` for `n` input bits.
-    3. [Globe](https://esolangs.org/wiki/Globe) (rev. 165023). State-dependent
+    2. [Globe](https://esolangs.org/wiki/Globe) (rev. 165023). State-dependent
        parity filters table symbols per embedded input bit. The last transition
        prints the remaining bit.
-    4. [Turing Code](https://esolangs.org/wiki/Turing_Code) (rev. 204341).
+    3. [Turing Code](https://esolangs.org/wiki/Turing_Code) (rev. 204341).
        An acyclic `!!DTM` graph leaves one string bit on the trimmed tape in
        `n+1` transitions. The printed tape format remains open.
-  - *Semantic screen:* Pd.NA propagates missing tape values and catches them
-    at control boundaries.
   - *Admission:* refresh the public-implementation check and apply the
     [curation rules](limitations.md#curation). Verify the complete
     interpreter and generator before adding each language.
