@@ -1,0 +1,178 @@
+"""Globe Boolean program generator: a parity filter halving the table per input.
+
+The initial string is the inputs, ``A`` or ``B`` with level subscripts,
+then the table: ``X`` or ``Y`` per row, or one symbol per block of ``2^d``
+rows.  Level k's state makes ``Bₖ`` odd, so every table symbol follows
+``bit_k`` odd inputs.  The essential inputs run last first.
+
+The first d levels decode blocks: a block becomes its even rows at parity
+0 and its odd rows at parity 1, so the inputs' bits select the rows whose
+low index bits match, in order.  A block whose rows pair up equally is
+named for its half and needs no rule; the others get fresh letters.  The
+remaining levels, ``S₋``, make every row odd too: the row at index j
+follows ``bit_k + j`` odd symbols, and ``S₋1X:@1`` and ``S₋1Y:@1`` delete
+those at odd parity.  One row is left, and in ``F``, where only ``Y`` is
+odd, the state change prints its ``0`` or ``1``.
+
+Size:
+    O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
+    while that shrinks the program: O(T);
+    n=4 parity: 208 chars, n=10 random 1847: 797 chars
+
+Decisions:
+    One state per level filters in one step: the screen's read, then
+    keep-even or keep-odd, states took three.  Blocks decode in their own
+    levels ([ablations.blocks_20261129]: 797 chars, against 1378 unpacked
+    and 2488 for the screen).
+"""
+
+from string import ascii_letters
+
+from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.languages.globe.descriptor import PAIR, TEMPLATE_CHAR
+
+_INPUT = InputSlot(1, PAIR)
+_SUBSCRIPTS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+#: Letters for blocks: ``A`` and ``B`` are inputs, ``X`` and ``Y`` rows.
+_FRESH = [c for c in ascii_letters if c not in "ABXY"]
+#: The state change printing ``'0'``; ``'1'`` takes one ``+`` more.
+_ZERO = "+" * ord("0")
+
+
+def _level(index: int) -> str:
+    """Level 0 has no subscript; level k > 0 has k - 1's."""
+    return str(index - 1).translate(_SUBSCRIPTS) if index else ""
+
+
+def _fresh(index: int) -> str:
+    letter, rest = _FRESH[index % len(_FRESH)], index // len(_FRESH)
+    return letter + _level(rest)
+
+
+class _Blocks:
+    """Blocks of rows, hash-consed: ids 0 and 1 are rows, others pairs.
+
+    Each block's halves (its even rows, its odd rows) are built from its
+    parts' halves, so a distinct block costs O(1).
+    """
+
+    def __init__(self) -> None:
+        self.ids: dict[tuple[int, int], int] = {}
+        self.halves: list[tuple[int, int]] = [(0, 0), (1, 1)]
+
+    def join(self, left: int, right: int) -> int:
+        key = (left, right)
+        if key not in self.ids:
+            if left < 2:
+                halves = key
+            else:
+                (le, lo), (re, ro) = self.halves[left], self.halves[right]
+                halves = (self.join(le, re), self.join(lo, ro))
+            self.ids[key] = len(self.halves)
+            self.halves.append(halves)
+        return self.ids[key]
+
+    def plain(self, block: int) -> bool:
+        """Whether the block is a row, or names its equal halves."""
+        return block < 2 or self.halves[block][0] == self.halves[block][1]
+
+
+def _decode(blocks: _Blocks, table: list[int], depth: int) -> tuple[str, list[str]]:
+    """Return the table string and the decode rules of levels depth..1."""
+    counts: dict[int, int] = {}
+    for block in table:
+        counts[block] = counts.get(block, 0) + 1
+    present, by_depth = list(counts), []
+    for _ in range(depth):
+        fresh = [block for block in present if not blocks.plain(block)]
+        by_depth.append(fresh)
+        present = list(dict.fromkeys(h for b in present for h in blocks.halves[b]))
+    # The table's most frequent blocks take the shortest letters.
+    order = sorted(by_depth[0] if depth else [], key=lambda b: -counts[b])
+    names: dict[int, str] = {0: "X", 1: "Y"}
+    for block in order + [b for fresh in by_depth[1:] for b in fresh]:
+        names.setdefault(block, _fresh(len(names) - 2))
+
+    def name(block: int) -> str:
+        while block not in names:
+            block = blocks.halves[block][0]
+        return names[block]
+
+    rules = [
+        f"{_decoder(depth - j)}{p}{names[block]}:{name(blocks.halves[block][p])}"
+        for j, fresh in enumerate(by_depth)
+        for block in fresh
+        for p in (0, 1)
+    ]
+    return "".join(name(block) for block in table), rules
+
+
+def _decoder(depth: int) -> str:
+    return "D" + _level(depth - 1)
+
+
+def _layout(truth_table: str) -> TemplateLayout:
+    n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        used: list[int] = []
+        rows = bit
+    else:
+        used = essential_inputs(truth_table, n)
+        rows = read_at(truth_table, used, n)
+    levels = {slot: _level(k) for k, slot in enumerate(used)}
+    tokens: list[str | InputSlot] = []
+    for slot in range(n):
+        # An inessential input takes an unused level's subscript: inert.
+        tokens.extend((_INPUT, levels.get(slot, _level(len(used)))))
+    if not used:
+        tokens.append(f"{'XY'[int(rows)]} I\nI0:${_ZERO}{'+' * int(rows)}!\n")
+        return layout_fragments(tokens, char=TEMPLATE_CHAR)
+    blocks = _Blocks()
+    table = [int(row) for row in rows]
+    depth, string = 0, "".join("XY"[row] for row in table)
+    decoding: list[str] = []
+    # Deepen while it shrinks the program; each depth halves the table, so
+    # the attempts cost O(T) together.
+    while depth < len(used):
+        deeper = [blocks.join(table[i], table[i + 1]) for i in range(0, len(table), 2)]
+        packed, rules = _decode(blocks, deeper, depth + 1)
+        cost = sum(len(rule) + 1 for rule in rules) - sum(
+            len(rule) + 1 for rule in decoding
+        )
+        if len(string) - len(packed) <= cost:
+            break
+        depth, table, string, decoding = depth + 1, deeper, packed, rules
+    states = [f"S{_level(k)}" for k in range(len(used))]
+    for j in range(depth):
+        states[len(used) - 1 - j] = _decoder(depth - j)
+    tokens.append(string + " I\n")
+    rules = [*decoding, f"I0:{states[-1]}{_ZERO}", "S₋1X:@1", "S₋1Y:@1"]
+    for k in reversed(range(len(used))):
+        here, after = states[k], states[k - 1] if k else "F"
+        rules += (
+            f"{here}0B{_level(k)}:B{_level(k)}@1",
+            f"{here}0:{after}",
+            f"{here}1:{after}",
+        )
+    rules += ("F0Y:Y@1", "F0:$!", "F1:$+!")
+    tokens.append("\n".join(rules) + "\n")
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
+
+
+def globe(truth_table: str) -> str:
+    """Build a Globe program printing ``truth_table[row]`` for the inputs."""
+    return _layout(truth_table).source
+
+
+def globe_request(request: GenerationRequest) -> TemplateLayout:
+    """Emit source through the declared generation request interface."""
+    return _layout(request.table)
+
+
+def globe_balance_request(request: BalanceRequest) -> TemplateLayout:
+    """Keep the emitted lines: the header and each rule are single lines."""
+    return request.template_source()

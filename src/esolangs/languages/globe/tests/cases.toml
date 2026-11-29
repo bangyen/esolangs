@@ -1,0 +1,29 @@
+[[spec_triggers]]
+program = "a A\nA0a:b@1\nA1a:c"
+stdin = ""
+expect = "ProgramError"
+claim = "@1 on one replacement of an odd pair but not the other"
+
+[[spec_triggers]]
+program = "a A\nA0:B?\nB0a:a@1"
+stdin = ""
+expect = "ProgramError"
+claim = "? into a state where a symbol is odd"
+
+[[spec_triggers]]
+program = "a A\nA0a:b c"
+stdin = ""
+expect = "ProgramError"
+claim = "whitespace inside a replacement"
+
+[[spec_triggers]]
+program = "a A\nA0:B++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nB0:$++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++!"
+stdin = ""
+expect = "HaltError"
+claim = "the counter passing 255, which the page calls undefined behaviour"
+
+[[spec_triggers]]
+program = "a A\n$0:A"
+stdin = ""
+expect = "ProgramError"
+claim = "a replacement for the halt state"
