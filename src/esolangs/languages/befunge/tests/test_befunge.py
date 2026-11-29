@@ -1,6 +1,5 @@
 """Execution tests for the Befunge classic."""
 
-from ctypes import c_long, sizeof
 from dataclasses import replace
 
 import pytest
@@ -33,7 +32,7 @@ from tests.support.vm_support import (
 
 @pytest.mark.medium
 def test_invalid_numeric_reads_keep_the_fault_and_prefix() -> None:
-    too_large = str(1 << (sizeof(c_long) * 8 - 1))
+    too_large = str(1 << 31)
     for token, error_type in (("oops", esolangs.ArgumentError), (too_large, HaltError)):
         assert_rejected_input_retry(
             "Befunge",
@@ -391,24 +390,23 @@ def test_a_non_byte_source_cell_is_rejected() -> None:
         run_befunge("Ā@")
 
 
-def test_a_value_past_signed_long_aborts() -> None:
-    """81**16 overflows the reference's C long (UB there): abort, not a bignum."""
-    with pytest.raises(HaltError, match="signed-long"):
-        run_befunge("99*:*:*:*:*.@")
+def test_a_value_past_32_bits_aborts_on_every_host() -> None:
+    """2**32 printed on 64-bit hosts and aborted on Windows under a C long."""
+    with pytest.raises(HaltError, match="32-bit"):
+        run_befunge("2:*:*:*:*:*.@")
 
 
-_LONG_BITS = sizeof(c_long) * 8  # 64, or 32 on Windows
-# 2 squared to 2**(bits/2), times -(2**(bits/2 - 1)): -2**(bits-1), every push in range.
-_MIN_LONG = "2" + ":*" * ((_LONG_BITS // 2).bit_length() - 1) + ":2/0\\-*"
+# 2**16 times -(2**15): -2**31, every push in range.
+_MIN_VALUE = "2:*:*:*:*:2/0\\-*"
 
 
-def test_the_signed_long_range_is_inclusive_at_both_ends() -> None:
-    """A C long's two ends are valid, one past the top is not, and 2**16 is no wrap."""
-    low = -(1 << (_LONG_BITS - 1))
-    assert run_befunge(_MIN_LONG + ".@") == f"{low} "
-    assert run_befunge(_MIN_LONG + "1+0\\-.@") == f"{-low - 1} "
-    with pytest.raises(HaltError, match="signed-long"):
-        run_befunge(_MIN_LONG + "0\\-.@")
+def test_the_32_bit_range_is_inclusive_at_both_ends() -> None:
+    """Both ends are valid, one past the top is not, and 81**4 is no wrap."""
+    low = -(1 << 31)
+    assert run_befunge(_MIN_VALUE + ".@") == f"{low} "
+    assert run_befunge(_MIN_VALUE + "1+0\\-.@") == f"{-low - 1} "
+    with pytest.raises(HaltError, match="32-bit"):
+        run_befunge(_MIN_VALUE + "0\\-.@")
     assert run_befunge("99*:*:*.@") == "43046721 "
 
 

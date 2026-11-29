@@ -2,7 +2,6 @@
 
 import re
 from dataclasses import dataclass
-from struct import calcsize
 
 from esolangs.exceptions import ArgumentError, HaltError, InterpreterLimitError
 from esolangs.runtime.io import ScriptedIO
@@ -254,8 +253,7 @@ class _Befunge:
             self.io(command)
         elif command == "@":
             self.done = True
-        bits = calcsize("@l") * 8
-        if any(not -(2 ** (bits - 1)) <= v < 2 ** (bits - 1) for v in self.stack):
+        if any(not -(2**31) <= v < 2**31 for v in self.stack):
             raise RuntimeError
 
 
@@ -299,7 +297,7 @@ def befunge_rejection(rows, stdin):
         return None
     if rows[-1].error == "argument":
         return integer_rejection(token)
-    return "HaltError", "Befunge integer exceeds signed-long range", ()
+    return "HaltError", "Befunge integer exceeds the 32-bit range", ()
 
 
 class _Directions:

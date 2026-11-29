@@ -37,7 +37,7 @@ Errors:
     InputExhaustedError: ``&`` or ``~`` at EOF.
     ArgumentError: an ``&`` token that is not an integer.
     HaltError: a zero divisor with no input left to read the result from; a
-    value outside a C signed long.
+    value outside 32-bit signed.
 
 Decisions:
     * Where the spec is silent this follows the C reference interpreter.
@@ -46,7 +46,8 @@ Decisions:
     * A zero divisor reads the result from the user.
     * A pop off the empty stack yields 0, ``g`` outside the grid pushes 0,
       ``p`` outside is ignored.
-    * Values must fit a C signed long.  Cells are bytes.
+    * Values are 32-bit signed, the wiki's "32-bit elements"; past that
+      aborts.  The reference's C long varies by host.  Cells are bytes.
     * Spaces past column 80 are no content: the wiki's FizzBuzz and short 99
       Bottles carry such padding.
 """
@@ -54,7 +55,6 @@ Decisions:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from ctypes import c_long, sizeof
 from functools import partial
 from typing import Any, NamedTuple, cast
 
@@ -95,9 +95,11 @@ _STACK_OPS: dict[str, tuple[int, Callable[..., tuple[int, ...]]]] = {
 }
 _WIDTH = 80
 _HEIGHT = 25
-_LONG_BITS = sizeof(c_long) * 8
-_MIN_VALUE = -(1 << (_LONG_BITS - 1))
-_MAX_VALUE = (1 << (_LONG_BITS - 1)) - 1
+#: The wiki's "32-bit elements"; the reference's C long was host-sized
+#: (64 bits on macOS and Linux, 32 on Windows), so a host width split runs.
+_VALUE_BITS = 32
+_MIN_VALUE = -(1 << (_VALUE_BITS - 1))
+_MAX_VALUE = (1 << (_VALUE_BITS - 1)) - 1
 type _Cursor = tuple[int, int, int, int]
 type _Grid = tuple[tuple[str, ...], ...]
 #: Persistent cons cells keep push/pop O(1) without changing old states.
@@ -135,7 +137,7 @@ def _pops(stack: _Stack, count: int) -> tuple[tuple[int, ...], _Stack]:
 def _push(stack: _Stack, *values: int) -> _Stack:
     """Return a stack with the values pushed in order."""
     if any(value < _MIN_VALUE or value > _MAX_VALUE for value in values):
-        raise HaltError("Befunge integer exceeds signed-long range")
+        raise HaltError("Befunge integer exceeds the 32-bit range")
     for value in values:
         stack = (value, stack)
     return stack

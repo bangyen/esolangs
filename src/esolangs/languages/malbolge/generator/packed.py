@@ -392,14 +392,12 @@ def _operand_patterns(
             yield op, bits
 
 
-@cache
 def _lookup_image(lookup: bytes) -> bytes:
     """Overlay a lookup on the decoder for both column encoders."""
     source = _decoder().source
     return b"".join((source[: _LOOKUP.start], lookup, source[_LOOKUP.stop :]))
 
 
-@cache
 def _operand_encodings(lookup: bytes) -> dict[int, _Encodings]:
     """Invert each navigation word's fixed byte-to-answer mapping."""
     decoder = _decoder()
@@ -423,7 +421,6 @@ def _operand_encodings(lookup: bytes) -> dict[int, _Encodings]:
     return encodings
 
 
-@cache
 def _ordinary_columns(lookup: bytes) -> dict[int, _Column]:
     """Derive an answer alphabet for each column without navigation operands."""
     decoder = _decoder()

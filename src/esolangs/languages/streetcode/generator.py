@@ -166,10 +166,11 @@ def _streetcode_leaf(bit: int, skipped: int = 0) -> list[str]:
     ]
 
 
-# Largest subtable whose drawing is worth remembering across the identity
-# and greedy candidates.  Small repeated halves share drawings; caching
-# larger, usually distinct subtrees only retains their grids.
-_TREE_CACHE_MAX = 2**4
+# Largest subtable whose drawing is remembered: halves of four-input tables
+# repeat.  Over all 65536 of those, a cap of 8 takes 119 s and retains 270
+# drawings (3.5 MB); 16 takes 118 s and 196 MB, 65804 whole-table drawings
+# that never hit; no memo takes 154 s.
+_TREE_CACHE_MAX = 2**3
 
 
 def _streetcode_tree(table: str) -> list[str]:

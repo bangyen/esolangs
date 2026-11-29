@@ -46,7 +46,6 @@ Decisions:
 
 import re
 from collections.abc import Callable, Mapping
-from difflib import get_close_matches
 from functools import partial
 from types import MappingProxyType
 from typing import Any, Never, cast
@@ -437,12 +436,10 @@ def _handler(mod: str, arg: list[str]) -> _Handler:
 
 def _reject_unknown(mod: str, command: str) -> Never:
     """Reject a token neither dispatch nor variable arithmetic understands."""
-    close = get_close_matches(command, sorted(_DISPATCH), n=2, cutoff=0.65)
-    hint = f"; did you mean {close[0]}?" if len(close) == 1 else ""
     raise syntax_error(
         f"[{mod}] is not a Modulous command: {command!r} is not one of "
         f"{', '.join(sorted(_DISPATCH))}, and a bare VARn+k or VARn-k "
-        f"is the only other thing a command can be{hint}",
+        "is the only other thing a command can be",
         "use a listed command keyword, with spaces before its operands",
     )
 

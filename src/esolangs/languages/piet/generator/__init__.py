@@ -24,7 +24,6 @@ from esolangs.languages.piet.generator.balance import (
     balance,
     folded,
 )
-from esolangs.languages.piet.generator.cache import LayoutCache
 from esolangs.languages.piet.generator.operations import (
     _ADD,
     _DUPLICATE,
@@ -47,8 +46,6 @@ from esolangs.languages.piet.generator.operations import (
 from esolangs.languages.piet.generator.packing import _raster_score, smallest
 from esolangs.raster import Raster
 from esolangs.runtime._program import Program
-
-_layouts = LayoutCache(4 * 1024 * 1024)
 
 
 class _ProgramPlan:
@@ -80,18 +77,12 @@ class _ProgramPlan:
 
 
 def _generate(truth_table: str, *, plan: _ProgramPlan | None = None) -> Raster:
-    """Return the cached strip computing ``truth_table``."""
-
-    def build() -> Raster:
-        if plan is None:
-            operations = _operations(truth_table, _validate_truth_table(truth_table))
-        else:
-            operations = _operations(
-                truth_table, plan.inputs, candidates=plan.candidates
-            )
-        return strip(operations, _INITIAL, _next_colour)
-
-    return _layouts.get_or_build(_generate, truth_table, build)
+    """Return the strip computing ``truth_table``."""
+    if plan is None:
+        operations = _operations(truth_table, _validate_truth_table(truth_table))
+    else:
+        operations = _operations(truth_table, plan.inputs, candidates=plan.candidates)
+    return strip(operations, _INITIAL, _next_colour)
 
 
 def _area(image: Raster) -> int:
@@ -159,10 +150,8 @@ def _chunks(
 
 
 def _default(table: str, *, plan: _ProgramPlan | None = None) -> Raster:
-    """Return the cached default layout."""
-    return _layouts.get_or_build(
-        _default, table, lambda: _render_default(plan or _ProgramPlan(table))
-    )
+    """Return the default layout."""
+    return _render_default(plan or _ProgramPlan(table))
 
 
 def _render_default(plan: _ProgramPlan) -> Raster:

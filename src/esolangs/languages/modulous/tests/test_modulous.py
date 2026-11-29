@@ -285,22 +285,6 @@ class TestModulous:
         with pytest.raises(ValueError, match="PRTINT"):
             run('[PSH STR "x"][PRTINT][END]', IO())
 
-    @pytest.mark.parametrize(
-        ("source", "hint"),
-        [("[PHS INT 5]", "PSH"), ("[PRTT INT]", "PRT")],
-    )
-    def test_unknown_command_suggests_one_match(self, source: str, hint: str) -> None:
-        with pytest.raises(ValueError, match=rf"did you mean {hint}\?"):
-            run(source, IO())
-
-    @pytest.mark.parametrize("source", ["[XYZ]", "[PRP]", "[P]", "[S]"])
-    def test_unknown_command_without_unique_match_has_no_hint(
-        self, source: str
-    ) -> None:
-        with pytest.raises(ValueError, match="is not a Modulous command") as error:
-            run(source, IO())
-        assert "did you mean" not in str(error.value)
-
     def test_text_outside_a_command_is_refused(self) -> None:
         """``findall`` dropped it, so an unbalanced bracket ran half a program."""
         with pytest.raises(ValueError, match="outside any"):
