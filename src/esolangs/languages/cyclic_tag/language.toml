@@ -9,7 +9,7 @@ backlinks = 91
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it; AND/NOR use a two-bit marker and a single one continuation"
+qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase, so one payload bit meets the only appending production; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it; AND/NOR use a two-bit marker and a single one continuation"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 8, "3" = 9, "4" = 10, "5" = 11, "6" = 12, "7" = 14 }, source_units = 28 }
@@ -59,7 +59,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 534
+size = 433
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -67,7 +67,7 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 131110
+size = 70917
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -78,36 +78,52 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 witnesses = "esolangs.languages.cyclic_tag.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# AND's extra continuation wins from three inputs.
+# AND's extra continuation wins from three inputs. Through n=6 a table
+# that keeps the padded index attains it; at n=7 a projection onto six
+# inputs does (64+n+3). From n=8 the blocks walk n+3+D+2B at Y=0,
+# Z=B-1 with answer 1, for D=2^a, B=2^(n-a), a=floor((n+2)/3).
 cases = [
     { through = 2, expression = "T+n+2" },
-    { expression = "T+n+3" },
+    { through = 6, expression = "T+n+3" },
+    { through = 7, expression = "n+67" },
+    { expression = "n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3))" },
 ]
 exact = true
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 5, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: indexed marker and at most one named continuation" }
+description = { growth = "T**(2/3)", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# The queue peaks at T+1 bits; a marker10 adds one from two inputs.
+# The padded queue peaks at T+1 bits; a marker10 adds one from two
+# inputs. At n=7 a projection onto six inputs keeps that peak. From n=8
+# the block queue peaks at D+2B: Z zeros, then the D-Y lead, B payload
+# and trailing 0 of block Y=0.
 cases = [
     { through = 1, expression = "8T+9+bl(T+n)" },
-    { expression = "8T+17+bl(T+n)" },
+    { through = 6, expression = "8T+17+bl(T+n)" },
+    { through = 7, expression = "536" },
+    { expression = "8*(2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)))+9+bl(n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)))" },
 ]
 exact = true
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 5, 7, 8]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: queue, production pointer and output latch" }
 
 [resource_evidence.scaling]
-expression = "3T + 2n + 1"
+# Through n=4 the padded index is never longer than the blocks. From
+# n=5 a table whose padded index is longer takes the blocks, whose size
+# depends on n only.
+cases = [
+    { through = 4, expression = "3T + 2n + 1" },
+    { expression = "T+2^floor((n+2)/3)*(2^floor((n+2)/3)+1)/2+3*2^floor((n+2)/3)+3*2^(n-floor((n+2)/3))+2n+5" },
+]
 exact = true
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 5, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, weighted padding" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: weighted padding, then blocks" }
 
 [semantic_evidence]
 version = 1

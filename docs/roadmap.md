@@ -33,9 +33,12 @@ Update the owning `language.toml` and run `just docs` as each proof lands.
 
 ## Cyclic tag execution floor
 
-Cyclic tag's worst execution is `T+n+2` steps against a
+Cyclic tag's blocks run in `n+3+D+2B` steps, about `T**(2/3)`, against a
 [locality floor](proofs/index.md#execution-locality) of `(K+1)**2 >= T`.
-Close it with a linear floor or an executed `O(sqrt T)` generator.
+Splitting at `a = n/2` runs in `O(sqrt T)` but costs about `T/2` more
+characters (25,441 against 18,577 at n = 14; script in
+`notes/cyclic-tag-sqrt-20261128/`). Close it with a `sqrt T`-step
+construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Malbolge generator simplification
 

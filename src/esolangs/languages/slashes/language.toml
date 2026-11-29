@@ -1,6 +1,11 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# Row rules end at n=4 (parity 728 bits, then 2,800 at n=5); rungs to
+# n=10 keep the workspace window inside the sweep regime.
+workspace = 10
+
 [curation]
 backlinks = 86
 
