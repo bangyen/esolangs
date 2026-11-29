@@ -794,7 +794,6 @@ def _emit_gadget_reads(
     consumes one stream input and nothing else, since the token after
     it reloads ``A`` (a read or a constant).
     """
-    helper = cells.helper
     held, taken = _held(n, group), 0
     for index, op in enumerate(_GADGET):
         discard = index == drop_token
@@ -806,10 +805,8 @@ def _emit_gadget_reads(
         if op == "/":
             _emit_zero(main, cells, one=_held_read(group, held, taken) == 49)
             taken += 1
-        elif op[0] == "K":
-            main.op("*", helper[_K_CELL[op]])
         else:
-            main.op("p", cell[int(op)])
+            _emit_gadget_op(main, cells, cell, op)
 
 
 def _emit_digit_groups(
@@ -820,20 +817,34 @@ def _emit_digit_groups(
     ``S`` starts in the s cell and each group rotates it through its own
     cell 1, so the accumulator cell alternates per group.
     """
-    helper = cells.helper
     s = cells.s_cell
     for group, cell in enumerate(cells.gadget):
         token = drop[1] if drop is not None and drop[0] == group else None
         _emit_gadget_reads(main, n, group, cell, cells, token)
-        if group == _D_SWAP_V:
-            _emit_swap12(main, cell[2], cells.two, helper)
-        main.op("p", s)
-        if group == _D_SWAP_U:
-            _emit_swap12(main, cell[1], cells.two, helper)
-        main.op("*", s)
-        main.op("p", cell[1])
-        main.op("*", cell[1])
-        s = cell[1]
+        s = _emit_fold(main, cells, group, cell, s)
+
+
+def _emit_gadget_op(main: _Planner, cells: _DCells, cell: list[int], op: str) -> None:
+    """Emit a non-read gadget token: ``*`` over a constant or ``p`` over a cell."""
+    if op[0] == "K":
+        main.op("*", cells.helper[_K_CELL[op]])
+    else:
+        main.op("p", cell[int(op)])
+
+
+def _emit_fold(
+    main: _Planner, cells: _DCells, group: int, cell: list[int], s: int
+) -> int:
+    """Fold a read group's digit into ``S``; return ``S``'s new cell, ``cell[1]``."""
+    if group == _D_SWAP_V:
+        _emit_swap12(main, cell[2], cells.two, cells.helper)
+    main.op("p", s)
+    if group == _D_SWAP_U:
+        _emit_swap12(main, cell[1], cells.two, cells.helper)
+    main.op("*", s)
+    main.op("p", cell[1])
+    main.op("*", cell[1])
+    return cell[1]
 
 
 def _emit_digit_jump(

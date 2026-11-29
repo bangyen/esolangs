@@ -26,13 +26,11 @@ from esolangs.generation.lookup import symmetric_outputs
 from esolangs.languages.malbolge.interpreter import _crazy
 
 from .core import (
-    _K_CELL,
     _merge_code,
     _render_answers,
 )
 from .digits import (
     _D_SWAP_U,
-    _D_SWAP_V,
     _DIGIT,
     _GADGET,
     _allocate_cells,
@@ -41,7 +39,8 @@ from .digits import (
     _d_choice,
     _DCells,
     _emit_digit_jump,
-    _emit_swap12,
+    _emit_fold,
+    _emit_gadget_op,
     _fold,
     _fold_state,
     _full_layout,
@@ -187,25 +186,14 @@ class _Symmetric(NamedTuple):
 
 def _s_emit_groups(main: _Planner, cells: _DCells) -> None:
     """Emit the five groups: the popcount group, then positional ones."""
-    helper = cells.helper
     s = cells.s_cell
     for group, cell in enumerate(cells.gadget):
         for op in _S_GADGETS[group]:
             if op == "/":
                 main.read()
-            elif op[0] == "K":
-                main.op("*", helper[_K_CELL[op]])
             else:
-                main.op("p", cell[int(op)])
-        if group == _D_SWAP_V:
-            _emit_swap12(main, cell[2], cells.two, helper)
-        main.op("p", s)
-        if group == _D_SWAP_U:
-            _emit_swap12(main, cell[1], cells.two, helper)
-        main.op("*", s)
-        main.op("p", cell[1])
-        main.op("*", cell[1])
-        s = cell[1]
+                _emit_gadget_op(main, cells, cell, op)
+        s = _emit_fold(main, cells, group, cell, s)
 
 
 @cache
