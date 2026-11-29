@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Protocol
 
 from .isa import _char_for
-from .packed_layout import _LONG_HUB, _SHORT_HUB
+from .packed_layout import _LONG_HUB, _POINTERS, _SHORT_HUB
 
-type _Jump = Callable[[int, int], None]
+
+class _Jump(Protocol):
+    def __call__(self, operand: int, landing: int | None = None, /) -> None: ...
+
+
 type _Return = Callable[[int, int, _Jump], None]
 
 
@@ -43,10 +48,11 @@ class _RouteEmitter:
         self.ops.append("o" * (target - self.pointer))
         self.pointer = target
 
-    def jump(self, operand: int, landing: int) -> None:
+    def jump(self, operand: int, landing: int | None = None) -> None:
+        """Jump through ``operand``; a fixed pointer cell supplies its landing."""
         self.walk(operand)
         self.ops.append("j")
-        self.pointer = landing
+        self.pointer = _POINTERS[operand] if landing is None else landing
 
     def mix(self, operand: int, target: int) -> None:
         self.rotate(operand)
@@ -54,20 +60,20 @@ class _RouteEmitter:
 
     def short(self, operand: int) -> None:
         self.jump(operand, _SHORT_HUB)
-        self.jump(_SHORT_HUB + 1, 45)
+        self.jump(_SHORT_HUB + 1)
 
     def long(self, operand: int) -> None:
         self.jump(operand, _LONG_HUB)
-        self.jump(_LONG_HUB + 1, 39)
+        self.jump(_LONG_HUB + 1)
 
     def reset(self) -> None:
-        self.jump(39, 72)
-        self.jump(72, 125)
+        self.jump(39)
+        self.jump(72)
 
     def return_to_all_twos(self) -> None:
         """Return through the low operands to D112, the all-twos operand."""
-        self.jump(106, 45)
-        self.jump(45, 112)
+        self.jump(106)
+        self.jump(45)
 
     def return_to_readout(self) -> None:
         """Return through the low operands to D157, the readout register."""
@@ -76,19 +82,19 @@ class _RouteEmitter:
 
     def return_to_rotation_seed(self) -> None:
         """Return through the low operands to D126, the rotation seed."""
-        self.jump(65, 47)
-        self.jump(48, 126)
+        self.jump(65)
+        self.jump(48)
 
     def return_to_staged_word(self) -> None:
         """Return from the staging cells to D126."""
-        self.jump(204, 73)
+        self.jump(204)
         self.jump(74, 48)
-        self.jump(48, 126)
+        self.jump(48)
 
     def rotate_selector(self, count: int) -> None:
         for _ in range(count):
-            self.jump(93, 113)
-            self.jump(113, 88)
+            self.jump(93)
+            self.jump(113)
             self.rotate(88)
 
     def dispatch(self) -> None:
