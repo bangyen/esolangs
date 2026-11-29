@@ -40,13 +40,6 @@ characters (25,441 against 18,577 at n = 14; script in
 `notes/cyclic-tag-sqrt-20261128/`). Close it with a `sqrt T`-step
 construction no larger than the blocks, or a floor above `sqrt T`.
 
-## Malbolge generator simplification
-
-- **Share the readout fold.** Use one instruction sequence to fold a gadget
-  group into the readout state. Keep input handling in the positional and
-  weight-class builders. Close when `just test` passes and the positional,
-  projection, and weight-class corpora match the baseline byte for byte.
-
 ## Wiki shortlist
 
 - Six screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables
