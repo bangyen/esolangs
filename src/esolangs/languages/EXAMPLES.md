@@ -94,6 +94,7 @@ don't edit by hand.
 | `onecode_fergusq/onecode-fergusq.txt` | Onecode (Fergusq) | `0001` | `01` | 01 | '0' |
 | `painfuck/painfuck.txt` | Painfuck | `0001` | `01` | 0 1 | '0' |
 | `parenthesys/parenthesys.txt` | Parenthesys | `0001` | `01` | 0 1 | '0' |
+| `pd_na/pd.na.txt` | Pd.NA | `0001` | `01` | 01 | '0' |
 | `piet/piet.png` | Piet | `0001` | `01` | 0 1 | '0' |
 | `pilas/pilas.txt` | Pilas | `0001` | `01` | 01 | '0' |
 | `pointless/pointless.txt` | Pointless | `0001` | `01` | 01 | '0' |

@@ -73,6 +73,7 @@
   "onecode_fergusq": "linear: worst ceil(T/4)+11n+digits(48(T-1))+58 characters; one packed lookup literal",
   "painfuck": "linear: at most 31T/2+3n-21 characters past n = 3: to n = 15",
   "parenthesys": "linear: worst \u230aT/8\u230b+n+51+17\u230a(n-4)/3\u230b+6min(1,n-4-3\u230a(n-4)/3\u230b) characters past n = 3",
+  "pd_na": "linear: at most 31 (n=1), 53 (n=2), 79 (n=3), T+6n+53 (n\u22654) characters characters",
   "piet": "linear: worst A (n=2..3), 3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2)) (n\u22654) codels. Small-layout A, exact n=3..7",
   "pilas": "linear: worst 20 (n=1), 20T-22 (n\u22652) characters characters",
   "pointless": "linear: at most 329+14n+digits(P)+2digits(n)+A characters: every function declared",
