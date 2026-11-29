@@ -3,7 +3,6 @@
 
 [construction_boundaries]
 unrestricted_cap = { tables = [{ arity = 17, rule = "dense" }, { arity = 18, rule = "dense" }], benchmark = false, test = "test_boolean_malbolge.py::test_unrestricted_cap_executes_seventeen_inputs" }
-symmetric_seventeen = { tables = [{ arity = 17, rule = "parity" }, { arity = 18, rule = "dense" }], benchmark = false, test = "test_boolean_malbolge.py::test_seventeen_weight_constant_builds_and_executes" }
 
 [curation]
 backlinks = 130
@@ -31,6 +30,7 @@ evidence = "docs/proofs/index.md#malbolge-bound"
 
 [catalogue]
 folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17"
+folding_ignored = "every nonconstant table from n=16 fills the 59,049-word store; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
 
 
 [ablations]
@@ -98,7 +98,7 @@ construction = "esolangs.languages.malbolge.generator:malbolge_request"
 corpus = "esolangs.languages.malbolge.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.sparse]
-# Named rows exercise projection, weight classes and the packed decoder.
+# Named rows exercise the packed decoder.
 provider = "esolangs.languages.malbolge.tests.resource_witnesses:sparse_rows"
 arities = [17]
 bands = { "17" = "medium" }

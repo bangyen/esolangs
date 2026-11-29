@@ -11,7 +11,6 @@ import esolangs
 from esolangs.exceptions import GeneratorCapError
 from esolangs.languages.malbolge import generator as boolean
 from esolangs.languages.malbolge.generator import digits as _digits
-from esolangs.languages.malbolge.generator import symmetric as _symmetric
 from esolangs.languages.malbolge.generator.core import _table_char
 from esolangs.languages.malbolge.generator.isa import _first_free, _g
 from esolangs.languages.malbolge.interpreter import (
@@ -147,14 +146,6 @@ def test_digit_readouts_are_distinct_and_clear_of_the_code() -> None:
         assert sum(held) == 16 - n
         assert held == sorted(held)
         assert sum(0 < h < 3 for h in held) <= 1
-    weights = _symmetric._s_readouts()
-    assert len(weights) == 20480
-    assert (min(weights), max(weights)) == (6565, 59040)
-    assert sorted(set(weights.values())) == list(range(17))
-    symmetric = _symmetric._symmetric()
-    assert not symmetric.weights.keys() & (
-        symmetric.code.keys() | symmetric.data.keys()
-    )
 
 
 @pytest.mark.medium
@@ -232,62 +223,10 @@ def test_packed_joint_pointer_counterexample() -> None:
         assert io.getvalue() == answer
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("bit", [0, 1, 5, 16])
-def test_seventeen_ignoring_an_input_builds_and_executes(bit: int) -> None:
-    """Drop last, next-last, middle and first inputs through their native gadgets.
-    Boundary rows execute under both values of each ignored input.
-    """
-    base = dense(16)
-    table = "".join(
-        base[(r & ((1 << bit) - 1)) | ((r >> (bit + 1)) << bit)] for r in range(1 << 17)
-    )
-    rows = sorted({0, 1, 2, 65535, 65536, 2**17 - 2, 2**17 - 1})
-    assert _rows(table, rows) == [table[row] for row in rows]
-
-
-@pytest.mark.medium
-def test_seventeen_weight_constant_builds_and_executes() -> None:
-    """Execute parity and seeded classes at zero, single-bit, half/full boundaries
-    and the two alternating rows, covering every folded input and the stub's.
-    """
-    classes = "010111111000001011"
-    admitted, refused = construction_boundaries("Malbolge")["symmetric_seventeen"]
-    tables = (
-        admitted.table(),
-        "".join(classes[row.bit_count()] for row in range(1 << admitted.arity)),
-    )
-    with pytest.raises(GeneratorCapError, match="at most 17 inputs"):
-        boolean.malbolge(refused.table())
-    rows = sorted(
-        {0, 1, 2, (1 << 16) - 1, 1 << 16, 2**17 - 2, 2**17 - 1}
-        | {1 << j for j in range(17)}
-    )
-    for table in tables:
-        assert _rows(table, rows) == [table[row] for row in rows]
-
-
-def test_symmetric_build_rejects_a_short_table() -> None:
-    """Short tables cannot determine all seventeen-input weight classes."""
-    assert _symmetric._symmetric_program("0110") is None
-    assert not any(hasattr(_digits, name) for name in ("_ignored_bit", "_project"))
-    assert not hasattr(_symmetric, "_weight_classes")
-
-
-@pytest.mark.parametrize("query", ["constant", "projection", "weights"])
-def test_analysis_fault_changes_output(
-    query: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Each shared query controls an executed answer, including both 17-bit builds."""
-    if query == "constant":
-        table = "00"
-        monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
-    elif query == "projection":
-        table = "0011" * (1 << 15)
-        monkeypatch.setattr(_digits, "read_at", lambda *_: "1" * (1 << 16))
-    else:
-        table = "".join(str(row.bit_count() % 2) for row in range(1 << 17))
-        monkeypatch.setattr(_symmetric, "symmetric_outputs", lambda *_: "1" * 18)
+def test_analysis_fault_changes_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shared constant query controls an executed answer."""
+    table = "00"
+    monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
     assert _rows(table, [0]) != [table[0]]
 
 
@@ -344,25 +283,3 @@ def test_constants_read_every_input(n: int, bit: str) -> None:
     program = boolean.malbolge(table)
     assert len(program) == (88 if bit == "0" else 86)
     assert _rows(table, [0, (1 << n) - 1, int(("01" * n)[:n], 2)]) == [bit] * 3
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("kind", ["parity", "all_pairs"])
-def test_seventeen_last_ignored_input_is_still_consumed(kind: str) -> None:
-    base = (
-        "".join(str(row.bit_count() % 2) for row in range(1 << 16))
-        if kind == "parity"
-        else "00011011" * (1 << 13)
-    )
-    table = "".join(bit * 2 for bit in base)
-    rows = (*range(16), 65535, 65536, 131070, 131071)
-    assert _rows(table, rows) == [table[row] for row in rows]
-
-
-@pytest.mark.medium
-def test_seventeen_projection_prefers_last_ignored_position() -> None:
-    """The first and last inputs are ignored, so use the last-input build."""
-    base = "".join(str(row.bit_count() % 2) for row in range(1 << 15))
-    table = "".join(bit * 2 for bit in base) * 2
-    expected = _digits._render_build(table[::2], _digits._digits(16, drain_last=True))
-    assert boolean.malbolge(table) == expected

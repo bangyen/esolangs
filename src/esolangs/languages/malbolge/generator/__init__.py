@@ -11,8 +11,8 @@ Fewer than sixteen inputs hold the unused reads at ``'0'``, so every
 arity's cells are a subset of sixteen's and one placement serves all; up to
 fifteen the tables sit low enough that the source stops at its highest live
 cell.
-Seventeen inputs use the projection or weight-class build when applicable.
-Otherwise a shared spill word supplies the fourth answer for each triple.
+Seventeen inputs use the packed decoder: a shared spill word supplies the
+fourth answer for each triple.
 
 Size:
     n=10 random 1847: 13,340 chars, shared through n=11. Nonconstants
@@ -37,9 +37,8 @@ from esolangs.languages.malbolge.descriptor import check_arity
 from esolangs.runtime._program import Program
 
 from .constant import _constant_program
-from .digits import _DIGITS_N, _digits_program, _seventeen_program
+from .digits import _DIGITS_N, _digits_program
 from .packed import _packed_program
-from .symmetric import _symmetric_program
 
 
 def malbolge(truth_table: str) -> str:
@@ -49,11 +48,7 @@ def malbolge(truth_table: str) -> str:
     if (constant := constant_output(truth_table)) is not None:
         return _constant_program(n, int(constant))
     if n > _DIGITS_N:
-        return (
-            _seventeen_program(truth_table)
-            or _symmetric_program(truth_table)
-            or _packed_program(truth_table)
-        )
+        return _packed_program(truth_table)
     return _digits_program(truth_table, n)
 
 
