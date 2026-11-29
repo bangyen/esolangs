@@ -26,9 +26,10 @@ _LONG_HUB = 54673
 _PRINTERS = (4513, 4663, 4585)
 _TAPS = (139, 127, 130)
 
-# Pointer cells that hold one value for the whole run: a jump through the
-# cell leaves D at its landing.  The other jump operands are rewritten
-# mid-run, so their calls name the landing.
+# Pointer cells whose every jump leaves D at one landing.  104 of the 116
+# change value between jumps (16 recorded runs), so only the value a jump
+# reads is fixed.  Other jump operands land in several places, so their calls
+# name the landing.
 _POINTERS = {
     0: 34,
     1: 86,
