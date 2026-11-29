@@ -22,49 +22,6 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import constant_runs
 
 
-def test_layout_cache_evicts_and_passes_through_oversized_images() -> None:
-    from esolangs.languages.piet.generator.cache import LayoutCache
-
-    cache = LayoutCache(900)
-    calls = []
-
-    def render(key: str) -> Raster:
-        calls.append(key)
-        return Raster((((0, 0, 0),),)).upscaled(32 if key == "large" else 1)
-
-    def build(key: str) -> Raster:
-        return cache.get_or_build(render, key, lambda: render(key))
-
-    assert build("a") is build("a")
-    assert build("large") is not build("large")
-    assert calls == ["a", "large", "large"]
-    build("b")
-    build("a")
-    assert calls == ["a", "large", "large", "b", "a"]
-
-
-def test_layout_cache_reuses_a_fill_during_build() -> None:
-    from esolangs.languages.piet.generator.cache import LayoutCache
-
-    first = Raster((((0, 0, 0),),))
-    winner = Raster((((255, 255, 255),),))
-    images = iter((first, winner))
-    cache = LayoutCache(900)
-
-    def render(key: str) -> Raster:
-        image = next(images)
-        # Fill the same key before the outer build can store its result.
-        if image is first:
-            assert build(key) is winner
-        return image
-
-    def build(key: str) -> Raster:
-        return cache.get_or_build(render, key, lambda: render(key))
-
-    assert build("a") is winner
-    assert build("a") is winner
-
-
 @pytest.mark.parametrize(
     "truth_table",
     ["01", "0110", "10010110", "0110100110010110"],
@@ -198,7 +155,7 @@ def test_retained_lookup_is_the_smaller_of_strip_and_fold() -> None:
     for bits in (2, 4, 5, 6):
         table = "".join(rng.choice("01") for _ in range(1 << bits))
         flat, chosen = _generate(table), _smallest(table)
-        assert chosen is flat or _codels(chosen) < _codels(flat)
+        assert chosen.rows == flat.rows or _codels(chosen) < _codels(flat)
         if bits >= 5:
             assert _codels(chosen) < _codels(flat)
         assert _evaluate("Piet", chosen, inputs=bits) == table
@@ -451,7 +408,6 @@ def _check_triples() -> None:
         "triple_strip_essential_arity_cutoff"
     ]:
         n, table = witness.arity, witness.table()
-        boolean._layouts.clear()
         with patch.object(boolean, "_chunks", wraps=boolean._chunks) as chunks:
             artifact = language.generate(table)
         assert chunks.call_count == (2 if n == 4 else 0)
