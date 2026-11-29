@@ -443,7 +443,10 @@ def test_tree_yields_to_shared_kerb() -> None:
             boolean, "_streetcode_tree_memo", wraps=boolean._streetcode_tree_memo
         ) as memo:
             artifact = language.generate(table)
-        assert any(args == (table,) for args, _ in memo.call_args_list) == (n == 4)
+        remembered = {args[0] for args, _ in memo.call_args_list}
+        # Whole tables of four or more inputs are never remembered.
+        assert table not in remembered
+        assert max(map(len, remembered), default=0) <= boolean._TREE_CACHE_MAX
         flat = boolean._streetcode_shared_kerb(boolean._streetcode_flat(table, n))
         assert (artifact.source == flat) == (witness.rule == "dense")
         assert_saved_rows(

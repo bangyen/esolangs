@@ -39,7 +39,6 @@ def _full_stub() -> int:
     return longest
 
 
-@cache
 def _main(program: str) -> tuple[int, int, int]:
     """Count prefix steps and data writes through halt or stub dispatch."""
     memory = list(_initial_memory(program))
