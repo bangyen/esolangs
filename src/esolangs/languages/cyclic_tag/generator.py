@@ -1,8 +1,8 @@
-"""Cyclic tag Boolean program generator: zeros in the queue count the row.
+"""Cyclic tag Boolean program generator: a padded index, or a block and phase.
 
 Each step deletes the queue's first bit and, if it was 1, appends the
-current production; the production pointer advances either way.  The queue
-is the inputs, then a marker ``1``:
+current production; the production pointer advances either way.  Short
+tables count the row in zeros.  The queue is the inputs, then a marker:
 
 - Production i belongs to input i: a 1 appends one ``0`` per unit of the
   input's weight, so the queue gains ``row`` zeros.
@@ -13,15 +13,20 @@ is the inputs, then a marker ``1``:
 ``0110`` on row 2 is ``00;0;1;0;;;0,101``.  A constant table is one empty
 production: the inputs are deleted unread, then the literal answer.
 
+From five essential inputs the shorter of that and :func:`_blocks` ships:
+the a = floor((m + 2)/3) high inputs pad to one of D = 2^a blocks, and the
+low ones delay its read so one of its B payload bits meets the only
+appending production.
+
 Size:
-    AND/NOR use a marker10 and one answer1; other row rules are empty.
-    About 3T chars, one production per row, none shared (a rule runs once a
-    cycle); n=8 and: 534 chars, n=16 and: 131,110 chars.
+    3T + 2n + 1 chars at most through n = 4.  Blocks take
+    T + D(D + 1)/2 + 3D + 3B + 2n + 5, about T + T^(2/3), in
+    n + 3 + D + 2B steps: n=8 and: 433 chars, n=16 and: 70,917 chars.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -38,10 +43,68 @@ def cyclic_tag(truth_table: str) -> str:
     return _layout(truth_table).source
 
 
+def _block_size(n: int, a: int, b: int) -> int:
+    """Characters of :func:`_blocks` for n inputs split a high, b low."""
+    d, w = 1 << a, 1 << b
+    return d * w + d * (d + 1) // 2 + 3 * d + 3 * w + 2 * n + 5
+
+
+def _blocks(n: int, used: list[int], table: str) -> TemplateLayout:
+    """Select a block by the high inputs, then a bit in it by the low ones.
+
+    The queue is the inputs with a marker ``1`` after the a high ones.  A
+    high 1 appends its weight in zeros, so the marker's copy meets block Y
+    (production Q + Y, Q = n + 1) and appends it; a low 1 appends its weight
+    after that copy, delaying the block by Z.  Block Y opens with D - Y
+    zeros, so its payload bit k is always read at phase Q + 1 + D + Z + k,
+    in a run of empty productions save one at Q + D + B, which appends ``1``.
+    Only payload bit B - 1 - Z meets it; the payload stores the row's B
+    answers reversed, and a trailing 0 is deleted last otherwise.
+    """
+    m = len(used)
+    # D near (3T)**(1/3) minimizes DB + D**2/2 + 3B: this split matches the
+    # size argmin for every m from 5 to 40, where the blocks can win.
+    a = (m + 2) // 3
+    b = m - a
+    d, w = 1 << a, 1 << b
+    rank = {slot: k for k, slot in enumerate(used)}
+    rules: list[str] = []
+    queue: list[str | InputSlot] = []
+    for slot in range(n):
+        k = rank.get(slot)
+        if k is None:
+            rules.append("")  # deleted unread
+        elif k < a:
+            rules.append("0" * (1 << (a - 1 - k)))
+        else:
+            rules.append("0" * (1 << (m - 1 - k)))
+        queue.append(_INPUT)
+        if k == a - 1:
+            rules.append("1")
+            queue.append("1")
+    q = n + 1
+    for y in range(d):
+        payload = "".join(table[y * w + w - 1 - k] for k in range(w))
+        rules.append("0" * (d - y) + payload + "0")
+    fire = q + d + w
+    rules.extend("1" if p == fire else "" for p in range(q + d, q + d + 2 * w + 3))
+    return layout_fragments((";".join(rules) + ",", *queue))
+
+
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments((",", *(_INPUT,) * n, bit))
+    direct = _direct(truth_table, n)
+    used = essential_inputs(truth_table, n)
+    if len(used) < 2:
+        return direct
+    blocks = _blocks(n, used, read_at(truth_table, used, n))
+    return min(direct, blocks, key=lambda layout: len(layout.source))
+
+
+def _direct(truth_table: str, n: int) -> TemplateLayout:
+    """Count the row in zeros, then meet its production."""
     # An ignored input's rule is empty: its symbol is deleted unread.
     weights, table = input_weights(truth_table, n)
     rules = ["0" * weight for weight in weights]

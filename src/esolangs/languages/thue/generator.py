@@ -16,7 +16,8 @@ every path.  From seven inputs every layout stores each entry pair as one symbol
 table ([ablations.pair_packing]).
 
 Size:
-    ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven; n=4
+    Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
+    Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven; n=4
     random 1847: 203 chars, n=10 random 1847: 735 chars, n=10 and: 585 chars
     (constant half folded and packed). Constants use n+35 chars, 2n+1 rewrites
     and 8(n+2)+bl(2n) written bits; narrow queues expand before reading.
@@ -30,6 +31,7 @@ Decisions:
 from __future__ import annotations
 
 from collections import Counter
+from itertools import pairwise
 from math import isqrt
 from string import ascii_letters
 
@@ -151,6 +153,30 @@ def _constant(inputs: int, bit: str, width: int | None) -> str:
     return "\n".join([*rules, "::=", state])
 
 
+#: One rule a row beats every other layout on all tables through three
+#: inputs (n = 3: 33,020 chars against 49,530 over 254 tables); at four
+#: it loses on all 65,534.
+_ROW_RULES_TO = 3
+#: Read markers: each consumes its digit, then calls the next read.
+_ROW_MARKS = "ABC"
+
+
+def _row_rules(truth_table: str, n: int) -> str:
+    """Read every line behind ordered markers, then match the row whole.
+
+    Every reachable state has one rule at one position: ``I`` is the only
+    read, a marker meets one digit, and a row rule needs the last marker.
+    """
+    rules = ["I::=:::"]
+    for mark, after in pairwise(_ROW_MARKS[:n]):
+        rules.extend(f"{mark}{bit}::={bit}{after}I" for bit in "01")
+    last = _ROW_MARKS[n - 1]
+    for row, bit in enumerate(truth_table):
+        bits = f"{row:0{n}b}"
+        rules.append(f"{bits[:-1]}{last}{bits[-1]}::=~{bit}")
+    return "\n".join([*rules, "::=", _ROW_MARKS[0] + "I"])
+
+
 def thue(truth_table: str, width: int | None = None) -> str:
     """Return a Thue program computing ``truth_table``.
 
@@ -184,6 +210,8 @@ def _render(
     )
     if constant is not None:
         layouts.append(constant)
+    elif n <= _ROW_RULES_TO:
+        layouts.append(_row_rules(truth_table, n))
 
     def overshoot(layout: str) -> int:
         return 0 if limit is None else max(0, grid_width(layout) - limit)

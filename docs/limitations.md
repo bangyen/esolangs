@@ -291,7 +291,7 @@ measurements, witnesses and reopening conditions for the older audits.
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
-the sparse suite executes projection, weight-class and packed programs.
+the sparse suite executes packed programs.
 
 ## Curation
 

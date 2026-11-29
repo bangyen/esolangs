@@ -20,23 +20,22 @@ _PACKED_PREFIX = 4_243
 @cache
 def _full_stub() -> int:
     longest = 0
-    for weight_fold in (False, True):
-        layout = _full_layout(weight_fold=weight_fold)
-        hubs = _hubs(layout)
-        _, stubs = _hub_layout(
-            hubs,
-            set(),
-            _D_FLOOR,
-            _stub_builds(hubs, layout.stubs),
-            packed=True,
-            claimed=set(),
-        )
-        start = 0
-        for address, op in sorted(stubs.items()):
-            if address - 1 not in stubs:
-                start = address
-            if op == "v":
-                longest = max(longest, address + 1 - start)
+    layout = _full_layout()
+    hubs = _hubs(layout)
+    _, stubs = _hub_layout(
+        hubs,
+        set(),
+        _D_FLOOR,
+        _stub_builds(hubs, layout.stubs),
+        packed=True,
+        claimed=set(),
+    )
+    start = 0
+    for address, op in sorted(stubs.items()):
+        if address - 1 not in stubs:
+            start = address
+        if op == "v":
+            longest = max(longest, address + 1 - start)
     return longest
 
 

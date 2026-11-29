@@ -5,6 +5,10 @@
 # The 16-block strip fills before paging starts at n = 12. Measure six
 # further increments so the dense fit sees the paged layout on both sides.
 workspace = 18
+# Packed answer bytes (d666f7df3) save 24% at n = 8 and 48% at n = 9, so
+# the slope settles late: the n = 8, 10, 12 difference ratio reads 4.540
+# and n = 9, 11, 13 reads 5.197; rungs to n = 16 read 3.976 on both shapes.
+linearity = 16
 
 [curation]
 # Wiki rev. 169841; 3 backlinks (Language list, User:Milcho, Unimplemented

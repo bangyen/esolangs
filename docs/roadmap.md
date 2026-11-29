@@ -21,6 +21,25 @@ Keep the registry-wide scaling regressions in `tests/proofs/deep/linearity.py`.
 An unresolved bound stays open; it does not authorize removing its regression
 check or weakening a contract.
 
+## Exact worst-case resource bounds
+
+Close the remaining gaps among the 119 execution, workspace, and scaling
+bounds listed as `at most` at `5e4a72d69`. For each row, prove a tight upper
+bound across its stated arity range and run a witness that attains it in each
+regime. A proof that covers only some arities leaves the row open.
+
+Track results in the [generator ledger](proofs/index.md#generator-ledger).
+Update the owning `language.toml` and run `just docs` as each proof lands.
+
+## Cyclic tag execution floor
+
+Cyclic tag's blocks run in `n+3+D+2B` steps, about `T**(2/3)`, against a
+[locality floor](proofs/index.md#execution-locality) of `(K+1)**2 >= T`.
+Splitting at `a = n/2` runs in `O(sqrt T)` but costs about `T/2` more
+characters (25,441 against 18,577 at n = 14; script in
+`notes/cyclic-tag-sqrt-20261128/`). Close it with a `sqrt T`-step
+construction no larger than the blocks, or a floor above `sqrt T`.
+
 ## Wiki shortlist
 
 - Six screened candidates advance to the next implementation pass. Each subset probe passed all 65,536 arity-four tables

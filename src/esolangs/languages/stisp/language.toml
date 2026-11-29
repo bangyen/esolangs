@@ -10,17 +10,17 @@ admitted = 2026-10-20T08:45:53-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "n input frames consume once each; heads are named atoms or bounded literal pairs selected by native pattern equations"
+qualification = "through four inputs minority-row equations may match the input list once; otherwise n input frames consume once each; heads are named atoms or bounded literal pairs selected by native pattern equations"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 69 }
-"00001100" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 65 }
+"00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
+"00001100" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 37 }
 "00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 77 }
-"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 63 }
-"01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 101 }
+"0110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1 }, source_units = 45 }
+"01101001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 81 }
 "0110100110010110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 139 }
 "1101001101101101" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 123 }
-"11111110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 69 }
+"11111110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
 
 [ablations]
 archive_refs = [
@@ -78,12 +78,16 @@ construction = "esolangs.languages.stisp.generator:stisp_request"
 witnesses = "esolangs.languages.stisp.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "n"
+# Through n=2 every source has one frame: row equations or a constant.
+cases = [
+    { through = 2, expression = "1" },
+    { expression = "n" },
+]
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: one frame an input" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: one frame an input, or one in all" }
 
 [resource_evidence.workspace]
 # Frames and head each fit in 16n bits, plus the rendered flag. All atoms are ASCII.
@@ -93,7 +97,7 @@ exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants. Exact through n=7" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks one-frame sources. Exact through n=7" }
 
 [resource_evidence.scaling]
 expression = "F+28"
@@ -118,8 +122,8 @@ tests = [
 [ablations.workspace_registration_repair_20261104]
 kind = "measurement"
 audited = 2026-11-05
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 65 }
+witness = { arity = 5, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 164 }
 scale = 1
 budget = 10
 band = "fast"

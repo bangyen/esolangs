@@ -34,7 +34,6 @@ _LANDING_WIDTHS = (
 
 
 _READ = "/"
-_DISCARD_AND_READ = _READ + _READ
 _DISPATCH = "jjji"
 
 
@@ -200,12 +199,10 @@ class _Planner:
                 return
             reserve = 0
             if self._pages:
-                # A gadget read can follow a discarded read. Reserve
-                # the transfer from every position through that pair.
+                # A gadget read can follow the operation. Reserve the
+                # transfer from every position through that read.
                 after = target + 1 if after_hub is None else after_hub
-                offsets = (
-                    range(len(_DISCARD_AND_READ) + 1) if after_hub is None else (0,)
-                )
+                offsets = range(len(_READ) + 1) if after_hub is None else (0,)
                 branch = self._pages[0].pointer
                 reserve = 1 + max(
                     len(
@@ -230,10 +227,9 @@ class _Planner:
         self.goto(target)
         self.raw(op)
 
-    def read(self, *, discard: bool = False) -> None:
-        """Read a gadget input, optionally discarding the preceding byte."""
-        for op in _DISCARD_AND_READ if discard else _READ:
-            self.raw(op)
+    def read(self) -> None:
+        """Read a gadget input."""
+        self.raw(_READ)
 
     def dispatch(self, readout: int) -> None:
         """Jump through the table, pointer and hub to the answer stub."""

@@ -10,7 +10,7 @@ sharing_exempt = "a literal prefix tree has no named term references; each selec
 
 [proof_status]
 labels = ["tree"]
-qualification = "root rules select a prefix-tree child or carry parity while consuming each bound input, then unwrap the output bit"
+qualification = "through five inputs minority-row rules may rewrite the bound inputs to their answer; otherwise root rules select a prefix-tree child or carry parity while consuming each bound input, then unwrap the output bit"
 
 [semantic_evidence]
 version = 1
@@ -24,7 +24,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 129
+size = 80
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trml.generator:trml_request"
@@ -36,8 +36,8 @@ archive_context = {}
 [ablations.parity_state_20261127]
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
-witness = { arity = 4, rule = "parity" }
-source = { before = 186, after = 129, unit = "chars" }
+witness = { arity = 6, rule = "parity" }
+source = { before = 286, after = 133, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -59,12 +59,12 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} steps; one rewrite per bit, one wrapper removal and one final output step" }
 
 [resource_evidence.scaling]
-# Constants reach the first case and conjunction reaches the second.
-# At n=2, the only full-support tables with two mixed pairs are parity
-# and its complement. From n=3, toggle the last bit on an AND of the rest.
+# Through n=5 constants reach the case: row rules take at most
+# (n+3)T/2+4n+8 characters, 156 at n=5, and the 145-character tree
+# header never beats them there. From n=6, toggle the last bit on an
+# AND of the rest.
 cases = [
-    { through = 1, expression = "150" },
-    { through = 2, expression = "156" },
+    { through = 5, expression = "148+2n" },
     { expression = "146+2T+2n" },
 ]
 exact = true
@@ -74,13 +74,19 @@ unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} for the largest emitted tree" }
 
 [resource_evidence.workspace]
-# The parity object is just a root, the input and its end marker.
-expression = "16T+16n+9"
-exact = false
+# Every rewrite shortens the object, and the halt flag changes.
+# Through n=5 constants maximize the initial object; row rules and the
+# n=5 parity state are shorter. From n=6 the largest tree's object has
+# 2T+2n+1 characters.
+cases = [
+    { through = 5, expression = "16n+25" },
+    { expression = "16T+16n+9" },
+]
+exact = true
 arities = [1, 2, 3, 4]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} bits; object string and halt flag at step boundaries" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; initial object and halt flag" }
 
 [audits]
 trick_prototype = 2026-11-27
@@ -88,11 +94,11 @@ plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-22
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 160 }
-"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 158 }
-"00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 164 }
-"0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 125 }
-"01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 127 }
-"0110100110010110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 129 }
-"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 178 }
-"11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 160 }
+"00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 26 }
+"00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 28 }
+"00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 44 }
+"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 26 }
+"01101001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 44 }
+"0110100110010110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 80 }
+"1101001101101101" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 66 }
+"11111110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 26 }

@@ -40,7 +40,8 @@ def test_every_row_results_in_its_answer() -> None:
                 written.sample(machine.workspace_snapshot())
                 steps += 1
                 assert io.getvalue() == ""
-            assert steps == (1 if len(set(table)) == 1 else n)
+            # Constants and row equations take one frame, the diagram n.
+            assert steps == (1 if program.source.endswith("->s[]") else n)
             assert written.bits <= workspace(n, program.source)
             before_dump = written.bits
             machine.step()
@@ -54,7 +55,7 @@ def test_every_row_results_in_its_answer() -> None:
 def test_the_and_template_is_the_documented_one() -> None:
     assert stisp("0001") == esolangs.generate("Stisp", "0001").source
     assert esolangs.generate("Stisp", "0001").source == (
-        "(l h)->s[0]=l;(l h)->s[1]=h;c->s[x]=c;(0 (0 1))->s[$]->s[$]"
+        "(1 1)->s[]=1;x->s[]=0;($ $)->s[]"
     )
 
     language = esolangs.Language("Stisp")
@@ -67,14 +68,18 @@ def test_the_and_template_is_the_documented_one() -> None:
 
 
 def test_an_ignored_input_still_selects_one_of_two_identical_children() -> None:
-    assert esolangs.generate("Stisp", "0101").source == (
-        "(l h)->s[0]=l;(l h)->s[1]=h;c->s[x]=c;((0 1) (0 1))->s[$]->s[$]"
+    # Five inputs take the diagram; three of them are ignored.
+    assert esolangs.generate("Stisp", "00110011" * 4).source == (
+        "(l h)->s[0]=l;(l h)->s[1]=h;4->s[x]=((0 1) (0 1));c->s[x]=c;"
+        "(4 4)->s[$]->s[$]->s[$]->s[$]->s[$]"
     )
 
 
 def _check_constants() -> None:
-    assert_analysis_complement("Stisp", "decision_layers")
-    assert three_input_corpus_size("Stisp") == 20552
+    # Row equations take every two-input table; witness the diagram at five.
+    parity = "".join(str(row.bit_count() & 1) for row in range(32))
+    assert_analysis_complement("Stisp", "decision_layers", parity)
+    assert three_input_corpus_size("Stisp") == 15582
     for n, bit, options, template in constant_artifacts("Stisp", range(1, 13)):
         assert template.source.count("$") == n
         if not options:

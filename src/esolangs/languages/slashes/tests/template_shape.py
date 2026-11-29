@@ -5,7 +5,9 @@ import re
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.slashes.generator import (
     _DECODE,
+    _DROP_INPUTS,
     _IGNORE,
+    _ROW_RULES_TO,
     _UNARY,
     _sweep_rules,
 )
@@ -15,6 +17,16 @@ def _is_unfilled_template(code: str) -> bool:
     """Recognize canonical templates without reserving literal dollars in ///."""
     if TEMPLATE_CHAR in code and re.fullmatch(r"/[$ab]+//[01]", code):
         return True
+    rules, delimiter, data = code.partition(_DROP_INPUTS)
+    if delimiter and (row := re.fullmatch(r"([$ab]+)([01])", data)):
+        n, default = len(row[1]), row[2]
+        minority = "10"[default == "1"]
+        pattern = rf"(?:/[ab]{{{n}}}{default}/{minority}/)+"
+        return (
+            TEMPLATE_CHAR in row[1]
+            and n <= _ROW_RULES_TO
+            and re.fullmatch(pattern, rules) is not None
+        )
     prefix, delimiter, data = code.partition(_DECODE)
     slots, cursor, table = data.partition(">")
     if (

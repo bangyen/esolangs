@@ -7,6 +7,7 @@ from esolangs import run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.measurement import measure
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
     assert_every_row,
@@ -24,13 +25,10 @@ def test_every_row_prints_its_answer() -> None:
             _check_constants()
         n = len(table).bit_length() - 1
         program = esolangs.generate("Sonata", table).source
-        if n != 2:
-            assert "0_I->%0_I" not in program
-            # An exact-length setup still leaves a wrong-length binary input unanswered.
-            invalid = "0" * (n + 1)
-            assert run("Sonata", program, stdin=invalid).unwrap().output == invalid
-        elif len(set(table)) == 2:
-            assert "0_I->%0_I" in program
+        assert "0_I->%0_I" not in program
+        # Exact-length rules leave a wrong-length binary input unanswered.
+        invalid = "0" * (n + 1)
+        assert run("Sonata", program, stdin=invalid).unwrap().output == invalid
         assert_every_row("Sonata", table, program=program)
 
 
@@ -50,8 +48,11 @@ def test_pair_table_prints_its_answer() -> None:
 
 
 def _check_constants() -> None:
-    assert_analysis_complement("Sonata", "symmetric_outputs", "0110")
-    assert_analysis_complement("Sonata", "read_at", "0010")
+    # Row rules take n <= 4, so the analyses are witnessed at n = 5.
+    parity = "0110100110010110"
+    flipped = parity.translate(str.maketrans("01", "10"))
+    assert_analysis_complement("Sonata", "symmetric_outputs", parity + flipped)
+    assert_analysis_complement("Sonata", "read_at", "0010001000100010" * 2)
     from esolangs.languages.sonata.interpreter import _Machine
 
     language = esolangs.Language("Sonata")
@@ -87,7 +88,9 @@ def _check_constants() -> None:
                 machine.step()
                 total_steps += 1
             assert io.getvalue() == "=" + table[row]
-    assert (total_chars, total_steps) == (24980, 18080)
+    # 254 minority-row programs, s-vars for ignored inputs, two 11-char constants;
+    # 2 steps a row.
+    assert (total_chars, total_steps) == (8384, 4096)
 
 
 def test_projection_mask_avoids_the_unicode_name_boundary() -> None:
@@ -122,3 +125,14 @@ def test_public_generator_switches_to_masks(monkeypatch: pytest.MonkeyPatch) -> 
             assert (
                 language.run(source, stdin=f"{row:03b}").unwrap().output == f"={answer}"
             )
+
+
+def test_one_rule_per_row_answers_in_two_steps() -> None:
+    """Rewriting has no locality floor: steps trade against (n+3)T source."""
+    table = "0110100110010110"
+    rules = "\n".join(f"{row:04b}->={bit}" for row, bit in enumerate(table))
+    for row, bit in enumerate(table):
+        stdin = esolangs.encode_inputs("Sonata", row_bits(row, 4), truth_table=table)
+        output = run("Sonata", rules, stdin=stdin).observation.output
+        assert esolangs.read_answer("Sonata", output) == bit
+    assert measure("Sonata", table, program=rules)[0] == 2

@@ -2,24 +2,49 @@
 
 Each 15-bit prefix owns a three-answer word. Its fourth answer occupies
 one of three slots in a shared spill word. A marker per address column
-selects a permutation of the eight legal source instructions. A finite
-cover of SAT-calibrated lookups handles the words used during navigation.
+selects a permutation of the eight legal source instructions. The lookup
+and printer polarity are derived from the requested navigation answers.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import cache
-from pathlib import Path
 from typing import NamedTuple
 
 from esolangs.languages.malbolge.generator.digits import _readouts
-from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
-from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
+from esolangs.languages.malbolge.generator.isa import (
+    _ACTIVE,
+    _WORDS,
+    _char_for,
+)
+from esolangs.languages.malbolge.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 
-_DATA = Path(__file__).resolve().parent
+from .decoder_routes import _write_decoder_routes
+from .decoder_tail import _write_decoder_tail
+from .emitter import _ENCODING_PERIOD
+from .packed_layout import (
+    _BANK,
+    _HIGH_OPERAND_OFFSET,
+    _LONG_HUB,
+    _LOOKUP,
+    _ONE_HUB,
+    _PRINTERS,
+    _SHORT_HUB,
+    _TAPS,
+    _column_marker,
+    _high_cell,
+    _lookup_base,
+    _lookup_glyph,
+    _word_column,
+)
+from .spill import _spill_locations
+from .spill_routes import _write_spill_routes
+from .startup_input import _write_input_routes
+from .startup_routes import _write_dispatch_setup
+
 _ROWS = (
     (45112, 45113, 45114),
     (127032, 127033, 127034),
@@ -29,8 +54,9 @@ _ROWS = (
     (89100, 89101, 89102),
     (7183, 39951),
 )
-_SPILL_SLOTS = {7183: 2, 39951: 1}
 _LEFT_OPERAND, _RIGHT_OPERAND = 39391, 39394
+_SAFE_LEFT_OP = "<"
+_SAFE_RIGHT_OPS = "".join(op for op in _ACTIVE if op not in "jv")
 # All other occupied words can take any of the eight source instructions.
 _SOURCE_OPS = {
     29524: "*/<ijopv",
@@ -48,8 +74,6 @@ _SOURCE_OPS = {
     59036: "*<iopv",
     59037: "*/<jopv",
 }
-_TAPS = (139, 127, 130)
-_PRINTERS = (4513, 4663, 4585)
 _SHORT = ("ojojjjo*oopp", "ojojjooojo*oopp")
 _LONG = ("ojoooooooojojojjooojo*oopp", "ojoooooooojojojjjo*oopp")
 
@@ -74,12 +98,10 @@ class _Operand(NamedTuple):
 
 class _Encodings(NamedTuple):
     by_answer: dict[int, _Operand]
-    restricted: dict[int, _Operand]
+    safe_with_any_partner: dict[int, _Operand]
 
 
 type _SelectorGroup = dict[int, list[tuple[int, int]]]
-
-type _Layout = tuple[bytes, tuple[int, ...]]
 
 
 def _at(machine: _Machine, target: int) -> None:
@@ -92,156 +114,263 @@ def _at(machine: _Machine, target: int) -> None:
     raise AssertionError(f"decoder missed instruction {target}")
 
 
-def _high_cell(word: int) -> int:
-    """Return the high lookup operand for the payload word's band."""
-    return (word - 1) // 243 * 243 + 79
+def _short_hub_cell(k: int) -> bool:
+    """Return whether the walked pointer cell will name the short hub."""
+    residue = k % 20
+    return 37 <= k < 125 and (
+        residue in (4, 10, 17)
+        or (residue == 3 and k < 83)
+        or (residue == 11 and k >= 91)
+    )
 
 
-@cache
-def _decoder() -> _Decoder:
-    """Assemble the decoder and follow its three spill routes from reset."""
-    source = bytearray(_char_for("o", k) for k in range(_WORDS))
-    for line in (_DATA / "packed-decoder.txt").read_text(encoding="ascii").splitlines():
-        address, ops = line.split()
-        lo = int(address)
-        source[lo : lo + len(ops)] = [_char_for(op, lo + i) for i, op in enumerate(ops)]
-    readouts = _readouts(16)
+def _one_hub_cell(k: int) -> bool:
+    """Return whether the walked pointer cell will name the one hub."""
+    residue = k % 20
+    return 40 <= k < 128 and (
+        residue in (0, 7, 14) or (residue == 13 and k <= 73) or k == 121
+    )
+
+
+def _write_hub_fills(source: bytearray) -> None:
+    """Stamp the three hub families into their all-ones pointer cells."""
+
+    def long(k: int) -> bool:
+        residue = k % 20
+        return (
+            (residue in (2, 9, 16) and k != 36)
+            or (residue == 15 and k <= 75)
+            or (residue == 3 and k >= 103)
+        )
+
+    def scan(lo: int, hi: int, belongs: Callable[[int], bool]) -> str:
+        return "".join("p" if belongs(k) else "o" for k in range(lo, hi))
+
+    # The short and long families walk through their full ranges.
+    # The one family skips gaps via the walked reset operands and the
+    # primed all-ones cell at D55, which leads through the encrypted neighbor.
+    one_fill = (
+        scan(40, 41, _one_hub_cell)
+        + "jjj"
+        + scan(47, 55, _one_hub_cell)
+        + "jj"
+        + scan(60, 108, _one_hub_cell)
+        + "joojo"
+        + scan(114, 128, _one_hub_cell)
+    )
+    for pc, ops in (
+        (3317, scan(37, 125, _short_hub_cell)),
+        (3627, one_fill),
+        (3949, scan(35, 124, long)),
+    ):
+        for address, op in enumerate(ops, pc):
+            source[address] = _char_for(op, address)
+
+
+def _write_shared_routes(source: bytearray) -> None:
+    """Emit the residue steps and the glyph palette."""
+    # Apply the accumulator mask, negate through all-twos and reload all-ones.
+    residue = "jop" + "jojjooo*" + "ojjoojjop" + "ojjj*joj"
+    # Printable operands descend cyclically twice for the suffix dispatch.
+    palette = "v" * (2 * _ENCODING_PERIOD)
+    for pc, ops in (
+        (2177, residue),
+        (2293, residue),
+        (2325, residue),
+        (4255, palette),
+    ):
+        for address, op in enumerate(ops, pc):
+            source[address] = _char_for(op, address)
+
+
+def _write_rotation_pair(source: bytearray) -> None:
+    """Rotate D133 and D126 three times through the three low returns."""
+    pair = "*j" + "o" * (65 - 64) + "j" + "o" * (48 - 47) + "j*"
+    ops = (pair + "o" * (133 - 127)) * 2 + pair
+    for address, op in enumerate(ops, 1959):
+        source[address] = _char_for(op, address)
+
+
+def _write_reset_seed(source: bytearray) -> None:
+    """Build the reset constants while C and D walk together."""
+    pc = 0
+
+    def place(op: str, glyph: int) -> None:
+        nonlocal pc
+        # The same printable operand decodes every 94 cells.
+        pc += (_char_for(op, pc) - glyph) % _ENCODING_PERIOD
+        source[pc] = glyph
+        pc += 1
+
+    # Two crazy operations on the cold accumulator leave 80.
+    place("p", 55)
+    place("p", 53)
+    # Preserve the low pointer window; crazy(80, 80) gives all-ones.
+    pc = 128
+    place("p", 80)
+    place("*", 50)
+    place("*", 48)
+    # The remaining crazy chain restores zero for the first pointer jump.
+    for glyph in (126, 116, 115, 111):
+        place("p", glyph)
+
+
+def _write_cold_hub_returns(source: bytearray) -> None:
+    """Install the hub companions and the cold selector operands."""
+    for hub, destinations in (
+        (41552, (36, 35)),
+        (45926, (45, 121)),
+        (54674, (39, 38)),
+    ):
+        for address, destination in enumerate(destinations, hub):
+            source[address] = destination - 1
+    # The shifted long-hub return reaches the D71 lookup tap.
+    source[54678] = 70 - 1
+    source[50220] = min(
+        raw for op in _ACTIVE if _short_hub_cell((raw := _char_for(op, 50220)) + 1)
+    )
+    # The selector and exceptional operands share space with saved pointers.
+    for address, op in (
+        (29524, "j"),
+        (29528, _SOURCE_OPS[29528][0]),
+        (_LEFT_OPERAND, _SOURCE_OPS[_LEFT_OPERAND][0]),
+        (_RIGHT_OPERAND, "p"),
+        (59035, _SOURCE_OPS[59035][0]),
+        (59036, _SOURCE_OPS[59036][-1]),
+    ):
+        source[address] = _char_for(op, address)
+
+
+def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
+    """Place the high lookup operand and return glyph in each occupied band."""
     # Primary and spill words occupy the same high bands.
-    for k in {_high_cell(w + 1) for w in readouts}:
-        source[k] = _char_for("p", k)
-    machine = _Machine(source.decode("ascii"), ScriptedIO("0" * 17))
-    _at(machine, 5024)
-    # The marker selects which base-nine digit the spill routine replaces.
-    directions = {}
-    for marker in {source[57592 + w % 729] for w in readouts}:
-        d = marker + 1
-        for pc in range(5025, 5046):
-            if _op(machine.memory[pc], pc) == "j":
-                d = machine.memory[d]
-            d = (d + 1) % _WORDS
-        directions[marker] = {24908: 0, 11786: 1, 31388: 2}[machine.memory[d] + 1]
-    _at(machine, 4513)
-    hubs = tuple(machine.memory[v + 4] + 1 for v in range(127))
+    for high in {_high_cell(word + 1) for word in readouts}:
+        source[high] = _char_for("p", high)
+        address = high + 1
+        # One band uses the higher of its two short-hub glyphs.
+        choose = max if address == 52811 else min
+        # In the first band at the top-trit transition, both shadow
+        # walks also consume this operand, which leads through the one hub.
+        routed = (
+            _one_hub_cell
+            if high - _HIGH_OPERAND_OFFSET == _WORDS // 3
+            else _short_hub_cell
+        )
+        source[address] = choose(
+            raw for op in _ACTIVE if routed((raw := _char_for(op, address)) + 1)
+        )
+
+
+def _write_fixed_decoder(source: bytearray) -> None:
+    """Install the startup, routes, and cold printer seeds."""
+    _write_reset_seed(source)
+    _write_input_routes(source)
+    _write_dispatch_setup(source)
+    _write_hub_fills(source)
+    _write_shared_routes(source)
+    _write_rotation_pair(source)
+    _write_cold_hub_returns(source)
+    _write_decoder_routes(source)
+    _write_spill_routes(source)
+    _write_decoder_tail(source)
+    # The short seed at the first entry follows its six-cell approach.
+    for start in (_PRINTERS[0] + 6, *_PRINTERS[1:]):
+        _write_printer(source, start, _SHORT[0])
+
+
+def _allocate_payloads(
+    source: bytearray, readouts: tuple[int, ...]
+) -> tuple[tuple[tuple[int, int, int], ...], bytes, dict[int, list[int]]]:
+    """Place spill markers and collect the occupied slots and columns."""
+    spill_locations = _spill_locations(source, readouts, _SOURCE_OPS)
     used = bytearray(_WORDS)
     locations = []
     for w in readouts:
-        axis = directions[source[57592 + w % 729]]
-        place = 9**axis
-        digit = (w // place) % 9
-        spill = w + 1 + ((7, 8, 3)[axis] - digit) * place
-        slot = (digit // (3, 1, 1)[axis] + 1) % 3
+        bank, residue = divmod(w, _BANK)
+        local, slot = spill_locations[residue]
+        spill = bank * _BANK + local
         locations.append((w + 1, spill, slot))
         used[w + 1] = 7
         used[spill] |= 1 << slot
     columns: defaultdict[int, list[int]] = defaultdict(list)
     for word, occupied in enumerate(used):
         if occupied:
-            columns[(word - 1) % 243].append(word)
-    return _Decoder(bytes(source), hubs, tuple(locations), bytes(used), dict(columns))
+            columns[_word_column(word)].append(word)
+    return tuple(locations), bytes(used), dict(columns)
 
 
-@cache
-def _layouts() -> tuple[_Layout, ...]:
-    """Read the calibrated lookup and printer order pairs in selection order."""
-    lookups = (_DATA / "packed-lookups.txt").read_bytes().splitlines()
-    layouts = []
-    for line in (
-        (_DATA / "packed-settings.txt").read_text(encoding="ascii").splitlines()
-    ):
-        index, order = line.split()
-        layouts.append((lookups[int(index)], tuple(map(int, order))))
-    return tuple(layouts)
-
-
-def _polarity_flips() -> tuple[tuple[int, ...], ...]:
-    """Project each printer polarity onto the selector row order."""
-    return tuple(
-        tuple(
-            sum(
-                ((polarity >> _SPILL_SLOTS.get(row, row % 4)) & 1) << j
-                for j, row in enumerate(group)
-            )
-            for polarity in range(8)
+def _write_column_returns(source: bytearray, columns: dict[int, list[int]]) -> None:
+    # The jump beside each column marker leads through the short hub.
+    for column in columns:
+        address = _column_marker(column) + 1
+        source[address] = next(
+            raw
+            for op in _ACTIVE
+            if _short_hub_cell((raw := _char_for(op, address)) + 1)
         )
-        for group in _ROWS
-    )
-
-
-_POLARITY_FLIPS = _polarity_flips()
-
-
-def _group_choices(lookup: bytes, perm: tuple[int, ...], group: int) -> tuple[int, ...]:
-    """Index each local pattern by its compatible printer polarities."""
-    mask = _group_mask(lookup, perm, group)
-    flips = _POLARITY_FLIPS[group]
-    return tuple(
-        sum(1 << i for i, flip in enumerate(flips) if mask >> (pattern ^ flip) & 1)
-        for pattern in range(1 << len(_ROWS[group]))
-    )
 
 
 @cache
-def _selector_masks() -> tuple[tuple[int, ...], ...]:
-    """Transpose local compatibility into one bitset per answer pattern."""
-    masks = [[0] * (1 << len(rows)) for rows in _ROWS]
-    for i, (lookup, perm) in enumerate(_layouts()):
-        for group, patterns in enumerate(masks):
-            for pattern, polarities in enumerate(_group_choices(lookup, perm, group)):
-                patterns[pattern] |= polarities << (8 * i)
-    return tuple(map(tuple, masks))
+def _decoder() -> _Decoder:
+    """Assemble the decoder and follow its three spill routes from reset."""
+    source = bytearray(_char_for("o", k) for k in range(_WORDS))
+    _write_fixed_decoder(source)
+    readouts = _readouts(16)
+    _write_high_dispatch(source, readouts)
+    locations, occupied, columns = _allocate_payloads(source, readouts)
+    _write_column_returns(source, columns)
+    machine = _Machine(source.decode("ascii"), ScriptedIO("0" * 17))
+    _at(machine, _PRINTERS[0])
+    hubs = tuple(machine.memory[v + 4] + 1 for v in range(127))
+    return _Decoder(bytes(source), hubs, locations, occupied, columns)
 
 
-def _selection(table: str) -> tuple[bytes, tuple[int, ...], int]:
-    """Intersect the requested masks and decode their first set bit."""
-    compatible = -1
-    for rows, masks in zip(_ROWS, _selector_masks(), strict=True):
-        pattern = sum(int(table[row]) << j for j, row in enumerate(rows))
-        compatible &= masks[pattern]
-    if not compatible:
-        raise AssertionError("selector coverage is incomplete")
-    i, polarity = divmod((compatible & -compatible).bit_length() - 1, 8)
-    lookup, perm = _layouts()[i]
-    return lookup, perm, polarity
+def _selection(table: str) -> tuple[bytes, int]:
+    """Derive the lookup and shared polarity from the navigation answers."""
+    from .lookup_request import select  # The constructor shares decoder geometry.
+
+    request = tuple(
+        sum(int(table[row]) << bit for bit, row in enumerate(rows)) for rows in _ROWS
+    )
+    return select(request)
 
 
 def _pattern(
-    source: bytearray,
+    source: bytes | bytearray,
     hubs: tuple[int, ...],
-    perm: tuple[int, ...],
     k: int,
     raw: int,
     marker: int,
     used: int,
-) -> int:
-    """Read the requested output slots through their three physical lookup taps."""
-    high = _char_for("p", _high_cell(k))
-    key = 5113 + 3 * _char_for("p", 19745 + high - raw) - marker
+) -> int | None:
+    """Read the requested slots, or return None if a tap cannot supply its bit."""
+    key = _lookup_base(k, raw, marker)
     bits = 0
-    for slot, virt in enumerate(perm):
+    for slot, tap in enumerate(_TAPS):
         if used >> slot & 1:
-            hub = hubs[source[key + _TAPS[virt]]]
-            if hub == 41551:
+            hub = hubs[source[key + tap]]
+            if hub == _ONE_HUB:
                 bits |= 1 << slot
-            elif hub != 45925 and (not virt or hub != 54673):
-                return -1
+            elif hub != _SHORT_HUB and (not slot or hub != _LONG_HUB):
+                return None
     return bits
 
 
 def _marker_labels(
-    source: bytearray, hubs: tuple[int, ...], perm: tuple[int, ...], col: int
+    source: bytes | bytearray, hubs: tuple[int, ...], col: int
 ) -> Iterator[_Column]:
     """Yield column markers with all eight ordinary labels."""
-    # Advancing 243 words shifts both raw and high by -243 modulo 94.
+    # Advancing one column period subtracts that period from raw and high modulo 94.
     # Their difference, and thus the ordinary label, depends only on the column.
     rep = col + 1
     for marker_op in _ACTIVE:
-        marker = _char_for(marker_op, 51031 + 3 * col)
+        marker = _char_for(marker_op, _column_marker(col))
         if marker < 83:
             continue
         labels = {}
         for op in _ACTIVE:
-            label = _pattern(source, hubs, perm, rep, _char_for(op, rep), marker, 7)
-            if label < 0 or label in labels:
+            label = _pattern(source, hubs, rep, _char_for(op, rep), marker, 7)
+            if label is None or label in labels:
                 break
             labels[label] = op
         else:
@@ -249,58 +378,60 @@ def _marker_labels(
 
 
 def _operand_patterns(
-    source: bytearray,
+    source: bytes | bytearray,
     hubs: tuple[int, ...],
-    perm: tuple[int, ...],
     word: int,
     marker: int,
     used: int,
 ) -> Iterator[tuple[str, int]]:
     """Yield the patterns of legal operands at a navigation word."""
     for op in _SOURCE_OPS[word]:
-        raw = _char_for(op, word)
-        if 29524 <= word <= 29527:
-            raw = ord(_XLAT2[raw - 33])
-        bits = _pattern(source, hubs, perm, word, raw, marker, used)
-        if bits >= 0:
+        raw = _lookup_glyph(word, _char_for(op, word))
+        bits = _pattern(source, hubs, word, raw, marker, used)
+        if bits is not None:
             yield op, bits
 
 
 @cache
-def _operand_encodings(lookup: bytes, perm: tuple[int, ...]) -> dict[int, _Encodings]:
+def _lookup_image(lookup: bytes) -> bytes:
+    """Overlay a lookup on the decoder for both column encoders."""
+    source = _decoder().source
+    return b"".join((source[: _LOOKUP.start], lookup, source[_LOOKUP.stop :]))
+
+
+@cache
+def _operand_encodings(lookup: bytes) -> dict[int, _Encodings]:
     """Invert each navigation word's fixed byte-to-answer mapping."""
     decoder = _decoder()
-    source = bytearray(decoder.source)
-    source[5213:5548] = lookup
+    source = _lookup_image(lookup)
     encodings = {}
     for word in _SOURCE_OPS:
         by_answer: dict[int, _Operand] = {}
-        restricted: dict[int, _Operand] = {}
-        col = (word - 1) % 243
-        for column in _marker_labels(source, decoder.hubs, perm, col):
+        safe_with_any_partner: dict[int, _Operand] = {}
+        col = _word_column(word)
+        for column in _marker_labels(source, decoder.hubs, col):
             for op, bits in _operand_patterns(
-                source, decoder.hubs, perm, word, column.marker, decoder.occupied[word]
+                source, decoder.hubs, word, column.marker, decoder.occupied[word]
             ):
                 operand = _Operand(column, op)
                 by_answer.setdefault(bits, operand)
-                if (word == _LEFT_OPERAND and op == "<") or (
-                    word == _RIGHT_OPERAND and op not in "jv"
-                ):
-                    restricted.setdefault(bits, operand)
-        encodings[word] = _Encodings(by_answer, restricted)
+                safe_left = word == _LEFT_OPERAND and op == _SAFE_LEFT_OP
+                safe_right = word == _RIGHT_OPERAND and op in _SAFE_RIGHT_OPS
+                if safe_left or safe_right:
+                    safe_with_any_partner.setdefault(bits, operand)
+        encodings[word] = _Encodings(by_answer, safe_with_any_partner)
     return encodings
 
 
 @cache
-def _ordinary_columns(lookup: bytes, perm: tuple[int, ...]) -> dict[int, _Column]:
+def _ordinary_columns(lookup: bytes) -> dict[int, _Column]:
     """Derive an answer alphabet for each column without navigation operands."""
     decoder = _decoder()
-    source = bytearray(decoder.source)
-    source[5213:5548] = lookup
-    restricted = {(word - 1) % 243 for word in _SOURCE_OPS}
+    source = _lookup_image(lookup)
+    restricted = {_word_column(word) for word in _SOURCE_OPS}
     columns: dict[int, _Column] = {}
     for col in decoder.columns.keys() - restricted:
-        for column in _marker_labels(source, decoder.hubs, perm, col):
+        for column in _marker_labels(source, decoder.hubs, col):
             columns.setdefault(col, column)
     return columns
 
@@ -320,86 +451,67 @@ def _selector_groups() -> tuple[_SelectorGroup, ...]:
     return tuple(groups)
 
 
-def _group_mask(lookup: bytes, perm: tuple[int, ...], group: int) -> int:
-    """Read the compatibility mask from the lookup and legal operands."""
-    encodings = _operand_encodings(lookup, perm)
-    slots = _selector_groups()[group]
-
-    def patterns(word: int, answers: dict[int, _Operand]) -> set[int]:
-        return {
-            sum((bits >> slot & 1) << bit for slot, bit in slots[word])
-            for bits in answers
-        }
-
-    if len(slots) == 1:
-        (word,) = slots
-        return sum(1 << bits for bits in patterns(word, encodings[word].by_answer))
-    left, right = encodings[_LEFT_OPERAND], encodings[_RIGHT_OPERAND]
-    # The right word supplies the low three bits. A left '<' allows any
-    # right operand; all other left operands require the restricted right.
-    any_right = sum(1 << bits for bits in patterns(_RIGHT_OPERAND, right.by_answer))
-    safe_right = sum(1 << bits for bits in patterns(_RIGHT_OPERAND, right.restricted))
-    open_left = sum(
-        any_right << bits for bits in patterns(_LEFT_OPERAND, left.restricted)
-    )
-    other_left = sum(
-        safe_right << bits for bits in patterns(_LEFT_OPERAND, left.by_answer)
-    )
-    return open_left | other_left
-
-
 def _coupled_encodings(
     encodings: dict[int, _Encodings], answers: bytearray
 ) -> tuple[_Operand, _Operand]:
     """Select the first compatible pair without visiting operand pairs."""
     left, right = encodings[_LEFT_OPERAND], encodings[_RIGHT_OPERAND]
     left_bits, right_bits = answers[_LEFT_OPERAND], answers[_RIGHT_OPERAND]
-    safe = right.restricted.get(right_bits)
-    if safe is None:
-        return left.restricted[left_bits], right.by_answer[right_bits]
-    first = left.by_answer[left_bits]
-    return first, right.by_answer[right_bits] if first.op == "<" else safe
+    safe_right = right.safe_with_any_partner.get(right_bits)
+    if safe_right is None:
+        safe_left = left.safe_with_any_partner[left_bits]
+        return safe_left, right.by_answer[right_bits]
+    first_left = left.by_answer[left_bits]
+    if first_left.op == _SAFE_LEFT_OP:
+        return first_left, right.by_answer[right_bits]
+    return first_left, safe_right
 
 
-def _install_layout(
-    source: bytearray, lookup: bytes, perm: tuple[int, ...], polarity: int
-) -> None:
-    """Place the calibrated lookup and the three straight-line printers."""
-    source[5213:5548] = lookup
-    for slot, virt in enumerate(perm):
-        old = _PRINTERS[slot]
-        pc = old + _TAPS[virt] - _TAPS[slot]
-        for k in range(old, pc):
-            source[k] = _char_for("o", k)
-        printer = (_SHORT if virt == 0 else _LONG)[polarity >> slot & 1]
-        for i, op in enumerate("joooj" + printer + "<v", pc):
-            source[i] = _char_for(op, i)
+def _write_printer(source: bytearray, pc: int, body: str) -> None:
+    """Install the shared lookup entry and output halt around a printer body."""
+    for k, op in enumerate("joooj" + body + "<v", pc):
+        source[k] = _char_for(op, k)
 
 
-def _packed_program(table: str) -> str:
-    """Emit three primary answers and one spill answer per 15-bit prefix."""
-    lookup, perm, polarity = _selection(table)
-    decoder = _decoder()
-    base, blocks, columns = decoder.source, decoder.locations, decoder.columns
-    source = bytearray(base)
-    _install_layout(source, lookup, perm, polarity)
+def _install_printers(source: bytearray, polarity: int) -> None:
+    """Install the three printers for the selected polarity."""
+    for slot, pc in enumerate(_PRINTERS):
+        printer = (_SHORT if slot == 0 else _LONG)[polarity >> slot & 1]
+        _write_printer(source, pc, printer)
+
+
+def _pack_answers(table: str, decoder: _Decoder, polarity: int) -> bytearray:
+    """Pack three primary bits and one spill bit per 15-bit prefix."""
     answers = bytearray(_WORDS)
-    for i, (primary, spill, slot) in enumerate(blocks):
+    for i, (primary, spill, slot) in enumerate(decoder.locations):
         a, b, c, d = map(int, table[4 * i : 4 * i + 4])
         answers[primary] = (a + 2 * b + 4 * c) ^ polarity
         answers[spill] |= (d ^ (polarity >> slot & 1)) << slot
-    encodings = _operand_encodings(lookup, perm)
-    ordinary = _ordinary_columns(lookup, perm)
+    return answers
+
+
+def _packed_program(table: str) -> str:
+    """Emit the packed decoder with the supplied truth table."""
+    lookup, polarity = _selection(table)
+    decoder = _decoder()
+    answers = _pack_answers(table, decoder, polarity)
+    source = bytearray(_lookup_image(lookup))
+    _install_printers(source, polarity)
+    encodings = _operand_encodings(lookup)
+    ordinary = _ordinary_columns(lookup)
+    left, right = _coupled_encodings(encodings, answers)
     operands = {
-        word: codes.by_answer[answers[word]] for word, codes in encodings.items()
+        word: codes.by_answer[answers[word]]
+        for word, codes in encodings.items()
+        if word not in (_LEFT_OPERAND, _RIGHT_OPERAND)
     }
-    operands[_LEFT_OPERAND], operands[_RIGHT_OPERAND] = _coupled_encodings(
-        encodings, answers
-    )
-    selected = {(word - 1) % 243: operand.column for word, operand in operands.items()}
-    for col, words in columns.items():
+    operands.update({_LEFT_OPERAND: left, _RIGHT_OPERAND: right})
+    selected = {
+        _word_column(word): operand.column for word, operand in operands.items()
+    }
+    for col, words in decoder.columns.items():
         marker, labels = selected[col] if col in selected else ordinary[col]
-        source[51031 + 3 * col] = marker
+        source[_column_marker(col)] = marker
         for k in words:
             op = operands[k].op if k in operands else labels[answers[k]]
             source[k] = _char_for(op, k)

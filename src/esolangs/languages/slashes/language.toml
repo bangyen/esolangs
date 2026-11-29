@@ -1,23 +1,28 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# Row rules end at n=4 (parity 728 bits, then 2,800 at n=5); rungs to
+# n=10 keep the workspace window inside the sweep regime.
+workspace = 10
+
 [curation]
 backlinks = 86
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "binary-to-unary substitutions form the row index; fixed macros expand run sweeps before decoding one answer"
+qualification = "one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; fixed macros expand run sweeps before decoding one answer"
 definitions = ["D = decoder flag", "S = table size", "P = ignore preamble", "X = ignored inputs", "M = macro flag", "K = macro sweep count"]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 37, "3" = 38, "4" = 39, "5" = 40, "6" = 41, "7" = 42 }, source_units = 90 }
-"00001100" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 36, "3" = 36, "4" = 37, "5" = 37, "6" = 38, "7" = 38 }, source_units = 93 }
-"00110110" = { commands_by_row = { "0" = 43, "1" = 44, "2" = 45, "3" = 46, "4" = 47, "5" = 48, "6" = 49, "7" = 50 }, source_units = 104 }
-"0110" = { commands_by_row = { "0" = 30, "1" = 31, "2" = 32, "3" = 33 }, source_units = 81 }
-"01101001" = { commands_by_row = { "0" = 48, "1" = 49, "2" = 50, "3" = 51, "4" = 52, "5" = 53, "6" = 54, "7" = 55 }, source_units = 105 }
-"0110100110010110" = { commands_by_row = { "0" = 67, "1" = 68, "2" = 69, "3" = 70, "4" = 71, "5" = 72, "6" = 73, "7" = 74, "8" = 75, "9" = 76, "10" = 77, "11" = 78, "12" = 79, "13" = 80, "14" = 81, "15" = 82 }, source_units = 124 }
-"1101001101101101" = { commands_by_row = { "0" = 72, "1" = 73, "2" = 74, "3" = 75, "4" = 76, "5" = 77, "6" = 78, "7" = 79, "8" = 80, "9" = 81, "10" = 82, "11" = 83, "12" = 84, "13" = 85, "14" = 86, "15" = 87 }, source_units = 125 }
-"11111110" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 37, "3" = 38, "4" = 39, "5" = 40, "6" = 41, "7" = 42 }, source_units = 90 }
+"00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8 }, source_units = 20 }
+"00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 10, "5" = 10, "6" = 12, "7" = 12 }, source_units = 28 }
+"00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 14, "3" = 14, "4" = 16, "5" = 14, "6" = 14, "7" = 16 }, source_units = 44 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 10, "2" = 10, "3" = 11 }, source_units = 25 }
+"01101001" = { commands_by_row = { "0" = 16, "1" = 14, "2" = 14, "3" = 16, "4" = 14, "5" = 16, "6" = 16, "7" = 14 }, source_units = 44 }
+"0110100110010110" = { commands_by_row = { "0" = 25, "1" = 22, "2" = 22, "3" = 25, "4" = 22, "5" = 25, "6" = 25, "7" = 22, "8" = 22, "9" = 25, "10" = 25, "11" = 22, "12" = 25, "13" = 22, "14" = 22, "15" = 25 }, source_units = 85 }
+"1101001101101101" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 18, "3" = 21, "4" = 18, "5" = 18, "6" = 21, "7" = 21, "8" = 18, "9" = 21, "10" = 21, "11" = 18, "12" = 21, "13" = 21, "14" = 18, "15" = 21 }, source_units = 67 }
+"11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8 }, source_units = 20 }
 
 [catalogue]
 folding_constant_local = "_layout"  # parse inputs before the literal answer
@@ -79,10 +84,10 @@ construction = "esolangs.languages.slashes.generator:slashes_request"
 witnesses = "esolangs.languages.slashes.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-#
-# One sweep at n=1 is shorter without the macro; otherwise c<=T/2.
+# Row rules through n=4: one rewrite per rule and per input letter.
+# Beyond, c<=T/2 sweeps.
 cases = [
-    { through = 1, expression = "28" },
+    { through = 4, expression = "T+n+5" },
     { expression = "9T/2+n+21" },
 ]
 exact = true
@@ -93,8 +98,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # The last row reaches the longest unary string and every macro expansion.
-expression = "(1-D)*(16n+32)+D*(8(L+max(0,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)"
-source_terms = { names = ["D", "S", "P", "X", "M", "K"], provider = "esolangs.languages.slashes.proof_formulas:workspace_terms" }
+expression = "(1-D-Q)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+max(0,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)"
+source_terms = { names = ["D", "S", "P", "X", "M", "K", "Q", "R"], provider = "esolangs.languages.slashes.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
@@ -102,12 +107,9 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-#
-# At n=3 a one-ignored-input four-entry table costs one extra character.
+# Row rules through n=4: a half-ones table takes T/2 rules.
 cases = [
-    { through = 1, expression = "76" },
-    { through = 2, expression = "95" },
-    { through = 3, expression = "107" },
+    { through = 4, expression = "(n+5)T/2+n+9" },
     { expression = "5T/2+n+83" },
 ]
 exact = true
@@ -127,8 +129,8 @@ tests = [
 [ablations.ignored_slot_recognition_20261104]
 kind = "measurement"
 audited = 2026-11-05
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 93 }
+witness = { arity = 5, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 159 }
 scale = 1
 budget = 10
 band = "fast"
