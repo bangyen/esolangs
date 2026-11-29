@@ -141,7 +141,7 @@ class _StatementProgress(NamedTuple):
 def _prepare_source(code: str) -> _Image:
     lines = tuple(_statements(code))
     # The parse trees are acyclic, but the collector rescans the growing
-    # heap again and again: a 33,062-statement load took 3.3 s, 1.7 s without it.
+    # heap: a 38,688-line n=22 load took 4.92 s, 4.17 s without it (3.14.7).
     collecting = gc.isenabled()
     gc.disable()
     try:
