@@ -3,7 +3,6 @@
 import itertools
 import random
 from functools import lru_cache
-from struct import calcsize
 
 import pytest
 
@@ -105,7 +104,7 @@ def corpus():
         yield cross, "", first, 32
     yield ["<"], "", 0, 32
     yield ["~@"], "Q", 0, 32
-    bits = calcsize("@l") * 8
+    bits = 32
     for value, code in itertools.product(
         (
             -(2 ** (bits - 1)),
@@ -148,7 +147,7 @@ def check_raw_befunge():
     assert len(loop) == 33
     assert loop[-1].cursor == (48, 0, -1, 0)
     assert not loop[-1].halted
-    bits = calcsize("@l") * 8
+    bits = 32
     for value in (
         -(2 ** (bits - 1)),
         2 ** (bits - 1) - 1,

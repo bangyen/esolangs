@@ -312,7 +312,7 @@ claim = "ArgumentError: & reads a non-integer token"
 program = "9:*:*:*:*:*@"
 stdin = ""
 expect = "HaltError"
-claim = "a value outside a C signed long"
+claim = "a value outside the 32-bit stack elements"
 
 [[spec_triggers]]
 program = "10/@"
