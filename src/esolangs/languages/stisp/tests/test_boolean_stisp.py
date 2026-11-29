@@ -68,9 +68,10 @@ def test_the_and_template_is_the_documented_one() -> None:
 
 
 def test_an_ignored_input_still_selects_one_of_two_identical_children() -> None:
-    # The first input is ignored; the diagram beats eight row equations.
-    assert esolangs.generate("Stisp", "00110011").source == (
-        "(l h)->s[0]=l;(l h)->s[1]=h;c->s[x]=c;((0 1) (0 1))->s[$]->s[$]->s[$]"
+    # Five inputs take the diagram; three of them are ignored.
+    assert esolangs.generate("Stisp", "00110011" * 4).source == (
+        "(l h)->s[0]=l;(l h)->s[1]=h;4->s[x]=((0 1) (0 1));c->s[x]=c;"
+        "(4 4)->s[$]->s[$]->s[$]->s[$]->s[$]"
     )
 
 
@@ -78,7 +79,7 @@ def _check_constants() -> None:
     # Row equations take every two-input table; witness the diagram at five.
     parity = "".join(str(row.bit_count() & 1) for row in range(32))
     assert_analysis_complement("Stisp", "decision_layers", parity)
-    assert three_input_corpus_size("Stisp") == 16248
+    assert three_input_corpus_size("Stisp") == 15582
     for n, bit, options, template in constant_artifacts("Stisp", range(1, 13)):
         assert template.source.count("$") == n
         if not options:

@@ -34,7 +34,7 @@ folding_constant_local = "_RULES"  # no essential input: the setup rule leaves @
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 19 }
-"00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 27 }
+"00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 20 }
 "00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 43 }
 "0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 27 }
 "01101001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 43 }

@@ -88,9 +88,9 @@ def _check_constants() -> None:
                 machine.step()
                 total_steps += 1
             assert io.getvalue() == "=" + table[row]
-    # 254 minority-row programs of (n+5)k+11 chars, two 11-char constants;
+    # 254 minority-row programs, s-vars for ignored inputs, two 11-char constants;
     # 2 steps a row.
-    assert (total_chars, total_steps) == (8768, 4096)
+    assert (total_chars, total_steps) == (8384, 4096)
 
 
 def test_projection_mask_avoids_the_unicode_name_boundary() -> None:

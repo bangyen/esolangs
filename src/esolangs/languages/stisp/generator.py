@@ -3,12 +3,14 @@
 The head is a node atom or a pair of child expressions. Each input is one
 frame ``->s[b]``; native list-pattern equations select a pair's child,
 while named nodes use one or two equations. Leaves ``0`` and ``1`` drain
-remaining frames. With the first input ignored:
+remaining frames. With three of five inputs ignored:
 
-    (l h)->s[0]=l;(l h)->s[1]=h;c->s[x]=c;((0 1) (0 1))->s[$]->s[$]->s[$]
+    (l h)->s[0]=l;(l h)->s[1]=h;4->s[x]=((0 1) (0 1));c->s[x]=c;
+    (4 4)->s[$]->s[$]->s[$]->s[$]->s[$]
 
 Through four inputs a list of the inputs under one frame races it: an
-equation per minority-answer row, then a variable default. For AND:
+equation per minority-answer row of the projected table, an ignored input
+a variable, then a variable default. For AND:
 
     (1 1)->s[]=1;x->s[]=0;($ $)->s[]
 
@@ -38,6 +40,7 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -66,17 +69,22 @@ def _row_rules(truth_table: str, n: int) -> TemplateLayout:
     """``(row)->s[]=answer`` equations, a variable default, one frame.
 
     The first matching equation rewrites, so an unlisted row falls to the
-    default ``x``, and the frame's removal halts on the answer atom.
+    default ``x``, and the frame's removal halts on the answer atom.  An
+    ignored input is a variable, so equations cover the projected table.
     """
-    minority = "1" if 2 * truth_table.count("1") <= len(truth_table) else "0"
+    used = essential_inputs(truth_table, n)
+    table = read_at(truth_table, used, n)
+    minority = "1" if 2 * table.count("1") <= len(table) else "0"
     default = "10"[minority == "1"]
 
-    def head(bits: str) -> str:
-        return bits if n == 1 else "(" + " ".join(bits) + ")"
+    def head(row: int) -> str:
+        bits = dict(zip(used, f"{row:0{len(used)}b}", strict=True))
+        atoms = [bits.get(slot, f"v{slot}") for slot in range(n)]
+        return atoms[0] if n == 1 else "(" + " ".join(atoms) + ")"
 
     equations = "".join(
-        f"{head(f'{row:0{n}b}')}->s[]={minority};"
-        for row, bit in enumerate(truth_table)
+        f"{head(row)}->s[]={minority};"
+        for row, bit in enumerate(table)
         if bit == minority
     )
     slots: tuple[TemplateToken, ...] = (_INPUT,)

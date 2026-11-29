@@ -2,7 +2,8 @@
 
 The input is the initial string. Through four inputs one rule per
 minority-answer row rewrites it to its answer and a constant rule answers
-the rest. Otherwise a rule with one s-var a bit keeps the
+the rest; from three inputs an ignored input is an s-var. Otherwise a
+rule with one s-var a bit keeps the
 essential bits and appends their table. Each kept bit doubles the unary
 index between ``@`` and ``#`` in one rewrite (``_U_U``, or ``_U_Uu`` for a
 1), each ``u`` strips a table entry, and
@@ -109,13 +110,20 @@ def _row_rules(truth_table: str, n: int) -> str:
 
     The first matching rule rewrites, so an unlisted row falls to the
     constant.  A one-character answer cannot match a rule over two or more
-    bits, and the constant's guard keeps ``=b`` unmatched at n = 2.
+    bits, and the constant's guard keeps ``=b`` unmatched at n = 2.  From
+    n = 3 an ignored input is an s-var, so rules cover the projected table;
+    at n = 2 an s-var could match ``=b`` and rewrite it forever.
     """
-    minority = "1" if 2 * truth_table.count("1") <= len(truth_table) else "0"
+    used = essential_inputs(truth_table, n) if n >= 3 else list(range(n))
+    table = read_at(truth_table, used, n)
+    minority = "1" if 2 * table.count("1") <= len(table) else "0"
+
+    def pattern(row: int) -> str:
+        bits = dict(zip(used, f"{row:0{len(used)}b}", strict=True))
+        return "".join(bits.get(slot, "^" + _name(slot)) for slot in range(n))
+
     rules = "".join(
-        f"{row:0{n}b}->={bit}\n"
-        for row, bit in enumerate(truth_table)
-        if bit == minority
+        f"{pattern(row)}->={bit}\n" for row, bit in enumerate(table) if bit == minority
     )
     program = rules + _constant(n, "10"[minority == "1"])
     if n == 2:
