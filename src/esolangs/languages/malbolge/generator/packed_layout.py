@@ -81,17 +81,22 @@ _LOOKUP_ORIGIN = 5113
 _LOOKUP_STRIDE = 3
 _LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
 
+
+def _lookup_center(glyph: int) -> int:
+    return _LOOKUP_ORIGIN + _LOOKUP_STRIDE * glyph
+
+
+# A guard follows the cell immediately after the restored lookup center.
+_GUARD_OPERANDS = range(
+    _lookup_center(_SOURCE_BYTES.start) + 1,
+    _lookup_center(_SOURCE_BYTES.stop) + 1,
+    _LOOKUP_STRIDE,
+)
+
 # Enclose every legal glyph, marker and printer tap in the lookup image.
 _LOOKUP = range(
-    _LOOKUP_ORIGIN
-    + _LOOKUP_STRIDE * _SOURCE_BYTES.start
-    - _SOURCE_BYTES[-1]
-    + min(_TAPS),
-    _LOOKUP_ORIGIN
-    + _LOOKUP_STRIDE * _SOURCE_BYTES[-1]
-    - _MIN_COLUMN_MARKER
-    + max(_TAPS)
-    + 1,
+    _lookup_center(_SOURCE_BYTES.start) - _SOURCE_BYTES[-1] + min(_TAPS),
+    _lookup_center(_SOURCE_BYTES[-1]) - _MIN_COLUMN_MARKER + max(_TAPS) + 1,
 )
 
 
@@ -123,7 +128,7 @@ def _lookup_base(word: int, raw: int, marker: int) -> int:
     """Return the payload's lookup address before adding a printer tap."""
     high = _char_for("p", _high_cell(word))
     glyph = _char_for("p", _LOOKUP_GLYPH_BIAS + high - raw)
-    return _LOOKUP_ORIGIN + _LOOKUP_STRIDE * glyph - marker
+    return _lookup_center(glyph) - marker
 
 
 def _short_hub_cell(k: int) -> bool:

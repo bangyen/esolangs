@@ -8,6 +8,7 @@ from esolangs.languages.malbolge.interpreter import _advance
 
 from .isa import _WORDS, _char_for, _g, _known_write
 from .packed_layout import (
+    _ENCRYPTED_PREFIX_WORDS,
     _LONG_HUB,
     _ONES_CELL,
     _READOUT_REGISTER,
@@ -157,7 +158,9 @@ class _StartupEmitter(_RouteEmitter):
             for address, value in writes:
                 reset_memory[address] = value
         self.accumulator: int | None = state[0]
-        self.memory: list[int | None] = list(reset_memory)
+        self.memory: dict[int, int | None] = dict(enumerate(reset_memory))
+        # These return operands remain cold NOPs throughout startup.
+        self.memory.update((cell, source[cell]) for cell in _ENCRYPTED_PREFIX_WORDS[1:])
         assert state[1:] == (start, landing, False)
         super().__init__(state[2])
 
@@ -166,10 +169,9 @@ class _StartupEmitter(_RouteEmitter):
         if op == "/":
             self.accumulator = None
         elif op in ("*", "p"):
-            value = self.memory[operand] if operand < len(self.memory) else None
+            value = self.memory.get(operand)
             self.accumulator = _known_write(op, self.accumulator, value)
-            if operand < len(self.memory):
-                self.memory[operand] = self.accumulator
+            self.memory[operand] = self.accumulator
         super()._emit(op, target)
 
     def jump(self, operand: int | None = None) -> None:

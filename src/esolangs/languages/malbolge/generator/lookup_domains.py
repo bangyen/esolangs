@@ -16,8 +16,11 @@ from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
 from .packed_layout import (
+    _GUARD_OPERANDS,
     _LONG_HUB,
     _LOOKUP,
+    _LOOKUP_ORIGIN,
+    _LOOKUP_STRIDE,
     _ONE_HUB,
     _PREFIX_WALK_LIMIT,
     _SHORT_HUB,
@@ -74,7 +77,8 @@ def _glyph_domains(
     lookup_operands = {
         address
         for address in _LOOKUP
-        if address % 3 != 1 or hubs[decoder.source[address]] in output_hubs
+        if (address - _LOOKUP_ORIGIN) % _LOOKUP_STRIDE != 0
+        or hubs[decoder.source[address]] in output_hubs
     }
     mutable_reads = lookup_operands | {_column_marker(col) for col in decoder.columns}
     operands = {
@@ -112,7 +116,7 @@ def _glyph_domains(
             raw
             for op in _ACTIVE
             if (raw := _char_for(op, address)) in palette
-            or not (address % 3 == 2 and address <= 5492)
+            or address not in _GUARD_OPERANDS
         )
         for bit, preferred in enumerate(_HUBS):
             for hub in preferred:
