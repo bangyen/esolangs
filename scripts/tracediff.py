@@ -126,6 +126,8 @@ def _views(machine: object, ignored: frozenset[str]) -> Event:
         and not name.startswith("_")
         and name not in ignored
     )
+    if "state" in getattr(machine, "__dict__", {}) and "state" not in ignored:
+        names = sorted({*names, "state"})
     seen: list[tuple[str, object]] = []
     for name in names:
         try:

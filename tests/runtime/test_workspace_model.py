@@ -8,6 +8,7 @@ import pytest
 import esolangs
 from esolangs.languages.brainfuck.interpreter import _WORKSPACE_MODEL, _Machine
 from esolangs.registry import LANGUAGES
+from esolangs.runtime import _linked_stack
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._vm_adapter import _capture_workspace
@@ -120,16 +121,25 @@ class _PaddedMachine(_Machine):
     """A reordered store with spare tape capacity and a nonsemantic cache."""
 
     @property
-    def state(self):
+    def _core(self):
+        pc, head = self._packed["pc"], self._packed["head"]
+        tape = self._packed["buffer"][: self._packed["used"]]
         return (
-            self._packed["pc"],
-            self._packed["head"],
-            tuple(self._packed["buffer"][: self._packed["used"]]),
+            pc,
+            head,
+            _linked_stack.from_values(tape[:head]),
+            tape[head],
+            _linked_stack.from_values(reversed(tape[head + 1 :])),
         )
 
-    @state.setter
-    def state(self, state):
-        pc, head, tape = state
+    @_core.setter
+    def _core(self, core):
+        pc, head, left, cell, right = core
+        tape = (
+            *_linked_stack.values(left),
+            cell,
+            *reversed(_linked_stack.values(right)),
+        )
         self._packed = {
             "buffer": bytearray(tape) + bytearray(16),
             "used": len(tape),

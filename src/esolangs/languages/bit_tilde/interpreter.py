@@ -25,6 +25,7 @@ from esolangs.languages.bit_tilde.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -32,24 +33,9 @@ from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import unmatched
 from esolangs.runtime.io import IO, _BufferedOutput
 
-#: One instant of a run: ``(ind, cell, tape)`` -- the code cursor, the
-#: pointer, and the bit pool.  A value, not a record: every transition below
-#: returns a new one rather than editing one in place, and the pool is a
-#: ``tuple`` for the same reason.
-#:
-#: The code is deliberately not in here.  It does not change during a run,
-#: so carrying it would put constant data in every value the cycle detector
-#: stores.  It is a parameter to the transition instead.
-#:
-#: The field order starts ``ind, cell`` for readability, but ``snapshot``
-#: still returns ``(tape, cell, ind, ...)`` -- the order it always returned.
-#: Reordering there would silently reorder every stored hash.
 type _State = tuple[int, int, tuple[int, ...]]
-
-
-def _grown(tape: tuple[int, ...], need: int) -> tuple[int, ...]:
-    """Return ``tape`` extended with zeros to at least ``need`` cells."""
-    return tape if need <= len(tape) else (*tape, *([0] * (need - len(tape))))
+#: Cursor, pointer, cells to the left, active window, cells to the right.
+type _Core = tuple[int, int, Stack[int], int, Stack[int]]
 
 
 def _match(code: str, ind: int, step: int) -> int:
@@ -73,42 +59,29 @@ def _match(code: str, ind: int, step: int) -> int:
     return ind
 
 
-# :func:`_advance` is pure over an immutable ``_State``; the shell reads, prints and
-# resolves the jump via :func:`_match`, the one part that can fail.
-def _advance(
-    state: _State,
-    code: str,
-    byte: int | None = None,
-    target: int | None = None,
-) -> _State:
-    """Return the state after executing the character at the cursor.
-
-    Pure and total: the shell has read the byte and resolved ``target``,
-    which lands on the match because the shared increment steps past it.
-    """
-    ind, cell, tape = state
-    char = code[ind]
+def _advance(state: _Core, char: str, byte: int | None, target: int | None) -> _Core:
+    """Move the eight-bit window, saving the bit that leaves either edge."""
+    ind, ptr, left, window, right = state
     if char == "~":
-        tape = (*tape[:cell], tape[cell] ^ 1, *tape[cell + 1 :])
+        window ^= 128
     elif char == ">":
-        # ``(`` reads eight cells, so the pool keeps them under the new cell.
-        cell += 1
-        tape = _grown(tape, cell + 8)
+        left = window >> 7, left
+        incoming, right = right if right is not None else (0, None)
+        window = ((window << 1) & 255) | incoming
+        ptr += 1
     elif char == "<":
-        # At cell 0 the pool grows a zero cell on the left; see the docstring.
-        if cell:
-            cell -= 1
+        right = window & 1, right
+        if left is None:
+            incoming = 0
         else:
-            tape = (0, *tape)
-    elif char == ")":
-        bits = tuple(int(b) for b in f"{byte if byte is not None else 0:08b}")
-        tape = _grown(tape, cell + 8)
-        window = tuple(a ^ b for a, b in zip(tape[cell : cell + 8], bits, strict=True))
-        tape = (*tape[:cell], *window, *tape[cell + 8 :])
+            incoming, left = left
+            ptr -= 1
+        window = (incoming << 7) | (window >> 1)
+    elif byte is not None:
+        window ^= byte
     elif target is not None:
-        # Both brackets, once the shell has decided a jump happens.
         ind = target
-    return (ind + 1, cell, tape)
+    return ind + 1, ptr, left, window, right
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -126,43 +99,63 @@ class _Machine:
         # ``halted`` is read twice per character -- once by ``run``'s loop
         # and once by ``step``'s guard -- so the length is taken once here.
         self.size = len(code)
-        self.state: _State = (0, 0, (0,) * 8)
+        self._core: _Core = (0, 0, None, 0, None)
         self._writer = _BufferedOutput()
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        return self._core[0], self._core[1], self.tape
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        ind, ptr, tape = state
+        self._core = (
+            ind,
+            ptr,
+            from_values(tape[:ptr]),
+            int("".join(map(str, tape[ptr : ptr + 8])), 2),
+            from_values(reversed(tape[ptr + 8 :])),
+        )
+
+    @property
     def ind(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def cell(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def tape(self) -> tuple[int, ...]:
-        return self.state[2]
+        _, _, left, cell, right = self._core
+        return (
+            *values(left),
+            *tuple((cell >> shift) & 1 for shift in range(7, -1, -1)),
+            *reversed(values(right)),
+        )
 
     @property
     def halted(self) -> bool:
         """Whether the cursor has reached the end of the code."""
-        return self.state[0] >= self.size
+        return self._core[0] >= self.size
 
     # The VM's language-shaped view: Bit pool + pointer; ip the cursor, memory the pool.
 
     @property
     def memory(self) -> list[int]:
         """The addressable cells."""
-        return list(self.state[2])
+        return list(self.tape)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
-        instruction = self.state[0]
+        instruction = self._core[0]
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            tape=self.state[2],
-            pointer=self.state[1],
+            tape=self.tape,
+            pointer=self._core[1],
             instruction=(
                 WorkspaceVariant("pending_output", (instruction, accepted))
                 if accepted
@@ -173,8 +166,6 @@ class _Machine:
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        # The pool is already a tuple, so it goes in as it stands, in the
-        # order this returned before the fields moved into a state value.
         ind, cell, tape = self.state
         boundary = (tape, cell, ind, self.io.progress())
         accepted = self._writer.accepted
@@ -185,24 +176,24 @@ class _Machine:
 
         The shell does I/O and the bracket search, only when the bracket would jump.
         """
-        if self.halted:
+        state = self._core
+        ind = state[0]
+        if ind >= self.size:
             return
-        ind, cell, tape = self.state
         char = self.code[ind]
         byte = target = None
         if char == ")":
             byte = self.io.input_char() % 256  # As Boolfuck: a byte, not U+0100.
         elif char == "(":
-            val = tape[cell : cell + 8]
-            output = chr(int("".join(map(str, val)), 2))
+            output = chr(state[3])
             self._writer.write(
                 self.io, output, first=partial(self.io.print_char, output)
             )
-        elif char == "{" and not tape[cell]:
+        elif char == "{" and not state[3] & 128:
             target = _match(self.code, ind, 1)
-        elif char == "}" and tape[cell]:
+        elif char == "}" and state[3] & 128:
             target = _match(self.code, ind, -1)
-        self.state = _advance(self.state, self.code, byte, target)
+        self._core = _advance(state, char, byte, target)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

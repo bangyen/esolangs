@@ -31,6 +31,7 @@ from esolangs.languages.brainfuck._native import (
 )
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import HALTED_REPORT, CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -39,67 +40,41 @@ from esolangs.runtime.brackets import BracketProgram
 from esolangs.runtime.brackets import match_brackets as matches
 from esolangs.runtime.io import IO, _BufferedOutput
 
-#: ``(ind, ptr, tape)``: an immutable value, rebound per step.  ``tape[ptr]``
-#: is always the true cell: ``+``/``-`` write through, so one logical state
-#: has one spelling and the cycle detector's hash sees a repeat as a repeat.
-#: A buffered cell (an ``acc``/``dirty`` pair, one rebuild per run of
-#: ``+``/``-`` instead of one per command) earned 17.5% run-to-halt but
-#: cost 9.4% on the traced workload, whose ``snapshot()`` every step
-#: commits the cell anyway; the traced workload is the one this repo's
-#: verification drivers impose, so the buffer was removed (interpreter
-#: candidate I-1).
-#: A plain tuple: ``NamedTuple.__new__`` is Python-level, 2.7x slower to
-#: build, and this is built once per step.  Code and bracket map are
-#: parameters, not fields, so the cycle detector stores no constants.
-#: Order starts ``ind, ptr, tape`` because ``snapshot`` returns those three.
 type _State = tuple[int, int, tuple[int, ...]]
+#: Cursor, pointer, cells to the left, active window, cells to the right.
+type _Core = tuple[int, int, Stack[int], int, Stack[int]]
+
 # Keep the proof's grouping even if state storage or cycle snapshots change.
 _WORKSPACE_MODEL = WorkspaceModel(
     "brainfuck-v1", ("instruction", "pointer", "tape", "input_cursor")
 )
 
 
-def _written(tape: tuple[int, ...], ptr: int, value: int) -> tuple[int, ...]:
-    """Return ``tape`` with cell ``ptr`` set to ``value``.
-
-    One rebuild per write; a tape is the handful of cells touched (nine
-    to eighteen), so the rebuild stays small.
-    """
-    return (*tape[:ptr], value, *tape[ptr + 1 :])
-
-
-# :func:`_advance` is pure over an immutable ``_State`` and ``snapshot`` returns it
-# directly; the shell does ``.`` and ``,``. ``factor.py`` drives a decoded program
-# through it.
-def _advance(state: _State, code: str, brackets: Mapping[int, int]) -> _State:
-    """Return the state after executing the command at the code position.
-
-    Pure; ``,``'s value arrives already written.  Fields are unpacked and one
-    state built at the end: per-branch rebuilds made this ~5.6x slower than
-    the mutable original, against ~2x.
-    """
-    ind, ptr, tape = state
-    char = code[ind]
+def _advance(
+    state: _Core, char: str, brackets: Mapping[int, int], byte: int | None
+) -> _Core:
+    """Step with the current cell between two stacks, nearest neighbours first."""
+    ind, ptr, left, cell, right = state
     if char == "+":
-        tape = _written(tape, ptr, (tape[ptr] + 1) % 256)
+        cell = (cell + 1) % 256
     elif char == "-":
-        tape = _written(tape, ptr, (tape[ptr] - 1) % 256)
+        cell = (cell - 1) % 256
     elif char == ">":
-        # Past the right end grows by one.
+        left = cell, left
+        cell, right = right if right is not None else (0, None)
         ptr += 1
-        if ptr == len(tape):
-            tape = (*tape, 0)
     elif char == "<":
-        # Past the left end grows by one, and the pointer stays at index 0,
-        # now the new cell.
-        if ptr:
-            ptr -= 1
+        right = cell, right
+        if left is None:
+            cell = 0
         else:
-            tape = (0, *tape)
-    elif (char == "[" and tape[ptr] == 0) or (char == "]" and tape[ptr] != 0):
-        # Lands on the partner; +1 steps past it.
+            cell, left = left
+            ptr -= 1
+    elif (char == "[" and cell == 0) or (char == "]" and cell != 0):
         ind = brackets[ind]
-    return (ind + 1, ptr, tape)
+    elif byte is not None:
+        cell = byte % 256
+    return ind + 1, ptr, left, cell, right
 
 
 class _Program(BracketProgram):
@@ -125,21 +100,37 @@ class _Machine:
         self._writer = _BufferedOutput()
         # ``halted`` is read twice per command; take the length once.
         self.size = len(self.code)
-        self.state: _State = (0, 0, (0,))
+        self._core: _Core = (0, 0, None, 0, None)
 
     # Views for ``factor.py``.
 
     @property
+    def state(self) -> _State:
+        return self._core[0], self._core[1], self.tape
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        ind, ptr, tape = state
+        self._core = (
+            ind,
+            ptr,
+            from_values(tape[:ptr]),
+            tape[ptr],
+            from_values(reversed(tape[ptr + 1 :])),
+        )
+
+    @property
     def tape(self) -> tuple[int, ...]:
-        return self.state[2]
+        _, _, left, cell, right = self._core
+        return (*values(left), cell, *reversed(values(right)))
 
     @property
     def ptr(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def ind(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     def input_position(self) -> int:
         """Report the input cursor for the growth detector."""
@@ -147,7 +138,7 @@ class _Machine:
 
     @property
     def halted(self) -> bool:
-        return self.state[0] >= self.size
+        return self._core[0] >= self.size
 
     # VM view.
 
@@ -165,24 +156,23 @@ class _Machine:
         """Return the complete internal state, hashable for cycle detection."""
         # Tape plus input cursor (a repeat that ignores consumed input is
         # not a cycle).
-        ind, ptr = self.state[0], self.state[1]
-        boundary = (ind, ptr, self.state[2], self.io.progress())
+        boundary = (*self.state, self.io.progress())
         accepted = self._writer.accepted
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
         """Execute one command, advancing the code position.
 
-        The shell does ``.`` and ``,``; ``,``'s value is written through
-        before :func:`_advance` steps past it.
+        The shell handles input and output before committing the new state.
         """
-        state = self.state
+        state = self._core
         if state[0] >= self.size:
             return
-        ind, ptr, tape = state
+        ind, _, _, cell, _ = state
+        value = None
         char = self.code[ind]
         if char == ".":
-            byte = chr(tape[ptr])
+            byte = chr(cell)
             self._writer.write(self.io, byte, first=partial(self.io.print_char, byte))
         elif char == ",":
             # ``input_char`` is a whole code point.  Unreduced, ``,.`` echoed
@@ -193,8 +183,7 @@ class _Machine:
                 if not self.eof_is_a_value:
                     raise
                 value = 0
-            state = (ind, ptr, _written(tape, ptr, value % 256))
-        self.state = _advance(state, self.code, self.brackets)
+        self._core = _advance(state, char, self.brackets, value)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Project control, the whole allocated tape and consumed input for proofs."""
