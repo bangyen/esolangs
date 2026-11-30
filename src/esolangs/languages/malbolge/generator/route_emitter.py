@@ -101,11 +101,15 @@ class _RouteEmitter:
             operand = self.pointer
         self.jump_to(_g(operand) + 1, via=operand)
 
-    def return_walked(self, target: int, *, advance: int = 0) -> None:
-        """Jump through the nearest walked NOP and advance to the requested cell."""
+    def return_walked(self, target: int, *, advance: int = 0, links: int = 0) -> None:
+        """Advance after the first jump, then follow walked links to target."""
+        for _ in range(links):
+            target = _walked_link(target)
         operand = _progression(target - advance - 1, self.pointer, _WORDS).start
         self.jump_walked(operand)
         self.skip(advance)
+        for _ in range(links):
+            self.jump_walked()
 
     def mix(self, operand: int, target: int) -> None:
         self.rotate(operand)
@@ -131,13 +135,11 @@ class _RouteEmitter:
         self.jump_cold("i", via=_LONG_HUB + 1)
 
     def reset(self) -> None:
-        self.return_walked(_walked_link(_ROTATION_SEED_CELL - 1))
-        self.jump_walked()
+        self.return_walked(_ROTATION_SEED_CELL - 1, links=1)
 
     def return_to_all_twos(self) -> None:
         """Return through the low operands to D112, the all-twos operand."""
-        self.return_walked(_walked_link(_WALKED_TWOS_CELL))
-        self.jump_walked()
+        self.return_walked(_WALKED_TWOS_CELL, links=1)
 
     def return_to_readout(self) -> None:
         """Return through the low operands to D157, the readout register."""
@@ -146,14 +148,11 @@ class _RouteEmitter:
 
     def return_to_rotation_seed(self) -> None:
         """Return through the low operands to D126, the rotation seed."""
-        self.return_walked(_walked_link(_ROTATION_SEED_CELL), advance=1)
-        self.jump_walked()
+        self.return_walked(_ROTATION_SEED_CELL, advance=1, links=1)
 
     def return_to_staged_word(self) -> None:
         """Return from the staging cells to D126."""
-        self.return_walked(_walked_link(_walked_link(_ROTATION_SEED_CELL)), advance=1)
-        self.jump_walked()
-        self.return_walked(_ROTATION_SEED_CELL)
+        self.return_walked(_ROTATION_SEED_CELL, advance=1, links=2)
 
     def rotate_selector(self, count: int) -> None:
         for _ in range(count):

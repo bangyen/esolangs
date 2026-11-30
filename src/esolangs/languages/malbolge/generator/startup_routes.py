@@ -353,7 +353,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, 48, 126)
     _prime_pointer(code, 50, 69, at=49)
     _prime_pointer(code, 54, 41, _HIGH_ADDRESS_CELL)
-    code.jump(52)
+    code.return_walked(_ONES_CELL - 1)
     _prime_pointer(code, _PALETTE_POINTER_CELL, 48)
     code.jump()
     code.jump(_PREFIX_RETURN)
