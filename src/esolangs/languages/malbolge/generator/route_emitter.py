@@ -12,6 +12,7 @@ from .packed_layout import (
     _LONG_HUB,
     _ONES_CELL,
     _READOUT_REGISTER,
+    _ROTATION_SEED_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
 )
@@ -138,7 +139,7 @@ class _RouteEmitter:
         """Return from the staging cells to D126."""
         self.return_walked(74, advance=1)
         self.jump_walked()
-        self.jump_walked(48)
+        self.return_walked(_ROTATION_SEED_CELL)
 
     def rotate_selector(self, count: int) -> None:
         for _ in range(count):

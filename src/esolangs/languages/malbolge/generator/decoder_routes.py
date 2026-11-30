@@ -13,6 +13,7 @@ from .packed_layout import (
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
     _READOUT_REGISTER,
+    _ROTATION_SEED_CELL,
     _SELECT_PAYLOAD,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
@@ -58,7 +59,7 @@ def _column_readout(source: bytearray) -> None:
     from_lookup()
     code.mix(_TWOS_CELL, 147)
     code.crazy(231)
-    code.jump_walked(236)
+    code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(141)
     code.crazy(146)
     code.mix(165, 182)

@@ -36,7 +36,7 @@ def _marker_handoff() -> bytes:
         operand = code.pointer if via is None else via
         code.jump_to(startup.marker_operands[operand], via=via)
 
-    code.jump_walked(142)
+    code.return_walked(_ROTATION_SEED_CELL)
     jump_primed()
     code.crazy(173)
 
@@ -81,7 +81,7 @@ def _marker_handoff() -> bytes:
     code.crazy()
     code.rotate()
     code.short()
-    code.jump_walked(48)
+    code.return_walked(_ROTATION_SEED_CELL)
     jump_primed()
     code.jump_walked()
     code.rotate(101)
@@ -108,7 +108,7 @@ def _marker_handoff() -> bytes:
     code.jump_hub(_SHORT_HUB)
     code.crazy(_SHORT_HUB)
     code.jump_cold("i", via=_SHORT_HUB + 1)
-    code.jump_walked(48)
+    code.return_walked(_ROTATION_SEED_CELL)
     jump_primed()
     code.rotate(182)
     code.jump_walked()
@@ -124,7 +124,7 @@ def _marker_handoff() -> bytes:
         code.jump_to(_SPILL_FOLDS[1], via=_ONE_HUB)
         code.jump_cold("o", via=_SPILL_FOLDS[1] + 1)
         code.rotate()
-    code.jump_walked(142)
+    code.return_walked(_ROTATION_SEED_CELL)
     code.rotate()
     code.mix(_READOUT_REGISTER, 180)
     code.rotate(182)

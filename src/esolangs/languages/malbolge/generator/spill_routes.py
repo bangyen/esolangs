@@ -31,13 +31,13 @@ def _lower_return(code: _RouteEmitter, target: int) -> None:
         code.jump_walked(208)
     elif pointer >= 199:
         code.jump_walked(200)
-        code.jump_walked(48)
+        code.return_walked(_ROTATION_SEED_CELL)
     elif pointer == 168:
         code.return_walked(48)
         code.jump_walked()
     elif pointer >= 148:
         code.jump_walked(151)
-        code.jump_walked(48)
+        code.return_walked(_ROTATION_SEED_CELL)
     else:
         assert pointer == 144
         code.jump_walked(144)
@@ -77,19 +77,19 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
         return
     if pointer >= 199:
         code.jump_walked(200)
-        code.jump_walked(48)
+        code.return_walked(_ROTATION_SEED_CELL)
     elif pointer == 168:
         code.return_walked(48)
         code.jump_walked()
     elif pointer >= 148:
         code.jump_walked(151)
-        code.jump_walked(48)
+        code.return_walked(_ROTATION_SEED_CELL)
     elif pointer >= 137:
-        code.jump_walked(142)
+        code.return_walked(_ROTATION_SEED_CELL)
     else:
         code.jump_walked(131)
         code.jump_walked(106)
-        code.jump_walked(48)
+        code.return_walked(_ROTATION_SEED_CELL)
 
 
 def _lower_fold(source: bytearray) -> None:
@@ -119,7 +119,7 @@ def _middle_fold(source: bytearray) -> None:
     start, pointer, end = _SPILL_FOLDS[0], _SHORT_HUB + 1, 25431
     code = _startup().route(pointer)
     code.jump_cold("i", via=_SHORT_HUB + 1)
-    code.jump_walked(48)
+    code.return_walked(_ROTATION_SEED_CELL)
     code.walk(202)
     code.return_to = _mid_return
     mask, word, seed = 48, _SPILL_WORD, _ROTATION_SEED_CELL
