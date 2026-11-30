@@ -9,10 +9,13 @@ from .packed_layout import (
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
+    _HIGH_NAVIGATION_LANDING,
+    _INPUT_SCRATCH,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_POINTER,
     _LOWER_FOLD_SOURCE,
+    _LOWER_MASK,
     _LOWER_SELECTOR_TURNS,
     _MARKER_SEED_CELL,
     _MIDDLE_BRIDGE_CELL,
@@ -39,8 +42,6 @@ from .packed_layout import (
     _ZERO_CELL,
 )
 from .route_emitter import _KnownRoute, _RouteEmitter
-
-_LOWER_MASK = 143
 
 
 def _lower_return(code: _RouteEmitter, target: int) -> None:
@@ -219,7 +220,7 @@ def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked()
     code.jump()
     code.jump_walked(2)
-    code.crazy(66)
+    code.crazy(_HIGH_NAVIGATION_LANDING)
     code.short()
     code.crazy(46)
     code.short()
@@ -245,7 +246,7 @@ def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.long()
     code.rotate(40)
     code.jump_walked()
-    code.rotate(37)
+    code.rotate(_INPUT_SCRATCH)
     code.reset()
     code.jump_walked()
     code.jump(105)

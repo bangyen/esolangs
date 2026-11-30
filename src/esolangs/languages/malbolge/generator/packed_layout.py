@@ -25,10 +25,14 @@ _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
 # Two walked jumps through their neighboring pointer land just before the mask.
 _INPUT_FOLD_CELL = _char_for("o", _PREFIX_RETURN) + 1
 _INPUT_MASK_POINTER = _INPUT_FOLD_CELL + 2
-_INPUT_MASK_CELL = _g(_g(_INPUT_MASK_POINTER) + 1) + 2
+_INPUT_MASK_LINK = _g(_INPUT_MASK_POINTER) + 1
+_INPUT_MASK_LANDING = _g(_INPUT_MASK_LINK) + 1
+_INPUT_MASK_CELL = _INPUT_MASK_LANDING + 1
+_INPUT_MASK_READ = _INPUT_MASK_CELL + 1
+_INPUT_MASK_RETURN = _INPUT_MASK_READ + 1
 # The first read's walked glyph points just beyond the input mask. Rotating
 # the first digit seed leaves D on the first of two walked links to that read.
-_FIRST_READ_CELL = _walked_link(_INPUT_MASK_CELL + 1)
+_FIRST_READ_CELL = _walked_link(_INPUT_MASK_READ)
 _FIRST_DIGIT_ROTATION = _walked_link(_walked_link(_FIRST_READ_CELL)) - 1
 _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 
@@ -46,18 +50,24 @@ _SELECTOR_ROTATION_CELL = _g(_SELECTOR_POINTER_CELL) + 1
 _TAP_MASK_CELL = _g(_SELECTOR_ROTATION_CELL) + 1
 # After the sixth read, startup jumps through the tap mask's neighbor and steps
 # once to mix the rotation seed.
-_ROTATION_SEED_CELL = _g(_TAP_MASK_CELL + 1) + 2
+_RESET_SECOND_LINK = _TAP_MASK_CELL + 1
+_ROTATION_SEED_CELL = _g(_RESET_SECOND_LINK) + 2
 
 
-def _first_ones_cell() -> int:
-    """Follow the five input-prologue jumps from the tap mask to the first mix."""
-    cell = _TAP_MASK_CELL
-    for _ in range(5):
-        cell = _g(cell) + 1
-    return cell
-
-
-_FIRST_ONES_CELL = _first_ones_cell()
+# The prologue jumps through the cell before the first digit rotation,
+# then through its walked destination to build all-ones.
+_DIGIT_ROTATION_LINK = _FIRST_DIGIT_ROTATION - 1
+_FIRST_ONES_LINK = _g(_DIGIT_ROTATION_LINK) + 1
+_FIRST_ONES_CELL = _g(_FIRST_ONES_LINK) + 1
+_FIRST_ONES_RETURN = _FIRST_ONES_CELL + 1
+# The fifth read advances to the scratch word also reached by that return.
+_INPUT_SCRATCH = _g(_FIRST_ONES_RETURN) + 1
+_INPUT_SCRATCH_RETURN = _INPUT_SCRATCH + 1
+# Reset follows two links to the rotation seed's predecessor. The sixth
+# read steps past the second link to the pointer to its fold scratch.
+_RESET_FIRST_LINK = _walked_link(_RESET_SECOND_LINK)
+_FOLD_SCRATCH_POINTER = _RESET_SECOND_LINK + 1
+_INPUT_FOLD_SCRATCH = _g(_FOLD_SCRATCH_POINTER) + 1
 _LOOKUP_OPERAND_OFFSET = 8
 _LOWER_SELECTOR_TURNS = 5
 _MIDDLE_SELECTOR_TURNS = 3
@@ -186,7 +196,14 @@ _LEFT_OPERAND = _rot(_g(_g(_PREFIX_SHADOW) + 1)) + 1
 _RIGHT_OPERAND = _LEFT_OPERAND + _SHADOW_ROTATION_OFFSET + 1
 # Rotating the input mask and reading the next bit advances D twice.
 # Its walked jump lands two forward steps before the high navigation word.
-_HIGH_NAVIGATION_CELL = _g(_INPUT_MASK_CELL + 2) + 1 + 2
+_HIGH_NAVIGATION_LANDING = _g(_INPUT_MASK_RETURN) + 1
+_HIGH_NAVIGATION_CELL = _HIGH_NAVIGATION_LANDING + 2
+# The navigation mix skips one word to jump back to the low input cells.
+_NAVIGATION_RETURN = _HIGH_NAVIGATION_CELL + 2
+_NAVIGATION_DESTINATION = _g(_NAVIGATION_RETURN) + 1
+# The lower mask mix advances to the walked return just past high navigation.
+_LOWER_MASK = _register_before_return(_HIGH_NAVIGATION_CELL + 1)
+_LOWER_MASK_RETURN = _LOWER_MASK + 1
 
 
 def _high_navigation_words() -> range:

@@ -19,12 +19,19 @@ from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _DIGIT_MASK_CELL,
+    _DIGIT_ROTATION_LINK,
+    _FIRST_DIGIT_ROTATION,
     _FIRST_ONES_CELL,
+    _FIRST_ONES_LINK,
+    _FIRST_ONES_RETURN,
     _FIRST_READ_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
+    _HIGH_NAVIGATION_LANDING,
     _INPUT_MASK_CELL,
+    _INPUT_MASK_LANDING,
     _INPUT_MASK_POINTER,
+    _INPUT_MASK_READ,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_CELL,
@@ -34,6 +41,8 @@ from .packed_layout import (
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_EXIT_CELL,
     _MIDDLE_REJOIN_CELL,
+    _NAVIGATION_DESTINATION,
+    _NAVIGATION_RETURN,
     _ONE_HUB,
     _ONE_HUB_SEED,
     _ONES_CELL,
@@ -45,6 +54,7 @@ from .packed_layout import (
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
+    _RESET_FIRST_LINK,
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
@@ -222,7 +232,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.return_walked(76, advance=1)
     code.crazy()
-    code.jump(82)
+    code.jump(_INPUT_MASK_LANDING)
     code.return_walked(108, advance=1)
     code.jump_walked()
     code.return_walked(76, advance=1)
@@ -342,7 +352,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump_walked(81)
     code.skip(1)
     _prime_to_return(code, 2)
-    code.return_walked(119, advance=1)
+    code.return_walked(_FIRST_ONES_RETURN, advance=1)
     code.jump_walked()
     _prime_pointer(code)
     _prime_pointer(code, at=40)
@@ -354,11 +364,11 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_to_return(code, 3)
     _prime_pointer(code, _INPUT_MASK_POINTER, walks=(0,))
     _prime_pointer(code, at=80, walks=(4,))
-    code.jump(82)
+    code.jump(_INPUT_MASK_LANDING)
     code.jump()
     _prime_pointer(code, walks=(2,))
     _prime_pointer(code, walks=(1, 3, 0))
-    _prime_pointer(code, at=116, follow=1)
+    _prime_pointer(code, at=_NAVIGATION_DESTINATION, follow=1)
     _prime_pointer(code, walks=(2,))
     code.skip(2)
     _prime_to_return(code, 3)
@@ -381,7 +391,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, _INPUT_MASK_CELL, 206)
     _prime_pointer(code, 87, _INPUT_MASK_POINTER, at=_INPUT_MASK_CELL + 1)
     code.jump_walked()
-    _prime_pointer(code, at=67, walks=(1, 1, 5))
+    _prime_pointer(code, at=_HIGH_NAVIGATION_LANDING + 1, walks=(1, 1, 5))
     code.jump_walked(69)
     code.jump_walked()
     _prime_pointer(code, _walked_link(_ROTATION_SEED_CELL), follow=1)
@@ -401,7 +411,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump(_WALKED_TWOS_CELL)
     code.jump_walked()
     code.jump(_HIGH_ADDRESS_CELL)
-    code.crazy(70)
+    code.crazy(_NAVIGATION_RETURN)
     code.jump_walked()
     _prime_pointer(code, walks=(1, 1, 3))
     code.jump_walked()
@@ -410,9 +420,14 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, 106, _walked_link(_ROTATION_SEED_CELL), follow=1)
     code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
     _prime_pointer(
-        code, 116, _PREFIX_SHADOW, 58, selector_link, at=_SELECTOR_POINTER_CELL + 1
+        code,
+        _NAVIGATION_DESTINATION,
+        _PREFIX_SHADOW,
+        58,
+        selector_link,
+        at=_SELECTOR_POINTER_CELL + 1,
     )
-    code.jump(116)
+    code.jump(_NAVIGATION_DESTINATION)
     code.jump(_PREFIX_RETURN)
     code.jump_walked(65)
     _prime_pointer(code, _walked_link(_HIGH_ADDRESS_CELL), at=53, follow=1)
@@ -465,9 +480,9 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.rotate(_MARKER_SEED_CELL)
     code.rotate(_COLUMN_DISPATCH_CELL)
-    code.return_walked(59, advance=1)
+    code.return_walked(_FIRST_ONES_LINK, advance=1)
     code.jump_walked()
-    code.jump_walked(119)
+    code.jump_walked(_FIRST_ONES_RETURN)
 
 
 def _prepare_one_hub(code: _StartupEmitter) -> None:
@@ -475,8 +490,8 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump(_ONES_CELL - 1)
     code.jump(_PREFIX_NEIGHBOR)
     code.jump_walked()
-    code.jump_walked(119)
-    code.mix(42, 43)
+    code.jump_walked(_FIRST_ONES_RETURN)
+    code.mix(_DIGIT_ROTATION_LINK, _FIRST_DIGIT_ROTATION)
     code.jump()
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.rotate(123)
@@ -485,9 +500,9 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.mix(109, 111)
     code.jump()
     code.jump_walked(4)
-    code.mix(82, 84)
+    code.mix(_INPUT_MASK_LANDING, _INPUT_MASK_READ)
     code.jump_walked()
-    code.mix(69, 70)
+    code.mix(69, _NAVIGATION_RETURN)
     code.jump_walked()
     code.rotate()
     code.jump_walked()
@@ -532,7 +547,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump()
     code.jump(_PREFIX_NEIGHBOR)
     code.jump_walked()
-    code.jump_walked(119)
+    code.jump_walked(_FIRST_ONES_RETURN)
 
 
 def _prepare_long_hub(code: _StartupEmitter) -> None:
@@ -549,7 +564,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_RETURN)
     code.jump()
     code.jump_cold("o", via=_ONE_HUB)
-    code.crazy(67)
+    code.crazy(_HIGH_NAVIGATION_LANDING + 1)
     code.mix(69, 74)
     code.rotate(76)
     code.jump_walked(79)
@@ -607,10 +622,10 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.rotate(173)
     code.jump_walked(175)
     code.crazy()
-    code.jump_walked(59)
+    code.jump_walked(_FIRST_ONES_LINK)
     code.rotate()
     code.jump_walked()
-    code.crazy(42)
+    code.crazy(_DIGIT_ROTATION_LINK)
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate(ones)
     code.jump(_PALETTE_POINTER_CELL)
@@ -627,10 +642,10 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.rotate(ones)
     code.jump(_PALETTE_POINTER_CELL)
     code.return_to_all_twos()
-    code.crazy(116)
+    code.crazy(_NAVIGATION_DESTINATION)
     code.rotate(_FIRST_ONES_CELL)
     code.jump_walked()
-    code.jump_walked(39)
+    code.jump_walked(_RESET_FIRST_LINK)
     code.crazy(75)
     code.jump()
     code.jump_cold("i", via=_LONG_HUB + 1)

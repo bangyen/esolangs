@@ -4,17 +4,26 @@ from .packed_layout import (
     _DIGIT_MASK_CELL,
     _FIRST_DIGIT_ROTATION,
     _FIRST_ONES_CELL,
+    _FIRST_ONES_LINK,
+    _FIRST_ONES_RETURN,
     _FIRST_READ_CELL,
     _FOLD_SCRATCH,
+    _FOLD_SCRATCH_POINTER,
     _HIGH_ADDRESS_CELL,
     _HIGH_NAVIGATION_CELL,
+    _HIGH_NAVIGATION_LANDING,
     _INPUT_FOLD_CELL,
+    _INPUT_FOLD_SCRATCH,
     _INPUT_MASK_CELL,
     _INPUT_MASK_POINTER,
+    _INPUT_MASK_RETURN,
     _INPUT_RETURN_CELL,
+    _INPUT_SCRATCH,
     _LOOKUP_REJOIN_CELL,
     _LOWER_FOLD_SOURCE,
     _MIDDLE_FOLD_SOURCE,
+    _NAVIGATION_DESTINATION,
+    _NAVIGATION_RETURN,
     _ONES_CELL,
     _PALETTE_POINTER_CELL,
     _PREFIX_RETURN,
@@ -162,7 +171,7 @@ def _finish_first_group(code: _StartupEmitter) -> None:
     code.jump()
     code.return_walked(_WALKED_TWOS_CELL, advance=1, links=1)
     code.rotate()
-    code.jump(116)
+    code.jump(_NAVIGATION_DESTINATION)
     code.crazy()
     code.read()
     code.return_walked(46, advance=1)
@@ -195,7 +204,7 @@ def _finish_first_group(code: _StartupEmitter) -> None:
 
 
 def _fold_second_group(code: _StartupEmitter) -> None:
-    code.crazy(57)
+    code.crazy(_INPUT_FOLD_SCRATCH)
     code.jump_walked()
     code.jump(94)
     code.rotate()
@@ -204,14 +213,14 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.crazy(_SHADOW_ROTATION_CELL + 1)
     code.jump_walked()
     code.jump_walked()
-    code.jump(116)
+    code.jump(_NAVIGATION_DESTINATION)
     code.rotate()
     code.return_to_all_twos()
     code.rotate()
     code.jump_walked()
     code.jump(90)
-    code.crazy(57)
-    code.return_walked(119, advance=1)
+    code.crazy(_INPUT_FOLD_SCRATCH)
+    code.return_walked(_FIRST_ONES_RETURN, advance=1)
     code.jump_walked()
     code.return_walked(_HIGH_ADDRESS_CELL, advance=1)
     code.read()
@@ -219,7 +228,7 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.reset()
     code.rotate(_TWOS_CELL)
     code.jump_walked(_SUFFIX_SCRATCH)
-    code.crazy(37)
+    code.crazy(_INPUT_SCRATCH)
     code.jump_walked()
     code.jump(_HIGH_ADDRESS_CELL)
     code.read()
@@ -228,23 +237,23 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.jump()
     code.crazy()
-    code.return_walked(119, advance=1)
+    code.return_walked(_FIRST_ONES_RETURN, advance=1)
     code.jump_walked()
     code.crazy()
-    code.return_walked(73, advance=1)
+    code.return_walked(_FOLD_SCRATCH_POINTER, advance=1)
     code.jump()
     code.crazy()
-    code.jump_walked(59)
+    code.jump_walked(_FIRST_ONES_LINK)
     code.rotate()
     code.jump_walked()
-    code.return_walked(73, advance=1)
+    code.return_walked(_FOLD_SCRATCH_POINTER, advance=1)
     code.jump()
     code.crazy()
     code.jump_walked()
     code.return_walked(_INPUT_MASK_CELL + 1)
-    code.jump_walked(85)
+    code.jump_walked(_INPUT_MASK_RETURN)
     code.crazy()
-    code.jump(70)
+    code.jump(_NAVIGATION_RETURN)
     code.jump()
     code.crazy()
     code.jump_walked()
@@ -255,7 +264,7 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.crazy(_ROTATION_SEED_CELL)
     code.jump()
     code.jump()
-    code.crazy(37)
+    code.crazy(_INPUT_SCRATCH)
     code.read()
 
 
@@ -282,9 +291,9 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.rotate(_SHADOW_ROTATION_CELL + 1)
     code.jump(104)
     code.jump_walked()
-    code.crazy(37)
+    code.crazy(_INPUT_SCRATCH)
     code.jump_walked()
-    code.rotate(37)
+    code.rotate(_INPUT_SCRATCH)
     code.jump_walked()
     code.jump(_HIGH_ADDRESS_CELL)
     code.jump_walked()
@@ -299,7 +308,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_RETURN)
     code.crazy()
     _rotate_input_mask(code)
-    code.return_walked(67, advance=1)
+    code.return_walked(_HIGH_NAVIGATION_LANDING + 1, advance=1)
     code.jump()
     code.rotate(_WALKED_TWOS_CELL)
     code.jump_walked()
@@ -309,7 +318,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.read()
     code.jump_walked()
     code.crazy(_HIGH_NAVIGATION_CELL)
-    code.jump(70)
+    code.jump(_NAVIGATION_RETURN)
     code.jump(_FIRST_ONES_CELL)
     code.jump(_PREFIX_RETURN)
     code.crazy()
@@ -324,11 +333,11 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.jump()
     code.crazy(_HIGH_NAVIGATION_CELL)
-    code.jump(70)
-    code.jump_walked(119)
+    code.jump(_NAVIGATION_RETURN)
+    code.jump_walked(_FIRST_ONES_RETURN)
     code.crazy()
     code.jump_walked()
-    code.rotate(37)
+    code.rotate(_INPUT_SCRATCH)
     code.jump(40)
     code.jump_walked()
     code.crazy(_SELECTOR_ROTATION_CELL)
@@ -349,7 +358,7 @@ def _fold_fourth_group(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_RETURN)
     code.crazy(_INPUT_FOLD_CELL + 1)
     _rotate_input_mask(code)
-    code.return_walked(67, advance=1)
+    code.return_walked(_HIGH_NAVIGATION_LANDING + 1, advance=1)
     code.jump()
     code.rotate(_WALKED_TWOS_CELL)
     code.return_walked(_ONES_CELL - 1, advance=3)

@@ -11,11 +11,16 @@ from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _COLUMN_RETURN,
     _HIGH_ADDRESS_CELL,
+    _INPUT_MASK_CELL,
+    _INPUT_MASK_LANDING,
+    _INPUT_MASK_LINK,
     _INPUT_RETURN_CELL,
+    _INPUT_SCRATCH,
     _LONG_HUB,
     _LONG_SHADOW_RETURN,
     _LOOKUP_OPERAND_OFFSET,
     _LOOKUP_REJOIN_POINTER,
+    _LOWER_MASK_RETURN,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_MASK,
     _ONE_HUB,
@@ -30,6 +35,7 @@ from .packed_layout import (
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
+    _RESET_FIRST_LINK,
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
@@ -203,9 +209,9 @@ def _save_lookup(code: _KnownRoute) -> int:
 
 def _through_shadow(code: _RouteEmitter) -> None:
     code.return_walked(_HIGH_ADDRESS_CELL)
-    code.follow(37)
-    code.jump_to(82)
-    code.jump_walked(83)
+    code.follow(_INPUT_SCRATCH)
+    code.jump_to(_INPUT_MASK_LANDING)
+    code.jump_walked(_INPUT_MASK_CELL)
 
 
 def _lookup_guard(source: bytearray, incoming: _KnownRoute) -> _Guard:
@@ -278,7 +284,7 @@ def _lookup_rejoin(
     code.reset()
     code.crazy()
     code.rotate(_INPUT_RETURN_CELL)
-    code.jump_walked(144)
+    code.jump_walked(_LOWER_MASK_RETURN)
     code.short()
     code.jump_walked()
     code.crazy()
@@ -347,12 +353,12 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.return_walked(_HIGH_ADDRESS_CELL, advance=1)
     code.jump()
     code.jump_walked(_PREFIX_NEIGHBOR)
-    code.jump_walked(39)
+    code.jump_walked(_RESET_FIRST_LINK)
     code.jump_hub(_ONE_HUB, second=True)
     code.jump_cold("*", via=_ONE_HUB + 2)
     code.jump()
     code.jump_walked(_PREFIX_RETURN)
-    code.jump_walked(98)
+    code.jump_walked(_INPUT_MASK_LINK)
     code.crazy(_SELECTOR_ROTATION_CELL)
     code.jump_hub(_SHORT_HUB)
     code.jump_cold("v", via=_SHORT_HUB + 2)

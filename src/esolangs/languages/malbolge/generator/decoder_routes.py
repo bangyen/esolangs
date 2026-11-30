@@ -18,18 +18,25 @@ from .packed_layout import (
     _COLUMN_MARKER_CELL,
     _COLUMN_RETURN,
     _COLUMN_SCRATCH,
+    _FIRST_DIGIT_ROTATION,
     _FIRST_ONES_CELL,
+    _FIRST_ONES_LINK,
+    _FIRST_ONES_RETURN,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
     _HIGH_NAVIGATION_CELL,
     _HIGH_OPERAND_OFFSET,
+    _INPUT_MASK_LINK,
     _INPUT_RETURN_CELL,
+    _INPUT_SCRATCH,
+    _INPUT_SCRATCH_RETURN,
     _LONG_HUB,
     _LONG_SHADOW_RETURN,
     _LONG_TAP_RETURN,
     _LOOKUP_REJOIN_POINTER,
     _LOWER_EXIT_CELL,
+    _LOWER_MASK_RETURN,
     _MARKER_MIX_SOURCE,
     _MARKER_MIX_TARGET,
     _MIDDLE_BRIDGE_CELL,
@@ -54,6 +61,7 @@ from .packed_layout import (
     _SUFFIX_SAVE_CELL,
     _TAP_MASK_CELL,
     _TWOS_CELL,
+    _TWOS_RETURN,
     _WALKED_TWOS_CELL,
 )
 from .route_emitter import _KnownRoute
@@ -164,7 +172,7 @@ def _middle_rejoin(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump()
     code.jump_walked(_PREFIX_SHADOW)
     code.rotate()
-    code.jump_walked(98)
+    code.jump_walked(_INPUT_MASK_LINK)
     code.long()
     code.reset()
     code.crazy(_PALETTE_POINTER_CELL)
@@ -191,7 +199,7 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     for word in _SPILL_JOIN_WORDS[1:]:
         code.crazy(word)
         code.jump_walked(_PAYLOAD_POINTER_CELL)
-        code.jump_walked(119)
+        code.jump_walked(_FIRST_ONES_RETURN)
         code.reset()
         code.crazy(word)
     code.crazy()
@@ -202,9 +210,9 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
             code.crazy(word + 1)
 
     def to_column() -> None:
-        code.return_walked(59, advance=1)
+        code.return_walked(_FIRST_ONES_LINK, advance=1)
         code.jump_walked()
-        code.return_walked(38, advance=1)
+        code.return_walked(_INPUT_SCRATCH_RETURN, advance=1)
         code.jump_walked()
 
     to_column()
@@ -250,7 +258,7 @@ def _select_payload(
     code.long()
     code.reset()
     code.mix(_TWOS_CELL, _HIGH_MASK_CELL)
-    code.jump_walked(144)
+    code.jump_walked(_LOWER_MASK_RETURN)
     code.jump_walked(_TAP_MASK_CELL + 1)
     code.rotate(_HIGH_MASK_CELL)
     code.rotate(_SPILL_JOIN_WORDS[0])
@@ -259,7 +267,7 @@ def _select_payload(
     code.long()
     code.reset()
     code.crazy(_HIGH_MASK_CELL)
-    code.jump_walked(144)
+    code.jump_walked(_LOWER_MASK_RETURN)
     code.jump_walked(_TAP_MASK_CELL + 1)
     code.mix(_TWOS_CELL, _HIGH_MASK_CELL)
 
@@ -308,7 +316,7 @@ def _select_payload(
     code.return_walked(_RESIDUE_MASK_CELL)
     code.follow(_HIGH_ADDRESS_CELL)
     code.write_indirect("*", range(_HIGH_OPERAND_OFFSET, _WORDS, _COLUMN_COUNT))
-    code.jump_to(37)
+    code.jump_to(_INPUT_SCRATCH)
     code.jump()
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.long(second=True)
@@ -361,7 +369,7 @@ def _select_payload(
     first = marker + 1
     markers = range(first, first + _BANK, stride)
     code.write_indirect("*", markers)
-    code.jump_to(43)
+    code.jump_to(_FIRST_DIGIT_ROTATION)
     code.jump()
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.crazy(_INPUT_RETURN_CELL)
@@ -462,7 +470,7 @@ def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked(169)
     code.long()
     code.crazy(40)
-    code.jump_walked(45)
+    code.jump_walked(_TWOS_RETURN)
     code.rotate()
     code.long()
     code.crazy(40)
