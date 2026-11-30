@@ -292,7 +292,7 @@ class _Parser:
                     operators.append(char)
                     self.at += 1
                     char = self.peek()
-                pending.append(("unary", "".join(operators)))
+                pending.append(("u", "".join(operators)))
                 continue
             found = self.literal(".:#,;")
             if found is None:
@@ -306,7 +306,7 @@ class _Parser:
                 node = _node("#", _unary(number, 16, unary) if unary else number)
             else:
                 if unary:
-                    pending.append(("unary", unary))
+                    pending.append(("u", unary))
                 if sigil in ",;":
                     if not self.keyword("SUB"):
                         raise _fail(

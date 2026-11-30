@@ -92,7 +92,7 @@ def _evaluate(
         elif tag in (".", ":"):
             value, width = scalars.get((tag, node.arg1), 0), _WIDTH[tag]
         elif tag == "u":
-            pending.append(("unary", node.arg1))
+            pending.append((tag, node.arg1))
             node = node.arg2
             continue
         elif tag in ("$", "~", "binary"):
@@ -118,7 +118,7 @@ def _evaluate(
                     pending.append(("operand", (operands, index, right)))
                     node = operands[index][1]
                 break
-            if action == "unary":
+            if action == "u":
                 for operator in reversed(context):
                     value = _unary(value, width, operator)
             elif action == "$":
