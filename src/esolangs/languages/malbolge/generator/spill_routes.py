@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .decoder_tail import _marker_handoff
 from .packed_layout import (
+    _FIRST_ONES_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
@@ -280,12 +281,12 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.short()
     code.jump_walked()
     code.crazy(115)
-    code.crazy(118)
-    for target in (118, 61):
+    code.crazy(_FIRST_ONES_CELL)
+    for target in (_FIRST_ONES_CELL, 61):
         code.jump_walked()
         code.return_walked(_RESIDUE_MASK_CELL)
         code.jump()
-        if target == 118:
+        if target == _FIRST_ONES_CELL:
             code.jump_cold("o", via=_PREFIX_NEIGHBOR)
             code.jump_walked()
         else:

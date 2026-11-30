@@ -41,7 +41,22 @@ _ZERO_CELL = 198
 _WALKED_TWOS_CELL = _g(_g(_ZERO_CELL + 2) + 1) + 1
 _SELECTOR_POINTER_CELL = _WALKED_TWOS_CELL + 1
 _SELECTOR_ROTATION_CELL = _g(_SELECTOR_POINTER_CELL) + 1
-_ROTATION_SEED_CELL = 126
+# The first selector jump follows its walked glyph to the tap mask.
+_TAP_MASK_CELL = _g(_SELECTOR_ROTATION_CELL) + 1
+# After the sixth read, startup jumps through the tap mask's neighbor and steps
+# once to mix the rotation seed.
+_ROTATION_SEED_CELL = _g(_TAP_MASK_CELL + 1) + 2
+
+
+def _first_ones_cell() -> int:
+    """Follow the five input-prologue jumps from the tap mask to the first mix."""
+    cell = _TAP_MASK_CELL
+    for _ in range(5):
+        cell = _g(cell) + 1
+    return cell
+
+
+_FIRST_ONES_CELL = _first_ones_cell()
 _LOOKUP_MASK_CELL = 184
 _LOOKUP_OPERAND_OFFSET = 8
 _LOWER_SELECTOR_TURNS = 5
@@ -130,8 +145,6 @@ _HIGH_MASK_CELL = _MIDDLE_MASK + _ENCODING_PERIOD
 # The first read builds all-ones here, skipping one cell to return
 # through the high mask between its two mixes.
 _INPUT_RETURN_CELL = _HIGH_MASK_CELL - 2
-# The first selector jump follows its walked glyph to the tap mask.
-_TAP_MASK_CELL = _g(_SELECTOR_ROTATION_CELL) + 1
 
 # The cold '*' lands one cell before the tap mask. Its glyph is one lower
 # because the data jump increments the pointer.

@@ -19,6 +19,7 @@ from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _DIGIT_MASK_CELL,
+    _FIRST_ONES_CELL,
     _FIRST_READ_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
@@ -559,7 +560,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.jump(105)
     code.return_walked(114, advance=1)
     code.crazy()
-    code.mix(118, 121)
+    code.mix(_FIRST_ONES_CELL, 121)
     code.crazy(_READOUT_REGISTER)
     code.crazy(_BRIDGE_SCRATCH)
     code.rotate(_LOOKUP_MASK_CELL)
@@ -627,7 +628,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.jump(_PALETTE_POINTER_CELL)
     code.return_to_all_twos()
     code.crazy(116)
-    code.rotate(118)
+    code.rotate(_FIRST_ONES_CELL)
     code.jump_walked()
     code.jump_walked(39)
     code.crazy(75)
@@ -642,7 +643,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.crazy(103)
     code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
-    code.mix(118, 123)
+    code.mix(_FIRST_ONES_CELL, 123)
     code.rotate(dispatch)
     code.return_walked(_FIRST_READ_CELL, links=1)
     code.jump()

@@ -17,6 +17,7 @@ from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _COLUMN_MARKER_CELL,
     _COLUMN_SCRATCH,
+    _FIRST_ONES_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
@@ -69,7 +70,7 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.rotate()
     code.short()
     code.jump_walked()
-    code.crazy(118)
+    code.crazy(_FIRST_ONES_CELL)
     code.jump_walked()
     code.reset()
     code.crazy(_COLUMN_MARKER_CELL)

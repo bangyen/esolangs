@@ -3,6 +3,7 @@
 from .packed_layout import (
     _DIGIT_MASK_CELL,
     _FIRST_DIGIT_ROTATION,
+    _FIRST_ONES_CELL,
     _FIRST_READ_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
@@ -75,7 +76,7 @@ def _first_digit(code: _StartupEmitter) -> None:
         if pass_index == 0:
             code.jump_walked()
             code.return_walked(rotation_seed, advance=1, links=1)
-    code.rotate(118)
+    code.rotate(_FIRST_ONES_CELL)
     code.return_walked(_ONES_CELL - 1, advance=1, links=3)
     code.crazy(_ONES_CELL)
 
@@ -248,7 +249,7 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.crazy()
     code.jump_walked()
     code.jump_walked()
-    code.rotate(118)
+    code.rotate(_FIRST_ONES_CELL)
     code.jump_walked()
     code.reset()
     code.crazy(_ROTATION_SEED_CELL)
@@ -309,7 +310,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.crazy(_HIGH_NAVIGATION_CELL)
     code.jump(70)
-    code.jump(118)
+    code.jump(_FIRST_ONES_CELL)
     code.jump(_PREFIX_RETURN)
     code.crazy()
     code.return_walked(_SELECTOR_ROTATION_CELL, advance=1)
@@ -411,7 +412,7 @@ def _fold_fifth_group(code: _StartupEmitter) -> None:
     code.jump()
     code.return_walked(_SELECTOR_POINTER_CELL)
     code.crazy(115)
-    code.jump(118)
+    code.jump(_FIRST_ONES_CELL)
     code.jump(_PREFIX_SHADOW)
     code.jump_walked()
     code.return_walked(_INPUT_MASK_CELL + 1)
