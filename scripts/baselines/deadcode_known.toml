@@ -20,6 +20,25 @@
     "arm: if low: -> return [*cmds, \"PRINT\"]",
 ]
 
+# project()'s plan domain is exactly the eight cached prepare() results
+# (pinned_slots is 3 wide), and check_cover() calls project() once per
+# physical value: no plan ever yields a None bucket or an empty projection,
+# and _recover's plans are the same eight.
+"malbolge/generator/lookup_projection.py" = [
+    "arm: if bucket is None: -> continue",
+    "arm: if not projected: -> return arena, 0",
+    "line: continue",
+    "line: return arena, 0",
+]
+
+# Block 0 of _select_fast never fails: an exhaustive sweep over all 256
+# unpack_request-producible requests returns non-zero phases from the
+# block-0 elimination for every one, so the loop never advances to the
+# next block.
+"malbolge/generator/lookup_request.py" = [
+    "arm: if witness.phases: -> for block in _PHASE_BLOCKS:",
+]
+
 # count(1) never exhausts. Owned tests exhaust shorter products and skip main.
 "object_disoriented/generator.py" = [
     "arm: for size in count(1): -> <exit>",
