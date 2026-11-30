@@ -63,14 +63,13 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# Peak at ? inside Q: three argument cells, each holding Q's two-cell
-# environment; term ids are below K <= 2L (':' alone makes two terms).
-expression = "9*bl(2L) + bl(n) + 5"
-exact = false
+expression = "P + bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.bruijndejx.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P sums the component peaks along one path" }
 
 [resource_evidence.scaling]
 # The race never exceeds the inline tree: 3T leaf + 2(T - 1) branch chars
