@@ -132,8 +132,6 @@ def _apply(command: str, stack: _Stack) -> _Stack | None:
         if not stack or stack[0] == 0:
             return None
         return _strip((stack[0] - 1, *stack[1:]))
-    if command == "1":
-        return stack
     depth = int(command)
     cells = [*stack, *[0] * (depth - len(stack))]
     cells[0], cells[depth - 1] = cells[depth - 1], cells[0]
@@ -151,6 +149,8 @@ def _add(*mappings: _Mapping) -> _Mapping:
 
 def _command(command: str, mapping: _Mapping) -> _Mapping:
     """Apply a command that rewrites the mapping stack by stack."""
+    if command == "1":
+        return mapping
     if command == "0":
         return ()
     if command == "-":

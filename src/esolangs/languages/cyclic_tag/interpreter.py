@@ -16,6 +16,7 @@ Errors:
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Mapping
 from typing import Any
 
@@ -68,11 +69,7 @@ _WORKSPACE_MODEL = WorkspaceModel(
 
 
 class _Machine:
-    """An append-only queue and a count of the bits deleted from its front.
-
-    Every step deletes exactly one bit, so that count also picks the
-    production and names the last deleted bit: it is the whole control state.
-    """
+    """The live bit queue, deletion count, and last deleted bit."""
 
     completion = CAPABILITIES.completion
 
@@ -82,14 +79,14 @@ class _Machine:
         self.program, queue, self._starts = (
             _parse(code) if isinstance(code, str) else code
         )
-        self.data = list(queue)
-        # Deleting advances ``read`` rather than shifting ``data``: O(1) a step.
+        self.data = deque(queue)
+        self._answer: str | None = None
         self.read = 0
         self.printed = False
 
     @property
     def halted(self) -> bool:
-        return self.read == len(self.data)
+        return not self.data
 
     @property
     def head(self) -> int:
@@ -99,11 +96,11 @@ class _Machine:
     @property
     def answer(self) -> str | None:
         """The last deleted bit, or None before the first deletion."""
-        return self.data[self.read - 1] if self.read else None
+        return self._answer
 
     @property
     def live(self) -> str:
-        return "".join(self.data[self.read :])
+        return "".join(self.data)
 
     @property
     def ip(self) -> int:
@@ -138,7 +135,8 @@ class _Machine:
     def step(self) -> None:
         if not self.halted:
             # The append is an effect so the growing queue is never copied.
-            self.read, append = _advance(self.read, self.program, self.data[self.read])
+            self._answer = self.data.popleft()
+            self.read, append = _advance(self.read, self.program, self._answer)
             self.data.extend(append)
         elif not self.printed and (answer := self.answer) is not None:
             self._writer.write(self.io, answer)

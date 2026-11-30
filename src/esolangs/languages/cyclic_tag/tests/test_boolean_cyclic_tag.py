@@ -39,7 +39,8 @@ def test_constant_uses_one_empty_production_and_deletes_each_embedded_input(
             machine.step()
         assert machine.halted
         assert machine.read == n + 1
-        assert len(machine.data) == n + 1
+        assert machine.live == ""
+        assert machine.answer == bit
         machine.step()
         assert io.getvalue() == bit
 
@@ -60,7 +61,7 @@ def _check_constants() -> None:
             program = esolangs.Language("Cyclic tag").instantiate(template, bits)
             io = ScriptedIO("7")
             machine = _Machine(program.source, io)
-            assert machine.data == [str(b) for b in bits] + [bit]
+            assert machine.live == "".join(map(str, bits)) + bit
             for count in range(n + 1):
                 assert machine.read == count
                 machine.step()

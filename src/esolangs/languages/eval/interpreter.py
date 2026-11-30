@@ -55,6 +55,7 @@ from esolangs.languages.eval.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -71,7 +72,8 @@ type _Val = int | str
 #:
 #: The code cursor is *not* in here.  Cursors belong to frames: a nested
 #: ``!`` gets its own, while the stacks are shared by every frame.
-type _Core = tuple[int, tuple[tuple[_Val, ...], tuple[_Val, ...]]]
+type _Stacks = tuple[Stack[_Val], Stack[_Val]]
+type _Core = tuple[int, _Stacks]
 
 #: One frame on the call stack: the program it is running and how far in.
 #: A plain tuple, rebuilt rather than edited, so the whole stack is a value
@@ -97,7 +99,7 @@ class _Fault(Exception):  # noqa: N818 - an internal signal, not an error type
 def _pushed(core: _Core, value: _Val) -> _Core:
     """Return ``core`` with ``value`` pushed on the active stack."""
     ptr, stacks = core
-    active = (*stacks[ptr], value)
+    active = value, stacks[ptr]
     return (ptr, (active, stacks[1]) if ptr == 0 else (stacks[0], active))
 
 
@@ -107,9 +109,10 @@ def _popped(core: _Core) -> tuple[_Core, _Val]:
     An empty stack is an invalid operation.
     """
     ptr, stacks = core
-    if not stacks[ptr]:
+    active = stacks[ptr]
+    if active is None:
         raise _Fault
-    rest, value = stacks[ptr][:-1], stacks[ptr][-1]
+    value, rest = active
     return (ptr, (rest, stacks[1]) if ptr == 0 else (stacks[0], rest)), value
 
 
@@ -135,9 +138,10 @@ def _iterate(
     if char == "`":
         core = _pushed(core, 1 - ptr)
     elif char == "^":
-        if not stacks[ptr]:
+        active = stacks[ptr]
+        if active is None:
             raise _Fault
-        core = _pushed(core, stacks[ptr][-1])
+        core = _pushed(core, active[0])
     elif char == "0":
         core = _pushed(core, 0)
     elif char in "+-":
@@ -150,14 +154,18 @@ def _iterate(
     elif char == "=":
         core, value = _popped(core)
         ptr, stacks = core
-        other = (*stacks[1 - ptr], value)
+        other = value, stacks[1 - ptr]
         core = (ptr, (stacks[0], other) if ptr == 0 else (other, stacks[1]))
     elif char == ";":
         core, _value = _popped(core)
     elif char == "~":
         core = (ptr ^ 1, stacks)
     elif char == "*":
-        reversed_ = stacks[ptr][::-1]
+        reversed_: Stack[_Val] = None
+        active = stacks[ptr]
+        while active is not None:
+            value, active = active
+            reversed_ = value, reversed_
         core = (ptr, (reversed_, stacks[1]) if ptr == 0 else (stacks[0], reversed_))
     elif char == "?":
         core, value = _popped(core)
@@ -189,7 +197,6 @@ class _Machine:
     """Two stacks with an index choosing the active one, and a frame stack."""
 
     ptr: int
-    stk: tuple[tuple[_Val, ...], tuple[_Val, ...]]
     io: IO
     sym: str
     frames: tuple[_Frame, ...]
@@ -197,11 +204,19 @@ class _Machine:
     def __init__(self, code: str, io: IO) -> None:
         """Build a state running ``code``."""
         self.ptr = 0
-        self.stk = ((), ())
+        self._stacks: _Stacks = (None, None)
         self.io = io
         self._writer = _BufferedOutput()
         self.sym = code
         self.frames = ((code, 0),) if code else ()
+
+    @property
+    def stk(self) -> tuple[tuple[_Val, ...], tuple[_Val, ...]]:
+        return values(self._stacks[0]), values(self._stacks[1])
+
+    @stk.setter
+    def stk(self, stacks: tuple[tuple[_Val, ...], tuple[_Val, ...]]) -> None:
+        self._stacks = from_values(stacks[0]), from_values(stacks[1])
 
     @property
     def ind(self) -> int:
@@ -245,7 +260,7 @@ class _Machine:
         Eval's stacks hold strings as well as ints, which the VM's
         ``Sequence[object]`` accepts as it stands.
         """
-        return list(self.stk[self.ptr])
+        return list(values(self._stacks[self.ptr]))
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -277,11 +292,11 @@ class _Machine:
     @property
     def _state(self) -> _State:
         """The complete changing state at the command boundary."""
-        return ((self.ptr, self.stk), self.frames)
+        return ((self.ptr, self._stacks), self.frames)
 
     def _restore(self, state: _State) -> None:
         """Write a pure command transition back onto the machine shell."""
-        (self.ptr, self.stk), self.frames = state
+        (self.ptr, self._stacks), self.frames = state
 
     def frame_entry_key(self, frame: _Frame) -> Hashable:
         """Return what ``frame`` is about to run, for the ancestor check.
