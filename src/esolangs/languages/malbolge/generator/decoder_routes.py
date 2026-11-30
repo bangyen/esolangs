@@ -19,6 +19,7 @@ from .packed_layout import (
     _HIGH_MASK_CELL,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
+    _LOOKUP_REJOIN_POINTER,
     _LOWER_EXIT_CELL,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_REJOIN_CELL,
@@ -453,7 +454,7 @@ def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.rotate()
     code.long()
     code.crazy(40)
-    code.jump(51)
+    code.jump(_LOOKUP_REJOIN_POINTER)
     code.crazy()
     code.jump_walked(189)
     code.jump_hub(_ONE_HUB)

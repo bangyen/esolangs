@@ -5,12 +5,13 @@ from typing import NamedTuple
 
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
 
-from .isa import _WORDS, _char_for
+from .isa import _WORDS, _char_for, _walked_link
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _HIGH_ADDRESS_CELL,
     _LONG_HUB,
     _LOOKUP_OPERAND_OFFSET,
+    _LOOKUP_REJOIN_POINTER,
     _MIDDLE_BRIDGE_CELL,
     _ONE_HUB,
     _ONES_CELL,
@@ -31,7 +32,7 @@ from .packed_layout import (
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
-from .route_emitter import _KnownRoute, _RouteEmitter, _walked_link
+from .route_emitter import _KnownRoute, _RouteEmitter
 from .startup_routes import _startup
 
 # The indirect payload and palette writes land beyond the startup prefix.
@@ -198,7 +199,7 @@ def _lookup_guard(source: bytearray, incoming: _KnownRoute) -> _Guard:
     source[start - 1] = _char_for("j", start - 1)
     code = incoming.branch(incoming.pointer)
     code.jump_walked(159)
-    code.jump(51)
+    code.jump(_LOOKUP_REJOIN_POINTER)
     code.jump_walked(189)
     guard_start = start + _save_lookup(code)
     _through_shadow(code)
@@ -276,7 +277,7 @@ def _lookup_rejoin(
     code.reset()
     code.jump(_READOUT_POINTER_CELL)
     code.rotate(171)
-    code.return_walked(51, advance=1)
+    code.return_walked(_LOOKUP_REJOIN_POINTER, advance=1)
     code.jump()
     code.crazy()
     code.jump_walked()
@@ -342,7 +343,7 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.rotate(code.hub_operand(_LONG_HUB))
     code.short()
-    code.crazy(51)
+    code.crazy(_LOOKUP_REJOIN_POINTER)
     code.jump()
     code.jump_hub(_LONG_HUB)
     code.jump_cold("i", via=_LONG_HUB + 2)

@@ -11,6 +11,7 @@ from .isa import (
     _SOURCE_BYTES,
     _g,
     _rot,
+    _walked_link,
 )
 
 # Working words the startup prepares for the three spill folds.
@@ -38,8 +39,6 @@ _SKIP_SPILL_CELL = 197
 _LOWER_EXIT_CELL = 164
 _MIDDLE_REJOIN_CELL = 165
 _MIDDLE_BRIDGE_CELL = 180
-_LOOKUP_REJOIN_CELL = 187
-_MIDDLE_EXIT_CELL = _LOOKUP_REJOIN_CELL - 1
 _STAGED_MASK = 203
 _SPILL_DISPATCH_CELL = 167
 _MARKER_SEED_CELL = 136
@@ -63,6 +62,15 @@ def _return_hub(seed_cell: int) -> int:
 _SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
 _ONE_HUB = _return_hub(96)
 _LONG_HUB = _return_hub(73)
+
+# The palette writes its rejoin pointer, then follows the adjacent walked link.
+_LOOKUP_REJOIN_POINTER = _walked_link(_ONES_CELL - 1) - 1
+# The shadow and palette rotate the mixed long-hub operand four times in all.
+_REJOIN_MASK = _rotate_word(
+    _crazy(_rot(_g(_LOOKUP_REJOIN_POINTER + 1)), _LONG_HUB - 1), 4
+)
+_LOOKUP_REJOIN_CELL = _crazy(_REJOIN_MASK, _g(_LOOKUP_REJOIN_POINTER)) + 1
+_MIDDLE_EXIT_CELL = _LOOKUP_REJOIN_CELL - 1
 
 # Each return hub dispatches one two-trit axis of the spill bank.
 _SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)

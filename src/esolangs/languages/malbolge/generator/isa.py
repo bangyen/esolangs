@@ -116,3 +116,10 @@ def _known_write(op: str, accumulator: int | None, word: int | None) -> int | No
     if op == "*":
         return _rot(word)
     return None if accumulator is None else _crazy(accumulator, word)
+
+
+def _walked_link(target: int) -> int:
+    """Return the printable jump landing whose walked glyph points to target."""
+    return _progression(
+        target - 1, _SOURCE_BYTES.start + 1, _SOURCE_BYTES.stop + 1
+    ).start

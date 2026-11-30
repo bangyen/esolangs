@@ -7,6 +7,7 @@ from .packed_layout import (
     _HIGH_ADDRESS_CELL,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
+    _LOOKUP_REJOIN_POINTER,
     _LOWER_SELECTOR_TURNS,
     _MARKER_SEED_CELL,
     _MIDDLE_BRIDGE_CELL,
@@ -259,7 +260,7 @@ def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_hub(_LONG_HUB)
     code.rotate(_LONG_HUB)
     code.jump_cold("i", via=_LONG_HUB + 1)
-    code.jump(51)
+    code.jump(_LOOKUP_REJOIN_POINTER)
     code.jump_code()
     code.write(source, start, end)
     return code

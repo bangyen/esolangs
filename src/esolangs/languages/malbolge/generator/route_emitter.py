@@ -6,7 +6,15 @@ from collections.abc import Callable
 
 from esolangs.languages.malbolge.interpreter import _advance
 
-from .isa import _ALL1, _SOURCE_BYTES, _WORDS, _char_for, _g, _known_write, _progression
+from .isa import (
+    _ALL1,
+    _WORDS,
+    _char_for,
+    _g,
+    _known_write,
+    _progression,
+    _walked_link,
+)
 from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
     _LONG_HUB,
@@ -20,13 +28,6 @@ from .packed_layout import (
 )
 
 type _Return = Callable[[_RouteEmitter, int], None]
-
-
-def _walked_link(target: int) -> int:
-    """Return the printable jump landing whose walked glyph points to target."""
-    return _progression(
-        target - 1, _SOURCE_BYTES.start + 1, _SOURCE_BYTES.stop + 1
-    ).start
 
 
 class _RouteEmitter:
