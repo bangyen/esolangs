@@ -22,7 +22,8 @@ _ZERO_CELL = 198
 # The first input fold builds all-twos here. Its next walked cell
 # points to the register rotated by each selector fold.
 _WALKED_TWOS_CELL = 112
-_SELECTOR_ROTATION_CELL = _g(_WALKED_TWOS_CELL + 1) + 1
+_SELECTOR_POINTER_CELL = _WALKED_TWOS_CELL + 1
+_SELECTOR_ROTATION_CELL = _g(_SELECTOR_POINTER_CELL) + 1
 _ROTATION_SEED_CELL = 126
 _LOOKUP_MASK_CELL = 184
 _LOOKUP_OPERAND_OFFSET = 8

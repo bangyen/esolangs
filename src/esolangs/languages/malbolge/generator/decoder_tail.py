@@ -25,13 +25,13 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
+    _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHADOW_ROTATION_OFFSET,
     _SHORT_HUB,
     _SKIP_SPILL_CELL,
     _STAGED_MASK,
     _TWOS_CELL,
-    _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
 from .route_emitter import _KnownRoute, _RouteEmitter
@@ -164,7 +164,7 @@ def _marker_handoff() -> _Marker:
         code.jump_cold(op)
     code.return_walked(108, advance=1)
     code.jump_walked()
-    code.return_walked(_WALKED_TWOS_CELL + 1)
+    code.return_walked(_SELECTOR_POINTER_CELL)
     code.jump_hub(_ONE_HUB)
     code.jump_code(_ONE_HUB)
     return _Marker(start, code, range(dispatch, start + code.size))

@@ -10,6 +10,7 @@ from .packed_layout import (
     _PREFIX_SHADOW,
     _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
+    _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
     _SKIP_SPILL_CELL,
     _SPILL_WORD,
@@ -370,7 +371,7 @@ def _fold_fourth_group(code: _StartupEmitter) -> None:
     code.crazy(61)
     code.return_to_rotation_seed()
     code.crazy(137)
-    code.return_walked(113, advance=1)
+    code.return_walked(_SELECTOR_POINTER_CELL, advance=1)
     code.jump_walked()
     code.crazy()
     code.read(90)
@@ -413,7 +414,7 @@ def _fold_fifth_group(code: _StartupEmitter) -> None:
     code.crazy()
     code.jump(87)
     code.jump()
-    code.return_walked(_WALKED_TWOS_CELL + 1)
+    code.return_walked(_SELECTOR_POINTER_CELL)
     code.crazy(115)
     code.jump(118)
     code.jump(_PREFIX_SHADOW)

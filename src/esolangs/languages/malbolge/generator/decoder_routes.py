@@ -35,6 +35,7 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
+    _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
@@ -378,7 +379,7 @@ def _select_payload(
     code.jump_walked(95)
     code.crazy()
     code.crazy(_SELECTOR_ROTATION_CELL)
-    code.return_walked(_WALKED_TWOS_CELL + 1)
+    code.return_walked(_SELECTOR_POINTER_CELL)
     code.jump_walked()
     code.crazy()
     code.long()

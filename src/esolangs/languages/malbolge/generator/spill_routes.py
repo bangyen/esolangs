@@ -20,6 +20,7 @@ from .packed_layout import (
     _PREFIX_RETURN,
     _READOUT_POINTER_CELL,
     _ROTATION_SEED_CELL,
+    _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
@@ -197,7 +198,7 @@ def _lower_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code = incoming.branch(incoming.pointer)
     code.short()
     code.jump_walked()
-    code.jump_walked(113)
+    code.jump_walked(_SELECTOR_POINTER_CELL)
     code.rotate_selector(_LOWER_SELECTOR_TURNS)
     code.long()
     code.reset()

@@ -36,6 +36,7 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
+    _SELECTOR_POINTER_CELL,
     _SHORT_HUB,
     _SKIP_SPILL_CELL,
     _SPILL_DISPATCH_CELL,
@@ -143,26 +144,28 @@ def _apply_residue_mask(code: _StartupEmitter) -> None:
     code.jump_walked(38)
 
 
-def _fill_hub(code: _StartupEmitter, stop: int, mask: int) -> None:
+def _fill_hub(code: _StartupEmitter, mask: int, *, before: int | None = None) -> None:
+    stop = mask.bit_length() if before is None else before
     for cell in range(code.pointer, stop):
         if mask >> cell & 1:
             code.crazy(cell)
-    code.walk(stop)
 
 
 def _fill_one_hub(code: _StartupEmitter, mask: int) -> None:
     """Skip the gaps via reset operands and the primed all-ones cell."""
-    code.crazy()
+    _fill_hub(code, mask & -mask)
     code.jump_walked()
     code.jump()
     code.jump_walked()
-    _fill_hub(code, 55, mask)
+    # Fill through the last selected cell before each jump resumes the walk.
+    _fill_hub(code, mask, before=code.landing(_PREFIX_RETURN))
     code.jump()
     code.jump()
-    _fill_hub(code, 108, mask)
+    resume = _SELECTOR_POINTER_CELL
+    _fill_hub(code, mask, before=resume)
     code.jump_walked()
-    code.return_walked(_WALKED_TWOS_CELL + 1)
-    _fill_hub(code, 128, mask)
+    code.return_walked(resume)
+    _fill_hub(code, mask)
 
 
 def _stage_residue_word(code: _StartupEmitter) -> None:
@@ -373,7 +376,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, at=102)
     _prime_pointer(code, 106, 48, 126)
     code.jump(105)
-    code.return_walked(_WALKED_TWOS_CELL + 1)
+    code.return_walked(_SELECTOR_POINTER_CELL)
     _prime_pointer(code, 116, _PREFIX_SHADOW, 58, 93, at=114)
     code.jump(116)
     code.jump(_PREFIX_RETURN)
@@ -435,7 +438,6 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.return_walked(59, advance=1)
     code.jump_walked()
     code.jump_walked(119)
-    code.walk(37)
 
 
 def _prepare_one_hub(code: _StartupEmitter) -> None:
@@ -503,7 +505,6 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_NEIGHBOR)
     code.jump_walked()
     code.jump_walked(119)
-    code.walk(40)
 
 
 def _prepare_long_hub(code: _StartupEmitter) -> None:
@@ -568,7 +569,6 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.jump(127)
     code.jump_cold("*", via=_ONE_HUB + 2)
-    code.walk(35)
 
 
 def _enter_dispatch(code: _StartupEmitter) -> None:
@@ -616,7 +616,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.crazy(103)
     code.jump(105)
-    code.return_walked(_WALKED_TWOS_CELL + 1)
+    code.return_walked(_SELECTOR_POINTER_CELL)
     code.mix(118, 123)
     code.rotate(dispatch)
     code.jump_walked(138)
@@ -716,11 +716,11 @@ def _startup() -> _Startup:
     _prime_hub_operands(code)
     _prepare_short_hub(code)
     masks = _primed_hubs(code)
-    _fill_hub(code, 125, masks[_SHORT_HUB])
+    _fill_hub(code, masks[_SHORT_HUB])
     _prepare_one_hub(code)
     _fill_one_hub(code, masks[_ONE_HUB])
     _prepare_long_hub(code)
-    _fill_hub(code, 124, masks[_LONG_HUB])
+    _fill_hub(code, masks[_LONG_HUB])
     _enter_dispatch(code)
     code.write(source, start, _PACKED_PREFIX)
 

@@ -22,6 +22,7 @@ from .packed_layout import (
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
+    _SELECTOR_POINTER_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
     _WALKED_TWOS_CELL,
@@ -156,7 +157,7 @@ class _RouteEmitter:
 
     def rotate_selector(self, count: int) -> None:
         for _ in range(count):
-            self.return_walked(_WALKED_TWOS_CELL + 1)
+            self.return_walked(_SELECTOR_POINTER_CELL)
             self.jump_walked()
             self.rotate()
 
