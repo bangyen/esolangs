@@ -700,12 +700,15 @@ def _emit_swap12(main: _Planner, target: int, two: int, helper: dict[str, int]) 
     main.op("p", target)
 
 
-def _emit_zero(main: _Planner, cells: _DCells, *, one: bool = False) -> None:
-    """Emit ``A = '0'`` (``'1'``): ``p`` under ``A = all-2`` over the to-48 (49) cell.
+def _emit_ascii_digit(main: _Planner, cells: _DCells, digit: int) -> None:
+    """Load ASCII 0 or 1 into the accumulator.
 
     One ``p`` while it holds 69 (71), two once it holds 48 (49).
     """
-    cell, fresh = (cells.to_49, _ONE_OPERAND) if one else (cells.to_48, _ZERO_OPERAND)
+    if digit == ord("1"):
+        cell, fresh = cells.to_49, _ONE_OPERAND
+    else:
+        cell, fresh = cells.to_48, _ZERO_OPERAND
     for _ in range(1 if main.mem[cell] == fresh else 2):
         main.op("*", cells.helper["all2"])
         main.op("p", cell)
@@ -716,14 +719,14 @@ def _emit_gadget_reads(
 ) -> None:
     """Emit one group's gadget ops over its three cells.
 
-    A held read emits its constant (:func:`_emit_zero`).
+    A held read emits its constant digit.
     """
     held, taken = _held(n, group), 0
     for op in _GADGET:
         if op == "/" and taken == held:
             main.read()
         elif op == "/":
-            _emit_zero(main, cells, one=_held_read(group, held, taken) == 49)
+            _emit_ascii_digit(main, cells, _held_read(group, held, taken))
             taken += 1
         elif op[0] == "K":
             main.op("*", cells.helper[_K_CELL[op]])
@@ -763,7 +766,7 @@ def _emit_digit_jump(
     """Emit the finish: the readout, the labels, then the jump to the row's stub."""
     main.op("p", cells.z_cell)
     _emit_labels(main, cells, pointer, layout, swap_cell)
-    _emit_zero(main, cells)
+    _emit_ascii_digit(main, cells, ord("0"))
     main.dispatch(cells.z_cell)
 
 

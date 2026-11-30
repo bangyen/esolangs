@@ -7,7 +7,11 @@ from collections.abc import Iterable, Mapping
 from itertools import product
 from typing import NamedTuple
 
-from esolangs.languages.malbolge.generator.packed import _decoder, _operand_encodings
+from esolangs.languages.malbolge.generator.packed import (
+    _decoder,
+    _lookup_image,
+    _operand_encodings,
+)
 
 from .lookup_diagram import ALL_PHASES, Diagram
 from .lookup_elimination import Factor, eliminate, min_fill, reconstruct
@@ -275,7 +279,7 @@ def independent_lookup(geo: Geometry) -> bytes:
     result = reconstruct(arena, proof, 0)
     output = render_lookup(geo, tables, fixed, ordered, result)
     decoder = _decoder()
-    verified = _operand_encodings(output)
+    verified = _operand_encodings(_lookup_image(output))
     assert all(
         len(verified[word].by_answer) == 1 << decoder.occupied[word].bit_count()
         for word in (29524, 41391, 59035, 59036, 59037)

@@ -409,10 +409,9 @@ def _lookup_image(lookup: bytes) -> bytes:
     return b"".join((source[: _LOOKUP.start], lookup, source[_LOOKUP.stop :]))
 
 
-def _operand_encodings(lookup: bytes) -> dict[int, _Encodings]:
+def _operand_encodings(source: bytes) -> dict[int, _Encodings]:
     """Invert each navigation word's fixed byte-to-answer mapping."""
     decoder = _decoder()
-    source = _lookup_image(lookup)
     encodings = {}
     for word in _SOURCE_OPS:
         by_answer: dict[int, _Operand] = {}
@@ -432,15 +431,15 @@ def _operand_encodings(lookup: bytes) -> dict[int, _Encodings]:
     return encodings
 
 
-def _ordinary_columns(lookup: bytes) -> dict[int, _Column]:
+def _ordinary_columns(source: bytes) -> dict[int, _Column]:
     """Derive an answer alphabet for each column without navigation operands."""
     decoder = _decoder()
-    source = _lookup_image(lookup)
     restricted = {_word_column(word) for word in _SOURCE_OPS}
     columns: dict[int, _Column] = {}
     for col in decoder.columns.keys() - restricted:
         for column in _marker_labels(source, decoder.hubs, col):
-            columns.setdefault(col, column)
+            columns[col] = column
+            break
     return columns
 
 
@@ -503,10 +502,9 @@ def _packed_program(table: str) -> str:
     lookup, polarity = _selection(table)
     decoder = _decoder()
     answers = _pack_answers(table, decoder, polarity)
-    source = bytearray(_lookup_image(lookup))
-    _install_printers(source, polarity)
-    encodings = _operand_encodings(lookup)
-    ordinary = _ordinary_columns(lookup)
+    image = _lookup_image(lookup)
+    encodings = _operand_encodings(image)
+    ordinary = _ordinary_columns(image)
     left, right = _coupled_encodings(encodings, answers)
     operands = {
         word: codes.by_answer[answers[word]]
@@ -517,6 +515,8 @@ def _packed_program(table: str) -> str:
     selected = {
         _word_column(word): operand.column for word, operand in operands.items()
     }
+    source = bytearray(image)
+    _install_printers(source, polarity)
     for col, words in decoder.columns.items():
         marker, labels = selected[col] if col in selected else ordinary[col]
         source[_column_marker(col)] = marker
