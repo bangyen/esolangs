@@ -47,9 +47,6 @@ _LOOKUP_OPERAND_OFFSET = 8
 _LOWER_SELECTOR_TURNS = 5
 _MIDDLE_SELECTOR_TURNS = 3
 _READOUT_REGISTER = 157
-# Operand pointers and code jump cells prepared by the packed decoder.
-_HIGH_ADDRESS_CELL = 36
-_RESIDUE_MASK_CELL = _HIGH_ADDRESS_CELL - 1
 # The digit fold steps from all-twos to its mask and then the palette pointer.
 _DIGIT_MASK_CELL = _TWOS_CELL + 1
 _PALETTE_POINTER_CELL = _DIGIT_MASK_CELL + 1
@@ -111,6 +108,9 @@ def _return_hub(seed_cell: int) -> int:
 _SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
 _ONE_HUB = _return_hub(_ONE_HUB_SEED)
 _LONG_HUB = _return_hub(_SPILL_DISPATCH_CELL)
+# The cold rotation just beyond the one hub returns to the high-address word.
+_HIGH_ADDRESS_CELL = _char_for("*", _ONE_HUB + 1) + 1
+_RESIDUE_MASK_CELL = _HIGH_ADDRESS_CELL - 1
 
 # Each return hub dispatches one two-trit axis of the spill bank.
 _SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)
@@ -130,7 +130,8 @@ _HIGH_MASK_CELL = _MIDDLE_MASK + _ENCODING_PERIOD
 # The first read builds all-ones here, skipping one cell to return
 # through the high mask between its two mixes.
 _INPUT_RETURN_CELL = _HIGH_MASK_CELL - 2
-_TAP_MASK_CELL = 71
+# The first selector jump follows its walked glyph to the tap mask.
+_TAP_MASK_CELL = _g(_SELECTOR_ROTATION_CELL) + 1
 
 # The cold '*' lands one cell before the tap mask. Its glyph is one lower
 # because the data jump increments the pointer.
@@ -162,7 +163,9 @@ _MIN_COLUMN_MARKER = 83
 _SHADOW_ROTATION_OFFSET = 2
 _LEFT_OPERAND = _rot(_g(_g(_PREFIX_SHADOW) + 1)) + 1
 _RIGHT_OPERAND = _LEFT_OPERAND + _SHADOW_ROTATION_OFFSET + 1
-_HIGH_NAVIGATION_CELL = 68
+# Rotating the input mask and reading the next bit advances D twice.
+# Its walked jump lands two forward steps before the high navigation word.
+_HIGH_NAVIGATION_CELL = _g(_INPUT_MASK_CELL + 2) + 1 + 2
 
 
 def _high_navigation_words() -> range:
