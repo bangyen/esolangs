@@ -92,7 +92,7 @@
   "slashes": "linear: worst (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n\u22655) characters",
   "slow_acv_mammalian": "linear: at most 12(2(W+P+Q)+8194) characters",
   "smallfuck": "linear: at most P (n=1), P+20n+100 (n\u22652) characters: coefficient prefix and Davio tail",
-  "smu": "linear: at most 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), 1336 (n=10), 7T+150 (n\u226511) characters, exact through n=10",
+  "smu": "linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), 1336 (n=10), 2336 (n=11), 7T+150 (n\u226512) characters (bounds n\u226512)",
   "sonata": "linear: worst T+4n+80 (n=1), (n+5)T-1 (n=2), (n+5)T/2+2n+5 (n=3..4), T+4n+80 (n\u22655) characters: exact n=1..6, upper bound thereafter",
   "sstack": "linear: at most 24T-9 characters: 21 a node, 3 a leaf, 12 prologue",
   "stisp": "linear: at most F+28 characters past n = 2: named-diagram ceiling plus selectors",

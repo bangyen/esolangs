@@ -195,7 +195,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # 44+L-20=24+L keys are upper, and 24+L>=4L since L<=8.
 # Thus T+288 still holds. _smu_worst attains the smaller cap at n=7..9.
 # At n=10 test_ten_input_size_ceiling prices the four- and eight-bit
-# blocks by incoming edge count. The rotated 64-block witness attains it.
+# blocks by incoming edge count. At n=11 the same count handles twice-used
+# long names; test_frequent_long_names handles higher use counts. Rotating
+# 64 or 128 blocks gives the respective attaining programs.
 cases = [
     { through = 2, expression = "138+13T/2" },
     { through = 3, expression = "183" },
@@ -203,13 +205,14 @@ cases = [
     { through = 6, expression = "304" },
     { through = 9, expression = "min(2T+156,T+288)" },
     { through = 10, expression = "1336" },
+    { through = 11, expression = "2336" },
     { expression = "7T+150" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=10" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} (bounds n≥12)" }
 
 [semantic_evidence]
 version = 1
