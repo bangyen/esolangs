@@ -2,6 +2,9 @@
 
 from functools import cache
 
+from esolangs.languages.malbolge.descriptor import (
+    _PACKED_COMMAND_BOUND as _PACKED_COMMAND_BOUND,
+)
 from esolangs.languages.malbolge.generator.core import _ENTRY, _hub_layout, _stub_builds
 from esolangs.languages.malbolge.generator.digits import (
     _D_FLOOR,
@@ -12,8 +15,6 @@ from esolangs.languages.malbolge.generator.digits import (
 )
 from esolangs.languages.malbolge.interpreter import _advance, _initial_memory, _op
 
-# Longest path in the union of all packed layouts (tests/verify_decoder.py).
-_PACKED_COMMAND_BOUND = 9_101
 _PACKED_PREFIX = 4_243
 
 

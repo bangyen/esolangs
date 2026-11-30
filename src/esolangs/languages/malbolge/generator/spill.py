@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import NamedTuple
 
-from esolangs.languages.malbolge.descriptor import MAX_INPUTS
+from esolangs.languages.malbolge.descriptor import _PACKED_COMMAND_BOUND, MAX_INPUTS
 from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
+from .decoder_tail import _SPILL_BRANCH
 from .isa import _ACTIVE, _SOURCE_BYTES, _WORDS, _char_for
 from .packed_layout import (
     _BANK,
@@ -17,9 +18,7 @@ from .packed_layout import (
     _LONG_HUB,
     _MIDDLE_SLOT_OPERAND,
     _ONE_HUB,
-    _PREFIX_WALK_LIMIT,
     _SHORT_HUB,
-    _SPILL_BRANCH,
     _SPILL_DISPATCH,
     _SPILL_FOLDS,
     _SPILL_MARKER_BASE,
@@ -55,7 +54,7 @@ def _stage(source: bytearray, row: int) -> _State:
     """Run the fixed prefix to the spill dispatch."""
     machine = _Machine(source.decode("ascii"), ScriptedIO(f"{row:0{MAX_INPUTS}b}"))
     returned = False
-    for _ in range(_PREFIX_WALK_LIMIT):
+    for _ in range(_PACKED_COMMAND_BOUND):
         _, pc, _, halted = machine.state
         if pc == _SPILL_DISPATCH:
             return _State(machine, returned)

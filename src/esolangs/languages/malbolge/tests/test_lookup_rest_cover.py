@@ -15,7 +15,7 @@ from collections.abc import Mapping
 import pytest
 
 from esolangs.languages.malbolge.generator import lookup_geometry
-from esolangs.languages.malbolge.generator.decoder_tail import _Guard
+from esolangs.languages.malbolge.generator.decoder_tail import _SPILL_BRANCH, _Guard
 from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
 from esolangs.languages.malbolge.generator.lookup_diagram import ALL_PHASES, Diagram
 from esolangs.languages.malbolge.generator.lookup_domains import (
@@ -51,7 +51,6 @@ from esolangs.languages.malbolge.generator.packed import (
     _Operand,
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
-    _SPILL_BRANCH,
     _SPILL_DISPATCH,
     _lookup_glyph,
     _word_column,
@@ -180,7 +179,7 @@ def test_glyph_domains_breaks_when_the_decoder_halts() -> None:
 
 
 def test_glyph_domains_exhausts_its_walk_without_reaching_a_guard() -> None:
-    """The 12000-step walk can run out without visiting either guard.
+    """The walk can exhaust the certified bound before reaching a guard.
 
     A `*` writes a large crazy value, a `j` rewinds the data pointer, and
     an `i` timed to that rewind jumps the program counter past both guards

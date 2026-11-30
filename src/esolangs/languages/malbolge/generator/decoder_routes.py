@@ -1,5 +1,6 @@
 """Fixed control paths through the packed decoder's payload and dispatch."""
 
+from .decoder_tail import _SPILL_BRANCH
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _COLUMN_READOUT,
@@ -14,7 +15,6 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _SELECT_PAYLOAD,
     _SHORT_HUB,
-    _SPILL_BRANCH,
     _SPILL_DISPATCH_CELL,
     _TWOS_CELL,
     _ZERO_CELL,

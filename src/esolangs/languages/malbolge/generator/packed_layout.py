@@ -35,7 +35,6 @@ def _masked_dispatch(cell: int, turns: int) -> int:
 _MARKER_HANDOFF = _rotate_word(_g(_MARKER_SEED_CELL), 6) + 1
 # Spill navigation and column dispatch.
 _SPILL_DISPATCH = _rotate_word(_g(96), 6) + 2
-_SPILL_BRANCH = 5046
 _JOIN_SPILL_AXES = _masked_dispatch(_SPILL_DISPATCH_CELL, 4)
 _COLUMN_READOUT = _masked_dispatch(_COLUMN_DISPATCH_CELL, 5)
 _SELECT_PAYLOAD = _rotate_word(_g(_PAYLOAD_DISPATCH_CELL), 4) + 1
@@ -57,7 +56,6 @@ _COLUMN_MARKER_STRIDE = 3
 
 # Lookup operands and the hubs that classify their glyphs.
 _MIN_COLUMN_MARKER = 83
-_PREFIX_WALK_LIMIT = 12_000
 _ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 # The three encrypted return operands immediately follow the all-ones cell.
 _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]

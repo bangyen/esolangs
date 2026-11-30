@@ -13,7 +13,11 @@ from collections.abc import Iterator
 from functools import cache
 from typing import NamedTuple
 
-from esolangs.languages.malbolge.descriptor import _DIGITS_N, MAX_INPUTS
+from esolangs.languages.malbolge.descriptor import (
+    _DIGITS_N,
+    _PACKED_COMMAND_BOUND,
+    MAX_INPUTS,
+)
 from esolangs.languages.malbolge.generator.digits import _readouts
 from esolangs.languages.malbolge.generator.isa import (
     _ACTIVE,
@@ -131,11 +135,8 @@ class _Encodings(NamedTuple):
 type _SelectorGroup = dict[int, list[tuple[int, int]]]
 
 
-_PRINTER_WALK_LIMIT = 15_000
-
-
 def _at(machine: _Machine, target: int) -> None:
-    for _ in range(_PRINTER_WALK_LIMIT):
+    for _ in range(_PACKED_COMMAND_BOUND):
         if machine.ip == target:
             return
         if machine.halted:
@@ -195,10 +196,14 @@ def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
     _write_decoder_routes(source)
     _write_spill_routes(source)
     guards = _write_decoder_tail(source, rejoin)
-    # The short seed at the first entry follows its six-cell approach.
-    for start in (_PRINTERS[0] + 6, *_PRINTERS[1:]):
-        _write_printer(source, start, _SHORT[0])
-
+    # Shorter installed printers leave these suffixes visible after their halt.
+    for entry, body, suffix in (
+        (_PRINTERS[0], _SHORT[0], "oopp<v"),
+        (_PRINTERS[-1], _LONG[1], "p<v"),
+    ):
+        end = entry + len(_printer_ops(body))
+        for pc, op in enumerate(suffix, end):
+            source[pc] = _char_for(op, pc)
     return guards
 
 
@@ -408,9 +413,13 @@ def _coupled_encodings(
     return first_left, safe_right
 
 
+def _printer_ops(body: str) -> str:
+    return "joooj" + body + "<v"
+
+
 def _write_printer(source: bytearray, pc: int, body: str) -> None:
     """Install the shared lookup entry and output halt around a printer body."""
-    for k, op in enumerate("joooj" + body + "<v", pc):
+    for k, op in enumerate(_printer_ops(body), pc):
         source[k] = _char_for(op, k)
 
 

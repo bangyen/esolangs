@@ -2,6 +2,7 @@
 
 from typing import NamedTuple
 
+from .isa import _char_for
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _LONG_HUB,
@@ -16,7 +17,6 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
     _SHORT_HUB,
-    _SPILL_BRANCH,
     _SPILL_FOLDS,
     _STAGED_MASK,
     _TWOS_CELL,
@@ -25,9 +25,8 @@ from .packed_layout import (
 from .route_emitter import _RouteEmitter
 
 
-def _marker_handoff(source: bytearray) -> None:
-    start, pointer, end = _MARKER_HANDOFF, _MARKER_SEED_CELL + 1, _SPILL_BRANCH + 1
-    code = _RouteEmitter(pointer)
+def _marker_handoff() -> bytes:
+    code = _RouteEmitter(_MARKER_SEED_CELL + 1)
     code.jump_walked(142)
     code.jump_to(163)
     code.crazy(173)
@@ -141,7 +140,11 @@ def _marker_handoff(source: bytearray) -> None:
     code.jump_walked(93)
     code.jump_hub(_ONE_HUB)
     code.jump_code(_ONE_HUB)
-    code.write(source, start, end)
+    return code.encoded(_MARKER_HANDOFF)
+
+
+_HANDOFF_CODE = _marker_handoff()
+_SPILL_BRANCH = _MARKER_HANDOFF + len(_HANDOFF_CODE) - 1
 
 
 class _Guard(NamedTuple):
@@ -458,7 +461,8 @@ def _shadow_payload(source: bytearray) -> None:
 
 def _write_decoder_tail(source: bytearray, rejoin: int) -> tuple[_Guard, ...]:
     """Emit the marker handoff and the low lookup return paths."""
-    _marker_handoff(source)
+    source[_MARKER_HANDOFF : _SPILL_BRANCH + 1] = _HANDOFF_CODE
+    source[_SPILL_BRANCH + 1] = _char_for("j", _SPILL_BRANCH + 1)
     guards = (_lookup_guard(source), _lookup_rejoin(source, rejoin))
     _palette_return(source)
     _shadow_payload(source)

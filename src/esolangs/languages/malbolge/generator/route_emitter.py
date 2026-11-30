@@ -148,11 +148,16 @@ class _RouteEmitter:
     def size(self) -> int:
         return sum(map(len, self.ops))
 
+    def encoded(self, start: int) -> bytes:
+        return bytes(
+            _char_for(op, pc) for pc, op in enumerate("".join(self.ops), start)
+        )
+
     def write(self, source: bytearray, start: int, end: int) -> None:
-        body = "".join(self.ops)
-        assert start + len(body) == end
-        for address, op in enumerate(body, start):
-            source[address] = _char_for(op, address)
+        body = self.encoded(start)
+        assert 0 <= start <= end <= len(source)
+        assert len(body) == end - start
+        source[start:end] = body
 
 
 class _StartupEmitter(_RouteEmitter):

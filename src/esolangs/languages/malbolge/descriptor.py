@@ -13,6 +13,8 @@ from esolangs.runtime.source_hints import with_hint
 
 _DIGITS_N = 16
 MAX_INPUTS = 17
+# Longest path across packed layouts, certified by tests/verify_decoder.py.
+_PACKED_COMMAND_BOUND = 9_101
 
 
 def check_arity(inputs: int) -> None:
