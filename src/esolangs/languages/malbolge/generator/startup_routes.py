@@ -19,6 +19,7 @@ from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _DIGIT_MASK_CELL,
+    _FIRST_READ_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _INPUT_MASK_CELL,
@@ -54,6 +55,7 @@ from .packed_layout import (
     _SPILL_JOIN_WORDS,
     _SPILL_WORD,
     _STAGED_MASK,
+    _SUFFIX_SAVE_CELL,
     _SUFFIX_SCRATCH,
     _TWOS_CELL,
     _UPPER_FOLD_SOURCE,
@@ -69,7 +71,7 @@ _FIRST_INPUT_LANDING = _SELECTOR_ROTATION_CELL - 2
 
 def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.crazy()
-    code.crazy(146)
+    code.crazy(_SUFFIX_SAVE_CELL)
     code.jump()
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
@@ -80,7 +82,7 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(_SUFFIX_SCRATCH)
     code.crazy(141)
-    code.crazy(146)
+    code.crazy(_SUFFIX_SAVE_CELL)
     code.jump()
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
@@ -196,7 +198,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate()
     code.mix(_TWOS_CELL, _SUFFIX_SCRATCH)
-    code.crazy(146)
+    code.crazy(_SUFFIX_SAVE_CELL)
     code.jump()
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
@@ -642,8 +644,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
     code.mix(118, 123)
     code.rotate(dispatch)
-    code.jump_walked(138)
-    code.jump_walked()
+    code.return_walked(_FIRST_READ_CELL, links=1)
     code.jump()
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.return_walked(_ROTATION_SEED_CELL)

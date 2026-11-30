@@ -26,6 +26,10 @@ _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
 _INPUT_FOLD_CELL = _char_for("o", _PREFIX_RETURN) + 1
 _INPUT_MASK_POINTER = _INPUT_FOLD_CELL + 2
 _INPUT_MASK_CELL = _g(_g(_INPUT_MASK_POINTER) + 1) + 2
+# The first read's walked glyph points just beyond the input mask. Rotating
+# the first digit seed leaves D on the first of two walked links to that read.
+_FIRST_READ_CELL = _walked_link(_INPUT_MASK_CELL + 1)
+_FIRST_DIGIT_ROTATION = _walked_link(_walked_link(_FIRST_READ_CELL)) - 1
 _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 
 # Working words the startup prepares for the three spill folds.
@@ -42,7 +46,6 @@ _LOOKUP_MASK_CELL = 184
 _LOOKUP_OPERAND_OFFSET = 8
 _LOWER_SELECTOR_TURNS = 5
 _MIDDLE_SELECTOR_TURNS = 3
-_SPILL_WORD = 149
 _READOUT_REGISTER = 157
 # Operand pointers and code jump cells prepared by the packed decoder.
 _HIGH_ADDRESS_CELL = 36
@@ -61,10 +64,7 @@ _MIDDLE_BRIDGE_CELL = 180
 _STAGED_MASK = 203
 # The first input group writes both fold sources and then the staged mask.
 _LOWER_FOLD_SOURCE, _MIDDLE_FOLD_SOURCE = range(_STAGED_MASK - 2, _STAGED_MASK)
-# Two scratch words precede the jump through the spill word.
-_FOLD_SCRATCH = _SPILL_WORD - 2
 _MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
-_MARKER_SEED_CELL = 136
 _PAYLOAD_DISPATCH_CELL = 209
 
 
@@ -77,6 +77,15 @@ def _register_before_return(target: int) -> int:
 _COLUMN_DISPATCH_CELL = _register_before_return(_WALKED_TWOS_CELL - 2)
 _ONE_HUB_SEED = _register_before_return(_INPUT_FOLD_CELL)
 _SPILL_DISPATCH_CELL = _register_before_return(_MIDDLE_MASK)
+# The fourth group follows the word after the suffix read to all-twos.
+# The marker seed rotation leaves a one-cell walk back to the suffix read.
+_SUFFIX_READ_CELL = _register_before_return(_WALKED_TWOS_CELL)
+_MARKER_SEED_CELL = _SUFFIX_READ_CELL - 2
+# Mix the suffix with the next walked glyph, then with the first tilde to
+# recover its ASCII byte. The return uses the first of two scratch words.
+_SUFFIX_SAVE_CELL = _progression(_SOURCE_BYTES[-1], _SUFFIX_READ_CELL + 2, _WORDS).start
+_FOLD_SCRATCH = _SUFFIX_SAVE_CELL + 1
+_SPILL_WORD = _FOLD_SCRATCH + 2
 # The middle bridge follows the next walked link and steps once to
 # the return operand for the register just before all-ones.
 _BRIDGE_SCRATCH = _register_before_return(_walked_link(_ONES_CELL - 1) - 1)
@@ -118,6 +127,9 @@ _SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
 _COLUMN_COUNT = 3**5
 # Both masks start with the walked rotation-seed pointer one glyph period apart.
 _HIGH_MASK_CELL = _MIDDLE_MASK + _ENCODING_PERIOD
+# The first read builds all-ones here, skipping one cell to return
+# through the high mask between its two mixes.
+_INPUT_RETURN_CELL = _HIGH_MASK_CELL - 2
 _TAP_MASK_CELL = 71
 
 # The cold '*' lands one cell before the tap mask. Its glyph is one lower

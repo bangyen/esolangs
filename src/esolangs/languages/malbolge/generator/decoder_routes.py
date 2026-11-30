@@ -22,6 +22,7 @@ from .packed_layout import (
     _HIGH_MASK_CELL,
     _HIGH_NAVIGATION_CELL,
     _HIGH_OPERAND_OFFSET,
+    _INPUT_RETURN_CELL,
     _LONG_HUB,
     _LONG_SHADOW_RETURN,
     _LONG_TAP_RETURN,
@@ -46,6 +47,7 @@ from .packed_layout import (
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
     _SPILL_JOIN_WORDS,
+    _SUFFIX_SAVE_CELL,
     _TAP_MASK_CELL,
     _TWOS_CELL,
     _WALKED_TWOS_CELL,
@@ -92,7 +94,7 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(231)
     code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(141)
-    code.crazy(146)
+    code.crazy(_SUFFIX_SAVE_CELL)
     code.mix(_MIDDLE_REJOIN_CELL, _BRIDGE_SCRATCH)
 
     def rotate_readout() -> None:
@@ -358,7 +360,7 @@ def _select_payload(
     code.jump_to(43)
     code.jump()
     code.jump_cold("v", via=_SHORT_HUB + 2)
-    code.crazy(140)
+    code.crazy(_INPUT_RETURN_CELL)
     code.rotate(_HIGH_MASK_CELL)
     code.rotate(_SPILL_JOIN_WORDS[1])
     code.jump_walked(161)

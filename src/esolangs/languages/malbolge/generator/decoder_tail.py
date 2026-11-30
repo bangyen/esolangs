@@ -10,6 +10,7 @@ from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _HIGH_ADDRESS_CELL,
+    _INPUT_RETURN_CELL,
     _LONG_HUB,
     _LONG_SHADOW_RETURN,
     _LOOKUP_OPERAND_OFFSET,
@@ -38,6 +39,7 @@ from .packed_layout import (
     _SKIP_SPILL_CELL,
     _SPILL_JOIN_WORDS,
     _STAGED_MASK,
+    _SUFFIX_SAVE_CELL,
     _TWOS_CELL,
     _ZERO_CELL,
 )
@@ -257,7 +259,7 @@ def _lookup_rejoin(
     code.rotate()
     code.long()
     code.reset()
-    code.crazy(146)
+    code.crazy(_SUFFIX_SAVE_CELL)
     code.jump(_SPILL_JOIN_WORDS[0])
     code.jump_walked(2)
     code.short()
@@ -274,7 +276,7 @@ def _lookup_rejoin(
     code.return_walked(_HIGH_ADDRESS_CELL)
     code.reset()
     code.crazy()
-    code.rotate(140)
+    code.rotate(_INPUT_RETURN_CELL)
     code.jump_walked(144)
     code.short()
     code.jump_walked()
