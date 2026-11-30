@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .decoder_tail import _marker_handoff
 from .packed_layout import (
+    _COLUMN_RETURN,
     _FIRST_ONES_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
@@ -307,7 +308,7 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(_ROTATION_SEED_CELL)
     code.jump(_READOUT_POINTER_CELL)
     code.crazy()
-    code.jump_walked(159)
+    code.jump_walked(_COLUMN_RETURN)
     code.return_to_readout()
     code.crazy()
     code.rotate()

@@ -35,10 +35,11 @@ _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 # Working words the startup prepares for the three spill folds.
 _ONES_CELL = _SOURCE_BYTES.stop + 1
 _TWOS_CELL = _ONES_CELL + 1
-_ZERO_CELL = 198
-# After writing zero, the first input fold skips one cell and follows two
-# walked jumps to build all-twos. Its neighbor leads to the selector rotation.
-_WALKED_TWOS_CELL = _g(_g(_ZERO_CELL + 2) + 1) + 1
+# After the first digit rotation, one forward step reaches the walked
+# return to all-twos. The zero mix skips one cell before jumping to it.
+_TWOS_RETURN = _FIRST_DIGIT_ROTATION + 2
+_WALKED_TWOS_CELL = _g(_TWOS_RETURN) + 1
+_ZERO_CELL = _progression(_TWOS_RETURN - 1, _ONES_CELL, _WORDS).start - 2
 _SELECTOR_POINTER_CELL = _WALKED_TWOS_CELL + 1
 _SELECTOR_ROTATION_CELL = _g(_SELECTOR_POINTER_CELL) + 1
 # The first selector jump follows its walked glyph to the tap mask.
@@ -60,7 +61,6 @@ _FIRST_ONES_CELL = _first_ones_cell()
 _LOOKUP_OPERAND_OFFSET = 8
 _LOWER_SELECTOR_TURNS = 5
 _MIDDLE_SELECTOR_TURNS = 3
-_READOUT_REGISTER = 157
 # The digit fold steps from all-twos to its mask and then the palette pointer.
 _DIGIT_MASK_CELL = _TWOS_CELL + 1
 _PALETTE_POINTER_CELL = _DIGIT_MASK_CELL + 1
@@ -77,7 +77,6 @@ _MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
 _STAGED_MASK = _progression(_MIDDLE_MASK - 3, _ZERO_CELL + 1, _WORDS).start
 # The first input group writes both fold sources and then the staged mask.
 _LOWER_FOLD_SOURCE, _MIDDLE_FOLD_SOURCE = range(_STAGED_MASK - 2, _STAGED_MASK)
-_PAYLOAD_DISPATCH_CELL = 209
 
 
 def _register_before_return(target: int) -> int:
@@ -137,6 +136,11 @@ _SPILL_JOIN_WORDS = range(_SPILL_WORD + 1, _SPILL_WORD + 1 + len(_SPILL_HUBS))
 _PAYLOAD_POINTER_CELL = _SPILL_JOIN_WORDS.stop
 _COLUMN_MARKER_CELL = _PAYLOAD_POINTER_CELL + 1
 _COLUMN_SCRATCH = _COLUMN_MARKER_CELL + 1
+# The two marker-mix operands straddle the readout register. Rotating the
+# second advances to the return pointer immediately before column dispatch.
+_MARKER_MIX_SOURCE, _READOUT_REGISTER, _MARKER_MIX_TARGET, _COLUMN_RETURN = range(
+    _COLUMN_SCRATCH + 1, _COLUMN_DISPATCH_CELL
+)
 _SPILL_RADIX = _DIGIT_RADIX
 _BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
 # The upper four trits are 2221; the low three digits carry the bank residue.
@@ -154,6 +158,8 @@ _LONG_TAP_RETURN = _glyph_address("*", _TAP_MASK_CELL - 2, _LONG_HUB)
 _LONG_SHADOW_RETURN = _LONG_TAP_RETURN - 1
 # The cold shadow jump advances D, then one forward step reaches the rotation.
 _SHADOW_ROTATION_CELL = _char_for("o", _LONG_SHADOW_RETURN) + 2
+# Rotating payload dispatch advances to the walked link to the long-hub pointer.
+_PAYLOAD_DISPATCH_CELL = _register_before_return(_SHADOW_ROTATION_CELL + 1)
 
 
 def _high_operand_offset() -> int:

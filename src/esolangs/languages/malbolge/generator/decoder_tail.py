@@ -9,6 +9,7 @@ from .isa import _WORDS, _char_for, _walked_link
 from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
+    _COLUMN_RETURN,
     _HIGH_ADDRESS_CELL,
     _INPUT_RETURN_CELL,
     _LONG_HUB,
@@ -211,7 +212,7 @@ def _lookup_guard(source: bytearray, incoming: _KnownRoute) -> _Guard:
     start = incoming.destination
     source[start - 1] = _char_for("j", start - 1)
     code = incoming.branch(incoming.pointer)
-    code.jump_walked(159)
+    code.jump_walked(_COLUMN_RETURN)
     code.jump(_LOOKUP_REJOIN_POINTER)
     code.jump_walked(189)
     guard_start = start + _save_lookup(code)

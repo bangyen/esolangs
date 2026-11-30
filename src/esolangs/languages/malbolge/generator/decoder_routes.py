@@ -16,6 +16,7 @@ from .packed_layout import (
     _COLUMN_COUNT,
     _COLUMN_DISPATCH_CELL,
     _COLUMN_MARKER_CELL,
+    _COLUMN_RETURN,
     _COLUMN_SCRATCH,
     _FIRST_ONES_CELL,
     _FOLD_SCRATCH,
@@ -29,6 +30,8 @@ from .packed_layout import (
     _LONG_TAP_RETURN,
     _LOOKUP_REJOIN_POINTER,
     _LOWER_EXIT_CELL,
+    _MARKER_MIX_SOURCE,
+    _MARKER_MIX_TARGET,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_REJOIN_CELL,
     _ONE_HUB,
@@ -75,7 +78,7 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.crazy(_COLUMN_MARKER_CELL)
     code.rotate(_READOUT_REGISTER)
-    code.jump_walked(159)
+    code.jump_walked(_COLUMN_RETURN)
     code.jump()
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.rotate()
@@ -83,7 +86,7 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(_COLUMN_SCRATCH)
 
     def from_lookup() -> None:
-        code.jump_walked(156)
+        code.jump_walked(_MARKER_MIX_SOURCE)
         code.jump_walked()
         code.long()
         code.reset()
@@ -336,9 +339,9 @@ def _select_payload(
         code.return_walked(_ROTATION_SEED_CELL - 1)
         mix_marker()
 
-    code.rotate(158)
+    code.rotate(_MARKER_MIX_TARGET)
     save_word()
-    code.jump_walked(156)
+    code.jump_walked(_MARKER_MIX_SOURCE)
     code.mix(_SHADOW_ROTATION_CELL, 105)
     code.return_to_all_twos()
     code.jump()
@@ -346,9 +349,9 @@ def _select_payload(
     code.crazy(_RESIDUE_MASK_CELL)
     code.reset()
     mix_marker()
-    code.mix(156, 158)
+    code.mix(_MARKER_MIX_SOURCE, _MARKER_MIX_TARGET)
     save_word()
-    code.rotate(158)
+    code.rotate(_MARKER_MIX_TARGET)
     code.jump_walked()
     code.return_walked(_ONES_CELL - 1)
     code.rotate(_ONES_CELL)
