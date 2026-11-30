@@ -14,7 +14,6 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
-    _SPILL_FOLDS,
     _SPILL_SELECTOR,
     _SPILL_WORD,
     _TWOS_CELL,
@@ -93,8 +92,9 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
 
 
 def _lower_fold(source: bytearray) -> _KnownRoute:
-    start, pointer, end = _SPILL_FOLDS[1], _ONE_HUB + 1, 12263
-    code = _marker_handoff().branch(pointer)
+    marker = _marker_handoff().code
+    start, pointer, end = marker.landing(_ONE_HUB), _ONE_HUB + 1, 12263
+    code = marker.branch(pointer)
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
     code.walk(201)
@@ -117,8 +117,9 @@ def _lower_fold(source: bytearray) -> _KnownRoute:
 
 
 def _middle_fold(source: bytearray) -> _KnownRoute:
-    start, pointer, end = _SPILL_FOLDS[0], _SHORT_HUB + 1, 25431
-    code = _marker_handoff().branch(pointer)
+    marker = _marker_handoff().code
+    start, pointer, end = marker.landing(_SHORT_HUB), _SHORT_HUB + 1, 25431
+    code = marker.branch(pointer)
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.return_walked(_ROTATION_SEED_CELL)
     code.walk(202)
@@ -142,8 +143,9 @@ def _middle_fold(source: bytearray) -> _KnownRoute:
 
 
 def _upper_fold(source: bytearray) -> _KnownRoute:
-    start, pointer, end = _SPILL_FOLDS[2], _LONG_HUB + 1, 32026
-    code = _marker_handoff().branch(pointer)
+    marker = _marker_handoff().code
+    start, pointer, end = marker.landing(_LONG_HUB), _LONG_HUB + 1, 32026
+    code = marker.branch(pointer)
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
     code.return_to = _upper_return

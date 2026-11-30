@@ -15,7 +15,7 @@ from collections.abc import Mapping
 import pytest
 
 from esolangs.languages.malbolge.generator import lookup_geometry
-from esolangs.languages.malbolge.generator.decoder_tail import _Guard, _spill_branch
+from esolangs.languages.malbolge.generator.decoder_tail import _Guard, _marker_handoff
 from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
 from esolangs.languages.malbolge.generator.lookup_diagram import ALL_PHASES, Diagram
 from esolangs.languages.malbolge.generator.lookup_domains import (
@@ -51,7 +51,6 @@ from esolangs.languages.malbolge.generator.packed import (
     _Operand,
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
-    _SPILL_DISPATCH,
     _lookup_glyph,
     _word_column,
 )
@@ -100,28 +99,29 @@ def test_values_decodes_the_shadow_word_operands() -> None:
 
 
 def test_walk_returns_empty_when_a_state_hits_a_marker() -> None:
+    dispatch = _marker_handoff().dispatch
     machine = _machine()
-    _stamp(machine, {_SPILL_DISPATCH + 1: "j"})
+    _stamp(machine, {dispatch[1]: "j"})
     assert _walk(_State(machine, returned=False), {}, {34}, 33) == set()
 
 
 def test_walk_decodes_a_spill_dispatch_operand() -> None:
+    dispatch = _marker_handoff().dispatch
     machine = _machine()
-    machine.memory[34] = _SPILL_DISPATCH
-    _stamp(machine, {_SPILL_DISPATCH + 1: "j", _SPILL_DISPATCH + 2: "j"})
-    for pc in range(_SPILL_DISPATCH + 3, _spill_branch()):
+    machine.memory[34] = dispatch.start
+    _stamp(machine, {dispatch[1]: "j", dispatch[2]: "j"})
+    for pc in dispatch[3:-1]:
         machine.memory[pc] = _char_for("o", pc)
-    states = _walk(
-        _State(machine, returned=False), {_SPILL_DISPATCH + 1: (60,)}, set(), 33
-    )
+    states = _walk(_State(machine, returned=False), {dispatch[1]: (60,)}, set(), 33)
     decoded = ord(_XLAT2[60 - 33])
-    trailing = _spill_branch() - (_SPILL_DISPATCH + 3)
+    trailing = len(dispatch[3:-1])
     assert (decoded + 1 + trailing) % _WORDS in states
 
 
 def test_axis_returns_none_when_the_target_is_reserved() -> None:
+    dispatch = _marker_handoff().dispatch
     machine = _machine()
-    for pc in range(_SPILL_DISPATCH + 1, _spill_branch()):
+    for pc in dispatch[1:-1]:
         machine.memory[pc] = _char_for("o", pc)
     frame = _State(machine, returned=False)
     assert _walk(frame, {}, set(), 33) == {55}

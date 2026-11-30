@@ -39,19 +39,21 @@ def _rotate_word(word: int, turns: int) -> int:
     return word
 
 
-# The dispatch bridge follows the sixth rotation of the walked seed.
-_MARKER_HANDOFF = _rotate_word(_g(_MARKER_SEED_CELL), 6) + 1
-# Spill navigation and column dispatch.
-_SPILL_DISPATCH = _rotate_word(_g(96), 6) + 2
+def _return_hub(seed_cell: int) -> int:
+    """Rotate the walked seed three times and apply the hub fill to an all-ones cell."""
+    rotated = _rotate_word(_g(seed_cell), 3)
+    fill = _crazy(rotated, _ALL2)
+    return _crazy(fill, _ALL1) + 1
 
-# A bank has three axes, one two-trit digit per axis.
+
+_SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
+_ONE_HUB = _return_hub(96)
+_LONG_HUB = _return_hub(73)
+
+# Each return hub dispatches one two-trit axis of the spill bank.
+_SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)
 _SPILL_RADIX = _DIGIT_RADIX
-# The high return hub applies its rotated operand to an all-ones word.
-_SPILL_FOLDS = tuple(
-    _crazy(word, _ALL1) + 1
-    for word in (_rotate_word(_g(65), 5), _rotate_word(_g(101), 5), _MARKER_HANDOFF - 1)
-)
-_BANK = _SPILL_RADIX ** len(_SPILL_FOLDS)
+_BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
 # The upper four trits are 2221; the low three digits carry the bank residue.
 _SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
 _COLUMN_COUNT = 3**5
@@ -84,17 +86,6 @@ def _high_navigation_words() -> range:
 _HIGH_NAVIGATION_WORDS = _high_navigation_words()
 _LONG_HIGH_ALIAS = 52811
 
-
-def _return_hub(seed_cell: int) -> int:
-    """Rotate the walked seed three times and apply the hub fill to an all-ones cell."""
-    rotated = _rotate_word(_g(seed_cell), 3)
-    fill = _crazy(rotated, _ALL2)
-    return _crazy(fill, _ALL1) + 1
-
-
-_SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
-_ONE_HUB = _return_hub(96)
-_LONG_HUB = _return_hub(73)
 
 # The shadow route rotates the largest walked glyph, mixes it into the
 # long-hub operand, then rotates twice before mixing into all-ones.

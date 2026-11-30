@@ -9,7 +9,7 @@ from esolangs.languages.malbolge.descriptor import _PACKED_COMMAND_BOUND, MAX_IN
 from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
-from .decoder_tail import _spill_branch
+from .decoder_tail import _marker_handoff
 from .isa import _ACTIVE, _SOURCE_BYTES, _WORDS, _char_for
 from .packed_layout import (
     _BANK,
@@ -19,8 +19,7 @@ from .packed_layout import (
     _MIDDLE_SLOT_OPERAND,
     _ONE_HUB,
     _SHORT_HUB,
-    _SPILL_DISPATCH,
-    _SPILL_FOLDS,
+    _SPILL_HUBS,
     _SPILL_MARKER_BASE,
     _SPILL_RADIX,
     _SPILL_SELECTOR,
@@ -28,9 +27,8 @@ from .packed_layout import (
 )
 
 _SHADOW_WALK_OFFSETS = (160, 377)
-_PLACES = tuple(_SPILL_RADIX**axis for axis in range(len(_SPILL_FOLDS)))
+_PLACES = tuple(_SPILL_RADIX**axis for axis in range(len(_SPILL_HUBS)))
 _SCALES = (3, 1, 1)
-_AXES = {entry: axis for axis, entry in enumerate(_SPILL_FOLDS)}
 _SHADOW_WORD = _ENCRYPTED_PREFIX_WORDS[-1]
 
 type _Slot = tuple[int, int]
@@ -54,9 +52,10 @@ def _stage(source: bytearray, row: int) -> _State:
     """Run the fixed prefix to the spill dispatch."""
     machine = _Machine(source.decode("ascii"), ScriptedIO(f"{row:0{MAX_INPUTS}b}"))
     returned = False
+    dispatch = _marker_handoff().dispatch.start
     for _ in range(_PACKED_COMMAND_BOUND):
         _, pc, _, halted = machine.state
-        if pc == _SPILL_DISPATCH:
+        if pc == dispatch:
             return _State(machine, returned)
         if halted:
             break
@@ -82,7 +81,8 @@ def _walk(frame: _State, domains: _Domains, markers: set[int], glyph: int) -> se
     """Propagate the glyph through the dispatch's jumps and walks."""
     memory = frame.machine.memory
     states = {glyph + 1}
-    for pc in range(_SPILL_DISPATCH + 1, _spill_branch()):
+    dispatch = _marker_handoff().dispatch
+    for pc in dispatch[1:-1]:
         op = _op(memory[pc], pc)
         if op == "o":
             states = {(d + 1) % _WORDS for d in states}
@@ -94,7 +94,7 @@ def _walk(frame: _State, domains: _Domains, markers: set[int], glyph: int) -> se
         for d in states:
             for operand in _values(frame, domains, d):
                 value = operand
-                if _SPILL_DISPATCH <= d < pc and operand in _SOURCE_BYTES:
+                if dispatch.start <= d < pc and operand in _SOURCE_BYTES:
                     value = ord(_XLAT2[operand - _SOURCE_BYTES.start])
                 following.add((value + 1) % _WORDS)
         states = following
@@ -111,7 +111,11 @@ def _axis(
     (target,) = targets
     if target in domains or target in markers:
         return None
-    return _AXES.get(frame.machine.memory[target] + 1)
+    memory = frame.machine.memory
+    for axis, hub in enumerate(_SPILL_HUBS):
+        if memory[target] == memory[hub]:
+            return axis
+    return None
 
 
 def _missing_digit(residues: set[int], place: int) -> int:

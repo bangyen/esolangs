@@ -28,13 +28,14 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
+    _SPILL_HUBS,
     _SPILL_WORD,
     _STAGED_MASK,
     _TWOS_CELL,
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
-from .route_emitter import _KnownRoute, _RouteEmitter, _StartupEmitter
+from .route_emitter import _KnownRoute, _StartupEmitter
 from .startup_input import _fold_input
 
 _FIRST_INPUT_LANDING = 86
@@ -659,9 +660,6 @@ class _Startup(NamedTuple):
             _MARKER_SEED_CELL + 1, self.hub_masks, self.memory.copy(), self.accumulator
         )
 
-    def route(self, pointer: int | None) -> _RouteEmitter:
-        return _RouteEmitter(pointer, self.hub_masks)
-
     def routes_to(self, cell: int, hub: int) -> bool:
         return bool(self.hub_masks[hub] >> cell & 1)
 
@@ -693,6 +691,8 @@ def _startup() -> _Startup:
     source = bytearray(_char_for("o", pc) for pc in range(_PACKED_PREFIX))
     start = _write_reset_seed(source)
     code = _StartupEmitter(source, start, _FIRST_INPUT_LANDING)
+    # The high hubs are cold NOPs until the marker handoff writes them.
+    code.memory.update((hub, _char_for("o", hub)) for hub in _SPILL_HUBS)
     _fold_input(code)
     _save_suffix_and_readout(code)
     _seed_address_rotations(code)

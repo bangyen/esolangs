@@ -9,7 +9,6 @@ from .isa import _WORDS, _char_for
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _LONG_HUB,
-    _MARKER_HANDOFF,
     _ONE_HUB,
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
@@ -19,7 +18,6 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
-    _SPILL_FOLDS,
     _STAGED_MASK,
     _TWOS_CELL,
     _WALKED_TWOS_CELL,
@@ -32,9 +30,16 @@ from .startup_routes import _startup
 _PAYLOAD_ADDRESSES = range(_PACKED_PREFIX, _WORDS)
 
 
+class _Marker(NamedTuple):
+    start: int
+    code: _KnownRoute
+    dispatch: range
+
+
 @cache
-def _marker_handoff() -> _KnownRoute:
+def _marker_handoff() -> _Marker:
     code = _startup().marker_route()
+    start = code.destination
     code.return_walked(_ROTATION_SEED_CELL)
     code.jump()
     code.crazy(173)
@@ -120,8 +125,9 @@ def _marker_handoff() -> _KnownRoute:
     code.rotate()
     for _ in range(2):
         code.jump()
-        code.jump_to(_SPILL_FOLDS[1], via=_ONE_HUB)
-        code.jump_cold("o", via=_SPILL_FOLDS[1] + 1)
+        code.jump(_ONE_HUB)
+        code.skip(1)
+        code.jump_cold("o")
         code.rotate()
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate()
@@ -134,26 +140,23 @@ def _marker_handoff() -> _KnownRoute:
     # The selected row changes the high marker address, while its
     # return path uses the same relative sequence of operations.
     code.follow(_STAGED_MASK)
+    dispatch = start + code.size
     code.jump_to(107)
     code.jump()
-    code.jump_to(_SPILL_FOLDS[1], via=_ONE_HUB)
+    code.jump(_ONE_HUB)
     code.jump_cold("j")
     code.jump_walked()
     for offset, op in enumerate("jo"):
         code.jump(44)
-        code.jump_to(_SPILL_FOLDS[0], via=_SHORT_HUB)
-        code.jump_cold(op, via=_SPILL_FOLDS[0] + offset)
+        code.jump(_SHORT_HUB)
+        code.skip(offset)
+        code.jump_cold(op)
     code.return_walked(108, advance=1)
     code.jump_walked()
     code.return_walked(_WALKED_TWOS_CELL + 1)
     code.jump_hub(_ONE_HUB)
     code.jump_code(_ONE_HUB)
-    return code
-
-
-@cache
-def _spill_branch() -> int:
-    return _MARKER_HANDOFF + _marker_handoff().size - 1
+    return _Marker(start, code, range(dispatch, start + code.size))
 
 
 class _Guard(NamedTuple):
@@ -309,7 +312,7 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.write_indirect("*", _PAYLOAD_ADDRESSES)
     code.jump_to(74)
     code.jump()
-    code.jump_to(_SPILL_FOLDS[1], via=_ONE_HUB)
+    code.follow(_ONE_HUB)
     code.jump_to(85)
     code.jump_walked()
     code.jump()
@@ -395,10 +398,11 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.jump_to(49)
         for repeat in range(3):
             code.jump()
-            code.jump_to(_SPILL_FOLDS[2], via=_LONG_HUB)
+            code.jump_to(_marker_handoff().code.landing(_LONG_HUB), via=_LONG_HUB)
             if repeat < 2:
                 code.jump_cold("j")
-        code.jump_cold("j", via=_SPILL_FOLDS[2] + 1)
+        code.skip(1)
+        code.jump_cold("j")
         code.jump_hub(_LONG_HUB)
         code.jump_cold("i", via=_LONG_HUB + 2)
         code.jump_hub(_ONE_HUB)
@@ -438,7 +442,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.follow(131)
     code.write_indirect("p", _PAYLOAD_ADDRESSES)
     return_from_palette()
-    code.jump_to(_SPILL_FOLDS[1], via=_ONE_HUB)
+    code.follow(_ONE_HUB)
     code.jump_to(85)
     code.jump(86)
     code.jump_walked(_PREFIX_NEIGHBOR)
@@ -474,6 +478,6 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
 
 
 def _write_marker_handoff(source: bytearray) -> None:
-    stop = _spill_branch() + 1
-    _marker_handoff().write(source, _MARKER_HANDOFF, stop)
-    source[stop] = _char_for("j", stop)
+    marker = _marker_handoff()
+    marker.code.write(source, marker.start, marker.dispatch.stop)
+    source[marker.dispatch.stop] = _char_for("j", marker.dispatch.stop)
