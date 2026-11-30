@@ -24,6 +24,7 @@ from .packed_layout import (
     _SPILL_WORD,
     _STAGED_MASK,
     _TWOS_CELL,
+    _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
 from .route_emitter import _RouteEmitter, _StartupEmitter
@@ -141,7 +142,7 @@ def _fill_one_hub(code: _StartupEmitter, mask: int) -> None:
     code.jump()
     _fill_hub(code, 108, mask)
     code.jump_walked()
-    code.jump_walked(93)
+    code.return_walked(_WALKED_TWOS_CELL + 1)
     _fill_hub(code, 128, mask)
 
 
@@ -228,7 +229,7 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
     code.rotate()
     code.jump()
     code.jump(67)
-    code.rotate(112)
+    code.rotate(_WALKED_TWOS_CELL)
     code.jump(114)
     code.jump(125)
     code.jump()
@@ -344,7 +345,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.crazy()
     code.jump_walked()
     code.jump()
-    code.jump(112)
+    code.jump(_WALKED_TWOS_CELL)
     code.jump_walked()
     code.jump(36)
     code.crazy(70)
@@ -355,7 +356,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, at=102)
     _prime_pointer(code, 106, 48, 126)
     code.jump(105)
-    code.jump_walked(93)
+    code.return_walked(_WALKED_TWOS_CELL + 1)
     _prime_pointer(code, 116, _PREFIX_SHADOW, 58, 93, at=114)
     code.jump(116)
     code.jump(_PREFIX_RETURN)
@@ -391,7 +392,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.jump()
     code.mix(_TWOS_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked()
-    code.rotate(112)
+    code.rotate(_WALKED_TWOS_CELL)
     code.jump(114)
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
@@ -598,7 +599,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.crazy(103)
     code.jump(105)
-    code.jump_walked(93)
+    code.return_walked(_WALKED_TWOS_CELL + 1)
     code.mix(118, 123)
     code.rotate(dispatch)
     code.jump_walked(138)

@@ -8,6 +8,10 @@ from .isa import _ALL1, _ALL2, _DIGIT_RADIX, _SOURCE_BYTES, _char_for, _g, _rot
 _ONES_CELL = _SOURCE_BYTES.stop + 1
 _TWOS_CELL = _ONES_CELL + 1
 _ZERO_CELL = 198
+# The first input fold builds all-twos here. Its next walked cell
+# points to the register rotated by each selector fold.
+_WALKED_TWOS_CELL = 112
+_SELECTOR_ROTATION_CELL = _g(_WALKED_TWOS_CELL + 1) + 1
 _ROTATION_SEED_CELL = 126
 _SPILL_WORD = 149
 _READOUT_REGISTER = 157

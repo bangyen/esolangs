@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from esolangs.languages.malbolge.interpreter import _advance
 
-from .isa import _WORDS, _char_for, _g, _known_write, _progression
+from .isa import _SOURCE_BYTES, _WORDS, _char_for, _g, _known_write, _progression
 from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
     _LONG_HUB,
@@ -15,9 +15,17 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
+    _WALKED_TWOS_CELL,
 )
 
 type _Return = Callable[[_RouteEmitter, int], None]
+
+
+def _walked_link(target: int) -> int:
+    """Return the printable jump landing whose walked glyph points to target."""
+    return _progression(
+        target - 1, _SOURCE_BYTES.start + 1, _SOURCE_BYTES.stop + 1
+    ).start
 
 
 class _RouteEmitter:
@@ -117,35 +125,35 @@ class _RouteEmitter:
         self.jump_cold("i", via=_LONG_HUB + 1)
 
     def reset(self) -> None:
-        self.return_walked(72)
+        self.return_walked(_walked_link(_ROTATION_SEED_CELL - 1))
         self.jump_walked()
 
     def return_to_all_twos(self) -> None:
         """Return through the low operands to D112, the all-twos operand."""
-        self.return_walked(45)
+        self.return_walked(_walked_link(_WALKED_TWOS_CELL))
         self.jump_walked()
 
     def return_to_readout(self) -> None:
         """Return through the low operands to D157, the readout register."""
-        self.jump_walked(52)
+        self.return_walked(_ONES_CELL - 1)
         self.jump_to(_READOUT_REGISTER, via=134)
 
     def return_to_rotation_seed(self) -> None:
         """Return through the low operands to D126, the rotation seed."""
-        self.return_walked(48, advance=1)
+        self.return_walked(_walked_link(_ROTATION_SEED_CELL), advance=1)
         self.jump_walked()
 
     def return_to_staged_word(self) -> None:
         """Return from the staging cells to D126."""
-        self.return_walked(74, advance=1)
+        self.return_walked(_walked_link(_walked_link(_ROTATION_SEED_CELL)), advance=1)
         self.jump_walked()
         self.return_walked(_ROTATION_SEED_CELL)
 
     def rotate_selector(self, count: int) -> None:
         for _ in range(count):
-            self.return_walked(113)
+            self.return_walked(_WALKED_TWOS_CELL + 1)
             self.jump_walked()
-            self.rotate(88)
+            self.rotate()
 
     def dispatch(self) -> None:
         self.rotate(_SPILL_DISPATCH_CELL)

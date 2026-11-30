@@ -13,6 +13,7 @@ from .packed_layout import (
     _PREFIX_RETURN,
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
+    _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_FOLDS,
     _SPILL_WORD,
@@ -47,7 +48,7 @@ def _lower_return(code: _RouteEmitter, target: int) -> None:
 def _mid_return(code: _RouteEmitter, target: int) -> None:
     pointer = code.pointer
     if pointer == 49:
-        code.jump_walked(52)
+        code.return_walked(_ONES_CELL - 1)
     elif pointer <= target:
         return
     elif pointer >= 199:
@@ -57,10 +58,10 @@ def _mid_return(code: _RouteEmitter, target: int) -> None:
             code.jump_walked(208)
     elif pointer == 168:
         code.jump_walked(168)
-        code.jump_walked(52)
+        code.return_walked(_ONES_CELL - 1)
     elif pointer >= 150:
         code.jump_walked(151)
-        code.jump_walked(52)
+        code.return_walked(_ONES_CELL - 1)
     elif target == 48:
         code.jump_walked(131)
         code.jump_walked(106)
@@ -216,7 +217,7 @@ def _middle_exit(source: bytearray, start: int) -> None:
     code = _startup().route(pointer)
     code.walk(189)
     code.jump_walked()
-    code.crazy(88)
+    code.crazy(_SELECTOR_ROTATION_CELL)
     code.rotate_selector(3)
     code.long()
     code.rotate(40)
@@ -288,7 +289,7 @@ def _lower_exit(source: bytearray) -> None:
     code.crazy()
     code.rotate()
     code.jump_walked()
-    code.jump_walked(52)
+    code.return_walked(_ONES_CELL - 1)
     code.rotate(_ONES_CELL)
     code.jump_to(0)
     code.jump_walked()

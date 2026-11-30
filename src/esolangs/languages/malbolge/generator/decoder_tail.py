@@ -17,10 +17,12 @@ from .packed_layout import (
     _PREFIX_SHADOW,
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
+    _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_FOLDS,
     _STAGED_MASK,
     _TWOS_CELL,
+    _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
 from .route_emitter import _RouteEmitter
@@ -146,7 +148,7 @@ def _marker_handoff() -> bytes:
         code.jump_cold(op, via=_SPILL_FOLDS[0] + offset)
     code.return_walked(108, advance=1)
     code.jump_walked()
-    code.jump_walked(93)
+    code.return_walked(_WALKED_TWOS_CELL + 1)
     code.jump_hub(_ONE_HUB)
     code.jump_code(_ONE_HUB)
     return code.encoded(_MARKER_HANDOFF)
@@ -324,7 +326,7 @@ def _palette_return(source: bytearray) -> None:
     code.jump_to(_PREFIX_RETURN)
     code.jump_walked(_PREFIX_RETURN)
     code.jump_walked(98)
-    code.crazy(88)
+    code.crazy(_SELECTOR_ROTATION_CELL)
     code.jump_hub(_SHORT_HUB)
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.rotate(122)
@@ -359,7 +361,7 @@ def _shadow_payload(source: bytearray) -> None:
     code.rotate()
     code.jump_walked()
     code.crazy(48)
-    code.jump_walked(52)
+    code.return_walked(_ONES_CELL - 1)
 
     def payload_transform() -> None:
         # Follow the shared navigation after the payload write.

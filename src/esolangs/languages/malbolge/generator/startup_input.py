@@ -6,16 +6,18 @@ from .packed_layout import (
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
     _ROTATION_SEED_CELL,
+    _SELECTOR_ROTATION_CELL,
     _SPILL_WORD,
     _STAGED_MASK,
     _TWOS_CELL,
+    _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
 from .route_emitter import _StartupEmitter
 
 
 def _write_first_read(code: _StartupEmitter) -> None:
-    code.jump(88)
+    code.jump(_SELECTOR_ROTATION_CELL)
     code.jump_walked()
     code.jump()
     code.jump_walked()
@@ -283,7 +285,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump()
     code.rotate()
     code.read()
-    code.crazy(88)
+    code.crazy(_SELECTOR_ROTATION_CELL)
     code.jump()
     code.jump(52)
     code.rotate(_TWOS_CELL)
@@ -293,7 +295,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     _rotate_input_mask(code)
     code.return_walked(67, advance=1)
     code.jump()
-    code.rotate(112)
+    code.rotate(_WALKED_TWOS_CELL)
     code.jump_walked()
     code.crazy()
     code.jump(90)
@@ -308,7 +310,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_RETURN)
     code.crazy()
     code.jump(63)
-    code.crazy(88)
+    code.crazy(_SELECTOR_ROTATION_CELL)
     code.jump(90)
     code.crazy(60)
     _rotate_input_mask(code)
@@ -325,7 +327,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.rotate(37)
     code.jump(40)
     code.jump_walked()
-    code.crazy(88)
+    code.crazy(_SELECTOR_ROTATION_CELL)
     code.read()
 
 
@@ -333,7 +335,7 @@ def _fold_fourth_group(code: _StartupEmitter) -> None:
     code.jump()
     code.crazy(61)
     _rotate_input_mask(code)
-    code.rotate(88)
+    code.rotate(_SELECTOR_ROTATION_CELL)
     code.jump()
     code.read()
     code.jump()
@@ -345,7 +347,7 @@ def _fold_fourth_group(code: _StartupEmitter) -> None:
     _rotate_input_mask(code)
     code.return_walked(67, advance=1)
     code.jump()
-    code.rotate(112)
+    code.rotate(_WALKED_TWOS_CELL)
     code.jump(114)
     code.crazy(127)
     code.read()
@@ -392,7 +394,7 @@ def _fold_fifth_group(code: _StartupEmitter) -> None:
     code.crazy()
     code.jump_walked()
     code.jump(67)
-    code.mix(112, 115)
+    code.mix(_WALKED_TWOS_CELL, 115)
     code.jump(117)
     code.rotate(127)
     code.jump()
@@ -406,7 +408,7 @@ def _fold_fifth_group(code: _StartupEmitter) -> None:
     code.crazy()
     code.jump(87)
     code.jump()
-    code.jump_walked(93)
+    code.return_walked(_WALKED_TWOS_CELL + 1)
     code.crazy(115)
     code.jump(118)
     code.jump(_PREFIX_SHADOW)

@@ -15,9 +15,11 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
     _SELECT_PAYLOAD,
+    _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
     _TWOS_CELL,
+    _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
 from .startup_routes import _startup
@@ -132,7 +134,7 @@ def _middle_rejoin(source: bytearray) -> None:
     code.jump_to(_READOUT_REGISTER, via=134)
     code.mix(164, 177)
     code.jump_walked()
-    code.jump_walked(52)
+    code.return_walked(_ONES_CELL - 1)
     code.crazy(131)
     code.jump_to(_READOUT_REGISTER, via=134)
     code.jump_code()
@@ -143,10 +145,10 @@ def _join_spill_axes(source: bytearray) -> None:
     start, pointer, end = _JOIN_SPILL_AXES, _SPILL_DISPATCH_CELL + 1, 18954
     code = _startup().route(pointer)
     code.jump_walked()
-    code.jump_walked(52)
+    code.return_walked(_ONES_CELL - 1)
     code.mix(_ONES_CELL, 150)
     code.jump_walked()
-    code.jump_walked(52)
+    code.return_walked(_ONES_CELL - 1)
     code.crazy(150)
     for word in (151, 152):
         code.crazy(word)
@@ -157,7 +159,7 @@ def _join_spill_axes(source: bytearray) -> None:
     code.crazy()
     for word in (153, 154, 155):
         code.jump_walked(159)
-        code.jump_walked(52)
+        code.return_walked(_ONES_CELL - 1)
         code.crazy(word)
         if word < 155:
             code.crazy(word + 1)
@@ -176,7 +178,7 @@ def _join_spill_axes(source: bytearray) -> None:
     code.mix(_ONES_CELL, 150)
     code.rotate(_READOUT_REGISTER)
     code.jump_walked(159)
-    code.jump_walked(52)
+    code.return_walked(_ONES_CELL - 1)
     code.mix(_ONES_CELL, 151)
     code.rotate(180)
     code.rotate(_PAYLOAD_DISPATCH_CELL)
@@ -305,7 +307,7 @@ def _select_payload(source: bytearray) -> None:
     save_word()
     code.rotate(158)
     code.jump_walked()
-    code.jump_walked(52)
+    code.return_walked(_ONES_CELL - 1)
     code.rotate(_ONES_CELL)
     code.rotate(131)
     code.follow(154)
@@ -317,7 +319,7 @@ def _select_payload(source: bytearray) -> None:
     code.rotate(142)
     code.rotate(151)
     code.jump_walked(161)
-    code.jump_to(0, via=112)
+    code.jump_to(0, via=_WALKED_TWOS_CELL)
     code.jump_walked()
     code.crazy()
     code.short()
@@ -336,8 +338,8 @@ def _select_payload(source: bytearray) -> None:
     code.crazy()
     code.jump_walked(95)
     code.crazy()
-    code.crazy(88)
-    code.jump_walked(93)
+    code.crazy(_SELECTOR_ROTATION_CELL)
+    code.return_walked(_WALKED_TWOS_CELL + 1)
     code.jump_walked()
     code.crazy()
     code.long()
@@ -363,7 +365,7 @@ def _skip_spill(source: bytearray) -> None:
     code = _startup().route(pointer)
     code.jump_to(1)
     code.jump_walked()
-    code.crazy(88)
+    code.crazy(_SELECTOR_ROTATION_CELL)
     code.jump_hub(_SHORT_HUB)
     code.crazy(_SHORT_HUB)
 
