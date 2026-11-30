@@ -81,12 +81,13 @@ construction = "esolangs.languages.false.generator:false_request"
 witnesses = "esolangs.languages.false.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "9T/2 + 5n - 7"
-exact = false
-arities = [4, 6]
-first = 4
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.false.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 6]
+first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: formula budget or diagram path" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E prices the longest feasible command path" }
 
 [resource_evidence.workspace]
 # A cached expression call can nest inside its parent's frame. Allow two frames per input.
