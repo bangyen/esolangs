@@ -89,12 +89,13 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E prices setup and the longest scope path" }
 
 [resource_evidence.workspace]
-expression = "(2n+364)T + 43n + 2bl(n)"
-exact = false
+expression = "P + bl(2n) + bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.for_thorn.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}: frame text and the scope dictionary" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. P prices scopes and path peaks" }
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.for_thorn.tests.formulas:_chars"
