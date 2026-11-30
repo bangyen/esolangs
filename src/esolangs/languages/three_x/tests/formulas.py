@@ -1,4 +1,4 @@
-"""3x key, emitted-size and workspace bounds."""
+"""Exact widths of generated 3x variable keys."""
 
 from fractions import Fraction
 
@@ -19,10 +19,3 @@ def _key(i: int) -> int:
         + (value < 0)
         + value.denominator.bit_length()
     )
-
-
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Measure guards and the widths of their admitted rational keys."""
-    guards = program.count("(")
-    names = 1 + n + min(guards, (1 << n) // 24)
-    return {"G": guards, "K": _key(names), "S": sum(map(_key, range(1, names + 1)))}
