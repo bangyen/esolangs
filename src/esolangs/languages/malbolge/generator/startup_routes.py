@@ -275,7 +275,12 @@ def _reload_residue_mask(code: _StartupEmitter) -> None:
     code.walk(_INPUT_MASK_CELL)
 
 
-def _prime_pointer(code: _StartupEmitter, *returns: int, at: int | None = None) -> None:
+def _prime_pointer(
+    code: _StartupEmitter,
+    *returns: int,
+    at: int | None = None,
+    walks: tuple[int, ...] = (),
+) -> None:
     """Apply the mask twice with the intervening pointer return."""
     cell = code.pointer if at is None else at
 
@@ -287,7 +292,14 @@ def _prime_pointer(code: _StartupEmitter, *returns: int, at: int | None = None) 
 
     assert code.accumulator == _ALL1
     code.crazy(cell)
-    for operand in returns:
+    # Work back from the second mask application. Each walked glyph lands
+    # the specified number of forward steps before the next operand.
+    tail = []
+    target = cell
+    for steps in reversed(walks):
+        target = _walked_link(target - steps)
+        tail.append(target)
+    for operand in (*returns, *reversed(tail)):
         approach(operand)
         code.jump(operand)
     approach(cell)
@@ -304,14 +316,14 @@ def _prime_to_return(code: _StartupEmitter, count: int, *returns: int) -> None:
 
 def _prime_hub_operands(code: _StartupEmitter) -> None:
     """Prime the low pointer cells before the three hub fills."""
-    _prime_pointer(code, 38)
+    _prime_pointer(code, walks=(0,))
     code.jump()
     code.jump_walked()
     _prime_pointer(code, 49)
     code.jump(49)
-    _prime_pointer(code, 74, 49)
+    _prime_pointer(code, walks=(1, 0))
     code.jump_walked()
-    _prime_pointer(code, 49, 110)
+    _prime_pointer(code, walks=(1, 0))
     code.jump_walked(81)
     code.skip(1)
     _prime_to_return(code, 2)
@@ -325,26 +337,25 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump_walked(110)
     code.skip(1)
     _prime_to_return(code, 3)
-    _prime_pointer(code, _INPUT_MASK_POINTER, 100)
-    _prime_pointer(code, 55, at=80)
+    _prime_pointer(code, _INPUT_MASK_POINTER, walks=(0,))
+    _prime_pointer(code, at=80, walks=(4,))
     code.jump(82)
     code.jump()
-    _prime_pointer(code, 44)
-    _prime_pointer(code, 114, 125, 107)
+    _prime_pointer(code, walks=(2,))
+    _prime_pointer(code, walks=(1, 3, 0))
     _prime_pointer(code, 117, at=116)
-    _prime_pointer(code, 120)
+    _prime_pointer(code, walks=(2,))
     code.skip(2)
     _prime_to_return(code, 3)
     _prime_pointer(code)
     selector_link = _walked_link(_SELECTOR_POINTER_CELL)
-    selector_pair = (selector_link, _SELECTOR_POINTER_CELL + 1)
-    _prime_pointer(code, 105, *selector_pair)
+    _prime_pointer(code, walks=(1, 1, 0))
     code.jump()
-    _prime_pointer(code, *selector_pair, _ROTATION_SEED_CELL - 1)
+    _prime_pointer(code, walks=(1, 1, 0))
     code.jump()
     _prime_pointer(code, 87, at=94)
     code.jump_walked()
-    _prime_pointer(code, 91, at=87)
+    _prime_pointer(code, at=87, walks=(3,))
     code.skip(1)
     for _ in range(3):
         _prime_pointer(code, selector_link)
@@ -355,14 +366,14 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, _INPUT_MASK_CELL, 206)
     _prime_pointer(code, 87, _INPUT_MASK_POINTER, at=_INPUT_MASK_CELL + 1)
     code.jump_walked()
-    _prime_pointer(code, 69, 100, 78, at=67)
+    _prime_pointer(code, at=67, walks=(1, 1, 5))
     code.jump_walked(69)
     code.jump_walked()
     _prime_pointer(code, 48, 126)
     _prime_pointer(code, 50, 69, at=49)
     _prime_pointer(code, 54, 41, _HIGH_ADDRESS_CELL)
     code.return_walked(_ONES_CELL - 1)
-    _prime_pointer(code, _PALETTE_POINTER_CELL, 48)
+    _prime_pointer(code, _PALETTE_POINTER_CELL, walks=(1,))
     code.jump()
     code.jump(_PREFIX_RETURN)
     _prime_pointer(code, _INPUT_MASK_POINTER + 1, 87)
@@ -378,7 +389,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump(_HIGH_ADDRESS_CELL)
     code.crazy(70)
     code.jump_walked()
-    _prime_pointer(code, *selector_pair, _ROTATION_SEED_CELL - 1)
+    _prime_pointer(code, walks=(1, 1, 3))
     code.jump_walked()
     _prime_pointer(code, 103, at=100)
     _prime_pointer(code, at=102)
