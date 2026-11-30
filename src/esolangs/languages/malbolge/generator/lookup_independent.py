@@ -20,6 +20,7 @@ from .lookup_geometry import _NAVIGATION_WORDS, Contact, Geometry, Role
 from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
     _MIDDLE_SLOT_OPERAND,
+    _PRIMARY_MASK,
     _SHORT_HUB,
 )
 
@@ -117,7 +118,8 @@ def _missing(geo: Geometry, word: int, role: Role) -> tuple[tuple[Variable, ...]
 def requirements(geo: Geometry) -> tuple[Requirements, ...]:
     """Choose one lane at the encrypted word and disjoint omissions at high words."""
     checks = [
-        contacts(geo, _ENCRYPTED_PREFIX_WORDS.start, answer) for answer in range(8)
+        contacts(geo, _ENCRYPTED_PREFIX_WORDS.start, answer)
+        for answer in range(_PRIMARY_MASK + 1)
     ]
     checks.extend(contacts(geo, _MIDDLE_SLOT_OPERAND, answer) for answer in (0, 2))
     for word in _NAVIGATION_WORDS:

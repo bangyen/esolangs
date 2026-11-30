@@ -8,78 +8,82 @@ from .packed_layout import (
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
     _SHORT_HUB,
+    _SPILL_FOLDS,
 )
-from .route_emitter import _Jump, _RouteEmitter
+from .route_emitter import _RouteEmitter
 
 
-def _lower_return(pointer: int, target: int, jump: _Jump) -> None:
+def _lower_return(code: _RouteEmitter, target: int) -> None:
+    pointer = code.pointer
     if pointer <= target:
         return
     if pointer >= 202:
-        jump(208)
+        code.jump_walked(208)
     elif pointer >= 199:
-        jump(200)
-        jump(48)
+        code.jump_walked(200)
+        code.jump_walked(48)
     elif pointer == 168:
-        jump(168)
-        jump(48)
+        code.jump_walked(168)
+        code.jump_walked(48)
     elif pointer >= 148:
-        jump(151, 43)
-        jump(48)
+        code.jump(151, 43)
+        code.jump_walked(48)
     else:
         assert pointer == 144
-        jump(144)
-        jump(72)
+        code.jump_walked(144)
+        code.jump_walked(72)
 
 
-def _mid_return(pointer: int, target: int, jump: _Jump) -> None:
+def _mid_return(code: _RouteEmitter, target: int) -> None:
+    pointer = code.pointer
     if pointer == 49:
-        jump(52, 127)
+        code.jump(52, 127)
     elif pointer <= target:
         return
     elif pointer >= 199:
         if target == 48:
-            jump(200)
+            code.jump_walked(200)
         else:
-            jump(208)
+            code.jump_walked(208)
     elif pointer == 168:
-        jump(168)
-        jump(52, 127)
+        code.jump_walked(168)
+        code.jump(52, 127)
     elif pointer >= 150:
-        jump(151, 43)
-        jump(52, 127)
+        code.jump(151, 43)
+        code.jump(52, 127)
     elif target == 48:
-        jump(131, 106)
-        jump(106)
+        code.jump(131, 106)
+        code.jump_walked(106)
     else:
         assert target == 126
-        jump(135)
-        jump(39)
-        jump(72)
+        code.jump_walked(135)
+        code.jump_walked(39)
+        code.jump_walked(72)
 
 
-def _upper_return(pointer: int, target: int, jump: _Jump) -> None:
+def _upper_return(code: _RouteEmitter, target: int) -> None:
+    pointer = code.pointer
     if pointer <= target:
         return
     if pointer >= 199:
-        jump(200)
-        jump(48)
+        code.jump_walked(200)
+        code.jump_walked(48)
     elif pointer == 168:
-        jump(168)
-        jump(48)
+        code.jump_walked(168)
+        code.jump_walked(48)
     elif pointer >= 148:
-        jump(151, 43)
-        jump(48)
+        code.jump(151, 43)
+        code.jump_walked(48)
     elif pointer >= 137:
-        jump(142)
+        code.jump_walked(142)
     else:
-        jump(131, 106)
-        jump(106)
-        jump(48)
+        code.jump(131, 106)
+        code.jump_walked(106)
+        code.jump_walked(48)
 
 
 def _lower_fold(source: bytearray) -> None:
-    start, pointer, end = 11786, _ONE_HUB + 1, 12263
+    start, pointer, end = _SPILL_FOLDS[1], _ONE_HUB + 1, 12263
     code = _RouteEmitter(pointer)
     code.jump(_ONE_HUB + 1)
     code.reset()
@@ -102,10 +106,10 @@ def _lower_fold(source: bytearray) -> None:
 
 
 def _middle_fold(source: bytearray) -> None:
-    start, pointer, end = 24908, _SHORT_HUB + 1, 25431
+    start, pointer, end = _SPILL_FOLDS[0], _SHORT_HUB + 1, 25431
     code = _RouteEmitter(pointer)
     code.jump(_SHORT_HUB + 1)
-    code.jump(48)
+    code.jump_walked(48)
     code.walk(202)
     code.return_to = _mid_return
     mask, word, seed = 48, 149, 126
@@ -126,7 +130,7 @@ def _middle_fold(source: bytearray) -> None:
 
 
 def _upper_fold(source: bytearray) -> None:
-    start, pointer, end = 31388, _LONG_HUB + 1, 32026
+    start, pointer, end = _SPILL_FOLDS[2], _LONG_HUB + 1, 32026
     code = _RouteEmitter(pointer)
     code.jump(_LONG_HUB + 1)
     code.reset()
@@ -163,8 +167,8 @@ def _lower_entry(source: bytearray) -> None:
     start, pointer, end = 11667, 50, 11776
     code = _RouteEmitter(pointer)
     code.short(50)
-    code.jump()
-    code.jump(113)
+    code.jump_walked()
+    code.jump_walked(113)
     code.rotate_selector(5)
     code.long(89)
     code.reset()
@@ -179,9 +183,9 @@ def _middle_entry(source: bytearray) -> None:
     code = _RouteEmitter(pointer)
     code.crazy()
     code.short(70)
-    code.jump()
+    code.jump_walked()
     code.jump(landing=0)
-    code.jump(2)
+    code.jump_walked(2)
     code.crazy(66)
     code.short(70)
     code.crazy(46)
@@ -201,24 +205,24 @@ def _middle_exit(source: bytearray) -> None:
     start, pointer, end = 25437, 187, 25514
     code = _RouteEmitter(pointer)
     code.walk(189)
-    code.jump()
+    code.jump_walked()
     code.crazy(88)
     code.rotate_selector(3)
     code.long(89)
     code.rotate(40)
-    code.jump()
+    code.jump_walked()
     code.rotate(37)
     code.reset()
     code.jump(landing=104)
     code.jump(105, _PREFIX_RETURN)
     code.jump(_PREFIX_RETURN, 93)
-    code.jump()
-    code.jump()
+    code.jump_walked()
+    code.jump_walked()
     code.crazy()
     code.long(89)
     code.reset()
     code.jump(129)
-    code.jump(1)
+    code.jump_walked(1)
     code.crazy()
     code.jump(89, _LONG_HUB)
     code.rotate(_LONG_HUB)
@@ -231,7 +235,7 @@ def _middle_exit(source: bytearray) -> None:
 def _lower_exit(source: bytearray) -> None:
     start, pointer, end = 12271, 165, 12389
     code = _RouteEmitter(pointer)
-    code.jump(166)
+    code.jump_walked(166)
     code.jump(landing=104)
     code.crazy(105)
     code.long(109)
@@ -241,22 +245,22 @@ def _lower_exit(source: bytearray) -> None:
     code.return_to_all_twos()
     code.crazy(115)
     code.short(117)
-    code.jump()
+    code.jump_walked()
     code.crazy(115)
     code.crazy(118)
     for target in (118, 61):
-        code.jump()
-        code.jump(38)
+        code.jump_walked()
+        code.jump_walked(38)
         code.jump(landing=_PREFIX_RETURN)
         if target == 118:
             code.jump(_PREFIX_NEIGHBOR, 59)
-            code.jump()
+            code.jump_walked()
         else:
             code.jump(_PREFIX_RETURN, 60)
         code.crazy(target)
     code.jump(landing=_LONG_HUB)
     code.jump(_LONG_HUB + 2)
-    code.jump()
+    code.jump_walked()
     code.jump(landing=_PREFIX_RETURN)
     code.jump(_PREFIX_RETURN, 60)
     code.crazy(61)
@@ -269,15 +273,15 @@ def _lower_exit(source: bytearray) -> None:
     code.crazy(126)
     code.jump(134, 157)
     code.crazy()
-    code.jump(159)
+    code.jump_walked(159)
     code.return_to_readout()
     code.crazy()
     code.rotate()
-    code.jump()
+    code.jump_walked()
     code.jump(52, 127)
     code.rotate(128)
     code.jump()
-    code.jump()
+    code.jump_walked()
     code.rotate()
     code.jump(landing=_PREFIX_RETURN)
     code.jump(_PREFIX_RETURN, 60)

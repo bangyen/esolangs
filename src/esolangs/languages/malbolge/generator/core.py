@@ -291,7 +291,10 @@ def _seed_g(m: int) -> int:
     Trits 0..2 are 2 where ``m``'s bits are 1.  ``m`` in 1..6 sets some but
     not all, so no label's hubs reach the top block or fall below 6561.
     """
-    return 54 + sum(two for k, two in enumerate((2, 6, 18)) if m >> k & 1)
+    seed = 2
+    for k in reversed(range(3)):
+        seed = 3 * seed + 2 * ((m >> k) & 1)
+    return seed
 
 
 def _operand_cells() -> dict[str, tuple[int, ...]]:

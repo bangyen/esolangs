@@ -18,16 +18,17 @@ from .packed_layout import (
     _PREFIX_WALK_LIMIT,
     _SPILL_BRANCH,
     _SPILL_DISPATCH,
+    _SPILL_FOLDS,
     _SPILL_MARKER_BASE,
+    _SPILL_RADIX,
     _SPILL_SELECTOR,
     _column_marker,
 )
 
 _SHADOW_WALK_OFFSETS = (160, 296, 314, 377, 404, 647, 648, 727)
-_PLACES = (1, 9, 81)
-_HOLES = (7, 8, 3)
+_PLACES = tuple(_SPILL_RADIX**axis for axis in range(len(_SPILL_FOLDS)))
 _SCALES = (3, 1, 1)
-_AXES = {24908: 0, 11786: 1, 31388: 2}
+_AXES = {entry: axis for axis, entry in enumerate(_SPILL_FOLDS)}
 _SHADOW_WORD = _ENCRYPTED_PREFIX_WORDS[-1]
 
 type _Slot = tuple[int, int]
@@ -111,10 +112,19 @@ def _axis(
     return _AXES.get(frame.machine.memory[target] + 1)
 
 
+def _missing_digit(residues: set[int], place: int) -> int:
+    """The one digit left available for spills along this axis."""
+    (missing,) = set(range(_SPILL_RADIX)).difference(
+        residue // place % _SPILL_RADIX for residue in residues
+    )
+    return missing
+
+
 def _geometric(
     residues: set[int], banks: set[int], fixed: set[int], palette: dict[int, int]
 ) -> _Options:
     """Derive legal marker glyphs for the free slot in each direction."""
+    holes = tuple(_missing_digit(residues, place) for place in _PLACES)
     choices: _Options = {}
     for residue in sorted(residues):
         options: dict[int, _Choice] = {}
@@ -125,8 +135,8 @@ def _geometric(
                 continue
             axis = palette[glyph]
             place = _PLACES[axis]
-            digit = residue // place % 9
-            word = residue + 1 + (_HOLES[axis] - digit) * place
+            digit = residue // place % _SPILL_RADIX
+            word = residue + 1 + (holes[axis] - digit) * place
             if any(bank + word in fixed for bank in banks):
                 continue
             bit = (digit // _SCALES[axis] + 1) % 3
@@ -231,7 +241,7 @@ def _place(options: _Options, shadow: int) -> dict[int, _Slot]:
     for place, scale in zip(_PLACES, _SCALES, strict=True):
         counts: defaultdict[int, int] = defaultdict(int)
         indices = {}
-        for digit in sorted({r // place % 9 for r in options}):
+        for digit in sorted({r // place % _SPILL_RADIX for r in options}):
             slot = (digit // scale + 1) % 3
             indices[digit] = (slot, counts[slot])
             counts[slot] += 1
@@ -240,7 +250,7 @@ def _place(options: _Options, shadow: int) -> dict[int, _Slot]:
     ranks = {}
     for residue in options:
         coords = [
-            index[residue // place % 9]
+            index[residue // place % _SPILL_RADIX]
             for index, place in zip(slot_classes, _PLACES, strict=True)
         ]
         boxes[tuple(slot for slot, _ in coords)].append(residue)

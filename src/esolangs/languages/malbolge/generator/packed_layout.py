@@ -1,15 +1,19 @@
 """Shared addresses of the packed decoder's code and operand regions."""
 
-from esolangs.languages.malbolge.interpreter import _XLAT2
+from esolangs.languages.malbolge.interpreter import _XLAT2, _crazy
 
-from .isa import _ALL1, _SOURCE_BYTES, _char_for
+from .isa import _ALL1, _ALL2, _SOURCE_BYTES, _char_for, _g, _rot
 
 # Spill navigation and column dispatch.
 _SPILL_DISPATCH = 5024
 _SPILL_BRANCH = 5046
 
-_BANK = 3**6
-_SPILL_MARKER_BASE = 57592
+# A bank has three axes, one two-trit digit per axis.
+_SPILL_RADIX = 3**2
+_SPILL_FOLDS = (24908, 11786, 31388)
+_BANK = _SPILL_RADIX ** len(_SPILL_FOLDS)
+# The upper four trits are 2221; the low three digits carry the bank residue.
+_SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
 _COLUMN_COUNT = 3**5
 _HIGH_OPERAND_OFFSET = 79
 _COLUMN_MARKER_BASE = 51031
@@ -24,112 +28,55 @@ _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
 _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 _MIDDLE_SLOT_OPERAND = 41391
 _LOOKUP = range(5213, 5548)
-_ONE_HUB = 41551
-_SHORT_HUB = 45925
-_LONG_HUB = 54673
+
+
+def _return_hub(seed_cell: int) -> int:
+    """Rotate the walked seed three times and apply the hub fill to an all-ones cell."""
+    rotated = _rot(_rot(_rot(_g(seed_cell))))
+    fill = _crazy(rotated, _ALL2)
+    return _crazy(fill, _ALL1) + 1
+
+
+_SHORT_HUB = _return_hub(160)
+_ONE_HUB = _return_hub(96)
+_LONG_HUB = _return_hub(73)
 
 # Printer entries and taps are indexed by the same output slot.
 _PRINTERS = (4513, 4663, 4585)
 _TAPS = (139, 127, 130)
+_PRIMARY_SLOTS = len(_TAPS)
+_PRIMARY_MASK = (1 << _PRIMARY_SLOTS) - 1
+_ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 
-# Pointer cells whose every jump leaves D at one landing.  104 of the 116
-# change value between jumps (16 recorded runs), so only the value a jump
-# reads is fixed.  Other jump operands land in several places, so their calls
-# name the landing.
+# Column lookup computes its glyph from the difference of the high and low
+# operands. Multiplication by the stride preserves the three marker lanes.
+_LOOKUP_GLYPH_BIAS = 19745
+_LOOKUP_ORIGIN = 5113
+_LOOKUP_STRIDE = 3
+_LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
+
+# Fixed destinations for operands that do not use the walked NOP rule.
+# Even a fixed return can hold another value between jumps.
 _POINTERS = {
-    0: 34,
-    1: 86,
-    2: 63,
-    3: 60,
-    4: 82,
-    8: 52,
     34: _PREFIX_RETURN,
-    38: 35,
-    39: 72,
-    41: 36,
-    42: 59,
     43: _SHORT_HUB,
-    45: 112,
     46: _PREFIX_RETURN,
-    48: 126,
     54: 40,
-    58: 90,
-    59: 118,
-    61: 100,
-    64: 85,
-    65: 47,
-    69: 99,
-    71: 107,
-    72: 125,
     75: _LONG_HUB,
-    77: 74,
-    78: 62,
-    79: 95,
-    80: 119,
-    81: 55,
-    85: 66,
-    92: 75,
-    93: 113,
-    95: 86,
     96: _LONG_HUB,
     97: _SHORT_HUB,
-    98: 82,
-    99: 44,
     100: 77,
-    103: 93,
-    106: 45,
-    108: 91,
-    110: 73,
-    111: 42,
-    113: 88,
     118: _PREFIX_RETURN,
-    119: 37,
     121: _ONE_HUB,
     128: _PREFIX_RETURN,
     129: 0,
-    132: 35,
-    133: 72,
-    135: 36,
-    138: 108,
-    139: 112,
     140: _PREFIX_RETURN,
-    142: 126,
-    144: 69,
-    145: 121,
     147: _PREFIX_RETURN,
-    148: 40,
     149: _PREFIX_RETURN,
     150: 1,
-    152: 90,
     154: 51097,
-    156: 98,
-    159: 47,
-    161: 110,
-    162: 58,
-    163: 99,
-    166: 125,
-    168: 48,
-    169: 49,
-    171: 74,
-    175: 55,
-    178: 50,
-    181: 105,
-    183: 51,
-    188: 34,
-    189: 86,
-    191: 60,
-    193: 44,
-    196: 52,
     198: 1,
-    199: 92,
-    200: 45,
-    204: 73,
     206: 81,
-    208: 124,
-    210: 102,
-    231: 79,
-    236: 126,
-    237: 86,
     4263: 49,
     4332: 74,
     5336: 121,
@@ -183,4 +130,32 @@ def _lookup_glyph(word: int, raw: int) -> int:
 def _lookup_base(word: int, raw: int, marker: int) -> int:
     """Return the payload's lookup address before adding a printer tap."""
     high = _char_for("p", _high_cell(word))
-    return 5113 + 3 * _char_for("p", 19745 + high - raw) - marker
+    glyph = _char_for("p", _LOOKUP_GLYPH_BIAS + high - raw)
+    return _LOOKUP_ORIGIN + _LOOKUP_STRIDE * glyph - marker
+
+
+def _short_hub_cell(k: int) -> bool:
+    """Return whether the walked pointer cell will name the short hub."""
+    residue = k % 20
+    return 37 <= k < 125 and (
+        residue in (4, 10, 17)
+        or (residue == 3 and k < 83)
+        or (residue == 11 and k >= 91)
+    )
+
+
+def _one_hub_cell(k: int) -> bool:
+    """Return whether the walked pointer cell will name the one hub."""
+    residue = k % 20
+    return 40 <= k < 128 and (
+        residue in (0, 7, 14) or (residue == 13 and k <= 73) or k == 121
+    )
+
+
+def _long_hub_cell(k: int) -> bool:
+    residue = k % 20
+    return (
+        (residue in (2, 9, 16) and k != 36)
+        or (residue == 15 and k <= 75)
+        or (residue == 3 and k >= 103)
+    )

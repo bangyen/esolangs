@@ -38,6 +38,7 @@ from .lookup_independent import (
 from .packed_layout import (
     _LOOKUP,
     _ONE_HUB,
+    _PRIMARY_MASK,
 )
 
 _OUTPUT = 4
@@ -159,7 +160,7 @@ def prepare(physical: int | None = None) -> Prepared:
         occupied = decoder.occupied[word]
         guard = _PAIR_GUARDS.get(word)
         allowed = (_ACTIVE,) if guard is None else (_ACTIVE, guard[0])
-        for answer in range(8):
+        for answer in range(_PRIMARY_MASK + 1):
             if answer & occupied != answer:
                 continue
             if physical is not None and word == _RIGHT_OPERAND and answer != physical:

@@ -102,3 +102,12 @@ def _printable_slot(prefix: int, slots: dict[int, int]) -> int:
 
 def _rot(value: int) -> int:
     return value // 3 + (value % 3) * _ROTATE
+
+
+def _known_write(op: str, accumulator: int | None, word: int | None) -> int | None:
+    """Return the known word written by rotate or crazy, propagating unknown inputs."""
+    if word is None:
+        return None
+    if op == "*":
+        return _rot(word)
+    return None if accumulator is None else _crazy(accumulator, word)

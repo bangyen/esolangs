@@ -89,6 +89,7 @@ from .core import (
 )
 from .emitter import _Page, _Planner, _valid_chars
 from .isa import (
+    _ALL1,
     _CONSTS,
     _ONE_OPERAND,
     _SOURCE_BYTES,
@@ -129,7 +130,7 @@ _GADGET = _digit_gadget()
 #: Gadget groups, one digit each.
 _D_GROUPS = _WORD_TRITS // 2
 #: Trits 1..3 of the reads ``'0'`` and ``'1'`` (48, 49), which agree there.
-_READ_TRITS = (1, 2, 1)
+_READ_TRITS = tuple(ord("0") // 3**k % 3 for k in range(1, 4))
 #: A trit of ``S`` already holding a digit, in :func:`_fold`.
 _DIGIT = -1
 #: A group's ``(u, v)`` at trits 1, 2 and 3.
@@ -327,8 +328,9 @@ def _fold(s: tuple[int, ...], choice: _Choice, group: int) -> tuple[int, ...] | 
     needs ``S_0 = 1``, the rotated trit 0 to be 2, ``v_k = 2`` under each
     digit of ``S`` and ``u_k = 1`` under each digit of the rotated ``S``.
     """
-    u = [0, *(uv[0] for uv in choice), *[1] * 6]
-    v = [0, *(uv[1] for uv in choice), *[2] * 6]
+    high_trits = _WORD_TRITS - 1 - len(choice)
+    u = [0, *(uv[0] for uv in choice), *[1] * high_trits]
+    v = [0, *(uv[1] for uv in choice), *[2] * high_trits]
     # swap12 is crazy(2, .): A's trits above 0 are 0, which keeps 1s and 2s.
     if group == _D_SWAP_V:
         v = [_crazy(0, x) % 3 for x in v]
@@ -379,7 +381,7 @@ def _d_outputs() -> tuple[_Choice, ...]:
     ``S`` starts all-1 (29524) and must end all digits; the test checks the
     result is one of the 2,464 sequences that complete.
     """
-    s: tuple[int, ...] | None = (1,) * 10
+    s: tuple[int, ...] | None = (1,) * _WORD_TRITS
     outputs: list[_Choice] = []
     for group in range(_D_GROUPS):
         assert s is not None, group
@@ -485,7 +487,7 @@ def _readouts(n: int) -> tuple[int, ...]:
     Built group by group over the distinct states, so each group's work is
     done once per state rather than once per row; a held read is ``'0'``.
     """
-    states = [29524]
+    states = [_ALL1]
     for group, init in enumerate(_d_inits()):
         held = _held(n, group)
         free = _READS - held
@@ -498,7 +500,7 @@ def _readouts(n: int) -> tuple[int, ...]:
                 )
                 following.append(_fold_state(init, reads, group, s))
         states = following
-    return tuple(_crazy(s, 29524) for s in states)
+    return tuple(_crazy(s, _ALL1) for s in states)
 
 
 class _Digits(NamedTuple):

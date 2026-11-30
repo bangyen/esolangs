@@ -6,9 +6,7 @@ from collections import deque
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from esolangs.languages.malbolge.interpreter import _crazy
-
-from .isa import _ACTIVE, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for, _rot
+from .isa import _ACTIVE, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for, _known_write
 
 # Holding a source byte fixed, the legal addresses repeat every 94
 # cells. The largest cyclic gap bounds the cost of walking to a legal
@@ -124,12 +122,7 @@ class _Planner:
             self.a = None
         elif op in "p*":
             old = self.mem.get(cell)
-            if op == "*":
-                self.a = None if old is None else _rot(old)
-            elif self.a is not None and old is not None:
-                self.a = _crazy(self.a, old)
-            else:
-                self.a = None
+            self.a = _known_write(op, self.a, old)
             self.mem[cell] = self.a
             self._landings.update(cell, old, self.a)
 
