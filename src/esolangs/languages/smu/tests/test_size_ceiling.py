@@ -183,3 +183,44 @@ def test_frequent_long_names(slots: int, expected: int) -> None:
                                 slots - excess, above, shared, regular, bad
                             )
                             assert cost <= penalty + refund
+
+
+def test_three_character_names() -> None:
+    """Thirteen inputs admit 532 shared keys, of which at most 92 need three chars."""
+    expected = 7688
+    # Through the sixteen-bit level at most 256 keys share, by the
+    # depth-eight edge budget. Below them are <=256+16+4 more. No
+    # three-character name gets >=3 uses: on upper levels at most
+    # floor(1024/3) keys have three uses, and at most 20 are lower.
+    # Indeed, earlier shared indegrees fit twice the missing parents
+    # at the depth-nine frontier, whose remaining edges fit 1024.
+    for above in range(257):
+        for shared in range(257):
+            upper = above + shared
+            named = upper + 20
+            price = 8480 + 4 * (max(0, named - 44) + max(0, named - 440)) - upper
+            max_excess = 1024 - 2 * upper
+            # Completing missing slots costs four each. Spending 4E
+            # covers the E extra references as in the smaller cases.
+            if price + max(0, max_excess - 24) - 4 * (768 - shared) <= expected:
+                continue
+            for excess in range(max_excess + 1):
+                cost = price - 4 * excess + max(0, excess - 24)
+                if cost - 8 * above <= expected:
+                    break
+                cost -= _slot_penalty(1024 - excess, above, shared, 16, 0)
+                if cost <= expected:
+                    continue
+                # With >=21 shared blocks, at least five splits define X,Y.
+                # A child with >t uses has a short, kept name: a long name
+                # that frequent would require 25 upper keys as frequent.
+                if shared >= 21:
+                    t = min(31, 2 + excess // 25)
+                    rare = max(r for r in range(17) if (16 - r) ** 2 + t * r >= shared)
+                    # At most E upper keys have >=3 uses. They get short
+                    # names before twice-used keys, so at most max(E,44)
+                    # blocks are short or have >2 uses. A rare child spoils
+                    # at most t blocks. Each other twice-used long block
+                    # costs <=5 inline and refunds >=3 against forcing it.
+                    cost -= 3 * max(0, shared - max(excess, 44) - t * rare)
+                assert cost <= expected

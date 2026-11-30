@@ -199,21 +199,22 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # long names; test_frequent_long_names handles higher use counts. Rotating
 # 64 or 128 blocks gives the respective attaining programs. At n=12
 # twice-used pads supply the remaining inline savings; _smu_worst attains 4312.
+# At n=13 test_three_character_names accounts for the extra name digit.
 cases = [
     { through = 2, expression = "138+13T/2" },
     { through = 3, expression = "183" },
     { through = 5, expression = "2T+180" },
     { through = 6, expression = "304" },
     { through = 9, expression = "min(2T+156,T+288)" },
-    { through = 10, expression = "1336" },
-    { through = 12, expression = "min(T+288,4312)" },
+    { through = 11, expression = "min(T+312,2336)" },
+    { through = 13, expression = "min(T+216,7688)" },
     { expression = "7T+150" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} (bounds n≥13)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} (bounds n≥14)" }
 
 [semantic_evidence]
 version = 1
