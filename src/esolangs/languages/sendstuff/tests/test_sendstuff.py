@@ -268,3 +268,10 @@ def test_wide_decimal_values_are_accepted_by_numeric_output() -> None:
         api.run(">(InputNumber >(Output))", stdin="65", limits=limits).unwrap().output
         == "A"
     )
+
+
+def test_deep_forwarding_macros() -> None:
+    chain = "".join(f"@m{i}(!m{i + 1} 0)" for i in range(2000))
+    assert _run(chain + "@m2000(>(OutputNumber)) >(Constant 7 !m0 0)") == "7"
+    with pytest.raises(ValueError, match="'m0' invokes itself"):
+        _run(chain + "@m2000(!m0 0) >(Constant 7 !m0 0)")

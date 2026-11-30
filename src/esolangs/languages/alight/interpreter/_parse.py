@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from fractions import Fraction
 from typing import Literal, NamedTuple
 
@@ -309,6 +310,17 @@ def _command_expr(
     return expr
 
 
+def _binary_postorder(expr: _Bin) -> Iterator[_Expr]:
+    """Yield operands and then their operator, for either expression syntax."""
+    pending: list[tuple[_Expr, bool]] = [(expr, False)]
+    while pending:
+        node, ready = pending.pop()
+        if isinstance(node, _Bin) and not ready:
+            pending.extend(((node, True), (node.right, False), (node.left, False)))
+        else:
+            yield node
+
+
 def _replace_first(expr: _Expr, value: _Value) -> tuple[_Expr, bool]:
     """Return ``expr`` with its first call replaced, and whether one was."""
     if isinstance(expr, (_Num, _Val, _SpecialNode, _Var)):
@@ -317,11 +329,17 @@ def _replace_first(expr: _Expr, value: _Value) -> tuple[_Expr, bool]:
         inner, done = _replace_first(expr.operand, value)
         return _Not("not", inner), done
     if isinstance(expr, _Bin):
-        left, done = _replace_first(expr.left, value)
-        if done:
-            return _Bin("bin", expr.op, left, expr.right), True
-        right, done = _replace_first(expr.right, value)
-        return _Bin("bin", expr.op, left, right), done
+        operands: list[_Expr] = []
+        done = False
+        for original in _binary_postorder(expr):
+            item = original
+            if isinstance(item, _Bin):
+                right = operands.pop()
+                item = _Bin("bin", item.op, operands.pop(), right)
+            elif not done:
+                item, done = _replace_first(item, value)
+            operands.append(item)
+        return operands.pop(), done
     items = expr.items if isinstance(expr, _List) else expr.args
     # A copy: replacing in place up to the first call keeps the unprocessed
     # tail, which an early return must not drop.
@@ -344,7 +362,12 @@ def _first_call_or_none(expr: _Expr, name: str) -> _Call | None:
     if isinstance(expr, _Not):
         children = [expr.operand]
     elif isinstance(expr, _Bin):
-        children = [expr.left, expr.right]
+        for operand in _binary_postorder(expr):
+            if not isinstance(operand, _Bin):
+                found = _first_call_or_none(operand, name)
+                if found is not None:
+                    return found
+        return None
     else:
         children = expr.items if isinstance(expr, _List) else expr.args
     for child in children:

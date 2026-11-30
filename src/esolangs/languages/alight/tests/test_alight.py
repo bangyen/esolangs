@@ -936,3 +936,24 @@ class TestPureTransition:
         while not machine.halted:
             machine.step()
         assert io.events == [("print", 65), ("read", ord("B"))]
+
+
+def test_deep_binary_chain_resumes_after_a_call() -> None:
+    expression = "twice{33}" + "-0" * 2000 + "-1"
+    assert (
+        _run([f"begin;var v;set v {expression};out v;end;", "func twice{n};end n+n;"])
+        == "A"
+    )
+
+    postfix = "65 " + "0 " * 2000 + "+" * 2000
+    io = ScriptedIO()
+    run(f"begin;var v;set v {postfix};out v;end;", io, expression_syntax="postfix")
+    assert io.getvalue() == "A"
+
+
+def test_deep_binary_chain_keeps_an_in_place_list_update() -> None:
+    expression = "len{at{l,0.5,66}}" + "+0" * 2000
+    source = (
+        f'begin;var l;set l "A";var v;set v {expression};set v at{{l,0.5}};out v;end;'
+    )
+    assert _run([source]) == "B"

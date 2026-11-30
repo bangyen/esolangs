@@ -4,6 +4,7 @@ from typing import overload
 
 from esolangs.languages.alight.interpreter._parse import (
     _Bin,
+    _binary_postorder,
     _Call,
     _Expr,
     _List,
@@ -128,14 +129,18 @@ def _replace_node(
         memo[key] = node
         return node
     if isinstance(root, _Bin):
-        left = _replace(root.left, old, updated, memo)
-        right = _replace(root.right, old, updated, memo)
-        if left is root.left and right is root.right:
-            memo[key] = root
-            return root
-        node = _Bin("bin", root.op, left, right)
-        memo[key] = node
-        return node
+        operands: list[_Expr] = []
+        for item in _binary_postorder(root):
+            if isinstance(item, _Bin):
+                right, left = operands.pop(), operands.pop()
+                if id(item) not in memo:
+                    memo[id(item)] = (
+                        item
+                        if left is item.left and right is item.right
+                        else _Bin("bin", item.op, left, right)
+                    )
+            operands.append(_replace(item, old, updated, memo))
+        return operands.pop()
     if isinstance(root, _List):
         items = [_replace(item, old, updated, memo) for item in root.items]
         if all(new is current for new, current in zip(items, root.items, strict=True)):

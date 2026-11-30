@@ -244,3 +244,7 @@ class TestContract(EmptyProgramContract, CycleContract):
     # ``-`` alternates the mapping's sign, so ``[-]`` never empties it and
     # its sum flips between the input and nothing: the state repeats.
     looping_program = "[-]"
+
+
+def test_deep_single_branch_sums() -> None:
+    assert _run("(" * 2000 + "i" + ")" * 2000) == "[1]"

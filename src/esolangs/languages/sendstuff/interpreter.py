@@ -162,10 +162,20 @@ class _Expander:
         self.macros = macros
         self.count = 0
 
-    def expand(self, text: str, active: tuple[str, ...] = ()) -> str:
+    def expand(self, text: str) -> str:
         out: list[str] = []
         pos = 0
-        while (bang := text.find("!", pos)) >= 0:
+        active: set[str] = set()
+        callers: list[tuple[str, int, str]] = []
+        while True:
+            bang = text.find("!", pos)
+            if bang < 0:
+                out.append(text[pos:])
+                if not callers:
+                    return "".join(out)
+                text, pos, macro = callers.pop()
+                active.remove(macro)
+                continue
             out.append(text[pos:bang])
             name = _MACRO_NAME.match(text, bang + 1)
             if name is None:
@@ -190,9 +200,10 @@ class _Expander:
             self.count += 1
             body = self.macros[macro]
             body = body.replace("$", f"\0{self.count}").replace("%", arg)
-            out.append(self.expand(body.replace("\0", "$"), (*active, macro)))
-        out.append(text[pos:])
-        return "".join(out)
+            callers.append((text, pos, macro))
+            active.add(macro)
+            text = body.replace("\0", "$")
+            pos = 0
 
 
 class _Program(NamedTuple):

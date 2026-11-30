@@ -6,6 +6,7 @@ from esolangs.exceptions import HaltError
 from esolangs.languages.alight.interpreter._hints import Hint
 from esolangs.languages.alight.interpreter._parse import (
     _Bin,
+    _binary_postorder,
     _Call,
     _Expr,
     _List,
@@ -69,14 +70,19 @@ class _Expressions:
                 return node, pending
             return _Val("val", self.evaluate(node)), None
         if isinstance(expr, _Bin):
-            left, pending = self.reduce(expr.left)
-            if pending is not None:
-                return _Bin("bin", expr.op, left, expr.right), pending
-            right, pending = self.reduce(expr.right)
-            node = _Bin("bin", expr.op, left, right)
-            if pending is not None:
-                return node, pending
-            return _Val("val", self.evaluate(node)), None
+            operands: list[_Expr] = []
+            pending = None
+            for original in _binary_postorder(expr):
+                item = original
+                if isinstance(item, _Bin):
+                    right = operands.pop()
+                    item = _Bin("bin", item.op, operands.pop(), right)
+                    if pending is None:
+                        item = _Val("val", self.evaluate(item))
+                elif pending is None:
+                    item, pending = self.reduce(item)
+                operands.append(item)
+            return operands.pop(), pending
         if isinstance(expr, _List):
             items, pending = self._reduce_all(expr.items)
             if pending is not None:
