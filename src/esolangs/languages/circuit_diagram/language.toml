@@ -148,12 +148,13 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 corpus = "esolangs.languages.circuit_diagram.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
-expression = "2n + 1"
-exact = false
+expression = "G"
+source_terms = { names = ["G"], provider = "esolangs.languages.circuit_diagram.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: atomic muxes only shorten paths" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. G counts generations through quiescence" }
 
 [resource_evidence.workspace]
 expression = "C*(n+2)+(1-C)*(7T/2+2n-5+min(1,max(0,n-7))*(7T/2-4))"
