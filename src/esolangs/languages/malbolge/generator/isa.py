@@ -6,13 +6,17 @@ from collections.abc import Iterable
 
 from esolangs.languages.malbolge.interpreter import _XLAT1, _XLAT2, _crazy
 
+_ENCODING_PERIOD = len(_XLAT1)
+_SOURCE_BYTES = range(ord("!"), ord("~") + 1)
+_NOP_OFFSET = _XLAT1.index("o")
+
 _WORD_TRITS = 10
 _WORDS: int = 3**_WORD_TRITS
 #: Weight of the top trit, which ``_rot`` moves the low trit to.
 _ROTATE = _WORDS // 3
 #: The all-1 and all-2 words, and the constants cells 5..7 hold: 0, all-1, all-2.
-_ALL1 = 29524
-_ALL2 = 59048
+_ALL2 = _WORDS - 1
+_ALL1 = _ALL2 // 2
 _CONSTS = (0, _ALL1, _ALL2)
 # With A = all-2, crazy fixes 0 and swaps 1 and 2 on each operand trit.
 _ZERO_OPERAND = _crazy(_ALL2, ord("0"))
@@ -23,23 +27,23 @@ _ACTIVE = "ji*p</vo"
 
 def _f(address: int) -> int:
     """Return the unique NOP character at ``address``."""
-    return 33 + ((35 - address) % 94)
+    return _SOURCE_BYTES.start + ((_NOP_OFFSET - address) % _ENCODING_PERIOD)
 
 
 def _g(address: int) -> int:
     """Return a cell's value after the instruction pointer has executed it."""
-    return ord(_XLAT2[_f(address) - 33])
+    return ord(_XLAT2[_f(address) - _SOURCE_BYTES.start])
 
 
 def _char_for(op: str, address: int) -> int:
     """Return a source character that deciphers to ``op`` at ``address``."""
-    return 33 + ((_XLAT1.index(op) - address) % 94)
+    return _SOURCE_BYTES.start + ((_XLAT1.index(op) - address) % _ENCODING_PERIOD)
 
 
 #: ``value -> addresses with that ``g`` value``; ``g`` has period 94 and
 #: every value in 33..126 occurs, so each value has one or two addresses.
 _G_ADDRESSES: dict[int, tuple[int, ...]] = {}
-for _address in range(127):
+for _address in range(_SOURCE_BYTES.stop):
     _G_ADDRESSES.setdefault(_g(_address), ())
     _G_ADDRESSES[_g(_address)] += (_address,)
 
@@ -60,7 +64,9 @@ def _progression(value: int, lo: int, hi: int) -> range:
     ``g`` has period 94, so they are ``lo + (r - lo) % 94`` and every 94th
     after it, ``r`` being the value's first address.
     """
-    return range(lo + (_G_ADDRESSES[value][0] - lo) % 94, hi, 94)
+    return range(
+        lo + (_G_ADDRESSES[value][0] - lo) % _ENCODING_PERIOD, hi, _ENCODING_PERIOD
+    )
 
 
 def _first_free(
@@ -88,8 +94,8 @@ def _printable_slot(prefix: int, slots: dict[int, int]) -> int:
     """Assign trits 0 and 4 to the next cell sharing trits 1 through 3."""
     slot = slots.get(prefix, 0)
     upper, bottom = divmod(slot, 2)
-    word = prefix + bottom + 81 * (upper + (prefix < 33))
-    assert 33 <= word <= 126, (prefix, slot)
+    word = prefix + bottom + 3**4 * (upper + (prefix < _SOURCE_BYTES.start))
+    assert word in _SOURCE_BYTES, (prefix, slot)
     slots[prefix] = slot + 1
     return word
 

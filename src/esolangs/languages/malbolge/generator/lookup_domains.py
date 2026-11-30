@@ -5,7 +5,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
+from esolangs.languages.malbolge.generator.isa import (
+    _ACTIVE,
+    _SOURCE_BYTES,
+    _WORDS,
+    _char_for,
+)
 from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
@@ -50,8 +55,8 @@ def _rejoins(
                 values = ()
             for raw_value in (*values, memory[pointer]):
                 value = raw_value
-                if start <= pointer < pc and 33 <= value <= 126:
-                    value = ord(_XLAT2[value - 33])
+                if start <= pointer < pc and value in _SOURCE_BYTES:
+                    value = ord(_XLAT2[value - _SOURCE_BYTES.start])
                 following.add((value + 1) % _WORDS)
         pointers = following
     return pointers == {86}
@@ -80,7 +85,7 @@ def _glyph_domains(
     }
     machine = _Machine(decoder.source.decode("ascii"), ScriptedIO("0" * 17))
     remaining = set(_GUARDS)
-    palette = set(range(33, 127))
+    palette = set(_SOURCE_BYTES)
     for _ in range(12000):
         _, pc, _, halted = machine.state
         if halted:

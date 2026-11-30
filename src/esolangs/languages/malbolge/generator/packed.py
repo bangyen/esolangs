@@ -16,6 +16,8 @@ from typing import NamedTuple
 from esolangs.languages.malbolge.generator.digits import _readouts
 from esolangs.languages.malbolge.generator.isa import (
     _ACTIVE,
+    _ENCODING_PERIOD,
+    _SOURCE_BYTES,
     _WORDS,
     _char_for,
 )
@@ -24,7 +26,6 @@ from esolangs.runtime.io import ScriptedIO
 
 from .decoder_routes import _write_decoder_routes
 from .decoder_tail import _write_decoder_tail
-from .emitter import _ENCODING_PERIOD
 from .packed_layout import (
     _BANK,
     _HIGH_OPERAND_OFFSET,
@@ -332,7 +333,7 @@ def _decoder() -> _Decoder:
     _write_column_returns(source, columns)
     machine = _Machine(source.decode("ascii"), ScriptedIO("0" * 17))
     _at(machine, _PRINTERS[0])
-    hubs = tuple(machine.memory[v + 4] + 1 for v in range(127))
+    hubs = tuple(machine.memory[v + 4] + 1 for v in range(_SOURCE_BYTES.stop))
     return _Decoder(bytes(source), hubs, locations, occupied, columns)
 
 

@@ -8,7 +8,7 @@ from typing import NamedTuple
 from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
-from .isa import _ACTIVE, _WORDS, _char_for
+from .isa import _ACTIVE, _SOURCE_BYTES, _WORDS, _char_for
 from .packed_layout import (
     _BANK,
     _COLUMN_COUNT,
@@ -64,7 +64,7 @@ def _values(frame: _State, domains: _Domains, address: int) -> tuple[int, ...]:
         return (actual,)
     values = domains[address]
     if 29524 <= address <= 29527 and (address != 29524 or frame.returned):
-        values = tuple(ord(_XLAT2[v - 33]) for v in values)
+        values = tuple(ord(_XLAT2[v - _SOURCE_BYTES.start]) for v in values)
     return (*values, actual)
 
 
@@ -84,8 +84,8 @@ def _walk(frame: _State, domains: _Domains, markers: set[int], glyph: int) -> se
         for d in states:
             for operand in _values(frame, domains, d):
                 value = operand
-                if _SPILL_DISPATCH <= d < pc and 33 <= operand <= 126:
-                    value = ord(_XLAT2[operand - 33])
+                if _SPILL_DISPATCH <= d < pc and operand in _SOURCE_BYTES:
+                    value = ord(_XLAT2[operand - _SOURCE_BYTES.start])
                 following.add((value + 1) % _WORDS)
         states = following
     return states
@@ -280,7 +280,7 @@ def _spill_locations(
     zero = _stage(source, 0)
     simple = {
         raw: axis
-        for raw in range(33, 127)
+        for raw in _SOURCE_BYTES
         if (axis := _axis(zero, {}, markers, raw)) is not None
     }
     potential = _geometric(residues, banks, fixed, simple)
