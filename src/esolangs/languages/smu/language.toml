@@ -172,21 +172,42 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Complete and expand the upper tree as above: T/4 unit references and
 # T/4-1 three-character splits. Total <=143+12+32+104+T-3=T+288.
 # At n=8 the 64-slot deficit >=64-12 also implies the looser 2T+156.
-# At n=7,8 the smaller ceiling is attained by _smu_worst.
+# At n=9 price the DAG with every shared key named. For fixed delimiters,
+# the generator only shortens this encoding: each bottom-up inline choice
+# is priced while all its parents are still represented once. For an
+# omitted delimiter the forced DAG has no more occurrences than the
+# compact first pass (inlining copies bodies), hence at most four.
+# Charge 12 total for delimiter definitions or expansions as before.
+#
+# Let m be the distinct nodes at depth d. If Q earlier/current nodes
+# have >=a incoming edges, (a-1)Q+m <= 2^d: each level has at most
+# twice its previous node count in edges, and each shared key uses
+# a-1 extra edges. At depth 5, m<=32; depth 6 adds <=2m/a such keys.
+# Through depth 6 this gives <=32 shared keys (a=2) and <=21 with
+# three or more uses (a=3). The last two depths add <=16+4. Thus
+# at most 52 keys are named, and all beyond the first 44 have two uses
+# because names are assigned in decreasing use count.
+#
+# With unit names, completing and expanding the tree above its four-bit
+# slots saves at least one character per shared upper key in the forced
+# DAG versus the T+288 ceiling. Each long name costs four extra (two
+# delimiters and two uses). If there are L>0 long names, at least
+# 44+L-20=24+L keys are upper, and 24+L>=4L since L<=8.
+# Thus T+288 still holds. _smu_worst attains the smaller cap at n=7..9.
 cases = [
     { through = 1, expression = "151" },
     { through = 2, expression = "164" },
     { through = 3, expression = "183" },
     { through = 5, expression = "2T+180" },
     { through = 6, expression = "304" },
-    { through = 8, expression = "min(2T+156,T+288)" },
+    { through = 9, expression = "min(2T+156,T+288)" },
     { expression = "7T+150" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=8" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=9" }
 
 [semantic_evidence]
 version = 1
