@@ -71,6 +71,7 @@ _REJOIN_MASK = _rotate_word(
 )
 _LOOKUP_REJOIN_CELL = _crazy(_REJOIN_MASK, _g(_LOOKUP_REJOIN_POINTER)) + 1
 _MIDDLE_EXIT_CELL = _LOOKUP_REJOIN_CELL - 1
+_REJOIN_SEED_CELL = _MIDDLE_EXIT_CELL - 1
 
 # Each return hub dispatches one two-trit axis of the spill bank.
 _SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)

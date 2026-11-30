@@ -8,6 +8,7 @@ from .packed_layout import (
     _PALETTE_POINTER_CELL,
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
+    _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SKIP_SPILL_CELL,
@@ -103,7 +104,7 @@ def _first_digit(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(173)
     code.crazy()
-    code.mix(185, _LOOKUP_REJOIN_CELL)
+    code.mix(_REJOIN_SEED_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(_SKIP_SPILL_CELL)
     code.mix(_ZERO_CELL, 202)
     code.crazy()

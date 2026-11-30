@@ -22,6 +22,7 @@ from .packed_layout import (
     _PREFIX_SHADOW,
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
+    _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHADOW_ROTATION_OFFSET,
@@ -142,7 +143,7 @@ def _marker_handoff() -> _Marker:
     code.rotate()
     code.mix(_READOUT_REGISTER, _MIDDLE_BRIDGE_CELL)
     code.rotate(182)
-    code.mix(185, 196)
+    code.mix(_REJOIN_SEED_CELL, 196)
     code.crazy()
     code.mix(_ZERO_CELL, 199)
 

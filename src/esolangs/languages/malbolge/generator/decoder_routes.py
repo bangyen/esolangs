@@ -31,6 +31,7 @@ from .packed_layout import (
     _PREFIX_SHADOW,
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
+    _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
@@ -306,7 +307,7 @@ def _select_payload(
     code.rotate(_PALETTE_POINTER_CELL)
     code.mix(150, 151)
     code.crazy(182)
-    code.rotate(185)
+    code.rotate(_REJOIN_SEED_CELL)
     code.return_walked(35, advance=1)
     code.crazy()
     code.reset()

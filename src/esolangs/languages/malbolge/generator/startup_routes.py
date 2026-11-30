@@ -33,6 +33,7 @@ from .packed_layout import (
     _PREFIX_SHADOW,
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
+    _REJOIN_SEED_CELL,
     _ROTATION_SEED_CELL,
     _SHORT_HUB,
     _SKIP_SPILL_CELL,
@@ -102,7 +103,7 @@ def _seed_address_rotations(code: _StartupEmitter) -> None:
     code.crazy(148)
     code.rotate(_MIDDLE_REJOIN_CELL)
     code.mix(_MIDDLE_BRIDGE_CELL, _LOOKUP_MASK_CELL)
-    code.mix(185, _LOOKUP_REJOIN_CELL)
+    code.mix(_REJOIN_SEED_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(194)
     code.rotate(_SKIP_SPILL_CELL)
     code.rotate(201)
@@ -188,7 +189,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.jump()
     code.rotate(_MIDDLE_REJOIN_CELL)
     code.rotate(_MIDDLE_BRIDGE_CELL)
-    code.mix(185, _LOOKUP_REJOIN_CELL)
+    code.mix(_REJOIN_SEED_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(194)
     code.rotate(_SKIP_SPILL_CELL)
     code.rotate()
@@ -236,7 +237,7 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
     code.crazy()
     _stage_residue_word(code)
     code.rotate(_MIDDLE_BRIDGE_CELL)
-    code.rotate(185)
+    code.rotate(_REJOIN_SEED_CELL)
     code.mix(_MIDDLE_EXIT_CELL, _SKIP_SPILL_CELL)
     code.rotate()
     code.jump_walked()
@@ -476,7 +477,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.return_to_rotation_seed()
     code.jump()
     code.mix(_LOWER_EXIT_CELL, 182)
-    code.rotate(185)
+    code.rotate(_REJOIN_SEED_CELL)
     code.mix(_MIDDLE_EXIT_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(190)
     code.mix(194, _SKIP_SPILL_CELL)
