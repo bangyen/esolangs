@@ -243,8 +243,11 @@ def _write_column_returns(
 @cache
 def _decoder() -> _Decoder:
     """Assemble the decoder and follow its three spill routes from reset."""
-    source = bytearray(_char_for("o", k) for k in range(_WORDS))
+    source = bytearray(_WORDS)
     guards, markers = _write_fixed_decoder(source)
+    for pc, glyph in enumerate(source):
+        if not glyph:
+            source[pc] = _char_for("o", pc)
     readouts = _readouts(_DIGITS_N)
     _write_high_dispatch(source, readouts)
     locations, occupied, columns = _allocate_payloads(source, readouts, markers)

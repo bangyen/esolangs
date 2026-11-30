@@ -201,6 +201,13 @@ class _KnownRoute(_RouteEmitter):
         """Return the entry reached by the final code jump."""
         return self.landing(self.pointer - 1)
 
+    def write_dispatch(self, source: bytearray, start: int) -> None:
+        """Place a complete jump-terminated route in unoccupied source cells."""
+        assert self.ops[-1] == "i"
+        end = start + self.size
+        assert not any(source[start:end])
+        self.write(source, start, end)
+
     def write_indirect(self, op: str, addresses: range) -> None:
         """Write through a relative pointer and invalidate every possible alias."""
         assert self._pointer is None

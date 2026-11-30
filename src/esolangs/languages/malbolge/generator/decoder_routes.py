@@ -49,7 +49,7 @@ from .spill_routes import _lower_entry, _lower_exit, _middle_entry, _middle_exit
 
 
 def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = incoming.destination, 45104
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.crazy(170)
     code.jump_walked()
@@ -103,12 +103,12 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     rotate_readout()
     code.rotate(_PALETTE_POINTER_CELL)
     code.jump_code(_PAYLOAD_DISPATCH_CELL)
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code
 
 
 def _middle_bridge(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = incoming.destination, 45194
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.jump_walked(183)
     code.return_to_readout()
@@ -127,12 +127,12 @@ def _middle_bridge(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked()
     code.jump(_READOUT_POINTER_CELL)
     code.jump_code(_MIDDLE_REJOIN_CELL)
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code
 
 
 def _middle_rejoin(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = incoming.destination, 57916
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.jump_walked()
     code.jump_walked()
@@ -163,12 +163,12 @@ def _middle_rejoin(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(_PALETTE_POINTER_CELL)
     code.jump(_READOUT_POINTER_CELL)
     code.jump_code()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code
 
 
 def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = incoming.destination, 18954
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.jump_walked()
     code.return_walked(_ONES_CELL - 1)
@@ -184,8 +184,7 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.crazy(word)
     code.crazy()
     for word in (153, 154, 155):
-        code.jump_walked(159)
-        code.return_walked(_ONES_CELL - 1)
+        code.return_walked(_ONES_CELL - 1, advance=5, links=1)
         code.crazy(word)
         if word < 155:
             code.crazy(word + 1)
@@ -203,8 +202,7 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.mix(_ONES_CELL, 150)
     code.rotate(_READOUT_REGISTER)
-    code.jump_walked(159)
-    code.return_walked(_ONES_CELL - 1)
+    code.return_walked(_ONES_CELL - 1, advance=5, links=1)
     code.mix(_ONES_CELL, 151)
     code.rotate(_MIDDLE_BRIDGE_CELL)
     code.rotate(_PAYLOAD_DISPATCH_CELL)
@@ -227,14 +225,14 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked(166)
     code.crazy(_READOUT_REGISTER)
     code.jump_code(_COLUMN_DISPATCH_CELL)
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code
 
 
 def _select_payload(
     source: bytearray, incoming: _KnownRoute
 ) -> tuple[_KnownRoute, range]:
-    start, end = incoming.destination, 38635
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.jump_walked()
     code.long()
@@ -395,12 +393,12 @@ def _select_payload(
     code.reset()
     code.jump(_READOUT_POINTER_CELL)
     code.jump_code(_LOWER_EXIT_CELL)
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code, markers
 
 
 def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = incoming.destination, 5199
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.jump()
     code.jump_walked()
@@ -465,7 +463,7 @@ def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.jump(_READOUT_POINTER_CELL)
     code.jump_code()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code
 
 

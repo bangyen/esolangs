@@ -199,7 +199,7 @@ def _through_shadow(code: _RouteEmitter) -> None:
 
 
 def _lookup_guard(source: bytearray, incoming: _KnownRoute) -> _Guard:
-    start, end = incoming.destination, 5627
+    start = incoming.destination
     source[start - 1] = _char_for("j", start - 1)
     code = incoming.branch(incoming.pointer)
     code.jump_walked(159)
@@ -215,14 +215,14 @@ def _lookup_guard(source: bytearray, incoming: _KnownRoute) -> _Guard:
     code.follow()
     code.skip(_LOOKUP_OPERAND_OFFSET)
     code.jump_code()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return guard
 
 
 def _lookup_rejoin(
     source: bytearray, incoming: _KnownRoute
 ) -> tuple[_Guard, _KnownRoute]:
-    start, end = incoming.destination, 5947
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.return_walked(61, advance=1)
     code.rotate()
@@ -313,12 +313,12 @@ def _lookup_rejoin(
     code.jump()
     code.crazy()
     code.jump_code(_SKIP_SPILL_CELL)
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return guard, code
 
 
 def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = _PALETTE_LAST_ENTRY, 6176
+    start = _PALETTE_LAST_ENTRY
     code = incoming.branch(None)
     code.skip(_PALETTE_WALK)
     code.write_indirect("*", _PAYLOAD_ADDRESSES)
@@ -368,12 +368,12 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy()
     code.return_walked(48, advance=1)
     code.jump_code()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code
 
 
 def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = incoming.destination, 6560
+    start = incoming.destination
     code = incoming.branch(incoming.pointer)
     code.rotate()
     code.jump_walked()
@@ -485,7 +485,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.rotate(_ROTATION_SEED_CELL)
     code.follow(_PALETTE_POINTER_CELL)
     code.jump_code()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
     return code
 
 
