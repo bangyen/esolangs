@@ -130,14 +130,13 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for n≥{first}. C constant with Q carets. U selects the H×W tree" }
 
 [resource_evidence.workspace]
-# Long rooms exceed the 51-cell floor from the seventh level. Sum their widths geometrically.
-expression = "C*(27+bl(n+4+Q))+(1-C)*(nT+2n+25+bl(2T+57+51(n-1)+min(1,max(0,n-7))*(T/2+272-48n)))+2bl(n)"
-source_terms = { names = ["C", "Q"], provider = "esolangs.languages.streetcode.proof_formulas:workspace_terms" }
-exact = false
+expression = "P + 1 + 2bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.streetcode.proof_formulas:workspace_terms" }
+exact = true
 arities = [6, 7]
 first = 6
 unit = "bits"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}. C marks direct constants and Q counts carets in their fill row" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. P counts steering, pointer and tape peaks" }
 
 [resource_evidence.scaling]
 # n <= 3: the tree alone, 4 rows a leaf, every leaf distinct (parity), 8n + 20
