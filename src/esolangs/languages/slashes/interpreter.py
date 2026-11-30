@@ -28,7 +28,9 @@ from esolangs.runtime.io import IO, _BufferedOutput
 
 #: ``(source, rule)``: the unread program, and the ``(pattern, replacement)``
 #: being applied to it, or ``None`` while reading.
-type _State = tuple[str, tuple[str, str] | None]
+type _Rule = tuple[str, str]
+type _State = tuple[str, _Rule | None]
+type _Core = tuple[str, int, _Rule | None]
 
 
 def _field(source: str) -> tuple[str, str] | None:
@@ -58,24 +60,31 @@ def _rule(source: str) -> _State:
     return second[1], (first[0], second[0])
 
 
-def _advance(state: _State) -> tuple[_State, str]:
-    """Return the state after one substitution or one read, and its output."""
-    source, rule = state
+def _advance(state: _Core) -> tuple[_Core, str]:
+    """Return the next source, cursor and rule, plus one character of output."""
+    source, cursor, rule = state
     if rule is not None:
         pattern, replacement = rule
         if not pattern:
             return state, ""  # an empty pattern matches forever
         at = source.find(pattern)
         if at < 0:
-            return (source, None), ""
-        return (source[:at] + replacement + source[at + len(pattern) :], rule), ""
-    if not source:
+            return (source, 0, None), ""
+        changed = source[:at] + replacement + source[at + len(pattern) :]
+        return (changed, 0, rule), ""
+    if cursor == len(source):
         return state, ""
-    if source[0] == "/":
-        return _rule(source[1:]), ""
-    if source[0] == "\\":
-        return (source[2:], None), source[1:2]
-    return (source[1:], None), source[0]
+    char = source[cursor]
+    cursor += 1
+    if char == "/":
+        rest, rule = _rule(source[cursor:])
+        return (rest, 0, rule), ""
+    if char == "\\":
+        if cursor == len(source):
+            return (source, cursor, None), ""
+        char = source[cursor]
+        cursor += 1
+    return (source, cursor, None), char
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -89,13 +98,24 @@ class _Machine:
     ip_shape = "opaque"
 
     def __init__(self, code: str, io: IO) -> None:
-        self.state: _State = (code, None)
+        self._core: _Core = (code, 0, None)
         self.io = io
         self._writer = _BufferedOutput()
 
     @property
+    def state(self) -> _State:
+        source, cursor, rule = self._core
+        return source[cursor:], rule
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        source, rule = state
+        self._core = source, 0, rule
+
+    @property
     def halted(self) -> bool:
-        return self.state == ("", None)
+        source, cursor, rule = self._core
+        return cursor == len(source) and rule is None
 
     @property
     def ip(self) -> None:
@@ -129,10 +149,10 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        state, output = _advance(self.state)
+        next_core, output = _advance(self._core)
         if output:
             self._writer.write(self.io, output)
-        self.state = state
+        self._core = next_core
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

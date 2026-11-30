@@ -957,3 +957,16 @@ def test_deep_binary_chain_keeps_an_in_place_list_update() -> None:
         f'begin;var l;set l "A";var v;set v {expression};set v at{{l,0.5}};out v;end;'
     )
     assert _run([source]) == "B"
+
+
+@pytest.mark.parametrize("syntax", ["infix", "postfix"])
+def test_deep_list_literal_resumes_its_element_call(syntax: str) -> None:
+    nested = "[" * 2000 + "f{}" + "]" * 2000
+    expression = f"len{{{nested}}}" + ("+64" if syntax == "infix" else "64+")
+    io = ScriptedIO()
+    run(
+        [f"begin;var v;set v {expression};out v;end;", "func f{};end 0;"],
+        io,
+        expression_syntax=syntax,
+    )
+    assert io.getvalue() == "A"

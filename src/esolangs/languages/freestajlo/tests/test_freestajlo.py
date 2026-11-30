@@ -207,3 +207,9 @@ def _check_number_retry(
         assert retry.value.observation == partial
         assert replay.snapshot() == stopped
     assert calls == 3
+
+
+def test_deep_blocks_patch_their_own_jumps() -> None:
+    inside = "1?{" * 2000 + "7:" + "}" * 2000
+    assert _out("0?{0:}{" + inside + "}") == "7"
+    assert _out("0@{" + inside + "}8:") == "8"

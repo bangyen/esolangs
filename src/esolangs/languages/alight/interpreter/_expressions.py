@@ -6,12 +6,13 @@ from esolangs.exceptions import HaltError
 from esolangs.languages.alight.interpreter._hints import Hint
 from esolangs.languages.alight.interpreter._parse import (
     _Bin,
-    _binary_postorder,
     _Call,
     _Expr,
     _List,
     _Not,
     _Num,
+    _postorder,
+    _rebuild,
     _SpecialNode,
     _Val,
     _Value,
@@ -63,56 +64,25 @@ class _Expressions:
             return expr, None
         if isinstance(expr, _Var):
             return _Val("val", self.evaluate(expr)), None
-        if isinstance(expr, _Not):
-            inner, pending = self.reduce(expr.operand)
-            node: _Expr = _Not("not", inner)
-            if pending is not None:
-                return node, pending
-            return _Val("val", self.evaluate(node)), None
-        if isinstance(expr, _Bin):
-            operands: list[_Expr] = []
-            pending = None
-            for original in _binary_postorder(expr):
-                item = original
-                if isinstance(item, _Bin):
-                    right = operands.pop()
-                    item = _Bin("bin", item.op, operands.pop(), right)
-                    if pending is None:
-                        item = _Val("val", self.evaluate(item))
-                elif pending is None:
-                    item, pending = self.reduce(item)
-                operands.append(item)
-            return operands.pop(), pending
-        if isinstance(expr, _List):
-            items, pending = self._reduce_all(expr.items)
-            if pending is not None:
-                return _List("list", items), pending
-            return _Val("val", self.evaluate(_List("list", items))), None
-        if isinstance(expr, _Call):
-            args, pending = self._reduce_all(expr.args)
-            if pending is not None:
-                return _Call("call", expr.name, args), pending
-            if expr.name not in _BUILTINS:
-                return _Call("call", expr.name, args), expr.name
-            # A builtin with every argument resolved: run it now and keep the
-            # value, so a re-entry never runs it again.
-            values = [self.evaluate(a) for a in args]
-            result = _builtin(expr.name, values, self._core.list_update)
-            if isinstance(result, _InPlace):
-                self.rebind(result.old, result.updated)
-                result = result.updated
-            return _Val("val", result), None
-        assert_never(expr)
-
-    def _reduce_all(self, exprs: list[_Expr]) -> tuple[list[_Expr], str | None]:
-        """Reduce ``exprs`` in order, stopping at the first pending call."""
-        done: list[_Expr] = []
-        for i, item in enumerate(exprs):
-            reduced, pending = self.reduce(item)
-            done.append(reduced)
-            if pending is not None:
-                return [*done, *exprs[i + 1 :]], pending
-        return done, None
+        operands: list[_Expr] = []
+        pending = None
+        for original in _postorder(expr):
+            node = _rebuild(original, operands)
+            if pending is None:
+                if isinstance(node, _Call):
+                    if node.name not in _BUILTINS:
+                        pending = node.name
+                    else:
+                        values = [self.evaluate(arg) for arg in node.args]
+                        result = _builtin(node.name, values, self._core.list_update)
+                        if isinstance(result, _InPlace):
+                            self.rebind(result.old, result.updated)
+                            result = result.updated
+                        node = _Val("val", result)
+                elif not isinstance(node, (_Num, _Val, _SpecialNode)):
+                    node = _Val("val", self.evaluate(node))
+            operands.append(node)
+        return operands.pop(), pending
 
     def evaluate(self, expr: _Expr) -> _Value:
         """Evaluate a parsed expression in this frame's namespace.

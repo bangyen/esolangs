@@ -1,15 +1,16 @@
 """Alight alias rewriting: swap one list for another through any value."""
 
-from typing import overload
+from typing import cast, overload
 
 from esolangs.languages.alight.interpreter._parse import (
     _Bin,
-    _binary_postorder,
     _Call,
     _Expr,
     _List,
     _Not,
     _Num,
+    _postorder,
+    _rebuild,
     _SpecialNode,
     _Val,
     _Value,
@@ -114,45 +115,15 @@ def _replace_node(
     cyclic -- only the values they wrap can, and those go through
     :func:`_replace`.
     """
-    key = id(root)
-    if isinstance(root, (_Num, _Var, _SpecialNode)):
-        memo[key] = root
-        return root
-    if isinstance(root, _Val):
-        value = _replace(root.value, old, updated, memo)
-        node: _Expr = root if value is root.value else _Val("val", value)
-        memo[key] = node
-        return node
-    if isinstance(root, _Not):
-        operand = _replace(root.operand, old, updated, memo)
-        node = root if operand is root.operand else _Not("not", operand)
-        memo[key] = node
-        return node
-    if isinstance(root, _Bin):
-        operands: list[_Expr] = []
-        for item in _binary_postorder(root):
-            if isinstance(item, _Bin):
-                right, left = operands.pop(), operands.pop()
-                if id(item) not in memo:
-                    memo[id(item)] = (
-                        item
-                        if left is item.left and right is item.right
-                        else _Bin("bin", item.op, left, right)
-                    )
-            operands.append(_replace(item, old, updated, memo))
-        return operands.pop()
-    if isinstance(root, _List):
-        items = [_replace(item, old, updated, memo) for item in root.items]
-        if all(new is current for new, current in zip(items, root.items, strict=True)):
-            memo[key] = root
-            return root
-        node = _List("list", items)
-        memo[key] = node
-        return node
-    args = [_replace(arg, old, updated, memo) for arg in root.args]
-    if all(new is current for new, current in zip(args, root.args, strict=True)):
-        memo[key] = root
-        return root
-    node = _Call("call", root.name, args)
-    memo[key] = node
-    return node
+    operands: list[_Expr] = []
+    for original in _postorder(root):
+        node = _rebuild(original, operands)
+        key = id(original)
+        if key not in memo:
+            if isinstance(node, _Val):
+                value = _replace(node.value, old, updated, memo)
+                if value is not node.value:
+                    node = _Val("val", value)
+            memo[key] = node
+        operands.append(cast(_Expr, memo[key]))
+    return operands.pop()
