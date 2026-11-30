@@ -264,6 +264,12 @@ def _bytes(value: _Num) -> str:
 
 def _decimal_fraction(text: str) -> Fraction:
     """Read a validated decimal exactly, including above the host digit cap."""
+    # Fraction builds 10**exponent even when the mantissa is zero.
+    exponent_at = re.search("[eE]", text)
+    if exponent_at and all(
+        int(digit) == 0 for digit in text[: exponent_at.start()] if digit.isdecimal()
+    ):
+        return _ZERO
     try:
         return Fraction(text)
     except ValueError as error:

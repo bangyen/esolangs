@@ -344,3 +344,18 @@ class TestThreeXUnmatchedOpen:
 
 def test_retry_replays_a_rejected_numeric_token():
     assert_numeric_token_replayed("3x", "?!", "7/2", "7/2")
+
+
+def test_one_shot_searches_an_unclosed_literal_suffix_once() -> None:
+    class Source(str):
+        searches = 0
+
+        def find(self, sub, *args):
+            self.searches += sub == "]"
+            return super().find(sub, *args)
+
+    source = Source("[ok]" + "[" * 2000 + "3!")
+    io = ScriptedIO()
+    run(source, io)
+    assert io.getvalue() == "ok3"
+    assert source.searches == 2

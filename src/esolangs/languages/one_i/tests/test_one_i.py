@@ -278,3 +278,21 @@ def test_rejected_numeric_input_survives_retry(
         reads=1,
         error_type=error_type,
     )
+
+
+def test_zero_mantissa_skips_decimal_scaling(monkeypatch) -> None:
+    from esolangs.languages.one_i import interpreter
+
+    fraction = interpreter.Fraction
+
+    def checked_fraction(value, *args):
+        if isinstance(value, str) and "1000000" in value:
+            pytest.fail("zero mantissa reached Fraction's exponent scaling")
+        return fraction(value, *args)
+
+    # Isolate the parser so Fraction remains a type in the running machine.
+    with monkeypatch.context() as patch:
+        patch.setattr(interpreter, "Fraction", checked_fraction)
+        for token in ("0e1000000", "-.\u0660E-1000000", "+00.00e+1000000"):
+            assert interpreter._decimal_fraction(token) == 0
+    assert _run("Cp", "0e1000000") == "0"

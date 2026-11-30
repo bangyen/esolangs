@@ -90,7 +90,9 @@ def _evaluate(
         return scalars.get((tag, node.arg1), 0), _WIDTH[tag]
     if tag == "u":
         value, width = _evaluate(node.arg2, scalars, arrays)
-        return _unary(value, width, node.arg1), width
+        for operator in reversed(node.arg1):
+            value = _unary(value, width, operator)
+        return value, width
     if tag == "$":
         left, _ = _evaluate(node.arg1, scalars, arrays)
         right, _ = _evaluate(node.arg2, scalars, arrays)

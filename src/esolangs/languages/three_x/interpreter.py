@@ -168,6 +168,7 @@ class _Machine:
         # ``halted`` is read twice per command -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.code)
+        self._first_unclosed_literal = self.size
         self.state: _State = (0, (), (), ())
 
     # The language's own names.  They are views on the current state rather
@@ -286,11 +287,14 @@ class _Machine:
                 denominator = format_integer(top.denominator)
                 self._print_text(f"{numerator}/{denominator}")
         elif char == "[":
-            if self.ends is None:
-                close = self.code.find("]", ind + 1)
-                target = None if close == -1 else close
-            else:
+            if self.ends is not None:
                 target = self.ends.get(ind)
+            elif ind < self._first_unclosed_literal:
+                close = self.code.find("]", ind + 1)
+                if close == -1:
+                    self._first_unclosed_literal = ind
+                else:
+                    target = close
             self._print_text("" if target is None else self.code[ind + 1 : target])
         self.state = _advance(self.state, self.code, value, target)
 

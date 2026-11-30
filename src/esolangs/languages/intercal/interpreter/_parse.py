@@ -265,8 +265,12 @@ class _Parser:
         if char in "'\"":
             return self.group(char)
         if char in _UNARIES:
-            self.at += 1
-            return _node("u", char, self.unambiguous())
+            operators = []
+            while char and char in _UNARIES:
+                operators.append(char)
+                self.at += 1
+                char = self.peek()
+            return _node("u", "".join(operators), self.unambiguous())
         found = self.literal(".:#,;")
         if found is None:
             raise _fail(
