@@ -24,7 +24,7 @@ from .packed_layout import (
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
-from .route_emitter import _KnownRoute, _RouteEmitter
+from .route_emitter import _KnownRoute, _RouteEmitter, _walked_link
 from .startup_routes import _startup
 
 
@@ -323,7 +323,7 @@ def _palette_return(source: bytearray) -> None:
     code.crazy(_SELECTOR_ROTATION_CELL)
     code.jump_hub(_SHORT_HUB)
     code.jump_cold("v", via=_SHORT_HUB + 2)
-    code.rotate(122)
+    code.rotate(code.hub_operand(_LONG_HUB))
     code.short()
     code.crazy(51)
     code.jump_to(43)
@@ -334,7 +334,7 @@ def _palette_return(source: bytearray) -> None:
     code.jump_walked()
     code.jump_to(_SHORT_HUB)
     code.jump_cold("v", via=_SHORT_HUB + 2)
-    code.rotate(122)
+    code.rotate(code.hub_operand(_LONG_HUB))
     code.jump_to(_LONG_HUB)
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.crazy()
@@ -440,14 +440,14 @@ def _shadow_payload(source: bytearray) -> None:
     code.jump_to(_PREFIX_RETURN)
     code.jump_walked(_PREFIX_RETURN)
     code.short()
-    code.rotate(52)
+    code.rotate(_walked_link(_ONES_CELL - 1))
     code.jump_hub(_SHORT_HUB)
     code.jump_cold("v", via=_SHORT_HUB + 2)
-    code.crazy(122)
+    code.crazy(code.hub_operand(_LONG_HUB))
     for _ in range(2):
         code.jump_hub(_SHORT_HUB)
         code.jump_cold("v", via=_SHORT_HUB + 2)
-        code.rotate(122)
+        code.rotate(code.hub_operand(_LONG_HUB))
     code.crazy(_ROTATION_SEED_CELL)
     code.crazy(_ONES_CELL)
     code.follow(131)
@@ -457,7 +457,7 @@ def _shadow_payload(source: bytearray) -> None:
     code.short()
     code.jump_hub(_SHORT_HUB)
     code.jump_cold("v", via=_SHORT_HUB + 2)
-    code.rotate(122)
+    code.rotate(code.hub_operand(_LONG_HUB))
     code.rotate(_ROTATION_SEED_CELL)
     code.follow(131)
     code.jump_code()

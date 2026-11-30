@@ -108,13 +108,16 @@ class _RouteEmitter:
         self.rotate(operand)
         self.crazy(target)
 
-    def jump_hub(self, hub: int, *, second: bool = False) -> None:
+    def hub_operand(self, hub: int, *, second: bool = False) -> int:
         assert self._hub_masks is not None
         available = self._hub_masks[hub] >> self.pointer
         if second:
             available &= available - 1
         assert available
-        self.jump_to(hub, via=self.pointer + (available & -available).bit_length() - 1)
+        return self.pointer + (available & -available).bit_length() - 1
+
+    def jump_hub(self, hub: int, *, second: bool = False) -> None:
+        self.jump_to(hub, via=self.hub_operand(hub, second=second))
 
     def short(self, *, second: bool = False) -> None:
         self.jump_hub(_SHORT_HUB, second=second)
@@ -189,6 +192,25 @@ class _KnownRoute(_RouteEmitter):
         super().__init__(pointer, hub_masks)
         self.memory = memory
         self.accumulator = accumulator
+
+    def branch(self, pointer: int) -> _KnownRoute:
+        return _KnownRoute(
+            pointer, self._hub_masks, self.memory.copy(), self.accumulator
+        )
+
+    def join(self, *others: _KnownRoute) -> _KnownRoute:
+        """Keep register values shared by all incoming paths."""
+        assert all(other.pointer == self.pointer for other in others)
+        memory: dict[int, int | None] = {
+            cell: value
+            for cell, value in self.memory.items()
+            if value is not None
+            and all(other.memory.get(cell) == value for other in others)
+        }
+        acc = self.accumulator
+        if any(other.accumulator != acc for other in others):
+            acc = None
+        return _KnownRoute(self.pointer, self._hub_masks, memory, acc)
 
     def _emit(self, op: str, target: int | None) -> None:
         operand = self.pointer if target is None else target

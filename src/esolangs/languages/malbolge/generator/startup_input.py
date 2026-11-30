@@ -1,6 +1,7 @@
 """Input folds for the packed Malbolge decoder."""
 
 from .packed_layout import (
+    _HIGH_NAVIGATION_CELL,
     _LOOKUP_REJOIN_CELL,
     _ONES_CELL,
     _PREFIX_RETURN,
@@ -304,7 +305,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     _rotate_input_mask(code)
     code.read()
     code.jump_walked()
-    code.crazy(68)
+    code.crazy(_HIGH_NAVIGATION_CELL)
     code.jump(70)
     code.jump(118)
     code.jump(_PREFIX_RETURN)
@@ -319,7 +320,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump(62)
     code.jump_walked()
     code.jump()
-    code.crazy(68)
+    code.crazy(_HIGH_NAVIGATION_CELL)
     code.jump(70)
     code.jump_walked(119)
     code.crazy()

@@ -2,7 +2,16 @@
 
 from esolangs.languages.malbolge.interpreter import _XLAT2, _crazy
 
-from .isa import _ALL1, _ALL2, _DIGIT_RADIX, _SOURCE_BYTES, _char_for, _g, _rot
+from .isa import (
+    _ALL1,
+    _ALL2,
+    _ASCII_BIT_TRITS,
+    _DIGIT_RADIX,
+    _SOURCE_BYTES,
+    _char_for,
+    _g,
+    _rot,
+)
 
 # Working words the startup prepares for the three spill folds.
 _ONES_CELL = _SOURCE_BYTES.stop + 1
@@ -30,19 +39,10 @@ def _rotate_word(word: int, turns: int) -> int:
     return word
 
 
-def _masked_dispatch(cell: int, turns: int) -> int:
-    """Return the code pointer formed by masking and rotating the walked seed."""
-    masked = _crazy(_ALL2, _crazy(0, _g(cell)))
-    return _crazy(_ALL1, _rotate_word(masked, turns)) + 1
-
-
 # The dispatch bridge follows the sixth rotation of the walked seed.
 _MARKER_HANDOFF = _rotate_word(_g(_MARKER_SEED_CELL), 6) + 1
 # Spill navigation and column dispatch.
 _SPILL_DISPATCH = _rotate_word(_g(96), 6) + 2
-_JOIN_SPILL_AXES = _masked_dispatch(_SPILL_DISPATCH_CELL, 4)
-_COLUMN_READOUT = _masked_dispatch(_COLUMN_DISPATCH_CELL, 5)
-_SELECT_PAYLOAD = _rotate_word(_g(_PAYLOAD_DISPATCH_CELL), 4) + 1
 
 # A bank has three axes, one two-trit digit per axis.
 _SPILL_RADIX = _DIGIT_RADIX
@@ -65,9 +65,23 @@ _ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 # The three encrypted return operands immediately follow the all-ones cell.
 _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
 _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
-_MIDDLE_SLOT_OPERAND = 41391
-_HIGH_NAVIGATION_WORDS = range(59035, 59038)
-_COLD_SHORT_RETURN = 50220
+_HIGH_NAVIGATION_CELL = 68
+
+
+def _high_navigation_words() -> range:
+    """Return the three jump destinations produced by the third input fold."""
+    # The operand holds crazy(input, walked glyph). A has twos above the ASCII
+    # trits and low digit 00 or 02. The latter gives both endpoints.
+    accumulator = _ALL2 - (3**_ASCII_BIT_TRITS - 1) + 2
+    walked = _g(_HIGH_NAVIGATION_CELL)
+
+    def landing(bit: str) -> int:
+        return _crazy(accumulator, _crazy(ord(bit), walked)) + 1
+
+    return range(landing("1"), landing("0") + 1)
+
+
+_HIGH_NAVIGATION_WORDS = _high_navigation_words()
 _LONG_HIGH_ALIAS = 52811
 
 
@@ -81,6 +95,12 @@ def _return_hub(seed_cell: int) -> int:
 _SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
 _ONE_HUB = _return_hub(96)
 _LONG_HUB = _return_hub(73)
+
+# The shadow route rotates the largest walked glyph, mixes it into the
+# long-hub operand, then rotates twice before mixing into all-ones.
+_SHADOW_RETURN_SEED = _rotate_word(_crazy(_rot(_SOURCE_BYTES[-1]), _LONG_HUB - 1), 2)
+_COLD_SHORT_RETURN = _rot(_SHADOW_RETURN_SEED) + 1
+_MIDDLE_SLOT_OPERAND = _rot(_crazy(_SHADOW_RETURN_SEED, _ALL1)) + 1
 
 # The suffix selects trit four in the printer band. Walking to the tap
 # advances C and D together, so the same tap locates the printer entry.

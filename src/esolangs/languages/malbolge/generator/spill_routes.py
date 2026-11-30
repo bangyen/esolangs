@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .decoder_tail import _marker_handoff
 from .packed_layout import (
     _LONG_HUB,
     _LOOKUP_REJOIN_CELL,
@@ -20,7 +21,7 @@ from .packed_layout import (
     _TWOS_CELL,
     _ZERO_CELL,
 )
-from .route_emitter import _RouteEmitter
+from .route_emitter import _KnownRoute, _RouteEmitter
 from .startup_routes import _startup
 
 
@@ -93,9 +94,9 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
         code.return_walked(_ROTATION_SEED_CELL)
 
 
-def _lower_fold(source: bytearray) -> None:
+def _lower_fold(source: bytearray) -> _KnownRoute:
     start, pointer, end = _SPILL_FOLDS[1], _ONE_HUB + 1, 12263
-    code = _startup().route(pointer)
+    code = _marker_handoff().branch(pointer)
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
     code.walk(201)
@@ -114,11 +115,12 @@ def _lower_fold(source: bytearray) -> None:
     code.mix(twos, word)
     code.dispatch()
     code.write(source, start, end)
+    return code
 
 
-def _middle_fold(source: bytearray) -> None:
+def _middle_fold(source: bytearray) -> _KnownRoute:
     start, pointer, end = _SPILL_FOLDS[0], _SHORT_HUB + 1, 25431
-    code = _startup().route(pointer)
+    code = _marker_handoff().branch(pointer)
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.return_walked(_ROTATION_SEED_CELL)
     code.walk(202)
@@ -138,11 +140,12 @@ def _middle_fold(source: bytearray) -> None:
     code.crazy(word)
     code.dispatch()
     code.write(source, start, end)
+    return code
 
 
-def _upper_fold(source: bytearray) -> None:
+def _upper_fold(source: bytearray) -> _KnownRoute:
     start, pointer, end = _SPILL_FOLDS[2], _LONG_HUB + 1, 32026
-    code = _startup().route(pointer)
+    code = _marker_handoff().branch(pointer)
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
     code.return_to = _upper_return
@@ -172,6 +175,7 @@ def _upper_fold(source: bytearray) -> None:
     code.crazy(word)
     code.dispatch()
     code.write(source, start, end)
+    return code
 
 
 def _lower_entry(source: bytearray) -> None:
@@ -244,8 +248,8 @@ def _middle_exit(source: bytearray, start: int) -> None:
     code.write(source, start, end)
 
 
-def _lower_exit(source: bytearray, pointer: int) -> int:
-    start, end = 12271, 12389
+def _lower_exit(source: bytearray, start: int, pointer: int) -> int:
+    end = 12389
     code = _startup().route(pointer)
     code.jump_walked(166)
     code.jump_walked()
@@ -302,10 +306,8 @@ def _lower_exit(source: bytearray, pointer: int) -> int:
     return code.pointer
 
 
-def _write_spill_routes(source: bytearray, middle_exit: int) -> None:
+def _write_spill_routes(source: bytearray, middle_exit: int) -> _KnownRoute:
     """Emit the three spill-axis folds and their hub routes."""
     _lower_entry(source)
-    _lower_fold(source)
-    _middle_fold(source)
     _middle_exit(source, middle_exit)
-    _upper_fold(source)
+    return _lower_fold(source).join(_middle_fold(source), _upper_fold(source))
