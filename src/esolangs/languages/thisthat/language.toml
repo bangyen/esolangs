@@ -98,13 +98,13 @@ unit = "commands"
 description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}: C marks the constant layout" }
 
 [resource_evidence.workspace]
-# The tape widths sum to n·bl(n-1)-2^bl(n-1)+2: zero costs one bit.
-expression = "4n+89+2bl(n)+(n·bl(n-1)-2^bl(n-1)+2)"
-exact = false
+expression = "P + 2bl(n) + 2K + min(1,K) + bit_stride(0,1,K)"
+source_terms = { names = ["P", "K"], provider = "esolangs.languages.thisthat.proof_formulas:workspace_terms" }
+exact = true
 arities = [3, 5]
 first = 3
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P is peak pointer size, K retained inputs" }
 
 [resource_evidence.scaling]
 # N = W x H: sides 16(2^k - 1) + 1 and + 3, with 2^k the n-even / n-odd split.
