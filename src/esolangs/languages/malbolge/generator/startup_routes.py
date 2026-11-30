@@ -32,6 +32,7 @@ from .packed_layout import (
     _MIDDLE_EXIT_CELL,
     _MIDDLE_REJOIN_CELL,
     _ONE_HUB,
+    _ONE_HUB_SEED,
     _ONES_CELL,
     _PALETTE,
     _PALETTE_POINTER_CELL,
@@ -433,7 +434,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.rotate(_ZERO_CELL)
     code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
     code.crazy(_COLUMN_DISPATCH_CELL)
-    code.mix(174, 190)
+    code.mix(174, _ONE_HUB_SEED)
     code.return_walked(_ONES_CELL - 1, links=1)
     code.mix(_TWOS_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked()
@@ -442,7 +443,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
     code.jump()
-    code.crazy(190)
+    code.crazy(_ONE_HUB_SEED)
     code.crazy(194)
     code.crazy(_SKIP_SPILL_CELL)
     code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
@@ -453,7 +454,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate(_MARKER_SEED_CELL)
     code.rotate(_COLUMN_DISPATCH_CELL)
-    code.jump_walked(166)
+    code.return_walked(_ROTATION_SEED_CELL - 1)
     code.crazy(_READOUT_REGISTER)
     code.mix(_COLUMN_DISPATCH_CELL, _MIDDLE_REJOIN_CELL)
     code.jump_walked()
@@ -506,14 +507,14 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.mix(_LOWER_EXIT_CELL, 182)
     code.rotate(_REJOIN_SEED_CELL)
     code.mix(_MIDDLE_EXIT_CELL, _LOOKUP_REJOIN_CELL)
-    code.rotate(190)
+    code.rotate(_ONE_HUB_SEED)
     code.mix(194, _SKIP_SPILL_CELL)
     code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
     code.jump()
     code.mix(_LOWER_EXIT_CELL, _MIDDLE_BRIDGE_CELL)
     code.crazy(_MIDDLE_EXIT_CELL)
     code.rotate()
-    code.rotate(190)
+    code.rotate(_ONE_HUB_SEED)
     code.return_walked(_ROTATION_SEED_CELL, advance=4, links=1)
     code.jump()
     code.crazy(_MIDDLE_BRIDGE_CELL)
@@ -521,7 +522,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.rotate()
     code.rotate()
     code.rotate()
-    code.rotate(190)
+    code.rotate(_ONE_HUB_SEED)
     code.jump_walked()
     code.jump()
     code.jump(_PREFIX_NEIGHBOR)

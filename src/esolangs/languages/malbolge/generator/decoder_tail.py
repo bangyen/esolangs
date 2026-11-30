@@ -150,7 +150,8 @@ def _marker_handoff() -> _Marker:
     code.rotate(182)
     code.mix(_REJOIN_SEED_CELL, 196)
     code.crazy()
-    code.mix(_ZERO_CELL, 199)
+    code.rotate(_ZERO_CELL)
+    code.crazy()
 
     # The selected row changes the high marker address, while its
     # return path uses the same relative sequence of operations.
@@ -365,7 +366,7 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.jump(_READOUT_POINTER_CELL)
     code.rotate(_COLUMN_DISPATCH_CELL)
-    code.jump_walked(166)
+    code.return_walked(_ROTATION_SEED_CELL - 1)
     code.jump(_READOUT_POINTER_CELL)
     code.crazy()
     code.return_walked(_MIDDLE_MASK, advance=1)

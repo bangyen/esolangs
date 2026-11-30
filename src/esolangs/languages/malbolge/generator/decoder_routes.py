@@ -220,11 +220,11 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.rotate()
     code.reset()
     code.rotate(_COLUMN_DISPATCH_CELL)
-    code.jump_walked(166)
+    code.return_walked(_ROTATION_SEED_CELL - 1)
     code.mix(_COLUMN_DISPATCH_CELL, _MIDDLE_REJOIN_CELL)
     code.jump_walked()
     code.mix(_ONES_CELL, _COLUMN_DISPATCH_CELL)
-    code.jump_walked(166)
+    code.return_walked(_ROTATION_SEED_CELL - 1)
     code.crazy(_READOUT_REGISTER)
     code.jump_code(_COLUMN_DISPATCH_CELL)
     code.write_dispatch(source, start)
@@ -326,7 +326,7 @@ def _select_payload(
 
     def save_word() -> None:
         code.crazy(_COLUMN_DISPATCH_CELL)
-        code.jump_walked(166)
+        code.return_walked(_ROTATION_SEED_CELL - 1)
         mix_marker()
 
     code.rotate(158)

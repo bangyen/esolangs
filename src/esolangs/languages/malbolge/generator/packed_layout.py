@@ -9,20 +9,32 @@ from .isa import (
     _DIGIT_RADIX,
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
+    _WORDS,
     _char_for,
     _g,
     _glyph_address,
+    _progression,
     _rot,
     _walked_link,
 )
+
+_ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
+# The three encrypted return operands immediately follow the all-ones cell.
+_PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
+# The cold prefix return reaches the first of two input-fold words.
+# Two walked jumps through their neighboring pointer land just before the mask.
+_INPUT_FOLD_CELL = _char_for("o", _PREFIX_RETURN) + 1
+_INPUT_MASK_POINTER = _INPUT_FOLD_CELL + 2
+_INPUT_MASK_CELL = _g(_g(_INPUT_MASK_POINTER) + 1) + 2
+_SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 
 # Working words the startup prepares for the three spill folds.
 _ONES_CELL = _SOURCE_BYTES.stop + 1
 _TWOS_CELL = _ONES_CELL + 1
 _ZERO_CELL = 198
-# The first input fold builds all-twos here. Its next walked cell
-# points to the register rotated by each selector fold.
-_WALKED_TWOS_CELL = 112
+# After writing zero, the first input fold skips one cell and follows two
+# walked jumps to build all-twos. Its neighbor leads to the selector rotation.
+_WALKED_TWOS_CELL = _g(_g(_ZERO_CELL + 2) + 1) + 1
 _SELECTOR_POINTER_CELL = _WALKED_TWOS_CELL + 1
 _SELECTOR_ROTATION_CELL = _g(_SELECTOR_POINTER_CELL) + 1
 _ROTATION_SEED_CELL = 126
@@ -45,9 +57,8 @@ _PALETTE_POINTER_CELL = _DIGIT_MASK_CELL + 1
 _SUFFIX_SCRATCH = _PALETTE_POINTER_CELL + 1
 _UPPER_FOLD_SOURCE = _SUFFIX_SCRATCH + 1
 _READOUT_POINTER_CELL = _UPPER_FOLD_SOURCE + 1
-_SKIP_SPILL_CELL = 197
-_LOWER_EXIT_CELL = 164
-_MIDDLE_REJOIN_CELL = 165
+# Jumping to the spill skip leaves D on zero for its first data jump.
+_SKIP_SPILL_CELL = _ZERO_CELL - 1
 _MIDDLE_BRIDGE_CELL = 180
 _STAGED_MASK = 203
 # The first input group writes both fold sources and then the staged mask.
@@ -55,10 +66,23 @@ _LOWER_FOLD_SOURCE, _MIDDLE_FOLD_SOURCE = range(_STAGED_MASK - 2, _STAGED_MASK)
 # Two scratch words precede the jump through the spill word.
 _FOLD_SCRATCH = _SPILL_WORD - 2
 _MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
-_SPILL_DISPATCH_CELL = 167
 _MARKER_SEED_CELL = 136
-_COLUMN_DISPATCH_CELL = 160
 _PAYLOAD_DISPATCH_CELL = 209
+
+
+def _register_before_return(target: int) -> int:
+    """Return the register before the first walked link above printable landings."""
+    return _progression(target - 1, _ONES_CELL, _WORDS).start - 1
+
+
+# The short fill walks two cells after its jump to rotate the all-twos word.
+_COLUMN_DISPATCH_CELL = _register_before_return(_WALKED_TWOS_CELL - 2)
+_ONE_HUB_SEED = _register_before_return(_INPUT_FOLD_CELL)
+_SPILL_DISPATCH_CELL = _register_before_return(_MIDDLE_MASK)
+# The middle rejoin jumps through the next cell. The lower exit takes one
+# extra forward step to use the same link to the rotation seed's neighbor.
+_MIDDLE_REJOIN_CELL = _register_before_return(_ROTATION_SEED_CELL - 1)
+_LOWER_EXIT_CELL = _MIDDLE_REJOIN_CELL - 1
 
 
 def _rotate_word(word: int, turns: int) -> int:
@@ -75,8 +99,8 @@ def _return_hub(seed_cell: int) -> int:
 
 
 _SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
-_ONE_HUB = _return_hub(96)
-_LONG_HUB = _return_hub(73)
+_ONE_HUB = _return_hub(_ONE_HUB_SEED)
+_LONG_HUB = _return_hub(_SPILL_DISPATCH_CELL)
 
 # Each return hub dispatches one two-trit axis of the spill bank.
 _SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)
@@ -111,15 +135,6 @@ _HIGH_OPERAND_OFFSET = _high_operand_offset()
 
 # Lookup operands and the hubs that classify their glyphs.
 _MIN_COLUMN_MARKER = 83
-_ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
-# The three encrypted return operands immediately follow the all-ones cell.
-_PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
-# The cold prefix return reaches the first of two input-fold words.
-# Two walked jumps through their neighboring pointer land just before the mask.
-_INPUT_FOLD_CELL = _char_for("o", _PREFIX_RETURN) + 1
-_INPUT_MASK_POINTER = _INPUT_FOLD_CELL + 2
-_INPUT_MASK_CELL = _g(_g(_INPUT_MASK_POINTER) + 1) + 2
-_SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 # The middle rejoin rotates the word reached through the walked shadow.
 # On the alias path, its jump reaches the left operand. Two walks and
 # the rotation then advance D to the coupled right operand.

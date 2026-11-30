@@ -268,7 +268,7 @@ def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
 def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     start = incoming.destination
     code = incoming.branch(incoming.pointer)
-    code.jump_walked(166)
+    code.return_walked(_ROTATION_SEED_CELL - 1)
     code.jump_walked()
     code.crazy(105)
     code.long()
