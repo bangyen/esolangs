@@ -12,6 +12,7 @@ from .isa import (
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
     _char_for,
+    _g,
     _glyph_address,
     _walked_link,
 )
@@ -20,14 +21,24 @@ from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _DIGIT_MASK_CELL,
     _DIGIT_ROTATION_LINK,
+    _FIFTH_GROUP_RETURN,
     _FIRST_DIGIT_ROTATION,
     _FIRST_ONES_CELL,
     _FIRST_ONES_LINK,
     _FIRST_ONES_RETURN,
     _FIRST_READ_CELL,
+    _FOLD_RETURN,
+    _FOLD_RETURN_LINK,
     _FOLD_SCRATCH,
+    _FOLD_SCRATCH_POINTER,
+    _FOURTH_READ_CELL,
+    _GROUP_MIX_CELL,
+    _GROUP_MIX_RETURN,
+    _GROUP_RETURN,
     _HIGH_ADDRESS_CELL,
     _HIGH_NAVIGATION_LANDING,
+    _INPUT_FOLD_CELL,
+    _INPUT_FOLD_SCRATCH,
     _INPUT_MASK_CELL,
     _INPUT_MASK_LANDING,
     _INPUT_MASK_POINTER,
@@ -37,6 +48,7 @@ from .packed_layout import (
     _LOOKUP_REJOIN_CELL,
     _LOWER_EXIT_CELL,
     _LOWER_FOLD_SOURCE,
+    _MARKER_HANDOFF_MIX,
     _MARKER_SEED_CELL,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_EXIT_CELL,
@@ -59,13 +71,16 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
+    _SHADOW_ROTATION_CELL,
     _SHORT_HUB,
     _SKIP_SPILL_CELL,
     _SPILL_DISPATCH_CELL,
     _SPILL_HUBS,
     _SPILL_JOIN_WORDS,
+    _SPILL_SETUP_MIX,
     _SPILL_WORD,
     _STAGED_MASK,
+    _SUFFIX_HANDOFF_MIX,
     _SUFFIX_SAVE_CELL,
     _SUFFIX_SCRATCH,
     _TWOS_CELL,
@@ -89,7 +104,7 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.crazy(_SUFFIX_SCRATCH)
     code.return_walked(_INPUT_MASK_CELL, advance=1, links=2)
     code.jump()
-    code.crazy(231)
+    code.crazy(_SUFFIX_HANDOFF_MIX)
     code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(_SUFFIX_SCRATCH)
     code.crazy(141)
@@ -130,7 +145,7 @@ def _seed_address_rotations(code: _StartupEmitter) -> None:
     code.rotate(_MIDDLE_REJOIN_CELL)
     code.mix(_MIDDLE_BRIDGE_CELL, _LOOKUP_MASK_CELL)
     code.mix(_REJOIN_SEED_CELL, _LOOKUP_REJOIN_CELL)
-    code.rotate(194)
+    code.rotate(_SPILL_SETUP_MIX)
     code.rotate(_SKIP_SPILL_CELL)
     code.rotate(_LOWER_FOLD_SOURCE)
     code.return_to_staged_word()
@@ -159,7 +174,7 @@ def _apply_residue_mask(code: _StartupEmitter) -> None:
     code.jump(_PALETTE_POINTER_CELL)
     code.return_walked(_INPUT_MASK_CELL, advance=2, links=1)
     stage()
-    code.jump(205)
+    code.jump(_STAGED_MASK + 2)
     code.jump_walked()
     code.jump_walked()
     code.rotate()
@@ -193,7 +208,7 @@ def _fill_one_hub(code: _StartupEmitter, mask: int) -> None:
 
 def _stage_residue_word(code: _StartupEmitter) -> None:
     """Stage the accumulator in D203 and return to the address registers."""
-    code.jump_walked(78)
+    code.return_walked(_INPUT_MASK_POINTER)
     code.jump()
     code.jump_walked()
     code.jump(_INPUT_MASK_CELL)
@@ -217,40 +232,40 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.rotate(_MIDDLE_REJOIN_CELL)
     code.rotate(_MIDDLE_BRIDGE_CELL)
     code.mix(_REJOIN_SEED_CELL, _LOOKUP_REJOIN_CELL)
-    code.rotate(194)
+    code.rotate(_SPILL_SETUP_MIX)
     code.rotate(_SKIP_SPILL_CELL)
     code.rotate()
     code.jump_walked()
     code.jump_walked()
-    code.crazy(76)
+    code.crazy(_GROUP_MIX_RETURN)
     code.jump_walked()
-    code.rotate(76)
-    code.jump_walked(78)
+    code.rotate(_GROUP_MIX_RETURN)
+    code.return_walked(_INPUT_MASK_POINTER)
     code.jump()
     code.return_walked(_WALKED_TWOS_CELL, advance=1, links=1)
     code.rotate()
     code.jump_walked()
-    code.return_walked(76, advance=1)
+    code.return_walked(_GROUP_MIX_RETURN, advance=1)
     code.crazy()
     code.jump(_INPUT_MASK_LANDING)
     code.return_walked(108, advance=1)
     code.jump_walked()
-    code.return_walked(76, advance=1)
+    code.return_walked(_GROUP_MIX_RETURN, advance=1)
     code.rotate()
     code.jump_walked()
-    code.rotate(76)
+    code.rotate(_GROUP_MIX_RETURN)
     code.jump_walked()
-    code.rotate(76)
+    code.rotate(_GROUP_MIX_RETURN)
     _stage_residue_word(code)
     code.rotate(_MIDDLE_REJOIN_CELL)
     code.mix(_MIDDLE_BRIDGE_CELL, _MIDDLE_EXIT_CELL)
-    code.crazy(194)
+    code.crazy(_SPILL_SETUP_MIX)
     code.rotate(_SKIP_SPILL_CELL)
     code.rotate()
     code.jump_walked()
     code.jump_walked()
-    code.crazy(76)
-    code.jump_walked(78)
+    code.crazy(_GROUP_MIX_RETURN)
+    code.return_walked(_INPUT_MASK_POINTER)
     code.jump()
     code.jump_walked()
     code.walk(_INPUT_MASK_CELL)
@@ -259,7 +274,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
 def _stage_address_residues(code: _StartupEmitter) -> None:
     """Stage the next residue mask between the passes at C2177 and C2293."""
     code.jump()
-    code.jump(55)
+    code.jump(_GROUP_RETURN)
     code.crazy()
     _stage_residue_word(code)
     code.rotate(_MIDDLE_BRIDGE_CELL)
@@ -344,22 +359,22 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, walks=(0,))
     code.jump()
     code.jump_walked()
-    _prime_pointer(code, 49)
-    code.jump(49)
+    _prime_pointer(code, _FOLD_RETURN)
+    code.jump(_FOLD_RETURN)
     _prime_pointer(code, walks=(1, 0))
     code.jump_walked()
     _prime_pointer(code, walks=(1, 0))
-    code.jump_walked(81)
+    code.return_walked(_GROUP_RETURN)
     code.skip(1)
     _prime_to_return(code, 2)
     code.return_walked(_FIRST_ONES_RETURN, advance=1)
     code.jump_walked()
     _prime_pointer(code)
-    _prime_pointer(code, at=40)
+    _prime_pointer(code, at=_RESET_FIRST_LINK + 1)
     code.skip(1)
     _prime_to_return(code, 2, 111)
     code.jump()
-    code.jump_walked(110)
+    code.return_walked(_FOLD_SCRATCH_POINTER)
     code.skip(1)
     _prime_to_return(code, 3)
     _prime_pointer(code, _INPUT_MASK_POINTER, walks=(0,))
@@ -378,9 +393,9 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump()
     _prime_pointer(code, walks=(1, 1, 0))
     code.jump()
-    _prime_pointer(code, 87, at=94)
+    _prime_pointer(code, _FIFTH_GROUP_RETURN, at=_g(_ONES_CELL - 1) + 1)
     code.jump_walked()
-    _prime_pointer(code, at=87, walks=(3,))
+    _prime_pointer(code, at=_FIFTH_GROUP_RETURN, walks=(3,))
     code.skip(1)
     for _ in range(3):
         _prime_pointer(code, selector_link)
@@ -389,14 +404,16 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
         _prime_pointer(code, 100, 79)
     code.jump_walked()
     _prime_pointer(code, _INPUT_MASK_CELL, 206)
-    _prime_pointer(code, 87, _INPUT_MASK_POINTER, at=_INPUT_MASK_CELL + 1)
+    _prime_pointer(
+        code, _FIFTH_GROUP_RETURN, _INPUT_MASK_POINTER, at=_INPUT_MASK_CELL + 1
+    )
     code.jump_walked()
     _prime_pointer(code, at=_HIGH_NAVIGATION_LANDING + 1, walks=(1, 1, 5))
     code.jump_walked(69)
     code.jump_walked()
     _prime_pointer(code, _walked_link(_ROTATION_SEED_CELL), follow=1)
-    _prime_pointer(code, at=49, follow=2)
-    _prime_pointer(code, 54, _walked_link(_HIGH_ADDRESS_CELL), follow=1)
+    _prime_pointer(code, at=_FOLD_RETURN, follow=2)
+    _prime_pointer(code, _FOURTH_READ_CELL, _walked_link(_HIGH_ADDRESS_CELL), follow=1)
     code.return_walked(_ONES_CELL - 1)
     _prime_pointer(code, _PALETTE_POINTER_CELL, walks=(1,))
     code.jump()
@@ -415,7 +432,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump_walked()
     _prime_pointer(code, walks=(1, 1, 3))
     code.jump_walked()
-    _prime_pointer(code, 103, at=100)
+    _prime_pointer(code, _SHADOW_ROTATION_CELL + 2, at=100)
     _prime_pointer(code, at=102)
     _prime_pointer(code, 106, _walked_link(_ROTATION_SEED_CELL), follow=1)
     code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
@@ -423,7 +440,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
         code,
         _NAVIGATION_DESTINATION,
         _PREFIX_SHADOW,
-        58,
+        _INPUT_FOLD_SCRATCH + 1,
         selector_link,
         at=_SELECTOR_POINTER_CELL + 1,
     )
@@ -438,11 +455,11 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
 
 def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.jump_walked()
-    code.crazy(54)
+    code.crazy(_FOURTH_READ_CELL)
     code.crazy()
-    code.jump_walked(58)
-    code.jump_walked(92)
-    code.jump_walked(81)
+    code.return_walked(_FIRST_READ_CELL - 1)
+    code.return_walked(_GROUP_MIX_CELL)
+    code.return_walked(_GROUP_RETURN)
     code.crazy()
     code.jump()
     code.jump(_PREFIX_RETURN)
@@ -454,7 +471,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.rotate(_ZERO_CELL)
     code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
     code.crazy(_COLUMN_DISPATCH_CELL)
-    code.mix(174, _ONE_HUB_SEED)
+    code.mix(_MARKER_HANDOFF_MIX + 1, _ONE_HUB_SEED)
     code.return_walked(_ONES_CELL - 1, links=1)
     code.mix(_TWOS_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked()
@@ -464,7 +481,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.return_to_rotation_seed()
     code.jump()
     code.crazy(_ONE_HUB_SEED)
-    code.crazy(194)
+    code.crazy(_SPILL_SETUP_MIX)
     code.crazy(_SKIP_SPILL_CELL)
     code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
     code.rotate(_MARKER_SEED_CELL)
@@ -497,9 +514,9 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.rotate(123)
     code.jump(125)
     code.crazy()
-    code.mix(109, 111)
+    code.mix(_FOLD_RETURN_LINK, 111)
     code.jump()
-    code.jump_walked(4)
+    code.return_walked(_INPUT_MASK_LANDING)
     code.mix(_INPUT_MASK_LANDING, _INPUT_MASK_READ)
     code.jump_walked()
     code.mix(69, _NAVIGATION_RETURN)
@@ -508,10 +525,10 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.crazy()
     code.jump_walked()
-    code.jump_walked(78)
+    code.return_walked(_INPUT_MASK_POINTER)
     code.mix(62, 63)
     code.jump_walked(65)
-    code.mix(49, 50)
+    code.mix(_FOLD_RETURN, 50)
     code.jump()
     code.mix(123, 124)
     code.jump(_ROTATION_SEED_CELL)
@@ -520,7 +537,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.rotate(_LOOKUP_MASK_CELL)
     code.rotate()
     code.rotate()
-    code.jump_walked(188)
+    code.return_walked(_RESIDUE_MASK_CELL - 1)
     code.jump(_HIGH_ADDRESS_CELL)
     code.return_to_rotation_seed()
     code.jump()
@@ -528,7 +545,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.rotate(_REJOIN_SEED_CELL)
     code.mix(_MIDDLE_EXIT_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(_ONE_HUB_SEED)
-    code.mix(194, _SKIP_SPILL_CELL)
+    code.mix(_SPILL_SETUP_MIX, _SKIP_SPILL_CELL)
     code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
     code.jump()
     code.mix(_LOWER_EXIT_CELL, _MIDDLE_BRIDGE_CELL)
@@ -558,21 +575,21 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.jump()
     code.jump_walked()
     code.crazy()
-    code.mix(49, 54)
+    code.mix(_FOLD_RETURN, _FOURTH_READ_CELL)
     code.rotate()
     code.jump()
     code.jump(_PREFIX_RETURN)
     code.jump()
     code.jump_cold("o", via=_ONE_HUB)
     code.crazy(_HIGH_NAVIGATION_LANDING + 1)
-    code.mix(69, 74)
-    code.rotate(76)
+    code.mix(69, _GROUP_MIX_CELL - 1)
+    code.rotate(_GROUP_MIX_RETURN)
     code.jump_walked(79)
     code.jump_walked()
-    code.crazy(87)
+    code.crazy(_FIFTH_GROUP_RETURN)
     code.mix(96, 100)
-    code.rotate(103)
-    code.jump(105)
+    code.rotate(_SHADOW_ROTATION_CELL + 2)
+    code.jump(_g(_FIFTH_GROUP_RETURN) + 1)
     code.return_walked(114, advance=1)
     code.crazy()
     code.mix(_FIRST_ONES_CELL, 121)
@@ -619,8 +636,8 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     dispatch = _MARKER_SEED_CELL
     code.rotate(dispatch)
     code.rotate(_READOUT_REGISTER)
-    code.rotate(173)
-    code.jump_walked(175)
+    code.rotate(_MARKER_HANDOFF_MIX)
+    code.return_walked(_GROUP_RETURN)
     code.crazy()
     code.jump_walked(_FIRST_ONES_LINK)
     code.rotate()
@@ -629,14 +646,14 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate(ones)
     code.jump(_PALETTE_POINTER_CELL)
-    code.jump_walked(108)
+    code.return_walked(_FIRST_READ_CELL)
     code.crazy(96)
     code.jump()
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate(ones)
     code.jump()
-    code.jump_walked(3)
+    code.return_walked(_INPUT_FOLD_CELL)
     code.crazy(62)
     code.return_to_rotation_seed()
     code.rotate(ones)
@@ -646,7 +663,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.rotate(_FIRST_ONES_CELL)
     code.jump_walked()
     code.jump_walked(_RESET_FIRST_LINK)
-    code.crazy(75)
+    code.crazy(_GROUP_MIX_CELL)
     code.jump()
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
@@ -656,7 +673,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.jump()
     code.jump_walked()
-    code.crazy(103)
+    code.crazy(_SHADOW_ROTATION_CELL + 2)
     code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
     code.mix(_FIRST_ONES_CELL, 123)
     code.rotate(dispatch)

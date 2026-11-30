@@ -10,10 +10,15 @@ from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _COLUMN_RETURN,
+    _FIFTH_GROUP_SCRATCH,
+    _FIRST_GROUP_SCRATCH,
+    _FOLD_RETURN,
+    _GROUP_RETURN,
     _HIGH_ADDRESS_CELL,
     _INPUT_MASK_CELL,
     _INPUT_MASK_LANDING,
     _INPUT_MASK_LINK,
+    _INPUT_MASK_POINTER,
     _INPUT_RETURN_CELL,
     _INPUT_SCRATCH,
     _LONG_HUB,
@@ -21,6 +26,7 @@ from .packed_layout import (
     _LOOKUP_OPERAND_OFFSET,
     _LOOKUP_REJOIN_POINTER,
     _LOWER_MASK_RETURN,
+    _MARKER_HANDOFF_MIX,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_MASK,
     _ONE_HUB,
@@ -69,10 +75,10 @@ def _marker_handoff() -> _Marker:
     start = code.destination
     code.return_walked(_ROTATION_SEED_CELL)
     code.jump()
-    code.crazy(173)
+    code.crazy(_MARKER_HANDOFF_MIX)
 
     def write_long_hub() -> None:
-        code.jump_walked(175)
+        code.return_walked(_GROUP_RETURN)
         code.jump()
         code.crazy(_LONG_HUB)
 
@@ -84,7 +90,7 @@ def _marker_handoff() -> _Marker:
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
     code.jump(_ROTATION_SEED_CELL)
-    code.crazy(173)
+    code.crazy(_MARKER_HANDOFF_MIX)
     write_long_hub()
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
@@ -108,7 +114,7 @@ def _marker_handoff() -> _Marker:
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.jump_walked()
     code.jump()
-    code.jump_walked(4)
+    code.return_walked(_INPUT_MASK_LANDING)
     code.crazy()
     code.rotate()
     code.short()
@@ -220,13 +226,13 @@ def _lookup_guard(source: bytearray, incoming: _KnownRoute) -> _Guard:
     code = incoming.branch(incoming.pointer)
     code.jump_walked(_COLUMN_RETURN)
     code.jump(_LOOKUP_REJOIN_POINTER)
-    code.jump_walked(189)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     guard_start = start + _save_lookup(code)
     _through_shadow(code)
     code.short()
-    code.jump(46)
+    code.jump(_FIRST_GROUP_SCRATCH)
     code.jump_walked(_PREFIX_RETURN)
-    code.jump_walked(95)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     guard = _Guard(guard_start, start + code.size, code.pointer)
     code.follow()
     code.skip(_LOOKUP_OPERAND_OFFSET)
@@ -245,7 +251,7 @@ def _lookup_rejoin(
     code.long()
     code.reset()
     code.jump(_TWOS_CELL)
-    code.jump_walked(1)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     guard_start = start + _save_lookup(code)
     code.jump()
     code.jump_walked(_PREFIX_SHADOW)
@@ -254,21 +260,21 @@ def _lookup_rejoin(
         code.jump_cold("*", via=_ONE_HUB + 1)
         code.jump()
         code.jump_walked(_PREFIX_RETURN)
-    code.jump_walked(95)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     guard = _Guard(guard_start, start + code.size, code.pointer)
     _save_lookup(code)
     _through_shadow(code)
     code.jump_hub(_SHORT_HUB)
     code.rotate(_SHORT_HUB)
     code.jump_cold("i", via=_SHORT_HUB + 1)
-    code.jump(46)
+    code.jump(_FIRST_GROUP_SCRATCH)
     code.jump_walked(_PREFIX_SHADOW)
     code.rotate()
     code.long()
     code.reset()
     code.crazy(_SUFFIX_SAVE_CELL)
     code.jump(_SPILL_JOIN_WORDS[0])
-    code.jump_walked(2)
+    code.return_walked(_INPUT_MASK_POINTER + 1)
     code.short()
     code.crazy(_MIDDLE_MASK)
     code.jump()
@@ -424,7 +430,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.jump_cold("*", via=_ONE_HUB + 2)
 
     def return_from_palette() -> None:
-        code.jump_to(49)
+        code.jump_to(_FOLD_RETURN)
         for repeat in range(3):
             code.jump()
             code.jump_to(_marker_handoff().code.landing(_LONG_HUB), via=_LONG_HUB)

@@ -9,7 +9,7 @@ from .decoder_tail import (
     _palette_return,
     _shadow_payload,
 )
-from .isa import _WORDS
+from .isa import _WORDS, _g
 from .packed_layout import (
     _BANK,
     _BRIDGE_SCRATCH,
@@ -18,16 +18,23 @@ from .packed_layout import (
     _COLUMN_MARKER_CELL,
     _COLUMN_RETURN,
     _COLUMN_SCRATCH,
+    _FIFTH_GROUP_RETURN,
+    _FIFTH_GROUP_SCRATCH,
     _FIRST_DIGIT_ROTATION,
     _FIRST_ONES_CELL,
     _FIRST_ONES_LINK,
     _FIRST_ONES_RETURN,
+    _FOLD_RETURN,
+    _FOLD_RETURN_LINK,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
     _HIGH_NAVIGATION_CELL,
     _HIGH_OPERAND_OFFSET,
+    _INPUT_FOLD_SCRATCH,
+    _INPUT_MASK_LANDING,
     _INPUT_MASK_LINK,
+    _INPUT_MASK_POINTER,
     _INPUT_RETURN_CELL,
     _INPUT_SCRATCH,
     _INPUT_SCRATCH_RETURN,
@@ -50,6 +57,7 @@ from .packed_layout import (
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
+    _RESET_FIRST_LINK,
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
@@ -58,6 +66,7 @@ from .packed_layout import (
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
     _SPILL_JOIN_WORDS,
+    _SUFFIX_HANDOFF_MIX,
     _SUFFIX_SAVE_CELL,
     _TAP_MASK_CELL,
     _TWOS_CELL,
@@ -103,7 +112,7 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(_PAYLOAD_POINTER_CELL)
     from_lookup()
     code.mix(_TWOS_CELL, _FOLD_SCRATCH)
-    code.crazy(231)
+    code.crazy(_SUFFIX_HANDOFF_MIX)
     code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(141)
     code.crazy(_SUFFIX_SAVE_CELL)
@@ -133,12 +142,12 @@ def _middle_bridge(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.return_walked(_ONES_CELL - 1, advance=1, links=1)
     code.jump(_READOUT_POINTER_CELL)
     code.crazy()
-    code.jump_walked(162)
+    code.return_walked(_INPUT_FOLD_SCRATCH + 1)
     code.mix(61, 65)
     code.jump()
     code.jump_walked(_PREFIX_SHADOW)
     code.jump_walked()
-    code.jump_walked(78)
+    code.return_walked(_INPUT_MASK_POINTER)
     code.crazy(65)
     code.crazy(_TAP_MASK_CELL)
     code.jump_hub(_LONG_HUB)
@@ -226,7 +235,7 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.mix(_ONES_CELL, _SPILL_JOIN_WORDS[1])
     code.rotate(_MIDDLE_BRIDGE_CELL)
     code.rotate(_PAYLOAD_DISPATCH_CELL)
-    code.jump_walked(231)
+    code.jump_walked(_SUFFIX_HANDOFF_MIX)
     code.rotate(_FOLD_SCRATCH + 1)
     code.jump(_SPILL_JOIN_WORDS[0])
     code.return_walked(_ONES_CELL - 1, links=1)
@@ -263,7 +272,7 @@ def _select_payload(
     code.rotate(_HIGH_MASK_CELL)
     code.rotate(_SPILL_JOIN_WORDS[0])
     code.jump()
-    code.jump_walked(4)
+    code.return_walked(_INPUT_MASK_LANDING)
     code.long()
     code.reset()
     code.crazy(_HIGH_MASK_CELL)
@@ -350,7 +359,7 @@ def _select_payload(
     code.rotate(_MARKER_MIX_TARGET)
     save_word()
     code.jump_walked(_MARKER_MIX_SOURCE)
-    code.mix(_SHADOW_ROTATION_CELL, 105)
+    code.mix(_SHADOW_ROTATION_CELL, _g(_FIFTH_GROUP_RETURN) + 1)
     code.return_to_all_twos()
     code.jump()
     code.jump_walked()
@@ -375,7 +384,7 @@ def _select_payload(
     code.crazy(_INPUT_RETURN_CELL)
     code.rotate(_HIGH_MASK_CELL)
     code.rotate(_SPILL_JOIN_WORDS[1])
-    code.jump_walked(161)
+    code.return_walked(_FOLD_RETURN_LINK + 1)
     code.jump(_WALKED_TWOS_CELL)
     code.jump_walked()
     code.crazy()
@@ -391,9 +400,9 @@ def _select_payload(
     code.short()
     code.jump_walked()
     code.jump()
-    code.jump_walked(1)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     code.crazy()
-    code.jump_walked(95)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     code.crazy()
     code.crazy(_SELECTOR_ROTATION_CELL)
     code.return_walked(_SELECTOR_POINTER_CELL)
@@ -467,16 +476,16 @@ def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.jump(_READOUT_POINTER_CELL)
     code.rotate(_SPILL_DISPATCH_CELL)
-    code.jump_walked(169)
+    code.return_walked(_FOLD_RETURN)
     code.long()
-    code.crazy(40)
+    code.crazy(_RESET_FIRST_LINK + 1)
     code.jump_walked(_TWOS_RETURN)
     code.rotate()
     code.long()
-    code.crazy(40)
+    code.crazy(_RESET_FIRST_LINK + 1)
     code.jump(_LOOKUP_REJOIN_POINTER)
     code.crazy()
-    code.jump_walked(189)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     code.jump_hub(_ONE_HUB)
     code.crazy(_ONE_HUB)
     code.jump_cold("*", via=_ONE_HUB + 1)

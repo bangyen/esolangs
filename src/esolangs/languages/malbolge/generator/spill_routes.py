@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 from .decoder_tail import _marker_handoff
+from .isa import _g
 from .packed_layout import (
     _COLUMN_RETURN,
+    _FIFTH_GROUP_RETURN,
+    _FIFTH_GROUP_SCRATCH,
+    _FIRST_GROUP_SCRATCH,
     _FIRST_ONES_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
     _HIGH_NAVIGATION_LANDING,
+    _INPUT_MASK_POINTER,
     _INPUT_SCRATCH,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
@@ -29,6 +34,7 @@ from .packed_layout import (
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
     _READOUT_POINTER_CELL,
+    _RESET_FIRST_LINK,
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
@@ -219,12 +225,12 @@ def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.short()
     code.jump_walked()
     code.jump()
-    code.jump_walked(2)
+    code.return_walked(_INPUT_MASK_POINTER + 1)
     code.crazy(_HIGH_NAVIGATION_LANDING)
     code.short()
-    code.crazy(46)
+    code.crazy(_FIRST_GROUP_SCRATCH)
     code.short()
-    code.crazy(46)
+    code.crazy(_FIRST_GROUP_SCRATCH)
     code.crazy(_MIDDLE_MASK)
     code.short()
     code.crazy(_MIDDLE_MASK)
@@ -244,12 +250,12 @@ def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(_SELECTOR_ROTATION_CELL)
     code.rotate_selector(_MIDDLE_SELECTOR_TURNS)
     code.long()
-    code.rotate(40)
+    code.rotate(_RESET_FIRST_LINK + 1)
     code.jump_walked()
     code.rotate(_INPUT_SCRATCH)
     code.reset()
     code.jump_walked()
-    code.jump(105)
+    code.jump(_g(_FIFTH_GROUP_RETURN) + 1)
     code.jump_walked(_PREFIX_RETURN)
     code.jump_walked()
     code.jump_walked()
@@ -257,7 +263,7 @@ def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.long()
     code.reset()
     code.jump(_TWOS_CELL)
-    code.jump_walked(1)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     code.crazy()
     code.jump_hub(_LONG_HUB)
     code.rotate(_LONG_HUB)
@@ -273,16 +279,16 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code = incoming.branch(incoming.pointer)
     code.return_walked(_ROTATION_SEED_CELL - 1)
     code.jump_walked()
-    code.crazy(105)
+    code.crazy(_g(_FIFTH_GROUP_RETURN) + 1)
     code.long()
     code.reset()
     code.jump_walked()
-    code.crazy(105)
+    code.crazy(_g(_FIFTH_GROUP_RETURN) + 1)
     code.return_to_all_twos()
-    code.crazy(115)
+    code.crazy(_SELECTOR_POINTER_CELL + 2)
     code.short()
     code.jump_walked()
-    code.crazy(115)
+    code.crazy(_SELECTOR_POINTER_CELL + 2)
     code.crazy(_FIRST_ONES_CELL)
     for target in (_FIRST_ONES_CELL, 61):
         code.jump_walked()

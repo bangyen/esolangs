@@ -30,6 +30,9 @@ _INPUT_MASK_LANDING = _g(_INPUT_MASK_LINK) + 1
 _INPUT_MASK_CELL = _INPUT_MASK_LANDING + 1
 _INPUT_MASK_READ = _INPUT_MASK_CELL + 1
 _INPUT_MASK_RETURN = _INPUT_MASK_READ + 1
+# The fifth input group reads at the return and mixes the next word.
+_FIFTH_GROUP_SCRATCH = _INPUT_MASK_RETURN + 1
+_FIFTH_GROUP_RETURN = _FIFTH_GROUP_SCRATCH + 1
 # The first read's walked glyph points just beyond the input mask. Rotating
 # the first digit seed leaves D on the first of two walked links to that read.
 _FIRST_READ_CELL = _walked_link(_INPUT_MASK_READ)
@@ -81,7 +84,14 @@ _UPPER_FOLD_SOURCE = _SUFFIX_SCRATCH + 1
 _READOUT_POINTER_CELL = _UPPER_FOLD_SOURCE + 1
 # Jumping to the spill skip leaves D on zero for its first data jump.
 _SKIP_SPILL_CELL = _ZERO_CELL - 1
+# Both spill setup rotations walk two cells between this mix and the skip word.
+_SPILL_SETUP_MIX = _SKIP_SPILL_CELL - 3
 _MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
+# The first group steps past the middle-mask pointer, follows its link
+# and mixes the word reached by the second jump.
+_FOLD_RETURN = _MIDDLE_MASK + 1
+_FOLD_RETURN_LINK = _g(_FOLD_RETURN) + 1
+_FIRST_GROUP_SCRATCH = _g(_FOLD_RETURN_LINK) + 1
 # Before the first write, jumping through the staged mask and stepping twice
 # reaches the walked pointer back to the rotation seed.
 _STAGED_MASK = _progression(_MIDDLE_MASK - 3, _ZERO_CELL + 1, _WORDS).start
@@ -137,6 +147,14 @@ _LONG_HUB = _return_hub(_SPILL_DISPATCH_CELL)
 # The cold rotation just beyond the one hub returns to the high-address word.
 _HIGH_ADDRESS_CELL = _char_for("*", _ONE_HUB + 1) + 1
 _RESIDUE_MASK_CELL = _HIGH_ADDRESS_CELL - 1
+# The residue jump reaches the fourth read. Its neighbor returns to the
+# word directly after the first group's other scratch register.
+_FOURTH_READ_CELL = _g(_RESIDUE_MASK_CELL) + 1
+_GROUP_RETURN = _FOURTH_READ_CELL + 1
+_GROUP_MIX_RETURN = _g(_GROUP_RETURN) + 1
+_GROUP_MIX_CELL = _GROUP_MIX_RETURN - 1
+# The marker mixes before a one-cell walk and a return to the long-hub pointer.
+_MARKER_HANDOFF_MIX = _register_before_return(_GROUP_RETURN) - 1
 
 # Each return hub dispatches one two-trit axis of the spill bank.
 _SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)
@@ -158,6 +176,8 @@ _SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
 _COLUMN_COUNT = 3**5
 # Both masks start with the walked rotation-seed pointer one glyph period apart.
 _HIGH_MASK_CELL = _MIDDLE_MASK + _ENCODING_PERIOD
+# The suffix mix walks four cells to the next rotation-seed link.
+_SUFFIX_HANDOFF_MIX = _HIGH_MASK_CELL + _ENCODING_PERIOD - 5
 # The first read builds all-ones here, skipping one cell to return
 # through the high mask between its two mixes.
 _INPUT_RETURN_CELL = _HIGH_MASK_CELL - 2
