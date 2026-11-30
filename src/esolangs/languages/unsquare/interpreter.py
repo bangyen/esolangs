@@ -37,6 +37,7 @@ from esolangs.languages.unsquare.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -67,6 +68,7 @@ _NEEDS = {"A": 1, "o": 1, "S": 2}
 #: so carrying it would put constant data in every value the cycle detector
 #: stores.  It is a parameter to the transition instead.
 type _State = tuple[int, int, tuple[int, ...], tuple[int, ...]]
+type _Core = tuple[int, int, Stack[int], tuple[int, ...]]
 
 
 def _partners(code: str) -> dict[int, int | None]:
@@ -86,11 +88,11 @@ def _partners(code: str) -> dict[int, int | None]:
 # shell reject an underflow first and :func:`_partners` retains ``None`` for an
 # unmatched ``>``.
 def _advance(
-    state: _State,
+    state: _Core,
     code: str,
     byte: int | None = None,
     target: int | None = None,
-) -> _State:
+) -> _Core:
     """Return the state after executing the command at the cursor.
 
     ``>`` records ``ind - 1`` so the shared increment leaves the jump stack
@@ -99,13 +101,18 @@ def _advance(
     ind, acc, stack, jumps = state
     char = code[ind]
     if char == "O":
-        stack = (*stack, 0)
+        stack = (0, stack)
     elif char == "I":
-        stack = (*stack, 1)
+        stack = (1, stack)
     elif char == "A":
-        acc, stack = stack[-1], stack[:-1]
+        assert stack is not None
+        acc, stack = stack
     elif char == "S":
-        stack = (*stack[:-2], stack[-1], stack[-2])
+        assert stack is not None
+        top, lower = stack
+        assert lower is not None
+        second, rest = lower
+        stack = second, (top, rest)
     elif char == "+":
         acc += 2
     elif char == "-":
@@ -113,9 +120,9 @@ def _advance(
     elif char == "x":
         acc *= 2
     elif char == "P":
-        stack = (*stack, acc)
+        stack = (acc, stack)
     elif char == "i":
-        stack = (*stack, byte if byte is not None else 0)
+        stack = (byte if byte is not None else 0, stack)
     elif char == ">":
         # The accumulator decides: 0 or 1 skips the loop, anything else
         # enters it and records where to come back to.
@@ -156,41 +163,51 @@ class _Machine:
         # ``halted`` is read twice per command -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.code)
-        self.state: _State = (0, 0, (), ())
+        self._core: _Core = (0, 0, None, ())
         self._input_reads = 0
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        ind, acc, stack, jumps = self._core
+        return ind, acc, values(stack), jumps
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        ind, acc, stack, jumps = state
+        self._core = ind, acc, from_values(stack), jumps
+
+    @property
     def ind(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def acc(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def stack(self) -> tuple[int, ...]:
         """The data stack, bottom first."""
-        return self.state[2]
+        return values(self._core[2])
 
     @property
     def jumps(self) -> tuple[int, ...]:
-        return self.state[3]
+        return self._core[3]
 
     def load(self, stack: tuple[int, ...]) -> None:
         """Put ``stack`` under the machine without running anything.
 
         For watching what a short op-string does to a stack with depth.
         """
-        ind, acc, _stack, jumps = self.state
-        self.state = (ind, acc, tuple(stack), jumps)
+        ind, acc, _stack, jumps = self._core
+        self._core = (ind, acc, from_values(stack), jumps)
 
     @property
     def halted(self) -> bool:
         """Whether the cursor has reached the end of the program."""
-        return self.state[0] >= self.size
+        return self._core[0] >= self.size
 
     # The VM's language-shaped view: accumulator + loop stack.  ``stack``
     # above already is the view.
@@ -198,24 +215,24 @@ class _Machine:
     @property
     def ip(self) -> int:
         """The code cursor."""
-        return self.state[0]
+        return self._core[0]
 
     @property
     def memory(self) -> list[int]:
         """The accumulator, the only cell this language addresses."""
-        return [self.state[1]]
+        return [self._core[1]]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
-        instruction: int | WorkspaceVariant = self.state[0]
+        instruction: int | WorkspaceVariant = self._core[0]
         accepted = self._writer.accepted
         if accepted:
             instruction = WorkspaceVariant("pending_output", (instruction, accepted))
         return _WORKSPACE_MODEL.capture(
             instruction=instruction,
-            accumulator=self.state[1],
-            stack=self.state[2],
-            jumps=self.state[3],
+            accumulator=self._core[1],
+            stack=self.stack,
+            jumps=self._core[3],
             input_cursor=self.io.progress(),
             input_reads=self._input_reads,
         )
@@ -245,10 +262,10 @@ class _Machine:
         """
         if self.halted:
             return
-        ind, acc, stack, jumps = self.state
+        ind, acc, stack, jumps = self._core
         char = self.code[ind]
         need = _NEEDS.get(char, 0)
-        if len(stack) < need:
+        if need and (stack is None or (need == 2 and stack[1] is None)):
             raise HaltError(
                 "empty stack" if need == 1 else "swap needs two elements",
                 hint=f"push {need} values before {char!r}",
@@ -263,13 +280,14 @@ class _Machine:
         if char == ">":
             target = self._partners[ind]
             if target is None:
-                self.state = (self.size, acc, stack, jumps)
+                self._core = (self.size, acc, stack, jumps)
                 raise HaltError(
                     "unmatched >",
                     hint="pair each loop or group opener with its corresponding closer",
                 )
         elif char == "o":
-            value = stack[-1]
+            assert stack is not None
+            value = stack[0]
             codepoint = value & 0xFFFFFFFF
             if codepoint <= _MAX_CHAR and codepoint not in _SURROGATES:
                 output = chr(codepoint)
@@ -285,7 +303,7 @@ class _Machine:
         elif char == "i":
             byte = self.io.input_char()
             self._input_reads += 1
-        self.state = _advance(self.state, self.code, byte, target)
+        self._core = _advance(self._core, self.code, byte, target)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
