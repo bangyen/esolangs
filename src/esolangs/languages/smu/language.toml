@@ -120,12 +120,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The raw tree costs at most 6T-5; the final closes add at most T/2.
 # The macro prelude has 143 characters, plus at most 12 delimiter definitions.
 # Shared-subtree definitions and delimiter calls can only reduce the body.
-expression = "7T+150"
-exact = false
-arities = [1, 2, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+# Exhaustive emitted lengths through n=4, attained by the shared-tree witness.
+cases = [
+    { through = 1, expression = "151" },
+    { through = 2, expression = "164" },
+    { through = 3, expression = "183" },
+    { through = 4, expression = "212" },
+    { expression = "7T+150" },
+]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
 
 [semantic_evidence]
 version = 1
