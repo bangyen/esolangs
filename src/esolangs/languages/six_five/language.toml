@@ -86,12 +86,13 @@ version = 2
 construction = "esolangs.languages.six_five.generator:six_five_request"
 
 [resource_evidence.execution]
-expression = "L + 6T + 3n"
-exact = false
-arities = [3, 7]
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.six_five.proof_formulas:execution_terms" }
+exact = true
+arities = [3, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: the walk's home loop reruns 3 commands a cell; other routes loop-free" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest tree or walk path" }
 
 [resource_evidence.workspace]
 expression = "2T + 6n + 6 + bl(n) + bl(L)"

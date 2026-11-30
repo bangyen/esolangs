@@ -1,0 +1,77 @@
+"""Exact command counts for trees and positional walks."""
+
+from esolangs.languages.six_five.interpreter import _ADD, _markers, _operand, _tokens
+
+type _Cell = int | tuple[int, int]
+
+
+def _tree_commands(tokens: list[str], markers: tuple[int, ...]) -> int:
+    # Each unresolved cell is an independent fresh read. The emitted tree
+    # never copies a cell, so resolving its value at the first test suffices.
+    pending: list[tuple[int, int, tuple[_Cell, ...], int]] = [(0, 0, (0,), 0)]
+    longest = 0
+    while pending:
+        cursor, position, cells, commands = pending.pop()
+        tape = list(cells)
+        while cursor < len(tokens):
+            token = tokens[cursor]
+            commands += 1
+            if token == "0":
+                break
+            if token == "B":
+                tape[position] = (48, 49)
+            elif token == "1":
+                position += 2
+                tape.extend([0] * max(0, position + 1 - len(tape)))
+            elif token == "3":
+                if position:
+                    position -= 1
+                else:
+                    tape.insert(0, 0)
+            elif token in _ADD:
+                delta = _ADD[token]
+                current = tape[position]
+                tape[position] = (
+                    current + delta
+                    if isinstance(current, int)
+                    else (current[0] + delta, current[1] + delta)
+                )
+            elif token[0] == "8":
+                label = _operand(token)
+                if 1 <= label <= len(markers):
+                    cursor = markers[label - 1]
+            elif token[0] == "7":
+                match = _operand(token)
+                current = tape[position]
+                if isinstance(current, int):
+                    cursor += current == match
+                elif match in current:
+                    tape[position] = current[1] if current[0] == match else current[0]
+                    pending.append((cursor + 1, position, tuple(tape), commands))
+                    tape[position] = match
+                    cursor += 1
+            cursor += 1
+        longest = max(longest, commands)
+    return longest
+
+
+def execution_terms(_: int, program: str) -> dict[str, int]:
+    """Price the longest path, counting the walk's return in closed form."""
+    tokens = _tokens(program)
+    markers = _markers(tokens)
+    if tokens[:2] == ["1", "3"]:
+        # The guarded walk's all-ones row skips the first jump and takes
+        # every stride. All other rows execute at most that many tokens.
+        return {"E": len(tokens) - 1}
+    tests = tokens.count("79")
+    if tests:
+        # All ones skips the jump at every tested bit. Taking a jump
+        # would skip at least one stride and the accompanying marker.
+        commands = len(tokens) - tests
+        home = markers[0]
+        if tokens[home : home + 4] == ["4", "3", "75", "81"]:
+            distance = 2 * tokens[:home].count("1")
+            # Previous iterations execute 3, 75 and 81. The last omits 81.
+            commands += 3 * (distance - 1) - 1
+        return {"E": commands}
+    return {"E": _tree_commands(tokens, markers)}
