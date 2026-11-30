@@ -46,6 +46,7 @@ _BYTE_BITS = 7
 #: field: the origin is re-entered only heading left or up, so being there
 #: with ``r != 0`` is the end, and ``r == 0`` there is the start.
 type _State = tuple[int, int, int, int, tuple[str, ...], tuple[str, ...]]
+type _Core = tuple[int, int, int, int, tuple[str, ...], int]
 
 COL = [1, 0, -1, 0]
 ROW = [0, 1, 0, -1]
@@ -76,7 +77,9 @@ def move(
 
 # :func:`_advance` is a pure transition over an immutable ``_State`` with no ``io``
 # argument; :class:`_Machine` rebinds one state per ``step()`` and flushes the byte.
-def _advance(state: _State, code: Sequence[str]) -> tuple[_State, int | None]:
+def _advance(
+    state: _Core, code: Sequence[str], bits: tuple[str, ...]
+) -> tuple[_Core, int | None]:
     """Return the state after one cell, and any byte that is ready to print.
 
     The move happens first: a cell's instruction is the one the pointer
@@ -84,7 +87,7 @@ def _advance(state: _State, code: Sequence[str]) -> tuple[_State, int | None]:
     falls through to the shared flush check.  ``.`` on an empty queue is
     left for the shell to reject.
     """
-    row, col, r, acc, out, inp = state
+    row, col, r, acc, out, offset = state
     row, col, r, ins = move(row, col, r, code, acc)
 
     if ins == "+":
@@ -94,8 +97,8 @@ def _advance(state: _State, code: Sequence[str]) -> tuple[_State, int | None]:
     elif ins == ".":
         # The queue rotates rather than draining, so a program that reads
         # more than seven bits re-reads them.
-        acc = (acc | 1) - 1 + int(inp[0])
-        inp = (*inp[1:], inp[0])
+        acc = (acc | 1) - 1 + int(bits[offset])
+        offset = (offset + 1) % len(bits)
     elif ins == ";":
         out = (*out, str(acc % 2))
     elif ins == "S":
@@ -109,7 +112,7 @@ def _advance(state: _State, code: Sequence[str]) -> tuple[_State, int | None]:
     if len(out) == _BYTE_BITS:
         byte = int("".join(out), 2)
         out = ()
-    return (row, col, r, acc, out, inp), byte
+    return (row, col, r, acc, out, offset), byte
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -160,41 +163,52 @@ class _Machine:
         if image.reads_input:
             for k in io.input_all():
                 bits += format(ord(k), f"0{_BYTE_BITS}b")
-        self.state: _State = (0, 0, 0, 0, (), tuple(bits))
+        self._bits = tuple(bits)
+        self._core: _Core = (0, 0, 0, 0, (), 0)
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        return (*self._core[:5], self.inp)
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        self._bits = state[5]
+        self._core = (*state[:5], 0)
+
+    @property
     def row(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def col(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def r(self) -> int:
-        return self.state[2]
+        return self._core[2]
 
     @property
     def acc(self) -> int:
-        return self.state[3]
+        return self._core[3]
 
     @property
     def out(self) -> tuple[str, ...]:
         """The parity bits not yet flushed as a byte."""
-        return self.state[4]
+        return self._core[4]
 
     @property
     def inp(self) -> tuple[str, ...]:
         """The input bits, which rotate rather than drain."""
-        return self.state[5]
+        offset = self._core[5]
+        return self._bits[offset:] + self._bits[:offset] if offset else self._bits
 
     @property
     def halted(self) -> bool:
         """Whether the pointer has returned to the origin."""
-        row, col, r = self.state[:3]
+        row, col, r = self._core[:3]
         return row == col == 0 and r != 0
 
     # The VM's language-shaped view: 2D ring; ip is the pointer's (row, col, heading),
@@ -209,25 +223,25 @@ class _Machine:
     @property
     def ip(self) -> tuple[int, ...]:
         """The current instruction position."""
-        row, col, r = self.state[:3]
+        row, col, r = self._core[:3]
         return (row, col, r)
 
     @property
     def memory(self) -> list[int]:
         """The addressable cells."""
-        return [self.state[3]]
+        return [self._core[3]]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of storage and cycle grouping."""
         cursor = self.io.progress()
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            row=self.state[0],
-            column=self.state[1],
-            direction=self.state[2],
-            accumulator=self.state[3],
-            output_bits=self.state[4],
-            input_bits=self.state[5],
+            row=self._core[0],
+            column=self._core[1],
+            direction=self._core[2],
+            accumulator=self._core[3],
+            output_bits=self._core[4],
+            input_bits=self.inp,
             input_cursor=pending_output_cursor(cursor, accepted),
         )
 
@@ -244,22 +258,22 @@ class _Machine:
         # given none: reading one is exhausted input, which this module
         # documents as EOFError.  The cell about to run is the one the
         # pointer leaves, so the check has to look ahead the same way.
-        if not self.state[5]:
-            row, col, r, acc, _out, _inp = self.state
+        if not self._bits:
+            row, col, r, acc, _out, _offset = self._core
             if move(row, col, r, self.code, acc)[3] == ".":
                 # Report the failed bit request against the captured characters.
                 _input_exhausted(self.io, 0, self.io.position(), unit="character")
-        state, byte = _advance(self.state, self.code)
+        state, byte = _advance(self._core, self.code, self._bits)
         if byte is not None:
             text = chr(byte)
             io = self.io
             if isinstance(io, ScriptedIO):
                 self._writer.write(io, text, first=lambda: io.print_char(text))
             else:
-                self.state = state
+                self._core = state
                 io.print_char(text)
                 return
-        self.state = state
+        self._core = state
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

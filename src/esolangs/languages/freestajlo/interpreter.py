@@ -126,7 +126,8 @@ def _depth(stack: _Stack, depth: int, command: str) -> tuple[list[int], _Stack]:
     length, cells = stack
     if not 0 <= depth <= length:
         raise HaltError(
-            f"Freestajlo {command!r} reaches depth {depth} of a {length}-item stack"
+            f"Freestajlo {command!r} reaches depth {format_integer(depth)} "
+            f"of a {length}-item stack"
         )
     above = []
     for _ in range(depth):
