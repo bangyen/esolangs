@@ -9,6 +9,7 @@ from .isa import (
     _DIGIT_RADIX,
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
+    _char_for,
     _g,
     _glyph_address,
     _rot,
@@ -100,6 +101,11 @@ _MIN_COLUMN_MARKER = 83
 _ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 # The three encrypted return operands immediately follow the all-ones cell.
 _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
+# The cold prefix return reaches the first of two input-fold words.
+# Two walked jumps through their neighboring pointer land just before the mask.
+_INPUT_FOLD_CELL = _char_for("o", _PREFIX_RETURN) + 1
+_INPUT_MASK_POINTER = _INPUT_FOLD_CELL + 2
+_INPUT_MASK_CELL = _g(_g(_INPUT_MASK_POINTER) + 1) + 2
 _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 # The middle rejoin rotates the word reached through the walked shadow.
 # On the alias path, its jump reaches the left operand. Two walks and

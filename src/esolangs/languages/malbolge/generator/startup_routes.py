@@ -17,6 +17,8 @@ from .isa import (
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _HIGH_ADDRESS_CELL,
+    _INPUT_MASK_CELL,
+    _INPUT_MASK_POINTER,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_CELL,
@@ -60,9 +62,7 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
     code.crazy(132)
-    code.jump(_READOUT_POINTER_CELL)
-    code.jump_walked(65)
-    code.jump()
+    code.return_walked(_INPUT_MASK_CELL, advance=1, links=2)
     code.jump()
     code.crazy(231)
     code.return_walked(_ROTATION_SEED_CELL)
@@ -85,8 +85,7 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.jump(117)
     code.crazy(130)
     code.jump()
-    code.jump_walked()
-    code.jump(47)
+    code.return_walked(_INPUT_MASK_CELL, advance=2, links=1)
     code.jump()
     code.crazy()
     code.crazy()
@@ -133,8 +132,7 @@ def _apply_residue_mask(code: _StartupEmitter) -> None:
     code.return_to_staged_word()
     code.rotate(_TWOS_CELL)
     code.jump(_PALETTE_POINTER_CELL)
-    code.jump_walked()
-    code.jump(47)
+    code.return_walked(_INPUT_MASK_CELL, advance=2, links=1)
     stage()
     code.jump(205)
     code.jump_walked()
@@ -173,7 +171,7 @@ def _stage_residue_word(code: _StartupEmitter) -> None:
     code.jump_walked(78)
     code.jump()
     code.jump_walked()
-    code.jump(83)
+    code.jump(_INPUT_MASK_CELL)
     code.crazy(_STAGED_MASK)
     code.return_to_staged_word()
     code.jump()
@@ -204,8 +202,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.rotate(76)
     code.jump_walked(78)
     code.jump()
-    code.return_walked(45, advance=1)
-    code.jump_walked()
+    code.return_walked(_WALKED_TWOS_CELL, advance=1, links=1)
     code.rotate()
     code.jump_walked()
     code.return_walked(76, advance=1)
@@ -231,7 +228,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.jump_walked(78)
     code.jump()
     code.jump_walked()
-    code.walk(83)
+    code.walk(_INPUT_MASK_CELL)
 
 
 def _stage_address_residues(code: _StartupEmitter) -> None:
@@ -264,7 +261,7 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
     code.jump()
     code.jump_walked()
     code.jump()
-    code.walk(83)
+    code.walk(_INPUT_MASK_CELL)
 
 
 def _reload_residue_mask(code: _StartupEmitter) -> None:
@@ -274,7 +271,7 @@ def _reload_residue_mask(code: _StartupEmitter) -> None:
     code.jump()
     code.jump_walked()
     code.jump()
-    code.walk(83)
+    code.walk(_INPUT_MASK_CELL)
 
 
 def _prime_pointer(code: _StartupEmitter, *returns: int, at: int | None = None) -> None:
@@ -321,7 +318,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     # D74 through D76 all return through D77.
     for cell in range(74, 77):
         _prime_pointer(code, 77, at=cell)
-    _prime_pointer(code, 62, 100)
+    _prime_pointer(code, _INPUT_MASK_POINTER, 100)
     _prime_pointer(code, 55, at=80)
     code.jump(82)
     code.jump()
@@ -344,8 +341,8 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     for cell in range(96, 98):
         _prime_pointer(code, 100, 79, at=cell)
     code.jump_walked()
-    _prime_pointer(code, 83, 206)
-    _prime_pointer(code, 87, 62, at=84)
+    _prime_pointer(code, _INPUT_MASK_CELL, 206)
+    _prime_pointer(code, 87, _INPUT_MASK_POINTER, at=_INPUT_MASK_CELL + 1)
     code.jump_walked()
     _prime_pointer(code, 69, 100, 78, at=67)
     code.jump_walked(69)
@@ -357,8 +354,8 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, _PALETTE_POINTER_CELL, 48)
     code.jump()
     code.jump(_PREFIX_RETURN)
-    _prime_pointer(code, 63, 87)
-    _prime_pointer(code, 63, 87, at=62)
+    _prime_pointer(code, _INPUT_MASK_POINTER + 1, 87)
+    _prime_pointer(code, _INPUT_MASK_POINTER + 1, 87, at=_INPUT_MASK_POINTER)
     for _ in range(2):
         _prime_pointer(code, 65, 47)
     _prime_pointer(code, 70, 116, at=69)
@@ -375,16 +372,14 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, 103, at=100)
     _prime_pointer(code, at=102)
     _prime_pointer(code, 106, 48, 126)
-    code.jump(105)
-    code.return_walked(_SELECTOR_POINTER_CELL)
+    code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
     _prime_pointer(code, 116, _PREFIX_SHADOW, 58, 93, at=114)
     code.jump(116)
     code.jump(_PREFIX_RETURN)
     code.jump_walked(65)
     _prime_pointer(code, 41, _HIGH_ADDRESS_CELL, at=53)
     code.crazy()
-    code.jump()
-    code.jump_walked(78)
+    code.return_walked(_INPUT_MASK_POINTER, advance=2, links=1)
     code.walk(65)
 
 
@@ -408,8 +403,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(_COLUMN_DISPATCH_CELL)
     code.mix(174, 190)
-    code.jump_walked(196)
-    code.jump()
+    code.return_walked(_ONES_CELL - 1, links=1)
     code.mix(_TWOS_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked()
     code.rotate(_WALKED_TWOS_CELL)
@@ -615,8 +609,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.jump()
     code.jump_walked()
     code.crazy(103)
-    code.jump(105)
-    code.return_walked(_SELECTOR_POINTER_CELL)
+    code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
     code.mix(118, 123)
     code.rotate(dispatch)
     code.jump_walked(138)

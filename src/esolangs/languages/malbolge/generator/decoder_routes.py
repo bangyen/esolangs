@@ -17,6 +17,7 @@ from .packed_layout import (
     _COLUMN_MARKER_CELL,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
+    _HIGH_NAVIGATION_CELL,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
     _LONG_SHADOW_RETURN,
@@ -210,8 +211,7 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked(231)
     code.rotate(148)
     code.jump(150)
-    code.jump_walked(8)
-    code.jump_walked()
+    code.return_walked(_ONES_CELL - 1, links=1)
     code.crazy(152)
     to_column()
     code.crazy(_HIGH_ADDRESS_CELL)
@@ -285,8 +285,7 @@ def _select_payload(
     code.crazy(_READOUT_POINTER_CELL)
     code.rotate(150)
     code.jump()
-    code.return_walked(83, advance=1)
-    code.jump_walked()
+    code.return_walked(_HIGH_NAVIGATION_CELL, advance=1, links=1)
     code.crazy(_TAP_MASK_CELL)
     reverse_tap()
     code.reset()
@@ -386,8 +385,7 @@ def _select_payload(
     code.reset()
     code.rotate(_ONES_CELL)
     code.jump()
-    code.jump_walked(8)
-    code.jump_walked()
+    code.return_walked(_ONES_CELL - 1, links=1)
     code.rotate(_ONES_CELL)
     code.return_walked(_HIGH_ADDRESS_CELL)
     code.reset()
