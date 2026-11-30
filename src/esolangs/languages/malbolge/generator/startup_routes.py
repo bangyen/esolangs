@@ -13,6 +13,7 @@ from .isa import (
     _SOURCE_BYTES,
     _char_for,
     _glyph_address,
+    _walked_link,
 )
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
@@ -294,6 +295,13 @@ def _prime_pointer(code: _StartupEmitter, *returns: int, at: int | None = None) 
     assert code.memory[cell] == code.accumulator == _ALL1
 
 
+def _prime_to_return(code: _StartupEmitter, count: int, *returns: int) -> None:
+    """Prime consecutive cells through the shared return immediately after them."""
+    shared = code.pointer + count
+    for _ in range(count):
+        _prime_pointer(code, shared, *returns)
+
+
 def _prime_hub_operands(code: _StartupEmitter) -> None:
     """Prime the low pointer cells before the three hub fills."""
     _prime_pointer(code, 38)
@@ -305,19 +313,18 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump_walked()
     _prime_pointer(code, 49, 110)
     code.jump_walked(81)
-    for cell in range(56, 58):
-        _prime_pointer(code, 58, at=cell)
+    code.skip(1)
+    _prime_to_return(code, 2)
     code.return_walked(119, advance=1)
     code.jump_walked()
     _prime_pointer(code)
     _prime_pointer(code, at=40)
-    for cell in range(42, 44):
-        _prime_pointer(code, 44, 111, at=cell)
+    code.skip(1)
+    _prime_to_return(code, 2, 111)
     code.jump()
     code.jump_walked(110)
-    # D74 through D76 all return through D77.
-    for cell in range(74, 77):
-        _prime_pointer(code, 77, at=cell)
+    code.skip(1)
+    _prime_to_return(code, 3)
     _prime_pointer(code, _INPUT_MASK_POINTER, 100)
     _prime_pointer(code, 55, at=80)
     code.jump(82)
@@ -326,20 +333,24 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, 114, 125, 107)
     _prime_pointer(code, 117, at=116)
     _prime_pointer(code, 120)
-    for cell in range(120, 123):
-        _prime_pointer(code, 123, at=cell)
+    code.skip(2)
+    _prime_to_return(code, 3)
     _prime_pointer(code)
-    _prime_pointer(code, 105, 93, 114)
+    selector_link = _walked_link(_SELECTOR_POINTER_CELL)
+    selector_pair = (selector_link, _SELECTOR_POINTER_CELL + 1)
+    _prime_pointer(code, 105, *selector_pair)
     code.jump()
-    _prime_pointer(code, 93, 114, 125)
+    _prime_pointer(code, *selector_pair, _ROTATION_SEED_CELL - 1)
     code.jump()
     _prime_pointer(code, 87, at=94)
     code.jump_walked()
     _prime_pointer(code, 91, at=87)
-    for cell in range(89, 92):
-        _prime_pointer(code, 93, at=cell)
-    for cell in range(96, 98):
-        _prime_pointer(code, 100, 79, at=cell)
+    code.skip(1)
+    for _ in range(3):
+        _prime_pointer(code, selector_link)
+    code.skip(4)
+    for _ in range(2):
+        _prime_pointer(code, 100, 79)
     code.jump_walked()
     _prime_pointer(code, _INPUT_MASK_CELL, 206)
     _prime_pointer(code, 87, _INPUT_MASK_POINTER, at=_INPUT_MASK_CELL + 1)
@@ -367,13 +378,15 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump(_HIGH_ADDRESS_CELL)
     code.crazy(70)
     code.jump_walked()
-    _prime_pointer(code, 93, 114, 125)
+    _prime_pointer(code, *selector_pair, _ROTATION_SEED_CELL - 1)
     code.jump_walked()
     _prime_pointer(code, 103, at=100)
     _prime_pointer(code, at=102)
     _prime_pointer(code, 106, 48, 126)
     code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
-    _prime_pointer(code, 116, _PREFIX_SHADOW, 58, 93, at=114)
+    _prime_pointer(
+        code, 116, _PREFIX_SHADOW, 58, selector_link, at=_SELECTOR_POINTER_CELL + 1
+    )
     code.jump(116)
     code.jump(_PREFIX_RETURN)
     code.jump_walked(65)
