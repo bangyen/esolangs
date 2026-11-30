@@ -11,7 +11,7 @@ admitted = 2026-08-14T22:09:07-04:00
 [proof_status]
 labels = ["linear lookup"]
 qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the leaf address; up to four pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of 256, which puts the stride at an eight-token leaf"
-definitions = ["C = constant layout flag", "K = constant reader head bits", "N = emitted tokens", "S = constant reader seeds", "W = first window tokens", "P = prologue token bound", "Q = read level token bound"]
+definitions = ["W = first window tokens", "P = prologue token bound", "Q = read level token bound"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 3561, "1" = 3566, "2" = 3566, "3" = 3571, "4" = 3565, "5" = 3570, "6" = 3570, "7" = 3576 }, source_units = 84904 }
@@ -94,22 +94,22 @@ version = 2
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [resource_evidence.execution]
-expression = "N"
-source_terms = { names = ["N"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:token_terms" }
-exact = false
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible route" }
 
 [resource_evidence.workspace]
-expression = "C*(6n+K+9+bl(n+S+3))+(1-C)*(8N+256+bl(N)+bl(512N))+bl(n)"
-source_terms = { names = ["C", "K", "N", "S"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:workspace_terms" }
-exact = false
+expression = "M + bl(n)"
+source_terms = { names = ["M"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. M counts written machine peaks" }
 
 [resource_evidence.scaling]
 # At most 12 characters per token, including its separator.
