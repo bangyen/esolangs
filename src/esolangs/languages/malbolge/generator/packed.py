@@ -42,6 +42,8 @@ from .packed_layout import (
     _HIGH_OPERAND_OFFSET,
     _LEFT_OPERAND,
     _LONG_HUB,
+    _LONG_SHADOW_RETURN,
+    _LONG_TAP_RETURN,
     _MIDDLE_SLOT_OPERAND,
     _MIN_COLUMN_MARKER,
     _ONE_HUB,
@@ -67,8 +69,8 @@ from .startup_routes import _startup, _write_startup
 # Request order follows the long-hub return operands, the coupled pair,
 # then the encrypted prefix and its spill selector.
 _SELECTOR_WORDS = (
-    (_LONG_HUB + 4,),
-    (_LONG_HUB + 5,),
+    (_LONG_SHADOW_RETURN,),
+    (_LONG_TAP_RETURN,),
     (_RIGHT_OPERAND, _LEFT_OPERAND),
     *((word,) for word in _ENCRYPTED_PREFIX_WORDS[1:]),
     (_ENCRYPTED_PREFIX_WORDS.stop,),
@@ -85,13 +87,14 @@ _SOURCE_OPS = {
     _LEFT_OPERAND: "<vo",
     _RIGHT_OPERAND: _ACTIVE,
     _MIDDLE_SLOT_OPERAND: "oj",
-    _LONG_HUB + 4: "o",
-    _LONG_HUB + 5: "*",
+    _LONG_SHADOW_RETURN: "o",
+    _LONG_TAP_RETURN: "*",
     _HIGH_NAVIGATION_WORDS[0]: "*/<ijov",
     # j here and raw 67 at 29530 halt empty on input 89100.
     _HIGH_NAVIGATION_WORDS[1]: "*<iopv",
     _HIGH_NAVIGATION_WORDS[2]: "*/<jopv",
 }
+_PRINTER_HUB_WALK = "ooo"
 _SHORT = ("ojojjjo*oopp", "ojojjooojo*oopp")
 _LONG = ("ojoooooooojojojjooojo*oopp", "ojoooooooojojojjjo*oopp")
 
@@ -150,8 +153,7 @@ def _write_cold_hub_returns(source: bytearray) -> None:
     for hub, ops in ((_ONE_HUB, "**"), (_SHORT_HUB, "iv"), (_LONG_HUB, "ii")):
         for address, op in enumerate(ops, hub + 1):
             source[address] = _char_for(op, address)
-    shifted_return = _LONG_HUB + 5
-    source[shifted_return] = _char_for("*", shifted_return)
+    source[_LONG_TAP_RETURN] = _char_for("*", _LONG_TAP_RETURN)
     source[_COLD_SHORT_RETURN] = min(
         raw
         for op in _ACTIVE
@@ -249,7 +251,10 @@ def _decoder() -> _Decoder:
     _write_column_returns(source, columns, markers)
     machine = _Machine(source.decode("ascii"), ScriptedIO("0" * MAX_INPUTS))
     _at(machine, _PRINTERS[0])
-    hubs = tuple(machine.memory[v + 4] + 1 for v in range(_SOURCE_BYTES.stop))
+    hubs = tuple(
+        machine.memory[v + 1 + len(_PRINTER_HUB_WALK)] + 1
+        for v in range(_SOURCE_BYTES.stop)
+    )
     return _Decoder(bytes(source), hubs, locations, occupied, columns, guards, markers)
 
 
@@ -414,7 +419,7 @@ def _coupled_encodings(
 
 
 def _printer_ops(body: str) -> str:
-    return "joooj" + body + "<v"
+    return "j" + _PRINTER_HUB_WALK + "j" + body + "<v"
 
 
 def _write_printer(source: bytearray, pc: int, body: str) -> None:

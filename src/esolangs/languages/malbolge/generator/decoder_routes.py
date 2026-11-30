@@ -19,6 +19,8 @@ from .packed_layout import (
     _HIGH_MASK_CELL,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
+    _LONG_SHADOW_RETURN,
+    _LONG_TAP_RETURN,
     _LOOKUP_REJOIN_POINTER,
     _LOWER_EXIT_CELL,
     _MIDDLE_BRIDGE_CELL,
@@ -118,7 +120,7 @@ def _middle_bridge(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(65)
     code.crazy(71)
     code.jump_hub(_LONG_HUB)
-    code.jump_cold("*", via=_LONG_HUB + 5)
+    code.jump_cold("*", via=_LONG_TAP_RETURN)
     code.crazy(71)
     code.jump_walked()
     code.jump(_READOUT_POINTER_CELL)
@@ -140,7 +142,7 @@ def _middle_rejoin(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy()
     code.jump_walked()
     code.jump_hub(_LONG_HUB)
-    code.jump_cold("o", via=_LONG_HUB + 4)
+    code.jump_cold("o", via=_LONG_SHADOW_RETURN)
     code.rotate(101)
     code.jump()
     code.jump_cold("i", via=_LONG_HUB + 2)
@@ -263,7 +265,7 @@ def _select_payload(
     def write_tap() -> None:
         code.jump_walked()
         code.jump_hub(_LONG_HUB)
-        code.jump_cold("*", via=_LONG_HUB + 5)
+        code.jump_cold("*", via=_LONG_TAP_RETURN)
         code.crazy(_TAP_MASK_CELL)
 
     def reverse_tap() -> None:

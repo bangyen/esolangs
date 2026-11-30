@@ -10,6 +10,7 @@ from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _HIGH_ADDRESS_CELL,
     _LONG_HUB,
+    _LONG_SHADOW_RETURN,
     _LOOKUP_OPERAND_OFFSET,
     _LOOKUP_REJOIN_POINTER,
     _MIDDLE_BRIDGE_CELL,
@@ -100,7 +101,7 @@ def _marker_handoff() -> _Marker:
     code.jump_walked()
     code.rotate(101)
     code.jump()
-    code.jump_cold("o", via=_LONG_HUB + 4)
+    code.jump_cold("o", via=_LONG_SHADOW_RETURN)
     code.rotate(101)
     for _ in range(3):
         code.long()

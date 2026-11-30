@@ -10,6 +10,7 @@ from .isa import (
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
     _g,
+    _glyph_address,
     _rot,
     _walked_link,
 )
@@ -63,16 +64,6 @@ _SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
 _ONE_HUB = _return_hub(96)
 _LONG_HUB = _return_hub(73)
 
-# The palette writes its rejoin pointer, then follows the adjacent walked link.
-_LOOKUP_REJOIN_POINTER = _walked_link(_ONES_CELL - 1) - 1
-# The shadow and palette rotate the mixed long-hub operand four times in all.
-_REJOIN_MASK = _rotate_word(
-    _crazy(_rot(_g(_LOOKUP_REJOIN_POINTER + 1)), _LONG_HUB - 1), 4
-)
-_LOOKUP_REJOIN_CELL = _crazy(_REJOIN_MASK, _g(_LOOKUP_REJOIN_POINTER)) + 1
-_MIDDLE_EXIT_CELL = _LOOKUP_REJOIN_CELL - 1
-_REJOIN_SEED_CELL = _MIDDLE_EXIT_CELL - 1
-
 # Each return hub dispatches one two-trit axis of the spill bank.
 _SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)
 _SPILL_RADIX = _DIGIT_RADIX
@@ -82,6 +73,11 @@ _SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
 _COLUMN_COUNT = 3**5
 _HIGH_MASK_CELL = 142
 _TAP_MASK_CELL = 71
+
+# The cold '*' lands one cell before the tap mask. Its glyph is one lower
+# because the data jump increments the pointer.
+_LONG_TAP_RETURN = _glyph_address("*", _TAP_MASK_CELL - 2, _LONG_HUB)
+_LONG_SHADOW_RETURN = _LONG_TAP_RETURN - 1
 
 
 def _high_operand_offset() -> int:
@@ -129,11 +125,20 @@ def _high_navigation_words() -> range:
 _HIGH_NAVIGATION_WORDS = _high_navigation_words()
 
 
-# The shadow route rotates the largest walked glyph, mixes it into the
-# long-hub operand, then rotates twice before mixing into all-ones.
-_SHADOW_RETURN_SEED = _rotate_word(_crazy(_rot(_SOURCE_BYTES[-1]), _LONG_HUB - 1), 2)
+# The palette writes its rejoin pointer, then follows the adjacent walked link.
+_LOOKUP_REJOIN_POINTER = _walked_link(_ONES_CELL - 1) - 1
+# The shadow rotates the link's walked glyph, mixes it with the long hub
+# and rotates twice. Two further rotations feed the palette rejoin.
+_SHADOW_RETURN_SEED = _rotate_word(
+    _crazy(_rot(_g(_LOOKUP_REJOIN_POINTER + 1)), _LONG_HUB - 1), 2
+)
 _COLD_SHORT_RETURN = _rot(_SHADOW_RETURN_SEED) + 1
 _MIDDLE_SLOT_OPERAND = _rot(_crazy(_SHADOW_RETURN_SEED, _ALL1)) + 1
+_LOOKUP_REJOIN_CELL = (
+    _crazy(_rot(_COLD_SHORT_RETURN - 1), _g(_LOOKUP_REJOIN_POINTER)) + 1
+)
+_MIDDLE_EXIT_CELL = _LOOKUP_REJOIN_CELL - 1
+_REJOIN_SEED_CELL = _MIDDLE_EXIT_CELL - 1
 
 # The suffix selects trit four in the printer band. Walking to the tap
 # advances C and D together, so the same tap locates the printer entry.

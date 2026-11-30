@@ -12,6 +12,7 @@ from .isa import (
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
     _char_for,
+    _glyph_address,
 )
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
@@ -632,8 +633,7 @@ def _write_reset_seed(source: bytearray) -> int:
 
     def place(op: str, glyph: int) -> None:
         nonlocal pc
-        # The same printable operand decodes every 94 cells.
-        pc += (_char_for(op, pc) - glyph) % _ENCODING_PERIOD
+        pc = _glyph_address(op, glyph, pc)
         source[pc] = glyph
         pc += 1
 

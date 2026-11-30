@@ -43,6 +43,11 @@ def _char_for(op: str, address: int) -> int:
     return _SOURCE_BYTES.start + ((_XLAT1.index(op) - address) % _ENCODING_PERIOD)
 
 
+def _glyph_address(op: str, glyph: int, start: int) -> int:
+    """Return the first address from start where glyph decodes to op."""
+    return start + (_char_for(op, start) - glyph) % _ENCODING_PERIOD
+
+
 #: ``value -> addresses with that ``g`` value``; ``g`` has period 94 and
 #: every value in 33..126 occurs, so each value has one or two addresses.
 _G_ADDRESSES: dict[int, tuple[int, ...]] = {}
