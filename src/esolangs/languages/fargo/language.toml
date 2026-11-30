@@ -106,13 +106,13 @@ unit = "commands"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
 
 [resource_evidence.workspace]
-expression = "18D + (1-D)*(16(L-3)+bl(L)+11)"
-source_terms = { names = ["D"], provider = "esolangs.languages.fargo.proof_formulas:workspace_terms" }
-exact = false
-arities = [6]
-first = 6
+expression = "F + 3 - 2D"
+source_terms = { names = ["F", "D"], provider = "esolangs.languages.fargo.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 6]
+first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: D marks the false literal" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is peak frame size and D marks the false literal" }
 
 [resource_evidence.scaling]
 # Each additional input doubles the prior expression and adds
