@@ -1,4 +1,4 @@
-"""Default pair-tree execution caps and the preserved global workspace bound."""
+"""Source terms for default pair-tree execution."""
 
 
 def _constant(n: int, program: str) -> bool:

@@ -107,13 +107,36 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}. C constant B, bounds past n=9" }
 
 [resource_evidence.workspace]
-expression = "n+bl(n)+C*(3+bl(3n+B))+(1-C)*(7+max(bl(6n-2),n)+bl(3n+4))"
-source_terms = { names = ["C", "B"], provider = "esolangs.languages.back.proof_formulas:layout_terms" }
+# Tape, pointer, halt and dump cost n+3+bl(n); the two signed directions
+# add at most four. Through n=6 the reflected comb reaches the old cap.
+# At n=7..9 its H<=T/2 and W<=3n+5 give at most n+4 coordinate bits.
+# The selected area is < 2^(n+4) from n=8, so coordinate widths sum
+# to at most n+5. At n=7 area <=1664 gives at most 12.
+# A fold can turn north only in its second actual folded branch, on a
+# one edge (base combs move east/south). At n=7 there is at most one
+# fold. At n=8/9 a northbound run stays in the upper child of the
+# second fold: max row <= 4 + (one-child width + 1), at most 25/40.
+# Its column is <128: the loader ends at <=4n and its right subtree
+# adds at most one child width plus one (<=47 at these arities).
+# Thus gaining the fourth direction bit costs at least one coordinate bit.
+# At n=10/11 pruning the first quarter of each 128-row witness block
+# selects the 392x35 / 784x38 comb. The all-ones input reaches both caps.
+# From n=12 use the full Rudin-Shapiro fold. In the 196x312 and 316x392
+# bases the witness visits row/column maxima (175,276) and (280,371)
+# and both negative directions. Two leading zero edges restore the same
+# subtree and orientation. With H,W its old dimensions, the zero-child
+# translations add H+4,W+8; the new dimensions are 2H+4,2W+8.
+# Both coordinate widths therefore grow one bit every two levels.
+cases = [
+    { through = 6, expression = "n+bl(n)+7+max(bl(6n-2),n)+bl(3n+4)" },
+    { through = 9, expression = "2n+11+bl(n)" },
+    { expression = "2n+12+bl(n)" },
+]
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: C marks the constant B" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The pair fold starts at width 20 and height 32 for n=6. Each two
