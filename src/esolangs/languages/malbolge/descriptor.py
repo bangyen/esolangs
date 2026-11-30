@@ -15,6 +15,8 @@ _DIGITS_N = 16
 MAX_INPUTS = 17
 # Longest path across packed layouts, certified by tests/verify_decoder.py.
 _PACKED_COMMAND_BOUND = 9_101
+# Straight-line instructions before the first packed code dispatch.
+_PACKED_PREFIX = 4_243
 
 
 def check_arity(inputs: int) -> None:

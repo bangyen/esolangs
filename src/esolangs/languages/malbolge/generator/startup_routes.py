@@ -2,7 +2,9 @@
 
 from collections.abc import Callable
 
-from .isa import _ENCODING_PERIOD, _char_for
+from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
+
+from .isa import _ASCII_BIT_TRITS, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _LONG_HUB,
@@ -254,84 +256,94 @@ def _reload_residue_mask(code: _StartupEmitter) -> None:
 
 
 def _prime_pointer(
-    code: _StartupEmitter, cell: int, *returns: int | tuple[int, int]
+    code: _StartupEmitter, *returns: int | tuple[int, int], at: int | None = None
 ) -> None:
     """Apply the mask twice with the intervening pointer return."""
+    cell = code.pointer if at is None else at
+
+    def approach(target: int) -> None:
+        while code.pointer > target:
+            previous = code.pointer
+            code.jump()
+            assert code.pointer < previous
+
     code.crazy(cell)
     for step in returns:
+        operand = step if isinstance(step, int) else step[0]
+        approach(operand)
         if isinstance(step, int):
             code.jump(step)
         else:
-            operand, landing = step
-            code.jump_to(landing, via=operand)
+            code.jump_to(step[1], via=operand)
+    approach(cell)
     code.crazy(cell)
 
 
 def _prime_hub_operands(code: _StartupEmitter) -> None:
     """Prime the low pointer cells before the three hub fills."""
-    _prime_pointer(code, 35, 38)
+    _prime_pointer(code, 38)
     code.jump()
     code.jump_walked()
-    _prime_pointer(code, 47, 49, 109)
+    _prime_pointer(code, 49)
     code.jump(49)
-    _prime_pointer(code, 109, 110, 74, 49)
+    _prime_pointer(code, 74, 49)
     code.jump_walked()
-    _prime_pointer(code, 73, 74, 49, 110)
+    _prime_pointer(code, 49, 110)
     code.jump_walked(81)
     for cell in range(56, 58):
-        _prime_pointer(code, cell, 58, 90)
+        _prime_pointer(code, 58, at=cell)
     code.return_walked(119, advance=1)
     code.jump_walked()
-    _prime_pointer(code, 37, 38)
-    _prime_pointer(code, 40, 41)
+    _prime_pointer(code)
+    _prime_pointer(code, at=40)
     for cell in range(42, 44):
-        _prime_pointer(code, cell, 44, 111)
+        _prime_pointer(code, 44, 111, at=cell)
     code.jump()
     code.jump_walked(110)
     # D74 through D76 all return through D77.
     for cell in range(74, 77):
-        _prime_pointer(code, cell, 77)
-    _prime_pointer(code, 77, 78, 62, 100)
-    _prime_pointer(code, 80, 81, 55)
+        _prime_pointer(code, 77, at=cell)
+    _prime_pointer(code, 62, 100)
+    _prime_pointer(code, 55, at=80)
     code.jump(82)
     code.jump()
-    _prime_pointer(code, 110, 111, 44)
-    _prime_pointer(code, 111, 114, 125, 107)
-    _prime_pointer(code, 116, 117, 120)
-    _prime_pointer(code, 117, 120)
+    _prime_pointer(code, 44)
+    _prime_pointer(code, 114, 125, 107)
+    _prime_pointer(code, 117, at=116)
+    _prime_pointer(code, 120)
     for cell in range(120, 123):
-        _prime_pointer(code, cell, 123)
-    _prime_pointer(code, 123, 124)
-    _prime_pointer(code, 124, 125, 105, 93, 114)
+        _prime_pointer(code, 123, at=cell)
+    _prime_pointer(code)
+    _prime_pointer(code, 105, 93, 114)
     code.jump()
-    _prime_pointer(code, 104, 105, 93, 114, 125)
+    _prime_pointer(code, 93, 114, 125)
     code.jump()
-    _prime_pointer(code, 94, 95, 87, 105)
+    _prime_pointer(code, 87, at=94)
     code.jump_walked()
-    _prime_pointer(code, 87, 91)
+    _prime_pointer(code, 91, at=87)
     for cell in range(89, 92):
-        _prime_pointer(code, cell, 93, 113)
+        _prime_pointer(code, 93, at=cell)
     for cell in range(96, 98):
-        _prime_pointer(code, cell, 100, 79)
+        _prime_pointer(code, 100, 79, at=cell)
     code.jump_walked()
-    _prime_pointer(code, 82, 83, 206)
-    _prime_pointer(code, 84, (87, _PREFIX_RETURN), _PREFIX_RETURN, 62, 98)
+    _prime_pointer(code, 83, 206)
+    _prime_pointer(code, (87, _PREFIX_RETURN), 62, at=84)
     code.jump_walked()
-    _prime_pointer(code, 67, 69, 100, 78)
+    _prime_pointer(code, 69, 100, 78, at=67)
     code.jump_walked(69)
     code.jump_walked()
-    _prime_pointer(code, 44, 48, 126, 163, 99)
-    _prime_pointer(code, 49, 50, 69, 99)
-    _prime_pointer(code, 50, 54, 41, 36, 65)
+    _prime_pointer(code, 48, 126)
+    _prime_pointer(code, 50, 69, at=49)
+    _prime_pointer(code, 54, 41, 36)
     code.jump(52)
-    _prime_pointer(code, 127, 131, 106, 48)
+    _prime_pointer(code, 131, 48)
     code.jump()
     code.jump(_PREFIX_RETURN)
-    _prime_pointer(code, 60, 63, (87, _PREFIX_RETURN), _PREFIX_RETURN)
-    _prime_pointer(code, 62, 63, (87, _PREFIX_RETURN), _PREFIX_RETURN)
-    for cell in range(63, 65):
-        _prime_pointer(code, cell, 65, 47, _PREFIX_RETURN)
-    _prime_pointer(code, 69, 70, (116, _PREFIX_RETURN), _PREFIX_RETURN)
+    _prime_pointer(code, 63, (87, _PREFIX_RETURN))
+    _prime_pointer(code, 63, (87, _PREFIX_RETURN), at=62)
+    for _ in range(2):
+        _prime_pointer(code, 65, 47)
+    _prime_pointer(code, 70, (116, _PREFIX_RETURN), at=69)
     code.crazy()
     code.jump_walked()
     code.jump()
@@ -340,18 +352,18 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump(36)
     code.crazy(70)
     code.jump_walked()
-    _prime_pointer(code, 107, 108, 93, 114, 125)
+    _prime_pointer(code, 93, 114, 125)
     code.jump_walked()
-    _prime_pointer(code, 100, 103)
-    _prime_pointer(code, 102, 103)
-    _prime_pointer(code, 103, 106, 48, 126, 163)
+    _prime_pointer(code, 103, at=100)
+    _prime_pointer(code, at=102)
+    _prime_pointer(code, 106, 48, 126)
     code.jump(105)
     code.jump_walked(93)
-    _prime_pointer(code, 114, (116, _PREFIX_RETURN), _PREFIX_SHADOW, 58, 93)
+    _prime_pointer(code, (116, _PREFIX_RETURN), _PREFIX_SHADOW, 58, 93, at=114)
     code.jump_to(_PREFIX_RETURN, via=116)
     code.jump(_PREFIX_RETURN)
     code.jump_walked(65)
-    _prime_pointer(code, 53, 54, 41, 36, 65)
+    _prime_pointer(code, 41, 36, at=53)
     code.crazy()
     code.jump()
     code.jump_walked(78)
@@ -611,17 +623,21 @@ def _write_reset_seed(source: bytearray) -> int:
         source[pc] = glyph
         pc += 1
 
-    # Two crazy operations on the cold accumulator leave 80.
-    place("p", 55)
-    place("p", 53)
-    # Preserve the low pointer window; crazy(80, 80) gives all-ones.
+    # The first operand sets the high trit. The second fills the lower trits
+    # with twos. Applying that same mask to itself gives the all-ones word.
+    high_place = 3 ** (_ASCII_BIT_TRITS - 1)
+    place("p", 2 * high_place + 1)
+    place("p", 2 * high_place - 1)
     pc = _ONES_CELL
-    place("p", 80)
-    place("*", 50)
-    place("*", 48)
+    place("p", 3 * high_place - 1)
+    # Both seeds rotate to the same low quotient with opposite high trits.
+    place("*", ord("0") + 2)
+    place("*", ord("0"))
     # The remaining crazy chain restores zero for the first pointer jump.
-    for glyph in (126, 116, 115, 111):
-        place("p", glyph)
+    place("p", _SOURCE_BYTES[-1])
+    place("p", 116)
+    place("p", _char_for("p", pc))
+    place("p", 111)
     place("j", _FIRST_INPUT_LANDING - 1)
     return pc
 
@@ -648,7 +664,7 @@ def _write_startup(source: bytearray) -> int:
     _prepare_long_hub(code)
     _fill_hub(code, 124, _long_hub_cell)
     _enter_dispatch(code)
-    code.write(source, start, 4243)
+    code.write(source, start, _PACKED_PREFIX)
 
     # Printable operands descend cyclically twice for the suffix dispatch.
     for address in range(4255, 4255 + 2 * _ENCODING_PERIOD):

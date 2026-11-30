@@ -32,6 +32,7 @@ from .isa import (
     _ONE_OPERAND,
     _ROTATE,
     _SOURCE_BYTES,
+    _TRITS_PER_DIGIT,
     _WORD_TRITS,
     _WORDS,
     _ZERO_OPERAND,
@@ -94,14 +95,15 @@ _LANE_WIDTH = 3**_LANE_TRITS
 _LANE_CHAIN = " ".join(["rot"] * _LANE_TRITS)
 # The missing digit (trits 6, 7) gives one 3**6-cell gap per top digit.
 _STUB_GAP_DIGIT = 1 + 2 * 3
-_STUB_GAP_WIDTH = 3**6
+_STUB_PREFIX_TRITS = 2 * _TRITS_PER_DIGIT
+_STUB_GAP_WIDTH: int = 3 ** (_WORD_TRITS - _STUB_PREFIX_TRITS)
 # A printable jump lands at most at 127. The constants take the first
 # two walked cells immediately above that region.
 _WALKED_START = _SOURCE_BYTES.stop + 1
 _T_LOW = (_WALKED_START, _WALKED_START + 1)
 # The bridge in top band 7 and the lower n operand both need g = 70.
 # Walk through the second occurrence, then align the reset to a period.
-_SHARED_BRIDGE_SEED = 7 * 3**2 + _STUB_GAP_DIGIT
+_SHARED_BRIDGE_SEED = _OPERAND_G["n"][0]
 _LAST_REQUIRED = _progression(
     _SHARED_BRIDGE_SEED, _WALKED_START, _WALKED_START + 2 * _ENCODING_PERIOD
 )[1]

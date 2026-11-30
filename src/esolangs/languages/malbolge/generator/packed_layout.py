@@ -2,7 +2,7 @@
 
 from esolangs.languages.malbolge.interpreter import _XLAT2, _crazy
 
-from .isa import _ALL1, _ALL2, _SOURCE_BYTES, _char_for, _g, _rot
+from .isa import _ALL1, _ALL2, _DIGIT_RADIX, _SOURCE_BYTES, _char_for, _g, _rot
 
 # Working words the startup prepares for the three spill folds.
 _ONES_CELL = _SOURCE_BYTES.stop + 1
@@ -40,7 +40,7 @@ _COLUMN_READOUT = _masked_dispatch(_COLUMN_DISPATCH_CELL, 5)
 _SELECT_PAYLOAD = _rotate_word(_g(_PAYLOAD_DISPATCH_CELL), 4) + 1
 
 # A bank has three axes, one two-trit digit per axis.
-_SPILL_RADIX = 3**2
+_SPILL_RADIX = _DIGIT_RADIX
 # The high return hub applies its rotated operand to an all-ones word.
 _SPILL_FOLDS = tuple(
     _crazy(word, _ALL1) + 1
@@ -93,6 +93,7 @@ _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 _LOOKUP_GLYPH_BIAS = 19745
 _LOOKUP_ORIGIN = 5113
 _LOOKUP_STRIDE = 3
+_LOOKUP_CENTER_LANE = _LOOKUP_ORIGIN % _LOOKUP_STRIDE
 _LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
 
 

@@ -6,8 +6,11 @@ from collections.abc import Iterable, Sequence
 from functools import cache
 from typing import NamedTuple
 
+from .packed_layout import _PRIMARY_MASK
+
 _NODE_LIMIT = 400_000
-PHASES = range(7)
+# The selector cover ends before the all-inverted printer configuration.
+PHASES = range(_PRIMARY_MASK)
 ALL_PHASES = sum(1 << phase for phase in PHASES)
 _TERMINALS = ALL_PHASES + 1
 type _Node = tuple[int, int, int]

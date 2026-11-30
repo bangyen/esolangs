@@ -19,7 +19,7 @@ from .packed_layout import (
     _GUARD_OPERANDS,
     _LONG_HUB,
     _LOOKUP,
-    _LOOKUP_ORIGIN,
+    _LOOKUP_CENTER_LANE,
     _LOOKUP_STRIDE,
     _ONE_HUB,
     _SHORT_HUB,
@@ -76,7 +76,7 @@ def _glyph_domains(
     lookup_operands = {
         address
         for address in _LOOKUP
-        if (address - _LOOKUP_ORIGIN) % _LOOKUP_STRIDE != 0
+        if address % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE
         or hubs[decoder.source[address]] in output_hubs
     }
     mutable_reads = lookup_operands | {_column_marker(col) for col in decoder.columns}

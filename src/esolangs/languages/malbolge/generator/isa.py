@@ -10,8 +10,11 @@ _ENCODING_PERIOD = len(_XLAT1)
 _SOURCE_BYTES = range(ord("!"), ord("~") + 1)
 _NOP_OFFSET = _XLAT1.index("o")
 
+_TRITS_PER_DIGIT = 2
+_DIGIT_RADIX: int = 3**_TRITS_PER_DIGIT
 _WORD_TRITS = 10
 _WORDS: int = 3**_WORD_TRITS
+_ASCII_BIT_TRITS = sum(3**k <= ord("1") for k in range(_WORD_TRITS))
 #: Weight of the top trit, which ``_rot`` moves the low trit to.
 _ROTATE = _WORDS // 3
 #: The all-1 and all-2 words, and the constants cells 5..7 hold: 0, all-1, all-2.
@@ -94,7 +97,9 @@ def _printable_slot(prefix: int, slots: dict[int, int]) -> int:
     """Assign trits 0 and 4 to the next cell sharing trits 1 through 3."""
     slot = slots.get(prefix, 0)
     upper, bottom = divmod(slot, 2)
-    word = prefix + bottom + 3**4 * (upper + (prefix < _SOURCE_BYTES.start))
+    word: int = (
+        prefix + bottom + 3**_ASCII_BIT_TRITS * (upper + (prefix < _SOURCE_BYTES.start))
+    )
     assert word in _SOURCE_BYTES, (prefix, slot)
     slots[prefix] = slot + 1
     return word

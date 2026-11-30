@@ -37,12 +37,15 @@ from .lookup_independent import (
 )
 from .packed_layout import (
     _LOOKUP,
+    _LOOKUP_CENTER_LANE,
+    _LOOKUP_STRIDE,
     _ONE_HUB,
     _PRIMARY_MASK,
 )
 
-_OUTPUT = 4
-_PAIR_BRANCH = (5, 0)
+# Synthetic variables sort after the physical lookup lanes.
+_OUTPUT = _LOOKUP_STRIDE
+_PAIR_BRANCH = (_OUTPUT + 1, 0)
 _PAIR_GUARDS = {_LEFT_OPERAND: (_SAFE_LEFT_OP, 0), _RIGHT_OPERAND: (_SAFE_RIGHT_OPS, 1)}
 _PHASE_BLOCKS = tuple(
     sum(1 << phase for phase in block) for block in batched(PHASES, 2)
@@ -140,11 +143,11 @@ def prepare(physical: int | None = None) -> Prepared:
     decoder = _decoder()
     independent = _independent()
     known = {
-        _coordinate(a % 3, a): int(
+        _coordinate(a % _LOOKUP_STRIDE, a): int(
             decoder.hubs[independent[a - _LOOKUP.start]] == _ONE_HUB
         )
         for a, domain in geo.glyphs.items()
-        if a % 3 != 1 and domain
+        if a % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE and domain
     }
     fixed = fixed_colors(geo)
     roles = scopes(geo, fixed)

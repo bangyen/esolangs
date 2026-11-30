@@ -19,6 +19,8 @@ from .lookup_elimination import Factor, eliminate, min_fill, reconstruct
 from .lookup_geometry import _NAVIGATION_WORDS, Contact, Geometry, Role
 from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
+    _LOOKUP_CENTER_LANE,
+    _LOOKUP_STRIDE,
     _MIDDLE_SLOT_OPERAND,
     _PRIMARY_MASK,
     _SHORT_HUB,
@@ -44,9 +46,9 @@ def _coordinate(lane: int, address: int) -> Variable:
 def fixed_colors(geo: Geometry) -> dict[Variable, int]:
     """Project the single-glyph physical domains onto periodic color variables."""
     return {
-        _coordinate(a % 3, a): next(iter(allowed))
+        _coordinate(a % _LOOKUP_STRIDE, a): next(iter(allowed))
         for a, allowed in geo.glyphs.items()
-        if a % 3 != 1 and len(allowed) == 1
+        if a % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE and len(allowed) == 1
     }
 
 
@@ -232,8 +234,8 @@ def render_lookup(
         _lift(table, values)
     source = _decoder().source
     return bytes(
-        options[values.get(_coordinate(a % 3, a), 0)]
-        if options and a % 3 != 1
+        options[values.get(_coordinate(a % _LOOKUP_STRIDE, a), 0)]
+        if options and a % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE
         else source[a]
         for a, options in geo.glyphs.items()
     )

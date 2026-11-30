@@ -59,11 +59,13 @@ from .core import (
     _IDENTITY_STUB,
     _K_CELL,
     _LANE_CHAIN,
+    _LANE_TRITS,
     _LANE_WIDTH,
     _OPERAND_CHAIN,
     _SEED_CHAIN,
     _STUB_GAP_DIGIT,
     _STUB_GAP_WIDTH,
+    _STUB_PREFIX_TRITS,
     _T_HELPERS,
     _T_HUB_LABELS,
     _T_LABELS,
@@ -90,9 +92,12 @@ from .core import (
 from .emitter import _Page, _Planner, _valid_chars
 from .isa import (
     _ALL1,
+    _ASCII_BIT_TRITS,
     _CONSTS,
+    _DIGIT_RADIX,
     _ONE_OPERAND,
     _SOURCE_BYTES,
+    _TRITS_PER_DIGIT,
     _WORD_TRITS,
     _WORDS,
     _ZERO_OPERAND,
@@ -103,7 +108,7 @@ from .isa import (
 #: The largest input count the generator builds: fifteen positional reads
 #: and the last input read by the stub.
 #: Reads per gadget group.
-_READS = 3
+_READS = _DIGIT_RADIX.bit_length() - 1
 
 
 def _digit_gadget() -> tuple[str, ...]:
@@ -128,9 +133,10 @@ def _digit_gadget() -> tuple[str, ...]:
 _GADGET = _digit_gadget()
 
 #: Gadget groups, one digit each.
-_D_GROUPS = _WORD_TRITS // 2
+_D_GROUPS = _WORD_TRITS // _TRITS_PER_DIGIT
 #: Trits 1..3 of the reads ``'0'`` and ``'1'`` (48, 49), which agree there.
-_READ_TRITS = tuple(ord("0") // 3**k % 3 for k in range(1, 4))
+_READ_PLACES: tuple[int, ...] = tuple(3**k for k in range(1, _ASCII_BIT_TRITS))
+_READ_TRITS = tuple(ord("0") // place % 3 for place in _READ_PLACES)
 #: A trit of ``S`` already holding a digit, in :func:`_fold`.
 _DIGIT = -1
 #: A group's ``(u, v)`` at trits 1, 2 and 3.
@@ -141,10 +147,10 @@ _D_SWAP_V = _D_GROUPS - 1
 # The first fixed hub digit sits above the variable low trits. Its
 # three later folds cancel modulo 3. Replacing u=2 by u=1 makes its
 # missing upper trit 2 instead of 0, clearing the all-2 hub digit.
-_D_SWAP_U = _HUB_LOW_TRITS // 2
+_D_SWAP_U = _HUB_LOW_TRITS // _TRITS_PER_DIGIT
 #: Stubs, hub characters and the navigation's data cells sit at or above
 #: this, the code below: no readout has top digit ``(0, 0)``.
-_D_FLOOR = 3 ** (_WORD_TRITS - 2)
+_D_FLOOR = _WORDS // _DIGIT_RADIX
 #: The labelled pointer cells.
 _D_LABEL = {
     t: lab for t, lab in enumerate(_T_LABELS, _SOURCE_BYTES.start + 1) if lab in "01xn"
@@ -236,7 +242,7 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
     # The missing readout digit (1, 2) cuts a 729-cell gap out of
     # each top-digit band. Use the first nonzero band for shared stubs.
     missing = _STUB_GAP_DIGIT
-    block = 9 + missing
+    block = _DIGIT_RADIX + missing
     lane = block * (_STUB_GAP_WIDTH // _LANE_WIDTH)
     one = _lane_mid_stub(lane)
     negated = _block_mid_stub(block)
@@ -247,7 +253,7 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
         # The first stub band is table-free, including the next lane.
         zero, identity = identity, _lane_mid_stub(lane + 3)
     elif tables_in_hub_band:
-        zero = _block_mid_stub(hub_band * 9 + missing)
+        zero = _block_mid_stub(hub_band * _DIGIT_RADIX + missing)
     else:
         # The tables stop before top digit 2. Its low two trits hold
         # the hubs and their return bytes. Use the next binary mask
@@ -443,10 +449,16 @@ def _d_inits() -> tuple[tuple[int, ...], ...]:
             j = uses.get((read, uv), 0)
             trits.append(_gadget_preimage(read, uv, j))
             uses[read, uv] = j + 1
-        group = []
-        for t1, t2, t3 in zip(*trits, strict=True):
-            group.append(_printable_slot(3 * t1 + 9 * t2 + 27 * t3, slots))
-        inits.append(tuple(group))
+        group = tuple(
+            _printable_slot(
+                sum(
+                    t * place for t, place in zip(cell_trits, _READ_PLACES, strict=True)
+                ),
+                slots,
+            )
+            for cell_trits in zip(*trits, strict=True)
+        )
+        inits.append(group)
     return tuple(inits)
 
 
@@ -635,13 +647,12 @@ def _paginate(
     """Put continuation pages in the held-read tail or in empty radix blocks."""
     if n == _DIGITS_N:
         # Top digits 2 through 8 have a free 729-cell block at digit 7.
-        radix = 3**2
-        block = 2 * radix + _STUB_GAP_DIGIT
+        block = 2 * _DIGIT_RADIX + _STUB_GAP_DIGIT
         # The first block number is below the printable range. Move
         # one more seed trit into it and use one more rotation.
-        specs = [(3 * block, 5, _STUB_GAP_WIDTH)] + [
-            (radix * top + _STUB_GAP_DIGIT, 4, _STUB_GAP_WIDTH)
-            for top in range(3, radix)
+        specs = [(3 * block, _STUB_PREFIX_TRITS + 1, _STUB_GAP_WIDTH)] + [
+            (_DIGIT_RADIX * top + _STUB_GAP_DIGIT, _STUB_PREFIX_TRITS, _STUB_GAP_WIDTH)
+            for top in range(3, _DIGIT_RADIX)
         ]
     elif limit == _D_FLOOR + 1:
         # These held reads put the first table cell against the code
@@ -651,7 +662,7 @@ def _paginate(
         seed = max(occupied) // lane + 1
         base = seed * lane
         width = _D_FLOOR - base % _D_FLOOR
-        specs = [(seed, 5, width)]
+        specs = [(seed, _LANE_TRITS, width)]
     else:
         return
     pages = []
