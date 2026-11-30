@@ -36,7 +36,8 @@ class _Var(NamedTuple):
 class _Named(NamedTuple):
     """An expression supplying a variable name at execution time."""
 
-    source: "_Arg"
+    source: _Value | _Var
+    depth: int
 
 
 type _Arg = _Value | _Var | _Named | None
@@ -81,9 +82,7 @@ def _unsupported(what: str) -> ValueError:
 # --- values and casts -------------------------------------------------------
 
 
-def _literal(tok: str) -> _Arg:
-    if tok.startswith(_NAMED):
-        return _Named(_literal(tok[len(_NAMED) :]))
+def _atom(tok: str) -> _Value | _Var:
     if tok[:1] in ("'", '"') and len(tok) >= 2 and tok[-1] == tok[0]:
         return tok[1:-1]
     if _INT.fullmatch(tok):
@@ -99,6 +98,17 @@ def _literal(tok: str) -> _Arg:
     raise _bad(
         tok, "a value is a number, a quoted string, TRUE, FALSE, NULL or a variable"
     )
+
+
+def _named(tok: str) -> _Named:
+    end = len(_NAMED)
+    while tok.startswith(_NAMED, end):
+        end += len(_NAMED)
+    return _Named(_atom(tok[end:]), end // len(_NAMED))
+
+
+def _literal(tok: str) -> _Arg:
+    return _named(tok) if tok.startswith(_NAMED) else _atom(tok)
 
 
 # --- parsing ----------------------------------------------------------------
@@ -135,7 +145,7 @@ def _named_tokens(toks: list[str]) -> list[str]:
 
 def _var(tok: str, text: str) -> str | _Named:
     if tok.startswith(_NAMED):
-        return _Named(_literal(tok[len(_NAMED) :]))
+        return _named(tok)
     if not _NAME.fullmatch(tok):
         raise _bad(text, "a variable is lowercase letters, digits and _")
     return tok

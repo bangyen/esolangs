@@ -305,3 +305,9 @@ def test_runtime_errors() -> None:
         _run(_source("1", {"x": ["p(Vq)"]}, [], "x"))
     with pytest.raises(HaltError, match="DIV by 0"):
         _run(_source("1", {"x": ["[DIV a b c]"]}, ["a = 1", "b = 0"], "x"))
+
+
+def test_deep_checksum_reports_first_invalid_line() -> None:
+    extra = "".join("\n" + "    " * level + "0" for level in range(2, 2002))
+    with pytest.raises(ValueError, match="line 18: too deep inside CHECKSUM"):
+        _run(_HQ.replace("    277", "    277" + extra))

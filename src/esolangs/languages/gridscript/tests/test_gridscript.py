@@ -309,3 +309,11 @@ def test_boolean_generator_bounds_its_index(monkeypatch: pytest.MonkeyPatch) -> 
         assert port.getvalue() == answer
         assert port.reads == 4
         assert port.input_str() == "Q"
+
+
+def test_deep_dynamic_name_as_value_and_destination() -> None:
+    name = "THE VARIABLE NAMED " * 2000 + "'x'"
+    assert (
+        _out(_east("STORE 'x' TO x", f"PRINT {name}", f"STORE 17 TO {name}", "PRINT x"))
+        == "x17"
+    )

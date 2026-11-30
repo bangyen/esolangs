@@ -113,14 +113,25 @@ class _Parser:
         return name
 
     def rvalue(self) -> _Expr:
-        at = self.pos
-        c = self.take()
+        calls: list[_Expr | None] = []
+        while True:
+            at = self.pos
+            c = self.take()
+            if c == "f":
+                calls.append(None)
+                continue
+            value = self.operand(c, at)
+            while calls and calls[-1] is not None:
+                value = ("f", calls.pop(), value)
+            if not calls:
+                return value
+            calls[-1] = value
+
+    def operand(self, c: str, at: int) -> _Expr:
         if c in _LVALUES:
             return ("v", c)
         if c in "zi":
             return (c,)
-        if c == "f":
-            return ("f", self.rvalue(), self.rvalue())
         if c == "n":
             return ("n", self.body(), self.rvalue(), self.rvalue())
         if c == "l":
@@ -199,13 +210,23 @@ class _Compiler:
         ops.append(("ret", 0))
         return self.intern(tuple(ops))
 
-    def place(self, expr: _Expr, ops: list[_Op]) -> None:
-        """Push a reference: the variable's own place, or a fresh temporary."""
-        if expr[0] == "v":
-            ops.append(("ref", expr[1]))
-        else:
-            self.value(expr, ops)
-            ops.append(("tmp", 0))
+    def call(self, expr: _Expr, ops: list[_Op]) -> None:
+        """Emit nested calls in operand order, preserving lvalue references."""
+        pending: list[_Expr | None] = [expr]
+        while pending:
+            operand = pending.pop()
+            if operand is None:
+                ops.append(("call", 0))
+                if pending:
+                    ops.append(("tmp", 0))
+            elif operand[0] == "f":
+                _, function, argument = operand
+                pending.extend((None, argument, function))  # type: ignore[arg-type]
+            elif operand[0] == "v":
+                ops.append(("ref", operand[1]))
+            else:
+                self.value(operand, ops)
+                ops.append(("tmp", 0))
 
     def value(self, expr: _Expr, ops: list[_Op]) -> None:
         kind = expr[0]
@@ -216,9 +237,7 @@ class _Compiler:
         elif kind == "i":
             ops.append(("in", 0))
         elif kind == "f":
-            self.place(expr[1], ops)  # type: ignore[arg-type]
-            self.place(expr[2], ops)  # type: ignore[arg-type]
-            ops.append(("call", 0))
+            self.call(expr, ops)
         elif kind == "n":
             self.value(expr[2], ops)  # type: ignore[arg-type]
             self.value(expr[3], ops)  # type: ignore[arg-type]

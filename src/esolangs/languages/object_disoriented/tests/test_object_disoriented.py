@@ -199,3 +199,10 @@ def test_object_bits_pack_to_the_corresponding_byte() -> None:
             for bit in f"{ord(char):08b}"
         ]
         assert _run(_bits(*objects)) == data
+
+
+def test_deep_calls_in_either_operand() -> None:
+    zeros = ["z"] * 7
+    assert _run(_bits("f" * 2000 + "z" * 2001, *zeros)) == "\0"
+    # Each call returns its argument, so its input bit reaches the output.
+    assert _run(_bits("fnrpzz" * 2000 + "i", *zeros), "\x80") == "\x80"
