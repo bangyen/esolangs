@@ -14,6 +14,7 @@ from .packed_layout import (
     _LOOKUP_OPERAND_OFFSET,
     _LOOKUP_REJOIN_POINTER,
     _MIDDLE_BRIDGE_CELL,
+    _MIDDLE_MASK,
     _ONE_HUB,
     _ONES_CELL,
     _PALETTE_LAST_ENTRY,
@@ -26,6 +27,7 @@ from .packed_layout import (
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
+    _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
@@ -254,7 +256,7 @@ def _lookup_rejoin(
     code.jump(150)
     code.jump_walked(2)
     code.short()
-    code.crazy(48)
+    code.crazy(_MIDDLE_MASK)
     code.jump()
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.crazy()
@@ -366,7 +368,7 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked(166)
     code.jump(_READOUT_POINTER_CELL)
     code.crazy()
-    code.return_walked(48, advance=1)
+    code.return_walked(_MIDDLE_MASK, advance=1)
     code.jump_code()
     code.write_dispatch(source, start)
     return code
@@ -377,7 +379,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code = incoming.branch(incoming.pointer)
     code.rotate()
     code.jump_walked()
-    code.crazy(48)
+    code.crazy(_MIDDLE_MASK)
     code.return_walked(_ONES_CELL - 1)
 
     def payload_transform() -> None:
@@ -395,7 +397,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.jump_walked(_PREFIX_RETURN)
         code.jump_hub(_ONE_HUB)
         code.jump_cold("*", via=_ONE_HUB + 1)
-        code.jump_walked(38)
+        code.return_walked(_RESIDUE_MASK_CELL)
         code.jump()
         code.jump_walked(_PREFIX_RETURN)
         code.jump_walked()
@@ -429,7 +431,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.rotate(_ONES_CELL)
     code.rotate()
     code.return_walked(_HIGH_ADDRESS_CELL)
-    code.jump_walked(38)
+    code.return_walked(_RESIDUE_MASK_CELL)
     code.crazy()
     code.reset()
     code.crazy(_PALETTE_POINTER_CELL)
@@ -440,7 +442,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked()
     code.rotate(_HIGH_ADDRESS_CELL)
     for _ in range(2):
-        code.jump_walked(38)
+        code.return_walked(_RESIDUE_MASK_CELL)
         code.crazy()
     code.reset()
     code.follow(_PALETTE_POINTER_CELL)

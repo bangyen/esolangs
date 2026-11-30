@@ -15,6 +15,7 @@ from .packed_layout import (
     _COLUMN_COUNT,
     _COLUMN_DISPATCH_CELL,
     _COLUMN_MARKER_CELL,
+    _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
     _HIGH_NAVIGATION_CELL,
@@ -35,6 +36,7 @@ from .packed_layout import (
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
+    _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
@@ -82,7 +84,7 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     from_lookup()
     code.crazy(_PAYLOAD_POINTER_CELL)
     from_lookup()
-    code.mix(_TWOS_CELL, 147)
+    code.mix(_TWOS_CELL, _FOLD_SCRATCH)
     code.crazy(231)
     code.return_walked(_ROTATION_SEED_CELL)
     code.crazy(141)
@@ -207,7 +209,7 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.rotate(_MIDDLE_BRIDGE_CELL)
     code.rotate(_PAYLOAD_DISPATCH_CELL)
     code.jump_walked(231)
-    code.rotate(148)
+    code.rotate(_FOLD_SCRATCH + 1)
     code.jump(150)
     code.return_walked(_ONES_CELL - 1, links=1)
     code.crazy(152)
@@ -293,7 +295,7 @@ def _select_payload(
 
     # The lookup and marker addresses vary. Only their local two-cell
     # spacing enters the emitted instructions.
-    code.jump_walked(38)
+    code.return_walked(_RESIDUE_MASK_CELL)
     code.follow(_HIGH_ADDRESS_CELL)
     code.write_indirect("*", range(_HIGH_OPERAND_OFFSET, _WORDS, _COLUMN_COUNT))
     code.jump_to(37)
@@ -308,7 +310,7 @@ def _select_payload(
     code.mix(150, 151)
     code.crazy(182)
     code.rotate(_REJOIN_SEED_CELL)
-    code.return_walked(35, advance=1)
+    code.return_walked(_RESIDUE_MASK_CELL, advance=1)
     code.crazy()
     code.reset()
     # Fold column zero through the same masks as the live marker register.
@@ -334,7 +336,7 @@ def _select_payload(
     code.return_to_all_twos()
     code.jump()
     code.jump_walked()
-    code.crazy(35)
+    code.crazy(_RESIDUE_MASK_CELL)
     code.reset()
     mix_marker()
     code.mix(156, 158)
@@ -364,9 +366,9 @@ def _select_payload(
     code.jump()
     code.jump_walked()
     code.crazy()
-    for target in (35, 36):
+    for target in (_RESIDUE_MASK_CELL, _HIGH_ADDRESS_CELL):
         code.crazy(target)
-        code.jump_walked(38)
+        code.return_walked(_RESIDUE_MASK_CELL)
         code.crazy(target)
     code.short()
     code.jump_walked()

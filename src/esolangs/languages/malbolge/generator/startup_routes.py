@@ -17,6 +17,7 @@ from .isa import (
 )
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
+    _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _INPUT_MASK_CELL,
     _INPUT_MASK_POINTER,
@@ -24,6 +25,7 @@ from .packed_layout import (
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_CELL,
     _LOWER_EXIT_CELL,
+    _LOWER_FOLD_SOURCE,
     _MARKER_SEED_CELL,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_EXIT_CELL,
@@ -38,6 +40,7 @@ from .packed_layout import (
     _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
+    _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
     _SHORT_HUB,
@@ -47,6 +50,7 @@ from .packed_layout import (
     _SPILL_WORD,
     _STAGED_MASK,
     _TWOS_CELL,
+    _UPPER_FOLD_SOURCE,
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
@@ -91,7 +95,7 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.crazy()
     code.crazy()
     code.return_to_staged_word()
-    code.crazy(201)
+    code.crazy(_LOWER_FOLD_SOURCE)
     code.return_to_staged_word()
     code.crazy(_SPILL_WORD)
     code.walk(151)
@@ -101,22 +105,22 @@ def _seed_address_rotations(code: _StartupEmitter) -> None:
     """Set the rotation seed before the paired rotations at C1959."""
     code.jump()
     code.return_walked(_ROTATION_SEED_CELL)
-    code.crazy(133)
-    code.crazy(148)
+    code.crazy(_UPPER_FOLD_SOURCE)
+    code.crazy(_FOLD_SCRATCH + 1)
     code.rotate(_MIDDLE_REJOIN_CELL)
     code.mix(_MIDDLE_BRIDGE_CELL, _LOOKUP_MASK_CELL)
     code.mix(_REJOIN_SEED_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(194)
     code.rotate(_SKIP_SPILL_CELL)
-    code.rotate(201)
+    code.rotate(_LOWER_FOLD_SOURCE)
     code.return_to_staged_word()
     code.rotate()
-    code.walk(133)
+    code.walk(_UPPER_FOLD_SOURCE)
 
 
 def _rotate_address_pair(code: _StartupEmitter) -> None:
     for _ in range(3):
-        code.rotate(133)
+        code.rotate(_UPPER_FOLD_SOURCE)
         code.jump()
         code.return_to_rotation_seed()
         code.rotate()
@@ -140,7 +144,7 @@ def _apply_residue_mask(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.rotate()
     code.jump_walked()
-    code.jump_walked(38)
+    code.return_walked(_RESIDUE_MASK_CELL)
 
 
 def _fill_hub(code: _StartupEmitter, mask: int, *, before: int | None = None) -> None:
@@ -244,8 +248,8 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
     code.rotate()
     code.jump_walked()
     code.jump(94)
-    code.crazy(35)
-    code.jump_walked(38)
+    code.crazy(_RESIDUE_MASK_CELL)
+    code.return_walked(_RESIDUE_MASK_CELL)
     code.rotate()
     code.jump()
     code.jump(67)
@@ -255,9 +259,9 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
     code.jump()
     code.jump_walked()
     code.crazy()
-    code.jump_walked(38)
+    code.return_walked(_RESIDUE_MASK_CELL)
     code.rotate()
-    code.jump_walked(38)
+    code.return_walked(_RESIDUE_MASK_CELL)
     code.rotate()
     code.jump()
     code.jump_walked()
@@ -267,8 +271,7 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
 
 def _reload_residue_mask(code: _StartupEmitter) -> None:
     """Reload the mask between the passes at C2293 and C2325."""
-    mask = 35
-    code.crazy(mask)
+    code.crazy(_RESIDUE_MASK_CELL)
     code.jump()
     code.jump_walked()
     code.jump()
@@ -462,7 +465,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
 
 def _prepare_one_hub(code: _StartupEmitter) -> None:
     """Continue after the short-hub fill and prepare the fill at C3627."""
-    code.jump(127)
+    code.jump(_ONES_CELL - 1)
     code.jump(_PREFIX_NEIGHBOR)
     code.jump_walked()
     code.jump_walked(119)
@@ -529,7 +532,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     """Continue after the one-hub fill and prepare the fill at C3949."""
     code.jump(_TWOS_CELL)
     code.jump_walked()
-    code.rotate(35)
+    code.rotate(_RESIDUE_MASK_CELL)
     code.jump()
     code.jump_walked()
     code.crazy()
@@ -584,7 +587,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.rotate(_SPILL_DISPATCH_CELL)
     code.jump_walked()
     code.jump_walked()
-    code.jump(127)
+    code.jump(_ONES_CELL - 1)
     code.jump_cold("*", via=_ONE_HUB + 2)
 
 

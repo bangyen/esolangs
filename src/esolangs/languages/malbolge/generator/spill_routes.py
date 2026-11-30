@@ -4,14 +4,19 @@ from __future__ import annotations
 
 from .decoder_tail import _marker_handoff
 from .packed_layout import (
+    _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
+    _HIGH_MASK_CELL,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_POINTER,
+    _LOWER_FOLD_SOURCE,
     _LOWER_SELECTOR_TURNS,
     _MARKER_SEED_CELL,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_EXIT_CELL,
+    _MIDDLE_FOLD_SOURCE,
+    _MIDDLE_MASK,
     _MIDDLE_SELECTOR_TURNS,
     _ONE_HUB,
     _ONES_CELL,
@@ -19,6 +24,7 @@ from .packed_layout import (
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
     _READOUT_POINTER_CELL,
+    _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
@@ -27,15 +33,12 @@ from .packed_layout import (
     _SPILL_SELECTOR,
     _SPILL_WORD,
     _TWOS_CELL,
+    _UPPER_FOLD_SOURCE,
     _ZERO_CELL,
 )
 from .route_emitter import _KnownRoute, _RouteEmitter
 
-_LOWER_FOLD_SOURCE = 201
-_MIDDLE_FOLD_SOURCE = 202
-_FOLD_SCRATCH = 147
 _LOWER_MASK = 143
-_MIDDLE_MASK = 48
 
 
 def _lower_return(code: _RouteEmitter, target: int) -> None:
@@ -43,7 +46,7 @@ def _lower_return(code: _RouteEmitter, target: int) -> None:
     if pointer <= target:
         return
     if pointer > _LOWER_FOLD_SOURCE:
-        code.jump_walked(208)
+        code.return_walked(_ROTATION_SEED_CELL, advance=2)
     elif pointer > _ZERO_CELL:
         code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
     elif pointer == _SPILL_DISPATCH_CELL + 1:
@@ -65,9 +68,9 @@ def _mid_return(code: _RouteEmitter, target: int) -> None:
         return
     elif pointer > _ZERO_CELL:
         if target == _MIDDLE_MASK:
-            code.jump_walked(200)
+            code.return_walked(_MIDDLE_MASK, advance=3)
         else:
-            code.jump_walked(208)
+            code.return_walked(_ROTATION_SEED_CELL, advance=2)
     elif pointer == _SPILL_DISPATCH_CELL + 1:
         code.jump_walked()
         code.return_walked(_ONES_CELL - 1)
@@ -163,7 +166,7 @@ def _upper_fold(source: bytearray) -> _KnownRoute:
     ones, twos, zero = _ONES_CELL, _TWOS_CELL, _ZERO_CELL
     mask, word = _MARKER_SEED_CELL, _SPILL_WORD
 
-    code.rotate(133)
+    code.rotate(_UPPER_FOLD_SOURCE)
     code.crazy(_FOLD_SCRATCH)
     for operand in (twos, zero, twos, ones):
         code.mix(operand, mask)
@@ -197,7 +200,7 @@ def _lower_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.rotate_selector(_LOWER_SELECTOR_TURNS)
     code.long()
     code.reset()
-    code.rotate(142)
+    code.rotate(_HIGH_MASK_CELL)
     code.rotate(_LOOKUP_MASK_CELL)
     code.jump_code(_MIDDLE_EXIT_CELL)
     code.write_dispatch(source, start)
@@ -219,9 +222,9 @@ def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(46)
     code.short()
     code.crazy(46)
-    code.crazy(48)
+    code.crazy(_MIDDLE_MASK)
     code.short()
-    code.crazy(48)
+    code.crazy(_MIDDLE_MASK)
     code.short(second=True)
     code.return_to_readout()
     code.rotate(170)
@@ -280,7 +283,7 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(118)
     for target in (118, 61):
         code.jump_walked()
-        code.jump_walked(38)
+        code.return_walked(_RESIDUE_MASK_CELL)
         code.jump()
         if target == 118:
             code.jump_cold("o", via=_PREFIX_NEIGHBOR)

@@ -34,6 +34,7 @@ _SPILL_WORD = 149
 _READOUT_REGISTER = 157
 # Operand pointers and code jump cells prepared by the packed decoder.
 _HIGH_ADDRESS_CELL = 36
+_RESIDUE_MASK_CELL = _HIGH_ADDRESS_CELL - 1
 _COLUMN_MARKER_CELL = 154
 _PAYLOAD_POINTER_CELL = 153
 _PALETTE_POINTER_CELL = 131
@@ -43,6 +44,13 @@ _LOWER_EXIT_CELL = 164
 _MIDDLE_REJOIN_CELL = 165
 _MIDDLE_BRIDGE_CELL = 180
 _STAGED_MASK = 203
+# The first input group writes both fold sources and then the staged mask.
+_LOWER_FOLD_SOURCE, _MIDDLE_FOLD_SOURCE = range(_STAGED_MASK - 2, _STAGED_MASK)
+# Rotating the upper source advances D to the readout pointer.
+_UPPER_FOLD_SOURCE = _READOUT_POINTER_CELL - 1
+# Two scratch words precede the jump through the spill word.
+_FOLD_SCRATCH = _SPILL_WORD - 2
+_MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
 _SPILL_DISPATCH_CELL = 167
 _MARKER_SEED_CELL = 136
 _COLUMN_DISPATCH_CELL = 160
@@ -73,7 +81,8 @@ _BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
 # The upper four trits are 2221; the low three digits carry the bank residue.
 _SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
 _COLUMN_COUNT = 3**5
-_HIGH_MASK_CELL = 142
+# Both masks start with the walked rotation-seed pointer one glyph period apart.
+_HIGH_MASK_CELL = _MIDDLE_MASK + _ENCODING_PERIOD
 _TAP_MASK_CELL = 71
 
 # The cold '*' lands one cell before the tap mask. Its glyph is one lower
