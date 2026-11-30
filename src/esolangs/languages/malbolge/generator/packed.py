@@ -25,7 +25,7 @@ from esolangs.languages.malbolge.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 
 from .decoder_routes import _write_decoder_routes
-from .decoder_tail import _write_decoder_tail
+from .decoder_tail import _Guard, _write_decoder_tail
 from .packed_layout import (
     _BANK,
     _COLD_SHORT_RETURN,
@@ -110,6 +110,7 @@ class _Decoder(NamedTuple):
     locations: tuple[_PayloadLocation, ...]
     occupied: bytes
     columns: dict[int, list[int]]
+    guards: tuple[_Guard, ...]
 
 
 class _Column(NamedTuple):
@@ -187,16 +188,18 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
         )
 
 
-def _write_fixed_decoder(source: bytearray) -> None:
+def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
     """Install the startup, routes, and cold printer seeds."""
     _write_startup(source)
     _write_cold_hub_returns(source)
     _write_decoder_routes(source)
     _write_spill_routes(source)
-    _write_decoder_tail(source)
+    guards = _write_decoder_tail(source)
     # The short seed at the first entry follows its six-cell approach.
     for start in (_PRINTERS[0] + 6, *_PRINTERS[1:]):
         _write_printer(source, start, _SHORT[0])
+
+    return guards
 
 
 def _allocate_payloads(
@@ -235,7 +238,7 @@ def _write_column_returns(source: bytearray, columns: dict[int, list[int]]) -> N
 def _decoder() -> _Decoder:
     """Assemble the decoder and follow its three spill routes from reset."""
     source = bytearray(_char_for("o", k) for k in range(_WORDS))
-    _write_fixed_decoder(source)
+    guards = _write_fixed_decoder(source)
     readouts = _readouts(_DIGITS_N)
     _write_high_dispatch(source, readouts)
     locations, occupied, columns = _allocate_payloads(source, readouts)
@@ -243,7 +246,7 @@ def _decoder() -> _Decoder:
     machine = _Machine(source.decode("ascii"), ScriptedIO("0" * MAX_INPUTS))
     _at(machine, _PRINTERS[0])
     hubs = tuple(machine.memory[v + 4] + 1 for v in range(_SOURCE_BYTES.stop))
-    return _Decoder(bytes(source), hubs, locations, occupied, columns)
+    return _Decoder(bytes(source), hubs, locations, occupied, columns, guards)
 
 
 @cache

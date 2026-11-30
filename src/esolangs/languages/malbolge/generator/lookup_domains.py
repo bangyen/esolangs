@@ -26,15 +26,15 @@ from .packed_layout import (
 )
 
 if TYPE_CHECKING:
+    from .decoder_tail import _Guard
     from .packed import _Decoder
 
-_GUARDS = {5585: 5617, 5657: 5687}
 _HUBS = ((_SHORT_HUB, _LONG_HUB), (_ONE_HUB,))
 
 
 def _rejoins(
     machine: _Machine,
-    start: int,
+    guard: _Guard,
     raw: int,
     operands: Mapping[int, tuple[int, ...]],
     mutable_reads: set[int],
@@ -42,7 +42,7 @@ def _rejoins(
     """Propagate the guard's allowed data pointers until its return."""
     memory = machine.memory
     pointers = {raw + 1}
-    for pc in range(start + 1, _GUARDS[start]):
+    for pc in range(guard.start + 1, guard.stop):
         op = _op(memory[pc], pc)
         if op == "o":
             pointers = {(pointer + 1) % _WORDS for pointer in pointers}
@@ -57,11 +57,11 @@ def _rejoins(
                 values = ()
             for raw_value in (*values, memory[pointer]):
                 value = raw_value
-                if start <= pointer < pc and value in _SOURCE_BYTES:
+                if guard.start <= pointer < pc and value in _SOURCE_BYTES:
                     value = ord(_XLAT2[value - _SOURCE_BYTES.start])
                 following.add((value + 1) % _WORDS)
         pointers = following
-    return pointers == {86}
+    return pointers == {guard.landing}
 
 
 def _glyph_domains(
@@ -86,19 +86,18 @@ def _glyph_domains(
         if used
     }
     machine = _Machine(decoder.source.decode("ascii"), ScriptedIO("0" * MAX_INPUTS))
-    remaining = set(_GUARDS)
+    remaining = {guard.start: guard for guard in decoder.guards}
     palette = set(_SOURCE_BYTES)
     for _ in range(_PREFIX_WALK_LIMIT):
         _, pc, _, halted = machine.state
         if halted:
             break
-        if pc in remaining:
+        if (guard := remaining.pop(pc, None)) is not None:
             palette = {
                 raw
                 for raw in palette
-                if _rejoins(machine, pc, raw, operands, mutable_reads)
+                if _rejoins(machine, guard, raw, operands, mutable_reads)
             }
-            remaining.remove(pc)
             if not remaining:
                 break
         machine.step()

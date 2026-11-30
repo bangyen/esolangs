@@ -1,7 +1,10 @@
 """Marker handoff and final lookup paths for the packed decoder."""
 
+from typing import NamedTuple
+
 from .packed_layout import (
     _LONG_HUB,
+    _MARKER_HANDOFF,
     _ONE_HUB,
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
@@ -10,6 +13,7 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
     _SHORT_HUB,
+    _SPILL_BRANCH,
     _SPILL_FOLDS,
     _STAGED_MASK,
     _TWOS_CELL,
@@ -19,7 +23,7 @@ from .route_emitter import _RouteEmitter
 
 
 def _marker_handoff(source: bytearray) -> None:
-    start, pointer, end = 4699, 137, 5047
+    start, pointer, end = _MARKER_HANDOFF, 137, _SPILL_BRANCH + 1
     code = _RouteEmitter(pointer)
     code.jump_walked(142)
     code.jump_to(163)
@@ -137,16 +141,26 @@ def _marker_handoff(source: bytearray) -> None:
     code.write(source, start, end)
 
 
+class _Guard(NamedTuple):
+    start: int
+    stop: int
+    landing: int
+
+
 _LOOKUP_OPERAND_OFFSET = 8
 
 
-def _save_lookup(code: _RouteEmitter) -> None:
+def _save_lookup(code: _RouteEmitter) -> int:
+    """Save the lookup value and return the offset of its guard jump."""
     code.follow()
     code.skip(_LOOKUP_OPERAND_OFFSET)
     code.crazy()
+    guard = code.size
     code.jump_to(121)
     code.jump_to(_ONE_HUB, via=127)
     code.jump_cold("*", via=_ONE_HUB + 1)
+
+    return guard
 
 
 def _through_shadow(code: _RouteEmitter) -> None:
@@ -156,25 +170,27 @@ def _through_shadow(code: _RouteEmitter) -> None:
     code.jump_to(68, via=83)
 
 
-def _lookup_guard(source: bytearray) -> None:
+def _lookup_guard(source: bytearray) -> _Guard:
     start, pointer, end = 5565, 158, 5627
     code = _RouteEmitter(pointer)
     code.jump_walked(159)
     code.jump_to(187, via=51)
     code.jump_walked(189)
-    _save_lookup(code)
+    guard_start = start + _save_lookup(code)
     _through_shadow(code)
     code.short(70)
     code.jump_to(_PREFIX_RETURN, via=46)
     code.jump_to(93, via=_PREFIX_RETURN)
     code.jump_walked(95)
+    guard = _Guard(guard_start, start + code.size, code.pointer)
     code.follow()
     code.skip(_LOOKUP_OPERAND_OFFSET)
     code.jump_code()
     code.write(source, start, end)
+    return guard
 
 
-def _lookup_rejoin(source: bytearray) -> None:
+def _lookup_rejoin(source: bytearray) -> _Guard:
     start, pointer, end = 5629, 188, 5947
     code = _RouteEmitter(pointer)
     code.jump_walked(191)
@@ -183,7 +199,7 @@ def _lookup_rejoin(source: bytearray) -> None:
     code.reset()
     code.jump_to(0, via=_TWOS_CELL)
     code.jump_walked(1)
-    _save_lookup(code)
+    guard_start = start + _save_lookup(code)
     code.jump_to(_PREFIX_RETURN)
     code.jump_to(92, via=_PREFIX_SHADOW)
     for _ in range(2):
@@ -192,6 +208,7 @@ def _lookup_rejoin(source: bytearray) -> None:
         code.jump_to(_PREFIX_RETURN)
         code.jump_to(93, via=_PREFIX_RETURN)
     code.jump_walked(95)
+    guard = _Guard(guard_start, start + code.size, code.pointer)
     _save_lookup(code)
     _through_shadow(code)
     code.jump_to(_SHORT_HUB, via=70)
@@ -264,6 +281,7 @@ def _lookup_rejoin(source: bytearray) -> None:
     code.crazy()
     code.jump_code(197)
     code.write(source, start, end)
+    return guard
 
 
 def _palette_return(source: bytearray) -> None:
@@ -435,10 +453,10 @@ def _shadow_payload(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _write_decoder_tail(source: bytearray) -> None:
+def _write_decoder_tail(source: bytearray) -> tuple[_Guard, ...]:
     """Emit the marker handoff and the low lookup return paths."""
     _marker_handoff(source)
-    _lookup_guard(source)
-    _lookup_rejoin(source)
+    guards = (_lookup_guard(source), _lookup_rejoin(source))
     _palette_return(source)
     _shadow_payload(source)
+    return guards

@@ -14,13 +14,27 @@ _READOUT_REGISTER = 157
 _STAGED_MASK = 203
 _SPILL_DISPATCH_CELL = 167
 
+
+def _rotated_seed(cell: int, turns: int) -> int:
+    word = _g(cell)
+    for _ in range(turns):
+        word = _rot(word)
+    return word
+
+
+# The dispatch bridge follows the sixth rotation of the walked seed.
+_MARKER_HANDOFF = _rotated_seed(136, 6) + 1
 # Spill navigation and column dispatch.
-_SPILL_DISPATCH = 5024
+_SPILL_DISPATCH = _rotated_seed(96, 6) + 2
 _SPILL_BRANCH = 5046
 
 # A bank has three axes, one two-trit digit per axis.
 _SPILL_RADIX = 3**2
-_SPILL_FOLDS = (24908, 11786, 31388)
+# The high return hub applies its rotated operand to an all-ones word.
+_SPILL_FOLDS = tuple(
+    _crazy(word, _ALL1) + 1
+    for word in (_rotated_seed(65, 5), _rotated_seed(101, 5), _MARKER_HANDOFF - 1)
+)
 _BANK = _SPILL_RADIX ** len(_SPILL_FOLDS)
 # The upper four trits are 2221; the low three digits carry the bank residue.
 _SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
@@ -40,12 +54,11 @@ _MIDDLE_SLOT_OPERAND = 41391
 _HIGH_NAVIGATION_WORDS = range(59035, 59038)
 _COLD_SHORT_RETURN = 50220
 _LONG_HIGH_ALIAS = 52811
-_LOOKUP = range(5213, 5548)
 
 
 def _return_hub(seed_cell: int) -> int:
     """Rotate the walked seed three times and apply the hub fill to an all-ones cell."""
-    rotated = _rot(_rot(_rot(_g(seed_cell))))
+    rotated = _rotated_seed(seed_cell, 3)
     fill = _crazy(rotated, _ALL2)
     return _crazy(fill, _ALL1) + 1
 
@@ -67,6 +80,19 @@ _LOOKUP_GLYPH_BIAS = 19745
 _LOOKUP_ORIGIN = 5113
 _LOOKUP_STRIDE = 3
 _LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
+
+# Enclose every legal glyph, marker and printer tap in the lookup image.
+_LOOKUP = range(
+    _LOOKUP_ORIGIN
+    + _LOOKUP_STRIDE * _SOURCE_BYTES.start
+    - _SOURCE_BYTES[-1]
+    + min(_TAPS),
+    _LOOKUP_ORIGIN
+    + _LOOKUP_STRIDE * _SOURCE_BYTES[-1]
+    - _MIN_COLUMN_MARKER
+    + max(_TAPS)
+    + 1,
+)
 
 
 def _word_column(word: int) -> int:

@@ -13,6 +13,7 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
     _SHORT_HUB,
+    _SPILL_BRANCH,
     _SPILL_DISPATCH_CELL,
     _SPILL_WORD,
     _STAGED_MASK,
@@ -651,7 +652,7 @@ def _write_startup(source: bytearray) -> None:
 
     # Cold operands shared with the palette and the dispatch entries.
     source[4252] = _char_for("p", 4252)
-    source[5047] = _char_for("j", 5047)
+    source[_SPILL_BRANCH + 1] = _char_for("j", _SPILL_BRANCH + 1)
     source[5564] = _char_for("j", 5564)
     # Complete the cold printer seed before the layout stamps its active stubs.
     for address, op in enumerate("joo*ppopp<v", 4607):

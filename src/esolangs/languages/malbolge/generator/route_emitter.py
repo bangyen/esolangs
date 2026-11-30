@@ -133,6 +133,10 @@ class _RouteEmitter:
         self.mix(_ONES_CELL, _SPILL_DISPATCH_CELL)
         self.jump_code(_SPILL_DISPATCH_CELL)
 
+    @property
+    def size(self) -> int:
+        return sum(map(len, self.ops))
+
     def write(self, source: bytearray, start: int, end: int) -> None:
         body = "".join(self.ops)
         assert start + len(body) == end

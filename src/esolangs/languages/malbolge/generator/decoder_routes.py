@@ -8,8 +8,10 @@ from .packed_layout import (
     _PREFIX_SHADOW,
     _READOUT_REGISTER,
     _SHORT_HUB,
+    _SPILL_BRANCH,
     _SPILL_DISPATCH_CELL,
     _TWOS_CELL,
+    _ZERO_CELL,
 )
 from .route_emitter import _RouteEmitter
 
@@ -351,7 +353,7 @@ def _select_payload(source: bytearray) -> None:
 
 
 def _skip_spill(source: bytearray) -> None:
-    start, pointer, end = 5048, 198, 5199
+    start, pointer, end = _SPILL_BRANCH + 2, _ZERO_CELL, 5199
     code = _RouteEmitter(pointer)
     code.jump_to(1)
     code.jump_walked()

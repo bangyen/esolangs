@@ -15,10 +15,10 @@ from collections.abc import Mapping
 import pytest
 
 from esolangs.languages.malbolge.generator import lookup_geometry
+from esolangs.languages.malbolge.generator.decoder_tail import _Guard
 from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
 from esolangs.languages.malbolge.generator.lookup_diagram import ALL_PHASES, Diagram
 from esolangs.languages.malbolge.generator.lookup_domains import (
-    _GUARDS,
     _glyph_domains,
     _rejoins,
 )
@@ -158,20 +158,23 @@ def test_eliminate_reports_contradictory_factors() -> None:
 def test_rejoins_decodes_a_guard_pointer_value() -> None:
     # The raw value decodes to 55, so the guard rejoins at 86 exactly.
     start = 5585
+    guard = _Guard(start, 5617, 86)
     raw = 33 + _XLAT2.index(chr(55))
     assert raw != 55  # otherwise True below would not prove the decode fired
     machine = _machine()
     machine.memory[start] = raw
     _stamp(machine, {start + 1: "j"})
-    for pc in range(start + 2, _GUARDS[start]):
+    for pc in range(start + 2, guard.stop):
         machine.memory[pc] = _char_for("o", pc)
-    assert _rejoins(machine, start, start - 1, {}, set())
+    assert _rejoins(machine, guard, start - 1, {}, set())
 
 
 def test_glyph_domains_breaks_when_the_decoder_halts() -> None:
     source = bytearray(_char_for("o", k) for k in range(_WORDS))
     source[0] = _char_for("v", 0)
-    decoder = _Decoder(bytes(source), (0,) * 128, (), bytes(0), {})
+    decoder = _Decoder(
+        bytes(source), (0,) * 128, (), bytes(0), {}, (_Guard(5585, 5617, 86),)
+    )
     with pytest.raises(AssertionError):
         _glyph_domains(decoder, _SOURCE_OPS)
 
@@ -200,7 +203,9 @@ def test_glyph_domains_exhausts_its_walk_without_reaching_a_guard() -> None:
     source[star_at] = _char_for("*", star_at)
     source[rewind_at] = _char_for("j", rewind_at)
     source[jump_at] = _char_for("i", jump_at)
-    decoder = _Decoder(bytes(source), (0,) * 128, (), bytes(0), {})
+    decoder = _Decoder(
+        bytes(source), (0,) * 128, (), bytes(0), {}, (_Guard(5585, 5617, 86),)
+    )
     with pytest.raises(AssertionError):
         _glyph_domains(decoder, _SOURCE_OPS)
 
