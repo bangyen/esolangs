@@ -6,6 +6,20 @@
     "arm: for index in count(): -> <exit>",
 ]
 
+# _parts never sees a constant table: false() builds expressions only when
+# ess is non-empty (so the projected table varies), and plan() recursion
+# intercepts constant halves through the a_constant/b_constant checks.
+"false/generator.py" = [
+    "arm: if table.count(table[0]) == len(table): -> return (table[0],)",
+    "line: return (table[0],)",
+]
+
+# gridscript() calls _build only with most_low = min(len(kept), 4), and kept
+# is non-empty in that branch, so low is never 0.
+"gridscript/generator.py" = [
+    "arm: if low: -> return [*cmds, \"PRINT\"]",
+]
+
 # count(1) never exhausts. Owned tests exhaust shorter products and skip main.
 "object_disoriented/generator.py" = [
     "arm: for size in count(1): -> <exit>",
