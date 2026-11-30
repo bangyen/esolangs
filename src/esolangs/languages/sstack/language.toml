@@ -83,12 +83,13 @@ version = 2
 construction = "esolangs.languages.sstack.generator:sstack_request"
 
 [resource_evidence.execution]
-expression = "7n + 3"
-exact = false
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.sstack.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, six a tree node plus guarded dispatch" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible dispatch path" }
 
 [resource_evidence.workspace]
 expression = "6n+12+bl(K)+bl(n)"
