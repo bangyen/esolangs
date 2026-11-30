@@ -41,7 +41,6 @@ from .packed_layout import (
     _HIGH_NAVIGATION_WORDS,
     _HIGH_OPERAND_OFFSET,
     _LEFT_OPERAND,
-    _LONG_HIGH_ALIAS,
     _LONG_HUB,
     _MIDDLE_SLOT_OPERAND,
     _MIN_COLUMN_MARKER,
@@ -178,12 +177,10 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
     for high in {_high_cell(word + 1) for word in readouts}:
         source[high] = _char_for("p", high)
         address = high + 1
-        # One band uses the higher of its two short-hub glyphs.
-        choose = max if address == _LONG_HIGH_ALIAS else min
         # In the first band at the top-trit transition, both shadow
         # walks also consume this operand, which leads through the one hub.
         hub = _ONE_HUB if high - _HIGH_OPERAND_OFFSET == _WORDS // 3 else _SHORT_HUB
-        source[address] = choose(
+        source[address] = min(
             raw
             for op in _ACTIVE
             if _startup().routes_to((raw := _char_for(op, address)) + 1, hub)

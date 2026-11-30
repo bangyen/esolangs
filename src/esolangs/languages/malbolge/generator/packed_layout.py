@@ -118,7 +118,6 @@ def _high_navigation_words() -> range:
 
 
 _HIGH_NAVIGATION_WORDS = _high_navigation_words()
-_LONG_HIGH_ALIAS = 52811
 
 
 # The shadow route rotates the largest walked glyph, mixes it into the
