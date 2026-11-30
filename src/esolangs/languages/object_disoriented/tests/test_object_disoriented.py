@@ -206,3 +206,12 @@ def test_deep_calls_in_either_operand() -> None:
     assert _run(_bits("f" * 2000 + "z" * 2001, *zeros)) == "\0"
     # Each call returns its argument, so its input bit reaches the output.
     assert _run(_bits("fnrpzz" * 2000 + "i", *zeros), "\x80") == "\x80"
+
+
+def test_deep_constructors_and_class_expansions() -> None:
+    depth = 1500
+    zeros = ["z"] * 7
+    nested = "nrz" * depth + "nrpzz" + "z" * depth
+    assert _run(_bits(nested, *zeros)) == "\x80"
+    classes = "".join(f"dx{i}.rlx{i + 1}.zz" for i in range(depth))
+    assert _run(_bits("lx0.", *zeros) + classes + f"dx{depth}.rpzz") == "\x80"

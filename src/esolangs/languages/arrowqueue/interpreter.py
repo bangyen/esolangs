@@ -14,6 +14,7 @@ Decisions:
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
@@ -37,37 +38,42 @@ DELTA = [(0, 1), (1, 0), (0, -1), (-1, 0)]
 type _State = tuple[int, int, int, tuple[int, ...], bool]
 
 
-def _outside(row: int, col: int, grid: Sequence[str], width: int) -> bool:
-    """Whether ``(row, col)`` is off the padded rectangle."""
-    return not (0 <= col < width and 0 <= row < len(grid))
-
-
-# No I/O, so :func:`_advance` is pure and total; the halted flag is *in* the state
-# (an empty pop stops the run with the IP still on the grid).  The one effect is the
-# end-of-run queue dump in :func:`run`.
-def _advance(state: _State, grid: Sequence[str], width: int) -> _State:
-    """Return the state after executing one grid cell.
-
-    The entry bounds check is not redundant: a caller may place the IP
-    outside the grid, and that must halt before the cell is read.
-    """
-    row, col, d, queue, _done = state
-    if _outside(row, col, grid, width):
-        return (row, col, d, queue, True)
+def _tick(
+    row: int,
+    col: int,
+    d: int,
+    front: int | None,
+    grid: Sequence[str],
+    width: int,
+) -> tuple[int, int, int, bool, str]:
+    """Move one cell, retaining the pointer on an empty pop or off-grid halt."""
+    height = len(grid)
+    if not (0 <= row < height and 0 <= col < width):
+        return row, col, d, True, ""
     cell = grid[row][col]
+    if cell == "+" and front is None:
+        return row, col, d, True, ""
     if cell == "*":
         d = (d + 1) % 4
-    elif cell == "~":
-        queue = (*queue, d)
+    elif cell == "+" and front is not None:
+        d = front
+    dr, dc = DELTA[d]
+    row, col = row + dr, col + dc
+    return row, col, d, not (0 <= row < height and 0 <= col < width), cell
+
+
+def _advance(state: _State, grid: Sequence[str], width: int) -> _State:
+    """Apply one step to an immutable proof state."""
+    row, col, d, queue, _done = state
+    heading = d
+    row, col, d, done, cell = _tick(
+        row, col, d, queue[0] if queue else None, grid, width
+    )
+    if cell == "~":
+        queue = (*queue, heading)
     elif cell == "+":
-        if not queue:
-            # An empty pop stops the run where it stands, without moving.
-            return (row, col, d, queue, True)
-        d, queue = queue[0], queue[1:]
-    d_row, d_col = DELTA[d]
-    row += d_row
-    col += d_col
-    return (row, col, d, queue, _outside(row, col, grid, width))
+        queue = queue[1:]
+    return row, col, d, queue, done
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -87,7 +93,7 @@ def _prepare_grid(code: list[str]) -> _GridImage:
 
 
 class _Machine:
-    """An ArrowQueue run: one immutable ``_State``, rebound per step.
+    """An ArrowQueue run with an immutable public state view.
 
     :meth:`snapshot` is position, heading and queue; the queue stays bounded
     on the rings that sustain, so a repeat proves the loop.
@@ -107,7 +113,9 @@ class _Machine:
             code if isinstance(code, _GridImage) else _prepare_grid(code)
         )
         # An empty program has nowhere to start, so it is stopped already.
-        self.state: _State = (0, 0, 0, (), not self.grid)
+        self._row = self._col = self._d = 0
+        self._queue: deque[int] = deque()
+        self._done = not self.grid
         # Out of ``_State``: the dump is the shell's, and ``snapshot`` must
         # keep hashing the four live fields it always has.
         self._dumped = False
@@ -116,33 +124,41 @@ class _Machine:
     # Views on the state.
 
     @property
+    def state(self) -> _State:
+        return self._row, self._col, self._d, tuple(self._queue), self._done
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        self._row, self._col, self._d, queue, self._done = state
+        self._queue = deque(queue)
+
+    @property
     def row(self) -> int:
-        return self.state[0]
+        return self._row
 
     @property
     def col(self) -> int:
-        return self.state[1]
+        return self._col
 
     @property
     def d(self) -> int:
-        return self.state[2]
+        return self._d
 
     @property
     def queue(self) -> tuple[int, ...]:
-        return self.state[3]
+        return tuple(self._queue)
 
     def place(self, row: int, col: int) -> None:
         """Move the IP to ``(row, col)`` without running a step.
 
         Including outside the grid, which the entry bounds check handles.
         """
-        _row, _col, d, queue, done = self.state
-        self.state = (row, col, d, queue, done)
+        self._row, self._col = row, col
 
     @property
     def halted(self) -> bool:
         """Whether the IP has left the grid or halted on an empty pop."""
-        return self.state[4]
+        return self._done
 
     @property
     def dumped(self) -> bool:
@@ -157,22 +173,21 @@ class _Machine:
     @property
     def ip(self) -> tuple[int, ...]:
         """The current instruction position."""
-        row, col, d, _queue, _done = self.state
-        return (row, col, d)
+        return self._row, self._col, self._d
 
     @property
     def stack(self) -> list[object]:
         """The stack."""
-        return list(self.state[3])
+        return list(self._queue)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            row=self.state[0],
-            column=self.state[1],
-            direction=self.state[2],
-            queue=self.state[3],
+            row=self._row,
+            column=self._col,
+            direction=self._d,
+            queue=self.queue,
             stopped=self.halted,
             dumped=(
                 self.dumped
@@ -195,7 +210,7 @@ class _Machine:
 
         ``dumped`` keeps it to one dump, as other dumps do.
         """
-        if self.state[4]:
+        if self._done:
             if not self.dumped:
                 text = " ".join(map(str, self.queue))
                 if isinstance(self.io, ScriptedIO):
@@ -204,7 +219,20 @@ class _Machine:
                     self.io.print_str(text)
                 self._dumped = True
             return
-        self.state = _advance(self.state, self.grid, self.width)
+        heading = self._d
+        queue = self._queue
+        self._row, self._col, self._d, self._done, cell = _tick(
+            self._row,
+            self._col,
+            heading,
+            queue[0] if queue else None,
+            self.grid,
+            self.width,
+        )
+        if cell == "~":
+            queue.append(heading)
+        elif cell == "+":
+            queue.popleft()
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
