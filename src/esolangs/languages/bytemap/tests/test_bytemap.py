@@ -141,6 +141,7 @@ def test_packed_print_selects_a_byte_on_each_page(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from esolangs.languages.bytemap import generator
+    from esolangs.languages.bytemap.proof_formulas import execution_terms
 
     monkeypatch.setattr(generator, "_LO_BITS", 2)
     monkeypatch.setattr(generator, "_MID_BITS", 2)
@@ -165,6 +166,7 @@ def test_generator_falls_back_when_the_page_header_is_full(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from esolangs.languages.bytemap import generator
+    from esolangs.languages.bytemap.proof_formulas import execution_terms
 
     monkeypatch.setattr(generator, "_LO_BITS", 2)
     monkeypatch.setattr(generator, "_MID_BITS", 1)
@@ -174,9 +176,16 @@ def test_generator_falls_back_when_the_page_header_is_full(
     table = "0010110010110001" * 2
     source = generator.bytemap(table)
     assert source == generator._tree(table, 5)
+    peak = 0
     for row, answer in enumerate(table):
         port = ScriptedIO(f"{row:05b}Q")
-        run(source, port)
+        machine = _Machine(source, port)
+        steps = 0
+        while not machine.halted:
+            machine.step()
+            steps += 1
+        peak = max(peak, steps)
         assert port.getvalue() == answer
         assert port.reads == 5
         assert port.input_char() == ord("Q")
+    assert execution_terms(5, source) == {"E": peak}

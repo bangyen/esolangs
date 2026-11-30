@@ -61,20 +61,13 @@ version = 2
 construction = "esolangs.languages.bytemap.generator:bytemap_request"
 
 [resource_evidence.execution]
-# At most 3 commands per input, 4 fixups, 9 per passed 2,048-entry page
-# and 12 for the chosen page. There are at most 1 + 20n/168 reader
-# segments and 1 + (25n + 94)/230 return relays, two commands apiece.
-# On the tree, both axis distances sum geometrically; each relay
-# splits a distance into jumps of at most 220.
-cases = [
-    { through = 59, expression = "4n + T/200 + 30" },
-    { expression = "4n+T/200+40+8*2^⌈n/2⌉+10n+16" },
-]
-exact = false
-arities = [1, 2, 3, 6]
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.bytemap.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 6, 8, 12]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the reader, longest page dispatch or tree path, print and halt" }
 
 [resource_evidence.workspace]
 # Written cells: the counters and their scratch, at most five bytes
