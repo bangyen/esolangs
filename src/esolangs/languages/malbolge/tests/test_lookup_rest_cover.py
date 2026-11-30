@@ -15,7 +15,7 @@ from collections.abc import Mapping
 import pytest
 
 from esolangs.languages.malbolge.generator import lookup_geometry
-from esolangs.languages.malbolge.generator.decoder_tail import _SPILL_BRANCH, _Guard
+from esolangs.languages.malbolge.generator.decoder_tail import _Guard, _spill_branch
 from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
 from esolangs.languages.malbolge.generator.lookup_diagram import ALL_PHASES, Diagram
 from esolangs.languages.malbolge.generator.lookup_domains import (
@@ -109,19 +109,19 @@ def test_walk_decodes_a_spill_dispatch_operand() -> None:
     machine = _machine()
     machine.memory[34] = _SPILL_DISPATCH
     _stamp(machine, {_SPILL_DISPATCH + 1: "j", _SPILL_DISPATCH + 2: "j"})
-    for pc in range(_SPILL_DISPATCH + 3, _SPILL_BRANCH):
+    for pc in range(_SPILL_DISPATCH + 3, _spill_branch()):
         machine.memory[pc] = _char_for("o", pc)
     states = _walk(
         _State(machine, returned=False), {_SPILL_DISPATCH + 1: (60,)}, set(), 33
     )
     decoded = ord(_XLAT2[60 - 33])
-    trailing = _SPILL_BRANCH - (_SPILL_DISPATCH + 3)
+    trailing = _spill_branch() - (_SPILL_DISPATCH + 3)
     assert (decoded + 1 + trailing) % _WORDS in states
 
 
 def test_axis_returns_none_when_the_target_is_reserved() -> None:
     machine = _machine()
-    for pc in range(_SPILL_DISPATCH + 1, _SPILL_BRANCH):
+    for pc in range(_SPILL_DISPATCH + 1, _spill_branch()):
         machine.memory[pc] = _char_for("o", pc)
     frame = _State(machine, returned=False)
     assert _walk(frame, {}, set(), 33) == {55}

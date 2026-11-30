@@ -20,6 +20,7 @@ from .packed_layout import (
     _ZERO_CELL,
 )
 from .route_emitter import _RouteEmitter
+from .startup_routes import _startup
 
 
 def _lower_return(code: _RouteEmitter, target: int) -> None:
@@ -93,7 +94,7 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
 
 def _lower_fold(source: bytearray) -> None:
     start, pointer, end = _SPILL_FOLDS[1], _ONE_HUB + 1, 12263
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
     code.walk(201)
@@ -116,7 +117,7 @@ def _lower_fold(source: bytearray) -> None:
 
 def _middle_fold(source: bytearray) -> None:
     start, pointer, end = _SPILL_FOLDS[0], _SHORT_HUB + 1, 25431
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.jump_walked(48)
     code.walk(202)
@@ -140,7 +141,7 @@ def _middle_fold(source: bytearray) -> None:
 
 def _upper_fold(source: bytearray) -> None:
     start, pointer, end = _SPILL_FOLDS[2], _LONG_HUB + 1, 32026
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
     code.return_to = _upper_return
@@ -174,7 +175,7 @@ def _upper_fold(source: bytearray) -> None:
 
 def _lower_entry(source: bytearray) -> None:
     start, pointer, end = 11667, 50, 11776
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.short()
     code.jump_walked()
     code.jump_walked(113)
@@ -189,7 +190,7 @@ def _lower_entry(source: bytearray) -> None:
 
 def _middle_entry(source: bytearray) -> None:
     start, pointer, end = 24814, 66, 24907
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.crazy()
     code.short()
     code.jump_walked()
@@ -212,7 +213,7 @@ def _middle_entry(source: bytearray) -> None:
 
 def _middle_exit(source: bytearray, start: int) -> None:
     pointer, end = _MIDDLE_EXIT_CELL + 1, 25514
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.walk(189)
     code.jump_walked()
     code.crazy(88)
@@ -243,7 +244,7 @@ def _middle_exit(source: bytearray, start: int) -> None:
 
 def _lower_exit(source: bytearray) -> None:
     start, pointer, end = 12271, 165, 12389
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_walked(166)
     code.jump_walked()
     code.crazy(105)

@@ -1,6 +1,7 @@
 """Hub setup and initial dispatch for the packed Malbolge decoder."""
 
-from collections.abc import Callable
+from functools import cache
+from typing import NamedTuple
 
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
 
@@ -24,11 +25,8 @@ from .packed_layout import (
     _STAGED_MASK,
     _TWOS_CELL,
     _ZERO_CELL,
-    _long_hub_cell,
-    _one_hub_cell,
-    _short_hub_cell,
 )
-from .route_emitter import _StartupEmitter
+from .route_emitter import _RouteEmitter, _StartupEmitter
 from .startup_input import _fold_input
 
 _FIRST_INPUT_LANDING = 86
@@ -125,26 +123,26 @@ def _apply_residue_mask(code: _StartupEmitter) -> None:
     code.jump_walked(38)
 
 
-def _fill_hub(code: _StartupEmitter, stop: int, belongs: Callable[[int], bool]) -> None:
+def _fill_hub(code: _StartupEmitter, stop: int, mask: int) -> None:
     for cell in range(code.pointer, stop):
-        if belongs(cell):
+        if mask >> cell & 1:
             code.crazy(cell)
     code.walk(stop)
 
 
-def _fill_one_hub(code: _StartupEmitter) -> None:
+def _fill_one_hub(code: _StartupEmitter, mask: int) -> None:
     """Skip the gaps via reset operands and the primed all-ones cell."""
     code.crazy()
     code.jump_walked()
     code.jump()
     code.jump_walked()
-    _fill_hub(code, 55, _one_hub_cell)
+    _fill_hub(code, 55, mask)
     code.jump()
     code.jump()
-    _fill_hub(code, 108, _one_hub_cell)
+    _fill_hub(code, 108, mask)
     code.jump_walked()
     code.jump_walked(93)
-    _fill_hub(code, 128, _one_hub_cell)
+    _fill_hub(code, 128, mask)
 
 
 def _stage_residue_word(code: _StartupEmitter) -> None:
@@ -641,8 +639,44 @@ def _write_reset_seed(source: bytearray) -> int:
     return pc
 
 
-def _write_startup(source: bytearray) -> tuple[int, int]:
-    """Write startup and return its middle spill exit and lookup rejoin."""
+class _Startup(NamedTuple):
+    prefix: bytes
+    hub_masks: dict[int, int]
+    middle_exit: int
+    lookup_rejoin: int
+
+    def route(self, pointer: int | None) -> _RouteEmitter:
+        return _RouteEmitter(pointer, self.hub_masks)
+
+    def routes_to(self, cell: int, hub: int) -> bool:
+        return bool(self.hub_masks[hub] >> cell & 1)
+
+
+def _primed_hubs(code: _StartupEmitter) -> dict[int, int]:
+    """Classify all-ones operands by their position in the three hub fills."""
+    masks = dict.fromkeys((_SHORT_HUB, _ONE_HUB, _LONG_HUB), 0)
+    for cell in range(_SOURCE_BYTES.start, _SOURCE_BYTES.stop + 1):
+        if code.memory.get(cell) != _ALL1:
+            continue
+        # Three primary cells per twenty registers. The shared boundary
+        # goes to the short hub before the first glyph period wraps.
+        phase = 3 * cell % 20
+        if phase <= 3 or phase == 19:
+            hub = _ONE_HUB
+        elif 5 <= phase <= 8 or (phase == 9 and cell >= _ENCODING_PERIOD):
+            hub = _LONG_HUB
+        elif 10 <= phase <= 13 or (phase == 9 and cell < _ENCODING_PERIOD):
+            hub = _SHORT_HUB
+        else:
+            continue
+        masks[hub] |= 1 << cell
+    return masks
+
+
+@cache
+def _startup() -> _Startup:
+    """Assemble the prefix and retain its initialized operands and code pointers."""
+    source = bytearray(_char_for("o", pc) for pc in range(_PACKED_PREFIX))
     start = _write_reset_seed(source)
     code = _StartupEmitter(source, start, _FIRST_INPUT_LANDING)
     _fold_input(code)
@@ -657,14 +691,26 @@ def _write_startup(source: bytearray) -> tuple[int, int]:
     _apply_residue_mask(code)
     _prime_hub_operands(code)
     _prepare_short_hub(code)
-    _fill_hub(code, 125, _short_hub_cell)
+    masks = _primed_hubs(code)
+    _fill_hub(code, 125, masks[_SHORT_HUB])
     _prepare_one_hub(code)
-    _fill_one_hub(code)
+    _fill_one_hub(code, masks[_ONE_HUB])
     _prepare_long_hub(code)
-    _fill_hub(code, 124, _long_hub_cell)
+    _fill_hub(code, 124, masks[_LONG_HUB])
     _enter_dispatch(code)
     code.write(source, start, _PACKED_PREFIX)
 
+    return _Startup(
+        bytes(source),
+        masks,
+        code.landing(_MIDDLE_EXIT_CELL),
+        code.landing(_LOOKUP_REJOIN_CELL),
+    )
+
+
+def _write_startup(source: bytearray) -> _Startup:
+    startup = _startup()
+    source[: len(startup.prefix)] = startup.prefix
     # Printable operands descend cyclically twice for the suffix dispatch.
     for address in range(4255, 4255 + 2 * _ENCODING_PERIOD):
         source[address] = _char_for("v", address)
@@ -672,4 +718,4 @@ def _write_startup(source: bytearray) -> tuple[int, int]:
     # Cold operands shared with the palette and the dispatch entries.
     source[4252] = _char_for("p", 4252)
     source[5564] = _char_for("j", 5564)
-    return code.landing(_MIDDLE_EXIT_CELL), code.landing(_LOOKUP_REJOIN_CELL)
+    return startup

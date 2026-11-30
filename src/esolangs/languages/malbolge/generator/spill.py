@@ -9,7 +9,7 @@ from esolangs.languages.malbolge.descriptor import _PACKED_COMMAND_BOUND, MAX_IN
 from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
-from .decoder_tail import _SPILL_BRANCH
+from .decoder_tail import _spill_branch
 from .isa import _ACTIVE, _SOURCE_BYTES, _WORDS, _char_for
 from .packed_layout import (
     _BANK,
@@ -82,7 +82,7 @@ def _walk(frame: _State, domains: _Domains, markers: set[int], glyph: int) -> se
     """Propagate the glyph through the dispatch's jumps and walks."""
     memory = frame.machine.memory
     states = {glyph + 1}
-    for pc in range(_SPILL_DISPATCH + 1, _SPILL_BRANCH):
+    for pc in range(_SPILL_DISPATCH + 1, _spill_branch()):
         op = _op(memory[pc], pc)
         if op == "o":
             states = {(d + 1) % _WORDS for d in states}

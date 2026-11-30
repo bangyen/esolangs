@@ -56,13 +56,11 @@ from .packed_layout import (
     _high_cell,
     _lookup_base,
     _lookup_glyph,
-    _one_hub_cell,
-    _short_hub_cell,
     _word_column,
 )
 from .spill import _spill_locations
 from .spill_routes import _write_spill_routes
-from .startup_routes import _write_startup
+from .startup_routes import _startup, _write_startup
 
 _LEFT_OPERAND, _RIGHT_OPERAND = 39391, 39394
 # Request order follows the long-hub return operands, the coupled pair,
@@ -155,7 +153,9 @@ def _write_cold_hub_returns(source: bytearray) -> None:
     source[_COLD_SHORT_RETURN] = min(
         raw
         for op in _ACTIVE
-        if _short_hub_cell((raw := _char_for(op, _COLD_SHORT_RETURN)) + 1)
+        if _startup().routes_to(
+            (raw := _char_for(op, _COLD_SHORT_RETURN)) + 1, _SHORT_HUB
+        )
     )
     # The selector and exceptional operands share space with saved pointers.
     for address, op in (
@@ -179,23 +179,21 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
         choose = max if address == _LONG_HIGH_ALIAS else min
         # In the first band at the top-trit transition, both shadow
         # walks also consume this operand, which leads through the one hub.
-        routed = (
-            _one_hub_cell
-            if high - _HIGH_OPERAND_OFFSET == _WORDS // 3
-            else _short_hub_cell
-        )
+        hub = _ONE_HUB if high - _HIGH_OPERAND_OFFSET == _WORDS // 3 else _SHORT_HUB
         source[address] = choose(
-            raw for op in _ACTIVE if routed((raw := _char_for(op, address)) + 1)
+            raw
+            for op in _ACTIVE
+            if _startup().routes_to((raw := _char_for(op, address)) + 1, hub)
         )
 
 
 def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
     """Install the startup, routes, and cold printer seeds."""
-    middle_exit, rejoin = _write_startup(source)
+    startup = _write_startup(source)
     _write_cold_hub_returns(source)
     _write_decoder_routes(source)
-    _write_spill_routes(source, middle_exit)
-    guards = _write_decoder_tail(source, rejoin)
+    _write_spill_routes(source, startup.middle_exit)
+    guards = _write_decoder_tail(source, startup.lookup_rejoin)
     # Shorter installed printers leave these suffixes visible after their halt.
     for entry, body, suffix in (
         (_PRINTERS[0], _SHORT[0], "oopp<v"),
@@ -235,7 +233,7 @@ def _write_column_returns(source: bytearray, columns: dict[int, list[int]]) -> N
         source[address] = next(
             raw
             for op in _ACTIVE
-            if _short_hub_cell((raw := _char_for(op, address)) + 1)
+            if _startup().routes_to((raw := _char_for(op, address)) + 1, _SHORT_HUB)
         )
 
 

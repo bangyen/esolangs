@@ -14,7 +14,6 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
-    _hub_operand,
 )
 
 type _Return = Callable[[_RouteEmitter, int], None]
@@ -23,9 +22,12 @@ type _Return = Callable[[_RouteEmitter, int], None]
 class _RouteEmitter:
     """Emit forward walks and jumps through known return operands."""
 
-    def __init__(self, pointer: int | None, return_to: _Return | None = None) -> None:
+    def __init__(
+        self, pointer: int | None, hub_masks: dict[int, int] | None = None
+    ) -> None:
         self._pointer = pointer
-        self.return_to = return_to
+        self.return_to: _Return | None = None
+        self._hub_masks = hub_masks
         self.ops: list[str] = []
 
     @property
@@ -98,7 +100,12 @@ class _RouteEmitter:
         self.crazy(target)
 
     def jump_hub(self, hub: int, *, second: bool = False) -> None:
-        self.jump_to(hub, via=_hub_operand(hub, self.pointer, second=second))
+        assert self._hub_masks is not None
+        available = self._hub_masks[hub] >> self.pointer
+        if second:
+            available &= available - 1
+        assert available
+        self.jump_to(hub, via=self.pointer + (available & -available).bit_length() - 1)
 
     def short(self, *, second: bool = False) -> None:
         self.jump_hub(_SHORT_HUB, second=second)
@@ -175,7 +182,9 @@ class _StartupEmitter(_RouteEmitter):
         self.accumulator: int | None = state[0]
         self.memory: dict[int, int | None] = dict(enumerate(reset_memory))
         # These return operands remain cold NOPs throughout startup.
-        self.memory.update((cell, source[cell]) for cell in _ENCRYPTED_PREFIX_WORDS[1:])
+        self.memory.update(
+            (cell, _char_for("o", cell)) for cell in _ENCRYPTED_PREFIX_WORDS[1:]
+        )
         assert state[1:] == (start, landing, False)
         super().__init__(state[2])
 

@@ -1,5 +1,6 @@
 """Marker handoff and final lookup paths for the packed decoder."""
 
+from functools import cache
 from typing import NamedTuple
 
 from .isa import _char_for
@@ -23,10 +24,12 @@ from .packed_layout import (
     _ZERO_CELL,
 )
 from .route_emitter import _RouteEmitter
+from .startup_routes import _startup
 
 
+@cache
 def _marker_handoff() -> bytes:
-    code = _RouteEmitter(_MARKER_SEED_CELL + 1)
+    code = _startup().route(_MARKER_SEED_CELL + 1)
     code.jump_walked(142)
     code.jump_to(163)
     code.crazy(173)
@@ -143,8 +146,8 @@ def _marker_handoff() -> bytes:
     return code.encoded(_MARKER_HANDOFF)
 
 
-_HANDOFF_CODE = _marker_handoff()
-_SPILL_BRANCH = _MARKER_HANDOFF + len(_HANDOFF_CODE) - 1
+def _spill_branch() -> int:
+    return _MARKER_HANDOFF + len(_marker_handoff()) - 1
 
 
 class _Guard(NamedTuple):
@@ -178,7 +181,7 @@ def _through_shadow(code: _RouteEmitter) -> None:
 
 def _lookup_guard(source: bytearray) -> _Guard:
     start, pointer, end = 5565, _READOUT_REGISTER + 1, 5627
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_walked(159)
     code.jump_to(_LOOKUP_REJOIN_CELL, via=51)
     code.jump_walked(189)
@@ -198,7 +201,7 @@ def _lookup_guard(source: bytearray) -> _Guard:
 
 def _lookup_rejoin(source: bytearray, start: int) -> _Guard:
     pointer, end = _LOOKUP_REJOIN_CELL + 1, 5947
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.return_walked(61, advance=1)
     code.rotate()
     code.long()
@@ -292,7 +295,7 @@ def _lookup_rejoin(source: bytearray, start: int) -> _Guard:
 
 def _palette_return(source: bytearray) -> None:
     start, end = 6042, 6176
-    code = _RouteEmitter(None)
+    code = _startup().route(None)
     code.skip(6)
     code.rotate()
     code.jump_to(74)
@@ -346,7 +349,7 @@ def _palette_return(source: bytearray) -> None:
 
 def _shadow_payload(source: bytearray) -> None:
     start, pointer, end = 6185, _READOUT_REGISTER + 1, 6560
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.rotate()
     code.jump_walked()
     code.crazy(48)
@@ -461,8 +464,9 @@ def _shadow_payload(source: bytearray) -> None:
 
 def _write_decoder_tail(source: bytearray, rejoin: int) -> tuple[_Guard, ...]:
     """Emit the marker handoff and the low lookup return paths."""
-    source[_MARKER_HANDOFF : _SPILL_BRANCH + 1] = _HANDOFF_CODE
-    source[_SPILL_BRANCH + 1] = _char_for("j", _SPILL_BRANCH + 1)
+    stop = _spill_branch() + 1
+    source[_MARKER_HANDOFF:stop] = _marker_handoff()
+    source[stop] = _char_for("j", stop)
     guards = (_lookup_guard(source), _lookup_rejoin(source, rejoin))
     _palette_return(source)
     _shadow_payload(source)

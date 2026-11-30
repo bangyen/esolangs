@@ -1,6 +1,6 @@
 """Fixed control paths through the packed decoder's payload and dispatch."""
 
-from .decoder_tail import _SPILL_BRANCH
+from .decoder_tail import _spill_branch
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _COLUMN_READOUT,
@@ -19,12 +19,12 @@ from .packed_layout import (
     _TWOS_CELL,
     _ZERO_CELL,
 )
-from .route_emitter import _RouteEmitter
+from .startup_routes import _startup
 
 
 def _column_readout(source: bytearray) -> None:
     start, pointer, end = _COLUMN_READOUT, _COLUMN_DISPATCH_CELL + 1, 45104
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.crazy(170)
     code.jump_walked()
     code.jump_to(_ONE_HUB)
@@ -82,7 +82,7 @@ def _column_readout(source: bytearray) -> None:
 
 def _middle_bridge(source: bytearray) -> None:
     start, pointer, end = 45116, 181, 45194
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_walked(183)
     code.return_to_readout()
     code.crazy()
@@ -105,7 +105,7 @@ def _middle_bridge(source: bytearray) -> None:
 
 def _middle_rejoin(source: bytearray) -> None:
     start, pointer, end = 57826, 166, 57916
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_walked()
     code.jump_walked()
     code.return_to_all_twos()
@@ -140,7 +140,7 @@ def _middle_rejoin(source: bytearray) -> None:
 
 def _join_spill_axes(source: bytearray) -> None:
     start, pointer, end = _JOIN_SPILL_AXES, _SPILL_DISPATCH_CELL + 1, 18954
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_walked()
     code.jump_walked(52)
     code.mix(_ONES_CELL, 150)
@@ -204,7 +204,7 @@ def _join_spill_axes(source: bytearray) -> None:
 
 def _select_payload(source: bytearray) -> None:
     start, pointer, end = _SELECT_PAYLOAD, _PAYLOAD_DISPATCH_CELL + 1, 38635
-    code = _RouteEmitter(pointer)
+    code = _startup().route(pointer)
     code.jump_walked()
     code.long()
     code.reset()
@@ -358,8 +358,8 @@ def _select_payload(source: bytearray) -> None:
 
 
 def _skip_spill(source: bytearray) -> None:
-    start, pointer, end = _SPILL_BRANCH + 2, _ZERO_CELL, 5199
-    code = _RouteEmitter(pointer)
+    start, pointer, end = _spill_branch() + 2, _ZERO_CELL, 5199
+    code = _startup().route(pointer)
     code.jump_to(1)
     code.jump_walked()
     code.crazy(88)
