@@ -29,7 +29,7 @@ from esolangs.languages.malbolge.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 
 from .decoder_routes import _write_decoder_routes
-from .decoder_tail import _Guard, _write_decoder_tail
+from .decoder_tail import _Guard, _write_marker_handoff
 from .packed_layout import (
     _BANK,
     _COLD_SHORT_RETURN,
@@ -59,7 +59,7 @@ from .packed_layout import (
     _word_column,
 )
 from .spill import _spill_locations
-from .spill_routes import _write_spill_routes
+from .spill_routes import _write_spill_folds
 from .startup_routes import _startup, _write_startup
 
 _LEFT_OPERAND, _RIGHT_OPERAND = 39391, 39394
@@ -189,11 +189,10 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
 
 def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
     """Install the startup, routes, and cold printer seeds."""
-    startup = _write_startup(source)
+    _write_startup(source)
     _write_cold_hub_returns(source)
-    spill = _write_spill_routes(source, startup.middle_exit)
-    shadow = _write_decoder_routes(source, spill)
-    guards = _write_decoder_tail(source, startup.lookup_rejoin, shadow)
+    _write_marker_handoff(source)
+    guards = _write_decoder_routes(source, _write_spill_folds(source))
     # Shorter installed printers leave these suffixes visible after their halt.
     for entry, body, suffix in (
         (_PRINTERS[0], _SHORT[0], "oopp<v"),

@@ -1,6 +1,12 @@
 """Fixed control paths through the packed decoder's payload and dispatch."""
 
-from .decoder_tail import _spill_branch
+from .decoder_tail import (
+    _Guard,
+    _lookup_guard,
+    _lookup_rejoin,
+    _palette_return,
+    _shadow_payload,
+)
 from .isa import _WORDS
 from .packed_layout import (
     _COLUMN_COUNT,
@@ -8,7 +14,6 @@ from .packed_layout import (
     _COLUMN_MARKER_STRIDE,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
-    _LOOKUP_REJOIN_CELL,
     _ONE_HUB,
     _ONES_CELL,
     _PAYLOAD_DISPATCH_CELL,
@@ -20,12 +25,10 @@ from .packed_layout import (
     _SPILL_DISPATCH_CELL,
     _TWOS_CELL,
     _WALKED_TWOS_CELL,
-    _ZERO_CELL,
     _column_marker,
 )
 from .route_emitter import _KnownRoute
-from .spill_routes import _lower_exit, _middle_entry
-from .startup_routes import _startup
+from .spill_routes import _lower_entry, _lower_exit, _middle_entry, _middle_exit
 
 
 def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
@@ -276,7 +279,8 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     # The lookup and marker addresses vary. Only their local two-cell
     # spacing enters the emitted instructions.
     code.jump_walked(38)
-    code.rotate_indirect(36, range(_HIGH_OPERAND_OFFSET, _WORDS, _COLUMN_COUNT))
+    code.follow(36)
+    code.write_indirect("*", range(_HIGH_OPERAND_OFFSET, _WORDS, _COLUMN_COUNT))
     code.jump_to(37)
     code.jump()
     code.jump_cold("v", via=_SHORT_HUB + 2)
@@ -316,8 +320,9 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.return_walked(_ONES_CELL - 1)
     code.rotate(_ONES_CELL)
     code.rotate(131)
-    code.rotate_indirect(
-        154,
+    code.follow(154)
+    code.write_indirect(
+        "*",
         range(_column_marker(0), _column_marker(_COLUMN_COUNT), _COLUMN_MARKER_STRIDE),
     )
     code.jump_to(43)
@@ -369,10 +374,10 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     return code
 
 
-def _skip_spill(source: bytearray) -> None:
-    start, pointer, end = _spill_branch() + 2, _ZERO_CELL, 5199
-    code = _startup().route(pointer)
-    code.jump_to(1)
+def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+    start, end = incoming.destination, 5199
+    code = incoming.branch(incoming.pointer)
+    code.jump()
     code.jump_walked()
     code.crazy(_SELECTOR_ROTATION_CELL)
     code.jump_hub(_SHORT_HUB)
@@ -409,7 +414,7 @@ def _skip_spill(source: bytearray) -> None:
         code.crazy()
     for first in (True, False):
         code.rotate()
-        code.jump_to(_SHORT_HUB)
+        code.jump()
         return_to_twos()
         code.crazy()
         if first:
@@ -417,7 +422,7 @@ def _skip_spill(source: bytearray) -> None:
             code.crazy()
     code.long()
     code.reset()
-    code.jump_to(_READOUT_REGISTER, via=134)
+    code.jump(134)
     code.rotate(_SPILL_DISPATCH_CELL)
     code.jump_walked(169)
     code.long()
@@ -426,20 +431,21 @@ def _skip_spill(source: bytearray) -> None:
     code.rotate()
     code.long()
     code.crazy(40)
-    code.jump_to(_LOOKUP_REJOIN_CELL, via=51)
+    code.jump(51)
     code.crazy()
     code.jump_walked(189)
     code.jump_hub(_ONE_HUB)
     code.crazy(_ONE_HUB)
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
-    code.jump_to(_READOUT_REGISTER, via=134)
+    code.jump(134)
     code.jump_code()
     code.write(source, start, end)
+    return code
 
 
-def _write_decoder_routes(source: bytearray, spill: _KnownRoute) -> int:
-    """Write the connected dispatch path and return its shadow entry."""
+def _write_decoder_routes(source: bytearray, spill: _KnownRoute) -> tuple[_Guard, ...]:
+    """Assemble the dispatch path in execution order and return its lookup guards."""
     column = _join_spill_axes(source, spill)
     payload = _column_readout(source, column)
     lower = _select_payload(source, payload)
@@ -447,5 +453,10 @@ def _write_decoder_routes(source: bytearray, spill: _KnownRoute) -> int:
     bridge = _middle_entry(source, selector)
     rejoin = _middle_bridge(source, bridge)
     shadow = _middle_rejoin(source, rejoin)
-    _skip_spill(source)
-    return shadow.destination
+    palette = _shadow_payload(source, shadow)
+    lower_entry = _palette_return(source, palette)
+    middle_exit = _lower_entry(source, lower_entry)
+    lookup = _middle_exit(source, middle_exit)
+    rejoin_guard, skip = _lookup_rejoin(source, lookup)
+    guard = _lookup_guard(source, _skip_spill(source, skip))
+    return guard, rejoin_guard

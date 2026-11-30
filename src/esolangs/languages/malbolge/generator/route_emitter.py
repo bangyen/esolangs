@@ -184,7 +184,7 @@ class _KnownRoute(_RouteEmitter):
 
     def __init__(
         self,
-        pointer: int,
+        pointer: int | None,
         hub_masks: dict[int, int] | None,
         memory: dict[int, int | None],
         accumulator: int | None,
@@ -199,16 +199,17 @@ class _KnownRoute(_RouteEmitter):
         """Return the entry reached by the final code jump."""
         return self.landing(self.pointer - 1)
 
-    def rotate_indirect(self, operand: int, addresses: range) -> None:
-        """Rotate a selected word and forget its possible previous values."""
-        self.follow(operand)
-        self.ops.append("*")
+    def write_indirect(self, op: str, addresses: range) -> None:
+        """Write through a relative pointer and invalidate every possible alias."""
+        assert self._pointer is None
+        assert op in ("*", "p")
+        self.ops.append(op)
         self.accumulator = self._ones_operand = None
         for cell in self.memory:
             if cell in addresses:
                 self.memory[cell] = None
 
-    def branch(self, pointer: int) -> _KnownRoute:
+    def branch(self, pointer: int | None) -> _KnownRoute:
         return _KnownRoute(
             pointer, self._hub_masks, self.memory.copy(), self.accumulator
         )
@@ -228,10 +229,10 @@ class _KnownRoute(_RouteEmitter):
         return _KnownRoute(self.pointer, self._hub_masks, memory, acc)
 
     def _emit(self, op: str, target: int | None) -> None:
-        operand = self.pointer if target is None else target
         if op == "/":
             self.accumulator = self._ones_operand = None
         elif op in ("*", "p"):
+            operand = self.pointer if target is None else target
             value = self.memory.get(operand)
             # Crazy from all ones writes only zero and two trits. Combining
             # that word with itself restores ones even if the word was unknown.

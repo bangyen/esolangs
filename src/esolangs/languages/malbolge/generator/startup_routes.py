@@ -651,8 +651,6 @@ def _write_reset_seed(source: bytearray) -> int:
 class _Startup(NamedTuple):
     prefix: bytes
     hub_masks: dict[int, int]
-    middle_exit: int
-    lookup_rejoin: int
     memory: dict[int, int | None]
     accumulator: int | None
 
@@ -719,14 +717,12 @@ def _startup() -> _Startup:
     return _Startup(
         bytes(source),
         masks,
-        code.landing(_MIDDLE_EXIT_CELL),
-        code.landing(_LOOKUP_REJOIN_CELL),
         code.memory,
         code.accumulator,
     )
 
 
-def _write_startup(source: bytearray) -> _Startup:
+def _write_startup(source: bytearray) -> None:
     startup = _startup()
     source[: len(startup.prefix)] = startup.prefix
     # Printable operands descend cyclically twice for the suffix dispatch.
@@ -735,5 +731,3 @@ def _write_startup(source: bytearray) -> _Startup:
 
     # Cold operands shared with the palette and the dispatch entries.
     source[4252] = _char_for("p", 4252)
-    source[5564] = _char_for("j", 5564)
-    return startup
