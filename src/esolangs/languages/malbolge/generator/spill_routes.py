@@ -29,8 +29,8 @@ def _lower_return(code: _RouteEmitter, target: int) -> None:
         code.jump_walked(200)
         code.jump_walked(48)
     elif pointer == 168:
-        code.jump_walked(168)
-        code.jump_walked(48)
+        code.return_walked(48)
+        code.jump_walked()
     elif pointer >= 148:
         code.jump_to(43, via=151)
         code.jump_walked(48)
@@ -75,8 +75,8 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
         code.jump_walked(200)
         code.jump_walked(48)
     elif pointer == 168:
-        code.jump_walked(168)
-        code.jump_walked(48)
+        code.return_walked(48)
+        code.jump_walked()
     elif pointer >= 148:
         code.jump_to(43, via=151)
         code.jump_walked(48)

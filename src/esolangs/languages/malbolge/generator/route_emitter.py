@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from esolangs.languages.malbolge.interpreter import _advance
 
-from .isa import _WORDS, _char_for, _g, _known_write
+from .isa import _WORDS, _char_for, _g, _known_write, _progression
 from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
     _LONG_HUB,
@@ -87,6 +87,12 @@ class _RouteEmitter:
             operand = self.pointer
         self.jump_to(_g(operand) + 1, via=operand)
 
+    def return_walked(self, target: int, *, advance: int = 0) -> None:
+        """Jump through the nearest walked NOP and advance to the requested cell."""
+        operand = _progression(target - advance - 1, self.pointer, _WORDS).start
+        self.jump_walked(operand)
+        self.skip(advance)
+
     def mix(self, operand: int, target: int) -> None:
         self.rotate(operand)
         self.crazy(target)
@@ -103,13 +109,13 @@ class _RouteEmitter:
         self.jump_cold("i", via=_LONG_HUB + 1)
 
     def reset(self) -> None:
-        self.jump_walked(39)
-        self.jump_walked(72)
+        self.return_walked(72)
+        self.jump_walked()
 
     def return_to_all_twos(self) -> None:
         """Return through the low operands to D112, the all-twos operand."""
-        self.jump_walked(106)
-        self.jump_walked(45)
+        self.return_walked(45)
+        self.jump_walked()
 
     def return_to_readout(self) -> None:
         """Return through the low operands to D157, the readout register."""
@@ -118,19 +124,19 @@ class _RouteEmitter:
 
     def return_to_rotation_seed(self) -> None:
         """Return through the low operands to D126, the rotation seed."""
-        self.jump_walked(65)
-        self.jump_walked(48)
+        self.return_walked(48, advance=1)
+        self.jump_walked()
 
     def return_to_staged_word(self) -> None:
         """Return from the staging cells to D126."""
-        self.jump_walked(204)
-        self.jump_to(48, via=74)
+        self.return_walked(74, advance=1)
+        self.jump_to(48)
         self.jump_walked(48)
 
     def rotate_selector(self, count: int) -> None:
         for _ in range(count):
-            self.jump_walked(93)
-            self.jump_walked(113)
+            self.return_walked(113)
+            self.jump_walked()
             self.rotate(88)
 
     def dispatch(self) -> None:

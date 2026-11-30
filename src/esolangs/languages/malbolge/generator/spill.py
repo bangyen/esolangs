@@ -14,8 +14,11 @@ from .packed_layout import (
     _BANK,
     _COLUMN_COUNT,
     _ENCRYPTED_PREFIX_WORDS,
+    _LONG_HUB,
     _MIDDLE_SLOT_OPERAND,
+    _ONE_HUB,
     _PREFIX_WALK_LIMIT,
+    _SHORT_HUB,
     _SPILL_BRANCH,
     _SPILL_DISPATCH,
     _SPILL_FOLDS,
@@ -25,7 +28,7 @@ from .packed_layout import (
     _column_marker,
 )
 
-_SHADOW_WALK_OFFSETS = (160, 296, 314, 377, 404, 647, 648, 727)
+_SHADOW_WALK_OFFSETS = (160, 377)
 _PLACES = tuple(_SPILL_RADIX**axis for axis in range(len(_SPILL_FOLDS)))
 _SCALES = (3, 1, 1)
 _AXES = {entry: axis for axis, entry in enumerate(_SPILL_FOLDS)}
@@ -282,6 +285,7 @@ def _spill_locations(
     fixed = (
         primary
         | markers
+        | {_SHORT_HUB, _ONE_HUB, _LONG_HUB}
         # The two reversible payload walks read these lanes. Their NOPs
         # carry valid jump glyphs and must stay outside the spill domain.
         | {bank + offset for bank in banks for offset in _SHADOW_WALK_OFFSETS}
