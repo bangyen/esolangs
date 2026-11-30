@@ -30,6 +30,10 @@ from esolangs.runtime.io import ScriptedIO
 
 from .decoder_routes import _write_decoder_routes
 from .decoder_tail import _Guard, _write_marker_handoff
+from .lookup_layout import (
+    _LOOKUP,
+    _lookup_base,
+)
 from .packed_layout import (
     _BANK,
     _COLD_SHORT_RETURN,
@@ -39,7 +43,6 @@ from .packed_layout import (
     _LEFT_OPERAND,
     _LONG_HIGH_ALIAS,
     _LONG_HUB,
-    _LOOKUP,
     _MIDDLE_SLOT_OPERAND,
     _MIN_COLUMN_MARKER,
     _ONE_HUB,
@@ -54,9 +57,7 @@ from .packed_layout import (
     _SHORT_HUB,
     _SPILL_SELECTOR,
     _TAPS,
-    _column_marker,
     _high_cell,
-    _lookup_base,
     _lookup_glyph,
     _word_column,
 )
@@ -114,6 +115,7 @@ class _Decoder(NamedTuple):
     occupied: bytes
     columns: dict[int, list[int]]
     guards: tuple[_Guard, ...]
+    markers: range
 
 
 class _Column(NamedTuple):
@@ -188,12 +190,12 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
         )
 
 
-def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
+def _write_fixed_decoder(source: bytearray) -> tuple[tuple[_Guard, ...], range]:
     """Install the startup, routes, and cold printer seeds."""
     _write_startup(source)
     _write_cold_hub_returns(source)
     _write_marker_handoff(source)
-    guards = _write_decoder_routes(source, _write_spill_folds(source))
+    guards, markers = _write_decoder_routes(source, _write_spill_folds(source))
     # Shorter installed printers leave these suffixes visible after their halt.
     for entry, body, suffix in (
         (_PRINTERS[0], _SHORT[0], "oopp<v"),
@@ -202,14 +204,14 @@ def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
         end = entry + len(_printer_ops(body))
         for pc, op in enumerate(suffix, end):
             source[pc] = _char_for(op, pc)
-    return guards
+    return guards, markers
 
 
 def _allocate_payloads(
-    source: bytearray, readouts: tuple[int, ...]
+    source: bytearray, readouts: tuple[int, ...], markers: range
 ) -> tuple[tuple[_PayloadLocation, ...], bytes, dict[int, list[int]]]:
     """Place spill markers and collect the occupied slots and columns."""
-    spill_locations = _spill_locations(source, readouts, _SOURCE_OPS)
+    spill_locations = _spill_locations(source, readouts, _SOURCE_OPS, markers)
     used = bytearray(_WORDS)
     locations = []
     for w in readouts:
@@ -226,10 +228,12 @@ def _allocate_payloads(
     return tuple(locations), bytes(used), dict(columns)
 
 
-def _write_column_returns(source: bytearray, columns: dict[int, list[int]]) -> None:
+def _write_column_returns(
+    source: bytearray, columns: dict[int, list[int]], markers: range
+) -> None:
     # The jump beside each column marker leads through the short hub.
     for column in columns:
-        address = _column_marker(column) + 1
+        address = markers[column] + 1
         source[address] = next(
             raw
             for op in _ACTIVE
@@ -241,15 +245,15 @@ def _write_column_returns(source: bytearray, columns: dict[int, list[int]]) -> N
 def _decoder() -> _Decoder:
     """Assemble the decoder and follow its three spill routes from reset."""
     source = bytearray(_char_for("o", k) for k in range(_WORDS))
-    guards = _write_fixed_decoder(source)
+    guards, markers = _write_fixed_decoder(source)
     readouts = _readouts(_DIGITS_N)
     _write_high_dispatch(source, readouts)
-    locations, occupied, columns = _allocate_payloads(source, readouts)
-    _write_column_returns(source, columns)
+    locations, occupied, columns = _allocate_payloads(source, readouts, markers)
+    _write_column_returns(source, columns, markers)
     machine = _Machine(source.decode("ascii"), ScriptedIO("0" * MAX_INPUTS))
     _at(machine, _PRINTERS[0])
     hubs = tuple(machine.memory[v + 4] + 1 for v in range(_SOURCE_BYTES.stop))
-    return _Decoder(bytes(source), hubs, locations, occupied, columns, guards)
+    return _Decoder(bytes(source), hubs, locations, occupied, columns, guards, markers)
 
 
 @cache
@@ -309,8 +313,9 @@ def _marker_labels(
     # Advancing one column period subtracts that period from raw and high modulo 94.
     # Their difference, and thus the ordinary label, depends only on the column.
     rep = col + 1
+    address = _decoder().markers[col]
     for marker_op in _ACTIVE:
-        marker = _char_for(marker_op, _column_marker(col))
+        marker = _char_for(marker_op, address)
         if marker < _MIN_COLUMN_MARKER:
             continue
         labels = {}
@@ -460,7 +465,7 @@ def _packed_program(table: str) -> str:
     _install_printers(source, polarity)
     for col, words in decoder.columns.items():
         marker, labels = selected[col] if col in selected else ordinary[col]
-        source[_column_marker(col)] = marker
+        source[decoder.markers[col]] = marker
         for k in words:
             op = operands[k].op if k in operands else labels[answers[k]]
             source[k] = _char_for(op, k)

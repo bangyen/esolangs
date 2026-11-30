@@ -1,5 +1,7 @@
 """Fixed control paths through the packed decoder's payload and dispatch."""
 
+from esolangs.languages.malbolge.interpreter import _crazy
+
 from .decoder_tail import (
     _Guard,
     _lookup_guard,
@@ -9,11 +11,12 @@ from .decoder_tail import (
 )
 from .isa import _WORDS
 from .packed_layout import (
+    _BANK,
     _COLUMN_COUNT,
     _COLUMN_DISPATCH_CELL,
     _COLUMN_MARKER_CELL,
-    _COLUMN_MARKER_STRIDE,
     _HIGH_ADDRESS_CELL,
+    _HIGH_MASK_CELL,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
     _LOWER_EXIT_CELL,
@@ -31,9 +34,9 @@ from .packed_layout import (
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
+    _TAP_MASK_CELL,
     _TWOS_CELL,
     _WALKED_TWOS_CELL,
-    _column_marker,
 )
 from .route_emitter import _KnownRoute
 from .spill_routes import _lower_entry, _lower_exit, _middle_entry, _middle_exit
@@ -223,25 +226,27 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     return code
 
 
-def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+def _select_payload(
+    source: bytearray, incoming: _KnownRoute
+) -> tuple[_KnownRoute, range]:
     start, end = incoming.destination, 38635
     code = incoming.branch(incoming.pointer)
     code.jump_walked()
     code.long()
     code.reset()
-    code.mix(_TWOS_CELL, 142)
+    code.mix(_TWOS_CELL, _HIGH_MASK_CELL)
     code.jump_walked(144)
     code.jump_walked(72)
-    code.rotate(142)
+    code.rotate(_HIGH_MASK_CELL)
     code.rotate(150)
     code.jump()
     code.jump_walked(4)
     code.long()
     code.reset()
-    code.crazy(142)
+    code.crazy(_HIGH_MASK_CELL)
     code.jump_walked(144)
     code.jump_walked(72)
-    code.mix(_TWOS_CELL, 142)
+    code.mix(_TWOS_CELL, _HIGH_MASK_CELL)
 
     def write_column_and_tap() -> None:
         code.jump_walked(145)
@@ -257,7 +262,7 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.jump_walked()
         code.jump_hub(_LONG_HUB)
         code.jump_cold("*", via=_LONG_HUB + 5)
-        code.crazy(71)
+        code.crazy(_TAP_MASK_CELL)
 
     def reverse_tap() -> None:
         code.jump_walked()
@@ -277,10 +282,10 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump()
     code.return_walked(83, advance=1)
     code.jump_walked()
-    code.crazy(71)
+    code.crazy(_TAP_MASK_CELL)
     reverse_tap()
     code.reset()
-    code.mix(_ONES_CELL, 142)
+    code.mix(_ONES_CELL, _HIGH_MASK_CELL)
     write_column_and_tap()
     reverse_tap()
 
@@ -304,12 +309,21 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.return_walked(35, advance=1)
     code.crazy()
     code.reset()
-    code.crazy(_COLUMN_MARKER_CELL)
+    # Fold column zero through the same masks as the live marker register.
+    marker = 0
+
+    def mix_marker() -> None:
+        nonlocal marker
+        assert code.accumulator is not None
+        marker = _crazy(code.accumulator, marker)
+        code.crazy(_COLUMN_MARKER_CELL)
+
+    mix_marker()
 
     def save_word() -> None:
         code.crazy(_COLUMN_DISPATCH_CELL)
         code.jump_walked(166)
-        code.crazy(_COLUMN_MARKER_CELL)
+        mix_marker()
 
     code.rotate(158)
     save_word()
@@ -320,7 +334,7 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked()
     code.crazy(35)
     code.reset()
-    code.crazy(_COLUMN_MARKER_CELL)
+    mix_marker()
     code.mix(156, 158)
     save_word()
     code.rotate(158)
@@ -329,15 +343,15 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.rotate(_ONES_CELL)
     code.rotate(_PALETTE_POINTER_CELL)
     code.follow(_COLUMN_MARKER_CELL)
-    code.write_indirect(
-        "*",
-        range(_column_marker(0), _column_marker(_COLUMN_COUNT), _COLUMN_MARKER_STRIDE),
-    )
+    stride = _BANK // _COLUMN_COUNT
+    first = marker + 1
+    markers = range(first, first + _BANK, stride)
+    code.write_indirect("*", markers)
     code.jump_to(43)
     code.jump()
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.crazy(140)
-    code.rotate(142)
+    code.rotate(_HIGH_MASK_CELL)
     code.rotate(151)
     code.jump_walked(161)
     code.jump(_WALKED_TWOS_CELL)
@@ -379,7 +393,7 @@ def _select_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump(_READOUT_POINTER_CELL)
     code.jump_code(_LOWER_EXIT_CELL)
     code.write(source, start, end)
-    return code
+    return code, markers
 
 
 def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
@@ -452,11 +466,13 @@ def _skip_spill(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     return code
 
 
-def _write_decoder_routes(source: bytearray, spill: _KnownRoute) -> tuple[_Guard, ...]:
+def _write_decoder_routes(
+    source: bytearray, spill: _KnownRoute
+) -> tuple[tuple[_Guard, ...], range]:
     """Assemble the dispatch path in execution order and return its lookup guards."""
     column = _join_spill_axes(source, spill)
     payload = _column_readout(source, column)
-    lower = _select_payload(source, payload)
+    lower, markers = _select_payload(source, payload)
     selector = _lower_exit(source, lower)
     bridge = _middle_entry(source, selector)
     rejoin = _middle_bridge(source, bridge)
@@ -467,4 +483,4 @@ def _write_decoder_routes(source: bytearray, spill: _KnownRoute) -> tuple[_Guard
     lookup = _middle_exit(source, middle_exit)
     rejoin_guard, skip = _lookup_rejoin(source, lookup)
     guard = _lookup_guard(source, _skip_spill(source, skip))
-    return guard, rejoin_guard
+    return (guard, rejoin_guard), markers

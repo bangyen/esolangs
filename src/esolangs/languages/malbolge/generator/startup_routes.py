@@ -17,6 +17,7 @@ from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _HIGH_ADDRESS_CELL,
     _LONG_HUB,
+    _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_CELL,
     _LOWER_EXIT_CELL,
     _MARKER_SEED_CELL,
@@ -100,7 +101,7 @@ def _seed_address_rotations(code: _StartupEmitter) -> None:
     code.crazy(133)
     code.crazy(148)
     code.rotate(_MIDDLE_REJOIN_CELL)
-    code.mix(_MIDDLE_BRIDGE_CELL, 184)
+    code.mix(_MIDDLE_BRIDGE_CELL, _LOOKUP_MASK_CELL)
     code.mix(185, _LOOKUP_REJOIN_CELL)
     code.rotate(194)
     code.rotate(_SKIP_SPILL_CELL)
@@ -394,7 +395,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
     code.jump()
-    code.mix(_MIDDLE_BRIDGE_CELL, 184)
+    code.mix(_MIDDLE_BRIDGE_CELL, _LOOKUP_MASK_CELL)
     code.rotate()
     code.rotate()
     code.rotate(_ZERO_CELL)
@@ -467,7 +468,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump(_ROTATION_SEED_CELL)
     code.crazy(_LOWER_EXIT_CELL)
     code.crazy(_MIDDLE_BRIDGE_CELL)
-    code.rotate(184)
+    code.rotate(_LOOKUP_MASK_CELL)
     code.rotate()
     code.rotate()
     code.jump_walked(188)
@@ -490,7 +491,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.return_walked(_ROTATION_SEED_CELL)
     code.jump()
     code.crazy(_MIDDLE_BRIDGE_CELL)
-    code.crazy(184)
+    code.crazy(_LOOKUP_MASK_CELL)
     code.rotate()
     code.rotate()
     code.rotate()
@@ -531,7 +532,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.mix(118, 121)
     code.crazy(_READOUT_REGISTER)
     code.crazy(182)
-    code.rotate(184)
+    code.rotate(_LOOKUP_MASK_CELL)
     code.rotate()
     code.mix(_MIDDLE_EXIT_CELL, _SKIP_SPILL_CELL)
     code.rotate()

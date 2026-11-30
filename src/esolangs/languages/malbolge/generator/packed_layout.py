@@ -9,7 +9,6 @@ from .isa import (
     _DIGIT_RADIX,
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
-    _char_for,
     _g,
     _rot,
 )
@@ -23,6 +22,10 @@ _ZERO_CELL = 198
 _WALKED_TWOS_CELL = 112
 _SELECTOR_ROTATION_CELL = _g(_WALKED_TWOS_CELL + 1) + 1
 _ROTATION_SEED_CELL = 126
+_LOOKUP_MASK_CELL = 184
+_LOOKUP_OPERAND_OFFSET = 8
+_LOWER_SELECTOR_TURNS = 5
+_MIDDLE_SELECTOR_TURNS = 3
 _SPILL_WORD = 149
 _READOUT_REGISTER = 157
 # Operand pointers and code jump cells prepared by the packed decoder.
@@ -68,9 +71,23 @@ _BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
 # The upper four trits are 2221; the low three digits carry the bank residue.
 _SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
 _COLUMN_COUNT = 3**5
-_HIGH_OPERAND_OFFSET = 79
-_COLUMN_MARKER_BASE = 51031
-_COLUMN_MARKER_STRIDE = 3
+_HIGH_MASK_CELL = 142
+_TAP_MASK_CELL = 71
+
+
+def _high_operand_offset() -> int:
+    """Apply the payload route's four masks to the zero band."""
+    high = _rot(_crazy(_ALL2, _g(_HIGH_MASK_CELL)))
+    tap = _crazy(_ALL2, _g(_TAP_MASK_CELL))
+    high = _crazy(_ALL2, _crazy(0, high))
+    tap = _crazy(_ALL2, _crazy(0, tap))
+    word = 0
+    for mask in (high, tap, _crazy(_ALL1, high), tap):
+        word = _crazy(mask, word)
+    return word + 1
+
+
+_HIGH_OPERAND_OFFSET = _high_operand_offset()
 
 # Lookup operands and the hubs that classify their glyphs.
 _MIN_COLUMN_MARKER = 83
@@ -121,45 +138,16 @@ _PRIMARY_SLOTS = len(_TAPS)
 _PRIMARY_MASK = (1 << _PRIMARY_SLOTS) - 1
 _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 
-# Column lookup computes its glyph from the difference of the high and low
-# operands. Multiplication by the stride preserves the three marker lanes.
 # The palette pointer lands at the midpoint plus high minus raw. Both
 # operands are printable, so the difference spans one period on either side.
 _PALETTE_START = 4255
 _PALETTE = range(_PALETTE_START, _PALETTE_START + 2 * _ENCODING_PERIOD)
 _PALETTE_CENTER = _PALETTE_START + _ENCODING_PERIOD - 1
-_LOOKUP_ORIGIN = 5113
-_LOOKUP_STRIDE = 3
-_LOOKUP_CENTER_LANE = _LOOKUP_ORIGIN % _LOOKUP_STRIDE
-_LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
-
-
-def _lookup_center(glyph: int) -> int:
-    return _LOOKUP_ORIGIN + _LOOKUP_STRIDE * glyph
-
-
-# A guard follows the cell immediately after the restored lookup center.
-_GUARD_OPERANDS = range(
-    _lookup_center(_SOURCE_BYTES.start) + 1,
-    _lookup_center(_SOURCE_BYTES.stop) + 1,
-    _LOOKUP_STRIDE,
-)
-
-# Enclose every legal glyph, marker and printer tap in the lookup image.
-_LOOKUP = range(
-    _lookup_center(_SOURCE_BYTES.start) - _SOURCE_BYTES[-1] + min(_TAPS),
-    _lookup_center(_SOURCE_BYTES[-1]) - _MIN_COLUMN_MARKER + max(_TAPS) + 1,
-)
 
 
 def _word_column(word: int) -> int:
     """Return the payload word's column within its address band."""
     return (word - 1) % _COLUMN_COUNT
-
-
-def _column_marker(column: int) -> int:
-    """Return the marker before the column's short-hub companion."""
-    return _COLUMN_MARKER_BASE + _COLUMN_MARKER_STRIDE * column
 
 
 def _high_cell(word: int) -> int:
@@ -174,10 +162,3 @@ def _lookup_glyph(word: int, raw: int) -> int:
         if word in _ENCRYPTED_PREFIX_WORDS
         else raw
     )
-
-
-def _lookup_base(word: int, raw: int, marker: int) -> int:
-    """Return the payload's lookup address before adding a printer tap."""
-    high = _char_for("p", _high_cell(word))
-    glyph = _char_for("v", _PALETTE_CENTER + high - raw)
-    return _lookup_center(glyph) - marker

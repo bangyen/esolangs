@@ -12,6 +12,9 @@ from esolangs.languages.malbolge.generator.lookup_diagram import (
     PHASES,
     Diagram,
 )
+from esolangs.languages.malbolge.generator.lookup_layout import (
+    _LOOKUP,
+)
 from esolangs.languages.malbolge.generator.lookup_projection import (
     _WITNESS_LIMIT,
     project,
@@ -24,9 +27,7 @@ from esolangs.languages.malbolge.generator.lookup_request import (
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
     _BANK,
-    _LOOKUP,
     _SPILL_MARKER_BASE,
-    _column_marker,
     _high_cell,
 )
 from esolangs.languages.malbolge.interpreter import _XLAT2
@@ -48,7 +49,7 @@ def _rows_by_word(decoder: packed._Decoder) -> dict[int, list[tuple[int, int]]]:
             if word in packed._SOURCE_OPS:
                 rows[word].append((4 * prefix + suffix, bit))
     words = {word for word, mask in enumerate(occupied) if mask}
-    markers = {_column_marker(col) for col in decoder.columns}
+    markers = {decoder.markers[col] for col in decoder.columns}
     high_words = {_high_cell(word) for word in words}
     spill_routes = {
         _SPILL_MARKER_BASE + (primary - 1) % _BANK
@@ -79,7 +80,7 @@ def _domains(
         words = [word for word in occupied if word in rows]
         choices = []
         for op in _ACTIVE:
-            marker = _char_for(op, _column_marker(column))
+            marker = _char_for(op, decoder.markers[column])
             if marker < 83:
                 continue
             rep = column + 1

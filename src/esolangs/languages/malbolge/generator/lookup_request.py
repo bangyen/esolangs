@@ -37,10 +37,12 @@ from .lookup_independent import (
     scopes,
     shared_alphabet_scopes,
 )
-from .packed_layout import (
+from .lookup_layout import (
     _LOOKUP,
     _LOOKUP_CENTER_LANE,
     _LOOKUP_STRIDE,
+)
+from .packed_layout import (
     _ONE_HUB,
     _PRIMARY_MASK,
 )

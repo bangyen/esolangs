@@ -15,15 +15,16 @@ from esolangs.languages.malbolge.generator.isa import (
 from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
-from .packed_layout import (
+from .lookup_layout import (
     _GUARD_OPERANDS,
-    _LONG_HUB,
     _LOOKUP,
     _LOOKUP_CENTER_LANE,
     _LOOKUP_STRIDE,
+)
+from .packed_layout import (
+    _LONG_HUB,
     _ONE_HUB,
     _SHORT_HUB,
-    _column_marker,
     _lookup_glyph,
 )
 
@@ -79,7 +80,7 @@ def _glyph_domains(
         if address % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE
         or hubs[decoder.source[address]] in output_hubs
     }
-    mutable_reads = lookup_operands | {_column_marker(col) for col in decoder.columns}
+    mutable_reads = lookup_operands | {decoder.markers[col] for col in decoder.columns}
     operands = {
         address: tuple(
             _lookup_glyph(address, _char_for(op, address))

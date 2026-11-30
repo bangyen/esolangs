@@ -17,10 +17,12 @@ from .isa import _ENCODING_PERIOD
 from .lookup_diagram import _NODE_LIMIT, ALL_PHASES, Diagram
 from .lookup_elimination import Factor, eliminate, min_fill, reconstruct
 from .lookup_geometry import _NAVIGATION_WORDS, Contact, Geometry, Role
-from .packed_layout import (
-    _ENCRYPTED_PREFIX_WORDS,
+from .lookup_layout import (
     _LOOKUP_CENTER_LANE,
     _LOOKUP_STRIDE,
+)
+from .packed_layout import (
+    _ENCRYPTED_PREFIX_WORDS,
     _MIDDLE_SLOT_OPERAND,
     _PRIMARY_MASK,
     _SHORT_HUB,

@@ -38,7 +38,6 @@ from esolangs.runtime._program import Program
 
 from .constant import _constant_program
 from .digits import _DIGITS_N, _digits_program
-from .packed import _packed_program
 
 
 def malbolge(truth_table: str) -> str:
@@ -48,6 +47,8 @@ def malbolge(truth_table: str) -> str:
     if (constant := constant_output(truth_table)) is not None:
         return _constant_program(n, int(constant))
     if n > _DIGITS_N:
+        from .packed import _packed_program
+
         return _packed_program(truth_table)
     return _digits_program(truth_table, n)
 

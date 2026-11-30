@@ -13,7 +13,6 @@ from .decoder_tail import _marker_handoff
 from .isa import _ACTIVE, _SOURCE_BYTES, _WORDS, _char_for
 from .packed_layout import (
     _BANK,
-    _COLUMN_COUNT,
     _ENCRYPTED_PREFIX_WORDS,
     _LONG_HUB,
     _MIDDLE_SLOT_OPERAND,
@@ -23,7 +22,6 @@ from .packed_layout import (
     _SPILL_MARKER_BASE,
     _SPILL_RADIX,
     _SPILL_SELECTOR,
-    _column_marker,
 )
 
 _SHADOW_WALK_OFFSETS = (160, 377)
@@ -275,7 +273,10 @@ def _place(options: _Options, shadow: int) -> dict[int, _Slot]:
 
 
 def _spill_locations(
-    source: bytearray, readouts: tuple[int, ...], source_ops: dict[int, str]
+    source: bytearray,
+    readouts: tuple[int, ...],
+    source_ops: dict[int, str],
+    column_markers: range,
 ) -> dict[int, _Slot]:
     """Derive marker glyphs and return their local spill word and bit."""
     residues = {word % _BANK for word in readouts}
@@ -292,11 +293,7 @@ def _spill_locations(
         # The two reversible payload walks read these lanes. Their NOPs
         # carry valid jump glyphs and must stay outside the spill domain.
         | {bank + offset for bank in banks for offset in _SHADOW_WALK_OFFSETS}
-        | {
-            _column_marker(i) + offset
-            for i in range(_COLUMN_COUNT)
-            for offset in (0, 1)
-        }
+        | {marker + offset for marker in column_markers for offset in (0, 1)}
     )
     fixed.update(
         k for k, raw in enumerate(source) if k not in source_ops and _op(raw, k) != "o"

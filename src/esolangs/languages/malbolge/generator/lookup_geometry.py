@@ -8,15 +8,16 @@ from esolangs.languages.malbolge.generator.isa import _ACTIVE, _char_for
 from esolangs.languages.malbolge.generator.lookup_domains import _glyph_domains
 from esolangs.languages.malbolge.generator.packed import _SOURCE_OPS, _decoder
 
-from .packed_layout import (
-    _HIGH_NAVIGATION_WORDS,
+from .lookup_layout import (
     _LOOKUP_STRIDE,
     _LOOKUP_TAP_LANE,
+    _lookup_base,
+)
+from .packed_layout import (
+    _HIGH_NAVIGATION_WORDS,
     _MIN_COLUMN_MARKER,
     _SHORT_HUB,
     _TAPS,
-    _column_marker,
-    _lookup_base,
     _lookup_glyph,
     _word_column,
 )
@@ -50,8 +51,9 @@ class Geometry(NamedTuple):
 
 
 def _markers(column: int) -> Iterator[tuple[Role, int]]:
+    address = _decoder().markers[column]
     for op in _ACTIVE:
-        glyph = _char_for(op, _column_marker(column))
+        glyph = _char_for(op, address)
         lane = (_LOOKUP_TAP_LANE - glyph) % _LOOKUP_STRIDE
         if glyph >= _MIN_COLUMN_MARKER and lane in _ORDINARY:
             yield (lane, op), glyph

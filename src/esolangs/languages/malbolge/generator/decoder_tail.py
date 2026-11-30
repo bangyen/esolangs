@@ -10,6 +10,7 @@ from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _HIGH_ADDRESS_CELL,
     _LONG_HUB,
+    _LOOKUP_OPERAND_OFFSET,
     _MIDDLE_BRIDGE_CELL,
     _ONE_HUB,
     _ONES_CELL,
@@ -170,9 +171,6 @@ class _Guard(NamedTuple):
     start: int
     stop: int
     landing: int
-
-
-_LOOKUP_OPERAND_OFFSET = 8
 
 
 def _save_lookup(code: _KnownRoute) -> int:

@@ -6,9 +6,12 @@ from .decoder_tail import _marker_handoff
 from .packed_layout import (
     _HIGH_ADDRESS_CELL,
     _LONG_HUB,
+    _LOOKUP_MASK_CELL,
+    _LOWER_SELECTOR_TURNS,
     _MARKER_SEED_CELL,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_EXIT_CELL,
+    _MIDDLE_SELECTOR_TURNS,
     _ONE_HUB,
     _ONES_CELL,
     _PALETTE_POINTER_CELL,
@@ -194,11 +197,11 @@ def _lower_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.short()
     code.jump_walked()
     code.jump_walked(113)
-    code.rotate_selector(5)
+    code.rotate_selector(_LOWER_SELECTOR_TURNS)
     code.long()
     code.reset()
     code.rotate(142)
-    code.rotate(184)
+    code.rotate(_LOOKUP_MASK_CELL)
     code.jump_code(_MIDDLE_EXIT_CELL)
     code.write(source, start, end)
     return code
@@ -236,7 +239,7 @@ def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.walk(189)
     code.jump_walked()
     code.crazy(_SELECTOR_ROTATION_CELL)
-    code.rotate_selector(3)
+    code.rotate_selector(_MIDDLE_SELECTOR_TURNS)
     code.long()
     code.rotate(40)
     code.jump_walked()

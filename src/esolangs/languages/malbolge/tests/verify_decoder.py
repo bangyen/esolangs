@@ -10,6 +10,9 @@ from pathlib import Path
 
 from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
 from esolangs.languages.malbolge.generator.lookup_domains import _glyph_domains
+from esolangs.languages.malbolge.generator.lookup_layout import (
+    _LOOKUP,
+)
 from esolangs.languages.malbolge.generator.packed import (
     _SOURCE_OPS,
     _Decoder,
@@ -19,16 +22,12 @@ from esolangs.languages.malbolge.generator.packed import (
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
     _COLUMN_COUNT,
-    _COLUMN_MARKER_BASE,
-    _COLUMN_MARKER_STRIDE,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
-    _LOOKUP,
     _ONE_HUB,
     _PRINTERS,
     _SHORT_HUB,
     _TAPS,
-    _column_marker,
 )
 from esolangs.languages.malbolge.interpreter import _CRAZY, _XLAT1, _XLAT2
 from esolangs.languages.malbolge.proof_formulas import _PACKED_COMMAND_BOUND
@@ -50,7 +49,7 @@ def _domain_seed(decoder: _Decoder, image: bytes) -> bytes:
             op = "<" if word == 39391 else _SOURCE_OPS.get(word, _ACTIVE)[0]
             program[word] = _char_for(op, word)
     for column in decoder.columns:
-        address = _column_marker(column)
+        address = decoder.markers[column]
         program[address] = next(
             raw for op in _ACTIVE if (raw := _char_for(op, address)) >= 83
         )
@@ -123,8 +122,8 @@ def main() -> None:
         "COLUMN_DISPATCH": _COLUMN_DISPATCH,
         "COLUMN_COUNT": _COLUMN_COUNT,
         "HIGH_OPERAND_OFFSET": _HIGH_OPERAND_OFFSET,
-        "COLUMN_MARKER_BASE": _COLUMN_MARKER_BASE,
-        "COLUMN_MARKER_STRIDE": _COLUMN_MARKER_STRIDE,
+        "COLUMN_MARKER_BASE": _decoder().markers.start,
+        "COLUMN_MARKER_STRIDE": _decoder().markers.step,
         "ONE_HUB": _ONE_HUB,
         "SHORT_HUB": _SHORT_HUB,
         "LONG_HUB": _LONG_HUB,

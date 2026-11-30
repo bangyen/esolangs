@@ -172,7 +172,7 @@ def test_glyph_domains_breaks_when_the_decoder_halts() -> None:
     source = bytearray(_char_for("o", k) for k in range(_WORDS))
     source[0] = _char_for("v", 0)
     decoder = _Decoder(
-        bytes(source), (0,) * 128, (), bytes(0), {}, (_Guard(5585, 5617, 86),)
+        bytes(source), (0,) * 128, (), bytes(0), {}, (_Guard(5585, 5617, 86),), range(0)
     )
     with pytest.raises(AssertionError):
         _glyph_domains(decoder, _SOURCE_OPS)
@@ -203,7 +203,7 @@ def test_glyph_domains_exhausts_its_walk_without_reaching_a_guard() -> None:
     source[rewind_at] = _char_for("j", rewind_at)
     source[jump_at] = _char_for("i", jump_at)
     decoder = _Decoder(
-        bytes(source), (0,) * 128, (), bytes(0), {}, (_Guard(5585, 5617, 86),)
+        bytes(source), (0,) * 128, (), bytes(0), {}, (_Guard(5585, 5617, 86),), range(0)
     )
     with pytest.raises(AssertionError):
         _glyph_domains(decoder, _SOURCE_OPS)
