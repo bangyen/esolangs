@@ -29,10 +29,14 @@ def _slot_penalty(
 
 @pytest.mark.parametrize(
     ("slots", "expected"),
-    [(128, 1336), pytest.param(256, 2336, marks=pytest.mark.medium)],
+    [
+        (128, 1336),
+        pytest.param(256, 2336, marks=pytest.mark.medium),
+        pytest.param(512, 4312, marks=pytest.mark.slow),
+    ],
 )
 def test_ten_input_size_ceiling(slots: int, expected: int) -> None:
-    """Price long names with two uses at ten and eleven inputs."""
+    """Price long names with two uses at ten through twelve inputs."""
     # At most 64 shared upper keys (the depth-six edge budget), plus
     # 16 four-bit keys and four terminals. Thus <=40 long names, all
     # two characters. With unit names the ceiling before upper savings
@@ -45,7 +49,7 @@ def test_ten_input_size_ceiling(slots: int, expected: int) -> None:
     # (at least 24+L upper keys when there are L>0 long names).
     # Otherwise <=44 keys have >=3 uses, so all long keys have two uses.
     base = 8 * slots + 288
-    maximum = 1333 if slots == 128 else base
+    maximum = 1333 if slots == 128 else 0
     for frequent, twice, single, rare_terms in _four_bit_counts():
         rare_edges = 2 * twice + single
         max_blocks = frequent**2 + rare_edges
@@ -56,9 +60,9 @@ def test_ten_input_size_ceiling(slots: int, expected: int) -> None:
                 upper = above + shared
                 # Overcounting terminal keys can increase the price by four
                 # per name and the clean-block refund by at most three.
-                long = upper + frequent + twice + 4 - 44
+                long = max(0, upper + frequent + twice + 4 - 44)
                 rough = base + 4 * long - upper
-                if long <= 0 or rough - 8 * above < maximum:
+                if rough - 8 * above < maximum:
                     continue
                 # For K distinct eight-bit blocks, K+shared+E bounds their
                 # slots before expanding higher macros or completing pads.
@@ -82,71 +86,100 @@ def test_ten_input_size_ceiling(slots: int, expected: int) -> None:
                         # A clean long block (at either level) costs <=5
                         # inline: two uses refund >=3 against forcing it.
                         refund = 3 * clean
+                    # Regular pads take one of the frequent children:
+                    # only f(f-1) regular splits and rare_edges other keys
+                    # exist. Five pads define W in the compact pass. A
+                    # twice-used three-character pad refunds one extra
+                    # even with a short name (five with a long name).
+                    pads = shared - frequent * (frequent - 1) - rare_edges
+                    if pads >= 5:
+                        refund += max(0, pads - (slots - 2 * upper))
                     maximum = max(maximum, rough - penalty - refund)
     assert maximum == expected
 
 
-@pytest.mark.medium
-def test_frequent_long_names() -> None:
-    """Eleven inputs, with a long name having three or more incoming edges."""
-    # U shared upper keys with excess E=sum(r-2) satisfy 2U+E<=256.
-    # At depth seven, earlier sum(r-1) plus distinct nodes <=128;
-    # each parent supplies at most two edges to depth eight.
-    # At most 20 keys are lower. At each use threshold j>=3 with u_j
-    # upper keys, at most max(0,u_j-24) long keys meet it. Thus L long
-    # names cost <=4L+max(0,E-24), with L<=104-ceil(E/2). Upper macros
-    # save >=U+4E, and U>=24+L. For E>=59 this already beats 2336.
-    # A long key used t times needs >=45 keys used at least t times.
-    # Hence E>=25, and t>=5 would require E>=75.
-    for excess in range(25, 59):
-        upper_limit = (256 - excess) // 2
+@pytest.mark.parametrize(
+    ("slots", "expected"),
+    [
+        pytest.param(256, 2336, marks=pytest.mark.medium),
+        pytest.param(512, 4312, marks=pytest.mark.slow),
+    ],
+)
+def test_frequent_long_names(slots: int, expected: int) -> None:
+    """Bound the cases with a long name having three or more incoming edges."""
+    # At the level above eight-bit blocks, earlier sum(r-1) plus the
+    # distinct node count is <=slots/2. Each parent supplies at most two
+    # edges, so U shared upper keys with excess E satisfy 2U+E<=slots.
+    # At most 20 lower keys contribute to any use threshold. Beyond 44
+    # short names, at most max(0,E-24) extra characters are owed above
+    # four per long name. (All names fit two characters at these sizes.)
+    base = 8 * slots + 288
+    for excess in range(25, slots + 1):
+        upper_limit = (slots - excess) // 2
+        max_long = max(0, upper_limit - 24)
+        if base + 3 * max_long - 24 - 4 * excess + max(0, excess - 24) <= expected:
+            break
         for frequent, twice, single, rare_terms in _four_bit_counts():
             types = frequent + twice + single
             gap = 40 - frequent  # 44 short names less <=frequent+4 lower
-            for uses in (3, 4):  # maximum use count of a long key
+            for uses in range(3, 3 + excess // (gap + 1)):
                 if excess < (uses - 2) * (gap + 1):
                     continue
                 # At thresholds 3..uses each upper count exceeds gap.
                 # Their sum is <=E, so the sum of long counts is
-                # <=E-(uses-2)*gap. Reserve the fourth threshold's upper
+                # <=E-(uses-2)*gap. Reserve the higher thresholds' upper
                 # count when bounding how many long names have >=3 uses.
                 high = excess - gap - (uses - 3) * (gap + 1)
                 bad_terms = max(k for k in range(5) if (4 - k) ** 2 + uses * k >= types)
                 for above in range(upper_limit + 1):
-                    # Relative to 2336, before completion and inline refunds:
+                    # Relative to the expected ceiling, before completion and refunds:
                     # 4L-U-4E + E-(uses-2)*gap, overcounting terminals.
-                    overhead = 4 * (frequent + twice - 40) - 3 * excess
+                    overhead = (
+                        base - expected + 4 * (frequent + twice - 40) - 3 * excess
+                    )
                     overhead -= (uses - 2) * gap
                     if overhead + 3 * upper_limit <= 8 * above:
                         break
-                    for shared in range(upper_limit - above + 1):
-                        cost = overhead + 3 * (above + shared)
-                        if cost <= 8 * above:
+                    # Only inspect sharing counts that can exceed the bound.
+                    first_shared = max(0, (8 * above - overhead) // 3 - above + 1)
+                    for long_four in range(min(high, frequent) + 1):
+                        regular = frequent - long_four
+                        bad = single + 2 * twice + uses * long_four
+                        max_blocks = regular**2 + bad
+                        last_shared = min(upper_limit - above, max_blocks)
+                        if last_shared < first_shared:
                             continue
-                        long = above + shared + frequent + twice - 40
-                        for long_four in range(min(high, frequent) + 1):
-                            regular = frequent - long_four
-                            bad = single + 2 * twice + uses * long_four
-                            if shared > regular**2 + bad:
-                                continue
+                        # A long twice-used eight-bit body is clean unless
+                        # it touches a nonregular child. Rare terminals or
+                        # the remaining high-use long terminals can spoil
+                        # a four-bit body. Five splits make X,Y compact.
+                        spoiled = min(
+                            uses * bad_terms,
+                            2 * rare_terms + uses * min(high - long_four, 4),
+                        )
+                        four = max(0, twice - spoiled)
+                        dirty = 40 + rare_terms + high + bad - frequent
+                        # Above the delimiter threshold, each additional
+                        # shared block adds three to cost and at most three
+                        # to the refund. Bound the interval at its last
+                        # count before pricing its missing slots and pads.
+                        peak = overhead + 3 * (above + last_shared)
+                        if first_shared >= 21:
+                            peak -= 3 * (four + max(0, last_shared - dirty))
+                        if peak <= max(
+                            8 * above, 4 * (slots - excess - max_blocks - last_shared)
+                        ):
+                            continue
+                        for shared in range(first_shared, last_shared + 1):
+                            cost = overhead + 3 * (above + shared)
+                            refund = (
+                                3 * (four + max(0, shared - dirty))
+                                if shared >= 21
+                                else 0
+                            )
                             # E was already charged: reserve E slots for
                             # upper references beyond the second occurrence.
                             penalty = _slot_penalty(
-                                256 - excess, above, shared, regular, bad
+                                slots - excess, above, shared, regular, bad
                             )
-                            refund = 0
-                            if shared >= 21:
-                                # All twice-used keys now have long names.
-                                # A long twice-used eight-bit block is clean
-                                # unless it touches a nonregular child.
-                                eight = max(
-                                    0, long - above - twice - rare_terms - high - bad
-                                )
-                                # Rare terminals or the remaining high-use
-                                # long terminals can spoil a four-bit body.
-                                spoiled = min(
-                                    uses * bad_terms,
-                                    2 * rare_terms + uses * min(high - long_four, 4),
-                                )
-                                refund = 3 * (eight + max(0, twice - spoiled))
                             assert cost <= penalty + refund
