@@ -158,20 +158,35 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # This adds >=3 max(0,32-P-24). Charging W at most 4 instead of P
 # saves >=max(0,P-4): even at compact width naming pads only saves.
 # The two extras total >=4, so 436-24=412, attained by _smu_worst.
+#
+# At n=8 let r count shared depth-four nodes. There are <=16-r distinct
+# nodes there, hence <=16-r shared children: each needs two edges.
+# All depths together name <=1+2+4+16+16+4=43 keys, below 44 letters.
+# The two passes still keep the same nodes, so price compact delimiters
+# plus at most 12 for their definitions or expansions. After the 32
+# characters charged for terminal definitions, use unit terminal tokens.
+# Charge all four-bit definitions: 12 splits at 5+2, four pads at 3+2.
+# An inline split occurs once; an inline pad occurs at most twice, since
+# a repeated ancestor enclosing it has body length >=5 and is named.
+# Its excess over two unit references is at most 2*(3-1) <= 3+2.
+# Complete and expand the upper tree as above: T/4 unit references and
+# T/4-1 three-character splits. Total <=143+12+32+104+T-3=T+288.
+# At n=8 the 64-slot deficit >=64-12 also implies the looser 2T+156.
+# At n=7,8 the smaller ceiling is attained by _smu_worst.
 cases = [
     { through = 1, expression = "151" },
     { through = 2, expression = "164" },
     { through = 3, expression = "183" },
     { through = 5, expression = "2T+180" },
     { through = 6, expression = "304" },
-    { through = 7, expression = "412" },
+    { through = 8, expression = "min(2T+156,T+288)" },
     { expression = "7T+150" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=7" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=8" }
 
 [semantic_evidence]
 version = 1
