@@ -47,8 +47,6 @@ _READOUT_REGISTER = 157
 # Operand pointers and code jump cells prepared by the packed decoder.
 _HIGH_ADDRESS_CELL = 36
 _RESIDUE_MASK_CELL = _HIGH_ADDRESS_CELL - 1
-_COLUMN_MARKER_CELL = 154
-_PAYLOAD_POINTER_CELL = 153
 # The digit fold steps from all-twos to its mask and then the palette pointer.
 _DIGIT_MASK_CELL = _TWOS_CELL + 1
 _PALETTE_POINTER_CELL = _DIGIT_MASK_CELL + 1
@@ -79,6 +77,9 @@ def _register_before_return(target: int) -> int:
 _COLUMN_DISPATCH_CELL = _register_before_return(_WALKED_TWOS_CELL - 2)
 _ONE_HUB_SEED = _register_before_return(_INPUT_FOLD_CELL)
 _SPILL_DISPATCH_CELL = _register_before_return(_MIDDLE_MASK)
+# The middle bridge follows the next walked link and steps once to
+# the return operand for the register just before all-ones.
+_BRIDGE_SCRATCH = _register_before_return(_walked_link(_ONES_CELL - 1) - 1)
 # The middle rejoin jumps through the next cell. The lower exit takes one
 # extra forward step to use the same link to the rotation seed's neighbor.
 _MIDDLE_REJOIN_CELL = _register_before_return(_ROTATION_SEED_CELL - 1)
@@ -104,6 +105,12 @@ _LONG_HUB = _return_hub(_SPILL_DISPATCH_CELL)
 
 # Each return hub dispatches one two-trit axis of the spill bank.
 _SPILL_HUBS = (_SHORT_HUB, _ONE_HUB, _LONG_HUB)
+# The join folds three consecutive words after the spill word, then mixes
+# adjacent pairs across the payload pointer, column marker and scratch.
+_SPILL_JOIN_WORDS = range(_SPILL_WORD + 1, _SPILL_WORD + 1 + len(_SPILL_HUBS))
+_PAYLOAD_POINTER_CELL = _SPILL_JOIN_WORDS.stop
+_COLUMN_MARKER_CELL = _PAYLOAD_POINTER_CELL + 1
+_COLUMN_SCRATCH = _COLUMN_MARKER_CELL + 1
 _SPILL_RADIX = _DIGIT_RADIX
 _BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
 # The upper four trits are 2221; the low three digits carry the bank residue.
@@ -117,6 +124,8 @@ _TAP_MASK_CELL = 71
 # because the data jump increments the pointer.
 _LONG_TAP_RETURN = _glyph_address("*", _TAP_MASK_CELL - 2, _LONG_HUB)
 _LONG_SHADOW_RETURN = _LONG_TAP_RETURN - 1
+# The cold shadow jump advances D, then one forward step reaches the rotation.
+_SHADOW_ROTATION_CELL = _char_for("o", _LONG_SHADOW_RETURN) + 2
 
 
 def _high_operand_offset() -> int:

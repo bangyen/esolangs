@@ -7,6 +7,7 @@ from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
 
 from .isa import _WORDS, _char_for, _walked_link
 from .packed_layout import (
+    _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _HIGH_ADDRESS_CELL,
     _LONG_HUB,
@@ -31,9 +32,11 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
+    _SHADOW_ROTATION_CELL,
     _SHADOW_ROTATION_OFFSET,
     _SHORT_HUB,
     _SKIP_SPILL_CELL,
+    _SPILL_JOIN_WORDS,
     _STAGED_MASK,
     _TWOS_CELL,
     _ZERO_CELL,
@@ -103,16 +106,16 @@ def _marker_handoff() -> _Marker:
     code.return_walked(_ROTATION_SEED_CELL)
     code.jump()
     code.jump_walked()
-    code.rotate(101)
+    code.rotate(_SHADOW_ROTATION_CELL)
     code.jump()
     code.jump_cold("o", via=_LONG_SHADOW_RETURN)
-    code.rotate(101)
+    code.rotate(_SHADOW_ROTATION_CELL)
     for _ in range(3):
         code.long()
         code.reset()
         code.jump(_ROTATION_SEED_CELL)
         code.jump_walked()
-        code.rotate(101)
+        code.rotate(_SHADOW_ROTATION_CELL)
     code.long()
     code.jump_hub(_ONE_HUB)
     code.crazy(_ONE_HUB)
@@ -129,7 +132,7 @@ def _marker_handoff() -> _Marker:
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.return_walked(_ROTATION_SEED_CELL)
     code.jump()
-    code.rotate(182)
+    code.rotate(_BRIDGE_SCRATCH)
     code.jump_walked()
     code.jump_walked()
     code.jump()
@@ -147,8 +150,8 @@ def _marker_handoff() -> _Marker:
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate()
     code.mix(_READOUT_REGISTER, _MIDDLE_BRIDGE_CELL)
-    code.rotate(182)
-    code.mix(_REJOIN_SEED_CELL, 196)
+    code.rotate(_BRIDGE_SCRATCH)
+    code.mix(_REJOIN_SEED_CELL, _SKIP_SPILL_CELL - 1)
     code.crazy()
     code.rotate(_ZERO_CELL)
     code.crazy()
@@ -157,13 +160,14 @@ def _marker_handoff() -> _Marker:
     # return path uses the same relative sequence of operations.
     code.follow(_STAGED_MASK)
     dispatch = start + code.size
-    code.jump_to(107)
-    code.jump()
+    # Follow the marker glyph, then take the one-hub branch for assembly.
+    code.follow()
+    code.jump_to(_ONE_HUB)
     code.jump(_ONE_HUB)
     code.jump_cold("j")
     code.jump_walked()
     for offset, op in enumerate("jo"):
-        code.jump(44)
+        code.jump_hub(_SHORT_HUB, second=bool(offset))
         code.jump(_SHORT_HUB)
         code.skip(offset)
         code.jump_cold(op)
@@ -254,7 +258,7 @@ def _lookup_rejoin(
     code.long()
     code.reset()
     code.crazy(146)
-    code.jump(150)
+    code.jump(_SPILL_JOIN_WORDS[0])
     code.jump_walked(2)
     code.short()
     code.crazy(_MIDDLE_MASK)
@@ -312,7 +316,7 @@ def _lookup_rejoin(
     code.reset()
     code.jump()
     code.crazy()
-    code.jump_walked(183)
+    code.jump_walked(_BRIDGE_SCRATCH + 1)
     code.jump()
     code.crazy()
     code.jump_code(_SKIP_SPILL_CELL)
@@ -325,13 +329,14 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code = incoming.branch(None)
     code.skip(_PALETTE_WALK)
     code.write_indirect("*", _PAYLOAD_ADDRESSES)
-    code.jump_to(74)
-    code.jump()
-    code.follow(_ONE_HUB)
-    code.jump_to(85)
+    # The palette glyph selects the early jumps. Follow the one-hub and
+    # prefix-return path to assemble their common instruction sequence.
+    code.follow()
+    code.jump_to(_ONE_HUB)
+    for _ in range(3):
+        code.follow()
+    code.jump_to(_PREFIX_RETURN)
     code.jump_walked()
-    code.jump()
-    code.jump_walked(_PREFIX_RETURN)
     code.jump_walked()
     code.jump_walked()
     code.long()
@@ -458,8 +463,9 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.write_indirect("p", _PAYLOAD_ADDRESSES)
     return_from_palette()
     code.follow(_ONE_HUB)
-    code.jump_to(85)
-    code.jump(86)
+    code.follow()
+    code.skip(1)
+    code.jump_to(_PREFIX_RETURN)
     code.jump_walked(_PREFIX_NEIGHBOR)
     code.jump_walked()
     code.short()

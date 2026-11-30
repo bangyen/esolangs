@@ -19,6 +19,7 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
+    _SHADOW_ROTATION_CELL,
     _SKIP_SPILL_CELL,
     _SPILL_WORD,
     _STAGED_MASK,
@@ -149,7 +150,7 @@ def _through_reset_seed(code: _StartupEmitter) -> None:
 
 def _finish_first_group(code: _StartupEmitter) -> None:
     code.jump_walked()
-    code.crazy(102)
+    code.crazy(_SHADOW_ROTATION_CELL + 1)
     code.return_to_all_twos()
     code.rotate()
     code.jump_walked()
@@ -167,7 +168,7 @@ def _finish_first_group(code: _StartupEmitter) -> None:
     code.jump_walked(110)
     code.crazy(75)
     code.jump()
-    code.crazy(102)
+    code.crazy(_SHADOW_ROTATION_CELL + 1)
     code.jump(105)
     code.jump_walked()
     code.crazy()
@@ -197,7 +198,7 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.rotate()
     code.return_walked(_INPUT_FOLD_CELL + 1, advance=1, links=1)
     code.jump_walked()
-    code.crazy(102)
+    code.crazy(_SHADOW_ROTATION_CELL + 1)
     code.jump_walked()
     code.jump_walked()
     code.jump(116)
@@ -275,7 +276,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.return_walked(_INPUT_FOLD_CELL, advance=1)
     code.crazy()
     code.jump_walked()
-    code.rotate(102)
+    code.rotate(_SHADOW_ROTATION_CELL + 1)
     code.jump(104)
     code.jump_walked()
     code.crazy(37)

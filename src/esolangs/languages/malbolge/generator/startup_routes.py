@@ -16,6 +16,7 @@ from .isa import (
     _walked_link,
 )
 from .packed_layout import (
+    _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _DIGIT_MASK_CELL,
     _FOLD_SCRATCH,
@@ -50,6 +51,7 @@ from .packed_layout import (
     _SKIP_SPILL_CELL,
     _SPILL_DISPATCH_CELL,
     _SPILL_HUBS,
+    _SPILL_JOIN_WORDS,
     _SPILL_WORD,
     _STAGED_MASK,
     _SUFFIX_SCRATCH,
@@ -103,7 +105,7 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.crazy(_LOWER_FOLD_SOURCE)
     code.return_to_staged_word()
     code.crazy(_SPILL_WORD)
-    code.walk(151)
+    code.walk(_SPILL_JOIN_WORDS[1])
 
 
 def _seed_address_rotations(code: _StartupEmitter) -> None:
@@ -504,7 +506,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump(_HIGH_ADDRESS_CELL)
     code.return_to_rotation_seed()
     code.jump()
-    code.mix(_LOWER_EXIT_CELL, 182)
+    code.mix(_LOWER_EXIT_CELL, _BRIDGE_SCRATCH)
     code.rotate(_REJOIN_SEED_CELL)
     code.mix(_MIDDLE_EXIT_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(_ONE_HUB_SEED)
@@ -557,7 +559,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.crazy()
     code.mix(118, 121)
     code.crazy(_READOUT_REGISTER)
-    code.crazy(182)
+    code.crazy(_BRIDGE_SCRATCH)
     code.rotate(_LOOKUP_MASK_CELL)
     code.rotate()
     code.mix(_MIDDLE_EXIT_CELL, _SKIP_SPILL_CELL)
