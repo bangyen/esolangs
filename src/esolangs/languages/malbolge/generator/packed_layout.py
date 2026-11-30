@@ -42,6 +42,10 @@ _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 # Working words the startup prepares for the three spill folds.
 _ONES_CELL = _SOURCE_BYTES.stop + 1
 _TWOS_CELL = _ONES_CELL + 1
+# After the printable region the reset mixes the all-ones seed, then
+# rotates the first of its two ASCII operands.
+_RESET_ONES_CELL = _glyph_address("p", 3**_ASCII_BIT_TRITS - 1, _ONES_CELL)
+_RESET_ROTATED_CELL = _glyph_address("*", ord("0") + 2, _RESET_ONES_CELL + 1)
 # After the first digit rotation, one forward step reaches the walked
 # return to all-twos. The zero mix skips one cell before jumping to it.
 _TWOS_RETURN = _FIRST_DIGIT_ROTATION + 2
@@ -63,6 +67,9 @@ _DIGIT_ROTATION_LINK = _FIRST_DIGIT_ROTATION - 1
 _FIRST_ONES_LINK = _g(_DIGIT_ROTATION_LINK) + 1
 _FIRST_ONES_CELL = _g(_FIRST_ONES_LINK) + 1
 _FIRST_ONES_RETURN = _FIRST_ONES_CELL + 1
+# Startup skips a cell after the first mix. The fifth fold reaches that
+# same return by jumping through the neighbor of its navigation destination.
+_FIRST_MIX_RETURN = _FIRST_ONES_RETURN + 1
 # The fifth read advances to the scratch word also reached by that return.
 _INPUT_SCRATCH = _g(_FIRST_ONES_RETURN) + 1
 _INPUT_SCRATCH_RETURN = _INPUT_SCRATCH + 1
@@ -117,6 +124,9 @@ _MARKER_SEED_CELL = _SUFFIX_READ_CELL - 2
 _SUFFIX_SAVE_CELL = _progression(_SOURCE_BYTES[-1], _SUFFIX_READ_CELL + 2, _WORDS).start
 _FOLD_SCRATCH = _SUFFIX_SAVE_CELL + 1
 _SPILL_WORD = _FOLD_SCRATCH + 2
+# The column tap jumps through the cell preceding the saved suffix,
+# then follows its walked destination to the one hub.
+_COLUMN_TAP_RETURN = _g(_SUFFIX_SAVE_CELL - 1) + 1
 # The middle bridge follows the next walked link and steps once to
 # the return operand for the register just before all-ones.
 _BRIDGE_SCRATCH = _register_before_return(_walked_link(_ONES_CELL - 1) - 1)
@@ -153,6 +163,7 @@ _FOURTH_READ_CELL = _g(_RESIDUE_MASK_CELL) + 1
 _GROUP_RETURN = _FOURTH_READ_CELL + 1
 _GROUP_MIX_RETURN = _g(_GROUP_RETURN) + 1
 _GROUP_MIX_CELL = _GROUP_MIX_RETURN - 1
+_GROUP_MIX_LANDING = _g(_GROUP_MIX_RETURN) + 1
 # The marker mixes before a one-cell walk and a return to the long-hub pointer.
 _MARKER_HANDOFF_MIX = _register_before_return(_GROUP_RETURN) - 1
 
@@ -181,6 +192,8 @@ _SUFFIX_HANDOFF_MIX = _HIGH_MASK_CELL + _ENCODING_PERIOD - 5
 # The first read builds all-ones here, skipping one cell to return
 # through the high mask between its two mixes.
 _INPUT_RETURN_CELL = _HIGH_MASK_CELL - 2
+# Both suffix restores skip four words between the two mixes.
+_SUFFIX_RESTORE_MIX = _SUFFIX_SAVE_CELL - 5
 
 # The cold '*' lands one cell before the tap mask. Its glyph is one lower
 # because the data jump increments the pointer.

@@ -14,6 +14,7 @@ from .packed_layout import (
     _HIGH_ADDRESS_CELL,
     _HIGH_MASK_CELL,
     _HIGH_NAVIGATION_LANDING,
+    _INPUT_FOLD_CELL,
     _INPUT_MASK_POINTER,
     _INPUT_SCRATCH,
     _LONG_HUB,
@@ -35,6 +36,7 @@ from .packed_layout import (
     _PREFIX_RETURN,
     _READOUT_POINTER_CELL,
     _RESET_FIRST_LINK,
+    _RESET_ONES_CELL,
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
@@ -236,7 +238,7 @@ def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.crazy(_MIDDLE_MASK)
     code.short(second=True)
     code.return_to_readout()
-    code.rotate(170)
+    code.rotate(_RESET_ONES_CELL)
     code.jump_code(_MIDDLE_BRIDGE_CELL)
     code.write_dispatch(source, start)
     return code
@@ -245,8 +247,7 @@ def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
 def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     start = incoming.destination
     code = incoming.branch(incoming.pointer)
-    code.walk(189)
-    code.jump_walked()
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
     code.crazy(_SELECTOR_ROTATION_CELL)
     code.rotate_selector(_MIDDLE_SELECTOR_TURNS)
     code.long()
@@ -290,7 +291,7 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked()
     code.crazy(_SELECTOR_POINTER_CELL + 2)
     code.crazy(_FIRST_ONES_CELL)
-    for target in (_FIRST_ONES_CELL, 61):
+    for target in (_FIRST_ONES_CELL, _INPUT_FOLD_CELL + 1):
         code.jump_walked()
         code.return_walked(_RESIDUE_MASK_CELL)
         code.jump()
@@ -305,7 +306,7 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked()
     code.jump()
     code.jump_cold("o", via=_PREFIX_RETURN)
-    code.crazy(61)
+    code.crazy(_INPUT_FOLD_CELL + 1)
     code.long()
     code.reset()
     code.crazy(_ROTATION_SEED_CELL)
@@ -327,7 +328,7 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.rotate()
     code.jump()
     code.jump_cold("o", via=_PREFIX_RETURN)
-    code.jump_code(61)
+    code.jump_code(_INPUT_FOLD_CELL + 1)
     code.write_dispatch(source, start)
     return code
 

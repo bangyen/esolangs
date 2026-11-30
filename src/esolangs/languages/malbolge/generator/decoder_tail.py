@@ -10,11 +10,14 @@ from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
     _COLUMN_RETURN,
+    _COLUMN_TAP_RETURN,
     _FIFTH_GROUP_SCRATCH,
     _FIRST_GROUP_SCRATCH,
+    _FIRST_READ_CELL,
     _FOLD_RETURN,
     _GROUP_RETURN,
     _HIGH_ADDRESS_CELL,
+    _INPUT_FOLD_CELL,
     _INPUT_MASK_CELL,
     _INPUT_MASK_LANDING,
     _INPUT_MASK_LINK,
@@ -42,6 +45,7 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
     _RESET_FIRST_LINK,
+    _RESET_ONES_CELL,
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
@@ -186,7 +190,7 @@ def _marker_handoff() -> _Marker:
         code.jump(_SHORT_HUB)
         code.skip(offset)
         code.jump_cold(op)
-    code.return_walked(108, advance=1)
+    code.return_walked(_walked_link(_FIRST_READ_CELL), advance=1)
     code.jump_walked()
     code.return_walked(_SELECTOR_POINTER_CELL)
     code.jump_hub(_ONE_HUB)
@@ -206,7 +210,7 @@ def _save_lookup(code: _KnownRoute) -> int:
     code.skip(_LOOKUP_OPERAND_OFFSET)
     code.write_indirect("p", _PAYLOAD_ADDRESSES)
     guard = code.size
-    code.jump_to(121)
+    code.jump_to(_COLUMN_TAP_RETURN)
     code.jump_hub(_ONE_HUB, second=True)
     code.jump_cold("*", via=_ONE_HUB + 1)
 
@@ -246,7 +250,7 @@ def _lookup_rejoin(
 ) -> tuple[_Guard, _KnownRoute]:
     start = incoming.destination
     code = incoming.branch(incoming.pointer)
-    code.return_walked(61, advance=1)
+    code.return_walked(_INPUT_FOLD_CELL + 1, advance=1)
     code.rotate()
     code.long()
     code.reset()
@@ -302,7 +306,7 @@ def _lookup_rejoin(
     code.long()
     code.reset()
     code.jump(_READOUT_POINTER_CELL)
-    code.rotate(171)
+    code.rotate(_RESET_ONES_CELL + 1)
     code.return_walked(_LOOKUP_REJOIN_POINTER, advance=1)
     code.jump()
     code.crazy()

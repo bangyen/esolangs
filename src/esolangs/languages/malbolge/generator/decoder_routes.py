@@ -18,6 +18,7 @@ from .packed_layout import (
     _COLUMN_MARKER_CELL,
     _COLUMN_RETURN,
     _COLUMN_SCRATCH,
+    _COLUMN_TAP_RETURN,
     _FIFTH_GROUP_RETURN,
     _FIFTH_GROUP_SCRATCH,
     _FIRST_DIGIT_ROTATION,
@@ -31,6 +32,7 @@ from .packed_layout import (
     _HIGH_MASK_CELL,
     _HIGH_NAVIGATION_CELL,
     _HIGH_OPERAND_OFFSET,
+    _INPUT_FOLD_CELL,
     _INPUT_FOLD_SCRATCH,
     _INPUT_MASK_LANDING,
     _INPUT_MASK_LINK,
@@ -58,6 +60,8 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _REJOIN_SEED_CELL,
     _RESET_FIRST_LINK,
+    _RESET_ONES_CELL,
+    _RESET_ROTATED_CELL,
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
@@ -67,6 +71,7 @@ from .packed_layout import (
     _SPILL_DISPATCH_CELL,
     _SPILL_JOIN_WORDS,
     _SUFFIX_HANDOFF_MIX,
+    _SUFFIX_RESTORE_MIX,
     _SUFFIX_SAVE_CELL,
     _TAP_MASK_CELL,
     _TWOS_CELL,
@@ -80,7 +85,7 @@ from .spill_routes import _lower_entry, _lower_exit, _middle_entry, _middle_exit
 def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     start = incoming.destination
     code = incoming.branch(incoming.pointer)
-    code.crazy(170)
+    code.crazy(_RESET_ONES_CELL)
     code.jump_walked()
     code.jump()
     code.jump_cold("*", via=_ONE_HUB + 1)
@@ -114,7 +119,7 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.mix(_TWOS_CELL, _FOLD_SCRATCH)
     code.crazy(_SUFFIX_HANDOFF_MIX)
     code.return_walked(_ROTATION_SEED_CELL)
-    code.crazy(141)
+    code.crazy(_SUFFIX_RESTORE_MIX)
     code.crazy(_SUFFIX_SAVE_CELL)
     code.mix(_MIDDLE_REJOIN_CELL, _BRIDGE_SCRATCH)
 
@@ -143,12 +148,12 @@ def _middle_bridge(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump(_READOUT_POINTER_CELL)
     code.crazy()
     code.return_walked(_INPUT_FOLD_SCRATCH + 1)
-    code.mix(61, 65)
+    code.mix(_INPUT_FOLD_CELL + 1, _g(_HIGH_ADDRESS_CELL) + 1)
     code.jump()
     code.jump_walked(_PREFIX_SHADOW)
     code.jump_walked()
     code.return_walked(_INPUT_MASK_POINTER)
-    code.crazy(65)
+    code.crazy(_g(_HIGH_ADDRESS_CELL) + 1)
     code.crazy(_TAP_MASK_CELL)
     code.jump_hub(_LONG_HUB)
     code.jump_cold("*", via=_LONG_TAP_RETURN)
@@ -186,7 +191,7 @@ def _middle_rejoin(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.crazy(_PALETTE_POINTER_CELL)
     code.jump(_READOUT_POINTER_CELL)
-    code.mix(_LOWER_EXIT_CELL, 177)
+    code.mix(_LOWER_EXIT_CELL, _RESET_ROTATED_CELL)
     code.jump_walked()
     code.return_walked(_ONES_CELL - 1)
     code.crazy(_PALETTE_POINTER_CELL)
@@ -281,7 +286,7 @@ def _select_payload(
     code.mix(_TWOS_CELL, _HIGH_MASK_CELL)
 
     def write_column_and_tap() -> None:
-        code.jump_walked(145)
+        code.return_walked(_COLUMN_TAP_RETURN)
         code.jump()
         code.jump_cold("*", via=_ONE_HUB + 1)
         code.crazy()
