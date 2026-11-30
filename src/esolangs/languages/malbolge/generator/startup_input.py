@@ -1,10 +1,19 @@
 """Input folds for the packed Malbolge decoder."""
 
-from .packed_layout import _PREFIX_RETURN, _PREFIX_SHADOW
-from .route_emitter import _RouteEmitter
+from .packed_layout import (
+    _ONES_CELL,
+    _PREFIX_RETURN,
+    _PREFIX_SHADOW,
+    _ROTATION_SEED_CELL,
+    _SPILL_WORD,
+    _STAGED_MASK,
+    _TWOS_CELL,
+    _ZERO_CELL,
+)
+from .route_emitter import _StartupEmitter
 
 
-def _write_first_read(code: _RouteEmitter) -> None:
+def _write_first_read(code: _StartupEmitter) -> None:
     code.jump(88)
     code.jump_walked()
     code.jump()
@@ -19,7 +28,7 @@ def _write_first_read(code: _RouteEmitter) -> None:
     code.crazy(140)
     code.jump_walked(142)
     code.crazy(140)
-    code.crazy(198)
+    code.crazy(_ZERO_CELL)
     code.jump_walked(200)
     code.jump_walked()
     code.crazy()
@@ -32,7 +41,7 @@ def _write_first_read(code: _RouteEmitter) -> None:
     code.read()
 
 
-def _first_digit(code: _RouteEmitter) -> None:
+def _first_digit(code: _StartupEmitter) -> None:
     rotation_seed = 43
     code.jump_walked()
     code.crazy()
@@ -55,17 +64,17 @@ def _first_digit(code: _RouteEmitter) -> None:
     code.jump(116)
     code.jump()
     code.jump()
-    code.crazy(128)
+    code.crazy(_ONES_CELL)
 
     def return_mask(operand: int) -> None:
         code.jump(operand)
         code.return_to_rotation_seed()
 
     return_mask(130)
-    code.crazy(128)
+    code.crazy(_ONES_CELL)
     code.crazy()
     return_mask(130)
-    code.crazy(129)
+    code.crazy(_TWOS_CELL)
     return_mask(130)
     for _ in range(2):
         code.jump(127)
@@ -80,7 +89,7 @@ def _first_digit(code: _RouteEmitter) -> None:
     code.return_to_all_twos()
     code.rotate()
     code.jump(114)
-    code.crazy(129)
+    code.crazy(_TWOS_CELL)
     code.rotate()
     code.crazy(202)
     code.jump()
@@ -89,18 +98,18 @@ def _first_digit(code: _RouteEmitter) -> None:
     code.crazy()
     code.mix(185, 187)
     code.rotate(197)
-    code.mix(198, 202)
+    code.mix(_ZERO_CELL, 202)
     code.crazy()
 
     code.return_to_staged_word()
-    code.crazy(203)
+    code.crazy(_STAGED_MASK)
     code.return_to_staged_word()
-    code.crazy(149)
+    code.crazy(_SPILL_WORD)
     code.jump_walked(152)
     code.jump(91)
     code.jump()
     code.jump(52)
-    code.crazy(149)
+    code.crazy(_SPILL_WORD)
     for _ in range(2):
         code.crazy(201)
         code.return_to_staged_word()
@@ -115,23 +124,23 @@ def _first_digit(code: _RouteEmitter) -> None:
     code.crazy(147)
     code.crazy()
     code.jump()
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     code.jump_walked(61)
     code.jump(102)
     code.jump()
     code.crazy(148)
     code.jump()
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     code.read()
 
 
-def _through_reset_seed(code: _RouteEmitter) -> None:
+def _through_reset_seed(code: _StartupEmitter) -> None:
     code.jump_walked(48)
     code.jump(127)
     code.jump()
 
 
-def _finish_first_group(code: _RouteEmitter) -> None:
+def _finish_first_group(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.crazy(102)
     code.return_to_all_twos()
@@ -175,7 +184,7 @@ def _finish_first_group(code: _RouteEmitter) -> None:
     code.read()
 
 
-def _fold_second_group(code: _RouteEmitter) -> None:
+def _fold_second_group(code: _StartupEmitter) -> None:
     code.crazy(57)
     code.jump_walked()
     code.jump(94)
@@ -199,7 +208,7 @@ def _fold_second_group(code: _RouteEmitter) -> None:
     code.read(36)
     code.crazy()
     code.reset()
-    code.rotate(129)
+    code.rotate(_TWOS_CELL)
     code.jump_walked(132)
     code.crazy(37)
     code.jump_walked()
@@ -234,30 +243,30 @@ def _fold_second_group(code: _RouteEmitter) -> None:
     code.rotate(118)
     code.jump_walked()
     code.reset()
-    code.crazy(126)
+    code.crazy(_ROTATION_SEED_CELL)
     code.jump()
     code.jump()
     code.crazy(37)
     code.read()
 
 
-def _rotate_input_mask(code: _RouteEmitter) -> None:
+def _rotate_input_mask(code: _StartupEmitter) -> None:
     """Rotate D83 through the return from D62."""
     code.jump(62)
     code.jump_walked()
     code.rotate(83)
 
 
-def _load_fold_mask(code: _RouteEmitter) -> None:
+def _load_fold_mask(code: _StartupEmitter) -> None:
     """Rotate the mask at D128 and return to the fold at D60."""
     code.jump()
     code.jump(52)
-    code.rotate(128)
+    code.rotate(_ONES_CELL)
     code.jump(130)
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
 
 
-def _fold_third_group(code: _RouteEmitter) -> None:
+def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump_walked(42)
     code.crazy(60)
     code.jump_walked()
@@ -276,9 +285,9 @@ def _fold_third_group(code: _RouteEmitter) -> None:
     code.crazy(88)
     code.jump()
     code.jump(52)
-    code.rotate(129)
+    code.rotate(_TWOS_CELL)
     code.jump()
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     code.crazy()
     _rotate_input_mask(code)
     code.jump_walked(85)
@@ -295,7 +304,7 @@ def _fold_third_group(code: _RouteEmitter) -> None:
     code.crazy(68)
     code.jump(70)
     code.jump(118)
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     code.crazy()
     code.jump(63)
     code.crazy(88)
@@ -319,7 +328,7 @@ def _fold_third_group(code: _RouteEmitter) -> None:
     code.read()
 
 
-def _fold_fourth_group(code: _RouteEmitter) -> None:
+def _fold_fourth_group(code: _StartupEmitter) -> None:
     code.jump()
     code.crazy(61)
     _rotate_input_mask(code)
@@ -328,9 +337,9 @@ def _fold_fourth_group(code: _RouteEmitter) -> None:
     code.read()
     code.jump()
     code.crazy()
-    code.rotate(129)
+    code.rotate(_TWOS_CELL)
     code.jump()
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     code.crazy(61)
     _rotate_input_mask(code)
     code.jump_walked(85)
@@ -341,12 +350,12 @@ def _fold_fourth_group(code: _RouteEmitter) -> None:
     code.read()
     code.crazy(137)
     code.jump(140)
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     code.crazy(61)
     code.return_to_rotation_seed()
     code.crazy(127)
     code.jump()
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     code.crazy(61)
     _rotate_input_mask(code)
     _load_fold_mask(code)
@@ -359,7 +368,7 @@ def _fold_fourth_group(code: _RouteEmitter) -> None:
     code.read(90)
 
 
-def _fold_fifth_group(code: _RouteEmitter) -> None:
+def _fold_fifth_group(code: _StartupEmitter) -> None:
     code.jump()
     code.crazy()
     code.jump(86)
@@ -375,7 +384,7 @@ def _fold_fifth_group(code: _RouteEmitter) -> None:
     code.jump()
     code.jump(52)
     code.crazy()
-    code.rotate(129)
+    code.rotate(_TWOS_CELL)
     code.jump(131)
     code.jump_walked(108)
     code.jump()
@@ -386,7 +395,7 @@ def _fold_fifth_group(code: _RouteEmitter) -> None:
     code.jump(117)
     code.rotate(127)
     code.jump()
-    code.jump(_PREFIX_RETURN, 60)
+    code.jump_to(60, via=_PREFIX_RETURN)
     _rotate_input_mask(code)
     code.jump(86)
     code.rotate(83)
@@ -399,7 +408,7 @@ def _fold_fifth_group(code: _RouteEmitter) -> None:
     code.jump_walked(93)
     code.crazy(115)
     code.jump(118)
-    code.jump(_PREFIX_SHADOW, 58)
+    code.jump_to(58, via=_PREFIX_SHADOW)
     code.jump_walked()
     code.jump(91)
     code.crazy()
@@ -416,23 +425,23 @@ def _fold_fifth_group(code: _RouteEmitter) -> None:
     code.read(131)
 
 
-def _read_suffix(code: _RouteEmitter) -> None:
+def _read_suffix(code: _StartupEmitter) -> None:
     code.crazy()
     code.rotate()
     code.jump()
     code.return_to_rotation_seed()
     code.crazy()
-    code.jump(129)
+    code.jump(_TWOS_CELL)
     code.jump_walked(1)
     code.crazy()
     code.jump(89)
     code.jump(52)
     code.crazy()
-    code.mix(129, 132)
+    code.mix(_TWOS_CELL, 132)
     code.read(138)
 
 
-def _fold_input(code: _RouteEmitter) -> None:
+def _fold_input(code: _StartupEmitter) -> None:
     """Fold the seventeen input bits and leave C1620/D139 after the last read."""
     _write_first_read(code)
     _first_digit(code)

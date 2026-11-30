@@ -28,8 +28,11 @@ from .decoder_routes import _write_decoder_routes
 from .decoder_tail import _write_decoder_tail
 from .packed_layout import (
     _BANK,
+    _COLD_SHORT_RETURN,
     _ENCRYPTED_PREFIX_WORDS,
+    _HIGH_NAVIGATION_WORDS,
     _HIGH_OPERAND_OFFSET,
+    _LONG_HIGH_ALIAS,
     _LONG_HUB,
     _LOOKUP,
     _MIDDLE_SLOT_OPERAND,
@@ -81,10 +84,10 @@ _SOURCE_OPS = {
     _MIDDLE_SLOT_OPERAND: "oj",
     _LONG_HUB + 4: "o",
     _LONG_HUB + 5: "*",
-    59035: "*/<ijov",
+    _HIGH_NAVIGATION_WORDS[0]: "*/<ijov",
     # j here and raw 67 at 29530 halt empty on input 89100.
-    59036: "*<iopv",
-    59037: "*/<jopv",
+    _HIGH_NAVIGATION_WORDS[1]: "*<iopv",
+    _HIGH_NAVIGATION_WORDS[2]: "*/<jopv",
 }
 _SHORT = ("ojojjjo*oopp", "ojojjooojo*oopp")
 _LONG = ("ojoooooooojojojjooojo*oopp", "ojoooooooojojojjjo*oopp")
@@ -142,17 +145,15 @@ def _at(machine: _Machine, target: int) -> None:
 
 def _write_cold_hub_returns(source: bytearray) -> None:
     """Install the hub companions and the cold selector operands."""
-    for hub, destinations in (
-        (_ONE_HUB + 1, (36, 35)),
-        (_SHORT_HUB + 1, (45, 121)),
-        (_LONG_HUB + 1, (39, 38)),
-    ):
-        for address, destination in enumerate(destinations, hub):
-            source[address] = destination - 1
-    # The shifted long-hub return reaches the D71 lookup tap.
-    source[_LONG_HUB + 5] = 70 - 1
-    source[50220] = min(
-        raw for op in _ACTIVE if _short_hub_cell((raw := _char_for(op, 50220)) + 1)
+    for hub, ops in ((_ONE_HUB, "**"), (_SHORT_HUB, "iv"), (_LONG_HUB, "ii")):
+        for address, op in enumerate(ops, hub + 1):
+            source[address] = _char_for(op, address)
+    shifted_return = _LONG_HUB + 5
+    source[shifted_return] = _char_for("*", shifted_return)
+    source[_COLD_SHORT_RETURN] = min(
+        raw
+        for op in _ACTIVE
+        if _short_hub_cell((raw := _char_for(op, _COLD_SHORT_RETURN)) + 1)
     )
     # The selector and exceptional operands share space with saved pointers.
     for address, op in (
@@ -160,8 +161,8 @@ def _write_cold_hub_returns(source: bytearray) -> None:
         (_SPILL_SELECTOR, _SOURCE_OPS[_SPILL_SELECTOR][0]),
         (_LEFT_OPERAND, _SOURCE_OPS[_LEFT_OPERAND][0]),
         (_RIGHT_OPERAND, "p"),
-        (59035, _SOURCE_OPS[59035][0]),
-        (59036, _SOURCE_OPS[59036][-1]),
+        (_HIGH_NAVIGATION_WORDS[0], _SOURCE_OPS[_HIGH_NAVIGATION_WORDS[0]][0]),
+        (_HIGH_NAVIGATION_WORDS[1], _SOURCE_OPS[_HIGH_NAVIGATION_WORDS[1]][-1]),
     ):
         source[address] = _char_for(op, address)
 
@@ -173,7 +174,7 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
         source[high] = _char_for("p", high)
         address = high + 1
         # One band uses the higher of its two short-hub glyphs.
-        choose = max if address == 52811 else min
+        choose = max if address == _LONG_HIGH_ALIAS else min
         # In the first band at the top-trit transition, both shadow
         # walks also consume this operand, which leads through the one hub.
         routed = (

@@ -9,6 +9,7 @@ from esolangs.languages.malbolge.generator.lookup_domains import _glyph_domains
 from esolangs.languages.malbolge.generator.packed import _SOURCE_OPS, _decoder
 
 from .packed_layout import (
+    _HIGH_NAVIGATION_WORDS,
     _LOOKUP_STRIDE,
     _LOOKUP_TAP_LANE,
     _MIN_COLUMN_MARKER,
@@ -28,7 +29,7 @@ type Reads = tuple[int, ...]
 type Alphabet = tuple[Reads, ...]
 _ORDINARY = {0: "*/ov", 2: "/ipv"}
 _NAVIGATION = (0, "j")
-_NAVIGATION_WORDS = (59035, 59036, 59037)
+_NAVIGATION_WORDS = _HIGH_NAVIGATION_WORDS
 
 
 class Contact(NamedTuple):

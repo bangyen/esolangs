@@ -4,6 +4,16 @@ from esolangs.languages.malbolge.interpreter import _XLAT2, _crazy
 
 from .isa import _ALL1, _ALL2, _SOURCE_BYTES, _char_for, _g, _rot
 
+# Working words the startup prepares for the three spill folds.
+_ONES_CELL = _SOURCE_BYTES.stop + 1
+_TWOS_CELL = _ONES_CELL + 1
+_ZERO_CELL = 198
+_ROTATION_SEED_CELL = 126
+_SPILL_WORD = 149
+_READOUT_REGISTER = 157
+_STAGED_MASK = 203
+_SPILL_DISPATCH_CELL = 167
+
 # Spill navigation and column dispatch.
 _SPILL_DISPATCH = 5024
 _SPILL_BRANCH = 5046
@@ -27,6 +37,9 @@ _ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
 _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
 _MIDDLE_SLOT_OPERAND = 41391
+_HIGH_NAVIGATION_WORDS = range(59035, 59038)
+_COLD_SHORT_RETURN = 50220
+_LONG_HIGH_ALIAS = 52811
 _LOOKUP = range(5213, 5548)
 
 
@@ -54,53 +67,6 @@ _LOOKUP_GLYPH_BIAS = 19745
 _LOOKUP_ORIGIN = 5113
 _LOOKUP_STRIDE = 3
 _LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
-
-# Fixed destinations for operands that do not use the walked NOP rule.
-# Even a fixed return can hold another value between jumps.
-_POINTERS = {
-    34: _PREFIX_RETURN,
-    43: _SHORT_HUB,
-    46: _PREFIX_RETURN,
-    54: 40,
-    75: _LONG_HUB,
-    96: _LONG_HUB,
-    97: _SHORT_HUB,
-    100: 77,
-    118: _PREFIX_RETURN,
-    121: _ONE_HUB,
-    128: _PREFIX_RETURN,
-    129: 0,
-    140: _PREFIX_RETURN,
-    147: _PREFIX_RETURN,
-    149: _PREFIX_RETURN,
-    150: 1,
-    154: 51097,
-    198: 1,
-    206: 81,
-    4263: 49,
-    4332: 74,
-    5336: 121,
-    11787: 126,
-    15309: 82,
-    24908: 43,
-    24909: 70,
-    31388: 49,
-    31389: 48,
-    _ONE_HUB + 1: 36,
-    _ONE_HUB + 2: 35,
-    42308: 126,
-    42362: 37,
-    _SHORT_HUB: 24908,
-    _SHORT_HUB + 1: 45,
-    _SHORT_HUB + 2: 121,
-    51098: 43,
-    _LONG_HUB: 31388,
-    _LONG_HUB + 1: 39,
-    _LONG_HUB + 2: 38,
-    _LONG_HUB + 4: 100,
-    _LONG_HUB + 5: 70,
-    57614: 107,
-}
 
 
 def _word_column(word: int) -> int:

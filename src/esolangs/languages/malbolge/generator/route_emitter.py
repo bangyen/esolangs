@@ -4,8 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .isa import _char_for, _g
-from .packed_layout import _LONG_HUB, _POINTERS, _SHORT_HUB
+from esolangs.languages.malbolge.interpreter import _advance
+
+from .isa import _WORDS, _char_for, _g, _known_write
+from .packed_layout import (
+    _LONG_HUB,
+    _ONES_CELL,
+    _READOUT_REGISTER,
+    _SHORT_HUB,
+    _SPILL_DISPATCH_CELL,
+)
 
 type _Return = Callable[[_RouteEmitter, int], None]
 
@@ -13,19 +21,25 @@ type _Return = Callable[[_RouteEmitter, int], None]
 class _RouteEmitter:
     """Emit forward walks and jumps through known return operands."""
 
-    def __init__(self, pointer: int, return_to: _Return | None = None) -> None:
-        self.pointer = pointer
+    def __init__(self, pointer: int | None, return_to: _Return | None = None) -> None:
+        self._pointer = pointer
         self.return_to = return_to
         self.ops: list[str] = []
 
+    @property
+    def pointer(self) -> int:
+        assert self._pointer is not None, "absolute address needed on a relative route"
+        return self._pointer
+
     def _emit(self, op: str, target: int | None) -> None:
-        if target is None:
-            target = self.pointer
         if self.return_to is not None:
+            target = self.pointer if target is None else target
             self.return_to(self, target)
-        self.walk(target)
+        if target is not None:
+            self.walk(target)
         self.ops.append(op)
-        self.pointer += 1
+        if self._pointer is not None:
+            self._pointer += 1
 
     def rotate(self, target: int | None = None) -> None:
         self._emit("*", target)
@@ -39,36 +53,49 @@ class _RouteEmitter:
     def jump_code(self, target: int | None = None) -> None:
         self._emit("i", target)
 
-    def walk(self, target: int) -> None:
-        assert target >= self.pointer
-        self.ops.append("o" * (target - self.pointer))
-        self.pointer = target
+    def skip(self, cells: int) -> None:
+        assert cells >= 0
+        self.ops.append("o" * cells)
+        if self._pointer is not None:
+            self._pointer += cells
 
-    def jump(self, operand: int | None = None, landing: int | None = None) -> None:
-        """Jump through ``operand``; a fixed pointer cell supplies its landing."""
-        if operand is None:
-            operand = self.pointer
-        self.walk(operand)
+    def walk(self, target: int) -> None:
+        self.skip(target - self.pointer)
+
+    def follow(self, via: int | None = None) -> None:
+        """Follow a data-dependent pointer and continue at a relative offset."""
+        if via is not None:
+            self.walk(via)
         self.ops.append("j")
-        self.pointer = _POINTERS[operand] if landing is None else landing
+        self._pointer = None
+
+    def jump_to(self, landing: int, *, via: int | None = None) -> None:
+        """Walk to the operand, then jump to its known destination."""
+        self.follow(via)
+        self._pointer = landing
+
+    def jump_cold(self, op: str, *, via: int | None = None) -> None:
+        """Jump through the unencrypted source glyph for this instruction."""
+        operand = self.pointer if via is None else via
+        self.jump_to(_char_for(op, operand) + 1, via=via)
 
     def jump_walked(self, operand: int | None = None) -> None:
         """Jump through the NOP glyph encrypted on the initial forward walk."""
         if operand is None:
             operand = self.pointer
-        self.jump(operand, _g(operand) + 1)
+        self.jump_to(_g(operand) + 1, via=operand)
 
     def mix(self, operand: int, target: int) -> None:
         self.rotate(operand)
         self.crazy(target)
 
     def short(self, operand: int) -> None:
-        self.jump(operand, _SHORT_HUB)
-        self.jump(_SHORT_HUB + 1)
+        self.jump_to(_SHORT_HUB, via=operand)
+        self.jump_cold("i", via=_SHORT_HUB + 1)
 
     def long(self, operand: int) -> None:
-        self.jump(operand, _LONG_HUB)
-        self.jump(_LONG_HUB + 1)
+        self.jump_to(_LONG_HUB, via=operand)
+        self.jump_cold("i", via=_LONG_HUB + 1)
 
     def reset(self) -> None:
         self.jump_walked(39)
@@ -81,8 +108,8 @@ class _RouteEmitter:
 
     def return_to_readout(self) -> None:
         """Return through the low operands to D157, the readout register."""
-        self.jump(52, 127)
-        self.jump(134, 157)
+        self.jump_to(127, via=52)
+        self.jump_to(_READOUT_REGISTER, via=134)
 
     def return_to_rotation_seed(self) -> None:
         """Return through the low operands to D126, the rotation seed."""
@@ -92,7 +119,7 @@ class _RouteEmitter:
     def return_to_staged_word(self) -> None:
         """Return from the staging cells to D126."""
         self.jump_walked(204)
-        self.jump(74, 48)
+        self.jump_to(48, via=74)
         self.jump_walked(48)
 
     def rotate_selector(self, count: int) -> None:
@@ -102,12 +129,48 @@ class _RouteEmitter:
             self.rotate(88)
 
     def dispatch(self) -> None:
-        self.rotate(167)
-        self.mix(128, 167)
-        self.jump_code(167)
+        self.rotate(_SPILL_DISPATCH_CELL)
+        self.mix(_ONES_CELL, _SPILL_DISPATCH_CELL)
+        self.jump_code(_SPILL_DISPATCH_CELL)
 
     def write(self, source: bytearray, start: int, end: int) -> None:
         body = "".join(self.ops)
         assert start + len(body) == end
         for address, op in enumerate(body, start):
             source[address] = _char_for(op, address)
+
+
+class _StartupEmitter(_RouteEmitter):
+    """Track known words through the straight-line startup; input makes A unknown."""
+
+    def __init__(self, source: bytearray, start: int, landing: int) -> None:
+        reset_memory = list(source[:start])
+        state = (0, 0, 0, False)
+        for pc in range(start):
+            assert state[1] == state[2] == pc
+            assert not state[3]
+            state, writes, _ = _advance(state, reset_memory)
+            for address, value in writes:
+                reset_memory[address] = value
+        self.accumulator: int | None = state[0]
+        self.memory: list[int | None] = list(reset_memory)
+        assert state[1:] == (start, landing, False)
+        super().__init__(state[2])
+
+    def _emit(self, op: str, target: int | None) -> None:
+        operand = self.pointer if target is None else target
+        if op == "/":
+            self.accumulator = None
+        elif op in ("*", "p"):
+            value = self.memory[operand] if operand < len(self.memory) else None
+            self.accumulator = _known_write(op, self.accumulator, value)
+            if operand < len(self.memory):
+                self.memory[operand] = self.accumulator
+        super()._emit(op, target)
+
+    def jump(self, operand: int | None = None) -> None:
+        """Jump through a known word in the completed reset region."""
+        operand = self.pointer if operand is None else operand
+        value = self.memory[operand]
+        assert value is not None
+        self.jump_to((value + 1) % _WORDS, via=operand)
