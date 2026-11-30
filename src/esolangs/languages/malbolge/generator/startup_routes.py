@@ -17,6 +17,7 @@ from .isa import (
 )
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
+    _DIGIT_MASK_CELL,
     _FOLD_SCRATCH,
     _HIGH_ADDRESS_CELL,
     _INPUT_MASK_CELL,
@@ -43,12 +44,14 @@ from .packed_layout import (
     _RESIDUE_MASK_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_POINTER_CELL,
+    _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SKIP_SPILL_CELL,
     _SPILL_DISPATCH_CELL,
     _SPILL_HUBS,
     _SPILL_WORD,
     _STAGED_MASK,
+    _SUFFIX_SCRATCH,
     _TWOS_CELL,
     _UPPER_FOLD_SOURCE,
     _WALKED_TWOS_CELL,
@@ -57,7 +60,8 @@ from .packed_layout import (
 from .route_emitter import _KnownRoute, _StartupEmitter
 from .startup_input import _fold_input
 
-_FIRST_INPUT_LANDING = 86
+# Reset leaves two forward steps before the first selector jump.
+_FIRST_INPUT_LANDING = _SELECTOR_ROTATION_CELL - 2
 
 
 def _save_suffix_and_readout(code: _StartupEmitter) -> None:
@@ -66,12 +70,12 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.jump()
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
-    code.crazy(132)
+    code.crazy(_SUFFIX_SCRATCH)
     code.return_walked(_INPUT_MASK_CELL, advance=1, links=2)
     code.jump()
     code.crazy(231)
     code.return_walked(_ROTATION_SEED_CELL)
-    code.crazy(132)
+    code.crazy(_SUFFIX_SCRATCH)
     code.crazy(141)
     code.crazy(146)
     code.jump()
@@ -88,7 +92,7 @@ def _save_suffix_and_readout(code: _StartupEmitter) -> None:
     code.jump()
     code.rotate()
     code.jump(117)
-    code.crazy(130)
+    code.crazy(_DIGIT_MASK_CELL)
     code.jump()
     code.return_walked(_INPUT_MASK_CELL, advance=2, links=1)
     code.jump()
@@ -188,7 +192,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate()
-    code.mix(_TWOS_CELL, 132)
+    code.mix(_TWOS_CELL, _SUFFIX_SCRATCH)
     code.crazy(146)
     code.jump()
     code.jump(_PREFIX_RETURN)
@@ -247,17 +251,14 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
     code.mix(_MIDDLE_EXIT_CELL, _SKIP_SPILL_CELL)
     code.rotate()
     code.jump_walked()
-    code.jump(94)
-    code.crazy(_RESIDUE_MASK_CELL)
+    code.return_walked(_RESIDUE_MASK_CELL, advance=1)
+    code.crazy()
     code.return_walked(_RESIDUE_MASK_CELL)
     code.rotate()
     code.jump()
-    code.jump(67)
-    code.rotate(_WALKED_TWOS_CELL)
-    code.jump(114)
-    code.jump(125)
-    code.jump()
-    code.jump_walked()
+    code.return_walked(_WALKED_TWOS_CELL, advance=2)
+    code.rotate()
+    code.return_walked(_RESIDUE_MASK_CELL, advance=1, links=3)
     code.crazy()
     code.return_walked(_RESIDUE_MASK_CELL)
     code.rotate()
@@ -437,7 +438,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.mix(_TWOS_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked()
     code.rotate(_WALKED_TWOS_CELL)
-    code.jump(114)
+    code.jump(_SELECTOR_POINTER_CELL + 1)
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
     code.jump()

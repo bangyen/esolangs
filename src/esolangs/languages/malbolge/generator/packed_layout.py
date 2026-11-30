@@ -37,8 +37,14 @@ _HIGH_ADDRESS_CELL = 36
 _RESIDUE_MASK_CELL = _HIGH_ADDRESS_CELL - 1
 _COLUMN_MARKER_CELL = 154
 _PAYLOAD_POINTER_CELL = 153
-_PALETTE_POINTER_CELL = 131
-_READOUT_POINTER_CELL = 134
+# The digit fold steps from all-twos to its mask and then the palette pointer.
+_DIGIT_MASK_CELL = _TWOS_CELL + 1
+_PALETTE_POINTER_CELL = _DIGIT_MASK_CELL + 1
+# The final group reads at the pointer. The suffix mixes the next cell,
+# rotates the upper fold source and jumps through the readout pointer.
+_SUFFIX_SCRATCH = _PALETTE_POINTER_CELL + 1
+_UPPER_FOLD_SOURCE = _SUFFIX_SCRATCH + 1
+_READOUT_POINTER_CELL = _UPPER_FOLD_SOURCE + 1
 _SKIP_SPILL_CELL = 197
 _LOWER_EXIT_CELL = 164
 _MIDDLE_REJOIN_CELL = 165
@@ -46,8 +52,6 @@ _MIDDLE_BRIDGE_CELL = 180
 _STAGED_MASK = 203
 # The first input group writes both fold sources and then the staged mask.
 _LOWER_FOLD_SOURCE, _MIDDLE_FOLD_SOURCE = range(_STAGED_MASK - 2, _STAGED_MASK)
-# Rotating the upper source advances D to the readout pointer.
-_UPPER_FOLD_SOURCE = _READOUT_POINTER_CELL - 1
 # Two scratch words precede the jump through the spill word.
 _FOLD_SCRATCH = _SPILL_WORD - 2
 _MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
