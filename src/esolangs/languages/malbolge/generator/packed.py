@@ -191,10 +191,10 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
 
 def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
     """Install the startup, routes, and cold printer seeds."""
-    rejoin = _write_startup(source)
+    middle_exit, rejoin = _write_startup(source)
     _write_cold_hub_returns(source)
     _write_decoder_routes(source)
-    _write_spill_routes(source)
+    _write_spill_routes(source, middle_exit)
     guards = _write_decoder_tail(source, rejoin)
     # Shorter installed printers leave these suffixes visible after their halt.
     for entry, body, suffix in (

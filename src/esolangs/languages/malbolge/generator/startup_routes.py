@@ -4,12 +4,13 @@ from collections.abc import Callable
 
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
 
-from .isa import _ASCII_BIT_TRITS, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for
+from .isa import _ALL1, _ASCII_BIT_TRITS, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _LONG_HUB,
     _LOOKUP_REJOIN_CELL,
     _MARKER_SEED_CELL,
+    _MIDDLE_EXIT_CELL,
     _ONE_HUB,
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
@@ -138,7 +139,7 @@ def _fill_one_hub(code: _StartupEmitter) -> None:
     code.jump()
     code.jump_walked()
     _fill_hub(code, 55, _one_hub_cell)
-    code.jump_to(_PREFIX_RETURN)
+    code.jump()
     code.jump()
     _fill_hub(code, 108, _one_hub_cell)
     code.jump_walked()
@@ -199,7 +200,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.rotate(76)
     _stage_residue_word(code)
     code.rotate(165)
-    code.mix(180, 186)
+    code.mix(180, _MIDDLE_EXIT_CELL)
     code.crazy(194)
     code.rotate(197)
     code.rotate()
@@ -220,7 +221,7 @@ def _stage_address_residues(code: _StartupEmitter) -> None:
     _stage_residue_word(code)
     code.rotate(180)
     code.rotate(185)
-    code.mix(186, 197)
+    code.mix(_MIDDLE_EXIT_CELL, 197)
     code.rotate()
     code.jump_walked()
     code.jump(94)
@@ -255,9 +256,7 @@ def _reload_residue_mask(code: _StartupEmitter) -> None:
     code.walk(83)
 
 
-def _prime_pointer(
-    code: _StartupEmitter, *returns: int | tuple[int, int], at: int | None = None
-) -> None:
+def _prime_pointer(code: _StartupEmitter, *returns: int, at: int | None = None) -> None:
     """Apply the mask twice with the intervening pointer return."""
     cell = code.pointer if at is None else at
 
@@ -267,16 +266,16 @@ def _prime_pointer(
             code.jump()
             assert code.pointer < previous
 
+    assert code.accumulator == _ALL1
     code.crazy(cell)
-    for step in returns:
-        operand = step if isinstance(step, int) else step[0]
+    for operand in returns:
         approach(operand)
-        if isinstance(step, int):
-            code.jump(step)
-        else:
-            code.jump_to(step[1], via=operand)
+        code.jump(operand)
     approach(cell)
     code.crazy(cell)
+    # With A all ones the first crazy writes only 0 or 2 trits.
+    # The second combines that word with itself, restoring ones in A and D.
+    code.memory[cell] = code.accumulator = _ALL1
 
 
 def _prime_hub_operands(code: _StartupEmitter) -> None:
@@ -327,7 +326,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
         _prime_pointer(code, 100, 79, at=cell)
     code.jump_walked()
     _prime_pointer(code, 83, 206)
-    _prime_pointer(code, (87, _PREFIX_RETURN), 62, at=84)
+    _prime_pointer(code, 87, 62, at=84)
     code.jump_walked()
     _prime_pointer(code, 69, 100, 78, at=67)
     code.jump_walked(69)
@@ -339,11 +338,11 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, 131, 48)
     code.jump()
     code.jump(_PREFIX_RETURN)
-    _prime_pointer(code, 63, (87, _PREFIX_RETURN))
-    _prime_pointer(code, 63, (87, _PREFIX_RETURN), at=62)
+    _prime_pointer(code, 63, 87)
+    _prime_pointer(code, 63, 87, at=62)
     for _ in range(2):
         _prime_pointer(code, 65, 47)
-    _prime_pointer(code, 70, (116, _PREFIX_RETURN), at=69)
+    _prime_pointer(code, 70, 116, at=69)
     code.crazy()
     code.jump_walked()
     code.jump()
@@ -359,8 +358,8 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, 106, 48, 126)
     code.jump(105)
     code.jump_walked(93)
-    _prime_pointer(code, (116, _PREFIX_RETURN), _PREFIX_SHADOW, 58, 93, at=114)
-    code.jump_to(_PREFIX_RETURN, via=116)
+    _prime_pointer(code, 116, _PREFIX_SHADOW, 58, 93, at=114)
+    code.jump(116)
     code.jump(_PREFIX_RETURN)
     code.jump_walked(65)
     _prime_pointer(code, 41, 36, at=53)
@@ -395,7 +394,7 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.mix(_TWOS_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked()
     code.rotate(112)
-    code.jump_to(_PREFIX_RETURN, via=114)
+    code.jump(114)
     code.jump(_PREFIX_RETURN)
     code.return_to_rotation_seed()
     code.jump()
@@ -425,12 +424,12 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
 
 def _prepare_one_hub(code: _StartupEmitter) -> None:
     """Continue after the short-hub fill and prepare the fill at C3627."""
-    code.jump_to(_PREFIX_RETURN, via=127)
+    code.jump(127)
     code.jump(_PREFIX_NEIGHBOR)
     code.jump_walked()
     code.jump_walked(119)
     code.mix(42, 43)
-    code.jump_to(_SHORT_HUB)
+    code.jump()
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.rotate(123)
     code.jump(125)
@@ -464,14 +463,14 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump()
     code.mix(164, 182)
     code.rotate(185)
-    code.mix(186, _LOOKUP_REJOIN_CELL)
+    code.mix(_MIDDLE_EXIT_CELL, _LOOKUP_REJOIN_CELL)
     code.rotate(190)
     code.mix(194, 197)
     code.jump_walked(200)
     code.jump_walked(48)
     code.jump()
     code.mix(164, 180)
-    code.crazy(186)
+    code.crazy(_MIDDLE_EXIT_CELL)
     code.rotate()
     code.rotate(190)
     code.jump_walked(193)
@@ -484,7 +483,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.rotate()
     code.rotate(190)
     code.jump_walked()
-    code.jump_to(_PREFIX_RETURN)
+    code.jump()
     code.jump(_PREFIX_NEIGHBOR)
     code.jump_walked()
     code.jump_walked(119)
@@ -503,7 +502,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.rotate()
     code.jump()
     code.jump(_PREFIX_RETURN)
-    code.jump_to(_ONE_HUB)
+    code.jump()
     code.jump_cold("o", via=_ONE_HUB)
     code.crazy(67)
     code.mix(69, 74)
@@ -521,7 +520,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.crazy(182)
     code.rotate(184)
     code.rotate()
-    code.mix(186, 197)
+    code.mix(_MIDDLE_EXIT_CELL, 197)
     code.rotate()
     code.jump_walked(200)
     code.jump_walked(48)
@@ -551,7 +550,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
     code.rotate(_SPILL_DISPATCH_CELL)
     code.jump_walked()
     code.jump_walked()
-    code.jump_to(_ONE_HUB, via=127)
+    code.jump(127)
     code.jump_cold("*", via=_ONE_HUB + 2)
     code.walk(35)
 
@@ -574,7 +573,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.jump(131)
     code.jump_walked(108)
     code.crazy(96)
-    code.jump_to(_SHORT_HUB)
+    code.jump()
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.jump_walked(48)
     code.rotate(ones)
@@ -590,7 +589,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.jump_walked(39)
     code.crazy(75)
-    code.jump_to(_LONG_HUB)
+    code.jump()
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
     code.rotate(ones)
@@ -606,7 +605,7 @@ def _enter_dispatch(code: _StartupEmitter) -> None:
     code.rotate(dispatch)
     code.jump_walked(138)
     code.jump_walked()
-    code.jump_to(_SHORT_HUB)
+    code.jump()
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.jump_walked(48)
     code.jump_code(dispatch)
@@ -642,8 +641,8 @@ def _write_reset_seed(source: bytearray) -> int:
     return pc
 
 
-def _write_startup(source: bytearray) -> int:
-    """Write startup and return the lookup rejoin address it leaves in memory."""
+def _write_startup(source: bytearray) -> tuple[int, int]:
+    """Write startup and return its middle spill exit and lookup rejoin."""
     start = _write_reset_seed(source)
     code = _StartupEmitter(source, start, _FIRST_INPUT_LANDING)
     _fold_input(code)
@@ -673,6 +672,4 @@ def _write_startup(source: bytearray) -> int:
     # Cold operands shared with the palette and the dispatch entries.
     source[4252] = _char_for("p", 4252)
     source[5564] = _char_for("j", 5564)
-    rejoin = code.memory[_LOOKUP_REJOIN_CELL]
-    assert rejoin is not None
-    return rejoin + 1
+    return code.landing(_MIDDLE_EXIT_CELL), code.landing(_LOOKUP_REJOIN_CELL)

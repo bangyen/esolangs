@@ -192,6 +192,9 @@ class _StartupEmitter(_RouteEmitter):
     def jump(self, operand: int | None = None) -> None:
         """Jump through a known word in the completed reset region."""
         operand = self.pointer if operand is None else operand
+        self.jump_to(self.landing(operand), via=operand)
+
+    def landing(self, operand: int) -> int:
         value = self.memory[operand]
         assert value is not None
-        self.jump_to((value + 1) % _WORDS, via=operand)
+        return (value + 1) % _WORDS

@@ -6,6 +6,7 @@ from .packed_layout import (
     _LONG_HUB,
     _LOOKUP_REJOIN_CELL,
     _MARKER_SEED_CELL,
+    _MIDDLE_EXIT_CELL,
     _ONE_HUB,
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
@@ -182,7 +183,7 @@ def _lower_entry(source: bytearray) -> None:
     code.reset()
     code.rotate(142)
     code.rotate(184)
-    code.jump_code(186)
+    code.jump_code(_MIDDLE_EXIT_CELL)
     code.write(source, start, end)
 
 
@@ -209,8 +210,8 @@ def _middle_entry(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _middle_exit(source: bytearray) -> None:
-    start, pointer, end = 25437, _LOOKUP_REJOIN_CELL, 25514
+def _middle_exit(source: bytearray, start: int) -> None:
+    pointer, end = _MIDDLE_EXIT_CELL + 1, 25514
     code = _RouteEmitter(pointer)
     code.walk(189)
     code.jump_walked()
@@ -297,12 +298,12 @@ def _lower_exit(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _write_spill_routes(source: bytearray) -> None:
+def _write_spill_routes(source: bytearray, middle_exit: int) -> None:
     """Emit the three spill-axis folds and their hub routes."""
     _lower_entry(source)
     _lower_fold(source)
     _lower_exit(source)
     _middle_entry(source)
     _middle_fold(source)
-    _middle_exit(source)
+    _middle_exit(source, middle_exit)
     _upper_fold(source)
