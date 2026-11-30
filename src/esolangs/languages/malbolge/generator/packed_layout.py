@@ -11,29 +11,41 @@ _ZERO_CELL = 198
 _ROTATION_SEED_CELL = 126
 _SPILL_WORD = 149
 _READOUT_REGISTER = 157
+_LOOKUP_REJOIN_CELL = 187
 _STAGED_MASK = 203
 _SPILL_DISPATCH_CELL = 167
+_MARKER_SEED_CELL = 136
+_COLUMN_DISPATCH_CELL = 160
+_PAYLOAD_DISPATCH_CELL = 209
 
 
-def _rotated_seed(cell: int, turns: int) -> int:
-    word = _g(cell)
+def _rotate_word(word: int, turns: int) -> int:
     for _ in range(turns):
         word = _rot(word)
     return word
 
 
+def _masked_dispatch(cell: int, turns: int) -> int:
+    """Return the code pointer formed by masking and rotating the walked seed."""
+    masked = _crazy(_ALL2, _crazy(0, _g(cell)))
+    return _crazy(_ALL1, _rotate_word(masked, turns)) + 1
+
+
 # The dispatch bridge follows the sixth rotation of the walked seed.
-_MARKER_HANDOFF = _rotated_seed(136, 6) + 1
+_MARKER_HANDOFF = _rotate_word(_g(_MARKER_SEED_CELL), 6) + 1
 # Spill navigation and column dispatch.
-_SPILL_DISPATCH = _rotated_seed(96, 6) + 2
+_SPILL_DISPATCH = _rotate_word(_g(96), 6) + 2
 _SPILL_BRANCH = 5046
+_JOIN_SPILL_AXES = _masked_dispatch(_SPILL_DISPATCH_CELL, 4)
+_COLUMN_READOUT = _masked_dispatch(_COLUMN_DISPATCH_CELL, 5)
+_SELECT_PAYLOAD = _rotate_word(_g(_PAYLOAD_DISPATCH_CELL), 4) + 1
 
 # A bank has three axes, one two-trit digit per axis.
 _SPILL_RADIX = 3**2
 # The high return hub applies its rotated operand to an all-ones word.
 _SPILL_FOLDS = tuple(
     _crazy(word, _ALL1) + 1
-    for word in (_rotated_seed(65, 5), _rotated_seed(101, 5), _MARKER_HANDOFF - 1)
+    for word in (_rotate_word(_g(65), 5), _rotate_word(_g(101), 5), _MARKER_HANDOFF - 1)
 )
 _BANK = _SPILL_RADIX ** len(_SPILL_FOLDS)
 # The upper four trits are 2221; the low three digits carry the bank residue.
@@ -58,12 +70,12 @@ _LONG_HIGH_ALIAS = 52811
 
 def _return_hub(seed_cell: int) -> int:
     """Rotate the walked seed three times and apply the hub fill to an all-ones cell."""
-    rotated = _rotated_seed(seed_cell, 3)
+    rotated = _rotate_word(_g(seed_cell), 3)
     fill = _crazy(rotated, _ALL2)
     return _crazy(fill, _ALL1) + 1
 
 
-_SHORT_HUB = _return_hub(160)
+_SHORT_HUB = _return_hub(_COLUMN_DISPATCH_CELL)
 _ONE_HUB = _return_hub(96)
 _LONG_HUB = _return_hub(73)
 

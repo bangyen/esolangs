@@ -1,6 +1,7 @@
 """Input folds for the packed Malbolge decoder."""
 
 from .packed_layout import (
+    _LOOKUP_REJOIN_CELL,
     _ONES_CELL,
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
@@ -96,7 +97,7 @@ def _first_digit(code: _StartupEmitter) -> None:
     code.jump_walked(48)
     code.crazy(173)
     code.crazy()
-    code.mix(185, 187)
+    code.mix(185, _LOOKUP_REJOIN_CELL)
     code.rotate(197)
     code.mix(_ZERO_CELL, 202)
     code.crazy()

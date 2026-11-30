@@ -190,11 +190,11 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
 
 def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
     """Install the startup, routes, and cold printer seeds."""
-    _write_startup(source)
+    rejoin = _write_startup(source)
     _write_cold_hub_returns(source)
     _write_decoder_routes(source)
     _write_spill_routes(source)
-    guards = _write_decoder_tail(source)
+    guards = _write_decoder_tail(source, rejoin)
     # The short seed at the first entry follows its six-cell approach.
     for start in (_PRINTERS[0] + 6, *_PRINTERS[1:]):
         _write_printer(source, start, _SHORT[0])

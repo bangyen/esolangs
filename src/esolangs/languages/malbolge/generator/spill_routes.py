@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from .packed_layout import (
     _LONG_HUB,
+    _LOOKUP_REJOIN_CELL,
+    _MARKER_SEED_CELL,
     _ONE_HUB,
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
@@ -32,7 +34,7 @@ def _lower_return(code: _RouteEmitter, target: int) -> None:
         code.return_walked(48)
         code.jump_walked()
     elif pointer >= 148:
-        code.jump_to(43, via=151)
+        code.jump_walked(151)
         code.jump_walked(48)
     else:
         assert pointer == 144
@@ -43,7 +45,7 @@ def _lower_return(code: _RouteEmitter, target: int) -> None:
 def _mid_return(code: _RouteEmitter, target: int) -> None:
     pointer = code.pointer
     if pointer == 49:
-        code.jump_to(127, via=52)
+        code.jump_walked(52)
     elif pointer <= target:
         return
     elif pointer >= 199:
@@ -53,12 +55,12 @@ def _mid_return(code: _RouteEmitter, target: int) -> None:
             code.jump_walked(208)
     elif pointer == 168:
         code.jump_walked(168)
-        code.jump_to(127, via=52)
+        code.jump_walked(52)
     elif pointer >= 150:
-        code.jump_to(43, via=151)
-        code.jump_to(127, via=52)
+        code.jump_walked(151)
+        code.jump_walked(52)
     elif target == 48:
-        code.jump_to(106, via=131)
+        code.jump_walked(131)
         code.jump_walked(106)
     else:
         assert target == 126
@@ -78,12 +80,12 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
         code.return_walked(48)
         code.jump_walked()
     elif pointer >= 148:
-        code.jump_to(43, via=151)
+        code.jump_walked(151)
         code.jump_walked(48)
     elif pointer >= 137:
         code.jump_walked(142)
     else:
-        code.jump_to(106, via=131)
+        code.jump_walked(131)
         code.jump_walked(106)
         code.jump_walked(48)
 
@@ -143,7 +145,7 @@ def _upper_fold(source: bytearray) -> None:
     code.return_to = _upper_return
     seed = _ROTATION_SEED_CELL
     ones, twos, zero = _ONES_CELL, _TWOS_CELL, _ZERO_CELL
-    mask, word = 136, _SPILL_WORD
+    mask, word = _MARKER_SEED_CELL, _SPILL_WORD
 
     code.rotate(133)
     code.crazy(147)
@@ -208,7 +210,7 @@ def _middle_entry(source: bytearray) -> None:
 
 
 def _middle_exit(source: bytearray) -> None:
-    start, pointer, end = 25437, 187, 25514
+    start, pointer, end = 25437, _LOOKUP_REJOIN_CELL, 25514
     code = _RouteEmitter(pointer)
     code.walk(189)
     code.jump_walked()
@@ -219,9 +221,9 @@ def _middle_exit(source: bytearray) -> None:
     code.jump_walked()
     code.rotate(37)
     code.reset()
-    code.jump_to(104)
+    code.jump_walked()
     code.jump_to(_PREFIX_RETURN, via=105)
-    code.jump_to(93, via=_PREFIX_RETURN)
+    code.jump_walked(_PREFIX_RETURN)
     code.jump_walked()
     code.jump_walked()
     code.crazy()
@@ -233,7 +235,7 @@ def _middle_exit(source: bytearray) -> None:
     code.jump_hub(_LONG_HUB)
     code.rotate(_LONG_HUB)
     code.jump_cold("i", via=_LONG_HUB + 1)
-    code.jump_to(187, via=51)
+    code.jump_to(_LOOKUP_REJOIN_CELL, via=51)
     code.jump_code()
     code.write(source, start, end)
 
@@ -242,11 +244,11 @@ def _lower_exit(source: bytearray) -> None:
     start, pointer, end = 12271, 165, 12389
     code = _RouteEmitter(pointer)
     code.jump_walked(166)
-    code.jump_to(104)
+    code.jump_walked()
     code.crazy(105)
     code.long()
     code.reset()
-    code.jump_to(104)
+    code.jump_walked()
     code.crazy(105)
     code.return_to_all_twos()
     code.crazy(115)
@@ -259,16 +261,16 @@ def _lower_exit(source: bytearray) -> None:
         code.jump_walked(38)
         code.jump_to(_PREFIX_RETURN)
         if target == 118:
-            code.jump_to(59, via=_PREFIX_NEIGHBOR)
+            code.jump_cold("o", via=_PREFIX_NEIGHBOR)
             code.jump_walked()
         else:
-            code.jump_to(60, via=_PREFIX_RETURN)
+            code.jump_cold("o", via=_PREFIX_RETURN)
         code.crazy(target)
     code.jump_to(_LONG_HUB)
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.jump_walked()
     code.jump_to(_PREFIX_RETURN)
-    code.jump_to(60, via=_PREFIX_RETURN)
+    code.jump_cold("o", via=_PREFIX_RETURN)
     code.crazy(61)
     code.long()
     code.reset()
@@ -284,13 +286,13 @@ def _lower_exit(source: bytearray) -> None:
     code.crazy()
     code.rotate()
     code.jump_walked()
-    code.jump_to(127, via=52)
+    code.jump_walked(52)
     code.rotate(_ONES_CELL)
     code.jump_to(0)
     code.jump_walked()
     code.rotate()
     code.jump_to(_PREFIX_RETURN)
-    code.jump_to(60, via=_PREFIX_RETURN)
+    code.jump_cold("o", via=_PREFIX_RETURN)
     code.jump_code(61)
     code.write(source, start, end)
 

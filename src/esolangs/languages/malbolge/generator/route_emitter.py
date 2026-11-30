@@ -119,7 +119,7 @@ class _RouteEmitter:
 
     def return_to_readout(self) -> None:
         """Return through the low operands to D157, the readout register."""
-        self.jump_to(127, via=52)
+        self.jump_walked(52)
         self.jump_to(_READOUT_REGISTER, via=134)
 
     def return_to_rotation_seed(self) -> None:
@@ -130,7 +130,7 @@ class _RouteEmitter:
     def return_to_staged_word(self) -> None:
         """Return from the staging cells to D126."""
         self.return_walked(74, advance=1)
-        self.jump_to(48)
+        self.jump_walked()
         self.jump_walked(48)
 
     def rotate_selector(self, count: int) -> None:

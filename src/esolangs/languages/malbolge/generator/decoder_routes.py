@@ -1,12 +1,18 @@
 """Fixed control paths through the packed decoder's payload and dispatch."""
 
 from .packed_layout import (
+    _COLUMN_DISPATCH_CELL,
+    _COLUMN_READOUT,
+    _JOIN_SPILL_AXES,
     _LONG_HUB,
+    _LOOKUP_REJOIN_CELL,
     _ONE_HUB,
     _ONES_CELL,
+    _PAYLOAD_DISPATCH_CELL,
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
     _READOUT_REGISTER,
+    _SELECT_PAYLOAD,
     _SHORT_HUB,
     _SPILL_BRANCH,
     _SPILL_DISPATCH_CELL,
@@ -17,9 +23,8 @@ from .route_emitter import _RouteEmitter
 
 
 def _column_readout(source: bytearray) -> None:
-    start, pointer, end = 44469, 161, 45104
+    start, pointer, end = _COLUMN_READOUT, _COLUMN_DISPATCH_CELL + 1, 45104
     code = _RouteEmitter(pointer)
-    readout = 209
     code.crazy(170)
     code.jump_walked()
     code.jump_to(_ONE_HUB)
@@ -59,7 +64,7 @@ def _column_readout(source: bytearray) -> None:
     code.mix(165, 182)
 
     def rotate_readout() -> None:
-        code.rotate(readout)
+        code.rotate(_PAYLOAD_DISPATCH_CELL)
         code.jump_walked()
         code.long()
         code.reset()
@@ -71,7 +76,7 @@ def _column_readout(source: bytearray) -> None:
     code.mix(164, 182)
     rotate_readout()
     code.rotate(131)
-    code.jump_code(readout)
+    code.jump_code(_PAYLOAD_DISPATCH_CELL)
     code.write(source, start, end)
 
 
@@ -84,7 +89,7 @@ def _middle_bridge(source: bytearray) -> None:
     code.jump_walked(162)
     code.mix(61, 65)
     code.jump_to(_PREFIX_RETURN)
-    code.jump_to(92, via=_PREFIX_SHADOW)
+    code.jump_walked(_PREFIX_SHADOW)
     code.jump_walked()
     code.jump_walked(78)
     code.crazy(65)
@@ -102,7 +107,7 @@ def _middle_rejoin(source: bytearray) -> None:
     start, pointer, end = 57826, 166, 57916
     code = _RouteEmitter(pointer)
     code.jump_walked()
-    code.jump_to(104)
+    code.jump_walked()
     code.return_to_all_twos()
     code.crazy()
     code.jump_walked()
@@ -117,7 +122,7 @@ def _middle_rejoin(source: bytearray) -> None:
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.jump_walked()
     code.jump_to(_PREFIX_RETURN)
-    code.jump_to(92, via=_PREFIX_SHADOW)
+    code.jump_walked(_PREFIX_SHADOW)
     code.rotate()
     code.jump_walked(98)
     code.long()
@@ -126,7 +131,7 @@ def _middle_rejoin(source: bytearray) -> None:
     code.jump_to(_READOUT_REGISTER, via=134)
     code.mix(164, 177)
     code.jump_walked()
-    code.jump_to(127, via=52)
+    code.jump_walked(52)
     code.crazy(131)
     code.jump_to(_READOUT_REGISTER, via=134)
     code.jump_code()
@@ -134,24 +139,24 @@ def _middle_rejoin(source: bytearray) -> None:
 
 
 def _join_spill_axes(source: bytearray) -> None:
-    start, pointer, end = 18225, 168, 18954
+    start, pointer, end = _JOIN_SPILL_AXES, _SPILL_DISPATCH_CELL + 1, 18954
     code = _RouteEmitter(pointer)
     code.jump_walked()
-    code.jump_to(127, via=52)
+    code.jump_walked(52)
     code.mix(_ONES_CELL, 150)
-    code.jump_to(43)
-    code.jump_to(127, via=52)
+    code.jump_walked()
+    code.jump_walked(52)
     code.crazy(150)
     for word in (151, 152):
         code.crazy(word)
-        code.jump_to(118, via=153)
+        code.jump_walked(153)
         code.jump_walked(119)
         code.reset()
         code.crazy(word)
     code.crazy()
     for word in (153, 154, 155):
         code.jump_walked(159)
-        code.jump_to(127, via=52)
+        code.jump_walked(52)
         code.crazy(word)
         if word < 155:
             code.crazy(word + 1)
@@ -170,15 +175,15 @@ def _join_spill_axes(source: bytearray) -> None:
     code.mix(_ONES_CELL, 150)
     code.rotate(_READOUT_REGISTER)
     code.jump_walked(159)
-    code.jump_to(127, via=52)
+    code.jump_walked(52)
     code.mix(_ONES_CELL, 151)
     code.rotate(180)
-    code.rotate(209)
+    code.rotate(_PAYLOAD_DISPATCH_CELL)
     code.jump_walked(231)
     code.rotate(148)
     code.jump_to(1, via=150)
     code.jump_walked(8)
-    code.jump_to(127)
+    code.jump_walked()
     code.crazy(152)
     to_column()
     code.crazy(36)
@@ -186,19 +191,19 @@ def _join_spill_axes(source: bytearray) -> None:
         code.return_walked(36, advance=1)
         code.rotate()
     code.reset()
-    code.rotate(160)
+    code.rotate(_COLUMN_DISPATCH_CELL)
     code.jump_walked(166)
-    code.mix(160, 165)
+    code.mix(_COLUMN_DISPATCH_CELL, 165)
     code.jump_walked()
-    code.mix(_ONES_CELL, 160)
+    code.mix(_ONES_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked(166)
     code.crazy(_READOUT_REGISTER)
-    code.jump_code(160)
+    code.jump_code(_COLUMN_DISPATCH_CELL)
     code.write(source, start, end)
 
 
 def _select_payload(source: bytearray) -> None:
-    start, pointer, end = 37909, 210, 38635
+    start, pointer, end = _SELECT_PAYLOAD, _PAYLOAD_DISPATCH_CELL + 1, 38635
     code = _RouteEmitter(pointer)
     code.jump_walked()
     code.long()
@@ -235,7 +240,7 @@ def _select_payload(source: bytearray) -> None:
 
     def reverse_tap() -> None:
         code.jump_walked()
-        code.jump_to(104)
+        code.jump_walked()
         code.return_to_all_twos()
         code.rotate()
         write_tap()
@@ -250,7 +255,7 @@ def _select_payload(source: bytearray) -> None:
     code.rotate(150)
     code.jump_to(1)
     code.return_walked(83, advance=1)
-    code.jump_to(68)
+    code.jump_walked()
     code.crazy(71)
     reverse_tap()
     code.reset()
@@ -281,7 +286,7 @@ def _select_payload(source: bytearray) -> None:
     code.crazy(154)
 
     def save_word() -> None:
-        code.crazy(160)
+        code.crazy(_COLUMN_DISPATCH_CELL)
         code.jump_walked(166)
         code.crazy(154)
 
@@ -299,7 +304,7 @@ def _select_payload(source: bytearray) -> None:
     save_word()
     code.rotate(158)
     code.jump_walked()
-    code.jump_to(127, via=52)
+    code.jump_walked(52)
     code.rotate(_ONES_CELL)
     code.rotate(131)
     code.follow(154)
@@ -339,7 +344,7 @@ def _select_payload(source: bytearray) -> None:
     code.rotate(_ONES_CELL)
     code.jump_to(0)
     code.jump_walked(8)
-    code.jump_to(127)
+    code.jump_walked()
     code.rotate(_ONES_CELL)
     code.jump_walked(135)
     code.reset()
@@ -409,7 +414,7 @@ def _skip_spill(source: bytearray) -> None:
     code.rotate()
     code.long()
     code.crazy(40)
-    code.jump_to(187, via=51)
+    code.jump_to(_LOOKUP_REJOIN_CELL, via=51)
     code.crazy()
     code.jump_walked(189)
     code.jump_hub(_ONE_HUB)

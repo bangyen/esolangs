@@ -4,7 +4,10 @@ from collections.abc import Callable
 
 from .isa import _ENCODING_PERIOD, _char_for
 from .packed_layout import (
+    _COLUMN_DISPATCH_CELL,
     _LONG_HUB,
+    _LOOKUP_REJOIN_CELL,
+    _MARKER_SEED_CELL,
     _ONE_HUB,
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
@@ -81,7 +84,7 @@ def _seed_address_rotations(code: _StartupEmitter) -> None:
     code.crazy(148)
     code.rotate(165)
     code.mix(180, 184)
-    code.mix(185, 187)
+    code.mix(185, _LOOKUP_REJOIN_CELL)
     code.rotate(194)
     code.rotate(197)
     code.rotate(201)
@@ -167,7 +170,7 @@ def _finish_address_rotations(code: _StartupEmitter) -> None:
     code.jump()
     code.rotate(165)
     code.rotate(180)
-    code.mix(185, 187)
+    code.mix(185, _LOOKUP_REJOIN_CELL)
     code.rotate(194)
     code.rotate(197)
     code.rotate()
@@ -374,11 +377,11 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.rotate(_ZERO_CELL)
     code.jump_walked(200)
     code.jump_walked(48)
-    code.crazy(160)
+    code.crazy(_COLUMN_DISPATCH_CELL)
     code.mix(174, 190)
     code.jump_walked(196)
     code.jump()
-    code.mix(_TWOS_CELL, 160)
+    code.mix(_TWOS_CELL, _COLUMN_DISPATCH_CELL)
     code.jump_walked()
     code.rotate(112)
     code.jump_to(_PREFIX_RETURN, via=114)
@@ -390,19 +393,19 @@ def _prepare_short_hub(code: _StartupEmitter) -> None:
     code.crazy(197)
     code.jump_walked(200)
     code.jump_walked(48)
-    code.rotate(136)
+    code.rotate(_MARKER_SEED_CELL)
     code.jump_walked(142)
     code.crazy(134)
-    code.rotate(136)
+    code.rotate(_MARKER_SEED_CELL)
     code.jump_walked(142)
-    code.rotate(136)
-    code.rotate(160)
+    code.rotate(_MARKER_SEED_CELL)
+    code.rotate(_COLUMN_DISPATCH_CELL)
     code.jump_walked(166)
     code.crazy(_READOUT_REGISTER)
-    code.mix(160, 165)
+    code.mix(_COLUMN_DISPATCH_CELL, 165)
     code.jump_walked()
-    code.rotate(136)
-    code.rotate(160)
+    code.rotate(_MARKER_SEED_CELL)
+    code.rotate(_COLUMN_DISPATCH_CELL)
     code.return_walked(59, advance=1)
     code.jump_walked()
     code.jump_walked(119)
@@ -450,7 +453,7 @@ def _prepare_one_hub(code: _StartupEmitter) -> None:
     code.jump()
     code.mix(164, 182)
     code.rotate(185)
-    code.mix(186, 187)
+    code.mix(186, _LOOKUP_REJOIN_CELL)
     code.rotate(190)
     code.mix(194, 197)
     code.jump_walked(200)
@@ -545,7 +548,7 @@ def _prepare_long_hub(code: _StartupEmitter) -> None:
 def _enter_dispatch(code: _StartupEmitter) -> None:
     """Continue after the long-hub fill and emit the jump at C4242."""
     ones = _ONES_CELL
-    dispatch = 136
+    dispatch = _MARKER_SEED_CELL
     code.rotate(dispatch)
     code.rotate(_READOUT_REGISTER)
     code.rotate(173)
@@ -624,8 +627,8 @@ def _write_reset_seed(source: bytearray) -> int:
     return pc
 
 
-def _write_startup(source: bytearray) -> None:
-    """Build the reset, input fold and initial dispatch in execution order."""
+def _write_startup(source: bytearray) -> int:
+    """Write startup and return the lookup rejoin address it leaves in memory."""
     start = _write_reset_seed(source)
     code = _StartupEmitter(source, start, _FIRST_INPUT_LANDING)
     _fold_input(code)
@@ -660,3 +663,7 @@ def _write_startup(source: bytearray) -> None:
     for address, op in enumerate("joo*ppopp<v", 4607):
         source[address] = _char_for(op, address)
     source[4690] = _char_for("*", 4690)
+
+    rejoin = code.memory[_LOOKUP_REJOIN_CELL]
+    assert rejoin is not None
+    return rejoin + 1
