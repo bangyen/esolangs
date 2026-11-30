@@ -16,7 +16,9 @@ from .packed_layout import (
     _MIDDLE_BRIDGE_CELL,
     _ONE_HUB,
     _ONES_CELL,
+    _PALETTE_LAST_ENTRY,
     _PALETTE_POINTER_CELL,
+    _PALETTE_WALK,
     _PAYLOAD_POINTER_CELL,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
@@ -316,9 +318,9 @@ def _lookup_rejoin(
 
 
 def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
-    start, end = 6042, 6176
+    start, end = _PALETTE_LAST_ENTRY, 6176
     code = incoming.branch(None)
-    code.skip(6)
+    code.skip(_PALETTE_WALK)
     code.write_indirect("*", _PAYLOAD_ADDRESSES)
     code.jump_to(74)
     code.jump()

@@ -140,7 +140,8 @@ _SHADOW_RETURN_SEED = _rotate_word(
     _crazy(_rot(_g(_LOOKUP_REJOIN_POINTER + 1)), _LONG_HUB - 1), 2
 )
 _COLD_SHORT_RETURN = _rot(_SHADOW_RETURN_SEED) + 1
-_MIDDLE_SLOT_OPERAND = _rot(_crazy(_SHADOW_RETURN_SEED, _ALL1)) + 1
+_PALETTE_JUMP_BIAS = _crazy(_SHADOW_RETURN_SEED, _ALL1)
+_MIDDLE_SLOT_OPERAND = _rot(_PALETTE_JUMP_BIAS) + 1
 _LOOKUP_REJOIN_CELL = (
     _crazy(_rot(_COLD_SHORT_RETURN - 1), _g(_LOOKUP_REJOIN_POINTER)) + 1
 )
@@ -149,20 +150,27 @@ _REJOIN_SEED_CELL = _MIDDLE_EXIT_CELL - 1
 
 # The suffix selects trit four in the printer band. Walking to the tap
 # advances C and D together, so the same tap locates the printer entry.
+_PRINTER_BAND = 2 * 3**7
 _TAPS = (139, 127, 130)
 _PRINTERS = tuple(
-    2 * 3**7 + suffix_trit * 3**4 + tap
+    _PRINTER_BAND + suffix_trit * 3**4 + tap
     for suffix_trit, tap in zip((0, 2, 1), _TAPS, strict=True)
 )
 _PRIMARY_SLOTS = len(_TAPS)
 _PRIMARY_MASK = (1 << _PRIMARY_SLOTS) - 1
 _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 
-# The palette pointer lands at the midpoint plus high minus raw. Both
-# operands are printable, so the difference spans one period on either side.
-_PALETTE_START = 4255
-_PALETTE = range(_PALETTE_START, _PALETTE_START + 2 * _ENCODING_PERIOD)
-_PALETTE_CENTER = _PALETTE_START + _ENCODING_PERIOD - 1
+# The shadow starts D at the printer band minus the raw glyph and jumps
+# through C = bias - high. Both pointers advance until the palette rotation.
+_PALETTE_LAST_ENTRY = _PALETTE_JUMP_BIAS - _SOURCE_BYTES.start + 1
+_PALETTE_WALK = 6
+_PALETTE_CENTER = (
+    _PRINTER_BAND + _PALETTE_LAST_ENTRY + _PALETTE_WALK - _PALETTE_JUMP_BIAS
+)
+_PALETTE = range(
+    _PALETTE_CENTER - (_ENCODING_PERIOD - 1),
+    _PALETTE_CENTER + _ENCODING_PERIOD + 1,
+)
 
 
 def _word_column(word: int) -> int:
