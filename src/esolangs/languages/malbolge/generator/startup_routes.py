@@ -25,6 +25,7 @@ from .packed_layout import (
     _MIDDLE_REJOIN_CELL,
     _ONE_HUB,
     _ONES_CELL,
+    _PALETTE,
     _PALETTE_POINTER_CELL,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
@@ -733,7 +734,7 @@ def _write_startup(source: bytearray) -> None:
     startup = _startup()
     source[: len(startup.prefix)] = startup.prefix
     # Printable operands descend cyclically twice for the suffix dispatch.
-    for address in range(4255, 4255 + 2 * _ENCODING_PERIOD):
+    for address in _PALETTE:
         source[address] = _char_for("v", address)
 
     # Cold operands shared with the palette and the dispatch entries.

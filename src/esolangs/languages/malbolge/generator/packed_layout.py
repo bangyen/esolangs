@@ -7,6 +7,7 @@ from .isa import (
     _ALL2,
     _ASCII_BIT_TRITS,
     _DIGIT_RADIX,
+    _ENCODING_PERIOD,
     _SOURCE_BYTES,
     _char_for,
     _g,
@@ -122,7 +123,11 @@ _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 
 # Column lookup computes its glyph from the difference of the high and low
 # operands. Multiplication by the stride preserves the three marker lanes.
-_LOOKUP_GLYPH_BIAS = 19745
+# The palette pointer lands at the midpoint plus high minus raw. Both
+# operands are printable, so the difference spans one period on either side.
+_PALETTE_START = 4255
+_PALETTE = range(_PALETTE_START, _PALETTE_START + 2 * _ENCODING_PERIOD)
+_PALETTE_CENTER = _PALETTE_START + _ENCODING_PERIOD - 1
 _LOOKUP_ORIGIN = 5113
 _LOOKUP_STRIDE = 3
 _LOOKUP_CENTER_LANE = _LOOKUP_ORIGIN % _LOOKUP_STRIDE
@@ -174,5 +179,5 @@ def _lookup_glyph(word: int, raw: int) -> int:
 def _lookup_base(word: int, raw: int, marker: int) -> int:
     """Return the payload's lookup address before adding a printer tap."""
     high = _char_for("p", _high_cell(word))
-    glyph = _char_for("p", _LOOKUP_GLYPH_BIAS + high - raw)
+    glyph = _char_for("v", _PALETTE_CENTER + high - raw)
     return _lookup_center(glyph) - marker
