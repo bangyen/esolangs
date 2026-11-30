@@ -8,16 +8,23 @@ from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
 from .isa import _WORDS, _char_for
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
+    _HIGH_ADDRESS_CELL,
     _LONG_HUB,
+    _MIDDLE_BRIDGE_CELL,
     _ONE_HUB,
     _ONES_CELL,
+    _PALETTE_POINTER_CELL,
+    _PAYLOAD_POINTER_CELL,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
+    _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
+    _SHADOW_ROTATION_OFFSET,
     _SHORT_HUB,
+    _SKIP_SPILL_CELL,
     _STAGED_MASK,
     _TWOS_CELL,
     _WALKED_TWOS_CELL,
@@ -131,7 +138,7 @@ def _marker_handoff() -> _Marker:
         code.rotate()
     code.return_walked(_ROTATION_SEED_CELL)
     code.rotate()
-    code.mix(_READOUT_REGISTER, 180)
+    code.mix(_READOUT_REGISTER, _MIDDLE_BRIDGE_CELL)
     code.rotate(182)
     code.mix(185, 196)
     code.crazy()
@@ -182,7 +189,7 @@ def _save_lookup(code: _KnownRoute) -> int:
 
 
 def _through_shadow(code: _RouteEmitter) -> None:
-    code.jump_walked(41)
+    code.return_walked(_HIGH_ADDRESS_CELL)
     code.follow(37)
     code.jump_to(82)
     code.jump_walked(83)
@@ -249,11 +256,12 @@ def _lookup_rejoin(
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.crazy()
     for _ in range(2):
-        code.jump_walked(41)
-        code.rotate(38)
+        code.return_walked(_HIGH_ADDRESS_CELL)
+        code.skip(_SHADOW_ROTATION_OFFSET)
+        code.rotate()
     code.reset()
     code.rotate(_TWOS_CELL)
-    code.jump_walked(135)
+    code.return_walked(_HIGH_ADDRESS_CELL)
     code.reset()
     code.crazy()
     code.rotate(140)
@@ -268,7 +276,7 @@ def _lookup_rejoin(
     code.jump_walked()
     code.long()
     code.reset()
-    code.jump(134)
+    code.jump(_READOUT_POINTER_CELL)
     code.rotate(171)
     code.return_walked(51, advance=1)
     code.jump()
@@ -277,15 +285,16 @@ def _lookup_rejoin(
     code.jump()
     code.jump_walked(_PREFIX_NEIGHBOR)
     code.rotate()
-    code.jump_walked(41)
-    code.rotate(38)
+    code.return_walked(_HIGH_ADDRESS_CELL)
+    code.skip(_SHADOW_ROTATION_OFFSET)
+    code.rotate()
     code.reset()
     code.jump(_TWOS_CELL)
     code.jump_walked()
     code.crazy()
-    code.crazy(36)
+    code.crazy(_HIGH_ADDRESS_CELL)
     for _ in range(2):
-        code.jump_walked(41)
+        code.return_walked(_HIGH_ADDRESS_CELL)
         code.rotate()
     code.reset()
     code.jump()
@@ -300,7 +309,7 @@ def _lookup_rejoin(
     code.jump_walked(183)
     code.jump()
     code.crazy()
-    code.jump_code(197)
+    code.jump_code(_SKIP_SPILL_CELL)
     code.write(source, start, end)
     return guard, code
 
@@ -320,8 +329,8 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_walked()
     code.jump_walked()
     code.long()
-    code.jump_walked(41)
-    code.return_walked(36, advance=1)
+    code.return_walked(_HIGH_ADDRESS_CELL)
+    code.return_walked(_HIGH_ADDRESS_CELL, advance=1)
     code.jump()
     code.jump_walked(_PREFIX_NEIGHBOR)
     code.jump_walked(39)
@@ -349,10 +358,10 @@ def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.crazy()
     code.reset()
-    code.jump(134)
+    code.jump(_READOUT_POINTER_CELL)
     code.rotate(_COLUMN_DISPATCH_CELL)
     code.jump_walked(166)
-    code.jump(134)
+    code.jump(_READOUT_POINTER_CELL)
     code.crazy()
     code.return_walked(48, advance=1)
     code.jump_code()
@@ -371,7 +380,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     def payload_transform() -> None:
         # Follow the shared navigation after the payload write.
         code.rotate()
-        code.follow(153)
+        code.follow(_PAYLOAD_POINTER_CELL)
         code.write_indirect("p", _PAYLOAD_ADDRESSES)
         code.skip(2)
         code.jump_to(_ROTATION_SEED_CELL)
@@ -416,22 +425,22 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.rotate(_ONES_CELL)
     code.rotate()
-    code.jump_walked(135)
+    code.return_walked(_HIGH_ADDRESS_CELL)
     code.jump_walked(38)
     code.crazy()
     code.reset()
-    code.crazy(131)
-    code.jump_walked(135)
+    code.crazy(_PALETTE_POINTER_CELL)
+    code.return_walked(_HIGH_ADDRESS_CELL)
     code.reset()
     code.rotate(_ONES_CELL)
     code.jump()
     code.jump_walked()
-    code.rotate(36)
+    code.rotate(_HIGH_ADDRESS_CELL)
     for _ in range(2):
         code.jump_walked(38)
         code.crazy()
     code.reset()
-    code.follow(131)
+    code.follow(_PALETTE_POINTER_CELL)
     code.write_indirect("p", _PAYLOAD_ADDRESSES)
     return_from_palette()
     code.jump_cold("*", via=_ONE_HUB + 1)
@@ -439,7 +448,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_hub(_ONE_HUB)
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
-    code.follow(131)
+    code.follow(_PALETTE_POINTER_CELL)
     code.write_indirect("p", _PAYLOAD_ADDRESSES)
     return_from_palette()
     code.follow(_ONE_HUB)
@@ -462,7 +471,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.rotate(code.hub_operand(_LONG_HUB))
     code.crazy(_ROTATION_SEED_CELL)
     code.crazy(_ONES_CELL)
-    code.follow(131)
+    code.follow(_PALETTE_POINTER_CELL)
     code.write_indirect("p", _PAYLOAD_ADDRESSES)
     return_from_palette()
     code.jump_cold("*", via=_ONE_HUB + 1)
@@ -471,7 +480,7 @@ def _shadow_payload(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_cold("v", via=_SHORT_HUB + 2)
     code.rotate(code.hub_operand(_LONG_HUB))
     code.rotate(_ROTATION_SEED_CELL)
-    code.follow(131)
+    code.follow(_PALETTE_POINTER_CELL)
     code.jump_code()
     code.write(source, start, end)
     return code

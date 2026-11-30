@@ -15,7 +15,7 @@ from .lookup_request import (
     prepare,
     selector_layout,
 )
-from .packed import _RIGHT_OPERAND
+from .packed_layout import _RIGHT_OPERAND
 
 _PROJECTION_COMPACT_NODES = 150_000
 _WITNESS_LIMIT = 2_000_000

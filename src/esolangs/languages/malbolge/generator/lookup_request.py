@@ -8,13 +8,15 @@ from typing import NamedTuple
 
 from esolangs.languages.malbolge.generator.isa import _ACTIVE
 from esolangs.languages.malbolge.generator.packed import (
-    _LEFT_OPERAND,
-    _RIGHT_OPERAND,
     _SAFE_LEFT_OP,
     _SAFE_RIGHT_OPS,
     _SOURCE_OPS,
     _decoder,
     _selector_groups,
+)
+from esolangs.languages.malbolge.generator.packed_layout import (
+    _LEFT_OPERAND,
+    _RIGHT_OPERAND,
 )
 
 from .lookup_diagram import _NODE_LIMIT, PHASES, Checkpoint, Diagram

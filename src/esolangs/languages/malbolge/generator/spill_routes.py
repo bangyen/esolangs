@@ -4,13 +4,17 @@ from __future__ import annotations
 
 from .decoder_tail import _marker_handoff
 from .packed_layout import (
+    _HIGH_ADDRESS_CELL,
     _LONG_HUB,
     _MARKER_SEED_CELL,
+    _MIDDLE_BRIDGE_CELL,
     _MIDDLE_EXIT_CELL,
     _ONE_HUB,
     _ONES_CELL,
+    _PALETTE_POINTER_CELL,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
+    _READOUT_POINTER_CELL,
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
@@ -61,11 +65,11 @@ def _mid_return(code: _RouteEmitter, target: int) -> None:
         code.jump_walked(151)
         code.return_walked(_ONES_CELL - 1)
     elif target == 48:
-        code.jump_walked(131)
+        code.jump_walked(_PALETTE_POINTER_CELL)
         code.jump_walked(106)
     else:
         assert target == 126
-        code.jump_walked(135)
+        code.return_walked(_HIGH_ADDRESS_CELL)
         code.jump_walked(39)
         code.jump_walked(72)
 
@@ -86,7 +90,7 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
     elif pointer >= 137:
         code.return_walked(_ROTATION_SEED_CELL)
     else:
-        code.jump_walked(131)
+        code.jump_walked(_PALETTE_POINTER_CELL)
         code.jump_walked(106)
         code.return_walked(_ROTATION_SEED_CELL)
 
@@ -215,7 +219,7 @@ def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.short(second=True)
     code.return_to_readout()
     code.rotate(170)
-    code.jump_code(180)
+    code.jump_code(_MIDDLE_BRIDGE_CELL)
     code.write(source, start, end)
     return code
 
@@ -291,7 +295,7 @@ def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
     code.crazy(_ROTATION_SEED_CELL)
-    code.jump(134)
+    code.jump(_READOUT_POINTER_CELL)
     code.crazy()
     code.jump_walked(159)
     code.return_to_readout()

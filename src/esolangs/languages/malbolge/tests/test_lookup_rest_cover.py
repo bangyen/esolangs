@@ -39,8 +39,6 @@ from esolangs.languages.malbolge.generator.lookup_geometry import (
     geometry,
 )
 from esolangs.languages.malbolge.generator.packed import (
-    _LEFT_OPERAND,
-    _RIGHT_OPERAND,
     _SOURCE_OPS,
     _at,
     _Column,
@@ -51,6 +49,8 @@ from esolangs.languages.malbolge.generator.packed import (
     _Operand,
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
+    _LEFT_OPERAND,
+    _RIGHT_OPERAND,
     _lookup_glyph,
     _word_column,
 )

@@ -24,6 +24,16 @@ _SELECTOR_ROTATION_CELL = _g(_WALKED_TWOS_CELL + 1) + 1
 _ROTATION_SEED_CELL = 126
 _SPILL_WORD = 149
 _READOUT_REGISTER = 157
+# Operand pointers and code jump cells prepared by the packed decoder.
+_HIGH_ADDRESS_CELL = 36
+_COLUMN_MARKER_CELL = 154
+_PAYLOAD_POINTER_CELL = 153
+_PALETTE_POINTER_CELL = 131
+_READOUT_POINTER_CELL = 134
+_SKIP_SPILL_CELL = 197
+_LOWER_EXIT_CELL = 164
+_MIDDLE_REJOIN_CELL = 165
+_MIDDLE_BRIDGE_CELL = 180
 _LOOKUP_REJOIN_CELL = 187
 _MIDDLE_EXIT_CELL = _LOOKUP_REJOIN_CELL - 1
 _STAGED_MASK = 203
@@ -67,6 +77,12 @@ _ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 # The three encrypted return operands immediately follow the all-ones cell.
 _PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
 _SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
+# The middle rejoin rotates the word reached through the walked shadow.
+# On the alias path, its jump reaches the left operand. Two walks and
+# the rotation then advance D to the coupled right operand.
+_SHADOW_ROTATION_OFFSET = 2
+_LEFT_OPERAND = _rot(_g(_g(_PREFIX_SHADOW) + 1)) + 1
+_RIGHT_OPERAND = _LEFT_OPERAND + _SHADOW_ROTATION_OFFSET + 1
 _HIGH_NAVIGATION_CELL = 68
 
 

@@ -1,13 +1,16 @@
 """Input folds for the packed Malbolge decoder."""
 
 from .packed_layout import (
+    _HIGH_ADDRESS_CELL,
     _HIGH_NAVIGATION_CELL,
     _LOOKUP_REJOIN_CELL,
     _ONES_CELL,
+    _PALETTE_POINTER_CELL,
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
+    _SKIP_SPILL_CELL,
     _SPILL_WORD,
     _STAGED_MASK,
     _TWOS_CELL,
@@ -101,7 +104,7 @@ def _first_digit(code: _StartupEmitter) -> None:
     code.crazy(173)
     code.crazy()
     code.mix(185, _LOOKUP_REJOIN_CELL)
-    code.rotate(197)
+    code.rotate(_SKIP_SPILL_CELL)
     code.mix(_ZERO_CELL, 202)
     code.crazy()
 
@@ -193,7 +196,7 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.jump(94)
     code.rotate()
-    code.jump(36)
+    code.jump(_HIGH_ADDRESS_CELL)
     code.jump(66)
     code.jump_walked()
     code.crazy(102)
@@ -208,7 +211,7 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.crazy(57)
     code.return_walked(119, advance=1)
     code.jump_walked()
-    code.return_walked(36, advance=1)
+    code.return_walked(_HIGH_ADDRESS_CELL, advance=1)
     code.read()
     code.crazy()
     code.reset()
@@ -216,7 +219,7 @@ def _fold_second_group(code: _StartupEmitter) -> None:
     code.jump_walked(132)
     code.crazy(37)
     code.jump_walked()
-    code.jump(36)
+    code.jump(_HIGH_ADDRESS_CELL)
     code.read()
     code.crazy()
     code.jump()
@@ -281,7 +284,7 @@ def _fold_third_group(code: _StartupEmitter) -> None:
     code.jump_walked()
     code.rotate(37)
     code.jump_walked()
-    code.jump(36)
+    code.jump(_HIGH_ADDRESS_CELL)
     code.jump_walked()
     code.jump()
     code.rotate()
@@ -389,7 +392,7 @@ def _fold_fifth_group(code: _StartupEmitter) -> None:
     code.jump(52)
     code.crazy()
     code.rotate(_TWOS_CELL)
-    code.jump(131)
+    code.jump(_PALETTE_POINTER_CELL)
     code.jump_walked(108)
     code.jump()
     code.crazy()
@@ -426,7 +429,7 @@ def _fold_fifth_group(code: _StartupEmitter) -> None:
     code.crazy(86)
     code.jump(89)
     code.jump(52)
-    code.read(131)
+    code.read(_PALETTE_POINTER_CELL)
 
 
 def _read_suffix(code: _StartupEmitter) -> None:

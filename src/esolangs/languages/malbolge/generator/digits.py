@@ -226,14 +226,17 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
         # the three other hubs immediately below 3**9.
         seeds = {"n": (2 + 3 + 2 * 3**2 + 2 * 3**3, "K0 K2 rot rot rot")}
         for slot, label in enumerate("01x"):
-            g = 3**3 + 2 + 6 * (not slot & 1) + 18 * (not slot & 2)
+            g = 3**3 + 2
+            for bit in range(_HUB_LOW_TRITS):
+                if not slot & (1 << bit):
+                    g += 2 * 3 ** (bit + 1)
             seeds[label] = g, "K0 K2 rot"
     else:
         # K0 keeps just the 2s after the hub swap. Rotate trit 0 to
         # position 8, and place the slot's two bits at positions 0, 1.
         seeds = {
             label: (
-                3**3 + 3**2 + 3 + 2 + 9 * (slot & 1) + 27 * (slot >> 1),
+                _T_HELPERS["z1"] + 1 + _DIGIT_RADIX * ((slot & 1) + 3 * (slot >> 1)),
                 "K0 rot rot",
             )
             for slot, label in enumerate(_T_HUB_LABELS)
@@ -415,8 +418,8 @@ def _gadget_preimage(
     if read == 1:
         if u == 1:
             # Cell 2 must be 2; cells 0 and 1 give six free choices.
-            outer, inner = divmod(occurrence % 6, 3)
-            return 1 - outer, 2 - inner, 2
+            outer, inner = divmod(occurrence, 3)
+            return 1 - outer % 2, 2 - inner, 2
         return 2, 2, v
 
     if u == 0:
@@ -593,8 +596,9 @@ def _allocate_cells(layout: _Layout) -> _DCells:
     low, walked = _walker(used, _SOURCE_BYTES.start + 1), _walker(used)
     gadget = [[low(v) for v in init] for init in _d_inits()]
     s_cell = low()
-    # ``p`` under ``A = all-1`` takes 38 to 2 and keeps 2.
-    two = low(38)
+    # Raising the binary seed's units trit to two makes it the only
+    # trit that survives crazy with an all-ones accumulator.
+    two = low(_T_HELPERS["z0"] + 1)
     # ``p`` under ``A = all-2`` swaps 69 and 48.
     z_cell, to_48 = walked(), walked(_ZERO_OPERAND)
     seeds = {lab: walked(g) for lab, (g, _) in layout.seeds.items()}

@@ -36,6 +36,7 @@ from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
     _HIGH_NAVIGATION_WORDS,
     _HIGH_OPERAND_OFFSET,
+    _LEFT_OPERAND,
     _LONG_HIGH_ALIAS,
     _LONG_HUB,
     _LOOKUP,
@@ -48,6 +49,7 @@ from .packed_layout import (
     _PRIMARY_MASK,
     _PRIMARY_SLOTS,
     _PRINTERS,
+    _RIGHT_OPERAND,
     _ROWS_PER_PREFIX,
     _SHORT_HUB,
     _SPILL_SELECTOR,
@@ -62,7 +64,6 @@ from .spill import _spill_locations
 from .spill_routes import _write_spill_folds
 from .startup_routes import _startup, _write_startup
 
-_LEFT_OPERAND, _RIGHT_OPERAND = 39391, 39394
 # Request order follows the long-hub return operands, the coupled pair,
 # then the encrypted prefix and its spill selector.
 _SELECTOR_WORDS = (

@@ -11,6 +11,7 @@ from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
     _LONG_HUB,
     _ONES_CELL,
+    _READOUT_POINTER_CELL,
     _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
     _SHORT_HUB,
@@ -139,7 +140,7 @@ class _RouteEmitter:
     def return_to_readout(self) -> None:
         """Return through the low operands to D157, the readout register."""
         self.return_walked(_ONES_CELL - 1)
-        self.jump_to(_READOUT_REGISTER, via=134)
+        self.jump_to(_READOUT_REGISTER, via=_READOUT_POINTER_CELL)
 
     def return_to_rotation_seed(self) -> None:
         """Return through the low operands to D126, the rotation seed."""
