@@ -57,7 +57,6 @@ def _first_ones_cell() -> int:
 
 
 _FIRST_ONES_CELL = _first_ones_cell()
-_LOOKUP_MASK_CELL = 184
 _LOOKUP_OPERAND_OFFSET = 8
 _LOWER_SELECTOR_TURNS = 5
 _MIDDLE_SELECTOR_TURNS = 3
@@ -72,11 +71,12 @@ _UPPER_FOLD_SOURCE = _SUFFIX_SCRATCH + 1
 _READOUT_POINTER_CELL = _UPPER_FOLD_SOURCE + 1
 # Jumping to the spill skip leaves D on zero for its first data jump.
 _SKIP_SPILL_CELL = _ZERO_CELL - 1
-_MIDDLE_BRIDGE_CELL = 180
-_STAGED_MASK = 203
+_MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
+# Before the first write, jumping through the staged mask and stepping twice
+# reaches the walked pointer back to the rotation seed.
+_STAGED_MASK = _progression(_MIDDLE_MASK - 3, _ZERO_CELL + 1, _WORDS).start
 # The first input group writes both fold sources and then the staged mask.
 _LOWER_FOLD_SOURCE, _MIDDLE_FOLD_SOURCE = range(_STAGED_MASK - 2, _STAGED_MASK)
-_MIDDLE_MASK = _walked_link(_ROTATION_SEED_CELL)
 _PAYLOAD_DISPATCH_CELL = 209
 
 
@@ -101,6 +101,8 @@ _SPILL_WORD = _FOLD_SCRATCH + 2
 # The middle bridge follows the next walked link and steps once to
 # the return operand for the register just before all-ones.
 _BRIDGE_SCRATCH = _register_before_return(_walked_link(_ONES_CELL - 1) - 1)
+# After the bridge mix, one forward step reaches the scratch rotation.
+_MIDDLE_BRIDGE_CELL = _BRIDGE_SCRATCH - 2
 # The middle rejoin jumps through the next cell. The lower exit takes one
 # extra forward step to use the same link to the rotation seed's neighbor.
 _MIDDLE_REJOIN_CELL = _register_before_return(_ROTATION_SEED_CELL - 1)
@@ -212,6 +214,8 @@ _LOOKUP_REJOIN_CELL = (
 )
 _MIDDLE_EXIT_CELL = _LOOKUP_REJOIN_CELL - 1
 _REJOIN_SEED_CELL = _MIDDLE_EXIT_CELL - 1
+# The lookup mask mix advances directly to the rejoin seed rotation.
+_LOOKUP_MASK_CELL = _REJOIN_SEED_CELL - 1
 
 # The suffix selects trit four in the printer band. Walking to the tap
 # advances C and D together, so the same tap locates the printer entry.
