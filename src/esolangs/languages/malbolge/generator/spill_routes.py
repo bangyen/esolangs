@@ -18,6 +18,7 @@ from .packed_layout import (
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
+    _SPILL_DISPATCH_CELL,
     _SPILL_SELECTOR,
     _SPILL_WORD,
     _TWOS_CELL,
@@ -25,73 +26,78 @@ from .packed_layout import (
 )
 from .route_emitter import _KnownRoute, _RouteEmitter
 
+_LOWER_FOLD_SOURCE = 201
+_MIDDLE_FOLD_SOURCE = 202
+_FOLD_SCRATCH = 147
+_LOWER_MASK = 143
+_MIDDLE_MASK = 48
+
 
 def _lower_return(code: _RouteEmitter, target: int) -> None:
     pointer = code.pointer
     if pointer <= target:
         return
-    if pointer >= 202:
+    if pointer > _LOWER_FOLD_SOURCE:
         code.jump_walked(208)
-    elif pointer >= 199:
+    elif pointer > _ZERO_CELL:
         code.jump_walked(200)
         code.return_walked(_ROTATION_SEED_CELL)
-    elif pointer == 168:
-        code.return_walked(48)
+    elif pointer == _SPILL_DISPATCH_CELL + 1:
+        code.return_walked(_MIDDLE_MASK)
         code.jump_walked()
-    elif pointer >= 148:
+    elif pointer > _FOLD_SCRATCH:
         code.jump_walked(151)
         code.return_walked(_ROTATION_SEED_CELL)
     else:
-        assert pointer == 144
-        code.jump_walked(144)
-        code.jump_walked(72)
+        assert pointer == _LOWER_MASK + 1
+        code.jump_walked()
+        code.return_walked(_ROTATION_SEED_CELL - 1)
 
 
 def _mid_return(code: _RouteEmitter, target: int) -> None:
     pointer = code.pointer
-    if pointer == 49:
+    if pointer == _MIDDLE_MASK + 1:
         code.return_walked(_ONES_CELL - 1)
     elif pointer <= target:
         return
-    elif pointer >= 199:
-        if target == 48:
+    elif pointer > _ZERO_CELL:
+        if target == _MIDDLE_MASK:
             code.jump_walked(200)
         else:
             code.jump_walked(208)
-    elif pointer == 168:
-        code.jump_walked(168)
+    elif pointer == _SPILL_DISPATCH_CELL + 1:
+        code.jump_walked()
         code.return_walked(_ONES_CELL - 1)
-    elif pointer >= 150:
+    elif pointer > _SPILL_WORD:
         code.jump_walked(151)
         code.return_walked(_ONES_CELL - 1)
-    elif target == 48:
+    elif target == _MIDDLE_MASK:
         code.jump_walked(_PALETTE_POINTER_CELL)
-        code.jump_walked(106)
+        code.jump_walked()
     else:
-        assert target == 126
+        assert target == _ROTATION_SEED_CELL
         code.return_walked(_HIGH_ADDRESS_CELL)
-        code.jump_walked(39)
-        code.jump_walked(72)
+        code.reset()
 
 
 def _upper_return(code: _RouteEmitter, target: int) -> None:
     pointer = code.pointer
     if pointer <= target:
         return
-    if pointer >= 199:
+    if pointer > _ZERO_CELL:
         code.jump_walked(200)
         code.return_walked(_ROTATION_SEED_CELL)
-    elif pointer == 168:
-        code.return_walked(48)
+    elif pointer == _SPILL_DISPATCH_CELL + 1:
+        code.return_walked(_MIDDLE_MASK)
         code.jump_walked()
-    elif pointer >= 148:
+    elif pointer > _FOLD_SCRATCH:
         code.jump_walked(151)
         code.return_walked(_ROTATION_SEED_CELL)
-    elif pointer >= 137:
+    elif pointer > _MARKER_SEED_CELL:
         code.return_walked(_ROTATION_SEED_CELL)
     else:
         code.jump_walked(_PALETTE_POINTER_CELL)
-        code.jump_walked(106)
+        code.jump_walked()
         code.return_walked(_ROTATION_SEED_CELL)
 
 
@@ -101,11 +107,11 @@ def _lower_fold(source: bytearray) -> _KnownRoute:
     code = marker.branch(pointer)
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
-    code.walk(201)
+    code.walk(_LOWER_FOLD_SOURCE)
     code.return_to = _lower_return
-    mask, word = 143, _SPILL_WORD
+    mask, word = _LOWER_MASK, _SPILL_WORD
     ones, twos, zero = _ONES_CELL, _TWOS_CELL, _ZERO_CELL
-    code.mix(201, 147)
+    code.mix(_LOWER_FOLD_SOURCE, _FOLD_SCRATCH)
     code.mix(twos, mask)
     code.rotate(mask)
     code.mix(zero, mask)
@@ -126,11 +132,11 @@ def _middle_fold(source: bytearray) -> _KnownRoute:
     code = marker.branch(pointer)
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.return_walked(_ROTATION_SEED_CELL)
-    code.walk(202)
+    code.walk(_MIDDLE_FOLD_SOURCE)
     code.return_to = _mid_return
-    mask, word, seed = 48, _SPILL_WORD, _ROTATION_SEED_CELL
+    mask, word, seed = _MIDDLE_MASK, _SPILL_WORD, _ROTATION_SEED_CELL
     ones, twos, zero = _ONES_CELL, _TWOS_CELL, _ZERO_CELL
-    code.mix(202, 147)
+    code.mix(_MIDDLE_FOLD_SOURCE, _FOLD_SCRATCH)
     code.mix(zero, mask)
     code.mix(twos, mask)
     code.crazy(word)
@@ -158,7 +164,7 @@ def _upper_fold(source: bytearray) -> _KnownRoute:
     mask, word = _MARKER_SEED_CELL, _SPILL_WORD
 
     code.rotate(133)
-    code.crazy(147)
+    code.crazy(_FOLD_SCRATCH)
     for operand in (twos, zero, twos, ones):
         code.mix(operand, mask)
     code.crazy(word)
