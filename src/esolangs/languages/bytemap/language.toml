@@ -70,18 +70,13 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the reader, longest page dispatch or tree path, print and halt" }
 
 [resource_evidence.workspace]
-# Written cells: the counters and their scratch, at most five bytes
-# for the chosen strip and print. A passed page zeroes its header.
-# The tree writes one byte at each read site's coordinate.
-cases = [
-    { through = 59, expression = "60n + 40" },
-    { expression = "60n+40+16(n+2)^2+1024" },
-]
-exact = false
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.bytemap.proof_workspace:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums the pointer, written cells and input cursor peaks on a feasible row" }
 
 [resource_evidence.scaling]
 # Through n=11 all projections use one reader segment; dropping inputs
