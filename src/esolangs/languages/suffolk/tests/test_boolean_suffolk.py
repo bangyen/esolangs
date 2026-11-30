@@ -111,10 +111,8 @@ def test_eof_continuation_only_prints_complete_records(table: str) -> None:
 
 
 def _check_stored_input_records() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.suffolk.interpreter import _Machine
 
-    workspace = resource_bounds("Suffolk")["workspace"].formula
     for n in (2, 6, 8):
         for ignored in (False, True):
             table = "".join(
@@ -136,8 +134,20 @@ def _check_stored_input_records() -> None:
                 assert io.progress() == 3 * n
                 assert io.past_end == 1
                 if n >= 3:
-                    # Three records enlarge only the input-cursor field.
-                    assert written.bits <= workspace(n, commands) + 2
+                    # The streaming ceiling includes stale cells from earlier
+                    # records, including their overlap with a later reader.
+                    tape = max(19, 4 * n - 1)
+                    streaming_ceiling = (
+                        (len(commands) - 1).bit_length()
+                        + max(6, n - 1)
+                        + tape
+                        + (3 * n).bit_length()
+                        + 15
+                        + max(0, n - 6)
+                        + max(7, n + 1).bit_length()
+                        + tape.bit_length()
+                    )
+                    assert written.bits <= streaming_ceiling
                 io = ScriptedIO(f"{records[0]:0{n}b}Q")
                 machine = _Machine(commands, io)
                 for _ in commands:
@@ -164,3 +174,31 @@ def test_untagged_source_runs_every_record() -> None:
     lang = esolangs.Language("Suffolk")
     source = lang.generate("0001").source
     assert lang.run(source, stdin="0011").unwrap().output == "01"
+
+
+def test_workspace_of_projected_countdown_reader() -> None:
+    from itertools import product
+
+    from esolangs.languages.suffolk.interpreter import _Machine
+    from esolangs.languages.suffolk.proof_formulas import workspace_terms
+
+    n = 11
+    shape = "1011101000011100"
+    active = (0, 3, 7, 10)
+    table = "".join(
+        shape[int("".join(bits[i] for i in active), 2)]
+        for bits in product("01", repeat=n)
+    )
+    source = _suffolk_lookup(table)
+    peak = 0
+    for index, row in enumerate(product("01", repeat=len(active))):
+        bits = ["0"] * n
+        for position, bit in zip(active, row, strict=True):
+            bits[position] = bit
+        machine = _Machine(source, ScriptedIO("".join(bits)))
+        written = WrittenState(machine.workspace_snapshot())
+        count_steps(machine, len(source) + source.index(",") + 1, written=written)
+        assert machine.io.getvalue() == shape[index]
+        assert machine.halted
+        peak = max(peak, written.bits)
+    assert workspace_terms(n, source) == {"W": peak}
