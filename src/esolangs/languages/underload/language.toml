@@ -89,12 +89,13 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: n slots, 9 a level, carries" }
 
 [resource_evidence.workspace]
-expression = "24L + 168T + 32n - 168 + bl(2L+14T+6n-14)"
-exact = false
+expression = "P"
+source_terms = { names = ["P"], provider = "esolangs.languages.underload.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: spliced program, stack" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts splice, stack and cursor peaks" }
 
 [resource_evidence.scaling]
 # The 241-character five-input subtree ceiling comes from
