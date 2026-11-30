@@ -644,6 +644,7 @@ class _Startup(NamedTuple):
     hub_masks: dict[int, int]
     middle_exit: int
     lookup_rejoin: int
+    marker_operands: dict[int, int]
 
     def route(self, pointer: int | None) -> _RouteEmitter:
         return _RouteEmitter(pointer, self.hub_masks)
@@ -705,6 +706,11 @@ def _startup() -> _Startup:
         masks,
         code.landing(_MIDDLE_EXIT_CELL),
         code.landing(_LOOKUP_REJOIN_CELL),
+        {
+            cell: code.landing(cell)
+            for cell in code.memory
+            if code.memory[cell] is not None and cell <= _ONES_CELL
+        },
     )
 
 
