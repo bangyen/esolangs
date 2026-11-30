@@ -94,7 +94,9 @@ def test_split_factory_rejects_raw_source_and_options():
     check_split_factory_rejections(prepare_machine, ["@"])
 
 
-@pytest.mark.parametrize("n", [4, 8])
+# n=8 measures 9 tables x 256 rows of VM execution (7.5s serial here,
+# 5.4s on CI), so it is medium; n=4 is 0.09s.
+@pytest.mark.parametrize("n", [4, pytest.param(8, marks=pytest.mark.medium)])
 def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: one cell a command from the corner, sixteen commands."""
     t = 1 << n

@@ -111,7 +111,9 @@ def _check_single_accumulator_boundaries() -> None:
                     assert written.bits <= workspace(n, commands)
 
 
-@pytest.mark.parametrize("n", [4, 8])
+# n=8 measures 10 tables x 256 rows of VM execution (6.4s serial here,
+# 6.4s on CI), so it is medium; n=4 is 0.10s.
+@pytest.mark.parametrize("n", [4, pytest.param(8, marks=pytest.mark.medium)])
 def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: one of six letters a command, run from the first."""
     t = 1 << n

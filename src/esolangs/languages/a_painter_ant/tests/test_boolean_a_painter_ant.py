@@ -275,7 +275,9 @@ def _check_near_unanimity() -> None:
                     assert io.input_char() == ord("Q")
 
 
-@pytest.mark.parametrize("n", [4, 8])
+# n=8 measures 12 tables x 256 rows of VM execution (6.8s serial here,
+# 5.8s on CI), so it is medium; n=4 is 0.07s.
+@pytest.mark.parametrize("n", [4, pytest.param(8, marks=pytest.mark.medium)])
 def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: one of ten letters a command."""
     t = 1 << n
