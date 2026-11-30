@@ -80,12 +80,13 @@ version = 2
 construction = "esolangs.languages.for_thorn.generator:for_thorn_request"
 
 [resource_evidence.execution]
-expression = "6T + 12n - 3"
-exact = false
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.for_thorn.proof_formulas:execution_terms" }
+exact = true
 arities = [3, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: define each scope once; dispatch ends in literals or bit arithmetic" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E prices setup and the longest scope path" }
 
 [resource_evidence.workspace]
 expression = "(2n+364)T + 43n + 2bl(n)"
