@@ -280,6 +280,7 @@ def _prime_pointer(
     *returns: int,
     at: int | None = None,
     walks: tuple[int, ...] = (),
+    follow: int = 0,
 ) -> None:
     """Apply the mask twice with the intervening pointer return."""
     cell = code.pointer if at is None else at
@@ -302,16 +303,20 @@ def _prime_pointer(
     for operand in (*returns, *reversed(tail)):
         approach(operand)
         code.jump(operand)
+    for _ in range(follow):
+        code.jump()
     approach(cell)
     code.crazy(cell)
     assert code.memory[cell] == code.accumulator == _ALL1
 
 
-def _prime_to_return(code: _StartupEmitter, count: int, *returns: int) -> None:
+def _prime_to_return(
+    code: _StartupEmitter, count: int, *returns: int, follow: int = 0
+) -> None:
     """Prime consecutive cells through the shared return immediately after them."""
     shared = code.pointer + count
     for _ in range(count):
-        _prime_pointer(code, shared, *returns)
+        _prime_pointer(code, shared, *returns, follow=follow)
 
 
 def _prime_hub_operands(code: _StartupEmitter) -> None:
@@ -343,7 +348,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump()
     _prime_pointer(code, walks=(2,))
     _prime_pointer(code, walks=(1, 3, 0))
-    _prime_pointer(code, 117, at=116)
+    _prime_pointer(code, at=116, follow=1)
     _prime_pointer(code, walks=(2,))
     code.skip(2)
     _prime_to_return(code, 3)
@@ -369,18 +374,17 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, at=67, walks=(1, 1, 5))
     code.jump_walked(69)
     code.jump_walked()
-    _prime_pointer(code, 48, 126)
-    _prime_pointer(code, 50, 69, at=49)
-    _prime_pointer(code, 54, 41, _HIGH_ADDRESS_CELL)
+    _prime_pointer(code, _walked_link(_ROTATION_SEED_CELL), follow=1)
+    _prime_pointer(code, at=49, follow=2)
+    _prime_pointer(code, 54, _walked_link(_HIGH_ADDRESS_CELL), follow=1)
     code.return_walked(_ONES_CELL - 1)
     _prime_pointer(code, _PALETTE_POINTER_CELL, walks=(1,))
     code.jump()
     code.jump(_PREFIX_RETURN)
-    _prime_pointer(code, _INPUT_MASK_POINTER + 1, 87)
-    _prime_pointer(code, _INPUT_MASK_POINTER + 1, 87, at=_INPUT_MASK_POINTER)
-    for _ in range(2):
-        _prime_pointer(code, 65, 47)
-    _prime_pointer(code, 70, 116, at=69)
+    _prime_pointer(code, _INPUT_MASK_POINTER + 1, follow=1)
+    _prime_pointer(code, _INPUT_MASK_POINTER + 1, at=_INPUT_MASK_POINTER, follow=1)
+    _prime_to_return(code, 2, follow=1)
+    _prime_pointer(code, at=69, follow=2)
     code.crazy()
     code.jump_walked()
     code.jump()
@@ -393,7 +397,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump_walked()
     _prime_pointer(code, 103, at=100)
     _prime_pointer(code, at=102)
-    _prime_pointer(code, 106, 48, 126)
+    _prime_pointer(code, 106, _walked_link(_ROTATION_SEED_CELL), follow=1)
     code.return_walked(_SELECTOR_POINTER_CELL, advance=1, links=1)
     _prime_pointer(
         code, 116, _PREFIX_SHADOW, 58, selector_link, at=_SELECTOR_POINTER_CELL + 1
@@ -401,7 +405,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump(116)
     code.jump(_PREFIX_RETURN)
     code.jump_walked(65)
-    _prime_pointer(code, 41, _HIGH_ADDRESS_CELL, at=53)
+    _prime_pointer(code, _walked_link(_HIGH_ADDRESS_CELL), at=53, follow=1)
     code.crazy()
     code.return_walked(_INPUT_MASK_POINTER, advance=2, links=1)
     code.walk(65)
@@ -756,5 +760,7 @@ def _write_startup(source: bytearray) -> None:
     for address in _PALETTE:
         source[address] = _char_for("v", address)
 
-    # Cold operands shared with the palette and the dispatch entries.
-    source[4252] = _char_for("p", 4252)
+    # The shadow jumps through this cold glyph to the walked link for
+    # the high-address cell. The adjacent palette path mixes the same word.
+    glyph = _walked_link(_HIGH_ADDRESS_CELL) - 1
+    source[_glyph_address("p", glyph, _PACKED_PREFIX)] = glyph
