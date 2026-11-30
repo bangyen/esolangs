@@ -105,12 +105,13 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; affine transfer loops above four inputs" }
 
 [resource_evidence.workspace]
-expression = "2n + 5 + 3bl(n) + (n+1)bl(L)"
-exact = false
+expression = "P + bl(L) + bl(2n-1) + bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.painfuck.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: 2n + 2 cells, loop stack ≤ n" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P prices tape, pointer and loop peaks" }
 
 [resource_evidence.scaling]
 expression = "31T/2+3n-21"
