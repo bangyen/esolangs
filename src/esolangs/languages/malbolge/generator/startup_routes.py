@@ -5,7 +5,14 @@ from typing import NamedTuple
 
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
 
-from .isa import _ALL1, _ASCII_BIT_TRITS, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for
+from .isa import (
+    _ALL1,
+    _ASCII_BIT_TRITS,
+    _DIGIT_RADIX,
+    _ENCODING_PERIOD,
+    _SOURCE_BYTES,
+    _char_for,
+)
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _LONG_HUB,
@@ -631,11 +638,14 @@ def _write_reset_seed(source: bytearray) -> int:
     # Both seeds rotate to the same low quotient with opposite high trits.
     place("*", ord("0") + 2)
     place("*", ord("0"))
-    # The remaining crazy chain restores zero for the first pointer jump.
+    # Keep the printable prefix 11 in ternary and clear the next trit.
+    # A low digit 22 leaves just that digit in A. The adjacent glyph
+    # makes A all ones except for its low 2, which digit 10 clears.
+    prefix = _SOURCE_BYTES[-1] // high_place * high_place
     place("p", _SOURCE_BYTES[-1])
-    place("p", 116)
+    place("p", prefix + _DIGIT_RADIX - 1)
     place("p", _char_for("p", pc))
-    place("p", 111)
+    place("p", prefix + 3)
     place("j", _FIRST_INPUT_LANDING - 1)
     return pc
 
