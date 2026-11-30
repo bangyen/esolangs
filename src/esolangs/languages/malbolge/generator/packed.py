@@ -78,10 +78,21 @@ _SHORT = ("ojojjjo*oopp", "ojojjooojo*oopp")
 _LONG = ("ojoooooooojojojjooojo*oopp", "ojoooooooojojojjjo*oopp")
 
 
+class _PayloadLocation(NamedTuple):
+    primary: int
+    spill: int
+    spill_slot: int
+
+    def word_and_slot(self, suffix: int) -> tuple[int, int]:
+        if suffix == 3:
+            return self.spill, self.spill_slot
+        return self.primary, suffix
+
+
 class _Decoder(NamedTuple):
     source: bytes
     hubs: tuple[int, ...]
-    locations: tuple[tuple[int, int, int], ...]
+    locations: tuple[_PayloadLocation, ...]
     occupied: bytes
     columns: dict[int, list[int]]
 
@@ -280,7 +291,7 @@ def _write_fixed_decoder(source: bytearray) -> None:
 
 def _allocate_payloads(
     source: bytearray, readouts: tuple[int, ...]
-) -> tuple[tuple[tuple[int, int, int], ...], bytes, dict[int, list[int]]]:
+) -> tuple[tuple[_PayloadLocation, ...], bytes, dict[int, list[int]]]:
     """Place spill markers and collect the occupied slots and columns."""
     spill_locations = _spill_locations(source, readouts, _SOURCE_OPS)
     used = bytearray(_WORDS)
@@ -289,7 +300,7 @@ def _allocate_payloads(
         bank, residue = divmod(w, _BANK)
         local, slot = spill_locations[residue]
         spill = bank * _BANK + local
-        locations.append((w + 1, spill, slot))
+        locations.append(_PayloadLocation(w + 1, spill, slot))
         used[w + 1] = 7
         used[spill] |= 1 << slot
     columns: defaultdict[int, list[int]] = defaultdict(list)
@@ -441,8 +452,8 @@ def _selector_groups() -> tuple[_SelectorGroup, ...]:
     for rows in _ROWS:
         words: defaultdict[int, list[tuple[int, int]]] = defaultdict(list)
         for bit, row in enumerate(rows):
-            primary, spill, slot = decoder.locations[row // 4]
-            word, word_bit = (spill, slot) if row % 4 == 3 else (primary, row % 4)
+            prefix, suffix = divmod(row, 4)
+            word, word_bit = decoder.locations[prefix].word_and_slot(suffix)
             words[word].append((word_bit, bit))
         groups.append(dict(words))
     return tuple(groups)

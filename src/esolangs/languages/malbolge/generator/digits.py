@@ -517,9 +517,18 @@ def _digits(n: int) -> _Digits:
     layout = _short_layout(first_table, last_table) if short else _full_layout()
     cells = _allocate_cells(layout)
     occupied = set(tables)
-    main, pointer, stubs, claimed = _start_readout(
-        layout, cells, occupied, packed=not short
+    _, pointer = _pointers(_D_LABEL, _seed_values(layout).items(), single=True)
+    claimed: set[int] = set()
+    data, stubs = _hub_layout(
+        _hubs(layout),
+        occupied,
+        _D_FLOOR,
+        cells.builds,
+        packed=not short,
+        claimed=claimed,
     )
+    main, _ = _main_planner(data)
+    _emit_digit_setup(main, cells)
     walked = _continuation_cells(cells)
     _paginate(main, cells, walked, n, first_table, claimed | occupied)
     _emit_digit_groups(main, n, cells)
@@ -658,32 +667,6 @@ def _emit_digit_setup(main: _Planner, cells: _DCells) -> None:
         helper,
         (helper["all1"], helper["all2"], cells.s_cell, cells.z_cell),
     )
-
-
-class _ReadoutSetup(NamedTuple):
-    main: _Planner
-    pointer: dict[int, int]
-    stubs: dict[int, str]
-    claimed: set[int]
-
-
-def _start_readout(
-    layout: _Layout, cells: _DCells, occupied: set[int], *, packed: bool
-) -> _ReadoutSetup:
-    """Place readout hubs and stubs, then initialize the main planner."""
-    _, pointer = _pointers(_D_LABEL, _seed_values(layout).items(), single=True)
-    claimed: set[int] = set()
-    data, stubs = _hub_layout(
-        _hubs(layout),
-        occupied,
-        _D_FLOOR,
-        cells.builds,
-        packed=packed,
-        claimed=claimed,
-    )
-    main, _ = _main_planner(data)
-    _emit_digit_setup(main, cells)
-    return _ReadoutSetup(main, pointer, stubs, claimed)
 
 
 def _emit_labels(
