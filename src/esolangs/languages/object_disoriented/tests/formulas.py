@@ -106,8 +106,3 @@ def _worst(n: int, _: str = "") -> int:
 def scaling_terms(n: int, text: str) -> dict[str, int]:
     """Price the exact low-arity profile or the shared upper envelope."""
     return {"H": _worst(n) if 2 <= n <= 8 else _shared(n, text)}
-
-
-def workspace_terms(_: int, text: str) -> dict[str, int]:
-    """Count code IDs that may be live in frames or cells."""
-    return {"C": 3 + text.count("n") + text.count("d")}
