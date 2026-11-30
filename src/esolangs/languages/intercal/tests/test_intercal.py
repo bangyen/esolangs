@@ -1036,3 +1036,9 @@ def _check_wide_chance() -> None:
                 assert result.steps == steps
     finally:
         sys.set_int_max_str_digits(previous)
+
+
+def test_deep_select_chain() -> None:
+    # Right-associating 2 ~ (3 ~ 2) gives zero; (2 ~ 3) ~ 2 gives one.
+    expression = "#2~#3~#2" + "~#65535" * 2000
+    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "_\n\n"

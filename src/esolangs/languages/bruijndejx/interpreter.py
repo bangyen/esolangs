@@ -103,8 +103,9 @@ class _Builder:
         self.right.append(right)
         return len(self.kind) - 1
 
-    def expression(self, tokens: list[str], at: int, close: str) -> tuple[int, int]:
-        """Parse postfix tokens from ``at`` to ``close``; return term and end."""
+    def expression(self, tokens: list[str]) -> int:
+        """Compile one postfix expression using one operand stack per lambda."""
+        parents: list[list[int]] = []
         stack: list[int] = []
 
         def apply() -> None:
@@ -113,14 +114,18 @@ class _Builder:
             function = stack.pop()
             stack.append(self.term(_APP, function, stack.pop()))
 
-        while at < len(tokens) and tokens[at] != close:
-            token = tokens[at]
-            at += 1
+        def finish() -> int:
+            while len(stack) > 1:
+                apply()
+            return stack[0] if stack else self.term(_IDX, 0)
+
+        for token in tokens:
             if token == "[":
-                body, at = self.expression(tokens, at, "]")
-                if at == len(tokens):
-                    raise syntax_error("unclosed '['", "close each '[' with ']'")
-                at += 1
+                parents.append(stack)
+                stack = []
+            elif token == "]" and parents:
+                body = finish()
+                stack = parents.pop()
                 stack.append(self.term(_LAM, body))
             elif token in ".:":
                 for _ in range(1 + (token == ":")):
@@ -137,9 +142,9 @@ class _Builder:
                     f"unexpected {token!r} inside an expression",
                     "write '=' only after a declaration's name; ']' closes a '['",
                 )
-        while len(stack) > 1:
-            apply()
-        return (stack[0] if stack else self.term(_IDX, 0)), at
+        if parents:
+            raise syntax_error("unclosed '['", "close each '[' with ']'")
+        return finish()
 
 
 def _parse(code: str) -> _Image:
@@ -170,11 +175,7 @@ def _parse(code: str) -> _Image:
                 "name each declaration: Name = expression",
             )
         body = item[2:] if named else item
-        term, end = builder.expression(body, 0, "")
-        if end < len(body):
-            raise syntax_error(
-                f"stray {body[end]!r}", "pair each ']' with an earlier '['"
-            )
+        term = builder.expression(body)
         if named:
             if item[0] in declared:
                 raise syntax_error(

@@ -69,6 +69,16 @@ def _select(value: int, mask: int) -> int:
     return result
 
 
+def _mingle(left: int, right: int) -> int:
+    if left > _ONESPOT_MAX or right > _ONESPOT_MAX:
+        raise _fail(
+            "E533",
+            "INTERCAL mingle needs two onespot values",
+            hint="use two 16-bit onespot values as mingle operands",
+        )
+    return (_spread(left) << 1) | _spread(right)
+
+
 def _evaluate(
     node: _Node, scalars: Mapping[_Key, int], arrays: Mapping[_Key, _Array]
 ) -> _Value:
@@ -84,17 +94,24 @@ def _evaluate(
     if tag == "$":
         left, _ = _evaluate(node.arg1, scalars, arrays)
         right, _ = _evaluate(node.arg2, scalars, arrays)
-        if left > _ONESPOT_MAX or right > _ONESPOT_MAX:
-            raise _fail(
-                "E533",
-                "INTERCAL mingle needs two onespot values",
-                hint="use two 16-bit onespot values as mingle operands",
-            )
-        return (_spread(left) << 1) | _spread(right), 32
+        return _mingle(left, right), 32
     if tag == "~":
         left, _ = _evaluate(node.arg1, scalars, arrays)
         right, width = _evaluate(node.arg2, scalars, arrays)
         return _select(left, right), width
+    if tag == "binary":
+        # Read operands left to right, then apply operators right to left.
+        operands = [
+            (operator, _evaluate(operand, scalars, arrays)[0])
+            for operator, operand in node.arg1
+        ]
+        right, width = _evaluate(node.arg2, scalars, arrays)
+        for operator, left in reversed(operands):
+            if operator == "~":
+                right = _select(left, right)
+            else:
+                right, width = _mingle(left, right), 32
+        return right, width
     data, index = _element(node, scalars, arrays)
     return data.get(index, 0), _WIDTH[node.arg1]
 

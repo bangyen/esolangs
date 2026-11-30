@@ -314,10 +314,21 @@ class _Parser:
         """Parse an expression; binary operators right-associate (0.26+)."""
         left = self.unambiguous()
         char = self.peek()
-        if char and char in _MINGLES + "~":
+        if not char or char not in _MINGLES + "~":
+            return left
+        operator = "$" if char in _MINGLES else "~"
+        self.at += 1
+        right = self.unambiguous()
+        char = self.peek()
+        if not char or char not in _MINGLES + "~":
+            return _node(operator, left, right)
+        operands = [(operator, left)]
+        while char and char in _MINGLES + "~":
+            operands.append(("$" if char in _MINGLES else "~", right))
             self.at += 1
-            return _node("$" if char in _MINGLES else "~", left, self.expression())
-        return left
+            right = self.unambiguous()
+            char = self.peek()
+        return _node("binary", tuple(operands), right)
 
     def separated[T](self, item: Callable[[], T]) -> tuple[T, ...]:
         items = [item()]
