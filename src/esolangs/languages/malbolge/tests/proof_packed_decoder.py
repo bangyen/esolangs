@@ -136,7 +136,7 @@ def _masks(domains: dict[int, list[_Choice]]) -> tuple[int, ...]:
     masks = {}
     for options in domains.values():
         rows = sorted(options[0][1])
-        group = next((g for g in packed._ROWS if set(g) <= set(rows)), ())
+        group = next((g for g in packed._selector_rows() if set(g) <= set(rows)), ())
         patterns = {
             sum(answers[r] << i for i, r in enumerate(group)) for _, answers in options
         }
@@ -145,7 +145,7 @@ def _masks(domains: dict[int, list[_Choice]]) -> tuple[int, ...]:
         assert len(full) == len(patterns) << (len(rows) - len(group))
         if group:
             masks[group] = sum(1 << v for v in patterns)
-    return tuple(masks[g] for g in packed._ROWS)
+    return tuple(masks[g] for g in packed._selector_rows())
 
 
 def _certify(physical: int, width: int) -> int:

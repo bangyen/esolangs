@@ -9,6 +9,7 @@ from esolangs.languages.malbolge.generator.lookup_domains import _glyph_domains
 from esolangs.languages.malbolge.generator.packed import _SOURCE_OPS, _decoder
 
 from .packed_layout import (
+    _MIN_COLUMN_MARKER,
     _SHORT_HUB,
     _TAPS,
     _column_marker,
@@ -49,7 +50,7 @@ def _markers(column: int) -> Iterator[tuple[Role, int]]:
     for op in _ACTIVE:
         glyph = _char_for(op, _column_marker(column))
         lane = (2 - glyph) % 3
-        if glyph >= 83 and lane in _ORDINARY:
+        if glyph >= _MIN_COLUMN_MARKER and lane in _ORDINARY:
             yield (lane, op), glyph
 
 
@@ -65,7 +66,7 @@ def _alphabet(
 ) -> Alphabet | None:
     word = column + 1
     reads = tuple(
-        tuple(_tap(word, _char_for(op, word), marker, i) for i in range(3))
+        tuple(_tap(word, _char_for(op, word), marker, i) for i in range(len(_TAPS)))
         for op in _ACTIVE
     )
     if not all(
@@ -104,7 +105,7 @@ def geometry() -> Geometry:
         assert covered
     for word, allowed in _SOURCE_OPS.items():
         column = _word_column(word)
-        slots = tuple(i for i in range(3) if decoder.occupied[word] >> i & 1)
+        slots = tuple(i for i in range(len(_TAPS)) if decoder.occupied[word] >> i & 1)
         contacts = []
         for role, marker in _markers(column):
             if (

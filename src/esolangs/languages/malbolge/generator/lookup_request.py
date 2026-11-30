@@ -17,7 +17,7 @@ from esolangs.languages.malbolge.generator.packed import (
     _selector_groups,
 )
 
-from .lookup_diagram import PHASES, Checkpoint, Diagram
+from .lookup_diagram import _NODE_LIMIT, PHASES, Checkpoint, Diagram
 from .lookup_elimination import Factor, eliminate, reconstruct
 from .lookup_geometry import Geometry, geometry
 from .lookup_independent import (
@@ -46,7 +46,6 @@ _PAIR_GUARDS = {_LEFT_OPERAND: (_SAFE_LEFT_OP, 0), _RIGHT_OPERAND: (_SAFE_RIGHT_
 _PHASE_BLOCKS = tuple(
     sum(1 << phase for phase in block) for block in batched(PHASES, 2)
 )
-_NODE_LIMIT = 400_000
 
 
 class SelectorBits(NamedTuple):

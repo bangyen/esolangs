@@ -91,6 +91,8 @@ from .emitter import _Page, _Planner, _valid_chars
 from .isa import (
     _CONSTS,
     _ONE_OPERAND,
+    _SOURCE_BYTES,
+    _WORD_TRITS,
     _WORDS,
     _ZERO_OPERAND,
     _printable_slot,
@@ -125,7 +127,7 @@ def _digit_gadget() -> tuple[str, ...]:
 _GADGET = _digit_gadget()
 
 #: Gadget groups, one digit each.
-_D_GROUPS = 5
+_D_GROUPS = _WORD_TRITS // 2
 #: Trits 1..3 of the reads ``'0'`` and ``'1'`` (48, 49), which agree there.
 _READ_TRITS = (1, 2, 1)
 #: A trit of ``S`` already holding a digit, in :func:`_fold`.
@@ -141,9 +143,11 @@ _D_SWAP_V = _D_GROUPS - 1
 _D_SWAP_U = _HUB_LOW_TRITS // 2
 #: Stubs, hub characters and the navigation's data cells sit at or above
 #: this, the code below: no readout has top digit ``(0, 0)``.
-_D_FLOOR = 3**8
+_D_FLOOR = 3 ** (_WORD_TRITS - 2)
 #: The labelled pointer cells.
-_D_LABEL = {t + 34: lab for t, lab in enumerate(_T_LABELS) if lab in "01xn"}
+_D_LABEL = {
+    t: lab for t, lab in enumerate(_T_LABELS, _SOURCE_BYTES.start + 1) if lab in "01xn"
+}
 #: Each label's seed ``g`` (:func:`~.core._seed_g`).
 _D_SEEDS = {lab: _seed_g(m) for m, lab in enumerate(_T_HUB_LABELS, 1)}
 
@@ -155,7 +159,7 @@ _D_SEEDS = {lab: _seed_g(m) for m, lab in enumerate(_T_HUB_LABELS, 1)}
 #: ``_SHORT_MAX`` get their own layout over their own tables: 14 holds
 #: ``'1','0'`` (tables 6562..19674), 15 holds ``'0'`` (tables 19684..52479;
 #: ``'1'`` would reach 59,039); 16 fills the store.
-_SHORT_MAX = 15
+_SHORT_MAX = _DIGITS_N - 1
 
 
 def _low_top_reads() -> tuple[int, int, int]:
@@ -166,7 +170,11 @@ def _low_top_reads() -> tuple[int, int, int]:
     u = (top // 3 - 1) % 3
     # v=0 forces z=1 and xy=0. Then u=1+x-y fixes both other reads.
     difference = u - 1
-    return 48 + max(difference, 0), 48 + max(-difference, 0), 48 + int(v == 0)
+    return (
+        ord("0") + max(difference, 0),
+        ord("0") + max(-difference, 0),
+        ord("0") + int(v == 0),
+    )
 
 
 _TOP_HELD = _low_top_reads()
@@ -194,7 +202,7 @@ def _block_mid_stub(block: int) -> tuple[int, str]:
     # Use the largest printable quotient (4 = 11 ternary) to clear
     # the lowest two ones and leave the most room after the stub.
     band = block // 3
-    prefix = 126 // 3**3
+    prefix = _SOURCE_BYTES[-1] // 3**3
     return prefix * 3**3 + _s01(band) % 3**3, "rot rot rot"
 
 
@@ -303,7 +311,7 @@ def _held_read(group: int, held: int, index: int) -> int:
     # the prefix of the lowest digit's preimage.
     if group == _D_GROUPS - 1 and held > 1:
         return _TOP_HELD[index]
-    return 48
+    return ord("0")
 
 
 def _swap12(value: int) -> int:
@@ -384,7 +392,7 @@ def _d_outputs() -> tuple[_Choice, ...]:
 
 def _helper_cells(used: set[int]) -> dict[str, int]:
     """Allocate the helper cells, each the least free one of its ``g`` value."""
-    low, walked = _walker(used, 34), _walker(used)
+    low, walked = _walker(used, _SOURCE_BYTES.start + 1), _walker(used)
     helper = {"all1": _T_LOW[0], "all2": _T_LOW[1]}
     for name, value in _T_HELPERS.items():
         helper[name] = (walked if name == "z0" else low)(value)
@@ -486,7 +494,7 @@ def _readouts(n: int) -> tuple[int, ...]:
             for bits in range(1 << free):
                 reads = iter(
                     [_held_read(group, held, k) for k in range(held)]
-                    + [48 + ((bits >> k) & 1) for k in reversed(range(free))]
+                    + [ord("0") + ((bits >> k) & 1) for k in reversed(range(free))]
                 )
                 following.append(_fold_state(init, reads, group, s))
         states = following
@@ -568,7 +576,7 @@ def _allocate_cells(layout: _Layout) -> _DCells:
     operands = _operand_cells()
     used = {*_T_LOW, *(cell for cells in operands.values() for cell in cells)}
     helper = _helper_cells(used)
-    low, walked = _walker(used, 34), _walker(used)
+    low, walked = _walker(used, _SOURCE_BYTES.start + 1), _walker(used)
     gadget = [[low(v) for v in init] for init in _d_inits()]
     s_cell = low()
     # ``p`` under ``A = all-1`` takes 38 to 2 and keeps 2.

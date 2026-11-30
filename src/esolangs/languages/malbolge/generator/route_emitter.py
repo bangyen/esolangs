@@ -24,23 +24,25 @@ class _RouteEmitter:
         self.return_to = return_to
         self.ops: list[str] = []
 
-    def _emit(self, op: str, target: int) -> None:
+    def _emit(self, op: str, target: int | None) -> None:
+        if target is None:
+            target = self.pointer
         if self.return_to is not None:
             self.return_to(self.pointer, target, self.jump)
         self.walk(target)
         self.ops.append(op)
         self.pointer += 1
 
-    def rotate(self, target: int) -> None:
+    def rotate(self, target: int | None = None) -> None:
         self._emit("*", target)
 
-    def crazy(self, target: int) -> None:
+    def crazy(self, target: int | None = None) -> None:
         self._emit("p", target)
 
-    def read(self, target: int) -> None:
+    def read(self, target: int | None = None) -> None:
         self._emit("/", target)
 
-    def jump_code(self, target: int) -> None:
+    def jump_code(self, target: int | None = None) -> None:
         self._emit("i", target)
 
     def walk(self, target: int) -> None:
@@ -48,8 +50,10 @@ class _RouteEmitter:
         self.ops.append("o" * (target - self.pointer))
         self.pointer = target
 
-    def jump(self, operand: int, landing: int | None = None) -> None:
+    def jump(self, operand: int | None = None, landing: int | None = None) -> None:
         """Jump through ``operand``; a fixed pointer cell supplies its landing."""
+        if operand is None:
+            operand = self.pointer
         self.walk(operand)
         self.ops.append("j")
         self.pointer = _POINTERS[operand] if landing is None else landing

@@ -13,6 +13,7 @@ from collections.abc import Callable, Iterator
 from functools import cache
 from typing import NamedTuple
 
+from esolangs.languages.malbolge.descriptor import _DIGITS_N, MAX_INPUTS
 from esolangs.languages.malbolge.generator.digits import _readouts
 from esolangs.languages.malbolge.generator.isa import (
     _ACTIVE,
@@ -28,12 +29,19 @@ from .decoder_routes import _write_decoder_routes
 from .decoder_tail import _write_decoder_tail
 from .packed_layout import (
     _BANK,
+    _ENCRYPTED_PREFIX_WORDS,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
     _LOOKUP,
+    _MIDDLE_SLOT_OPERAND,
+    _MIN_COLUMN_MARKER,
     _ONE_HUB,
+    _PREFIX_NEIGHBOR,
+    _PREFIX_RETURN,
+    _PREFIX_SHADOW,
     _PRINTERS,
     _SHORT_HUB,
+    _SPILL_SELECTOR,
     _TAPS,
     _column_marker,
     _high_cell,
@@ -46,30 +54,30 @@ from .spill_routes import _write_spill_routes
 from .startup_input import _write_input_routes
 from .startup_routes import _write_dispatch_setup
 
-_ROWS = (
-    (45112, 45113, 45114),
-    (127032, 127033, 127034),
-    (63584, 63585, 63586, 82016, 82017, 82018),
-    (7180, 7181, 7182),
-    (105484, 105485, 105486),
-    (89100, 89101, 89102),
-    (7183, 39951),
-)
 _LEFT_OPERAND, _RIGHT_OPERAND = 39391, 39394
+# Request order follows the long-hub return operands, the coupled pair,
+# then the encrypted prefix and its spill selector.
+_SELECTOR_WORDS = (
+    (_LONG_HUB + 4,),
+    (_LONG_HUB + 5,),
+    (_RIGHT_OPERAND, _LEFT_OPERAND),
+    *((word,) for word in _ENCRYPTED_PREFIX_WORDS[1:]),
+    (_ENCRYPTED_PREFIX_WORDS.stop,),
+)
 _SAFE_LEFT_OP = "<"
 _SAFE_RIGHT_OPS = "".join(op for op in _ACTIVE if op not in "jv")
 # All other occupied words can take any of the eight source instructions.
 _SOURCE_OPS = {
-    29524: "*/<ijopv",
-    29525: "o",
-    29526: "o",
-    29527: "o",
-    29528: "i",
+    _ENCRYPTED_PREFIX_WORDS.start: "*/<ijopv",
+    _PREFIX_RETURN: "o",
+    _PREFIX_NEIGHBOR: "o",
+    _PREFIX_SHADOW: "o",
+    _SPILL_SELECTOR: "i",
     _LEFT_OPERAND: "<vo",
     _RIGHT_OPERAND: _ACTIVE,
-    41391: "oj",
-    54677: "o",
-    54678: "*",
+    _MIDDLE_SLOT_OPERAND: "oj",
+    _LONG_HUB + 4: "o",
+    _LONG_HUB + 5: "*",
     59035: "*/<ijov",
     # j here and raw 67 at 29530 halt empty on input 89100.
     59036: "*<iopv",
@@ -116,8 +124,11 @@ class _Encodings(NamedTuple):
 type _SelectorGroup = dict[int, list[tuple[int, int]]]
 
 
+_PRINTER_WALK_LIMIT = 15_000
+
+
 def _at(machine: _Machine, target: int) -> None:
-    for _ in range(15000):
+    for _ in range(_PRINTER_WALK_LIMIT):
         if machine.ip == target:
             return
         if machine.halted:
@@ -230,21 +241,21 @@ def _write_reset_seed(source: bytearray) -> None:
 def _write_cold_hub_returns(source: bytearray) -> None:
     """Install the hub companions and the cold selector operands."""
     for hub, destinations in (
-        (41552, (36, 35)),
-        (45926, (45, 121)),
-        (54674, (39, 38)),
+        (_ONE_HUB + 1, (36, 35)),
+        (_SHORT_HUB + 1, (45, 121)),
+        (_LONG_HUB + 1, (39, 38)),
     ):
         for address, destination in enumerate(destinations, hub):
             source[address] = destination - 1
     # The shifted long-hub return reaches the D71 lookup tap.
-    source[54678] = 70 - 1
+    source[_LONG_HUB + 5] = 70 - 1
     source[50220] = min(
         raw for op in _ACTIVE if _short_hub_cell((raw := _char_for(op, 50220)) + 1)
     )
     # The selector and exceptional operands share space with saved pointers.
     for address, op in (
-        (29524, "j"),
-        (29528, _SOURCE_OPS[29528][0]),
+        (_ENCRYPTED_PREFIX_WORDS.start, "j"),
+        (_SPILL_SELECTOR, _SOURCE_OPS[_SPILL_SELECTOR][0]),
         (_LEFT_OPERAND, _SOURCE_OPS[_LEFT_OPERAND][0]),
         (_RIGHT_OPERAND, "p"),
         (59035, _SOURCE_OPS[59035][0]),
@@ -327,14 +338,33 @@ def _decoder() -> _Decoder:
     """Assemble the decoder and follow its three spill routes from reset."""
     source = bytearray(_char_for("o", k) for k in range(_WORDS))
     _write_fixed_decoder(source)
-    readouts = _readouts(16)
+    readouts = _readouts(_DIGITS_N)
     _write_high_dispatch(source, readouts)
     locations, occupied, columns = _allocate_payloads(source, readouts)
     _write_column_returns(source, columns)
-    machine = _Machine(source.decode("ascii"), ScriptedIO("0" * 17))
+    machine = _Machine(source.decode("ascii"), ScriptedIO("0" * MAX_INPUTS))
     _at(machine, _PRINTERS[0])
     hubs = tuple(machine.memory[v + 4] + 1 for v in range(_SOURCE_BYTES.stop))
     return _Decoder(bytes(source), hubs, locations, occupied, columns)
+
+
+@cache
+def _selector_rows() -> tuple[tuple[int, ...], ...]:
+    """Invert the payload locations only for words constrained by the request."""
+    by_word: dict[int, list[int]] = {w: [] for group in _SELECTOR_WORDS for w in group}
+    primary_slots = len(_TAPS)
+    for prefix, location in enumerate(_decoder().locations):
+        first_row = prefix * (primary_slots + 1)
+        if location.primary in by_word:
+            by_word[location.primary].extend(
+                range(first_row, first_row + primary_slots)
+            )
+        if location.spill in by_word:
+            by_word[location.spill].append(first_row + primary_slots)
+    return tuple(
+        tuple(sorted(row for word in group for row in by_word[word]))
+        for group in _SELECTOR_WORDS
+    )
 
 
 def _selection(table: str) -> tuple[bytes, int]:
@@ -342,7 +372,8 @@ def _selection(table: str) -> tuple[bytes, int]:
     from .lookup_request import select  # The constructor shares decoder geometry.
 
     request = tuple(
-        sum(int(table[row]) << bit for bit, row in enumerate(rows)) for rows in _ROWS
+        sum(int(table[row]) << bit for bit, row in enumerate(rows))
+        for rows in _selector_rows()
     )
     return select(request)
 
@@ -377,7 +408,7 @@ def _marker_labels(
     rep = col + 1
     for marker_op in _ACTIVE:
         marker = _char_for(marker_op, _column_marker(col))
-        if marker < 83:
+        if marker < _MIN_COLUMN_MARKER:
             continue
         labels = {}
         for op in _ACTIVE:
@@ -449,7 +480,7 @@ def _selector_groups() -> tuple[_SelectorGroup, ...]:
     """Map each selector pattern bit to its operand word and slot."""
     decoder = _decoder()
     groups = []
-    for rows in _ROWS:
+    for rows in _selector_rows():
         words: defaultdict[int, list[tuple[int, int]]] = defaultdict(list)
         for bit, row in enumerate(rows):
             prefix, suffix = divmod(row, 4)

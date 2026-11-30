@@ -8,6 +8,9 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from .lookup_diagram import ALL_PHASES, Diagram
 
+_HISTORY_COMPACT_NODES = 160_000
+_HISTORY_COMPACT_INTERVAL = 3
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
@@ -87,7 +90,10 @@ def eliminate(
             return Witness(0, [])
         pending.append(Factor(bucket.remaining_scope, projected))
         history.append((variable, bucket.roots))
-        if arena.size > 160_000 and len(history) % 3 == 0:
+        if (
+            arena.size > _HISTORY_COMPACT_NODES
+            and len(history) % _HISTORY_COMPACT_INTERVAL == 0
+        ):
             remap = arena.compact(
                 [*(r for _, r in pending), *(r for _, rs in history for r in rs)]
             )

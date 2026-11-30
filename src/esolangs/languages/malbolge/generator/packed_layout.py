@@ -2,20 +2,27 @@
 
 from esolangs.languages.malbolge.interpreter import _XLAT2
 
-from .isa import _char_for
+from .isa import _ALL1, _SOURCE_BYTES, _char_for
 
 # Spill navigation and column dispatch.
 _SPILL_DISPATCH = 5024
 _SPILL_BRANCH = 5046
 
-_BANK = 729
+_BANK = 3**6
 _SPILL_MARKER_BASE = 57592
-_COLUMN_COUNT = 243
+_COLUMN_COUNT = 3**5
 _HIGH_OPERAND_OFFSET = 79
 _COLUMN_MARKER_BASE = 51031
 _COLUMN_MARKER_STRIDE = 3
 
 # Lookup operands and the hubs that classify their glyphs.
+_MIN_COLUMN_MARKER = 83
+_PREFIX_WALK_LIMIT = 12_000
+_ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
+# The three encrypted return operands immediately follow the all-ones cell.
+_PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
+_SPILL_SELECTOR = _ENCRYPTED_PREFIX_WORDS.stop
+_MIDDLE_SLOT_OPERAND = 41391
 _LOOKUP = range(5213, 5548)
 _ONE_HUB = 41551
 _SHORT_HUB = 45925
@@ -36,14 +43,14 @@ _POINTERS = {
     3: 60,
     4: 82,
     8: 52,
-    34: 29525,
+    34: _PREFIX_RETURN,
     38: 35,
     39: 72,
     41: 36,
     42: 59,
     43: _SHORT_HUB,
     45: 112,
-    46: 29525,
+    46: _PREFIX_RETURN,
     48: 126,
     54: 40,
     58: 90,
@@ -75,23 +82,23 @@ _POINTERS = {
     110: 73,
     111: 42,
     113: 88,
-    118: 29525,
+    118: _PREFIX_RETURN,
     119: 37,
     121: _ONE_HUB,
-    128: 29525,
+    128: _PREFIX_RETURN,
     129: 0,
     132: 35,
     133: 72,
     135: 36,
     138: 108,
     139: 112,
-    140: 29525,
+    140: _PREFIX_RETURN,
     142: 126,
     144: 69,
     145: 121,
-    147: 29525,
+    147: _PREFIX_RETURN,
     148: 40,
-    149: 29525,
+    149: _PREFIX_RETURN,
     150: 1,
     152: 90,
     154: 51097,
@@ -133,18 +140,18 @@ _POINTERS = {
     31388: 49,
     31389: 48,
     _ONE_HUB + 1: 36,
-    41553: 35,
+    _ONE_HUB + 2: 35,
     42308: 126,
     42362: 37,
     _SHORT_HUB: 24908,
     _SHORT_HUB + 1: 45,
-    45927: 121,
+    _SHORT_HUB + 2: 121,
     51098: 43,
     _LONG_HUB: 31388,
     _LONG_HUB + 1: 39,
-    54675: 38,
-    54677: 100,
-    54678: 70,
+    _LONG_HUB + 2: 38,
+    _LONG_HUB + 4: 100,
+    _LONG_HUB + 5: 70,
     57614: 107,
 }
 
@@ -166,7 +173,11 @@ def _high_cell(word: int) -> int:
 
 def _lookup_glyph(word: int, raw: int) -> int:
     """Return the operand glyph after any encryption in the decoder prefix."""
-    return ord(_XLAT2[raw - 33]) if 29524 <= word <= 29527 else raw
+    return (
+        ord(_XLAT2[raw - _SOURCE_BYTES.start])
+        if word in _ENCRYPTED_PREFIX_WORDS
+        else raw
+    )
 
 
 def _lookup_base(word: int, raw: int, marker: int) -> int:

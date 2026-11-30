@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import NamedTuple
 
+from esolangs.languages.malbolge.descriptor import MAX_INPUTS
 from esolangs.languages.malbolge.interpreter import _XLAT2, _Machine, _op
 from esolangs.runtime.io import ScriptedIO
 
@@ -12,9 +13,13 @@ from .isa import _ACTIVE, _SOURCE_BYTES, _WORDS, _char_for
 from .packed_layout import (
     _BANK,
     _COLUMN_COUNT,
+    _ENCRYPTED_PREFIX_WORDS,
+    _MIDDLE_SLOT_OPERAND,
+    _PREFIX_WALK_LIMIT,
     _SPILL_BRANCH,
     _SPILL_DISPATCH,
     _SPILL_MARKER_BASE,
+    _SPILL_SELECTOR,
     _column_marker,
 )
 
@@ -23,7 +28,7 @@ _PLACES = (1, 9, 81)
 _HOLES = (7, 8, 3)
 _SCALES = (3, 1, 1)
 _AXES = {24908: 0, 11786: 1, 31388: 2}
-_SHADOW_WORD = 29527
+_SHADOW_WORD = _ENCRYPTED_PREFIX_WORDS[-1]
 
 type _Slot = tuple[int, int]
 type _Domains = dict[int, tuple[int, ...]]
@@ -44,15 +49,15 @@ class _State(NamedTuple):
 
 def _stage(source: bytearray, row: int) -> _State:
     """Run the fixed prefix to the spill dispatch."""
-    machine = _Machine(source.decode("ascii"), ScriptedIO(f"{row:017b}"))
+    machine = _Machine(source.decode("ascii"), ScriptedIO(f"{row:0{MAX_INPUTS}b}"))
     returned = False
-    for _ in range(12000):
+    for _ in range(_PREFIX_WALK_LIMIT):
         _, pc, _, halted = machine.state
         if pc == _SPILL_DISPATCH:
             return _State(machine, returned)
         if halted:
             break
-        returned |= pc == 29525
+        returned |= pc == _ENCRYPTED_PREFIX_WORDS[1]
         machine.step()
     raise AssertionError(f"spill dispatch missed on row {row}")
 
@@ -63,7 +68,9 @@ def _values(frame: _State, domains: _Domains, address: int) -> tuple[int, ...]:
     if address not in domains:
         return (actual,)
     values = domains[address]
-    if 29524 <= address <= 29527 and (address != 29524 or frame.returned):
+    if address in _ENCRYPTED_PREFIX_WORDS and (
+        address != _ENCRYPTED_PREFIX_WORDS.start or frame.returned
+    ):
         values = tuple(ord(_XLAT2[v - _SOURCE_BYTES.start]) for v in values)
     return (*values, actual)
 
@@ -131,11 +138,11 @@ def _geometric(
 
 def _restrict_navigation(options: _Options, banks: set[int]) -> None:
     """Use the middle ranks for the spill slots shared with navigation."""
-    reserved = {29528, 41391}
+    reserved = {_SPILL_SELECTOR, _MIDDLE_SLOT_OPERAND}
     pins = {}
     # 29528 supplies the two selector slots. At 41391 only the middle
     # bit can vary independently when constructing the lookup.
-    for word, bits in ((29528, (1, 2)), (41391, (1,))):
+    for word, bits in ((_SPILL_SELECTOR, (1, 2)), (_MIDDLE_SLOT_OPERAND, (1,))):
         for bit in bits:
             slot = (word % _BANK, bit)
             _, middle, _ = sorted(
@@ -298,7 +305,7 @@ def _spill_locations(
     # The two extreme prefixes expose the variable register aliases
     # before the spill dispatch; the native certificate checks all rows.
     palette = simple
-    for frame in (zero, _stage(source, (1 << 17) - 1)):
+    for frame in (zero, _stage(source, (1 << MAX_INPUTS) - 1)):
         palette = {
             raw: axis
             for raw, axis in palette.items()

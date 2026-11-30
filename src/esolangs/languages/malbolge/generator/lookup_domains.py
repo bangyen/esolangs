@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from esolangs.languages.malbolge.descriptor import MAX_INPUTS
 from esolangs.languages.malbolge.generator.isa import (
     _ACTIVE,
     _SOURCE_BYTES,
@@ -18,6 +19,7 @@ from .packed_layout import (
     _LONG_HUB,
     _LOOKUP,
     _ONE_HUB,
+    _PREFIX_WALK_LIMIT,
     _SHORT_HUB,
     _column_marker,
     _lookup_glyph,
@@ -83,10 +85,10 @@ def _glyph_domains(
         for address, used in enumerate(decoder.occupied)
         if used
     }
-    machine = _Machine(decoder.source.decode("ascii"), ScriptedIO("0" * 17))
+    machine = _Machine(decoder.source.decode("ascii"), ScriptedIO("0" * MAX_INPUTS))
     remaining = set(_GUARDS)
     palette = set(_SOURCE_BYTES)
-    for _ in range(12000):
+    for _ in range(_PREFIX_WALK_LIMIT):
         _, pc, _, halted = machine.state
         if halted:
             break

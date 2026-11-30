@@ -6,6 +6,7 @@ from collections.abc import Iterable, Sequence
 from functools import cache
 from typing import NamedTuple
 
+_NODE_LIMIT = 400_000
 PHASES = range(7)
 ALL_PHASES = sum(1 << phase for phase in PHASES)
 _TERMINALS = ALL_PHASES + 1

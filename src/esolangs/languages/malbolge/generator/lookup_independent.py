@@ -13,10 +13,13 @@ from esolangs.languages.malbolge.generator.packed import (
     _operand_encodings,
 )
 
-from .lookup_diagram import ALL_PHASES, Diagram
+from .isa import _ENCODING_PERIOD
+from .lookup_diagram import _NODE_LIMIT, ALL_PHASES, Diagram
 from .lookup_elimination import Factor, eliminate, min_fill, reconstruct
-from .lookup_geometry import Contact, Geometry, Role
+from .lookup_geometry import _NAVIGATION_WORDS, Contact, Geometry, Role
 from .packed_layout import (
+    _ENCRYPTED_PREFIX_WORDS,
+    _MIDDLE_SLOT_OPERAND,
     _SHORT_HUB,
 )
 
@@ -34,7 +37,7 @@ class AlphabetTable(NamedTuple):
 
 
 def _coordinate(lane: int, address: int) -> Variable:
-    return lane, address % 94
+    return lane, address % _ENCODING_PERIOD
 
 
 def fixed_colors(geo: Geometry) -> dict[Variable, int]:
@@ -91,7 +94,7 @@ def contacts(geo: Geometry, word: int, bits: int) -> Requirements:
     return tuple(
         clause
         for contact in geo.navigation[word]
-        if (word != 29524 or contact.role[0] == 2)
+        if (word != _ENCRYPTED_PREFIX_WORDS.start or contact.role[0] == 2)
         and (clause := contact_clause(geo, contact, bits)) is not None
     )
 
@@ -113,9 +116,11 @@ def _missing(geo: Geometry, word: int, role: Role) -> tuple[tuple[Variable, ...]
 
 def requirements(geo: Geometry) -> tuple[Requirements, ...]:
     """Choose one lane at the encrypted word and disjoint omissions at high words."""
-    checks = [contacts(geo, 29524, answer) for answer in range(8)]
-    checks.extend(contacts(geo, 41391, answer) for answer in (0, 2))
-    for word in (59035, 59036, 59037):
+    checks = [
+        contacts(geo, _ENCRYPTED_PREFIX_WORDS.start, answer) for answer in range(8)
+    ]
+    checks.extend(contacts(geo, _MIDDLE_SLOT_OPERAND, answer) for answer in (0, 2))
+    for word in _NAVIGATION_WORDS:
         for left, right in product(
             _missing(geo, word, (0, "j")), _missing(geo, word, (2, "/"))
         ):
@@ -260,7 +265,7 @@ def independent_lookup(geo: Geometry) -> bytes:
     scopes_with_interface = shared_alphabet_scopes(role_scopes, check_scopes)
     ordered = order_colors((*scopes_with_interface, *check_scopes))
     position = {a: i for i, a in enumerate(ordered)}
-    arena = Diagram(len(ordered), 400_000)
+    arena = Diagram(len(ordered), _NODE_LIMIT)
     factors = []
     tables = []
     for role, scope in role_scopes.items():
@@ -282,6 +287,10 @@ def independent_lookup(geo: Geometry) -> bytes:
     verified = _operand_encodings(_lookup_image(output))
     assert all(
         len(verified[word].by_answer) == 1 << decoder.occupied[word].bit_count()
-        for word in (29524, 41391, 59035, 59036, 59037)
+        for word in (
+            _ENCRYPTED_PREFIX_WORDS.start,
+            _MIDDLE_SLOT_OPERAND,
+            *_NAVIGATION_WORDS,
+        )
     )
     return output

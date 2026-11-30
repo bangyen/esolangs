@@ -5,10 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import cache, reduce
 
-from .lookup_diagram import ALL_PHASES, PHASES, Diagram
+from .lookup_diagram import _NODE_LIMIT, ALL_PHASES, PHASES, Diagram
 from .lookup_elimination import Factor, take_bucket
 from .lookup_request import (
-    _NODE_LIMIT,
     Prepared,
     SelectorRequest,
     contact_relation,
@@ -18,6 +17,7 @@ from .lookup_request import (
 )
 from .packed import _RIGHT_OPERAND
 
+_PROJECTION_COMPACT_NODES = 150_000
 _WITNESS_LIMIT = 2_000_000
 
 
@@ -49,7 +49,7 @@ def project(
         if not projected:
             return arena, 0
         pending.append(Factor(bucket.remaining_scope, projected))
-        if arena.size > 150_000:
+        if arena.size > _PROJECTION_COMPACT_NODES:
             mapping = arena.compact(factor.root for factor in pending)
             pending = [Factor(factor.scope, mapping[factor.root]) for factor in pending]
     return arena, reduce(arena.combine, (factor.root for factor in pending), ALL_PHASES)
