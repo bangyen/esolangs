@@ -34,7 +34,7 @@ from .packed_layout import (
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
-from .route_emitter import _RouteEmitter, _StartupEmitter
+from .route_emitter import _KnownRoute, _RouteEmitter, _StartupEmitter
 from .startup_input import _fold_input
 
 _FIRST_INPUT_LANDING = 86
@@ -655,7 +655,13 @@ class _Startup(NamedTuple):
     hub_masks: dict[int, int]
     middle_exit: int
     lookup_rejoin: int
-    marker_operands: dict[int, int]
+    memory: dict[int, int | None]
+    accumulator: int | None
+
+    def marker_route(self) -> _KnownRoute:
+        return _KnownRoute(
+            _MARKER_SEED_CELL + 1, self.hub_masks, self.memory.copy(), self.accumulator
+        )
 
     def route(self, pointer: int | None) -> _RouteEmitter:
         return _RouteEmitter(pointer, self.hub_masks)
@@ -717,11 +723,8 @@ def _startup() -> _Startup:
         masks,
         code.landing(_MIDDLE_EXIT_CELL),
         code.landing(_LOOKUP_REJOIN_CELL),
-        {
-            cell: code.landing(cell)
-            for cell in code.memory
-            if code.memory[cell] is not None and cell <= _ONES_CELL
-        },
+        code.memory,
+        code.accumulator,
     )
 
 

@@ -9,7 +9,6 @@ from .packed_layout import (
     _LONG_HUB,
     _LOOKUP_REJOIN_CELL,
     _MARKER_HANDOFF,
-    _MARKER_SEED_CELL,
     _ONE_HUB,
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
@@ -25,41 +24,35 @@ from .packed_layout import (
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
-from .route_emitter import _RouteEmitter
+from .route_emitter import _KnownRoute, _RouteEmitter
 from .startup_routes import _startup
 
 
 @cache
-def _marker_handoff() -> bytes:
-    startup = _startup()
-    code = startup.route(_MARKER_SEED_CELL + 1)
-
-    def jump_primed(via: int | None = None) -> None:
-        operand = code.pointer if via is None else via
-        code.jump_to(startup.marker_operands[operand], via=via)
-
+def _marker_handoff() -> _KnownRoute:
+    code = _startup().marker_route()
     code.return_walked(_ROTATION_SEED_CELL)
-    jump_primed()
+    code.jump()
     code.crazy(173)
 
     def write_long_hub() -> None:
         code.jump_walked(175)
-        jump_primed()
+        code.jump()
         code.crazy(_LONG_HUB)
 
     write_long_hub()
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.jump_walked()
-    jump_primed()
+    code.jump()
     code.crazy(_LONG_HUB)
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
-    jump_primed(_ROTATION_SEED_CELL)
+    code.jump(_ROTATION_SEED_CELL)
     code.crazy(173)
     write_long_hub()
     code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
-    jump_primed(_ONES_CELL)
+    code.jump(_ONES_CELL)
     code.jump_cold("o", via=_PREFIX_NEIGHBOR)
     code.jump_walked()
     code.rotate()
@@ -68,7 +61,7 @@ def _marker_handoff() -> bytes:
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.jump_walked()
     code.jump_walked()
-    jump_primed()
+    code.jump()
     code.crazy(_ONE_HUB)
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.jump_hub(_SHORT_HUB)
@@ -78,22 +71,22 @@ def _marker_handoff() -> bytes:
     code.crazy(_SHORT_HUB)
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.jump_walked()
-    jump_primed()
+    code.jump()
     code.jump_walked(4)
     code.crazy()
     code.rotate()
     code.short()
     code.return_walked(_ROTATION_SEED_CELL)
-    jump_primed()
+    code.jump()
     code.jump_walked()
     code.rotate(101)
-    jump_primed()
+    code.jump()
     code.jump_cold("o", via=_LONG_HUB + 4)
     code.rotate(101)
     for _ in range(3):
         code.long()
         code.reset()
-        jump_primed(_ROTATION_SEED_CELL)
+        code.jump(_ROTATION_SEED_CELL)
         code.jump_walked()
         code.rotate(101)
     code.long()
@@ -111,18 +104,18 @@ def _marker_handoff() -> bytes:
     code.crazy(_SHORT_HUB)
     code.jump_cold("i", via=_SHORT_HUB + 1)
     code.return_walked(_ROTATION_SEED_CELL)
-    jump_primed()
+    code.jump()
     code.rotate(182)
     code.jump_walked()
     code.jump_walked()
-    jump_primed()
+    code.jump()
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.jump_walked()
     code.crazy()
     code.return_walked(_ROTATION_SEED_CELL, advance=1)
     code.rotate()
     for _ in range(2):
-        jump_primed()
+        code.jump()
         code.jump_to(_SPILL_FOLDS[1], via=_ONE_HUB)
         code.jump_cold("o", via=_SPILL_FOLDS[1] + 1)
         code.rotate()
@@ -151,11 +144,12 @@ def _marker_handoff() -> bytes:
     code.return_walked(_WALKED_TWOS_CELL + 1)
     code.jump_hub(_ONE_HUB)
     code.jump_code(_ONE_HUB)
-    return code.encoded(_MARKER_HANDOFF)
+    return code
 
 
+@cache
 def _spill_branch() -> int:
-    return _MARKER_HANDOFF + len(_marker_handoff()) - 1
+    return _MARKER_HANDOFF + _marker_handoff().size - 1
 
 
 class _Guard(NamedTuple):
@@ -473,7 +467,7 @@ def _shadow_payload(source: bytearray) -> None:
 def _write_decoder_tail(source: bytearray, rejoin: int) -> tuple[_Guard, ...]:
     """Emit the marker handoff and the low lookup return paths."""
     stop = _spill_branch() + 1
-    source[_MARKER_HANDOFF:stop] = _marker_handoff()
+    _marker_handoff().write(source, _MARKER_HANDOFF, stop)
     source[stop] = _char_for("j", stop)
     guards = (_lookup_guard(source), _lookup_rejoin(source, rejoin))
     _palette_return(source)

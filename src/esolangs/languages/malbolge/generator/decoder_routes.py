@@ -1,6 +1,6 @@
 """Fixed control paths through the packed decoder's payload and dispatch."""
 
-from .decoder_tail import _spill_branch
+from .decoder_tail import _marker_handoff, _spill_branch
 from .packed_layout import (
     _COLUMN_DISPATCH_CELL,
     _COLUMN_READOUT,
@@ -18,10 +18,12 @@ from .packed_layout import (
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
+    _SPILL_SELECTOR,
     _TWOS_CELL,
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
 )
+from .spill_routes import _lower_exit, _middle_entry
 from .startup_routes import _startup
 
 
@@ -83,8 +85,8 @@ def _column_readout(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _middle_bridge(source: bytearray) -> None:
-    start, pointer, end = 45116, 181, 45194
+def _middle_bridge(source: bytearray, pointer: int) -> int:
+    start, end = 45116, 45194
     code = _startup().route(pointer)
     code.jump_walked(183)
     code.return_to_readout()
@@ -104,10 +106,11 @@ def _middle_bridge(source: bytearray) -> None:
     code.jump_to(_READOUT_REGISTER, via=134)
     code.jump_code(165)
     code.write(source, start, end)
+    return code.pointer
 
 
-def _middle_rejoin(source: bytearray) -> None:
-    start, pointer, end = 57826, 166, 57916
+def _middle_rejoin(source: bytearray, pointer: int) -> None:
+    start, end = 57826, 57916
     code = _startup().route(pointer)
     code.jump_walked()
     code.jump_walked()
@@ -205,7 +208,7 @@ def _join_spill_axes(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _select_payload(source: bytearray) -> None:
+def _select_payload(source: bytearray) -> int:
     start, pointer, end = _SELECT_PAYLOAD, _PAYLOAD_DISPATCH_CELL + 1, 38635
     code = _startup().route(pointer)
     code.jump_walked()
@@ -358,6 +361,7 @@ def _select_payload(source: bytearray) -> None:
     code.jump_to(_READOUT_REGISTER, via=134)
     code.jump_code(164)
     code.write(source, start, end)
+    return code.pointer
 
 
 def _skip_spill(source: bytearray) -> None:
@@ -433,7 +437,11 @@ def _write_decoder_routes(source: bytearray) -> None:
     """Join the spill paths, select the column payload, and route the fallthrough."""
     _join_spill_axes(source)
     _column_readout(source)
-    _select_payload(source)
-    _middle_bridge(source)
-    _middle_rejoin(source)
+    payload_exit = _select_payload(source)
+    selector = _lower_exit(source, payload_exit)
+    # Three NOPs and the selector jump advance D once per instruction.
+    operand = selector + (_SPILL_SELECTOR - _PREFIX_RETURN)
+    bridge = _middle_entry(source, _marker_handoff().landing(operand), operand + 1)
+    rejoin = _middle_bridge(source, bridge)
+    _middle_rejoin(source, rejoin)
     _skip_spill(source)

@@ -189,8 +189,8 @@ def _lower_entry(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _middle_entry(source: bytearray) -> None:
-    start, pointer, end = 24814, 66, 24907
+def _middle_entry(source: bytearray, start: int, pointer: int) -> int:
+    end = 24907
     code = _startup().route(pointer)
     code.crazy()
     code.short()
@@ -210,6 +210,7 @@ def _middle_entry(source: bytearray) -> None:
     code.rotate(170)
     code.jump_code(180)
     code.write(source, start, end)
+    return code.pointer
 
 
 def _middle_exit(source: bytearray, start: int) -> None:
@@ -243,8 +244,8 @@ def _middle_exit(source: bytearray, start: int) -> None:
     code.write(source, start, end)
 
 
-def _lower_exit(source: bytearray) -> None:
-    start, pointer, end = 12271, 165, 12389
+def _lower_exit(source: bytearray, pointer: int) -> int:
+    start, end = 12271, 12389
     code = _startup().route(pointer)
     code.jump_walked(166)
     code.jump_walked()
@@ -298,14 +299,13 @@ def _lower_exit(source: bytearray) -> None:
     code.jump_cold("o", via=_PREFIX_RETURN)
     code.jump_code(61)
     code.write(source, start, end)
+    return code.pointer
 
 
 def _write_spill_routes(source: bytearray, middle_exit: int) -> None:
     """Emit the three spill-axis folds and their hub routes."""
     _lower_entry(source)
     _lower_fold(source)
-    _lower_exit(source)
-    _middle_entry(source)
     _middle_fold(source)
     _middle_exit(source, middle_exit)
     _upper_fold(source)

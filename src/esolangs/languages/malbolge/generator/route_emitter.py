@@ -176,26 +176,19 @@ class _RouteEmitter:
         source[start:end] = body
 
 
-class _StartupEmitter(_RouteEmitter):
-    """Track known words through the straight-line startup; input makes A unknown."""
+class _KnownRoute(_RouteEmitter):
+    """Track known operand writes along a straight-line route."""
 
-    def __init__(self, source: bytearray, start: int, landing: int) -> None:
-        reset_memory = list(source[:start])
-        state = (0, 0, 0, False)
-        for pc in range(start):
-            assert state[1] == state[2] == pc
-            assert not state[3]
-            state, writes, _ = _advance(state, reset_memory)
-            for address, value in writes:
-                reset_memory[address] = value
-        self.accumulator: int | None = state[0]
-        self.memory: dict[int, int | None] = dict(enumerate(reset_memory))
-        # These return operands remain cold NOPs throughout startup.
-        self.memory.update(
-            (cell, _char_for("o", cell)) for cell in _ENCRYPTED_PREFIX_WORDS[1:]
-        )
-        assert state[1:] == (start, landing, False)
-        super().__init__(state[2])
+    def __init__(
+        self,
+        pointer: int,
+        hub_masks: dict[int, int] | None,
+        memory: dict[int, int | None],
+        accumulator: int | None,
+    ) -> None:
+        super().__init__(pointer, hub_masks)
+        self.memory = memory
+        self.accumulator = accumulator
 
     def _emit(self, op: str, target: int | None) -> None:
         operand = self.pointer if target is None else target
@@ -216,3 +209,24 @@ class _StartupEmitter(_RouteEmitter):
         value = self.memory[operand]
         assert value is not None
         return (value + 1) % _WORDS
+
+
+class _StartupEmitter(_KnownRoute):
+    """Track known words through the straight-line startup; input makes A unknown."""
+
+    def __init__(self, source: bytearray, start: int, landing: int) -> None:
+        reset_memory = list(source[:start])
+        state = (0, 0, 0, False)
+        for pc in range(start):
+            assert state[1] == state[2] == pc
+            assert not state[3]
+            state, writes, _ = _advance(state, reset_memory)
+            for address, value in writes:
+                reset_memory[address] = value
+        memory: dict[int, int | None] = dict(enumerate(reset_memory))
+        # These return operands remain cold NOPs throughout startup.
+        memory.update(
+            (cell, _char_for("o", cell)) for cell in _ENCRYPTED_PREFIX_WORDS[1:]
+        )
+        assert state[1:] == (start, landing, False)
+        super().__init__(state[2], None, memory, state[0])
