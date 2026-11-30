@@ -190,6 +190,13 @@ _LABEL = re.compile(r"\(\s*(\d[\d\s]*)\)")
 _KEYWORDS: dict[str, re.Pattern[str]] = {}
 
 
+def _binary(operands: list[tuple[str, _Node]], right: _Node) -> _Node:
+    if len(operands) == 1:
+        operator, left = operands[0]
+        return _node(operator, left, right)
+    return _node("binary", tuple(operands), right)
+
+
 class _Parser:
     """Recursive descent over one statement body; whitespace separates tokens."""
 
@@ -255,84 +262,97 @@ class _Parser:
         return char in ".:#,;&V?"
 
     def unambiguous(self) -> _Node:
-        char = self.peek()
-        if not char:
-            raise _fail(
-                "E000",
-                "incomplete INTERCAL expression",
-                hint="supply a complete INTERCAL operand or expression",
-            )
-        if char in "'\"":
-            return self.group(char)
-        if char in _UNARIES:
-            operators = []
-            while char and char in _UNARIES:
-                operators.append(char)
+        return self._operand(binary=False)
+
+    def expression(self) -> _Node:
+        return self._operand(binary=True)
+
+    def _operand(self, *, binary: bool) -> _Node:
+        """Parse nested operands; each frame resumes after its child is complete."""
+        pending: list[tuple[str, Any]] = [("binary", [])] if binary else []
+        while True:
+            char = self.peek()
+            if not char:
+                raise _fail(
+                    "E000",
+                    "incomplete INTERCAL expression",
+                    hint="supply a complete INTERCAL operand or expression",
+                )
+            if char in "'\"":
+                self.groups.append(char)
                 self.at += 1
                 char = self.peek()
-            return _node("u", "".join(operators), self.unambiguous())
-        found = self.literal(".:#,;")
-        if found is None:
-            raise _fail(
-                "E000",
-                "invalid INTERCAL operand",
-                hint="use an INTERCAL constant, variable or grouped expression",
-            )
-        sigil, unary, number = found
-        node: _Node
-        if sigil == "#":
-            node = _node("#", _unary(number, 16, unary) if unary else number)
-            return node
-        if sigil in ",;":
-            if not self.keyword("SUB"):
-                raise _fail("E000", "an INTERCAL array needs SUB in an expression")
-            node = _node("sub", sigil, number, self.subscripts())
-        else:
-            node = _node(sigil, number)
-        return _node("u", unary, node) if unary else node
+                unary = char if char in _UNARIES else ""
+                self.at += bool(unary)
+                pending.extend((("group", unary), ("binary", [])))
+                continue
+            if char in _UNARIES:
+                operators = []
+                while char and char in _UNARIES:
+                    operators.append(char)
+                    self.at += 1
+                    char = self.peek()
+                pending.append(("unary", "".join(operators)))
+                continue
+            found = self.literal(".:#,;")
+            if found is None:
+                raise _fail(
+                    "E000",
+                    "invalid INTERCAL operand",
+                    hint="use an INTERCAL constant, variable or grouped expression",
+                )
+            sigil, unary, number = found
+            if sigil == "#":
+                node = _node("#", _unary(number, 16, unary) if unary else number)
+            else:
+                if unary:
+                    pending.append(("unary", unary))
+                if sigil in ",;":
+                    if not self.keyword("SUB"):
+                        raise _fail(
+                            "E000", "an INTERCAL array needs SUB in an expression"
+                        )
+                    pending.append(("sub", (sigil, number, [])))
+                    continue
+                node = _node(sigil, number)
+
+            while pending:
+                action, context = pending.pop()
+                if action == "binary":
+                    char = self.peek()
+                    if char and char in _MINGLES + "~":
+                        context.append(("$" if char in _MINGLES else "~", node))
+                        pending.append((action, context))
+                        self.at += 1
+                        break
+                    if context:
+                        node = _binary(context, node)
+                elif action == "sub":
+                    sigil, number, items = context
+                    items.append(node)
+                    if node.tag != "sub" and self.operand_follows():
+                        pending.append((action, context))
+                        break
+                    node = _node("sub", sigil, number, tuple(items))
+                else:
+                    if action == "group":
+                        if self.peek() != self.groups.pop():
+                            raise _fail(
+                                "E000",
+                                "unbalanced INTERCAL expression group",
+                                hint="balance the expression grouping marks",
+                            )
+                        self.at += 1
+                    if context:
+                        node = _node("u", context, node)
+            else:
+                return node
 
     def subscripts(self) -> tuple[_Node, ...]:
         items = [self.unambiguous()]
         while items[-1].tag != "sub" and self.operand_follows():
             items.append(self.unambiguous())
         return tuple(items)
-
-    def group(self, delimiter: str) -> _Node:
-        self.at += 1
-        self.groups.append(delimiter)
-        char = self.peek()
-        unary = char if char in _UNARIES else ""
-        self.at += bool(unary)
-        inner = self.expression()
-        if self.peek() != delimiter:
-            raise _fail(
-                "E000",
-                "unbalanced INTERCAL expression group",
-                hint="balance the expression grouping marks",
-            )
-        self.at += 1
-        self.groups.pop()
-        return _node("u", unary, inner) if unary else inner
-
-    def expression(self) -> _Node:
-        """Parse an expression; binary operators right-associate (0.26+)."""
-        left = self.unambiguous()
-        char = self.peek()
-        if not char or char not in _MINGLES + "~":
-            return left
-        operator = "$" if char in _MINGLES else "~"
-        self.at += 1
-        right = self.unambiguous()
-        char = self.peek()
-        if not char or char not in _MINGLES + "~":
-            return _node(operator, left, right)
-        operands = [(operator, left)]
-        while char and char in _MINGLES + "~":
-            operands.append(("$" if char in _MINGLES else "~", right))
-            self.at += 1
-            right = self.unambiguous()
-            char = self.peek()
-        return _node("binary", tuple(operands), right)
 
     def separated[T](self, item: Callable[[], T]) -> tuple[T, ...]:
         items = [item()]

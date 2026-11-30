@@ -31,6 +31,8 @@ from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput
 
 type _State = tuple[str, int, tuple[str, ...]]
+type _Stack = tuple[str, _Stack] | None
+type _Core = tuple[str, int, _Stack]
 type _Effect = str | None
 
 
@@ -49,7 +51,7 @@ def _element(program: str, start: int) -> tuple[str, int]:
     return program[start + 1 : at - 1], at
 
 
-def _advance(state: _State) -> tuple[_State, _Effect]:
+def _advance(state: _Core) -> tuple[_Core, _Effect]:
     """Execute one command; return the next state and any string printed."""
     program, at, stack = state
     if at >= len(program):
@@ -59,7 +61,7 @@ def _advance(state: _State) -> tuple[_State, _Effect]:
         return (program, at + 1, stack), None
     if command == "(":
         value, after = _element(program, at)
-        return (program, after, (*stack, value)), None
+        return (program, after, (value, stack)), None
     if command == ")":
         raise HaltError("unmatched Underload ')'", hint="open the string with '('")
     if command not in "~:!*a^S":
@@ -67,24 +69,26 @@ def _advance(state: _State) -> tuple[_State, _Effect]:
             f"unknown Underload command {command!r}",
             hint="use () strings and ~ : ! * a ^ S commands",
         )
-    if len(stack) < (2 if command in "~*" else 1):
+    if stack is None or (command in "~*" and stack[1] is None):
         raise HaltError(
             "Underload stack underflow",
             hint="leave enough stack entries for the operation to consume",
         )
-    rest, top = stack[:-1], stack[-1]
+    top, rest = stack
     printed = None
     match command:
         case "~":  # swap
-            stack = (*rest[:-1], top, rest[-1])
+            assert rest is not None
+            stack = (rest[0], (top, rest[1]))
         case ":":  # duplicate
-            stack = (*stack, top)
+            stack = (top, stack)
         case "!":  # drop
             stack = rest
         case "*":  # concatenate, the lower string first
-            stack = (*rest[:-1], rest[-1] + top)
+            assert rest is not None
+            stack = (rest[0] + top, rest[1])
         case "a":  # enclose in parentheses
-            stack = (*rest, f"({top})")
+            stack = (f"({top})", rest)
         case "^":  # run: splice the string in right after this command
             stack = rest
             program = program[: at + 1] + top + program[at + 1 :]
@@ -105,15 +109,32 @@ class _Machine:
         self.code = code
         self.io = io
         self._writer = _BufferedOutput()
-        self.state: _State = (code, 0, ())
+        self._core: _Core = (code, 0, None)
+
+    @property
+    def state(self) -> _State:
+        program, at, cell = self._core
+        values = []
+        while cell is not None:
+            value, cell = cell
+            values.append(value)
+        return program, at, tuple(reversed(values))
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        program, at, values = state
+        stack: _Stack = None
+        for value in values:
+            stack = value, stack
+        self._core = program, at, stack
 
     @property
     def halted(self) -> bool:
-        return self.state[1] >= len(self.state[0])
+        return self._core[1] >= len(self._core[0])
 
     @property
     def ip(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def stack(self) -> list[object]:
@@ -123,11 +144,11 @@ class _Machine:
         """Capture semantic components independently of storage and cycle grouping."""
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            program=self.state[0],
+            program=self._core[0],
             instruction=(
-                WorkspaceVariant("pending_output", (self.state[1], accepted))
+                WorkspaceVariant("pending_output", (self._core[1], accepted))
                 if accepted
-                else self.state[1]
+                else self._core[1]
             ),
             stack=self.state[2],
             input_cursor=self.io.progress(),
@@ -140,10 +161,10 @@ class _Machine:
     def step(self) -> None:
         if self.halted:
             return
-        state, effect = _advance(self.state)
+        state, effect = _advance(self._core)
         if effect is not None:
             self._writer.write(self.io, effect)
-        self.state = state
+        self._core = state
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

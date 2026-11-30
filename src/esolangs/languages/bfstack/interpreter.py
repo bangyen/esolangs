@@ -82,40 +82,17 @@ def _forward_table(code: str) -> dict[int, int | None]:
     return table
 
 
-# :func:`_advance` is pure and total over an immutable ``_State``: ``_NEEDS_OPERAND``
-# lets the shell reject an empty-stack step first, and :func:`_forward_table` maps an
-# unmatched ``[`` to ``None`` for the shell to raise on.
 def _advance(
-    state: _State, code: str, jumps: Mapping[int, int | None], byte: int | None = None
-) -> _State:
-    """Return the state after executing the command at the cursor.
-
-    Pure and total; ``,``'s byte arrives as ``byte``.  ``]`` jumps to one
-    before its ``[`` so the shared increment re-tests it.
-    """
-    ind, stk, lst = state
-    char = code[ind]
-    if char == ">":
-        stk = (*stk, 0)
-    elif char == "<":
-        stk = stk[:-1]
-    elif char == "+":
-        stk = (*stk[:-1], (stk[-1] + 1) % 256)
-    elif char == "-":
-        stk = (*stk[:-1], (stk[-1] - 1) % 256)
-    elif char == ",":
-        stk = (*stk, byte if byte is not None else 0)
-    elif char == "[":
-        if stk[-1]:
-            lst = (*lst, ind)
-        else:
-            # Skipping the loop: the shell resolved the match, so this
-            # cannot fail here.
-            target = jumps[ind]
-            ind = target if target is not None else ind
-    elif char == "]":
-        ind, lst = lst[-1] - 1, lst[:-1]
-    return _State(ind + 1, stk, lst)
+    ind: int, char: str, top: int, opener: int, jumps: Mapping[int, int | None]
+) -> int:
+    """Return the next cursor after the shell validates operands and loop partners."""
+    if char == "]":
+        return opener
+    if char == "[" and not top:
+        target = jumps[ind]
+        assert target is not None
+        return target + 1
+    return ind + 1
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -131,7 +108,7 @@ def _prepare_source(code: str) -> _Image:
 
 
 class _Machine:
-    """A BFStack run: one immutable ``_State``, rebound per step."""
+    """A BFStack run: two growable stacks with an immutable state view."""
 
     def __init__(self, code: str | _Image, io: IO) -> None:
         """Start with an empty data stack and loop stack."""
@@ -143,27 +120,39 @@ class _Machine:
         # ``halted`` is read twice per command -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.code)
-        self.state = _State(0, (), ())
+        self._ind = 0
+        self._data: list[int] = []
+        self._loops: list[int] = []
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        return _State(self._ind, tuple(self._data), tuple(self._loops))
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        self._ind = state.ind
+        self._data = list(state.stk)
+        self._loops = list(state.lst)
+
+    @property
     def ind(self) -> int:
-        return self.state.ind
+        return self._ind
 
     @property
     def stk(self) -> tuple[int, ...]:
-        return self.state.stk
+        return tuple(self._data)
 
     @property
     def lst(self) -> tuple[int, ...]:
-        return self.state.lst
+        return tuple(self._loops)
 
     @property
     def halted(self) -> bool:
         """Whether the cursor has reached the end of the code."""
-        return self.state.ind >= self.size
+        return self._ind >= self.size
 
     # The VM's language-shaped view.  BFStack's store *is* its data stack, so
     # ``stack`` carries it and ``memory`` is empty -- the loop stack is
@@ -172,23 +161,20 @@ class _Machine:
     @property
     def ip(self) -> int:
         """The code cursor."""
-        return self.state.ind
+        return self._ind
 
     @property
     def stack(self) -> list[int]:
         """The data stack, bottom first."""
-        # A list, because that is the shape the VM's view is defined in.
-        # It is a fresh one every time now, so a caller can no longer write
-        # into a running machine -- the state's own tuple is unreachable.
-        return list(self.state.stk)
+        return self._data.copy()
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of cycle grouping."""
-        instruction = self.state.ind
+        instruction = self._ind
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            data_stack=self.state.stk,
-            loop_stack=self.state.lst,
+            data_stack=self.stk,
+            loop_stack=self.lst,
             instruction=(
                 instruction
                 if accepted is None
@@ -199,7 +185,6 @@ class _Machine:
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        # Both stacks are already tuples, so they go in as they stand.
         ind, stk, lst = self.state
         boundary = (stk, lst, ind, self.io.progress())
         return self._writer.snapshot(boundary)
@@ -211,7 +196,7 @@ class _Machine:
         """
         if self.halted:
             return
-        ind, stk, lst = self.state
+        ind, stk, lst = self._ind, self._data, self._loops
         char = self.code[ind]
         if char in _NEEDS_OPERAND and not stk:
             raise HaltError(
@@ -229,9 +214,8 @@ class _Machine:
             # the bracket was unmatched, leaving the machine halted.  A
             # caller that catches the error still sees that, so the cursor
             # is moved here rather than left where the scan began.
-            self.state = _State(self.size, stk, lst)
+            self._ind = self.size
             raise syntax_error("unmatched '['", "close the loop with ]")
-        byte = None
         if char == ".":
             io = self.io
             out = chr(stk[-1])
@@ -240,8 +224,24 @@ class _Machine:
             else:
                 io.print_char(out)
         elif char == ",":
-            byte = self.io.input_char()
-        self.state = _advance(self.state, self.code, self._jumps, byte)
+            stk.append(self.io.input_char())
+        elif char == ">":
+            stk.append(0)
+        elif char == "<":
+            stk.pop()
+        elif char == "+":
+            stk[-1] = (stk[-1] + 1) % 256
+        elif char == "-":
+            stk[-1] = (stk[-1] - 1) % 256
+        elif char == "[" and stk[-1]:
+            lst.append(ind)
+        self._ind = _advance(
+            ind,
+            char,
+            stk[-1] if stk else 0,
+            lst.pop() if char == "]" else 0,
+            self._jumps,
+        )
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
