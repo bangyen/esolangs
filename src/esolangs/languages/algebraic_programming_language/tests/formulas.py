@@ -15,8 +15,3 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
         "J": int(program.endswith("|1")),
         "K": program.count("=") - program.startswith(_NOT_TIGHT),
     }
-
-
-def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Identify expressions without initialized shared definitions."""
-    return {"C": int(program.count("=") == program.startswith(_NOT_TIGHT))}
