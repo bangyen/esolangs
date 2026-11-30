@@ -14,6 +14,7 @@ from .packed_layout import (
     _READOUT_REGISTER,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
+    _hub_operand,
 )
 
 type _Return = Callable[[_RouteEmitter, int], None]
@@ -90,12 +91,15 @@ class _RouteEmitter:
         self.rotate(operand)
         self.crazy(target)
 
-    def short(self, operand: int) -> None:
-        self.jump_to(_SHORT_HUB, via=operand)
+    def jump_hub(self, hub: int, *, second: bool = False) -> None:
+        self.jump_to(hub, via=_hub_operand(hub, self.pointer, second=second))
+
+    def short(self, *, second: bool = False) -> None:
+        self.jump_hub(_SHORT_HUB, second=second)
         self.jump_cold("i", via=_SHORT_HUB + 1)
 
-    def long(self, operand: int) -> None:
-        self.jump_to(_LONG_HUB, via=operand)
+    def long(self, *, second: bool = False) -> None:
+        self.jump_hub(_LONG_HUB, second=second)
         self.jump_cold("i", via=_LONG_HUB + 1)
 
     def reset(self) -> None:

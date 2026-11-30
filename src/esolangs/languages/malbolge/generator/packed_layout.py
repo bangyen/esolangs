@@ -67,9 +67,13 @@ _SHORT_HUB = _return_hub(160)
 _ONE_HUB = _return_hub(96)
 _LONG_HUB = _return_hub(73)
 
-# Printer entries and taps are indexed by the same output slot.
-_PRINTERS = (4513, 4663, 4585)
+# The suffix selects trit four in the printer band. Walking to the tap
+# advances C and D together, so the same tap locates the printer entry.
 _TAPS = (139, 127, 130)
+_PRINTERS = tuple(
+    2 * 3**7 + suffix_trit * 3**4 + tap
+    for suffix_trit, tap in zip((0, 2, 1), _TAPS, strict=True)
+)
 _PRIMARY_SLOTS = len(_TAPS)
 _PRIMARY_MASK = (1 << _PRIMARY_SLOTS) - 1
 _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
@@ -156,3 +160,23 @@ def _long_hub_cell(k: int) -> bool:
         or (residue == 15 and k <= 75)
         or (residue == 3 and k >= 103)
     )
+
+
+# A low operand can reach its hub after startup has filled that register.
+_HUB_OPERANDS = {
+    hub: sum(1 << cell for cell in range(35, _SOURCE_BYTES.stop + 1) if belongs(cell))
+    for hub, belongs in (
+        (_SHORT_HUB, _short_hub_cell),
+        (_ONE_HUB, _one_hub_cell),
+        (_LONG_HUB, _long_hub_cell),
+    )
+}
+
+
+def _hub_operand(hub: int, start: int, *, second: bool = False) -> int:
+    """Return the first or second filled operand reachable by walking forward."""
+    available = _HUB_OPERANDS[hub] >> start
+    if second:
+        available &= available - 1
+    assert available
+    return start + (available & -available).bit_length() - 1
