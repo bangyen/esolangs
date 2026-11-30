@@ -111,6 +111,7 @@ Thing of Shock,yes,owned-adapter,thing-of-shock-v1
 Thue,yes,owned-adapter,thue-v1
 Trml,yes,owned-adapter,trml-v1
 Tubes,yes,owned-adapter,tubes-v1
+Turing Code,yes,owned-adapter,turing-code-v1
 Unary,yes,inherited-adapter,brainfuck-v1
 Underload,yes,owned-adapter,underload-v1
 Unlambda,yes,owned-adapter,unlambda-v1

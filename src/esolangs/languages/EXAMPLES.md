@@ -127,6 +127,7 @@ don't edit by hand.
 | `thue/thue.txt` | Thue | `0001` | `01` | 0 1 | '0' |
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
+| `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[]' |
 | `unary/unary.txt.gz` | Unary | `0001` | `01` | '\x00ÿ' | not the answer -- see note |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
@@ -170,4 +171,5 @@ don't edit by hand.
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thing-of-shock** -- Inputs are starting counters; the answer is one node's counter read at tick 4m+3.
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
+- **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [1] for one, [] for zero
 - **unary** -- Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.

@@ -1,0 +1,87 @@
+"""Tests for the Turing Code interpreter, from the page (rev. 204341)."""
+
+import pytest
+
+from esolangs.exceptions import ProgramError
+from esolangs.languages.turing_code.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
+
+_COUNTER = "A{0,1,R,Back|1,0,L,B|2,2,L,A}\nB{1,0,L,B|0,1,R,Back}\n"
+_COUNTER += "Back{1,1,R,Back|0,0,R,Back|2,2,Z,A}\n"
+
+
+def _output(code: str) -> str:
+    io = ScriptedIO()
+    run(code, io)
+    return io.getvalue()
+
+
+def test_the_halting_binary_counter_carries_into_the_three() -> None:
+    # The page's "Binary counter (halting)": -[...] ends at -1, so the
+    # counter fills -6..-2, carries into the 3 at -7 and halts there.
+    code = "!!DTM\nset tape [2]\nset tape -[3,0,0,0,0,0,2]\nset state A\n\n"
+    assert _output(code + _COUNTER) == "[3,0,0,0,0,0,2,2]"
+
+
+def test_the_binary_counter_counts() -> None:
+    # The page's non-halting counter: after a while cells -1, -2, ... hold
+    # a binary count, and it never halts.
+    machine = _Machine("!!DTM\nset tape [2]\nset state A\n" + _COUNTER, ScriptedIO())
+    for _ in range(2000):
+        machine.step()
+    assert not machine.halted
+    assert machine.tape[0] == 2
+    assert set(machine.memory) <= {0, 1, 2}
+
+
+def test_trimming_removes_number_zeros_only() -> None:
+    code = '!!DTM\nset tape [0,"0",0,1,0]\nset state A\nA{0,0,R,A}'
+    assert _output(code) == '["0",0,1]'
+    assert _output("!!DTM\nset tape [0,0]\nset state A") == "[]"
+
+
+def test_numbers_and_strings_compare_strictly() -> None:
+    code = '!!DTM\nset tape ["1"]\nset state A\nA{1,7,Z,H|"1","s",Z,H}'
+    assert _output(code) == '["s"]'
+
+
+def test_an_undefined_state_halts_after_its_move() -> None:
+    assert _output("!!DTM\nset tape [1]\nset state A\nA{1,2,R,Gone}") == "[2]"
+
+
+def test_no_matching_rule_halts() -> None:
+    assert _output("!!DTM\nset tape [5]\nset state A\nA{1,2,R,A}") == "[5]"
+
+
+def test_comments_and_escapes() -> None:
+    code = '!!DTM\n# a comment {\n(*a\nblock*)set tape ["a\\"b#"]\n'
+    code += "set state _x9\n_x9{}"
+    assert _output(code) == '["a\\"b#"]'
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "",
+        "set state A",
+        "!!NDTM\nset state A",
+        "!!RTM\nset state A",
+        "!!DTM\n!!DTM\nset state A",
+        "!!DTM",
+        "!!DTM\nset state A\nset state B",
+        "!!DTM\nset tape [1]\nset tape [2]\nset state A",
+        "!!DTM\nset state A\nA {0,1,R,A}",
+        "!!DTM\nset state A\nA{0,1,R,A|0,2,L,A}",
+        "!!DTM\nset state A\nA{0,1,R,A}\nA{1,1,R,A}",
+        "!!DTM\nset state A\nA{0,1,X,A}",
+        "!!DTM\nset state 9A",
+        "!!DTM\nset tape [1.5]\nset state A",
+        "!!DTM\nset tape [-1]\nset state A",
+        '!!DTM\nset tape ["a]\nset state A',
+        "!!DTM\n(* open\nset state A",
+        "!!DTM\nset state A\nA{0,1,R,A",
+    ],
+)
+def test_malformed_programs_raise(code: str) -> None:
+    with pytest.raises(ProgramError):
+        run(code, ScriptedIO())

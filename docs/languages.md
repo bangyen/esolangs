@@ -115,6 +115,7 @@ Languages that operate on a tape (similar to Turing machines).
 - [S*bleq](https://esolangs.org/wiki/S*bleq) ([code](../src/esolangs/languages/s_bleq/interpreter.py))
 - [SLOW ACV MAMMALIAN](https://esolangs.org/wiki/SLOW_ACV_MAMMALIAN) ([code](../src/esolangs/languages/slow_acv_mammalian/interpreter.py))
 - [Suffolk](https://esolangs.org/wiki/Suffolk) ([code](../src/esolangs/languages/suffolk/interpreter.py))
+- [Turing Code](https://esolangs.org/wiki/Turing_Code) ([code](../src/esolangs/languages/turing_code/interpreter.py))
 - [bit~](https://esolangs.org/wiki/bit~) ([code](../src/esolangs/languages/bit_tilde/interpreter.py))
 - [oBrainfuck](https://esolangs.org/wiki/oBrainfuck) ([code](../src/esolangs/languages/obrainfuck/interpreter.py))
 

@@ -417,6 +417,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   `test_schemes.py` records this exception.
 - Thue: Makes the table its starting state and rewrites every adjacent pair down
   to one per input.
+- Turing Code: Lays the table on the tape and halves it with one sweep per
+  input. An ignored input is erased unread behind a `3` cell.
 - Unsquare: Pushes one stack cell per row and pops the row index off the top.
   Pushes only cells the essential inputs address.
   `essential_inputs` halves degenerate tables; the fold discriminator in
@@ -589,6 +591,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Thue | linear lookup | one rule a row matches the read inputs through three; beyond, the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose | linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n≥7) characters; pairs pack from n = 7 | proved | linear: worst 2n+1 (n=1..3), 2T+3n-2 (n=4..6), 5T/2+3n-1 (n≥7) rewrites; row rules to three inputs, pair expansion from seven | linear: worst 8n+16+bl(2n) (n=1..3), 8T + 24 + bl(2n) (n≥4) bits: the state string, T + 3 characters from four inputs |
 | Trml | tree | through five inputs minority-row rules may rewrite the bound inputs to their answer; otherwise root rules select a prefix-tree child or carry parity while consuming each bound input, then unwrap the output bit | linear: worst 148+2n (n=1..5), 146+2T+2n (n≥6) characters for the largest emitted tree | proved | poly n: worst n+2 steps; one rewrite per bit, one wrapper removal and one final output step | linear: worst 16n+25 (n=1..5), 16T+16n+9 (n≥6) bits bits; initial object and halt flag |
 | Tubes | linear lookup | row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read | linear: worst 3max(2T, T + 3n + 4) cells | proved | linear: worst 3T + 5n + 5 commands | T log T: worst 19 (n=1), 33 (n=2), 62 (n=3), (n+1)T+n²+4n+5+bl(2n-1) (n≥4) bits bits; table and index cells |
+| Turing Code | parameterized lookup | every input is a 1 or 2 cell on the tape; R erases the leftmost unread one and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print | linear: at most 2^(n+1)+2n+354 characters | proved | linear: at most n^2+4n+(2n+1)·2^n+3 steps | poly n: at most 2^n(bl(2n+2^n+1)+4)+(2n+2)(bl(2n+2^n+1)+8)+bl(2n+2^n+1)+8 bits |
 | Unary | tree, cap | complemented-byte decision tree; constants decrement the final byte before a fixed loop; projections and conjunction guards avoid flags | 2**T: worst source length at least 2**T - 1; zero-count encoding | lower bound | unmeasured: worst max(n, min(n + 4, 8)) commands past n = 2: at most nine commands, the last ] never run | poly n: worst bits past n=1: tape and cursor peaks among admitted nine-command shapes |
 | Underload | parameterized tree | equal-width input programs leave one selector apiece; each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate | linear: at most 22 (n=1), 47 (n=2), 88 (n=3), 153 (n=4), 5n+31T/4-3 (n≥5) characters, exact through n=5 | proved | poly n: worst 10n + 3 + 2⌊(n-1)/2⌋ commands past n = 2: n slots, 9 a level, carries | linear: at most 24L + 168T + 32n - 168 + bl(2L+14T+6n-14) bits: spliced program, stack |
 | Unlambda | tree | each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate | linear: at most 169T/8 - 21 characters past n = 3: pre-shortcut composition | proved | poly n: at most 77 (n=1), 152 (n=2), 229 (n=3), max(77n + 12, 84n - 9) (n≥4) steps steps, exact n≤3 | T log T: worst C*(32n+17)+(1-C)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+bl(n) bits. C marks direct constants, P is the weighted term size and S the largest bound share |
@@ -681,7 +684,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 112 theoretical totality arguments and
+Accordingly, this ledger records 113 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->

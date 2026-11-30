@@ -1,0 +1,106 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-11-29T23:00:00+00:00
+
+[catalogue]
+folding_constant_local = "_layout"  # a constant table erases its inputs and halts
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.blocks_20261129]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1370, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-11-29
+construction = "esolangs.languages.turing_code.generator:turing_code_request"
+notes = "row blocks decoded by the first inputs: 1370 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8; the screen's forward decision graph took 9554 and its per-input string sweep 4572"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 341
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.turing_code.generator:turing_code_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 1370
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.turing_code.generator:turing_code_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/turing_code/tests/test_turing_code.py::test_the_halting_binary_counter_carries_into_the_three",
+    "src/esolangs/languages/turing_code/tests/test_turing_code.py::test_the_binary_counter_counts",
+]
+
+[proof_status]
+labels = ["parameterized lookup"]
+qualification = "every input is a 1 or 2 cell on the tape; R erases the leftmost unread one and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.turing_code.generator:turing_code_request"
+witnesses = "esolangs.languages.turing_code.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# n essential inputs over N = 2^(n-d) cells: each input 2N+2(n-1-i)+5
+# steps, then R, C's sweep, the end and the print: n^2+4n+(2n+1)N+3.
+# Parity attains it while it stays unpacked (n <= 5); inessential inputs
+# and packing only shorten it.
+expression = "n^2+4n+(2n+1)·2^n+3"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "steps"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# A = bl(2n+2^n+1), the last address's width.  At most 2^(n-d) table
+# cells, each a number below 2^(2^d+1); at most 2n+2 input, marker and
+# end cells, none over 8 bits; the state's 8 bits and the head's.
+expression = "2^n(bl(2n+2^n+1)+4)+(2n+2)(bl(2n+2^n+1)+8)+bl(2n+2^n+1)+8"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# Blocks are packed only when the program shrinks, so the unpacked
+# program bounds it: 2^(m+1)+2n+301 chars for m essential inputs, and a
+# marker per inessential one adds 2(n-m)+51; m = n-1 and m = n both fit.
+expression = "2^(n+1)+2n+354"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
+"00001100" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 45, "3" = 45, "4" = 45, "5" = 45, "6" = 45, "7" = 45 }, source_units = 368 }
+"00110110" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
+"0110" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35 }, source_units = 313 }
+"01101001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
+"0110100110010110" = { commands_by_row = { "0" = 179, "1" = 179, "2" = 179, "3" = 179, "4" = 179, "5" = 179, "6" = 179, "7" = 179, "8" = 179, "9" = 179, "10" = 179, "11" = 179, "12" = 179, "13" = 179, "14" = 179, "15" = 179 }, source_units = 341 }
+"1101001101101101" = { commands_by_row = { "0" = 179, "1" = 179, "2" = 179, "3" = 179, "4" = 179, "5" = 179, "6" = 179, "7" = 179, "8" = 179, "9" = 179, "10" = 179, "11" = 179, "12" = 179, "13" = 179, "14" = 179, "15" = 179 }, source_units = 341 }
+"11111110" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }

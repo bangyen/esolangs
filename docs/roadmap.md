@@ -42,13 +42,8 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
 
-- One screened candidate advances to the next implementation pass. Its
-  subset probe passed all 65,536 arity-four tables on all 16 inputs, plus
-  sampled inputs through arity ten. Its emitter has O(T) generation time
-  and source size.
-    1. [Turing Code](https://esolangs.org/wiki/Turing_Code) (rev. 204341).
-       An acyclic `!!DTM` graph leaves one string bit on the trimmed tape in
-       `n+1` transitions. The printed tape format remains open.
+- No screened candidate is waiting. Promote one from the reserve after a
+  worked example shows its semantic constraint.
   - *Admission:* refresh the public-implementation check and apply the
     [curation rules](limitations.md#curation). Verify the complete
     interpreter and generator before adding each language.
