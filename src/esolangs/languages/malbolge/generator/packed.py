@@ -192,8 +192,8 @@ def _write_fixed_decoder(source: bytearray) -> tuple[_Guard, ...]:
     startup = _write_startup(source)
     _write_cold_hub_returns(source)
     spill = _write_spill_routes(source, startup.middle_exit)
-    _write_decoder_routes(source, spill)
-    guards = _write_decoder_tail(source, startup.lookup_rejoin)
+    shadow = _write_decoder_routes(source, spill)
+    guards = _write_decoder_tail(source, startup.lookup_rejoin, shadow)
     # Shorter installed printers leave these suffixes visible after their halt.
     for entry, body, suffix in (
         (_PRINTERS[0], _SHORT[0], "oopp<v"),

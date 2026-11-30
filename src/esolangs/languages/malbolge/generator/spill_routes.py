@@ -12,11 +12,11 @@ from .packed_layout import (
     _ONES_CELL,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
-    _READOUT_REGISTER,
     _ROTATION_SEED_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_FOLDS,
+    _SPILL_SELECTOR,
     _SPILL_WORD,
     _TWOS_CELL,
     _ZERO_CELL,
@@ -193,13 +193,15 @@ def _lower_entry(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _middle_entry(source: bytearray, start: int, pointer: int) -> int:
-    end = 24907
-    code = _startup().route(pointer)
+def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+    # Three NOPs precede the selector jump through the prepared operand.
+    operand = incoming.pointer + (_SPILL_SELECTOR - _PREFIX_RETURN)
+    start, end = incoming.landing(operand), 24907
+    code = incoming.branch(operand + 1)
     code.crazy()
     code.short()
     code.jump_walked()
-    code.jump_to(0)
+    code.jump()
     code.jump_walked(2)
     code.crazy(66)
     code.short()
@@ -214,7 +216,7 @@ def _middle_entry(source: bytearray, start: int, pointer: int) -> int:
     code.rotate(170)
     code.jump_code(180)
     code.write(source, start, end)
-    return code.pointer
+    return code
 
 
 def _middle_exit(source: bytearray, start: int) -> None:
@@ -248,9 +250,9 @@ def _middle_exit(source: bytearray, start: int) -> None:
     code.write(source, start, end)
 
 
-def _lower_exit(source: bytearray, start: int, pointer: int) -> int:
-    end = 12389
-    code = _startup().route(pointer)
+def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+    start, end = incoming.destination, 12389
+    code = incoming.branch(incoming.pointer)
     code.jump_walked(166)
     code.jump_walked()
     code.crazy(105)
@@ -267,27 +269,27 @@ def _lower_exit(source: bytearray, start: int, pointer: int) -> int:
     for target in (118, 61):
         code.jump_walked()
         code.jump_walked(38)
-        code.jump_to(_PREFIX_RETURN)
+        code.jump()
         if target == 118:
             code.jump_cold("o", via=_PREFIX_NEIGHBOR)
             code.jump_walked()
         else:
             code.jump_cold("o", via=_PREFIX_RETURN)
         code.crazy(target)
-    code.jump_to(_LONG_HUB)
+    code.jump()
     code.jump_cold("i", via=_LONG_HUB + 2)
     code.jump_walked()
-    code.jump_to(_PREFIX_RETURN)
+    code.jump()
     code.jump_cold("o", via=_PREFIX_RETURN)
     code.crazy(61)
     code.long()
     code.reset()
     code.crazy(_ROTATION_SEED_CELL)
-    code.jump_to(_ONE_HUB)
+    code.jump()
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
     code.crazy(_ROTATION_SEED_CELL)
-    code.jump_to(_READOUT_REGISTER, via=134)
+    code.jump(134)
     code.crazy()
     code.jump_walked(159)
     code.return_to_readout()
@@ -296,14 +298,14 @@ def _lower_exit(source: bytearray, start: int, pointer: int) -> int:
     code.jump_walked()
     code.return_walked(_ONES_CELL - 1)
     code.rotate(_ONES_CELL)
-    code.jump_to(0)
+    code.jump()
     code.jump_walked()
     code.rotate()
-    code.jump_to(_PREFIX_RETURN)
+    code.jump()
     code.jump_cold("o", via=_PREFIX_RETURN)
     code.jump_code(61)
     code.write(source, start, end)
-    return code.pointer
+    return code
 
 
 def _write_spill_routes(source: bytearray, middle_exit: int) -> _KnownRoute:

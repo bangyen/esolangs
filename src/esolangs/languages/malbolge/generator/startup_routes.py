@@ -279,9 +279,7 @@ def _prime_pointer(code: _StartupEmitter, *returns: int, at: int | None = None) 
         code.jump(operand)
     approach(cell)
     code.crazy(cell)
-    # With A all ones the first crazy writes only 0 or 2 trits.
-    # The second combines that word with itself, restoring ones in A and D.
-    code.memory[cell] = code.accumulator = _ALL1
+    assert code.memory[cell] == code.accumulator == _ALL1
 
 
 def _prime_hub_operands(code: _StartupEmitter) -> None:

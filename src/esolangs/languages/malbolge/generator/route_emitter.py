@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from esolangs.languages.malbolge.interpreter import _advance
 
-from .isa import _SOURCE_BYTES, _WORDS, _char_for, _g, _known_write, _progression
+from .isa import _ALL1, _SOURCE_BYTES, _WORDS, _char_for, _g, _known_write, _progression
 from .packed_layout import (
     _ENCRYPTED_PREFIX_WORDS,
     _LONG_HUB,
@@ -192,6 +192,21 @@ class _KnownRoute(_RouteEmitter):
         super().__init__(pointer, hub_masks)
         self.memory = memory
         self.accumulator = accumulator
+        self._ones_operand: int | None = None
+
+    @property
+    def destination(self) -> int:
+        """Return the entry reached by the final code jump."""
+        return self.landing(self.pointer - 1)
+
+    def rotate_indirect(self, operand: int, addresses: range) -> None:
+        """Rotate a selected word and forget its possible previous values."""
+        self.follow(operand)
+        self.ops.append("*")
+        self.accumulator = self._ones_operand = None
+        for cell in self.memory:
+            if cell in addresses:
+                self.memory[cell] = None
 
     def branch(self, pointer: int) -> _KnownRoute:
         return _KnownRoute(
@@ -215,10 +230,17 @@ class _KnownRoute(_RouteEmitter):
     def _emit(self, op: str, target: int | None) -> None:
         operand = self.pointer if target is None else target
         if op == "/":
-            self.accumulator = None
+            self.accumulator = self._ones_operand = None
         elif op in ("*", "p"):
             value = self.memory.get(operand)
-            self.accumulator = _known_write(op, self.accumulator, value)
+            # Crazy from all ones writes only zero and two trits. Combining
+            # that word with itself restores ones even if the word was unknown.
+            was_ones = self.accumulator == _ALL1
+            if op == "p" and operand == self._ones_operand:
+                self.accumulator = _ALL1
+            else:
+                self.accumulator = _known_write(op, self.accumulator, value)
+            self._ones_operand = operand if op == "p" and was_ones else None
             self.memory[operand] = self.accumulator
         super()._emit(op, target)
 

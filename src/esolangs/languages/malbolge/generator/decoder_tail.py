@@ -349,8 +349,8 @@ def _palette_return(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _shadow_payload(source: bytearray) -> None:
-    start, pointer, end = 6185, _READOUT_REGISTER + 1, 6560
+def _shadow_payload(source: bytearray, start: int) -> None:
+    pointer, end = _READOUT_REGISTER + 1, 6560
     code = _startup().route(pointer)
     code.rotate()
     code.jump_walked()
@@ -464,12 +464,14 @@ def _shadow_payload(source: bytearray) -> None:
     code.write(source, start, end)
 
 
-def _write_decoder_tail(source: bytearray, rejoin: int) -> tuple[_Guard, ...]:
+def _write_decoder_tail(
+    source: bytearray, rejoin: int, shadow: int
+) -> tuple[_Guard, ...]:
     """Emit the marker handoff and the low lookup return paths."""
     stop = _spill_branch() + 1
     _marker_handoff().write(source, _MARKER_HANDOFF, stop)
     source[stop] = _char_for("j", stop)
     guards = (_lookup_guard(source), _lookup_rejoin(source, rejoin))
     _palette_return(source)
-    _shadow_payload(source)
+    _shadow_payload(source, shadow)
     return guards
