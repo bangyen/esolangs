@@ -7,7 +7,6 @@ from .isa import _char_for
 # Spill navigation and column dispatch.
 _SPILL_DISPATCH = 5024
 _SPILL_BRANCH = 5046
-_COLUMN_DISPATCH = 38469
 
 _BANK = 729
 _SPILL_MARKER_BASE = 57592

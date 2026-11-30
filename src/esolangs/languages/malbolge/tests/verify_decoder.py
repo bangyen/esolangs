@@ -19,7 +19,6 @@ from esolangs.languages.malbolge.generator.packed import (
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
     _COLUMN_COUNT,
-    _COLUMN_DISPATCH,
     _COLUMN_MARKER_BASE,
     _COLUMN_MARKER_STRIDE,
     _HIGH_OPERAND_OFFSET,
@@ -35,6 +34,10 @@ from esolangs.languages.malbolge.interpreter import _CRAZY, _XLAT1, _XLAT2
 from esolangs.languages.malbolge.proof_formulas import _PACKED_COMMAND_BOUND
 from esolangs.languages.malbolge.tests.proof_packed_decoder import check_cover
 from esolangs.languages.malbolge.tests.proof_packed_decoder import main as check_storage
+
+# The packed decoder's column-dispatch address, read only by this verifier's
+# C layout: the C replay runs to it, so a layout move fails loudly here.
+_COLUMN_DISPATCH = 38469
 
 
 def _domain_seed(decoder: _Decoder, image: bytes) -> bytes:
