@@ -74,6 +74,10 @@ from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
+# Preserve nested snapshot keys on shallow tapes. Deeper keys use rows so
+# comparing two independently captured tapes cannot exhaust Python's stack.
+_NESTED_HEIGHT = 32
+
 
 class _Level:
     """One pointer level: its position plus the slots it can select.
@@ -103,6 +107,8 @@ class _Level:
 
     def freeze(self) -> tuple[object, ...]:
         """Return a hashable snapshot of this level's position and slots."""
+        if self.level > _NESTED_HEIGHT:
+            return self.rows()
         return (
             self.key(),
             tuple(
@@ -112,6 +118,22 @@ class _Level:
                 )
             ),
         )
+
+    def rows(self) -> tuple[object, ...]:
+        """Encode levels breadth first; sorted slot keys order the next row."""
+        rows: list[object] = []
+        pending: list[_Level] = [self]
+        while pending:
+            following: list[_Level] = []
+            for node in pending:
+                slots = sorted(node.slots.items())
+                if node.level == 2:
+                    rows.append((node.key(), tuple(slots)))
+                else:
+                    rows.append((node.key(), tuple(coords for coords, _ in slots)))
+                    following.extend(cast(_Level, child) for _, child in slots)
+            pending = following
+        return tuple(rows)
 
 
 class _Tape:
@@ -542,7 +564,11 @@ class _Machine:
             comment=self.comment,
             axis=self.tape.axis,
             height=self.tape.top.level,
-            hierarchy=level(self.tape.top),
+            hierarchy=(
+                self.tape.top.rows()
+                if self.tape.top.level > _NESTED_HEIGHT
+                else level(self.tape.top)
+            ),
             input_cursor=self._rejected.cursor(self.io.progress()),
         )
 

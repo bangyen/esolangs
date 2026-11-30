@@ -87,12 +87,16 @@ def _floor_root(value: int, degree: int) -> int:
             "must be positive, and an even root needs a non-negative value",
             hint="use positive root degrees; even degrees need nonnegative radicands",
         )
+    if degree == 1 or -1 <= value <= 1:
+        return value
+    if degree >= abs(value).bit_length():
+        # 2**degree exceeds the magnitude; an odd negative root floors to -2.
+        return -2 if value < 0 else 1
     if value < 0:
         positive = _floor_root(-value, degree)
         return -positive if positive**degree == -value else -positive - 1
-    low, high = 0, 1
-    while high**degree <= value:
-        high *= 2
+    low = 1
+    high = 1 << ((value.bit_length() + degree - 1) // degree)
     while high - low > 1:
         middle = (low + high) // 2
         if middle**degree <= value:

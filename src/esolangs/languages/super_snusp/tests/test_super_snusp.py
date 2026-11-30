@@ -217,6 +217,16 @@ def test_the_integer_root_is_exact_when_the_power_is_a_doubling(
     assert native._floor_root(value, degree) == root
 
 
+def test_root_with_degree_larger_than_the_radicand_width() -> None:
+    class Degree(int):
+        def __rpow__(self, base):
+            raise AssertionError(f"unnecessary power of {base}")
+
+    degree = Degree(1_000_001)
+    for value, root in ((0, 0), (1, 1), (-1, -1), (2, 1), (-2, -2)):
+        assert native._floor_root(value, degree) == root
+
+
 @pytest.mark.parametrize(("value", "degree"), [(5, 0), (-9, 2), (-1, 4)])
 def test_the_integer_root_refuses_what_it_cannot_answer(
     value: int, degree: int

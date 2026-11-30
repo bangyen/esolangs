@@ -44,6 +44,13 @@ class TestAssembly:
         """
         assert _assembly(code) == [-1, 8, 4, -7, -7, -7, -7, -7, 72]
 
+    def test_deep_macro_forwarding_and_cycle(self) -> None:
+        chain = "".join(f"def M{i} {{\nM{i + 1}\n}}\n" for i in range(2000))
+        source = chain + "def M2000 {\nIO H\n}\nM0\n@0 @0 @0\nH:.data 72"
+        assert _run(source) == "H"
+        with pytest.raises(ValueError, match="recursive macro 'M0'"):
+            _assembly(chain + "def M2000 {\nM0\n}\nM0")
+
     def test_comments_and_explicit_asj(self) -> None:
         code = """
         /* block */ ASJ IO value end @0 // line
