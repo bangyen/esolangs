@@ -1,5 +1,7 @@
 """BrainIf's emitted characters: the layered DAG at its widest."""
 
+from functools import cache
+
 
 def _digit_sum(first: int, step: int, count: int) -> int:
     """Total decimal digits of first, first + step, ... (count terms)."""
@@ -13,6 +15,38 @@ def _digit_sum(first: int, step: int, count: int) -> int:
 
 
 _SIZE_MAXIMA = (1755, 2548, 3357, 4973, 8198, 14631)
+
+
+@cache
+def _eleven_chars() -> int:
+    """Maximize address digits over attachments to the saturated upper tree."""
+    # Counts of four-row, two-row and zero-output attachments.
+    frontier = {(0, 0, 0): 0}
+    base = 1
+    for head in range(0, 511, 2):
+        depth = (head + 1).bit_length() - 1
+        # Each nonterminal follows, and the last high node has two gotos.
+        lines = 28 - 3 * depth - (head == 0)
+        following: dict[tuple[int, int, int], int] = {}
+        for (four, two, zero), score in frontier.items():
+            address = base + 3 * (four + two) + 50 * zero
+            incoming = len(str(address)) if head else 0
+            for a, b, c in ((0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 1, 1)):
+                if not head and not b:
+                    continue
+                key = four + a, two + b, zero + c
+                if key[0] > 16 or key[1] > 4 or key[2] > 1:
+                    continue
+                digits = incoming
+                digits += a * 31 * len(str(address + lines - 1))
+                digits += b * 7 * len(str(address + lines + 2))
+                digits += c * 3 * len(str(address + lines + 5))
+                following[key] = max(following.get(key, 0), score + digits)
+        frontier = following
+        base += lines
+    out_one = base + 110
+    tail = 4 * len(str(out_one)) + len(str(out_one + 2))
+    return 15684 + 12 * 787 + frontier[16, 4, 1] + tail
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
@@ -44,4 +78,4 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
             last = start[d - 1] + (below - 1) * lines[d - 1]
             digits += 2 * nodes[d] * len(str(last))
     exact = _SIZE_MAXIMA[n - 5] if 5 <= n <= 10 else 0
-    return {"A": digits, "N": sum(nodes), "S": exact}
+    return {"A": digits, "N": sum(nodes), "S": _eleven_chars() if n == 11 else exact}

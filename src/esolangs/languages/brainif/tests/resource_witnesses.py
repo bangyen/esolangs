@@ -54,6 +54,24 @@ def _four_digit_tail_size() -> str:
     return "".join(a + b for a, b in chain(activations, repeats))
 
 
+def _complete_eight_row_pairs() -> str:
+    """Attach all four-row names, postponing every one except the root in source."""
+    symbols = ("01", "00", "10", "11")
+    owners = ((0, 3), (1, 3), (2, 3), (3, 0))
+    last = (0, 0)
+    others = (
+        pair for pair in product(range(4), repeat=2) if pair not in (*owners, last)
+    )
+    labels = tuple(symbols[a] + symbols[b] for a, b in chain(owners, others, (last,)))
+    prefix = [(0, 15)]
+    for left in range(1, 15):
+        prefix.extend(((left, 15), (left, left)))
+    prefix.append((15, 0))
+    used = set(prefix)
+    rest = (pair for pair in product(range(16), repeat=2) if pair not in used)
+    return "".join(labels[a] + labels[b] for a, b in chain(prefix, rest))
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
@@ -62,6 +80,8 @@ def larger_size_witness(n: int) -> str:
 
     if n == 10:
         return _four_digit_tail_size()
+    if n == 11:
+        return _complete_eight_row_pairs()
     return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
 
 
@@ -82,6 +102,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 10:
+    if 5 <= n <= 11:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)
