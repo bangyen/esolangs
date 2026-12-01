@@ -115,13 +115,14 @@ cases = [
     { through = 4, expression = "91" },
     { through = 5, expression = "149" },
     { through = 6, expression = "254" },
+    { through = 7, expression = "398" },
     { expression = "15T/2-1+weighted_bit_sum(n-1)" },
 ]
-exact = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=6" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤7)" }
 
 [semantic_evidence]
 version = 1
