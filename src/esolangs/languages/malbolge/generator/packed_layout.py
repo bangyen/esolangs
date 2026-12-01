@@ -188,9 +188,8 @@ _MARKER_MIX_SOURCE, _READOUT_REGISTER, _MARKER_MIX_TARGET, _COLUMN_RETURN = rang
 )
 _SPILL_RADIX = _DIGIT_RADIX
 _BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
-# The upper four trits are 2221; the low three digits carry the bank residue.
-_SPILL_MARKER_BASE = (3**4 - 2) * _BANK + 1
-_COLUMN_COUNT = 3**5
+# The marker jump advances into the penultimate bank.
+_SPILL_MARKER_BASE = _WORDS - 2 * _BANK + 1
 # Both masks start with the walked rotation-seed pointer one glyph period apart.
 _HIGH_MASK_CELL = _MIDDLE_MASK + _ENCODING_PERIOD
 # The suffix mix walks four cells to the next rotation-seed link.
@@ -211,19 +210,20 @@ _SHADOW_ROTATION_CELL = _char_for("o", _LONG_SHADOW_RETURN) + 2
 _PAYLOAD_DISPATCH_CELL = _register_before_return(_SHADOW_ROTATION_CELL + 1)
 
 
-def _high_operand_offset() -> int:
-    """Apply the payload route's four masks to the zero band."""
+def _project_high_operand(word: int) -> int:
+    """Apply the payload route's four masks and advance to its operand."""
     high = _rot(_crazy(_ALL2, _g(_HIGH_MASK_CELL)))
     tap = _crazy(_ALL2, _g(_TAP_MASK_CELL))
     high = _crazy(_ALL2, _crazy(0, high))
     tap = _crazy(_ALL2, _crazy(0, tap))
-    word = 0
     for mask in (high, tap, _crazy(_ALL1, high), tap):
         word = _crazy(mask, word)
     return word + 1
 
 
-_HIGH_OPERAND_OFFSET = _high_operand_offset()
+_HIGH_OPERAND_OFFSET = _project_high_operand(0)
+# The low trits erased by the masks span one column band.
+_COLUMN_COUNT = _WORDS - (_project_high_operand(_ALL2) - _HIGH_OPERAND_OFFSET)
 
 # Lookup operands and the hubs that classify their glyphs.
 # The middle rejoin rotates the word reached through the walked shadow.
