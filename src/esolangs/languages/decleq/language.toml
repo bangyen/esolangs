@@ -213,20 +213,29 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # every octet, every right copy and every sixteen-row span.
 # A restored span adds at least five chars, and a restored
 # right copy at least six. The full charge peaks at 141697.
+# At n=17 the clipped cap is 259207 from PC 144. Its best
+# profiles have two narrow four-row labels, so at most twelve
+# four-row labels are five digits. The 21829 suffix triples
+# allow at most 21757 fifth digits under that restriction,
+# or 21755 with no omissions. The profiles above 259205
+# lose at least five chars on any omitted triple as at n=16.
+# Fewer than two narrow labels cap the clipped charge at
+# 259186, below the optimum even with the unrestricted
+# surcharge 21771. The full charge peaks at 280962.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 16, expression = "D" },
+    { through = 17, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤16" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤17" }
 
 [semantic_evidence]
 version = 1
