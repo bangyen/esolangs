@@ -1,6 +1,7 @@
 """Hub setup and initial dispatch for the packed Malbolge decoder."""
 
 from functools import cache
+from itertools import groupby
 from typing import NamedTuple
 
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
@@ -19,6 +20,7 @@ from .isa import (
 from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
+    _COLUMN_RETURN,
     _COLUMN_TAP_RETURN,
     _DIGIT_MASK_CELL,
     _DIGIT_ROTATION_LINK,
@@ -48,6 +50,7 @@ from .packed_layout import (
     _INPUT_MASK_LANDING,
     _INPUT_MASK_POINTER,
     _INPUT_MASK_READ,
+    _INPUT_SCRATCH,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_CELL,
@@ -751,22 +754,32 @@ class _Startup(NamedTuple):
 
 def _primed_hubs(code: _StartupEmitter) -> dict[int, int]:
     """Classify all-ones operands by their position in the three hub fills."""
-    masks = dict.fromkeys((_SHORT_HUB, _ONE_HUB, _LONG_HUB), 0)
-    for cell in range(_SOURCE_BYTES.start, _SOURCE_BYTES.stop + 1):
-        if code.memory.get(cell) != _ALL1:
-            continue
-        # Three primary cells per twenty registers. The shared boundary
-        # goes to the short hub before the first glyph period wraps.
-        phase = 3 * cell % 20
-        if phase <= 3 or phase == 19:
-            hub = _ONE_HUB
-        elif 5 <= phase <= 8 or (phase == 9 and cell >= _ENCODING_PERIOD):
-            hub = _LONG_HUB
-        elif 10 <= phase <= 13 or (phase == 9 and cell < _ENCODING_PERIOD):
-            hub = _SHORT_HUB
-        else:
-            continue
-        masks[hub] |= 1 << cell
+    period = _ENCODING_PERIOD // 2
+    # The two halves of the printable alphabet share hub labels. Advancing
+    # the third ternary place visits consecutive members of each primed group.
+    stride = 3**3
+    cells = range(_SOURCE_BYTES.start, _SOURCE_BYTES.stop + 1)
+    primed = {
+        cell
+        for cell in cells
+        if cell != _FIRST_ONES_CELL and code.memory.get(cell) == _ALL1
+    }
+    # Start in the gap left by the first input's all-ones operand.
+    orbit = ((_FIRST_ONES_CELL + i * stride) % period for i in range(period))
+    residues = {cell % period for cell in primed}
+    entries = {
+        _INPUT_SCRATCH % period: _SHORT_HUB,
+        _GROUP_RETURN % period: _LONG_HUB,
+        (_g(_COLUMN_RETURN) + 1) % period: _ONE_HUB,
+    }
+    masks = {}
+    for occupied, run in groupby(orbit, key=residues.__contains__):
+        if occupied:
+            group = set(run)
+            (entry,) = entries.keys() & group
+            masks[entries[entry]] = sum(
+                1 << cell for cell in primed if cell % period in group
+            )
     return masks
 
 
