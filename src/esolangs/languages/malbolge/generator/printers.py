@@ -3,12 +3,11 @@
 from esolangs.languages.malbolge.interpreter import _crazy
 
 from .decoder_tail import _marker_handoff
-from .isa import _ALL1, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for
+from .isa import _ALL1, _SOURCE_BYTES, _char_for
 from .packed_layout import (
     _ONE_HUB,
     _PALETTE_JUMP_BIAS,
     _PALETTE_LAST_ENTRY,
-    _PALETTE_WALK,
     _SUFFIX_TRITS,
 )
 
@@ -16,13 +15,7 @@ from .packed_layout import (
 _ONE_HUB_WORD = _marker_handoff().code.memory[_ONE_HUB]
 assert _ONE_HUB_WORD is not None
 _PRINTER_BAND = _crazy(_crazy(0, _ONE_HUB_WORD), _ALL1)
-_PALETTE_CENTER = (
-    _PRINTER_BAND + _PALETTE_LAST_ENTRY + _PALETTE_WALK - _PALETTE_JUMP_BIAS
-)
-_PALETTE = range(
-    _PALETTE_CENTER - (_ENCODING_PERIOD - 1),
-    _PALETTE_CENTER + _ENCODING_PERIOD + 1,
-)
+_PALETTE_ORIGIN = _PRINTER_BAND + _PALETTE_LAST_ENTRY - _PALETTE_JUMP_BIAS
 
 # Start past every printable marker. Moving down one suffix band adds
 # the next ternary place, so taps share a lookup lane and their pairwise

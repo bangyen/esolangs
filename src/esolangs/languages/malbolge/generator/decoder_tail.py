@@ -36,7 +36,6 @@ from .packed_layout import (
     _ONES_CELL,
     _PALETTE_LAST_ENTRY,
     _PALETTE_POINTER_CELL,
-    _PALETTE_WALK,
     _PAYLOAD_POINTER_CELL,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
@@ -341,10 +340,10 @@ def _lookup_rejoin(
     return guard, code
 
 
-def _palette_return(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+def _palette_return(source: bytearray, incoming: _KnownRoute, walk: int) -> _KnownRoute:
     start = _PALETTE_LAST_ENTRY
     code = incoming.branch(None)
-    code.skip(_PALETTE_WALK)
+    code.skip(walk)
     code.write_indirect("*", _PAYLOAD_ADDRESSES)
     # The palette glyph selects the early jumps. Follow the one-hub and
     # prefix-return path to assemble their common instruction sequence.

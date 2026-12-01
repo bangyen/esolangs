@@ -295,9 +295,6 @@ _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 # The shadow starts D at the printer band minus the raw glyph and jumps
 # through C = bias - high. Both pointers advance until the palette rotation.
 _PALETTE_LAST_ENTRY = _PALETTE_JUMP_BIAS - _SOURCE_BYTES.start + 1
-# With the lookup centered, one step exceeds the selector node limit.
-# The other shorter walks lose a short-zero tap at a high navigation word.
-_PALETTE_WALK = 4
 
 
 def _word_column(word: int) -> int:

@@ -830,12 +830,9 @@ def _startup() -> _Startup:
     )
 
 
-def _write_startup(source: bytearray, palette: range) -> None:
+def _write_startup(source: bytearray) -> None:
     startup = _startup()
     source[: len(startup.prefix)] = startup.prefix
-    # Printable operands descend cyclically twice for the suffix dispatch.
-    for address in palette:
-        source[address] = _char_for("v", address)
 
     # The shadow jumps through this cold glyph to the walked link for
     # the high-address cell. The adjacent palette path mixes the same word.

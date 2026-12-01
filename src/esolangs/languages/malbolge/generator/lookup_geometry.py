@@ -63,7 +63,7 @@ def _markers(column: int) -> Iterator[tuple[Role, int]]:
 
 
 def _tap(word: int, raw: int, marker: int, channel: int) -> int:
-    return _lookup_base(word, raw, marker) + _TAPS[channel]
+    return _lookup_base(word, raw, marker, _decoder().markers) + _TAPS[channel]
 
 
 def _alphabet(

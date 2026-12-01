@@ -9,7 +9,8 @@ from .decoder_tail import (
     _palette_return,
     _shadow_payload,
 )
-from .isa import _WORDS, _g, _walked_link
+from .isa import _ENCODING_PERIOD, _WORDS, _char_for, _g, _walked_link
+from .lookup_layout import _palette_center
 from .packed_layout import (
     _BANK,
     _BRIDGE_SCRATCH,
@@ -79,6 +80,7 @@ from .packed_layout import (
     _TWOS_RETURN,
     _WALKED_TWOS_CELL,
 )
+from .printers import _PALETTE_ORIGIN
 from .route_emitter import _KnownRoute
 from .spill_routes import _lower_entry, _lower_exit, _middle_entry, _middle_exit
 
@@ -517,7 +519,10 @@ def _write_decoder_routes(
     rejoin = _middle_bridge(source, bridge)
     shadow = _middle_rejoin(source, rejoin)
     palette = _shadow_payload(source, shadow)
-    lower_entry = _palette_return(source, palette)
+    center = _palette_center(markers)
+    for address in range(center - _ENCODING_PERIOD + 1, center + _ENCODING_PERIOD + 1):
+        source[address] = _char_for("v", address)
+    lower_entry = _palette_return(source, palette, center - _PALETTE_ORIGIN)
     middle_exit = _lower_entry(source, lower_entry)
     lookup = _middle_exit(source, middle_exit)
     rejoin_guard, skip = _lookup_rejoin(source, lookup)

@@ -61,7 +61,6 @@ from .packed_layout import (
 )
 from .printers import (
     _MIN_COLUMN_MARKER,
-    _PALETTE,
     _PRINTER_HUB_WALK,
     _PRINTERS,
     _TAPS,
@@ -194,7 +193,7 @@ def _write_high_dispatch(source: bytearray, readouts: tuple[int, ...]) -> None:
 
 def _write_fixed_decoder(source: bytearray) -> tuple[tuple[_Guard, ...], range]:
     """Install the startup, routes, and cold printer seeds."""
-    _write_startup(source, _PALETTE)
+    _write_startup(source)
     _write_cold_hub_returns(source)
     _write_marker_handoff(source)
     guards, markers = _write_decoder_routes(source, _write_spill_folds(source))
@@ -295,7 +294,7 @@ def _pattern(
     used: int,
 ) -> int | None:
     """Read the requested slots, or return None if a tap cannot supply its bit."""
-    key = _lookup_base(k, raw, marker)
+    key = _lookup_base(k, raw, marker, _decoder().markers)
     bits = 0
     for slot, tap in enumerate(_TAPS):
         if used >> slot & 1:
