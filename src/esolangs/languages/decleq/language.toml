@@ -8,6 +8,7 @@ admitted = 2026-08-14T08:52:07-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "zero edges enter fixed print gadgets directly; admitted symmetric thresholds use fall-through chains"
+definitions = ["D = exact size from the unfolded four-row layout"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
@@ -88,35 +89,39 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # The code header rounds up to a multiple of three. The cells
 # include two three-cell read passes and six cells per subtree.
-# At n=5, a projected route has at most nine nodes and costs <=333:
-# its preamble is <=162 chars, each node with a jump <=18, and END <=9.
-# The six owner-family tables reach at most 264 chars.
-# For the remaining routes, unfold duplicates or constants above
-# four rows. Expansion only delays addresses and replaces a right
-# jump (<=8 chars) with a branch (>=8). Every repeated cofactor's
-# four-row descendants were already seen, so expansion never
-# changes which lower nodes are first occurrences.
-# The complete upper tree reserves 3,0,1,0,2,0,1,0 branches before
-# its eight four-row slots in one-before-zero order. Keep the largest
-# prefix length per PC (cap at 102) and seen cofactor widths. For
-# each slot try its sixteen patterns. A new node adds 7+digits(zero)
-# chars before its arms, a right copy adds 5+digits(target), and a
-# left copy contributes its width to its parent's branch only.
-# Each new two-row node costs 14 chars. Close with the two END
-# widths and the final triple. The recurrence peaks at 396 chars.
+# Through n=9, projected routes are shorter: even 18 chars per node
+# including its potential jump, plus the full preamble and END, gives
+# at most 333, 494, 769, 1074 and 1667 chars for n=5..9. The owner
+# families give at most 264, 320, 383, 448 and 515 respectively.
+# For other routes, unfold duplicates or constants above four rows.
+# Expansion delays addresses and replaces a right jump (<=8 chars)
+# with a branch (>=8). Repeated cofactors' four-row descendants were
+# already seen, so expansion preserves each lower first occurrence.
+# With one-before-zero traversal, slot i reserves n-2 branches at i=0
+# or as many as the trailing zeros of i. Keep the longest prefix per
+# PC (cap at 102), widths of two-row names, and width counts by
+# four-row pattern type. A pattern's type is its two children, each
+# constant or one of the two nonconstant pairs. Only the constants'
+# value is irrelevant to length, so names within a type are exchangeable.
+# A new node adds 7+digits(zero) chars before its arms, a right copy
+# adds 5+digits(target), and a left copy contributes its width to its
+# parent only. A new two-row node costs 14. Charge the two patched END
+# widths and final triple. Every recorded witness has distinct upper
+# nodes and reaches its unfolded maximum.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 5, expression = "396" },
+    { through = 9, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6]
+source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact≤5" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤9" }
 
 [semantic_evidence]
 version = 1

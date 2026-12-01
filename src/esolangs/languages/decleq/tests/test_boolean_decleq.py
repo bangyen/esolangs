@@ -254,9 +254,10 @@ def test_exhaustive_short_program_sizes() -> None:
     check_exhaustive_four_input_size("Decleq")
 
 
-def test_five_input_size_witness_runs() -> None:
-    table = _size_witness(5)
+@pytest.mark.parametrize("n", range(5, 10))
+def test_larger_size_witness_runs(n: int) -> None:
+    table = _size_witness(n)
     program = esolangs.generate("Decleq", table)
-    assert check_size_bound("Decleq", 5, table, program)
+    assert check_size_bound("Decleq", n, table, program)
     for row, bit in enumerate(table):
-        assert run_decleq(str(program.source), list(f"{row:05b}")) == bit
+        assert run_decleq(str(program.source), list(f"{row:0{n}b}")) == bit
