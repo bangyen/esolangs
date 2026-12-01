@@ -15,12 +15,11 @@ from .lookup_layout import (
 )
 from .packed_layout import (
     _HIGH_NAVIGATION_WORDS,
-    _MIN_COLUMN_MARKER,
     _SHORT_HUB,
-    _TAPS,
     _lookup_glyph,
     _word_column,
 )
+from .printers import _MIN_COLUMN_MARKER, _TAPS
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping

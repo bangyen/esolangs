@@ -17,6 +17,7 @@ from .isa import (
     _rot,
     _walked_link,
 )
+from .printers import _PRINTER_BAND, _TAPS
 
 _ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 # The three encrypted return operands immediately follow the all-ones cell.
@@ -220,7 +221,6 @@ def _high_operand_offset() -> int:
 _HIGH_OPERAND_OFFSET = _high_operand_offset()
 
 # Lookup operands and the hubs that classify their glyphs.
-_MIN_COLUMN_MARKER = 83
 # The middle rejoin rotates the word reached through the walked shadow.
 # On the alias path, its jump reaches the left operand. Two walks and
 # the rotation then advance D to the coupled right operand.
@@ -273,14 +273,6 @@ _REJOIN_SEED_CELL = _MIDDLE_EXIT_CELL - 1
 # The lookup mask mix advances directly to the rejoin seed rotation.
 _LOOKUP_MASK_CELL = _REJOIN_SEED_CELL - 1
 
-# The suffix selects trit four in the printer band. Walking to the tap
-# advances C and D together, so the same tap locates the printer entry.
-_PRINTER_BAND = 2 * 3**7
-_TAPS = (139, 127, 130)
-_PRINTERS = tuple(
-    _PRINTER_BAND + suffix_trit * 3**4 + tap
-    for suffix_trit, tap in zip((0, 2, 1), _TAPS, strict=True)
-)
 _PRIMARY_SLOTS = len(_TAPS)
 _PRIMARY_MASK = (1 << _PRIMARY_SLOTS) - 1
 _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.

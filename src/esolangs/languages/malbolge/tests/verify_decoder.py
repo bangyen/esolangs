@@ -17,7 +17,6 @@ from esolangs.languages.malbolge.generator.packed import (
     _SOURCE_OPS,
     _Decoder,
     _decoder,
-    _install_printers,
     _lookup_image,
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
@@ -25,9 +24,12 @@ from esolangs.languages.malbolge.generator.packed_layout import (
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
     _ONE_HUB,
-    _PRINTERS,
     _SHORT_HUB,
+)
+from esolangs.languages.malbolge.generator.printers import (
+    _PRINTERS,
     _TAPS,
+    _install_printers,
 )
 from esolangs.languages.malbolge.interpreter import _CRAZY, _XLAT1, _XLAT2
 from esolangs.languages.malbolge.proof_formulas import _PACKED_COMMAND_BOUND

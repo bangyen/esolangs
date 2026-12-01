@@ -8,13 +8,12 @@ from .packed_layout import (
     _LOOKUP_OPERAND_OFFSET,
     _LOWER_SELECTOR_TURNS,
     _MIDDLE_SELECTOR_TURNS,
-    _MIN_COLUMN_MARKER,
     _PALETTE_CENTER,
     _SHORT_HUB,
-    _TAPS,
     _high_cell,
     _rotate_word,
 )
+from .printers import _MIN_COLUMN_MARKER, _TAPS
 from .startup_routes import _startup
 
 

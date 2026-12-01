@@ -45,22 +45,27 @@ from .packed_layout import (
     _LONG_SHADOW_RETURN,
     _LONG_TAP_RETURN,
     _MIDDLE_SLOT_OPERAND,
-    _MIN_COLUMN_MARKER,
     _ONE_HUB,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
     _PREFIX_SHADOW,
     _PRIMARY_MASK,
     _PRIMARY_SLOTS,
-    _PRINTERS,
     _RIGHT_OPERAND,
     _ROWS_PER_PREFIX,
     _SHORT_HUB,
     _SPILL_SELECTOR,
-    _TAPS,
     _high_cell,
     _lookup_glyph,
     _word_column,
+)
+from .printers import (
+    _MIN_COLUMN_MARKER,
+    _PRINTER_HUB_WALK,
+    _PRINTERS,
+    _TAPS,
+    _install_printers,
+    _write_printer_tails,
 )
 from .spill import _spill_locations
 from .spill_routes import _write_spill_folds
@@ -94,9 +99,6 @@ _SOURCE_OPS = {
     _HIGH_NAVIGATION_WORDS[1]: "*<iopv",
     _HIGH_NAVIGATION_WORDS[2]: "*/<jopv",
 }
-_PRINTER_HUB_WALK = "ooo"
-_SHORT = ("ojojjjo*oopp", "ojojjooojo*oopp")
-_LONG = ("ojoooooooojojojjooojo*oopp", "ojoooooooojojojjjo*oopp")
 
 
 class _PayloadLocation(NamedTuple):
@@ -195,14 +197,7 @@ def _write_fixed_decoder(source: bytearray) -> tuple[tuple[_Guard, ...], range]:
     _write_cold_hub_returns(source)
     _write_marker_handoff(source)
     guards, markers = _write_decoder_routes(source, _write_spill_folds(source))
-    # Shorter installed printers leave these suffixes visible after their halt.
-    for entry, body, suffix in (
-        (_PRINTERS[0], _SHORT[0], "oopp<v"),
-        (_PRINTERS[-1], _LONG[1], "p<v"),
-    ):
-        end = entry + len(_printer_ops(body))
-        for pc, op in enumerate(suffix, end):
-            source[pc] = _char_for(op, pc)
+    _write_printer_tails(source)
     return guards, markers
 
 
@@ -419,23 +414,6 @@ def _coupled_encodings(
     if first_left.op == _SAFE_LEFT_OP:
         return first_left, right.by_answer[right_bits]
     return first_left, safe_right
-
-
-def _printer_ops(body: str) -> str:
-    return "j" + _PRINTER_HUB_WALK + "j" + body + "<v"
-
-
-def _write_printer(source: bytearray, pc: int, body: str) -> None:
-    """Install the shared lookup entry and output halt around a printer body."""
-    for k, op in enumerate(_printer_ops(body), pc):
-        source[k] = _char_for(op, k)
-
-
-def _install_printers(source: bytearray, polarity: int) -> None:
-    """Install the three printers for the selected polarity."""
-    for slot, pc in enumerate(_PRINTERS):
-        printer = (_SHORT if slot == 0 else _LONG)[polarity >> slot & 1]
-        _write_printer(source, pc, printer)
 
 
 def _pack_answers(table: str, decoder: _Decoder, polarity: int) -> bytearray:
