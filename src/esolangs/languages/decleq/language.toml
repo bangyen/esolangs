@@ -171,20 +171,36 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # odd octet entry the next virtual right copy is still narrow.
 # The refined charge peaks at 21038. A twelve-route body
 # relocated to n=13 adds at most one digit per reference.
+# At n=14 start at PC 123 with 2047 upper branches and clip
+# operand widths at four. The same prefix charge peaks at 36932
+# and only cases omitting at most two octets can reach 36902.
+# There are 318 suffix triples past 9999 before omissions. With
+# h late octets and no late four-row name, at most h*h distinct
+# sixteen-row pairs have both addresses wide. Count the suffix
+# short references from the traversal cut, excluding omitted
+# instructions, including the boundary right copy before any wide
+# octet exists. Add pending left edges and three END operands.
+# The root left edge always lands before the five-digit crossing.
+# This costs at most 304 chars. With b late four-row names, at
+# least 32b-b*b-m-1 octets begin late when m are omitted.
+# At most 32b of their child references are wide. A late two-row
+# name would force six late four-row names and overfill the suffix.
+# The full charge peaks at 37236. Projected and owner routes
+# have fewer than 2100 body instructions and four-digit targets.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 13, expression = "D" },
+    { through = 14, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤13" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤14" }
 
 [semantic_evidence]
 version = 1

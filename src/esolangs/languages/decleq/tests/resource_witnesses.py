@@ -42,7 +42,7 @@ def _eleven_size_witness() -> str:
 
 def _large_size_witness(n: int) -> str:
     early, prefix_size, anchor_index = (
-        ((4, 1, 3, 5, 7, 12), 56, 0) if n == 12 else ((3, 12), 85, 1)
+        ((4, 1, 3, 5, 7, 12), 56, 0) if n == 12 else ((3, 12), 98 - n, int(n == 13))
     )
     alphabet = (0, 15, *early)
     known = tuple(
@@ -70,16 +70,30 @@ def _large_size_witness(n: int) -> str:
     intro_order = (4, 8, *(label for label in range(1, 15) if label not in (4, 8)))
     intro = tuple(16 * label for label in intro_order if label not in early)
     done = {*known, *intro}
-    late = (*intro, *(octet for octet in range(1, 255) if octet not in done))
+    remaining = tuple(octet for octet in range(1, 255) if octet not in done)
+    if n == 14:
+        # Put ten octets past 10,000, then reuse them on both edges.
+        five_digit_anchor = 173
+        remaining = tuple(octet for octet in remaining if octet != five_digit_anchor)
+        held = remaining[-9:]
+        remaining = remaining[:-9]
+    late = (*intro, *remaining)
     wide_anchor = late[anchor_index]
     blocks.extend((anchor, octet) for octet in late[: anchor_index + 1])
     blocks.extend((wide_anchor, octet) for octet in late[anchor_index + 1 :])
     used = set(blocks)
-    blocks.extend(
-        pair
-        for pair in product(late[anchor_index : anchor_index + 30], repeat=2)
-        if pair not in used
-    )
+    pool = late[1:49] if n == 14 else late[anchor_index : anchor_index + 30]
+    blocks.extend(pair for pair in product(pool, repeat=2) if pair not in used)
+    if n == 14:
+        blocks = blocks[:923]
+        blocks.append((wide_anchor, five_digit_anchor))
+        introductions = {(five_digit_anchor, octet) for octet in held}
+        blocks.extend((five_digit_anchor, octet) for octet in held)
+        blocks.extend(
+            pair
+            for pair in product((five_digit_anchor, *held), repeat=2)
+            if pair not in introductions
+        )
     return "".join(
         f"{octet:08b}"
         for pair in reversed(blocks[: 1 << (n - 4)])
@@ -88,7 +102,7 @@ def _large_size_witness(n: int) -> str:
 
 
 def _size_witness(n: int) -> str:
-    if n in (12, 13):
+    if n in (12, 13, 14):
         return _large_size_witness(n)
     if n == 11:
         return _eleven_size_witness()
@@ -108,4 +122,4 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return the copy-jump and finite size witnesses."""
     # A one closing each block of 2^k gives n - 2 successive copy jumps.
     jumps = "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00"
-    return (jumps, _size_witness(n)) if n <= 13 else (jumps,)
+    return (jumps, _size_witness(n)) if n <= 14 else (jumps,)
