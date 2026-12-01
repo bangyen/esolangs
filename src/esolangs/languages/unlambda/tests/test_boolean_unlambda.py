@@ -13,6 +13,7 @@ from tests.generators.reader_support import (
     assert_emissions_grow_by_a_line,
 )
 from tests.generators.sample_tables import five_input_sample
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import constant_programs, verify_generated
@@ -94,3 +95,8 @@ def _check_constants(arities: range) -> None:
             if not options:
                 assert steps == 14 * n + 2
                 assert written.bits == _workspace(n, program)
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Unlambda")
