@@ -279,20 +279,54 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # _saturated_tail_chars counts address losses until the skeleton
 # reaches line 1000, relaxing every choice after that point.
 # The losses are at least 140,129,120 and k=128 attains each cap.
+# At n=15, P=2048 and a target can use five digits. Dropping
+# a read leaves <=2323 nodes and adds <=28672 read chars. For
+# d>=29 internal half-matching gives <=234690-45d, enough.
+# With d<=28 the four- and two-row layers stay complete, and
+# eight-row matches >=16 through d=15 and >=15 beyond. With
+# k eight-row attachments the raw price is <=234503-45d
+# -17max(0,k-128)+17[d>=16]. At d=1 all high parents still
+# follow (at most one h4 or h3 slot is absent), saving 17 more.
+# The first P-d high heads start no later than the full tree
+# starts +3min(head,k)+110: greedy matches leave at most half
+# the child names heading chains in each layer. An additional
+# k can pass at most one head per cut (heads >=4 lines apart)
+# so k=128 gives the greatest raw price minus high digit loss.
+# That loss is >=950, and the root's lower names lose another
+# max(0,108-6d). This rules out all deficits.
+# At full count normalize double elisions. Out of k>=128
+# attached eight-row names let e start below 10000. Among the
+# R=P-k nonactivating pairs, at most (k-e)^2 use two wide names
+# and k^2-e^2 use any, giving two address-loss terms.
+# For high heads frontload those e attachments. Each adds
+# three net lines. Retain the two lower root attachments,
+# whose names lose 114 digits, and either keep out_0 on the
+# root chain or price it late. Other early lower labels lose
+# >=7 digits apiece and can push at most three high heads
+# across the cuts per label. Early out_0 away from the root
+# requires both lower attachments: before 1000 their loss
+# is >=76 against at most 39 heads shifted by its 50 lines;
+# after 999 only the 10000 cut is affected (<=13 heads).
+# Removing a late attachment leaves the next head past the
+# last cut, since it restores a goto at the original start.
+# Thus the early lower labels cannot improve the relaxed
+# price. _five_digit_chars counts both root-out_0 choices
+# and visible pair losses. It peaks at k=128,e=82, with
+# out_0 on the root chain; the witness attains 233399 chars.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
-    { through = 14, expression = "S" },
+    { through = 15, expression = "S" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
 source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤14" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤15" }
 
 [semantic_evidence]
 version = 1

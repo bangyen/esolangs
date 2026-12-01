@@ -78,19 +78,32 @@ def _saturated_tail_size(n: int) -> str:
     """Place repeated eight-row names past the four-digit boundary."""
     leaves = 1 << (n - 4)
     heads = tuple(_upper_chains(leaves))
-    starts = accumulate((lines for lines, _ in heads), initial=1)
-    cut = next(index for index, address in enumerate(starts) if address >= 1000)
+    starts = tuple(accumulate((lines for lines, _ in heads), initial=1))[:-1]
+    boundary = 10000 if n == 15 else 1000
+    root_attachments = 56 if n == 15 else 6
+    if n == 15:
+        cut = 82
+        late_slots = (
+            slot
+            for index, ((lines, slot), address) in enumerate(
+                zip(heads, starts, strict=True)
+            )
+            if index >= cut
+            and address + 3 * cut + root_attachments + lines - 1 >= boundary
+        )
+    else:
+        cut = next(index for index, address in enumerate(starts) if address >= boundary)
+        late_slots = (slot for _, slot in heads[cut:])
     first = (slot for _, slot in heads[:cut])
-    late = sorted(slot for _, slot in heads[cut:])[: 128 - cut]
-    active = set(chain(first, late))
+    active = set(chain(first, sorted(late_slots)[: 128 - cut]))
     wide: set[int] = set()
     address = 1
     for lines, slot in heads:
-        if slot in active and address + lines - 1 >= 1000:
+        if slot in active and address + lines - 1 >= boundary:
             wide.add(slot)
-        address += lines + 3 * (slot in active) + 6 * (slot == 0)
+        address += lines + 3 * (slot in active) + root_attachments * (slot == 0)
 
-    symbols = ("10", "00", "11", "01")
+    symbols = ("01", "00", "10", "11") if n == 15 else ("10", "00", "11", "01")
     owners = ((0, 3), (1, 3), (2, 3), (3, 0))
     last = (0, 0)
     others = (
@@ -155,6 +168,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 14:
+    if 5 <= n <= 15:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

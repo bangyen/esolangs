@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from functools import cache
+from itertools import accumulate
 
 
 def _digit_sum(first: int, step: int, count: int) -> int:
@@ -95,6 +96,33 @@ def _saturated_tail_chars(n: int) -> int:
     return 28 * nodes + 816 + 16 * gotos - min(frontier.values())
 
 
+@cache
+def _five_digit_chars() -> int:
+    """Price the high cuts and the supply of distinct wide eight-row pairs."""
+    leaves = 2048
+    starts = tuple(accumulate((lines for lines, _ in _upper_chains(leaves)), initial=1))
+    high_loss = {
+        (early, root_zero): 9 * root_zero
+        + sum(
+            5 - len(str(address + 3 * min(index, early) + 6 + 50 * root_zero))
+            for index, address in enumerate(starts[1:-1], start=1)
+        )
+        for early in range(1, 257)
+        for root_zero in (0, 1)
+    }
+    return max(
+        123204
+        + 17 * (6675 - selected)
+        - 114
+        - high_loss[early, root_zero]
+        - max(0, leaves - selected - (selected - early) ** 2)
+        - max(0, leaves - selected - (selected**2 - early**2))
+        for selected in range(128, 257)
+        for early in range(1, selected + 1)
+        for root_zero in (0, 1)
+    )
+
+
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """W: layer d holds c_d = min(c_(d-1)^2, 2^(n-1-d)) nodes, c_(-1) = 2."""
     nodes, prev = [], 2
@@ -128,4 +156,6 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         exact = _eleven_chars()
     if 12 <= n <= 14:
         exact = _saturated_tail_chars(n)
+    if n == 15:
+        exact = _five_digit_chars()
     return {"A": digits, "N": sum(nodes), "S": exact}
