@@ -127,19 +127,53 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # N counts layered nodes, A counts goto-address digits. Each node
 # pays 52 characters including line separators; the root saves 17.
 # The fixed climb and output tail add 840 plus both done-address widths and a 17-character landing.
+# For n=5,6, outside the gotos the normal layouts cost 1348 or
+# 1796 at full node count, minus 28 per missing node. Each goto
+# costs at most 15 chars. Dropping inputs leaves <=11 or <=19
+# nodes and adds at most 224 or 336 read chars. OR has a shorter
+# output tail and at most 2n-1 nodes.
+# At n=5 the full count is 19. A deficit of one still removes
+# >=10 gotos, a deficit of two removes >=6, and a deficit of
+# three removes the root goto. Larger deficits need no deduction.
+# At n=6 the full count is 35. Deficits of one, two or three
+# remove >=20, >=14 or >=14 gotos; deficits of four or five
+# remove at least seven. Larger deficits need no deduction.
+# For these counts, each matched child hides at most one unmatched
+# child. With k matched names a layer has at most k*k+k distinct
+# pairs (k activating a name), and a single surplus edge cannot
+# leave both edges of a parent taken.
+# At full n=5, 28 gotos is the only case that can reach 1755:
+# seven upper parents follow, eight distinct pairs select at
+# least three children, and 00 or 01 attaches out_0. With 28,
+# the hidden fourth name appears only on the right of a newly
+# selected left. Enumerate eight distinct eligible pairs, naming
+# the three selected symbols in first-occurrence order. Exclude
+# double elisions. Try all four positions of out_0. The 253470
+# pair sequences give at most 15 three-digit gotos, including
+# the four out_1 edges and the terminal jump.
+# At full n=6 all sixteen four-row pairs occur. Choose any four
+# owner positions and one or two elisions per owner. Each
+# two-row node has eight incoming edges before elision. Try
+# each placement and elision count of out_0. In both censuses,
+# emit chains in head level order: the root takes two lines,
+# other nodes four minus their elisions, and outputs 51 and
+# two. Price each surviving goto at its resolved address.
+# The six-input maximum is 2548; the five-input one is 1755.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
+    { through = 5, expression = "1755" },
+    { through = 6, expression = "2548" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
 source_terms = { names = ["A", "N"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤4: layered DAG before fall-through" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤6" }
 
 [semantic_evidence]
 version = 1
