@@ -34,4 +34,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
             *other,
             table,
         )
+    if n == 5:
+        return (*other, "11101001111001100101101001101001")
     return other
