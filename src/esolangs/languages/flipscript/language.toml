@@ -115,16 +115,20 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # than the upper allowance falls as that layer grows. Use its maximum
 # count, screen the eight-row pair prices, then match the final cases.
 # Both read debts are three and all sixteen-row slots are distinct.
+# At n=19,20, count distinct sixteen-row pairs by gap and price
+# decimal left-offset widths separately. Reserve slots in descending
+# order of required left address. For the only competing contexts,
+# price the exceptional thirty-two-row parents in encounter order.
 cases = [
-    { through = 18, expression = "F" },
+    { through = 20, expression = "F" },
     { expression = "17T+64" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤18" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤20" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }

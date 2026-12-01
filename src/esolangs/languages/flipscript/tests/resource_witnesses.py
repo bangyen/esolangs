@@ -1,6 +1,7 @@
 """Witnesses for the finite source maxima."""
 
-from itertools import chain
+from heapq import heappop, heappush
+from itertools import chain, product
 
 
 def _ordered_pairs(count: int) -> list[tuple[int, int]]:
@@ -46,6 +47,58 @@ def _ordered_pairs(count: int) -> list[tuple[int, int]]:
     return pairs
 
 
+# Eight-row masks in first-encounter order for read debts (4, 4).
+_DEBT_FOUR_MASKS = (
+    "020104050608090a0b07030c0d0e25269114a1a415b1b4b51671747576183134"
+    "35363845c1c4c5c6c8c946d1d4d5d6d8d9da48e1e4e5e6e8e9eaeb495658595a"
+    "68f9fafbf7f3fcfdfe2212114241442151545524616465668184858688949596"
+    "9899a5a6a8a9aab6b8b9babb78797a7b77393a3b3733cacbc7c3ccdbd7d3dcdd"
+    "e7e3ecedeef028292a2b27232c2d2e202f191a1b17131c1d1e101f4a4b47434c"
+    "4d4e404f5b57535c5d5e505f67636c6d6e606f838c8d8e808f9c9d9e909fadae"
+    "a0afbeb0bf707f303fc0cfd0dfef52628292a2b27232c2d2e20ff2f1f4f5f6f8"
+    "696a6b898a8b879a9b9793aba7a3acb7b3bcbd737c7d7e3c3d3ecdcedee0"
+)
+
+
+def _saturated_pairs(count: int, debt: int) -> list[tuple[int, int]]:
+    """Assign high-price distinct pairs to slots with the required left width."""
+    ranks = range(254)
+    first = 1 + 2 * count
+    zero = first + 2 * 270 + debt - 3
+    refs = {rank: first + 2 * rank for rank in ranks} | {-2: zero, -1: zero + 2 + debt}
+
+    def weight(edge: tuple[int, int]) -> int:
+        left, right = (refs[k] for k in edge)
+        return (2 if left >= right else 0) + len(str(abs(left - right)))
+
+    prefix = []
+    for rank in ranks:
+        preferred = -1 if rank == 1 else -2
+        choices = [(-2, rank), (-1, rank), *((rank, right) for right in range(rank))]
+        prefix.append(
+            max(choices, key=lambda edge: (weight(edge), edge[0] == preferred))
+        )
+    used = set(prefix)
+    tasks = sorted(
+        (refs[left], weight((left, right)), (left, right))
+        for left, right in product(range(-2, 254), repeat=2)
+        if (left != right or left >= 0) and (left, right) not in used
+    )
+    slots = []
+    for index in range(254, count):
+        jump = 2 + 2 * index
+        width = len(str(refs[-1] - jump))
+        slots.append((jump + 10 ** (width - 1), index))
+    available: list[tuple[int, tuple[int, int]]] = []
+    pairs = prefix + [(0, 0)] * (count - len(prefix))
+    for minimum, index in sorted(slots, reverse=True):
+        while tasks and tasks[-1][0] >= minimum:
+            _, cost, edge = tasks.pop()
+            heappush(available, (-cost, edge))
+        _, pairs[index] = heappop(available)
+    return pairs
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Reach the exhaustive source-size maxima."""
     size = (
@@ -87,15 +140,20 @@ def resource_tables(n: int) -> tuple[str, ...]:
     )
     if len(size) < n <= len(size) + len(large):
         return (f"{int(large[n - len(size) - 1], 16):0{1 << n}b}",)
-    if 12 <= n <= 18:
+    if 12 <= n <= 20:
         # Eleven inputs already use all nonconstant eight-row masks in
         # a price-optimal first-encounter order for terminal debts (3, 3).
-        ordered = dict.fromkeys(bytes.fromhex(large[-1]))
+        ordered = dict.fromkeys(
+            bytes.fromhex(_DEBT_FOUR_MASKS if n == 20 else large[-1])
+        )
         masks = ["00000000", "11111111"]
         masks.extend(f"{x:08b}" for x in ordered if x not in (0, 255))
-        return (
-            "".join(
-                masks[z + 2] + masks[o + 2] for z, o in _ordered_pairs(1 << (n - 4))
-            ),
-        )
+        if n <= 18:
+            pairs = _ordered_pairs(1 << (n - 4))
+        else:
+            pairs = _saturated_pairs(32768 if n == 19 else 65534, 3 if n == 19 else 4)
+        blocks = [masks[z + 2] + masks[o + 2] for z, o in pairs]
+        if n == 20:
+            blocks = ["0" * 16, blocks[0], "1" * 16, *blocks[1:]]
+        return ("".join(blocks),)
     return (size[n - 1],) if 1 <= n <= len(size) else ()

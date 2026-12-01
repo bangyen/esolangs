@@ -19,9 +19,11 @@ _EXACT_SIZES = (
     252743,
     505159,
     1013063,
+    2016322,
+    4001441,
 )
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """F is the exact size through eighteen inputs."""
+    """F is the exact size through twenty inputs."""
     return {"F": _EXACT_SIZES[n - 1] if n <= len(_EXACT_SIZES) else 0}
