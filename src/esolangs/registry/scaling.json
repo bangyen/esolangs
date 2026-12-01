@@ -21,7 +21,7 @@
   "boolfuck": "linear: worst 162 (n=3), 35T/2+2n\u00b2+12n-23 (n=4..7), 35T/2+2n\u00b2+12n-11 (n=8), 85T/8+2n\u00b2+10n+39 (n\u22659) characters (n=3 attained)",
   "bracketonly": "linear: worst 126T-84; parity reaches a full tree",
   "brainfuck": "linear: at most 109 (n=1), 186 (n=2), 286 (n=3), 434 (n=4), 35T/2 + 55n + 25 (n\u22655) characters, exact through n=4",
-  "brainif": "linear: at most 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), S (n=5..15), max(28n+770,52N+840+A+2digits(4N+54)) (n\u226516) characters; exact n\u226415",
+  "brainif": "linear: at most 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), S (n=5..17), max(28n+770,52N+840+A+2digits(4N+54)) (n\u226518) characters; exact n\u226417",
   "bruijndejx": "linear: at most 23 (n=1), 43 (n=2), 62 (n=3), 94 (n=4), 5T + 23 (n\u22655) characters, exact through n=4",
   "bytemap": "linear: worst S characters. S counts the paged layout or the tree row widths, attained by parity",
   "caballo": "linear: worst 33T/4 + n - 4 characters past n = 1: parity",

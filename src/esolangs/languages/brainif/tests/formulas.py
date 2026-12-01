@@ -97,22 +97,24 @@ def _saturated_tail_chars(n: int) -> int:
 
 
 @cache
-def _five_digit_chars() -> int:
+def _five_digit_chars(n: int) -> int:
     """Price the high cuts and the supply of distinct wide eight-row pairs."""
-    leaves = 2048
+    leaves = 1 << (n - 4)
     starts = tuple(accumulate((lines for lines, _ in _upper_chains(leaves)), initial=1))
     high_loss = {
         (early, root_zero): 9 * root_zero
         + sum(
             5 - len(str(address + 3 * min(index, early) + 6 + 50 * root_zero))
             for index, address in enumerate(starts[1:-1], start=1)
+            if address < 10000
         )
         for early in range(1, 257)
         for root_zero in (0, 1)
     }
     return max(
-        123204
-        + 17 * (6675 - selected)
+        28 * (2 * leaves + 275)
+        + 816
+        + 17 * (3 * leaves + 531 - selected)
         - 114
         - high_loss[early, root_zero]
         - max(0, leaves - selected - (selected - early) ** 2)
@@ -156,6 +158,6 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         exact = _eleven_chars()
     if 12 <= n <= 14:
         exact = _saturated_tail_chars(n)
-    if n == 15:
-        exact = _five_digit_chars()
+    if 15 <= n <= 17:
+        exact = _five_digit_chars(n)
     return {"A": digits, "N": sum(nodes), "S": exact}

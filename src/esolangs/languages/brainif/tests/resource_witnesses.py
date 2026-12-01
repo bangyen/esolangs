@@ -79,10 +79,10 @@ def _saturated_tail_size(n: int) -> str:
     leaves = 1 << (n - 4)
     heads = tuple(_upper_chains(leaves))
     starts = tuple(accumulate((lines for lines, _ in heads), initial=1))[:-1]
-    boundary = 10000 if n == 15 else 1000
+    boundary = 10000 if n >= 15 else 1000
     root_attachments = 56 if n == 15 else 6
-    if n == 15:
-        cut = 82
+    if n >= 15:
+        cut = (82, 65, 38)[n - 15]
         late_slots = (
             slot
             for index, ((lines, slot), address) in enumerate(
@@ -168,6 +168,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 15:
+    if 5 <= n <= 17:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

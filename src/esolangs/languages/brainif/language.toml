@@ -279,12 +279,14 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # _saturated_tail_chars counts address losses until the skeleton
 # reaches line 1000, relaxing every choice after that point.
 # The losses are at least 140,129,120 and k=128 attains each cap.
-# At n=15, P=2048 and a target can use five digits. Dropping
-# a read leaves <=2323 nodes and adds <=28672 read chars. For
-# d>=29 internal half-matching gives <=234690-45d, enough.
+# At n=15..17 targets can use five digits. Dropping a read
+# lowers the node count to the preceding arity's maximum and
+# adds at most 28672,57344,114688 read chars. For deficit d>=29
+# internal half-matching prices at most raw+187-45d, where
+# raw=28(2P+275)+816+17(3P+403). This is below the witnesses.
 # With d<=28 the four- and two-row layers stay complete, and
 # eight-row matches >=16 through d=15 and >=15 beyond. With
-# k eight-row attachments the raw price is <=234503-45d
+# k eight-row attachments the price is <=raw-45d
 # -17max(0,k-128)+17[d>=16]. At d=1 all high parents still
 # follow (at most one h4 or h3 slot is absent), saving 17 more.
 # The first P-d high heads start no later than the full tree
@@ -292,7 +294,7 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # the child names heading chains in each layer. An additional
 # k can pass at most one head per cut (heads >=4 lines apart)
 # so k=128 gives the greatest raw price minus high digit loss.
-# That loss is >=950, and the root's lower names lose another
+# Those losses are >=950,671,523 at n=15..17. The root also loses
 # max(0,108-6d). This rules out all deficits.
 # At full count normalize double elisions. Out of k>=128
 # attached eight-row names let e start below 10000. Among the
@@ -311,22 +313,23 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # last cut, since it restores a goto at the original start.
 # Thus the early lower labels cannot improve the relaxed
 # price. _five_digit_chars counts both root-out_0 choices
-# and visible pair losses. It peaks at k=128,e=82, with
-# out_0 on the root chain; the witness attains 233399 chars.
+# and visible pair losses. It peaks at k=128, with e=82,65,38.
+# At n=15 out_0 follows the root; at n=16,17 it follows late.
+# The witnesses attain 233399,452819,891243 chars.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
-    { through = 15, expression = "S" },
+    { through = 17, expression = "S" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
 source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤15" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤17" }
 
 [semantic_evidence]
 version = 1
