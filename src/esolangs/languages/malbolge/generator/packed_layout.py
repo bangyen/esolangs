@@ -195,13 +195,17 @@ _BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
 _SPILL_MARKER_BASE = _WORDS - 2 * _BANK + 1
 # Both masks start with the walked rotation-seed pointer one glyph period apart.
 _HIGH_MASK_CELL = _MIDDLE_MASK + _ENCODING_PERIOD
-# The suffix mix walks four cells to the next rotation-seed link.
-_SUFFIX_HANDOFF_MIX = _HIGH_MASK_CELL + _ENCODING_PERIOD - 5
+# The input fold overwrites the glyph before the suffix read. The handoff
+# uses its untouched copy one encoding period later.
+_SUFFIX_HANDOFF_MIX = _SUFFIX_READ_CELL - 1 + _ENCODING_PERIOD
 # The first read builds all-ones here, skipping one cell to return
 # through the high mask between its two mixes.
 _INPUT_RETURN_CELL = _HIGH_MASK_CELL - 2
-# Both suffix restores skip four words between the two mixes.
-_SUFFIX_RESTORE_MIX = _SUFFIX_SAVE_CELL - 5
+# From the suffix scratch the next walked input-mask link supplies
+# the operand for the mix back into the saved suffix.
+_SUFFIX_RESTORE_MIX = _progression(
+    _INPUT_MASK_CELL - 1, _SUFFIX_SCRATCH + 1, _WORDS
+).start
 
 # The cold '*' lands one cell before the tap mask. Its glyph is one lower
 # because the data jump increments the pointer.
