@@ -362,8 +362,8 @@ as settled, and so does a call the repository implements both ways as
 dialects with a working generator for each. The test is executed: flip
 an unsettled call in the interpreter and run the generated programs on
 every row through n = 3 plus sampled larger tables; a wrong answer or a
-failed run removes the language. The 2026-11-30 audit
-(notes/spec-gap-audit-20261129) removed 25: AddSubJump, Aprknia,
+failed run removes the language. The 2026-11-30 audit removed 25:
+AddSubJump, Aprknia,
 ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C),
 Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ,
 Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML,

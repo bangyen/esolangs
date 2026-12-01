@@ -73,9 +73,10 @@ construction yet.
 
 ## Uncategorized wiki intake
 
-The 2026-11-01 snapshot of pages with no Languages category holds 2,537
-titles: 1,610 unreviewed and 629 flagged but untriaged (inventory in
-`notes/wiki-screen-next/inventory.csv`, gitignored).  Screen them on the
+esolangs.org main-namespace articles outside Category:Languages, redirects
+excluded, numbered 2,537 on 2026-11-01; about 2,200 have never been
+screened.  The set is re-derivable from the wiki API (all pages minus that
+category's members).  Screen them on the
 admission grounds in [limitations](limitations.md#curation): the strict
 spec rule, token substitution, distinctive semantics (direct script or
 register-machine translation fails; a branch mechanism alone does not)
