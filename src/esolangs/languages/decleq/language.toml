@@ -187,20 +187,32 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # name would force six late four-row names and overfill the suffix.
 # The full charge peaks at 37236. Projected and owner routes
 # have fewer than 2100 body instructions and four-digit targets.
+# At n=15 the clipped charge starts at PC 129 and peaks at
+# 68694. Only cases omitting at most three octets can reach
+# 68647, since at most 3410 fifth digits fit. Count the 3392
+# late triples as above, allowing one late four-row label to
+# replace at most 32 narrow references while adding two narrow
+# child targets. Only an octet active at the cut can supply
+# another pending left edge. The surcharge peaks at 3363.
+# Two or more late four-row labels leave at least 58 nominal
+# short targets net of omitted octets, using h>=32b-b*b-m-1.
+# Late two-row labels can widen up to eight references each
+# but require at least six late four-row labels. The maximum
+# is 72057. Smaller projected bodies and owner routes cost less.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 14, expression = "D" },
+    { through = 15, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤14" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤15" }
 
 [semantic_evidence]
 version = 1
