@@ -80,21 +80,23 @@ from esolangs.runtime.source_hints import syntax_error
 type Number = int | float
 #: The immutable semantic state: x, y, dx, dy, the codebox mapping, the stack
 #: scopes, the registers, the quote mode, the halt flag, and the box bounds.
-type _Run[S] = tuple[
+type _Run[S, R] = tuple[
     int,
     int,
     int,
     int,
     Mapping[tuple[int, int], int],
-    tuple[S, ...],
-    tuple[Number | None, ...],
+    S,
+    R,
     str | None,
     bool,
     int,
     int,
 ]
-type _Core = _Run[tuple[Number, ...]]
-type _Live = _Run[Stack[Number]]
+type _Core = _Run[tuple[tuple[Number, ...], ...], tuple[Number | None, ...]]
+type _Scope = tuple[Stack[Number], Number | None]
+type _Live = _Run[_Scope, Stack[_Scope]]
+type _Write = tuple[tuple[int, int], int]
 #: The hashable snapshot: a core with its codebox flattened and the input
 #: cursor appended, which is what the cycle detector stores.
 type _State = tuple[object, ...]
@@ -271,10 +273,10 @@ _TURNS: dict[str, Callable[[int, int], tuple[int, int]]] = {
 
 def _scope(
     command: str,
-    stacks: tuple[Stack[Number], ...],
-    registers: tuple[Number | None, ...],
     stack: Stack[Number],
-) -> tuple[tuple[Stack[Number], ...], tuple[Number | None, ...], Stack[Number]]:
+    held: Number | None,
+    parents: Stack[_Scope],
+) -> tuple[Stack[Number], Number | None, Stack[_Scope]]:
     if command == "[":
         value, stack = _pop(stack)
         count = _integer(value)
@@ -286,28 +288,32 @@ def _scope(
                 stack, "use a stack split count from 0 to the current stack length"
             )
             moved.append(value)
-        return (
-            (*stacks[:-1], stack, None),
-            (*registers, None),
-            from_values(reversed(moved)),
-        )
+        return from_values(reversed(moved)), None, ((stack, held), parents)
     if command == "]":
-        if len(stacks) == 1:
-            return stacks, (None,), None
-        return stacks[:-1], registers[:-1], from_values(values(stack), stacks[-2])
-    held = registers[-1]
+        if parents is None:
+            return None, None, None
+        (outer, register), parents = parents
+        return from_values(values(stack), outer), register, parents
     if held is None:
         held, stack = _pop(stack)
-        return stacks, (*registers[:-1], held), stack
-    return stacks, (*registers[:-1], None), (held, stack)
+        return stack, held, parents
+    return (held, stack), None, parents
 
 
 def _linked(core: _Core) -> _Live:
-    return (*core[:5], tuple(from_values(stack) for stack in core[5]), *core[6:])
+    stacks, registers = core[5:7]
+    parents = from_values(
+        (from_values(stack), held)
+        for stack, held in zip(stacks[:-1], registers[:-1], strict=True)
+    )
+    return (*core[:5], (from_values(stacks[-1]), registers[-1]), parents, *core[7:])
 
 
 def _flat(core: _Live) -> _Core:
-    return (*core[:5], tuple(values(stack) for stack in core[5]), *core[6:])
+    scopes = (*values(core[6]), core[5])
+    stacks = tuple(values(stack) for stack, _ in scopes)
+    registers = tuple(held for _, held in scopes)
+    return (*core[:5], stacks, registers, *core[7:])
 
 
 # :func:`_advance` is the pure transition over an immutable :data:`_Core`; the
@@ -321,20 +327,22 @@ def _advance(
     if state[8]:
         return state, None
     command = _character(state[4].get((state[0], state[1]), 0))
-    moved, effect = _tick(_linked(state), command, char_input, random_dir)
+    moved, effect, write = _tick(_linked(state), command, char_input, random_dir)
+    if write is not None:
+        moved = (*moved[:4], _written(moved[4], *write), *moved[5:])
     return _flat(moved), effect
 
 
 def _tick(
     state: _Live, command: str, char_input: int | None, random_dir: int | None
-) -> tuple[_Live, _Effect]:
+) -> tuple[_Live, _Effect, _Write | None]:
     """Return the next core and any output effect for the cell at the IP.
 
     Pure.  ``char_input`` is what ``i`` pushes (``None`` is EOF, so -1);
     ``random_dir`` is the draw ``x`` selects from.  The shell supplies both.
     """
-    x, y, dx, dy, cells, stacks, registers, quote, halted, width, height = state
-    stack = stacks[-1]
+    x, y, dx, dy, cells, (stack, held), parents, quote, halted, width, height = state
+    write = None
     effect: _Effect = None
     if quote is not None:
         if command == quote:
@@ -364,14 +372,14 @@ def _tick(
             case ".":
                 x, y, stack = _destination(stack)
             case "[" | "]" | "&":
-                stacks, registers, stack = _scope(command, stacks, registers, stack)
+                stack, held, parents = _scope(command, stack, held, parents)
             case "g":
                 px, py, stack = _coordinates(stack)
                 stack = cells.get((px, py), 0), stack
             case "p":
                 px, py, stack = _coordinates(stack)
                 value, stack = _pop(stack)
-                cells = _written(cells, (px, py), _integer(value))
+                write = (px, py), _integer(value)
                 width, height = max(width, px + 1), max(height, py + 1)
             case "i":
                 stack = (-1 if char_input is None else char_input), stack
@@ -379,37 +387,27 @@ def _tick(
                 value, stack = _pop(stack)
                 effect = _output(command, value)
             case ";":
-                halted = True
-                return (
-                    x,
-                    y,
-                    dx,
-                    dy,
-                    cells,
-                    stacks,
-                    registers,
-                    quote,
-                    halted,
-                    width,
-                    height,
-                ), None
+                return (*state[:8], True, width, height), None, None
             case _ if command not in _NOP:
                 _fail("use an instruction documented by esolangs describe --spec Fish")
-    stacks = (*stacks[:-1], stack)
     x, y = _moved(x, y, dx, dy, width, height)
     return (
-        x,
-        y,
-        dx,
-        dy,
-        cells,
-        stacks,
-        registers,
-        quote,
-        halted,
-        width,
-        height,
-    ), effect
+        (
+            x,
+            y,
+            dx,
+            dy,
+            cells,
+            (stack, held),
+            parents,
+            quote,
+            halted,
+            width,
+            height,
+        ),
+        effect,
+        write,
+    )
 
 
 def _freeze(core: _Core, progress: int) -> _State:
@@ -494,7 +492,7 @@ def _prepare_grid(code: Sequence[str]) -> _GridImage:
 
 
 class _Machine:
-    """Fish shell: one immutable :data:`_Core`, rebound per step."""
+    """Fish execution with immutable public state and a private writable grid."""
 
     ip_shape = "grid"
     #: ``i`` pushes -1 at EOF and the run goes on (underfed XOR printed -48).
@@ -508,14 +506,15 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self._rng = rng
+        self._grid_view: Mapping[tuple[int, int], int] | None = image.cells
         self._core: _Live = (
             0,
             0,
             1,
             0,
             image.cells,
-            (None,),
-            (None,),
+            (None, None),
+            None,
             None,
             False,
             image.width,
@@ -524,11 +523,13 @@ class _Machine:
 
     @property
     def state(self) -> _Core:
-        return _flat(self._core)
+        cells = self.cells
+        return _flat((*self._core[:4], cells, *self._core[5:]))
 
     @state.setter
     def state(self, state: _Core) -> None:
-        self._core = _linked(state)
+        self._grid_view = MappingProxyType(dict(state[4]))
+        self._core = _linked((*state[:4], self._grid_view, *state[5:]))
 
     @property
     def halted(self) -> bool:
@@ -558,15 +559,19 @@ class _Machine:
 
     @property
     def cells(self) -> Mapping[tuple[int, int], int]:
-        return self._core[4]
+        if self._grid_view is None:
+            self._grid_view = MappingProxyType(dict(self._core[4]))
+        return self._grid_view
 
     @property
     def stacks(self) -> list[list[Number]]:
-        return [list(values(stack)) for stack in self._core[5]]
+        return [
+            list(values(stack)) for stack, _ in (*values(self._core[6]), self._core[5])
+        ]
 
     @property
     def registers(self) -> list[Number | None]:
-        return list(self._core[6])
+        return [held for _, held in (*values(self._core[6]), self._core[5])]
 
     @property
     def quote(self) -> str | None:
@@ -582,7 +587,7 @@ class _Machine:
 
     @property
     def stack(self) -> list[object]:
-        return list(values(self._core[5][-1]))
+        return list(values(self._core[5][0]))
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -659,7 +664,7 @@ class _Machine:
             except EOFError:
                 char_input = None
         random_dir = draw(self._rng, 4) if interpreting and command == "x" else None
-        core, effect = _tick(core, command, char_input, random_dir)
+        core, effect, write = _tick(core, command, char_input, random_dir)
         if effect is not None:
             kind, value = effect
             text = cast(str, value)
@@ -669,6 +674,18 @@ class _Machine:
                 )
             else:
                 self._writer.write(self.io, text)
+        if write is not None:
+            self._grid_view = None
+            key, number = write
+            cells = core[4]
+            if isinstance(cells, dict):
+                cells[key] = number
+            else:
+                owned = (
+                    cells.copy() if isinstance(cells, MappingProxyType) else dict(cells)
+                )
+                owned[key] = number
+                core = (*core[:4], owned, *core[5:])
         self._core = core
 
 
