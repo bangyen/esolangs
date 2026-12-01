@@ -316,3 +316,15 @@ def test_slow_acv_mammalian_looping_run_is_detected_as_a_cycle() -> None:
     code = "CONFLAGRATE SEED SEED DIGEST FISSION LEAPFROG"
     machine = SlowAcvMammalian(code, ScriptedIO())
     assert run_until_halt_or_cycle(machine) is False
+
+
+def test_accepted_bytes_survive_observation_and_digest() -> None:
+    machine = _Machine("ACCEPT ACCEPT ACCEPT DIGEST", ScriptedIO("abc"))
+    machine.step()
+    saved = machine.lst
+    machine.step()
+    machine.step()
+    machine.step()
+    assert saved[0] == (0, 97)
+    assert machine.lst[0] == (0, 97, 98, 99)
+    assert machine.acc == 294
