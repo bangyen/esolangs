@@ -23,6 +23,7 @@ Errors:
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from operator import add, and_, mul, or_, sub, xor
@@ -107,18 +108,19 @@ def _floor_root(value: int, degree: int) -> int:
 
 
 def _read(cells: tuple[tuple[int, int], ...], pointer: int) -> int:
-    return next((value for index, value in cells if index == pointer), 0)
+    at = bisect_left(cells, (pointer,))
+    return cells[at][1] if at < len(cells) and cells[at][0] == pointer else 0
 
 
 def _write(
     cells: tuple[tuple[int, int], ...], pointer: int, value: int
 ) -> tuple[tuple[int, int], ...]:
-    updated = dict(cells)
-    if value:
-        updated[pointer] = value
-    else:
-        updated.pop(pointer, None)
-    return tuple(sorted(updated.items()))
+    at = bisect_left(cells, (pointer,))
+    found = at < len(cells) and cells[at][0] == pointer
+    if (found and cells[at][1] == value) or (not found and not value):
+        return cells
+    item = ((pointer, value),) if value else ()
+    return cells[:at] + item + cells[at + found :]
 
 
 def _top(values: tuple[int, ...]) -> int:
@@ -353,11 +355,30 @@ def _advance(
     random_offset: int | None = None,
 ) -> tuple[_State, _Effect]:
     """Return the pure next state and an output effect, if this cell emits."""
+    pointer, cells = state[1]
+    next_state, effect, write = _tick(
+        state, code, _read(cells, pointer), char_input, number_input, random_offset
+    )
+    if write is not None:
+        next_state = next_state._replace(
+            tape=(next_state.tape[0], _write(cells, pointer, write))
+        )
+    return next_state, effect
+
+
+def _tick(
+    state: _State,
+    code: Sequence[str],
+    value: int,
+    char_input: int | None,
+    number_input: int | None,
+    random_offset: int | None,
+) -> tuple[_State, _Effect, int | None]:
+    """Compute one step and its optional write to the original pointer."""
     (row, col, heading), (pointer, cells), values, last_digit, done = state
     if done:
-        return state, None
+        return state, None, None
     command = code[row][col]
-    value = _read(cells, pointer)
     if command in "0123456789":
         outcome = _Outcome(
             write=(10 * value if last_digit else 0) + int(command), digit=True
@@ -385,9 +406,7 @@ def _advance(
             )
         )
     if outcome.done:
-        return state._replace(done=True, digit=False), None
-    if outcome.write is not None:
-        cells = _write(cells, pointer, outcome.write)
+        return state._replace(done=True, digit=False), None, None
     if outcome.values is not None:
         values = outcome.values
     if outcome.pointer is not None:
@@ -398,9 +417,13 @@ def _advance(
     row += d_row * outcome.steps
     col += d_col * outcome.steps
     done = not (0 <= row < len(code) and 0 <= col < len(code[0]))
-    return tuple.__new__(
-        _State, ((row, col, heading), (pointer, cells), values, outcome.digit, done)
-    ), outcome.effect
+    return (
+        tuple.__new__(
+            _State, ((row, col, heading), (pointer, cells), values, outcome.digit, done)
+        ),
+        outcome.effect,
+        outcome.write,
+    )
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -453,13 +476,26 @@ class _Machine:
         self.code = image.rows
         self.io, self._rng = io, rng
         row, col, heading = (*image.start, 0)
-        self.state = _State((row, col, heading), (0, ()), (), digit=False, done=False)
+        self._cells: dict[int, int] = {}
+        self._core = _State((row, col, heading), (0, ()), (), digit=False, done=False)
         self._input_retry = RejectedInput()
         self._writer = _BufferedOutput()
 
     @property
+    def state(self) -> _State:
+        return self._core._replace(
+            tape=(self._core.tape[0], tuple(sorted(self._cells.items())))
+        )
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        pointer, cells = state.tape
+        self._cells = dict(cells)
+        self._core = state._replace(tape=(pointer, ()))
+
+    @property
     def halted(self) -> bool:
-        return self.state.done
+        return self._core.done
 
     #: ``ip`` is a cell of the program's own rectangle: the first two
     #: parts are a row and a column, and the rest is a heading.  Without
@@ -469,7 +505,7 @@ class _Machine:
 
     @property
     def ip(self) -> tuple[int, ...] | None:
-        return None if self.halted else self.state.cursor
+        return None if self.halted else self._core.cursor
 
     @property
     def memory(self) -> list[int]:
@@ -477,21 +513,21 @@ class _Machine:
 
     @property
     def stack(self) -> list[object]:
-        return list(self.state.values)
+        return list(self._core.values)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
         cursor = self._input_retry.cursor(self.io.progress())
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            row=self.state.cursor[0],
-            column=self.state.cursor[1],
-            heading=self.state.cursor[2],
-            pointer=self.state.tape[0],
-            cells=frozenset(self.state.tape[1]),
-            values=tuple(self.state.values),
-            digit=self.state.digit,
-            stopped=self.state.done,
+            row=self._core.cursor[0],
+            column=self._core.cursor[1],
+            heading=self._core.cursor[2],
+            pointer=self._core.tape[0],
+            cells=frozenset(self._cells.items()),
+            values=tuple(self._core.values),
+            digit=self._core.digit,
+            stopped=self._core.done,
             input_cursor=(
                 cursor
                 if accepted is None
@@ -584,8 +620,9 @@ class _Machine:
     def step(self) -> None:
         if self.halted:
             return
-        (row, col, _), (pointer, cells) = self.state.cursor, self.state.tape
-        values = self.state.values
+        (row, col, _), (pointer, _) = self._core.cursor, self._core.tape
+        cell = self._cells.get(pointer, 0)
+        values = self._core.values
         command = self.code[row][col]
         char_input = self.io.input_char() if command == "," else None
         number_input = (
@@ -595,10 +632,10 @@ class _Machine:
         )
         random_offset = None
         if command == "=" and values:
-            low, high = sorted((_read(cells, pointer), values[-1]))
+            low, high = sorted((cell, values[-1]))
             random_offset = draw(self._rng, high - low + 1)
-        state, effect = _advance(
-            self.state, self.code, char_input, number_input, random_offset
+        state, effect, write = _tick(
+            self._core, self.code, cell, char_input, number_input, random_offset
         )
         if effect is not None:
             kind, value = effect
@@ -612,12 +649,17 @@ class _Machine:
                         io, format_integer(value), first=partial(io.print_num, value)
                     )
             else:
-                self.state = state
+                self._core = state
                 if kind == "char":
                     io.print_char(chr(value))
                 else:
                     io.print_num(value)
-        self.state = state
+        if write is not None:
+            if write:
+                self._cells[pointer] = write
+            else:
+                self._cells.pop(pointer, None)
+        self._core = state
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

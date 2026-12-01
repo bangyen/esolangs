@@ -36,7 +36,7 @@ Decisions:
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Mapping
+from collections.abc import Hashable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache, partial
 from typing import Any
@@ -56,17 +56,49 @@ from esolangs.runtime.source_hints import syntax_error
 type _Point = tuple[int, int]
 
 
+class _Pages(Mapping[_Point, str]):
+    """Sparse 16-by-16 tiles. A write shares every other tile."""
+
+    def __init__(self, pages: dict[_Point, dict[_Point, str]], size: int) -> None:
+        self.pages = pages
+        self.size = size
+
+    @classmethod
+    def from_cells(cls, cells: dict[_Point, str]) -> _Pages:
+        pages: dict[_Point, dict[_Point, str]] = {}
+        for point, char in cells.items():
+            tile = point[0] >> 4, point[1] >> 4
+            pages.setdefault(tile, {})[point] = char
+        return cls(pages, len(cells))
+
+    def __len__(self) -> int:
+        return self.size
+
+    def __iter__(self) -> Iterator[_Point]:
+        for page in self.pages.values():
+            yield from page
+
+    def __getitem__(self, point: _Point) -> str:
+        return self.pages[point[0] >> 4, point[1] >> 4][point]
+
+    def marked(self, point: _Point, char: str) -> _Pages:
+        tile = point[0] >> 4, point[1] >> 4
+        pages = self.pages.copy()
+        page = pages.get(tile, {}).copy()
+        previous = len(page)
+        if char == " ":
+            del page[point]
+        else:
+            page[point] = char
+        if page:
+            pages[tile] = page
+        else:
+            del pages[tile]
+        return _Pages(pages, self.size + len(page) - previous)
+
+
 class _Grid:
-    """The marks on one grid, keyed by the point each sits on.
-
-    A map from point to symbol, not a set of ``(x, y, char)`` triples: a data
-    grid runs to hundreds of thousands of marks, and a triple set scanned all
-    of them to read one cell.
-
-    Immutable: a write returns a new grid, so a state can be compared with an
-    earlier one and a hang proved.  The copy is a C-level ``dict`` copy, not
-    a Python comprehension.
-    """
+    """Immutable marks, promoting a growing grid to tiles on write."""
 
     __slots__ = ("_cells", "_digest")
 
@@ -74,7 +106,7 @@ class _Grid:
     #: tuple re-walked the unchanged program grid, 99% of an n = 8 check.
     snapshot_immutable = True
 
-    def __init__(self, cells: dict[tuple[int, int], str]) -> None:
+    def __init__(self, cells: dict[_Point, str] | _Pages) -> None:
         """Take ownership of ``cells``; callers must not keep a reference."""
         self._cells = cells
         self._digest: int | None = None
@@ -93,7 +125,13 @@ class _Grid:
         A blank erases, which is what keeps a grid's size the count of its
         marks rather than of every cell ever written.
         """
-        cells = dict(self._cells)
+        if self.at(point) == char:
+            return self
+        if isinstance(self._cells, _Pages):
+            return _Grid(self._cells.marked(point, char))
+        if len(self._cells) >= 64:
+            return _Grid(_Pages.from_cells(self._cells).marked(point, char))
+        cells = self._cells.copy()
         if char == " ":
             cells.pop(point, None)
         else:

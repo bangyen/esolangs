@@ -403,3 +403,17 @@ def test_a_span_of_exactly_the_cap_is_still_decided() -> None:
 def test_its_one_row_program_moves_along_the_columns() -> None:
     """The row component of ``VM.ip`` stays put on a one-row program."""
     assert_one_row_moves_along_it("Super SNUSP")
+
+
+def test_live_write_leaves_branch_root_and_sibling_unchanged():
+    machine = SuperSnusp(['")>))"'], ScriptedIO())
+    for _ in range(3):
+        machine.step()
+    root = machine.branching_snapshot()
+    (successor,) = machine.branching_successors(root, 1)
+    machine.step()
+    assert machine.state == successor
+    machine.step()
+    assert root.tape == (1, ((0, 1),))
+    assert successor.tape == (1, ((0, 1), (1, 1)))
+    assert machine.state.tape == (1, ((0, 1), (1, 2)))
