@@ -382,7 +382,7 @@ def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("BrainIf")
 
 
-@pytest.mark.parametrize("n", range(5, 13))
+@pytest.mark.parametrize("n", range(5, 15))
 def test_larger_size_witness_runs(n: int) -> None:
     table = larger_size_witness(n)
     program = esolangs.generate("BrainIf", table)

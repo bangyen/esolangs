@@ -1,7 +1,7 @@
 """Named witnesses for the generated resource bounds."""
 
 from collections import deque
-from itertools import chain, islice, product
+from itertools import accumulate, chain, islice, product
 
 from esolangs.languages.brainif.tests.formulas import _upper_chains
 from tests.proofs._witness_builders import _brainif_worst
@@ -74,11 +74,14 @@ def _complete_eight_row_pairs() -> str:
     return "".join(labels[a] + labels[b] for a, b in chain(prefix, rest))
 
 
-def _twelve_layer_size() -> str:
+def _saturated_tail_size(n: int) -> str:
     """Place repeated eight-row names past the four-digit boundary."""
-    heads = tuple(_upper_chains())
-    first = (slot for _, slot in heads[:62])
-    late = sorted(slot for _, slot in heads[89:])[:66]
+    leaves = 1 << (n - 4)
+    heads = tuple(_upper_chains(leaves))
+    starts = accumulate((lines for lines, _ in heads), initial=1)
+    cut = next(index for index, address in enumerate(starts) if address >= 1000)
+    first = (slot for _, slot in heads[:cut])
+    late = sorted(slot for _, slot in heads[cut:])[: 128 - cut]
     active = set(chain(first, late))
     wide: set[int] = set()
     address = 1
@@ -106,7 +109,7 @@ def _twelve_layer_size() -> str:
     visible: list[str] = []
     available: deque[tuple[str, str]] = deque()
     blocks = []
-    for slot in range(256):
+    for slot in range(leaves):
         if slot in active:
             left, right = next(fresh)
             if slot in wide:
@@ -130,8 +133,8 @@ def larger_size_witness(n: int) -> str:
         return _four_digit_tail_size()
     if n == 11:
         return _complete_eight_row_pairs()
-    if n == 12:
-        return _twelve_layer_size()
+    if n >= 12:
+        return _saturated_tail_size(n)
     return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
 
 
@@ -152,6 +155,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 12:
+    if 5 <= n <= 14:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

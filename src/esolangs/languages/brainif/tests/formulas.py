@@ -18,15 +18,16 @@ def _digit_sum(first: int, step: int, count: int) -> int:
 _SIZE_MAXIMA = (1755, 2548, 3357, 4973, 8198, 14631)
 
 
-def _upper_chains() -> Iterator[tuple[int, int]]:
-    """Yield base line counts and terminal slots in 511-node head order."""
-    for head in range(0, 511, 2):
+def _upper_chains(leaves: int = 256) -> Iterator[tuple[int, int]]:
+    """Yield base line counts and terminal slots in level order."""
+    longest = 3 * (leaves.bit_length() - 1) + 4
+    for head in range(0, 2 * leaves - 1, 2):
         depth = (head + 1).bit_length() - 1
-        lines = 28 - 3 * depth - (head == 0)
+        lines = longest - 3 * depth - (head == 0)
         terminal = head
-        while terminal < 255:
+        while terminal < leaves - 1:
             terminal = 2 * terminal + 1
-        yield lines, terminal - 255
+        yield lines, terminal - leaves + 1
 
 
 @cache
@@ -59,12 +60,13 @@ def _eleven_chars() -> int:
 
 
 @cache
-def _twelve_chars() -> int:
+def _saturated_tail_chars(n: int) -> int:
     """Minimize narrow-address losses even allowing arbitrary attachments."""
+    leaves = 1 << (n - 4)
     frontier = {(0, 0, 0, 0): 0}
     base = 1
     attachments = ((0, 0, 0, 0), (1, 0, 0, 0), (1, 1, 0, 0), (1, 1, 1, 0), (1, 1, 1, 1))
-    for head, (lines, _) in enumerate(_upper_chains()):
+    for head, (lines, _) in enumerate(_upper_chains(leaves)):
         if base >= 1000:
             break
         following: dict[tuple[int, int, int, int], int] = {}
@@ -88,7 +90,9 @@ def _twelve_chars() -> int:
                     following[key] = score + loss
         frontier = following
         base += lines
-    return 22852 + 16 * 1171 - min(frontier.values())
+    nodes = 2 * leaves + 275
+    gotos = 3 * leaves + 403
+    return 28 * nodes + 816 + 16 * gotos - min(frontier.values())
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
@@ -122,6 +126,6 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
     exact = _SIZE_MAXIMA[n - 5] if 5 <= n <= 10 else 0
     if n == 11:
         exact = _eleven_chars()
-    if n == 12:
-        exact = _twelve_chars()
+    if 12 <= n <= 14:
+        exact = _saturated_tail_chars(n)
     return {"A": digits, "N": sum(nodes), "S": exact}
