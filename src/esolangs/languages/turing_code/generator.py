@@ -26,11 +26,20 @@ Decisions:
     chars, against 2369 unpacked).
 """
 
+import re
+
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
-from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.generation.template import (
+    InputSlot,
+    TemplateLayout,
+    TemplateToken,
+    layout_fragments,
+    layout_tokens,
+)
+from esolangs.generation.token_balance import balanced_token_width
 from esolangs.languages.turing_code.descriptor import PAIR, TEMPLATE_CHAR
 
 _INPUT = InputSlot(1, PAIR)
@@ -204,6 +213,30 @@ def turing_code_request(request: GenerationRequest) -> TemplateLayout:
     return _layout(request.table)
 
 
+#: Units a line break may follow: the parser skips whitespace after each, but
+#: not inside a number, a string or ``name{``.  ``set state X`` keeps its
+#: trailing space so the next block's name stays apart.
+_TOKEN = re.compile(
+    r'!!DTM|set tape \[|set state \w+ |\w+\{|"(?:[^"\\]|\\.)*"|\w+|[,|\]}]'
+)
+
+
 def turing_code_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Keep the emitted lines: the tape and each state are single lines."""
-    return request.template_source()
+    """Refold the tape and blocks to a near-square width between tokens."""
+    tokens: list[TemplateToken] = []
+    for fragment in request.template_source().fragments():
+        if isinstance(fragment, InputSlot):
+            tokens.append(fragment)
+            continue
+        text = re.sub(r"(set state \w+)\n", r"\1 ", fragment).replace("\n", "")
+        found = _TOKEN.findall(text)
+        if "".join(found) != text:
+            raise AssertionError(f"Turing Code balance cannot tokenize {text!r}")
+        tokens.extend(found)
+    width = balanced_token_width(
+        [
+            "x" * len(token) if isinstance(token, InputSlot) else token
+            for token in tokens
+        ]
+    )
+    return layout_tokens(tokens, width, char=TEMPLATE_CHAR, separator="")

@@ -53,6 +53,9 @@ tests = [
     "src/esolangs/languages/globe/tests/test_globe.py::test_omitted_replacements_leave_symbol_and_state_unchanged",
 ]
 
+[balance_growth]
+open = "the first line is the initial string (interpreter.py _parse), which holds the T/2^d table symbols, and every rule is its own line, so the balanced side is the header's length and the area its square (measured T**1.92 from n=10 to 12, 2026-12-01); a construction that seeded the table through rule bodies instead of the header would not face this, so the growth is recorded open, not as a syntax wall"
+
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "every input is an A or B symbol; one level per essential input makes its B odd, so the table's blocks or rows see the bit and keep the half it selects, and the one row left prints from F"
