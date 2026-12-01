@@ -42,42 +42,7 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
 
-- No screened candidate is waiting. Promote one from the reserve after a
-  worked example shows its semantic constraint.
+- No screened candidate is waiting.
   - *Admission:* refresh the public-implementation check and apply the
     [curation rules](limitations.md#curation). Verify the complete
     interpreter and generator before adding each language.
-
-## Wiki candidate backlog
-
-### Reserve (12)
-
-- [XMLfuck](https://esolangs.org/wiki/XMLfuck)
-- [Methylmercury](https://esolangs.org/wiki/Methylmercury)
-- [Brainfive](https://esolangs.org/wiki/Brainfive)
-- [FastBrain](https://esolangs.org/wiki/FastBrain)
-- [kxgxyo](https://esolangs.org/wiki/Kxgxyo)
-- [ASCII @](https://esolangs.org/wiki/ASCII_@). The translated subset ran
-  on public `@`, which rejects raw ASCII source and differs on negative
-  fractions. Refresh the search for a public ASCII runner at admission.
-- [Helo PkmnQ](https://esolangs.org/wiki/Helo_PkmnQ)
-- [诗(PSTF)](https://esolangs.org/wiki/%E8%AF%97(PSTF))
-- [NoGolfersLand](https://esolangs.org/wiki/NoGolfersLand)
-- [Brаinfuck](https://esolangs.org/wiki/Br%D0%B0infuck) (rev. 202557). The
-  two-cell generator passed the full sweep. The tape-edge rule for `&`
-  remains unspecified.
-- [Gridify](https://esolangs.org/wiki/Gridify) (rev. 201532). Numeric I/O and
-  `G` lookup passed the full sweep. Both the stack index and grid width grow
-  with the table length.
-- [You wait here](https://esolangs.org/wiki/You_wait_here) (rev. 131213).
-  A counter reset and two conditional blocks select each branch.
-  `repeat`, `split` and `define` remain open outside this subset.
-
-The first-implementation screen dropped QuakeScript and 1nteger from the
-shortlist. Their selectors use an accumulator, ordinary tests and jumps or
-blocks. Fourteen reserve candidates likewise offered direct scripting
-constructions. Reserve entries still need a worked example demonstrating
-their semantic constraint before promotion.
-
-The original revision pins and screening sketches are in
-`5f3bcddf3:docs/roadmap.md`.

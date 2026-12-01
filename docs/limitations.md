@@ -332,7 +332,12 @@ route's alone. Its inputs must arrive as the Boolean contract's fixed
 per-bit strings: Tamerlane, whose rewrites need driver-built queries, was
 screened out on 2026-11-17. Numlist was screened out on 2026-11-29: a uniform,
 spaceless pair changes one instruction, and the pointer is its only state,
-so each input is one branching-program node and XOR is out of reach.
+so each input is one branching-program node and XOR is out of reach. The
+2026-12-01 reserve screen admitted none of twelve: XMLfuck, FastBrain,
+Brainfive, Brаinfuck and 诗(PSTF) run brainfuck constructions, Gridify
+respells Befunge, Methylmercury and Helo PkmnQ give S as a fixed
+combinator macro, and NoGolfersLand, ASCII @, You wait here and kxgxyo
+select rows with ordinary tests and blocks.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how
