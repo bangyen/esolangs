@@ -25,6 +25,8 @@ from esolangs.languages.six_five.generator import (
     _six_five_markers,
     _six_five_walk,
 )
+from esolangs.languages.six_five.tests.marker_census import sparse_marker_bound
+from esolangs.languages.six_five.tests.resource_witnesses import resource_tables
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _run_from, _runner
@@ -585,3 +587,19 @@ def test_exhaustive_short_tree_sizes() -> None:
             )
         check_exact_size("6-5", n, reached=reached)
     check_exhaustive_four_input_size("6-5")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("zeros", [5, 6])
+def test_sparse_nine_input_trees_fit(zeros: int) -> None:
+    assert sparse_marker_bound(9, zeros) <= boolean._SIX_FIVE_MAX_LABEL
+
+
+def test_nine_input_walk_size() -> None:
+    (table,) = resource_tables(9)
+    program = esolangs.generate("6-5", table)
+    source = str(program.source)
+    assert source == _six_five_walk(table)
+    assert check_size_bound("6-5", 9, table, program)
+    for row, bit in enumerate(table):
+        assert run_six_five(source, list(f"{row:09b}")) == bit

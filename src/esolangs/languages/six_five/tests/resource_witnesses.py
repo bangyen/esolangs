@@ -21,12 +21,14 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizing short trees and reversal-invariant sparse walks."""
     if n <= 4:
         return (_short_table(n),)
-    if n < 10:
+    if n < 9:
         return ()
     count = 5 if n == 10 else 4 if n <= 13 else 3 if n <= 18 else 2 if n <= 35 else 1
+    if n == 9:
+        count = 7
     edge = (count - 1).bit_length()
     table = bytearray(b"1") * (1 << n)
-    keys = (0, *range(1, 8, 2)) if n == 10 else range(count)
+    keys = (0, *range(1, 8, 2)) if n == 10 else range(n == 9, count + (n == 9))
     for key in keys:
         if edge:
             prefix = f"{key:0{edge}b}"
