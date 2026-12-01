@@ -12,7 +12,7 @@ def _digit_sum(first: int, step: int, count: int) -> int:
         power *= 10
 
 
-_SIZE_MAXIMA = (1755, 2548, 3357, 4973, 8198)
+_SIZE_MAXIMA = (1755, 2548, 3357, 4973, 8198, 14631)
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
@@ -43,5 +43,5 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         else:  # the one mixed layer shares one digit width (checked to n = 40)
             last = start[d - 1] + (below - 1) * lines[d - 1]
             digits += 2 * nodes[d] * len(str(last))
-    exact = _SIZE_MAXIMA[n - 5] if 5 <= n <= 9 else 0
+    exact = _SIZE_MAXIMA[n - 5] if 5 <= n <= 10 else 0
     return {"A": digits, "N": sum(nodes), "S": exact}

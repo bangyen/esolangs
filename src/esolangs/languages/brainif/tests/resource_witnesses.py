@@ -1,6 +1,6 @@
 """Named witnesses for the generated resource bounds."""
 
-from itertools import chain, product
+from itertools import chain, islice, product
 
 from tests.proofs._witness_builders import _brainif_worst
 
@@ -38,12 +38,30 @@ def _visible_eight_row_pairs(n: int) -> str:
     )
 
 
+def _four_digit_tail_size() -> str:
+    """Route nine activations to the last hidden name and its wide successor."""
+    symbols = ("01", "00", "10", "11")
+    prefix = ((0, 3), (0, 0), (1, 3), (0, 1), (1, 0), (1, 1), (2, 3), (3, 0))
+    rest = (pair for pair in product(range(4), repeat=2) if pair not in prefix)
+    words = tuple(symbols[a] + symbols[b] for a, b in chain(prefix, rest))
+    visible = (*words[:8:2], *words[8:])
+    hidden = words[1:8:2]
+    activations = chain(
+        zip(visible[:3], hidden[:3], strict=True),
+        ((left, hidden[3]) for left in visible[3:]),
+    )
+    repeats = islice(product(visible[1:], repeat=2), 116)
+    return "".join(a + b for a, b in chain(activations, repeats))
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
         symbols = ("01", "11", "10", "00")
         return "".join(symbols[int(symbol)] for symbol in "0100231310111221")
 
+    if n == 10:
+        return _four_digit_tail_size()
     return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
 
 
@@ -64,6 +82,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 9:
+    if 5 <= n <= 10:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

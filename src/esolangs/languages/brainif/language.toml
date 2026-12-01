@@ -195,20 +195,58 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # the first four later chains adds a short visible name; if all
 # are inactive the first five heads fit (27+19+16+16+13 lines).
 # Thus at least nineteen gotos are short, yielding 8198.
+# At n=10 let d be the deficit from 275 nodes and K count gotos.
+# There are 8516-28d fixed chars and 601-2d fixed lines. The
+# first wide line is 1000 and out_1 takes the last two lines.
+# Drops of whole read layers and OR are shorter. Internal
+# matching gives K<=414-d; for d>=5 this yields <=14727-43d.
+# At d<=4 the eight-row layer still selects >=11 names. The
+# four-row layer selects >=4 through d=3, >=3 at d=4. Upper
+# layers lose <=d matches and out_0 adds one. So K<=408-d
+# through d=3 and K<=405 at d=4. For d>=3 no branch label is
+# wide. At d=2 only one can be wide; it adds <=47, plus <=5
+# for outputs. This also suffices at d=1 when K<=403. For
+# d=1 and K>=404, k<=418-K eight-row names are selected, so
+# >=K-403 unselected four-row heads follow the upper ones.
+# Each takes >=4 lines, clearing all upper labels below 1000.
+# The wide premiums are at most k hidden refs, seven on one
+# two-row name, and five for outputs (at most 26 total).
+# At d=0, K<=419-k, k>=11. The 16-k hidden heads cost >=4
+# lines each, so the last visible start is <=953+3k. For
+# k=16 only three lines before out_1 can be wide; one label
+# adds <=47 via 2k nonactivations and k-1 activations.
+# For k<=15 no visible name is four-digit. With K<=407 there
+# are at most one wide hidden and one wide two-row name, so
+# at most (2k-15)+7+5 premiums. K<=406 is already shorter.
+# At K=408, k=11 and elisions are single. The first visible
+# name gets >=17 short refs (only four pairs missing), and
+# the first two-row name gets seven. The eight-line wide
+# window either holds two hidden heads without a successor
+# (<=8 refs), or one hidden and one two-row name (<=7 each).
+# Including outputs, the cap is 14636-24+19=14631.
+# At K=407, k=11 still has the 17 short visible refs. At
+# k=12 the first two-row name has seven. If out_0 attaches
+# there, it and the first later upper head add four. If any
+# other two-row name is short, it adds seven. Otherwise
+# out_0 is wide and the first three later heads are short.
+# An activation on one gives another short visible name,
+# so >=116-10^2 repeat edges are short. If all three are
+# inactive, the fourth head is also short. Thus >=11 are
+# short, yielding 14621+21-11=14631.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
-    { through = 9, expression = "S" },
+    { through = 10, expression = "S" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
 source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤9" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤10" }
 
 [semantic_evidence]
 version = 1
