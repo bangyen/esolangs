@@ -59,8 +59,9 @@ def test_timeout_works_on_a_worker_thread() -> None:
                 max_steps=1_000_000, execution_timeout=0.01
             ),
         )
-        with pytest.raises(esolangs.ExecutionTimeoutError, match="timeout"):
+        with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
             future.result(timeout=5).unwrap()
+        assert caught.value.bound == "execution_timeout"
 
 
 def test_time_and_step_bounds_allow_a_halt() -> None:
