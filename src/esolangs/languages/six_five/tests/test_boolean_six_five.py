@@ -25,7 +25,11 @@ from esolangs.languages.six_five.generator import (
     _six_five_markers,
     _six_five_walk,
 )
-from esolangs.languages.six_five.tests.marker_census import sparse_marker_bound
+from esolangs.languages.six_five.tests.marker_census import (
+    eleven_zero_suffixes,
+    sparse_marker_bound,
+    suffix_covers_all_columns,
+)
 from esolangs.languages.six_five.tests.resource_witnesses import resource_tables
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
@@ -595,11 +599,42 @@ def test_sparse_nine_input_trees_fit(zeros: int) -> None:
     assert sparse_marker_bound(9, zeros) <= boolean._SIX_FIVE_MAX_LABEL
 
 
-def test_nine_input_walk_size() -> None:
-    (table,) = resource_tables(9)
+@pytest.mark.parametrize(
+    "zeros",
+    [
+        *(pytest.param(z, marks=pytest.mark.medium) for z in range(5, 9)),
+        *(pytest.param(z, marks=pytest.mark.slow) for z in (9, 10)),
+    ],
+)
+def test_sparse_eight_input_trees_fit(zeros: int) -> None:
+    assert sparse_marker_bound(8, zeros) <= boolean._SIX_FIVE_MAX_LABEL
+
+
+@pytest.mark.slow
+def test_eleven_zeros_fit_in_one_order() -> None:
+    profiles = eleven_zero_suffixes()
+    assert len(profiles) == 3
+    for (live, leaves), cost in profiles.items():
+        # At least ten original zero rows reach width eight. The lost
+        # occurrence, if any, shares its low four bits with one that reaches:
+        # above width 16, merging and skipping preserve those bits.
+        # A width-16 skip would have an older entry. A constant-zero
+        # left arm would hide eight zeros, while at most one is missing.
+        assert sum(zeros for zeros, _, _ in live) >= 10
+        assert all((entry, side) == (16, 1) for _, entry, side in live)
+        assert len(live) >= 8
+        # All zeros have bit three set. If both orders overflow, the reverse
+        # can occupy only eight width-eight slots, so it needs every column.
+        if len(live) == 8:
+            assert not suffix_covers_all_columns(live, leaves, cost)
+
+
+@pytest.mark.parametrize("n", [8, 9])
+def test_sparse_walk_size(n: int) -> None:
+    (table,) = resource_tables(n)
     program = esolangs.generate("6-5", table)
     source = str(program.source)
     assert source == _six_five_walk(table)
-    assert check_size_bound("6-5", 9, table, program)
+    assert check_size_bound("6-5", n, table, program)
     for row, bit in enumerate(table):
-        assert run_six_five(source, list(f"{row:09b}")) == bit
+        assert run_six_five(source, list(f"{row:0{n}b}")) == bit

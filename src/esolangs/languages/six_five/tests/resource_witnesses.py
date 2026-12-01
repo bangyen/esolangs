@@ -18,11 +18,14 @@ def _short_table(n: int) -> str:
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return maximizing short trees and reversal-invariant sparse walks."""
+    """Return maximizing short trees and sparse walks."""
     if n <= 4:
         return (_short_table(n),)
-    if n < 9:
+    if n < 8:
         return ()
+    if n == 8:
+        zeros = {26, 52, 53, 63, 88, 124, 127, 153, 172, 187, 221, 254}
+        return ("".join("0" if row in zeros else "1" for row in range(256)),)
     count = 5 if n == 10 else 4 if n <= 13 else 3 if n <= 18 else 2 if n <= 35 else 1
     if n == 9:
         count = 7
