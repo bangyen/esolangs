@@ -76,6 +76,9 @@ type _State = tuple[
 _NEEDS = {"x": 3, "v": 2, "#": 2, "!": 1, "^": 1, "(": 1, ")": 1}
 
 
+# Transfer a block at a time so a push/pop pair at the boundary stays cheap.
+_WINDOW = 16
+
 _STRUCTURE = re.compile(r"[\[()]")
 
 
@@ -169,34 +172,46 @@ class _Machine:
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.code)
         self._first_unclosed_literal = self.size
-        self.state: _State = (0, (), (), ())
+        self._prefix: list[Fraction] = []
+        self._core: _State = (0, (), (), ())
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        ind, _, jumps, variables = self._core
+        return ind, self.stack, jumps, variables
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        ind, stack, jumps, variables = state
+        self._prefix = list(stack[:-_WINDOW])
+        self._core = ind, stack[-_WINDOW:], jumps, variables
+
+    @property
     def ind(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def stack(self) -> tuple[Fraction, ...]:
         """The operand stack, bottom first."""
-        return self.state[1]
+        return (*self._prefix, *self._core[1]) if self._prefix else self._core[1]
 
     @property
     def jumps(self) -> tuple[int, ...]:
         """The pending loop returns."""
-        return self.state[2]
+        return self._core[2]
 
     @property
     def variables(self) -> dict[Fraction, Fraction]:
         """The bindings, by key."""
-        return dict(self.state[3])
+        return dict(self._core[3])
 
     @property
     def halted(self) -> bool:
         """Whether the cursor has reached the end of the code."""
-        return self.state[0] >= self.size
+        return self._core[0] >= self.size
 
     # The VM's language-shaped view: the store *is* the stack, so ``memory``
     # is empty.  ``stack`` above is the view.
@@ -204,17 +219,17 @@ class _Machine:
     @property
     def ip(self) -> int:
         """The code cursor."""
-        return self.state[0]
+        return self._core[0]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of storage and cycle grouping."""
         cursor = self._rejected.cursor(self.io.progress())
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=self.state[0],
-            operands=self.state[1],
-            loop_returns=self.state[2],
-            variables=frozenset(self.state[3]),
+            instruction=self._core[0],
+            operands=self.stack,
+            loop_returns=self._core[2],
+            variables=frozenset(self._core[3]),
             input_cursor=pending_output_cursor(cursor, accepted),
         )
 
@@ -229,9 +244,14 @@ class _Machine:
         """Execute one command, advancing (or jumping) the cursor."""
         if self.halted:
             return
-        ind, stack, jumps, variables = self.state
+        ind, stack, jumps, variables = self._core
         char = self.code[ind]
-        if len(stack) < _NEEDS.get(char, 0):
+        need = _NEEDS.get(char, 0)
+        if len(stack) < need and self._prefix:
+            stack = (*self._prefix[-_WINDOW:], *stack)
+            del self._prefix[-_WINDOW:]
+            self._core = ind, stack, jumps, variables
+        if len(stack) < need:
             raise HaltError(
                 "empty stack",
                 hint="push a value before reading or removing the stack top",
@@ -260,7 +280,7 @@ class _Machine:
             if match is None:
                 # The original's scan walked the cursor to the end before
                 # noticing, so a caller catching the error sees that.
-                self.state = (self.size, stack, jumps, variables)
+                self._core = (self.size, stack, jumps, variables)
                 raise HaltError(
                     "unmatched (",
                     hint="pair each loop or group opener with its corresponding closer",
@@ -296,7 +316,12 @@ class _Machine:
                 else:
                     target = close
             self._print_text("" if target is None else self.code[ind + 1 : target])
-        self.state = _advance(self.state, self.code, value, target)
+        core = _advance(self._core, self.code, value, target)
+        if len(core[1]) > 2 * _WINDOW:
+            ind, stack, jumps, variables = core
+            self._prefix.extend(stack[:_WINDOW])
+            core = ind, stack[_WINDOW:], jumps, variables
+        self._core = core
 
     def _print_text(self, text: str) -> None:
         if isinstance(self.io, ScriptedIO):

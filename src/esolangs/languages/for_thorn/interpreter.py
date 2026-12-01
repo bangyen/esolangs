@@ -54,6 +54,7 @@ from esolangs.runtime._capabilities import _AncestorEntry
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -85,20 +86,20 @@ class _State(NamedTuple):
     the frame stack, and whether the *top-level* scope aborted.
     """
 
-    stack: tuple[int, ...]
+    stack: Stack[int]
     table: _Scopes
     frames: _Frames
     error: bool
 
 
-def _top(stack: tuple[int, ...]) -> int:
+def _top(stack: Stack[int]) -> int:
     """Return the top of ``stack``, halting when there is none."""
     if not stack:
         raise HaltError(
             "the stack is empty, so there is no top value to read",
             hint="push a value before reading or removing the stack top",
         )
-    return stack[-1]
+    return stack[0]
 
 
 def _at(frame: _Frame, pc: int) -> _Frame:
@@ -118,7 +119,7 @@ def _finalize(state: _State) -> _State:
         if frame.loop and _top(state.stack) != 0:
             return state._replace(frames=(*frames[:-1], _at(frame, 0)))
         frames = frames[:-1]
-    return state._replace(frames=frames)
+    return state if frames is state.frames else state._replace(frames=frames)
 
 
 def _abort(state: _State) -> _State:
@@ -157,7 +158,7 @@ class _Step(NamedTuple):
     line: str | None
 
     @property
-    def stack(self) -> tuple[int, ...]:
+    def stack(self) -> Stack[int]:
         """The shared operand stack the command works on."""
         return self.state.stack
 
@@ -166,9 +167,9 @@ def _literal_step(step: _Step) -> _State | None:
     """Push a digit (``0``-``9``) or a hex letter (``A``-``F``); else decline."""
     char, stack = step.char, step.stack
     if "0" <= char <= "9":
-        return step.state._replace(stack=(*stack, ord(char) - 48))
+        return step.state._replace(stack=(ord(char) - 48, stack))
     if "A" <= char <= "F":
-        return step.state._replace(stack=(*stack, ord(char) - 55))
+        return step.state._replace(stack=(ord(char) - 55, stack))
     return None
 
 
@@ -176,19 +177,24 @@ def _stack_step(step: _Step) -> _State | None:
     """Handle ``:``, ``~``, ``.``, ``o`` and ``c``; else decline."""
     char, state, stack = step.char, step.state, step.stack
     if char == ":":
-        return state._replace(stack=(*stack, _top(stack)))
+        return state._replace(stack=(_top(stack), stack))
     if char == "~":
-        return state._replace(stack=(*stack[:-1], ~_top(stack)))
+        top = _top(stack)
+        assert stack is not None
+        return state._replace(stack=(~top, stack[1]))
     if char == ".":
         # The print already happened in the shell; this only pops.
         _top(stack)
-        return state._replace(stack=stack[:-1])
+        assert stack is not None
+        return state._replace(stack=stack[1])
     if char == "o":
-        return state._replace(stack=tuple(reversed(stack)))
+        return state._replace(stack=from_values(reversed(values(stack))))
     if char == "c":
-        if len(stack) < 3:
+        if stack is None or stack[1] is None or stack[1][1] is None:
             return _abort(state)
-        return state._replace(stack=(*stack[:-3], *stack[-2:], stack[-3]))
+        c, b = stack[0], stack[1][0]
+        a, rest = stack[1][1]
+        return state._replace(stack=(a, (c, (b, rest))))
     return None
 
 
@@ -196,11 +202,12 @@ def _transfer_step(step: _Step) -> _State | None:
     """Handle ``,`` (push the read line) and ``;`` (call a scope); else decline."""
     char, state, stack = step.char, step.state, step.stack
     if char == ",":
-        read = tuple(ord(ch) for ch in (step.line or ""))
-        return state._replace(stack=(*stack, *read))
+        read = map(ord, step.line or "")
+        return state._replace(stack=from_values(read, stack))
     if char == ";":
         scope = state.table.frame(_top(stack))
-        return state._replace(stack=stack[:-1], frames=(*step.frames, scope))
+        assert stack is not None
+        return state._replace(stack=stack[1], frames=(*step.frames, scope))
     return None
 
 
@@ -235,17 +242,17 @@ def _operator_step(step: _Step) -> _State | None:
     char, state, stack = step.char, step.state, step.stack
     if char not in "+-*/%v":
         return None
-    if len(stack) < 2:
+    if stack is None or stack[1] is None:
         return _abort(state)
-    two, one = stack[-1], stack[-2]
-    rest = stack[:-2]
+    two = stack[0]
+    one, rest = stack[1]
     if char == "v":
-        return state._replace(stack=(*rest, two, one))
+        return state._replace(stack=(one, (two, rest)))
     # Both operands are consumed before the divisor is tested, so a
     # zero-divisor abort leaves the stack without them.
     if char in "/%" and two == 0:
         return _abort(state._replace(stack=rest))
-    return state._replace(stack=(*rest, wrap_int32(_BINARY[char](one, two))))
+    return state._replace(stack=(wrap_int32(_BINARY[char](one, two)), rest))
 
 
 #: The command groups, in the order ``_advance`` offers each character to
@@ -278,12 +285,16 @@ def _advance(state: _State, line: str | None = None) -> _State:
     frame = _at(frame, frame.pc + 1)
     frames = (*state.frames[:-1], frame)
     state = state._replace(frames=frames)
-    step = _Step(state, char, frame, frames, line)
+    return _tick(_Step(state, char, frame, frames, line))
+
+
+def _tick(step: _Step) -> _State:
+    """Apply the command after advancing its frame."""
     for handler in _STEP_HANDLERS:
         result = handler(step)
         if result is not None:
             return result
-    return state
+    return step.state
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -305,7 +316,7 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self._fault: tuple[tuple[object, ...], tuple[str, ...]] | None = None
-        self.stack: tuple[int, ...] = ()
+        self._stack: Stack[int] = None
         self.table = _Scopes()
         frame = _prepare_source(code) if isinstance(code, str) else code
         self.frames: tuple[_Frame, ...] = (frame,)
@@ -317,6 +328,14 @@ class _Machine:
         # Where the top-level frame ends, kept because ``ip`` still has to
         # report a position after that frame has been popped.
         self._length = len(frame.code)
+
+    @property
+    def stack(self) -> tuple[int, ...]:
+        return values(self._stack)
+
+    @stack.setter
+    def stack(self, items: tuple[int, ...]) -> None:
+        self._stack = from_values(items)
 
     @property
     def halted(self) -> bool:
@@ -401,11 +420,11 @@ class _Machine:
     @property
     def _state(self) -> _State:
         """The machine's fields as the value the transition works on."""
-        return _State(self.stack, self.table, self.frames, self.error)
+        return _State(self._stack, self.table, self.frames, self.error)
 
     def _restore(self, state: _State) -> None:
         """Write a transition's result back onto the machine's fields."""
-        self.stack, self.table, self.frames, self.error = state
+        self._stack, self.table, self.frames, self.error = state
 
     def step(self) -> None:
         """Execute one command of the active frame.
@@ -442,7 +461,7 @@ class _Machine:
                 cursor = frame.pc + 1
             frames = (*frames[:-1], _at(frame, cursor))
         if char == "." and state.stack:
-            value = state.stack[-1]
+            value = state.stack[0]
             output = (
                 chr(value)
                 if 0 <= value <= 0x10FFFF and not 0xD800 <= value <= 0xDFFF
@@ -451,7 +470,8 @@ class _Machine:
             self._writer.write(
                 self.io, output, first=partial(self.io.print_char, output)
             )
-        self._restore(state._replace(frames=frames))
+        advanced = state._replace(frames=frames)
+        self._restore(advanced)
         # Finalizing can pop a completed scope and the next command can
         # immediately replace it. Trim before comparing the command's depths.
         entries = self._ancestor_history
@@ -465,7 +485,11 @@ class _Machine:
             self._input_reads += 1
 
         try:
-            self._restore(_advance(state, line))
+            if char in {"(", "[", "{"}:
+                # Bracket handlers need the opening position to extract the body.
+                self._restore(_advance(state, line))
+            elif char:
+                self._restore(_tick(_Step(advanced, char, frames[-1], frames, line)))
         except HaltError as fault:
             self._fault = fault.args, tuple(getattr(fault, "__notes__", ()))
             raise

@@ -6,6 +6,7 @@ from esolangs.languages.for_thorn.interpreter import (
     _Machine,
     _State,
 )
+from esolangs.runtime._linked_stack import values
 from esolangs.runtime.io import IO
 
 
@@ -16,7 +17,7 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
 
     setup, _separator, reads = program.partition(",")
     machine = _Machine(setup, IO(), track_ancestors=False)
-    state = _State(machine.stack, machine.table, machine.frames, error=False)
+    state = _State(None, machine.table, machine.frames, error=False)
     steps = 0
     while state.frames and state.frames[-1].pc < len(setup):
         state = _advance(state)
@@ -60,13 +61,13 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         }
 
     machine = _Machine(program, IO(), track_ancestors=False)
-    start = _State(machine.stack, machine.table, machine.frames, error=False)
+    start = _State(None, machine.table, machine.frames, error=False)
     pending = [(start, 0, 0)]
     scope_bits = None
     maximum = 0
     while pending:
         state, operands, frames = pending.pop()
-        operands = max(operands, sum(map(_width, state.stack)))
+        operands = max(operands, sum(map(_width, values(state.stack))))
         frames = max(
             frames,
             sum(8 * len(frame.code) + _width(frame.pc) + 1 for frame in state.frames),
