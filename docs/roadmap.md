@@ -36,8 +36,8 @@ Update the owning `language.toml` and run `just docs` as each proof lands.
 Cyclic tag's blocks run in `n+3+D+2B` steps, about `T**(2/3)`, against a
 [locality floor](proofs/index.md#execution-locality) of `(K+1)**2 >= T`.
 Splitting at `a = n/2` runs in `O(sqrt T)` but costs about `T/2` more
-characters (25,441 against 18,577 at n = 14; script in
-`notes/cyclic-tag-sqrt-20261128/`). Close it with a `sqrt T`-step
+characters (25,441 against 18,577 at n = 14, measured 2026-11-28). Close
+it with a `sqrt T`-step
 construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
