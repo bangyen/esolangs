@@ -108,20 +108,41 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # parent only. A new two-row node costs 14. Charge the two patched END
 # widths and final triple. Every recorded witness has distinct upper
 # nodes and reaches its unfolded maximum.
+# At n=10 the unfolded PC starts at 96 and first names use three
+# digits. Cap the same recurrence at 1002 and retain the number b
+# of four-digit four-row names. Record three scores per b: full
+# size F, size B pricing wide four-row references at three digits,
+# and size C also pricing the constant four-row references at three.
+# Projected routes cost <=3129 chars, and owner routes <=594.
+# There are 128 eight-row slots. Before the first wide four-row
+# name at slot j, at most 2j+8-popcount(j) upper branches and j+1
+# right slots have emitted. The at most 14-b new three-digit names
+# add at most two extra triples each; the two two-row names add at
+# most four. Thus j is at least the first index with
+# 96+3(3j+13+2(14-b)-popcount(j))>=1000.
+# At most 128-j slots may use a wide four-row reference, plus a
+# second reference on at most b^2 distinct pairs. At least
+# max(0,j-(14-b)^2) early slots contain a constant or are virtual:
+# distinct real pairs of three-digit names number <=(14-b)^2.
+# Constants lose two chars against C. Each virtual eight-row node
+# adds at least five chars after replacing a jump, enough to
+# absorb its two reference premiums or the early penalty.
+# For b>0 take min(F,B+128-j+b^2,C+128-j+b^2-2max(0,j-(14-b)^2)).
+# For b=0 use F. The maximum is 4186, at b=4.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 9, expression = "D" },
+    { through = 10, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤9" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤10" }
 
 [semantic_evidence]
 version = 1

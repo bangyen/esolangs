@@ -254,7 +254,7 @@ def test_exhaustive_short_program_sizes() -> None:
     check_exhaustive_four_input_size("Decleq")
 
 
-@pytest.mark.parametrize("n", range(5, 10))
+@pytest.mark.parametrize("n", range(5, 11))
 def test_larger_size_witness_runs(n: int) -> None:
     table = _size_witness(n)
     program = esolangs.generate("Decleq", table)
