@@ -24,7 +24,6 @@ from .packed_layout import (
     _SPILL_SELECTOR,
 )
 
-_SHADOW_WALK_OFFSETS = (160, 377)
 _PLACES = tuple(_SPILL_RADIX**axis for axis in range(len(_SPILL_HUBS)))
 _SCALES = (3, 1, 1)
 _SHADOW_WORD = _ENCRYPTED_PREFIX_WORDS[-1]
@@ -290,9 +289,6 @@ def _spill_locations(
         primary
         | markers
         | {_SHORT_HUB, _ONE_HUB, _LONG_HUB}
-        # The two reversible payload walks read these lanes. Their NOPs
-        # carry valid jump glyphs and must stay outside the spill domain.
-        | {bank + offset for bank in banks for offset in _SHADOW_WALK_OFFSETS}
         | {marker + offset for marker in column_markers for offset in (0, 1)}
     )
     fixed.update(
