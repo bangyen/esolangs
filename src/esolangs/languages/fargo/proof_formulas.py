@@ -1,4 +1,6 @@
-"""Workspace proof for generated straight-line Boolean expressions."""
+"""Resource proofs for generated straight-line Boolean expressions."""
+
+from esolangs.languages.fargo.interpreter import _prepare_source
 
 
 def workspace_terms(_: int, program: str) -> dict[str, int]:
@@ -39,3 +41,18 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
     # Input is loaded before sampling. Only the false literal leaves output
     # untouched on every row, and it has one top-level call instead of two.
     return {"F": frames, "D": int(program == "$")}
+
+
+def execution_terms(_: int, program: str) -> dict[str, int]:
+    """Count eager expression tokens and frame exits without unfolding calls."""
+    definitions, calls = _prepare_source(program)
+    cost: dict[str, int] = {}
+
+    def tokens_cost(tokens: tuple[str, ...]) -> int:
+        return len(tokens) + sum(cost.get(token, 0) for token in tokens)
+
+    # Definitions are emitted children first. The reference token already
+    # pays for frame entry; each callee needs just one separate exit step.
+    for name, definition in definitions.items():
+        cost[name] = 1 + tokens_cost(definition.code)
+    return {"E": sum(2 + tokens_cost(call) for call in calls)}

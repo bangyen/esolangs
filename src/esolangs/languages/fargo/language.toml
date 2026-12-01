@@ -88,22 +88,13 @@ construction = "esolangs.languages.fargo.generator:fargo_request"
 witnesses = "esolangs.languages.fargo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Each expanded primitive or literal costs one. A shared name adds
-# a reference token and a frame exit for every call.
-# For larger tables the charged two-child recurrence adds at most
-# four commands plus child costs including their name references.
-cases = [
-    { through = 1, expression = "11" },
-    { through = 2, expression = "16" },
-    { through = 3, expression = "42" },
-    { through = 4, expression = "94" },
-    { expression = "9T - 5" },
-]
-exact = [1, 2, 3, 4]
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.fargo.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 4, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts eager tokens and frame boundaries" }
 
 [resource_evidence.workspace]
 expression = "F + 3 - 2D"
