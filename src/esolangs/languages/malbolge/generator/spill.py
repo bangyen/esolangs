@@ -25,7 +25,6 @@ from .packed_layout import (
 )
 
 _PLACES = tuple(_SPILL_RADIX**axis for axis in range(len(_SPILL_HUBS)))
-_SCALES = (3, 1, 1)
 _SHADOW_WORD = _ENCRYPTED_PREFIX_WORDS[-1]
 
 type _Slot = tuple[int, int]
@@ -115,6 +114,13 @@ def _axis(
     return None
 
 
+def _spill_bit(axis: int, digit: int) -> int:
+    """Map the trit selected by the hub's fold to its printer slot."""
+    high, low = divmod(digit, 3)
+    trit = high if _SPILL_HUBS[axis] == _SHORT_HUB else low
+    return (trit + 1) % 3
+
+
 def _missing_digit(residues: set[int], place: int) -> int:
     """The one digit left available for spills along this axis."""
     (missing,) = set(range(_SPILL_RADIX)).difference(
@@ -142,7 +148,7 @@ def _geometric(
             word = residue + 1 + (holes[axis] - digit) * place
             if any(bank + word in fixed for bank in banks):
                 continue
-            bit = (digit // _SCALES[axis] + 1) % 3
+            bit = _spill_bit(axis, digit)
             choice = _Choice((word, bit), glyph)
             options[axis] = min(choice, options.get(axis, choice))
         choices[residue] = options
@@ -241,11 +247,11 @@ def _slice(
 def _place(options: _Options, shadow: int) -> dict[int, _Slot]:
     """Split each slot-class box along its geometric main axis."""
     slot_classes: list[dict[int, tuple[int, int]]] = []
-    for place, scale in zip(_PLACES, _SCALES, strict=True):
+    for axis, place in enumerate(_PLACES):
         counts: defaultdict[int, int] = defaultdict(int)
         indices = {}
         for digit in sorted({r // place % _SPILL_RADIX for r in options}):
-            slot = (digit // scale + 1) % 3
+            slot = _spill_bit(axis, digit)
             indices[digit] = (slot, counts[slot])
             counts[slot] += 1
         slot_classes.append(indices)
