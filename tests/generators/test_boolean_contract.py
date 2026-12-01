@@ -355,8 +355,8 @@ def test_dense_source_stays_under_the_catalog_ceiling() -> None:
         and not load_certification(LANGUAGES[name]).benchmark_tables
         and esolangs.describe(name).source_kind == "text"
     )
-    # language-owners: ["Boolfuck", "SLOW ACV MAMMALIAN", "thisthat"]
-    # thisthat leads at 114637 characters; SLOW ACV MAMMALIAN led at 115707
+    # language-owners: ["Boolfuck", "SLOW ACV MAMMALIAN"]
+    # SLOW ACV MAMMALIAN led at 115707 characters
     # until its modulo-255 I/O default (101931), and Boolfuck led at 194026
     # after its admission, until its native bit-cell tree replaced the
     # lowering.  The leader is not pinned: a new language may take the lead

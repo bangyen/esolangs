@@ -352,18 +352,8 @@ def test_read_answer_leaves_a_timed_out_termination_undecided(capsys, language) 
 
 
 @pytest.mark.medium
-def test_read_answer_distinguishes_a_queue_dump_from_a_termination_answer(
-    tmp_path: Path,
-) -> None:
-    generated = run_cli("generate", "--bits", "0", "ArrowQueue", "01")
-    assert generated.returncode == 0, generated.stderr
-    path = tmp_path / "program.txt"
-    path.write_text(generated.stdout, encoding="utf-8")
-    execution = run_cli("run", "--max-steps", "100", "ArrowQueue", str(path))
-    assert execution.returncode == 0, execution.stderr
-    assert execution.stdout
-
-    answer = run_cli("read-answer", "ArrowQueue", stdin=execution.stdout)
+def test_read_answer_distinguishes_a_queue_dump_from_a_termination_answer() -> None:
+    answer = run_cli("read-answer", "Unary", stdin="queue dump\n")
     assert answer.returncode == 2
     assert not answer.stdout
     assert "answers 0 if it halts" in answer.stderr
@@ -784,7 +774,7 @@ def test_text_generator_scale_hint_uses_cli_flag(capsys) -> None:
 _REFUSALS = {
     "removed_suggest_is_refused": ("suggest", "unknown command: suggest"),
     "encode_refuses_a_language_that_reads_nothing": (
-        "encode-inputs ArrowQueue 01",
+        "encode-inputs Globe 01",
         "reads no stdin",
     ),
     "a_repeated_option_is_refused": (

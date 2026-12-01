@@ -183,9 +183,8 @@ def _foreign_mentions(
         for name, (spellings, prefixes) in owned.items()
         if name != REFERENCE and not relative.startswith(prefixes)
         for spelling in spellings
-        # Some language IDs are common words or argument names, and
-        # FALSE is also GridScript's BOOL literal. Their module imports
-        # and attributes still count as coupling.
+        # Some language IDs are common words, argument names or literals.
+        # Their module imports and attributes still count as coupling.
         if spelling.startswith(".")
         or spelling not in {"line", "eval", "false", "FALSE"}
     )

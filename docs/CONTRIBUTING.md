@@ -68,7 +68,9 @@ installation with and without the image extra.
 A candidate is admitted through the [fame threshold](limitations.md#how-a-language-is-admitted)
 or as the repo's first implementation (no qualifying public implementation
 at admission). Its spec must fix the core semantics, it must not be a token
-substitution of a collected language, and, on the second route, it needs a
+substitution of a collected language, and, on the second route, its
+generated answers may rest on no reading the page leaves open beyond the
+[edge cases](limitations.md#how-a-language-is-admitted), and it needs a
 linear generator and a semantic constraint that changes how an algorithm is
 constructed. Check a worked example: spelling, operand order, register widths,
 and directly translatable script or register-machine commands are insufficient.
@@ -355,7 +357,7 @@ before the next input. `answer_mode` covers state-dump and termination answers.
 
 Contract tests must check answers and consumption together, including asymmetric
 rows that expose input permutations. Fixed-frame readers leave a following record
-untouched. Caballo, Clockwise, Codesick, NOR machine, Sonata and Suffolk
+untouched. Caballo, Clockwise, Sonata and Suffolk
 receive one record when run as artifacts with an input arity. The runtime
 uses the Boolean input encoding to bound the read. Source alone keeps its
 native input behavior. EOF probes are limited to one.

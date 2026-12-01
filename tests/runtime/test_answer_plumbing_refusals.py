@@ -14,7 +14,7 @@ from esolangs.runtime._artifact_source import check_program
 from tests.support.execution import run_guard as _run
 from tests.support.execution import run_observed
 from tests.support.generator_support import evaluate_generated, verify_generated
-from tests.support.pick import first, languages, one
+from tests.support.pick import diverging_table, first, languages, one
 from tests.support.reference import REFERENCE
 
 
@@ -319,7 +319,9 @@ class TestEvaluateCanRunOffTheMainThread:
             *one(input_shape="row_index"),
         ]
         with cf.ThreadPoolExecutor(4) as pool:
-            got = list(pool.map(lambda n: verify_generated(n, "0110", None), names))
+            got = list(
+                pool.map(lambda n: verify_generated(n, diverging_table(n), None), names)
+            )
         assert all(got), dict(zip(names, got, strict=True))
 
 
@@ -331,7 +333,8 @@ class TestDivergenceIsProvenNotWaitedOut:
     )
     def test_the_proven_answer_is_the_table(self, name: str) -> None:
         """The answers must be the ones the clock used to give, exactly."""
-        assert evaluate_generated(name, "00011011") == "00011011"
+        table = diverging_table(name, "00011011")
+        assert evaluate_generated(name, table) == table
 
 
 def test_nested_signal_guard_keeps_the_outer_deadline() -> None:

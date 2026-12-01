@@ -23,7 +23,7 @@ from esolangs.runtime._result_wire import encode_result
 from esolangs.runtime._worker_json import worker_dumps, worker_object
 from esolangs.runtime._worker_main import _worker
 from tests.support.generator_support import evaluate_generated, verify_generated
-from tests.support.pick import one
+from tests.support.pick import diverging_table, one
 from tests.support.reference import REFERENCE
 from tests.support.worker_response import _decode
 
@@ -37,7 +37,8 @@ _UNUSUAL = [*one(self_halts=False), *one(answer_mode="termination")]
 )
 def test_generated_xor_runs_every_row_in_a_worker(language) -> None:
     with ThreadPoolExecutor(max_workers=1) as pool:
-        assert pool.submit(verify_generated, language, "0110", isolated=True).result()
+        table = diverging_table(language)
+        assert pool.submit(verify_generated, language, table, isolated=True).result()
 
 
 @pytest.mark.medium
@@ -928,7 +929,7 @@ def test_isolated_row_timeout_stays_undecided(language, monkeypatch) -> None:
     monkeypatch.setattr(esolangs, "run", expire)
     monkeypatch.setattr(_isolated, "termination_result_isolated", expire)
     with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
-        evaluate_generated(language, "0110", isolated=True)
+        evaluate_generated(language, diverging_table(language), isolated=True)
     assert caught.value.partial_output == "prefix"
     assert any("row 0" in note for note in caught.value.__notes__)
 

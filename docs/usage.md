@@ -169,20 +169,16 @@ These language-owned plans retain parsed source:
 - Bitwise Cyclic Tag: program bits, initial data and source offsets.
 - Cyclic tag: productions, initial queue and source offsets.
 - NQ: instructions with guard targets compiled for the selected dialect.
-- SStack: operations and resolved bracket targets.
-- Crement: initial instructions, copied on self-modification.
-- Fackward: persistent source stack and nested blocks.
 - HQ9+ with headers: compiled instructions and workspace size.
 - REFRACTRAN: initial integer and fractions.
 - Retrograde: commands and paired braces.
-- Rubic: commands and paired loops.
 - SendStuff: expanded commands and their targets.
-- ArrowQueue, Back and Balik: padded source grids.
+- Back: padded source grids.
 - Fish: initial codebox with per-run writes.
-- Super SNUSP, thisthat and LaserFuck: grid and entry points.
+- Super SNUSP and LaserFuck: grid and entry points.
 - Clockwise: padded source and input detection.
 - A Painter Ant: normalized instructions for periodic execution.
-- Aprknia, Qrain, Smallfuck, Unsquare, Dimensional, FALSE and Home Row: source and jump targets.
+- Qrain, Smallfuck, Unsquare, Dimensional and FALSE: source and jump targets.
 - EGL: validated dimensions, commands and loop targets.
 
 `Language` also binds `instantiate`, which checks the owner and table; `template.fill(bits)` needs no catalog.
@@ -330,11 +326,8 @@ Build language-specific stdin for a generated Boolean program with
 | 1 + i | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Algebraic Programming Language | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Ascenic | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Balik | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Blindfolded Arithmetic | `row_number` | `0`/`1` | `'6\n'` |
-| CV(N)(C) | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Caballo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
 | Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
@@ -344,13 +337,10 @@ Build language-specific stdin for a generated Boolean program with
 | Forþ | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Freestajlo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Grapheme | `line_per_bit` | `%`/`A` | `'A\n%\nA\n'` |
-| GridScript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | HQ9+ with headers | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Modulous | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Movesum | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| NOR machine | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Parenthesys | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
@@ -362,8 +352,8 @@ Build language-specific stdin for a generated Boolean program with
 | Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 
-The other 59 that read stdin take one `0`/`1` character per bit -- `'101'`.
-The remaining 22 embed their inputs and read no stdin: `instantiate` fills them.
+The other 44 that read stdin take one `0`/`1` character per bit -- `'101'`.
+The remaining 18 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.
 

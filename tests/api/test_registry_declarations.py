@@ -38,7 +38,7 @@ def _check_scoped_catalogs():
     records = list(LANGUAGES.values())
     snapshot = Catalog(records)
     records.clear()
-    assert len(snapshot.languages) == len(LANGUAGES) > 100
+    assert len(snapshot.languages) == len(LANGUAGES) > 50
     for index in (
         snapshot.languages,
         snapshot._by_id,

@@ -14,12 +14,6 @@
     "line: return (table[0],)",
 ]
 
-# gridscript() calls _build only with most_low = min(len(kept), 4), and kept
-# is non-empty in that branch, so low is never 0.
-"gridscript/generator.py" = [
-    "arm: if low: -> return [*cmds, \"PRINT\"]",
-]
-
 # project()'s plan domain is exactly the eight cached prepare() results
 # (pinned_slots is 3 wide), and check_cover() calls project() once per
 # physical value: no plan ever yields a None bucket or an empty projection,
@@ -37,11 +31,6 @@
 # next block.
 "malbolge/generator/lookup_request.py" = [
     "arm: if witness.phases: -> for block in _PHASE_BLOCKS:",
-]
-
-# count(1) never exhausts. Owned tests exhaust shorter products and skip main.
-"object_disoriented/generator.py" = [
-    "arm: for size in count(1): -> <exit>",
 ]
 
 # Euler's sieve visits primes through least[value], then breaks there or at

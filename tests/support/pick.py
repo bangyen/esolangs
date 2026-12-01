@@ -52,3 +52,12 @@ def spread(*keys: str, **facts: Any) -> list[str]:
         described = esolangs.describe(name)
         seen.setdefault(tuple(getattr(described, key) for key in keys), name)
     return list(seen.values())
+
+
+def diverging_table(language: str, table: str = "0110") -> str:
+    """``table``, or ``0101...`` where it is past the generator's cap: both diverge."""
+    try:
+        esolangs.generate(language, table)
+    except esolangs.GeneratorCapError:
+        return "01" * (len(table) // 2)
+    return table

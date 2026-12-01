@@ -127,14 +127,14 @@ def test_termination_proofs_round_trip_every_halt_and_cycle():
                     (name, None if cycle is None else bool(cycle.first_pass)), case
                 )
                 coverage[name][0] += 1
-    assert len(coverage) == 3
+    assert len(coverage) == 1
     assert all(
         admitted > 0 and admitted + capped == 72
         for admitted, capped in coverage.values()
     )
-    assert len(cases) == 180
+    assert len(cases) == 36
     assert refused == 36
-    assert sum(case[3].decision.halts for case in cases) == 91
+    assert sum(case[3].decision.halts for case in cases) == 19
 
     name, source, stdin, result = next(case for case in cases if case[3].decision.cycle)
     cycle = result.decision.cycle
@@ -154,8 +154,10 @@ def test_termination_proofs_round_trip_every_halt_and_cycle():
         with pytest.raises(AssertionError):
             _replay_termination(name, source, stdin, damaged)
 
-    assert len(workers) == 7
-    with guarded_worker(expected=7):
+    # Unary, the one termination language left, halts or cycles after a
+    # transient; no generated program cycles at entry.
+    assert len(workers) == 2
+    with guarded_worker(expected=2):
         for name, source, stdin, native in workers.values():
             assert termination_result_isolated(name, source, stdin, 5) == native
 
@@ -199,7 +201,7 @@ def test_actual_branch_workers_retain_the_complete_graph():
             assert model.branching_halted(worker.decision.branches.terminal)
         reached += 1
     assert reached == 2
-    assert refused == 10
+    assert refused == 8
 
 
 def test_wire_steps_match_a_deterministic_proof() -> None:

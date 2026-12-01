@@ -169,7 +169,7 @@ def test_the_suite_stays_under_its_test_budget(full_collection) -> None:
         for spelling in (language.name, language.id, *language.aliases)
     }
     shared, packages = _budgets(node_ids, _spelling(spellings))
-    assert len(packages) > 100, "language package tests were not found"
+    assert len(packages) > 50, "language package tests were not found"
     assert shared < MAX_SHARED_TESTS, (
         f"{shared} shared non-contract tests, budget {MAX_SHARED_TESTS}: "
         "prune, don't re-tag"

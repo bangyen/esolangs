@@ -111,10 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     for proof in proofs:
         print(f"{'=' * 70}\n=== {proof.name}  [{proof.band}]\n{'=' * 70}")
         start = time.time()
-        # A proof that reads sys.argv must not see the band name: arrowqueue
-        # takes flags of its own, and argparse exited 2 on "verify" before a
-        # single lemma ran.  Its main() now takes an explicit argv, and this
-        # keeps any future one from repeating the fault.
+        # A proof that reads sys.argv must not see the band name: one that
+        # took flags of its own exited 2 on "verify" before a single lemma
+        # ran.
         saved, sys.argv = sys.argv, [proof.name]
         try:
             code = proof.module.main()

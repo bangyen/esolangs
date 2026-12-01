@@ -42,11 +42,7 @@ def _owned_codec(module_name: str, name: str) -> SnapshotCodec[Any]:
     from esolangs.registry import INTERPRETERS
 
     if (
-        module_name
-        not in (
-            "esolangs.runtime.bit_tape",
-            "esolangs.languages.streetcode.interpreter.geometry",
-        )
+        module_name != "esolangs.runtime.bit_tape"
         and module_name not in INTERPRETERS.values()
     ):
         raise ValueError("unregistered snapshot codec module")

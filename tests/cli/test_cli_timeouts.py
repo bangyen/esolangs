@@ -15,7 +15,7 @@ from esolangs import cli, serialization
 from esolangs.cli.help import help_text
 from tests.support.cli_support import _LOOPS, _program, _refused, call_both, call_main
 from tests.support.generator_support import evaluate_generated
-from tests.support.pick import languages
+from tests.support.pick import diverging_table, languages
 from tests.support.reference import REFERENCE
 
 _BAD_TIMEOUTS = [
@@ -263,9 +263,10 @@ class TestEvaluationProvesRatherThanWaits:
     def test_a_diverging_row_is_settled_quickly(self, language: str) -> None:
         """A generous bound must not be paid; it is the backstop, not the clock."""
         start = time.perf_counter()
-        answer = evaluate_generated(language, "0110", timeout=20)
+        table = diverging_table(language)
+        answer = evaluate_generated(language, table, timeout=20)
         elapsed = time.perf_counter() - start
-        assert answer == "0110"
+        assert answer == table
         assert elapsed < 20, f"{language} waited {elapsed:.1f}s out of a 20s bound"
 
 
@@ -275,10 +276,13 @@ def test_run_states_no_boolean_verdict(
     """run takes any program; the halt/diverge contract is a generated one's."""
     language = languages(answer_mode="termination", boolean_generator=True)[0]
     facts = esolangs.describe(language)
-    bits = ["--bits", "1"] if facts.parameterized else []
-    source, _ = call_both(["generate", *bits, language, "00"], capsys)
+    program = esolangs.generate(language, "00")
+    if facts.parameterized:
+        program = esolangs.Language(language).instantiate(program, [1])
+    # Unary, the one termination language left, emits gzip, which capsys
+    # cannot hold: write the file through the API and run it through the CLI.
     path = tmp_path / "zero.txt"
-    path.write_text(source)
+    esolangs.Language(language).to_file(program, path)
     stdin = esolangs.encode_inputs(language, [1]) if facts.reads_input else ""
     _, error = call_both(
         ["run", "--execution-timeout", "20", language, str(path)], capsys, stdin

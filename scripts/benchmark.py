@@ -219,9 +219,8 @@ def state_bits(value: object, memo: dict[int, tuple[object, int]]) -> int:
             and type(next(iter(value))) is tuple
             and set(map(type, value)) == {tuple}
         ):
-            # language-owners: ["Streetcode"]
             # Records of ints (a sparse tape's address-value pairs) count
-            # as the flat run they hold; Streetcode re-sorts its every write.
+            # as the flat run they hold.
             items = list(chain.from_iterable(value))
         try:
             # language-owners: ["SLOW ACV MAMMALIAN"]
@@ -362,11 +361,11 @@ class WrittenState:
                 and len(part) == len(last)
                 and part
             ):
-                # language-owners: ["Malbolge", "Streetcode"]
+                # language-owners: ["Malbolge"]
                 # Tuples count as the sum of their items: recount changed
                 # chunks or integer cells rather than the whole persistent store.
-                # A store rebuilt wholesale (Streetcode re-sorts its records)
-                # moves most items, and one count in C beats that walk.
+                # A store rebuilt wholesale moves most items, and one count in
+                # C beats that walk.
                 changed = list(compress(range(len(part)), map(is_not, part, last)))
                 additive = isinstance(part[0], tuple) or all(
                     type(part[i]) in (int, bool) and type(last[i]) in (int, bool)

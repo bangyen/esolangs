@@ -21,25 +21,9 @@ def _seeded(n: int, seed: int) -> str:
     return f"{random.Random(7919 * seed + n).getrandbits(width):0{width}b}"
 
 
-# language-owners: ["AddSubJump", "Subleq"]
-def _asj_packed_worst(n: int) -> str:
-    """Top three bits of every chunk set (all chunks widest), the rest hashed.
-
-    Knuth's multiplicative hash on the row index: a dense tree longer than
-    the packed decoder, so the decoder ships at its widest.
-    """
-    width = 1 << n
-    rows = []
-    for row in range(width):
-        chunk, bit = divmod(row, n)
-        span = min(n, width - chunk * n)
-        rows.append("1" if bit >= span - 3 else str((row * 2654435761 >> 10) & 1))
-    return "".join(rows)
-
-
 # language-owners: ["Subleq"]
 def _subleq_packed_worst(n: int) -> str:
-    """``_asj_packed_worst`` with the top k bits of each chunk set, k >= 3.
+    """Top k bits of every chunk set (k >= 3), the rest Knuth-hashed by row.
 
     k is the least that keeps every chunk's value at the digit count of 2^n - 1:
     at n = 10 three bits leave 896..1022, one digit short of 1023 (k = 6).
@@ -212,70 +196,6 @@ def _laserfuck_worst(n: int) -> tuple[str, ...]:
     )
 
 
-# language-owners: ["Object disoriented"]
-def _od_worst(n: int) -> str:
-    """Realize the proof's width profile, pairing spare slots with constants.
-
-    Cheaper nodes change the extremal widths: reconstruct the profile from
-    the independent count proof instead of retaining a stale maximal-width
-    fixture. This is verification, never a table used by the generator.
-    """
-    from esolangs.languages.object_disoriented.tests.formulas import _profile
-
-    widths = (
-        _profile(n)[1]
-        if n <= 8
-        else tuple(min(2**d, 2 ** (2 ** (n - d)) - 2) for d in range(n))
-    )
-    nodes: list[dict[int, tuple[int, int]]] = [{}] * n
-    below: list[int] = []
-    fresh = 2
-    for d in range(n - 1, -1, -1):
-        width = widths[d]
-        if d == n - 1:
-            pairs = [(0, 1), (1, 0)]
-        elif width == 2 ** (2 ** (n - d)) - 2:
-            both = [0, 1, *below]
-            pairs = [(a, b) for a in both for b in both if not a == b < 2]
-        elif len(below) == 2 * width:
-            pairs = list(zip(below[::2], below[1::2], strict=True))
-        elif 2 * width - len(below) == 1:
-            line = [1, *below]
-            pairs = list(zip(line[::2], line[1::2], strict=True))
-        else:
-            spare = 2 * width - len(below)
-            pairs = [(0, 1)]
-            if spare >= 4 and (
-                width - 2 >= len(below) or 2 * (width - 2) == len(below)
-            ):
-                pairs.append((1, 0))
-            count = width - len(pairs)
-            if 2 * count == len(below):
-                pairs += list(zip(below[::2], below[1::2], strict=True))
-            else:
-                size = len(below)
-                pairs += [
-                    (below[j], below[(j + t) % size])
-                    for t in range(size)
-                    for j in range(size)
-                ][:count]
-        below = list(range(fresh, fresh + width))
-        fresh += width
-        nodes[d] = dict(zip(below, pairs, strict=True))
-    row = below
-    for d in range(n):
-        row = [c for x in row for c in (nodes[d][x] if x > 1 else (x, x))]
-    return "".join(map(str, row))
-
-
-# language-owners: ["thisthat"]
-def _thisthat_worst(n: int) -> str:
-    """Input pairs 01 or 10 by a bit of Knuth's hash: a full tree, nothing shared."""
-    return "".join(
-        "01" if k * 2654435761 >> 16 & 1 else "10" for k in range(1 << n - 1)
-    )
-
-
 # language-owners: ["Bitdeque"]
 def _bitdeque_tokens(n: int) -> str:
     """8-bit blocks (17j + 8) mod 256, distinct pairs from n = 12: most tokens."""
@@ -286,7 +206,7 @@ def _bitdeque_tokens(n: int) -> str:
     return "".join(f"{(17 * j + offset) % 256:08b}" for j in range(2 ** (n - 3)))
 
 
-# language-owners: ["Codesick", "FRACTRAN", "SendStuff", "Stisp"]
+# language-owners: ["FRACTRAN", "SendStuff", "Stisp"]
 def _saturated(n: int, width: int, order: list[str]) -> str:
     """Width-``width`` subtables placed in ``order``, every one if they fit.
 
@@ -312,14 +232,6 @@ def _unequal_first(n: int) -> str:
     s = _first_fit(n, lambda s: (1 << s) - (1 << (s // 2)))
     rows = [f"{k:0{s}b}" for k in range(1 << s)]
     return _saturated(n, s, sorted(rows, key=lambda y: y[: s // 2] == y[s // 2 :]))
-
-
-def _codesick_worst(n: int) -> str:
-    """Nonconstant subtables first, read bit-reversed: the most nodes."""
-    s = _first_fit(n, lambda s: (1 << s) - 2)
-    rows = [f"{k:0{s}b}" for k in range(1, (1 << s) - 1)] + ["0" * s, "1" * s]
-    table = _saturated(n, s, rows)
-    return "".join(table[int(f"{r:0{n}b}"[::-1], 2)] for r in range(1 << n))
 
 
 def _sendstuff_worst(n: int) -> str:
@@ -349,15 +261,6 @@ def _sendstuff_worst(n: int) -> str:
     for k in range(slots // 2 - 1):
         out += [order[k % m], order[(k + 1 + k // m) % m]]
     return "".join(out) + order[0] + order[-1]
-
-
-# language-owners: ["Pointless"]
-def _pointless_worst(n: int) -> str:
-    """Each level's node called twice and the zero leaf thrice: all declared."""
-    one, zero = "10", "01"
-    for d in range(n - 2, 0, -1):
-        one, zero = zero + one, "0" * (1 << (n - d - 1)) + one
-    return zero + one
 
 
 # language-owners: ["Subleq"]
@@ -643,8 +546,6 @@ _WITNESS_BAND = {
     ("Quassaunt", 20): "weekly",
     ("Quassaunt", 21): "weekly",
     ("Stisp", 20): "weekly",
-    ("SStack", 19): "weekly",
-    ("SStack", 20): "weekly",
     ("Stisp", 18): "medium",
     ("INTERCAL", 14): "medium",
     ("INTERCAL", 15): "medium",
