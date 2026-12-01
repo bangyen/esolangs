@@ -162,20 +162,29 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # below 1000 before the pending 2+ctz(j) triples. An even
 # boundary slot with no remaining genuine right octet still
 # jumps to a narrow address. These charges peak at 13032.
+# At n=13 the same charge starts at PC 117. Before crossing,
+# only (16-b)^4-2 nonconstant sixteen-row values are possible.
+# Each excess pair in the expanded prefix adds at least five
+# chars over the original: its branch and virtual right octet
+# cost at least 14, against at most nine for the old jump.
+# A virtual even crossing adds one triple. After a narrow
+# odd octet entry the next virtual right copy is still narrow.
+# The refined charge peaks at 21038. A twelve-route body
+# relocated to n=13 adds at most one digit per reference.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 12, expression = "D" },
+    { through = 13, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤12" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤13" }
 
 [semantic_evidence]
 version = 1

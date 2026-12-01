@@ -1,6 +1,6 @@
 """Named witnesses for the generated resource bounds."""
 
-from itertools import product
+from itertools import islice, product
 
 # Four-row blocks of the attaining unfolded layouts.
 _SIZE_BLOCKS = (
@@ -40,8 +40,10 @@ def _eleven_size_witness() -> str:
     return "".join(f"{octet:08b}" for octet in reversed(ordered))
 
 
-def _twelve_size_witness() -> str:
-    early = (4, 1, 3, 5, 7, 12)
+def _large_size_witness(n: int) -> str:
+    early, prefix_size, anchor_index = (
+        ((4, 1, 3, 5, 7, 12), 56, 0) if n == 12 else ((3, 12), 85, 1)
+    )
     alphabet = (0, 15, *early)
     known = tuple(
         dict.fromkeys(
@@ -54,29 +56,40 @@ def _twelve_size_witness() -> str:
                 ),
             )
         )
-    )[:56]
+    )[:prefix_size]
     anchor = known[0]
     blocks = [(0, anchor), *((anchor, octet) for octet in known[1:])]
-    # Introduce the wide two-row name on a zero edge inside label 8.
-    intro = tuple(
-        16 * label for label in (8, *range(1, 8), *range(9, 15)) if label not in early
+    used = set(blocks)
+    blocks.extend(
+        islice(
+            (pair for pair in product(known, repeat=2) if pair not in used),
+            prefix_size - len(blocks),
+        )
     )
+    # Labels 4 and 8 introduce wide two-row names on zero edges.
+    intro_order = (4, 8, *(label for label in range(1, 15) if label not in (4, 8)))
+    intro = tuple(16 * label for label in intro_order if label not in early)
     done = {*known, *intro}
     late = (*intro, *(octet for octet in range(1, 255) if octet not in done))
-    wide_anchor = late[0]
-    blocks.extend(
-        ((anchor, wide_anchor), *((wide_anchor, octet) for octet in late[1:]))
-    )
+    wide_anchor = late[anchor_index]
+    blocks.extend((anchor, octet) for octet in late[: anchor_index + 1])
+    blocks.extend((wide_anchor, octet) for octet in late[anchor_index + 1 :])
     used = set(blocks)
-    blocks.extend(pair for pair in product(late[:30], repeat=2) if pair not in used)
+    blocks.extend(
+        pair
+        for pair in product(late[anchor_index : anchor_index + 30], repeat=2)
+        if pair not in used
+    )
     return "".join(
-        f"{octet:08b}" for pair in reversed(blocks[:256]) for octet in reversed(pair)
+        f"{octet:08b}"
+        for pair in reversed(blocks[: 1 << (n - 4)])
+        for octet in reversed(pair)
     )
 
 
 def _size_witness(n: int) -> str:
-    if n == 12:
-        return _twelve_size_witness()
+    if n in (12, 13):
+        return _large_size_witness(n)
     if n == 11:
         return _eleven_size_witness()
     if n >= 5:
@@ -95,4 +108,4 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return the copy-jump and finite size witnesses."""
     # A one closing each block of 2^k gives n - 2 successive copy jumps.
     jumps = "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00"
-    return (jumps, _size_witness(n)) if n <= 12 else (jumps,)
+    return (jumps, _size_witness(n)) if n <= 13 else (jumps,)
