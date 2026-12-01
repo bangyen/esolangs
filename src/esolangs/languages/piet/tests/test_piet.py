@@ -376,3 +376,13 @@ def test_cached_white_trap_preserves_the_departing_block():
     for cc in (-1, 1):
         assert corner.move((0, 0), 0, cc)[:3] == ((1, 1), 1, -cc)
     assert len(corner.slides) == 1
+
+
+def test_roll_reaches_below_the_stack_window() -> None:
+    machine = _Machine(raster((LIGHT_RED, (0, 0, 255))), ScriptedIO())
+    operands = tuple(range(50))
+    machine.state = ((0, 0), 0, -1, (*operands, 50, 1), False)
+    saved = machine.snapshot()
+    machine.step()
+    assert machine.stack == (49, *range(49))
+    assert saved[3] == (*operands, 50, 1)

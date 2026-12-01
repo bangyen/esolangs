@@ -97,3 +97,10 @@ def _plain(n: int, band: int) -> int:
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Price the coefficient prefix for its most expensive continuation."""
     return {"P": _plain(n, 5)}
+
+
+def resource_tables(n: int) -> tuple[str, ...]:
+    """Return a finite source-size maximizer."""
+    if n == 4:
+        return ("1101101110000111",)
+    return ("10011000",) if n == 3 else ()

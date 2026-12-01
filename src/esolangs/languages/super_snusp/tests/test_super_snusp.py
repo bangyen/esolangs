@@ -217,6 +217,16 @@ def test_the_integer_root_is_exact_when_the_power_is_a_doubling(
     assert native._floor_root(value, degree) == root
 
 
+def test_root_with_degree_larger_than_the_radicand_width() -> None:
+    class Degree(int):
+        def __rpow__(self, base):
+            raise AssertionError(f"unnecessary power of {base}")
+
+    degree = Degree(1_000_001)
+    for value, root in ((0, 0), (1, 1), (-1, -1), (2, 1), (-2, -2)):
+        assert native._floor_root(value, degree) == root
+
+
 @pytest.mark.parametrize(("value", "degree"), [(5, 0), (-9, 2), (-1, 4)])
 def test_the_integer_root_refuses_what_it_cannot_answer(
     value: int, degree: int
@@ -393,3 +403,17 @@ def test_a_span_of_exactly_the_cap_is_still_decided() -> None:
 def test_its_one_row_program_moves_along_the_columns() -> None:
     """The row component of ``VM.ip`` stays put on a one-row program."""
     assert_one_row_moves_along_it("Super SNUSP")
+
+
+def test_live_write_leaves_branch_root_and_sibling_unchanged():
+    machine = SuperSnusp(['")>))"'], ScriptedIO())
+    for _ in range(3):
+        machine.step()
+    root = machine.branching_snapshot()
+    (successor,) = machine.branching_successors(root, 1)
+    machine.step()
+    assert machine.state == successor
+    machine.step()
+    assert root.tape == (1, ((0, 1),))
+    assert successor.tape == (1, ((0, 1), (1, 1)))
+    assert machine.state.tape == (1, ((0, 1), (1, 2)))

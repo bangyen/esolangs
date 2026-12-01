@@ -21,6 +21,7 @@ Decisions:
 from __future__ import annotations
 
 import re
+from collections import deque
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
@@ -39,15 +40,7 @@ from esolangs.runtime.source_hints import keyword_hint, syntax_error
 
 
 class _State(NamedTuple):
-    """One instant of a run; a value, so each transition returns a new one.
-
-    The deque is a ``tuple`` for the same reason.  ``rendered`` is state
-    because the dump happens once, *after* the cursor passes the last token,
-    so position alone cannot tell "about to print" from "already printed";
-    it stays out of ``snapshot``.  The tokens are not in the transition's
-    view but are in ``snapshot``; removing them would change every hash the
-    cycle detector has stored.
-    """
+    """Immutable register, deque and post-halt dump state."""
 
     ind: int  # token cursor
     reg: int
@@ -59,34 +52,20 @@ _COMMANDS = ("INJECT", "PUSH", "EJECT", "POP", "INVERT", "GOTO")
 _TOKEN = re.compile(r"(?<!\S)(INJECT|PUSH|EJECT|POP|INVERT|GOTO\s+\d+)(?!\S)")
 
 
-# :func:`_advance` is pure over an immutable ``_State``; the dump is the shell's
-# post-halt step.
-def _advance(state: _State, sym: str) -> _State:
-    """Return the state after executing one token.
-
-    PUSH/POP work the back, INJECT/EJECT the front -- a deque.  GOTO N
-    lands on index ``N - 2`` so the shared increment carries it to the Nth
-    command; a taken ``GOTO 0`` names no command and raises.
-    """
-    ind, reg, deq = state.ind, state.reg, state.deq
-    if sym == "PUSH":
-        deq = (*deq, reg)
-    elif sym == "INJECT":
-        deq = (reg, *deq)
-    elif sym == "POP":
-        reg, deq = (deq[-1], deq[:-1]) if deq else (0, deq)
-    elif sym == "EJECT":
-        reg, deq = (deq[0], deq[1:]) if deq else (0, deq)
+def _advance(ind: int, reg: int, sym: str, popped: int) -> tuple[int, int]:
+    """Resolve the register and instruction cursor using the popped bit."""
+    if sym in ("POP", "EJECT"):
+        reg = popped
     elif sym == "INVERT":
         reg ^= 1
-    elif reg:
+    elif sym.startswith("GOTO") and reg:
         if not (target := parse_integer(sym[4:])):
             raise HaltError(
                 "GOTO 0 names no command; commands count from 1",
                 hint="GOTO 1 jumps to the first command",
             )
         ind = target - 2
-    return _State(ind + 1, reg, deq, state.rendered)
+    return ind + 1, reg
 
 
 def _reject_stray_text(code: str) -> None:
@@ -137,32 +116,43 @@ class _Machine:
         # ``halted`` is read twice per token -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.tokens)
-        self.state = _State(0, 0, (), rendered=False)
+        self._deque: deque[int] = deque()
+        self._ind = self._reg = 0
+        self._rendered = False
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        return _State(self._ind, self._reg, tuple(self._deque), self._rendered)
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        self._ind, self._reg, values, self._rendered = state
+        self._deque = deque(values)
+
+    @property
     def ind(self) -> int:
-        return self.state.ind
+        return self._ind
 
     @property
     def reg(self) -> int:
-        return self.state.reg
+        return self._reg
 
     @property
     def deq(self) -> tuple[int, ...]:
-        return self.state.deq
+        return tuple(self._deque)
 
     @property
     def rendered(self) -> bool:
         """Whether the end-of-run deque dump has already been printed."""
-        return self.state.rendered
+        return self._rendered
 
     @property
     def halted(self) -> bool:
         """Whether the cursor has passed the last token."""
-        return self.state.ind >= self.size
+        return self._ind >= self.size
 
     # The VM's language-shaped view: the deque is the store, and the one
     # register reads as a stack of one.
@@ -170,24 +160,24 @@ class _Machine:
     @property
     def memory(self) -> list[int]:
         """The deque, front first."""
-        return list(self.state.deq)
+        return list(self._deque)
 
     @property
     def stack(self) -> list[object]:
         """The single register, as a one-element stack."""
-        return [self.state.reg]
+        return [self._reg]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=self.state.ind,
-            register=self.state.reg,
-            deque=self.state.deq,
+            instruction=self._ind,
+            register=self._reg,
+            deque=self.deq,
             rendered=(
-                WorkspaceVariant("pending_output", (self.state.rendered, accepted))
+                WorkspaceVariant("pending_output", (self._rendered, accepted))
                 if accepted
-                else self.state.rendered
+                else self._rendered
             ),
             input_cursor=self.io.progress(),
         )
@@ -207,17 +197,27 @@ class _Machine:
 
         The print is the post-halt step, as other dumps spell it.
         """
-        ind, _reg, _deq, rendered = self.state
-        if ind >= self.size:
-            if not rendered:
+        if self._ind >= self.size:
+            if not self._rendered:
                 self.render()
-                self.state = self.state._replace(rendered=True)
+                self._rendered = True
             return
-        self.state = _advance(self.state, self.tokens[ind])
+        sym = self.tokens[self._ind]
+        values = self._deque
+        if sym == "PUSH":
+            values.append(self._reg)
+        elif sym == "INJECT":
+            values.appendleft(self._reg)
+        popped = 0
+        if values and sym == "POP":
+            popped = values.pop()
+        elif values and sym == "EJECT":
+            popped = values.popleft()
+        self._ind, self._reg = _advance(self._ind, self._reg, sym, popped)
 
     def render(self) -> None:
         """Print the deque contents, one value per space, no trailing newline."""
-        self._writer.write(self.io, " ".join(map(str, self.state.deq)))
+        self._writer.write(self.io, " ".join(map(str, self._deque)))
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

@@ -208,3 +208,14 @@ def test_workspace_ignores_grid_hash_caches_and_readonly_dialect(monkeypatch):
     assert machine.io.getvalue() == "A"
     assert written.bits > 0
     assert _workspace_grid.cache_info().maxsize == 8
+
+
+def test_tiled_grid_preserves_old_marks_across_erasure_and_restore():
+    marks = {(i, -1): "A" for i in range(-32, 33)}
+    original = native._Grid(marks)
+    extended = original.marked((-33, -17), "B")
+    erased = extended.marked((-33, -17), " ")
+    assert original == erased == _state_from_wire(_state_wire(erased))
+    assert hash(original) == hash(erased)
+    assert extended.at((-33, -17)) == "B"
+    assert erased.at((-33, -17)) == " "

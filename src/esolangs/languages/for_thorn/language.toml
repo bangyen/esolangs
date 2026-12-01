@@ -78,30 +78,33 @@ construction = "esolangs.languages.for_thorn.generator:for_thorn_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.for_thorn.generator:for_thorn_request"
+witnesses = "esolangs.languages.for_thorn.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "6T + 12n - 3"
-exact = false
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.for_thorn.proof_formulas:execution_terms" }
+exact = true
 arities = [3, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: define each scope once; dispatch ends in literals or bit arithmetic" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E prices setup and the longest scope path" }
 
 [resource_evidence.workspace]
-expression = "(2n+364)T + 43n + 2bl(n)"
-exact = false
+expression = "P + bl(2n) + bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.for_thorn.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}: frame text and the scope dictionary" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. P prices scopes and path peaks" }
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.for_thorn.tests.formulas:_chars"
-exact = false
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "scope and distance costs over essential arities" }
+description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "scope and distance costs, exact n≤4" }
 
 [semantic_evidence]
 version = 1

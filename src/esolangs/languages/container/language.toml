@@ -83,6 +83,7 @@ construction = "esolangs.languages.container.generator:container_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.container.generator:container_request"
+witnesses = "esolangs.languages.container.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "2n+2-2C"
@@ -94,28 +95,35 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks the threshold route in default layouts" }
 
 [resource_evidence.workspace]
-expression = "C*(145+3bl(n))+(1-C)*(V+max(bl(E),1)+2bl(2n+2))"
-source_terms = { names = ["C", "V", "E"], provider = "esolangs.languages.container.proof_formulas:workspace_terms" }
-exact = false
+expression = "P + 2bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.container.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. C marks the threshold route, V counts stored bits and E is the exit value ceiling" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts container and exit-code peaks" }
 
 [resource_evidence.scaling]
-# For the alternating threshold witness, 0 0 (1 0)^(T/2-1), each
-# even row index shares its digit width with the following odd index.
-# The threshold adjustment starts at n=2, after the one-input projection.
-# The source envelope prices one-letter variable names through n=25.
+# The threshold maximum uses the cheapest missing transition at row 1
+# and at most half its transitions are negative (rounded up). Full
+# alternation projects to one input. At n=6 a second missing transition
+# removes at least seven chars without adding a negative, capping that
+# family at 1010. The one-defect census attains 1013 at row 62.
+# At n=7 the first four omitted steps bound all four-or-more-defect
+# tables below 1644. The pruned census checks the remaining three families.
+# The threshold envelope prices one-letter variable names through n=25.
 cases = [
-    { through = 1, expression = "75+63n+7T+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T)" },
+    { through = 1, expression = "164" },
+    { through = 5, expression = "72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T)" },
+    { through = 6, expression = "1013" },
+    { through = 7, expression = "1644" },
     { expression = "72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T)" },
 ]
-exact = false
-arities = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: threshold build" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤7" }
 
 [semantic_evidence]
 version = 1

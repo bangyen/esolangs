@@ -127,6 +127,23 @@ def test_public_generator_switches_to_masks(monkeypatch: pytest.MonkeyPatch) -> 
             )
 
 
+def test_public_generator_switches_to_masks_for_nonconstant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An n=5 non-constant table takes the masked path past the row rules."""
+    from esolangs import Language
+    from esolangs.languages.sonata import generator
+
+    monkeypatch.setattr(generator, "_MASK_FROM", 3)
+    language = Language("Sonata")
+    # Past the row-rule band (n <= 4), so this reaches the second
+    # `n >= _MASK_FROM` arm that the n=3 tables above never take.
+    table = "0" * 16 + "1" * 16
+    source = language.generate(table).source
+    for row, answer in enumerate(table):
+        assert language.run(source, stdin=f"{row:05b}").unwrap().output == f"={answer}"
+
+
 def test_one_rule_per_row_answers_in_two_steps() -> None:
     """Rewriting has no locality floor: steps trade against (n+3)T source."""
     table = "0110100110010110"

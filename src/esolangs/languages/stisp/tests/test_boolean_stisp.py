@@ -1,5 +1,7 @@
 """Tests for the Stisp Boolean generator."""
 
+import pytest
+
 import esolangs
 from checks.certification.resource_evidence import resource_bounds
 from esolangs.languages.stisp.generator import stisp
@@ -7,6 +9,7 @@ from esolangs.languages.stisp.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.execution import run_observed as run
 from tests.support.generator_support import (
@@ -112,3 +115,8 @@ def _check_constants() -> None:
             assert io.input_num() == 7
             assert written.bits <= 8 * n + 9
         assert peak == 8 * n + 8
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Stisp")

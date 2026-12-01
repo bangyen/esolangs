@@ -106,15 +106,23 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C shared stores, R characters, W words, A names, B bodies, H helper, K longest key" }
 
 [resource_evidence.scaling]
-# The internal residual cap plus both constant leaves bounds stored
-# triples. W is the longest bijective name over the generator's alphabet.
-expression = "(residuals(n)+2)(170+4W)+400+W+6n"
-source_terms = { names = ["W"], provider = "esolangs.languages.quassaunt.tests.formulas:scaling_terms" }
-exact = false
+# A one-character name prices a branch at 138, a chain at 79, and a
+# leaf at 35. Bound the nodes and the unequal pairs separately at each
+# depth. The attaining graph fills both bounds, balancing incoming
+# edges by a matching or complete cyclic offsets.
+# Longer names cost extra per incoming edge and twice per declaration.
+# Sorting by frequency minimizes this charge. To bound a smaller graph,
+# add omitted nodes with one incoming edge each, then balance the
+# resulting weights within each depth: sums of the smallest weights
+# can only rise. The extra over the maximal graph's edge cap is at
+# most one per added node, priced at most nine (names fit in ten chars
+# on a 64-bit table). Each omitted internal node loses at least 79.
+provider = "esolangs.languages.quassaunt.tests.formulas:_chars"
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: bounded names and nodes" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "maximal layers with balanced references" }
 
 [semantic_evidence]
 version = 1

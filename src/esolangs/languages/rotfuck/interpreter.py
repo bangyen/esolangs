@@ -40,6 +40,7 @@ from esolangs.languages.rotfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -127,6 +128,7 @@ class _Program:
         self._chars = chars
         self._rot = 0
         self.cycle = cycle
+        self._jumps: dict[tuple[int, int], int] = {}
 
     def rotation(self) -> int:
         """Return how many commands have executed (the implicit rotation)."""
@@ -136,13 +138,69 @@ class _Program:
         """Set the rotation count, for a caller that computed it elsewhere."""
         self._rot = rot
 
-    def chars(self) -> tuple[str, ...]:
-        """Return the unrotated source characters."""
-        return self._chars
-
     def at(self, i: int) -> str:
         """Return the effective command at ``i`` under the current rotation."""
         return _at(self._chars, self._rot, i, self.cycle)
+
+    def jump(self, ind: int) -> int:
+        """Resolve a firing bracket once per offset and effective rotation."""
+        key = (ind, self._rot % 8)
+        if key not in self._jumps:
+            self._jumps[key] = _jump(self._chars, self._rot, ind, self.cycle)
+        return self._jumps[key]
+
+
+type _Tape = tuple[Stack[int], int, Stack[int]]
+
+
+def _cells(tape: _Tape) -> tuple[int, ...]:
+    left, cell, right = tape
+    return (*values(left), cell, *reversed(values(right)))
+
+
+def _advance_decoded(
+    tape: _Tape,
+    ptr: int,
+    ind: int,
+    rot: int,
+    char: str,
+    byte: int | None,
+    jump: int | None,
+) -> tuple[_Tape, int, int, int]:
+    """Apply a decoded command to the current cell and its shared stack tails."""
+    left, cell, right = tape
+    if char == ">":
+        left = cell, left
+        cell, right = right or (0, None)
+        ptr += 1
+    elif char == "<":
+        right = cell, right
+        if left is None:
+            cell = 0
+        else:
+            cell, left = left
+            ptr -= 1
+    elif char == "+":
+        cell = (cell + 1) % 256
+    elif char == "-":
+        cell = (cell - 1) % 256
+    elif char == ",":
+        cell = (byte or 0) % 256
+    return (
+        (left, cell, right),
+        ptr,
+        ind + 1 if jump is None else jump,
+        rot + (char in _COMMANDS),
+    )
+
+
+def _transition(
+    prog: _Program, tape: _Tape, ptr: int, ind: int, char: str, byte: int | None
+) -> tuple[_Tape, int, int, int]:
+    jump = None
+    if char in "[]" and (char == "[") == (tape[1] == 0):
+        jump = prog.jump(ind)
+    return _advance_decoded(tape, ptr, ind, prog.rotation(), char, byte, jump)
 
 
 def _advance(
@@ -157,41 +215,12 @@ def _advance(
     partner.  A comment advances without rotating; a false-guarded bracket
     does rotate.
     """
-    tape, ptr, ind, rot = state
-    char = _at(chars, rot, ind, cycle)
-
-    if char == ">":
-        ptr += 1
-        if ptr == len(tape):
-            tape = (*tape, 0)
-    elif char == "<":
-        # At cell 0 the tape grows a zero cell on the left, and index 0 is
-        # now that cell; see the module docstring.
-        if ptr:
-            ptr -= 1
-        else:
-            tape = (0, *tape)
-    elif char == "+":
-        tape = (*tape[:ptr], (tape[ptr] + 1) % 256, *tape[ptr + 1 :])
-    elif char == "-":
-        tape = (*tape[:ptr], (tape[ptr] - 1) % 256, *tape[ptr + 1 :])
-    elif char == ",":
-        # Reduced like ``+`` and ``-`` above.  ``input_char`` returns a
-        # whole code point, so an input line starting above U+00FF
-        # otherwise put that code point on the 8-bit tape this module's
-        # docstring describes, and left the cell disagreeing with itself:
-        # the next ``+`` reduced what ``,`` had not.
-        tape = (
-            *tape[:ptr],
-            (byte if byte is not None else 0) % 256,
-            *tape[ptr + 1 :],
-        )
-    elif (char == "[") == (tape[ptr] == 0) and char in "[]":
-        return (tape, ptr, _jump(chars, rot, ind, cycle), rot + 1)
-
-    if char in _COMMANDS:
-        rot += 1
-    return (tape, ptr, ind + 1, rot)
+    cells, ptr, ind, rot = state
+    tape = from_values(cells[:ptr]), cells[ptr], from_values(reversed(cells[ptr + 1 :]))
+    prog = _Program(chars, cycle)
+    prog.set_rotation(rot)
+    tape, ptr, ind, rot = _transition(prog, tape, ptr, ind, prog.at(ind), byte)
+    return _cells(tape), ptr, ind, rot
 
 
 class _Machine:
@@ -210,7 +239,7 @@ class _Machine:
             _prepare_source(code, rotation) if isinstance(code, str) else code
         )
         self.prog = _Program(chars, cycle)
-        self.tape: tuple[int, ...] = (0,)
+        self._tape: _Tape = (None, 0, None)
         self.ptr = 0
         self.ind = 0
         self._size = len(chars)
@@ -241,17 +270,9 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     @property
-    def _state(self) -> _State:
-        """The machine's fields as the value the transition works on."""
-        return (self.tape, self.ptr, self.ind, self.prog.rotation())
-
-    def _restore(self, state: _State) -> None:
-        """Write a transition's result back onto the machine's fields.
-
-        ``tape`` stays the immutable tuple (a list was converted for no one).
-        """
-        self.tape, self.ptr, self.ind, rot = state
-        self.prog.set_rotation(rot)
+    def tape(self) -> tuple[int, ...]:
+        """Return an immutable tape view in address order."""
+        return _cells(self._tape)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of cycle grouping."""
@@ -278,14 +299,17 @@ class _Machine:
 
         byte = None
         if char == ".":
-            output = chr(self.tape[self.ptr])
+            output = chr(self._tape[1])
             self._writer.write(
                 self.io, output, first=partial(self.io.print_char, output)
             )
         elif char == ",":
             byte = self.io.input_char()
 
-        self._restore(_advance(self._state, self.prog.chars(), byte, self.prog.cycle))
+        self._tape, self.ptr, self.ind, rot = _transition(
+            self.prog, self._tape, self.ptr, self.ind, char, byte
+        )
+        self.prog.set_rotation(rot)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
@@ -301,12 +325,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 def _execute(
     code: str | _Image, io: IO, *, rotation: str = "backward"
 ) -> CompletionReport:
-    """Run a ROTfuck program through its pure transition."""
+    """Run a ROTfuck program to completion."""
     return drive(_Machine(code, io, rotation=rotation), policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO, *, rotation: str = "backward") -> None:
-    """Run a ROTfuck program through its pure transition."""
+    """Run a ROTfuck program to completion."""
     _execute(code, io, rotation=rotation)
 
 

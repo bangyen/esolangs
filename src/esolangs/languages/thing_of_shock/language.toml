@@ -1,0 +1,106 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-11-29T20:00:00+00:00
+
+[catalogue]
+folding_constant_local = "_layout"  # a constant table reads a lone node at tick 0
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.merge_filter_20261129]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 10386, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-11-29
+construction = "esolangs.languages.thing_of_shock.generator:thing_of_shock_request"
+notes = "merges filtering their own combiners: 10386 chars against 19278 for the screen's five-node multiplexers in the same format (n=10 random 1847); 1652 against 3202 at n=6"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 565
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.thing_of_shock.generator:thing_of_shock_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 10386
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.thing_of_shock.generator:thing_of_shock_request"
+
+[proof_status]
+labels = ["tree"]
+qualification = "every input is a starting counter; timed relays and NOT combiners deliver it to its level, where shared multiplexers of AND combiners and a filtering merge pass the selected child's pulse up, one per distinct non-constant subtable"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.thing_of_shock.generator:thing_of_shock_request"
+witnesses = "esolangs.languages.thing_of_shock.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# One step a tick through the read at 2+3m for m essential inputs, which
+# parity attains with m = n.
+expression = "3n + 3"
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# N bounds the nodes: n inputs, 3h+4 test nodes and a clock at level h,
+# n+1 constant clocks and three a multiplexer, one per distinct
+# non-constant subtable.  No counter or the tick exceeds 3n+3; one bit
+# more for the input cursor.
+expression = "(3residuals_without_constants(n)+3n(n-1)/2+6n+2)bl(3n+3)+1"
+exact = false
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# Names are at most W = floor(bl(N)/5)+1 base-62 digits, as 62^W > 2^(5W).
+# An input line takes W+5; a non-input node at most W+1 in its counter
+# line and 3W+6 in its edge line (two sources and the arrow charged to
+# it); 3n+3 counter values add 3+digits(3n+3) each; the read W+4+digits.
+expression = "n(floor(bl(3residuals_without_constants(n)+3n(n-1)/2+6n+1)/5)+6)+(3residuals_without_constants(n)+3n(n-1)/2+5n+1)(4floor(bl(3residuals_without_constants(n)+3n(n-1)/2+6n+1)/5)+11)+(3n+3)(3+digits(3n+3))+floor(bl(3residuals_without_constants(n)+3n(n-1)/2+6n+1)/5)+5+digits(3n+2)"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/thing_of_shock/tests/test_thing_of_shock.py::test_the_page_example_connects_every_input_to_every_output",
+    "src/esolangs/languages/thing_of_shock/tests/test_thing_of_shock.py::test_the_page_comment_is_ignored",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 290 }
+"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 173 }
+"00110110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 358 }
+"0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9 }, source_units = 200 }
+"01101001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 369 }
+"0110100110010110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 565 }
+"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 587 }
+"11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 324 }

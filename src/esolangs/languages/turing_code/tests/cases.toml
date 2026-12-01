@@ -1,0 +1,29 @@
+[[spec_triggers]]
+program = "!!DTM\nset state A\nA{0,1,R,A|0,2,L,A}"
+stdin = ""
+expect = "ProgramError"
+claim = "two rules matching one symbol in a DTM"
+
+[[spec_triggers]]
+program = "!!DTM\n!!DTM\nset state A"
+stdin = ""
+expect = "ProgramError"
+claim = "multiple file headers"
+
+[[spec_triggers]]
+program = "set state A"
+stdin = ""
+expect = "ProgramError"
+claim = "a missing file header"
+
+[[spec_triggers]]
+program = "!!DTM\nset state A\nA {0,1,R,A}"
+stdin = ""
+expect = "ProgramError"
+claim = "whitespace between a state name and the left curly brace"
+
+[[spec_triggers]]
+program = "!!DTM\n(* open\nset state A"
+stdin = ""
+expect = "ProgramError"
+claim = "an unclosed block comment"

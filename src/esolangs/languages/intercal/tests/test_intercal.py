@@ -1036,3 +1036,22 @@ def _check_wide_chance() -> None:
                 assert result.steps == steps
     finally:
         sys.set_int_max_str_digits(previous)
+
+
+def test_deep_select_chain() -> None:
+    # Right-associating 2 ~ (3 ~ 2) gives zero; (2 ~ 3) ~ 2 gives one.
+    expression = "#2~#3~#2" + "~#65535" * 2000
+    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "_\n\n"
+
+
+def test_deep_unary_chain_applies_innermost_operator_first() -> None:
+    # XOR first leaves set bits for OR to spread. XOR last clears all ones.
+    expression = "V " * 2000 + "?#1~#1"
+    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "I\n"
+
+
+def test_deep_groups_with_and_without_operators() -> None:
+    marks = "'\"" * 750
+    for suffix in ("", "~#1"):
+        expr = marks + "#1" + "".join(suffix + mark for mark in reversed(marks))
+        assert _run(f"PLEASE .1 <- {expr}\nDO READ OUT .1\nDO GIVE UP") == "I\n"

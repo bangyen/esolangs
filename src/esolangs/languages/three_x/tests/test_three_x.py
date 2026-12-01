@@ -344,3 +344,46 @@ class TestThreeXUnmatchedOpen:
 
 def test_retry_replays_a_rejected_numeric_token():
     assert_numeric_token_replayed("3x", "?!", "7/2", "7/2")
+
+
+def test_one_shot_searches_an_unclosed_literal_suffix_once() -> None:
+    class Source(str):
+        searches = 0
+
+        def find(self, sub, *args):
+            self.searches += sub == "]"
+            return super().find(sub, *args)
+
+    source = Source("[ok]" + "[" * 2000 + "3!")
+    io = ScriptedIO()
+    run(source, io)
+    assert io.getvalue() == "ok3"
+    assert source.searches == 2
+
+
+def test_deep_stack_keeps_order_through_growth_and_refill() -> None:
+    numbers = tuple(range(1, 81))
+    io = ScriptedIO(" ".join(map(str, numbers)))
+    machine = _Machine("?" * len(numbers) + "!" * len(numbers), io)
+    for _ in numbers:
+        machine.step()
+    saved = machine.state
+    for remaining in reversed(range(len(numbers))):
+        machine.step()
+        assert machine.stack == numbers[:remaining]
+    assert io.getvalue() == "".join(map(str, reversed(numbers)))
+    machine.state = saved
+    assert machine.stack == numbers
+
+
+def test_equal_fraction_keys_replace_one_binding_and_preserve_saved_state():
+    machine = _Machine("??v??v?^", ScriptedIO("1/2 7 2/4 0 3/6"))
+    for _ in range(3):
+        machine.step()
+    saved = machine.state
+    while not machine.halted:
+        machine.step()
+    assert machine.stack == (0,)
+    assert machine.variables == {Fraction(1, 2): 0}
+    machine.state = saved
+    assert machine.variables == {Fraction(1, 2): 7}

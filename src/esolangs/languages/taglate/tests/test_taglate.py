@@ -345,3 +345,18 @@ def test_a_halting_division_leaves_the_rest_of_the_queue() -> None:
     finished = api.run(healthy, limits=limits).unwrap()
     assert (finished.output, finished.steps) == ("ZB", 3)
     assert api.run(healthy, limits=limits, isolated=True).unwrap() == finished
+
+
+def test_output_drain_does_not_slice_the_queue() -> None:
+    from esolangs.languages.taglate import interpreter
+
+    class Seed(tuple):
+        def __getitem__(self, index):
+            assert not isinstance(index, slice), "output sliced the unread queue"
+            return super().__getitem__(index)
+
+    text = "AB" * 1000
+    image = interpreter._prepare_source([text, "i" * len(text)])
+    io = ScriptedIO()
+    interpreter._execute(image._replace(queue=Seed(image.queue)), io)
+    assert io.getvalue() == text

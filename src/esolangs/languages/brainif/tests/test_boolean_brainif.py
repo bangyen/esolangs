@@ -12,11 +12,15 @@ from esolangs import run as execute
 from esolangs.languages.brainif import generator as boolean
 from esolangs.languages.brainif._linear import _Strip
 from esolangs.languages.brainif.generator import _brainif_tree
+from esolangs.languages.brainif.tests.resource_witnesses import larger_size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner, assert_runner_rows
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
+from tests.proofs.test_scaling_formulas import (
+    check_exhaustive_four_input_size,
+    check_size_bound,
+)
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
@@ -376,3 +380,11 @@ def test_emitted_spelling_and_targets_match_the_spec(width: int | None) -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("BrainIf")
+
+
+@pytest.mark.parametrize("n", range(5, 11))
+def test_larger_size_witness_runs(n: int) -> None:
+    table = larger_size_witness(n)
+    program = esolangs.generate("BrainIf", table)
+    assert check_size_bound("BrainIf", n, table, program)
+    assert _evaluate("BrainIf", program, inputs=n, max_rows=1 << n) == table

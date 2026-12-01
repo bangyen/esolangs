@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.intercal.interpreter._parse import (
@@ -69,40 +70,95 @@ def _select(value: int, mask: int) -> int:
     return result
 
 
+def _mingle(left: int, right: int) -> int:
+    if left > _ONESPOT_MAX or right > _ONESPOT_MAX:
+        raise _fail(
+            "E533",
+            "INTERCAL mingle needs two onespot values",
+            hint="use two 16-bit onespot values as mingle operands",
+        )
+    return (_spread(left) << 1) | _spread(right)
+
+
 def _evaluate(
     node: _Node, scalars: Mapping[_Key, int], arrays: Mapping[_Key, _Array]
 ) -> _Value:
     """Return ``(value, width)``; C-INTERCAL types every result statically."""
-    tag = node.tag
-    if tag == "#":
-        return node.arg1, 16
-    if tag == "." or tag == ":":
-        return scalars.get((tag, node.arg1), 0), _WIDTH[tag]
-    if tag == "u":
-        value, width = _evaluate(node.arg2, scalars, arrays)
-        return _unary(value, width, node.arg1), width
-    if tag == "$":
-        left, _ = _evaluate(node.arg1, scalars, arrays)
-        right, _ = _evaluate(node.arg2, scalars, arrays)
-        if left > _ONESPOT_MAX or right > _ONESPOT_MAX:
-            raise _fail(
-                "E533",
-                "INTERCAL mingle needs two onespot values",
-                hint="use two 16-bit onespot values as mingle operands",
-            )
-        return (_spread(left) << 1) | _spread(right), 32
-    if tag == "~":
-        left, _ = _evaluate(node.arg1, scalars, arrays)
-        right, width = _evaluate(node.arg2, scalars, arrays)
-        return _select(left, right), width
-    data, index = _element(node, scalars, arrays)
-    return data.get(index, 0), _WIDTH[node.arg1]
+    pending: list[tuple[str, Any]] = []
+    while True:
+        tag = node.tag
+        if tag == "#":
+            value, width = node.arg1, 16
+        elif tag in (".", ":"):
+            value, width = scalars.get((tag, node.arg1), 0), _WIDTH[tag]
+        elif tag == "u":
+            pending.append((tag, node.arg1))
+            node = node.arg2
+            continue
+        elif tag in ("$", "~", "binary"):
+            # Evaluate left to right; reduce the right-associative chain on unwind.
+            operands = node.arg1 if tag == "binary" else ((tag, node.arg1),)
+            pending.append(("operand", (operands, 0, node.arg2)))
+            node = operands[0][1]
+            continue
+        else:
+            dimensions, data = _array(node, arrays)
+            pending.append(("subscript", (node, dimensions, data, 0, 0)))
+            node = node.arg3[0]
+            continue
+        while pending:
+            action, context = pending.pop()
+            if action == "operand":
+                operands, index, right = context
+                pending.append((operands[index][0], value))
+                index += 1
+                if index == len(operands):
+                    node = right
+                else:
+                    pending.append(("operand", (operands, index, right)))
+                    node = operands[index][1]
+                break
+            if action == "u":
+                for operator in reversed(context):
+                    value = _unary(value, width, operator)
+            elif action == "$":
+                value, width = _mingle(context, value), 32
+            elif action == "~":
+                value = _select(context, value)
+            else:
+                array, dimensions, data, axis, index = context
+                index = _index(index, value, dimensions[axis])
+                axis += 1
+                if axis < len(dimensions):
+                    pending.append(
+                        ("subscript", (array, dimensions, data, axis, index))
+                    )
+                    node = array.arg3[axis]
+                    break
+                value, width = data.get(index, 0), _WIDTH[array.arg1]
+        else:
+            return value, width
 
 
 def _element(
     node: _Node, scalars: Mapping[_Key, int], arrays: Mapping[_Key, _Array]
 ) -> tuple[_PMap[int, int], int]:
     """Locate a subscripted element: its array's store and flat index."""
+    dimensions, data = _array(node, arrays)
+    index = 0
+    for subscript, size in zip(node.arg3, dimensions, strict=True):
+        value, _ = _evaluate(subscript, scalars, arrays)
+        index = _index(index, value, size)
+    return data, index
+
+
+def _index(index: int, value: int, size: int) -> int:
+    if not 1 <= value <= size:
+        raise _fail("E241", "INTERCAL subscript out of range")
+    return index * size + value - 1
+
+
+def _array(node: _Node, arrays: Mapping[_Key, _Array]) -> _Array:
     sigil, number, subscripts = node.arg1, node.arg2, node.arg3
     dimensions, data = arrays.get((sigil, number), ((), _NO_DATA))
     if len(subscripts) != len(dimensions):
@@ -111,13 +167,7 @@ def _element(
             "INTERCAL subscripts do not match the array's dimensions",
             hint="dimension the array first and give one subscript per dimension",
         )
-    index = 0
-    for subscript, size in zip(subscripts, dimensions, strict=True):
-        value, _ = _evaluate(subscript, scalars, arrays)
-        if not 1 <= value <= size:
-            raise _fail("E241", "INTERCAL subscript out of range")
-        index = index * size + value - 1
-    return data, index
+    return dimensions, data
 
 
 def _expression(text: str, variables: dict[int, int]) -> tuple[_Value, int]:

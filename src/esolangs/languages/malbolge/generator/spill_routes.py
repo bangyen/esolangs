@@ -2,90 +2,135 @@
 
 from __future__ import annotations
 
+from .decoder_tail import _marker_handoff
+from .isa import _WORD_TRITS, _g, _walked_link
 from .packed_layout import (
+    _BANK_TRITS,
+    _COLUMN_RETURN,
+    _FIFTH_GROUP_RETURN,
+    _FIFTH_GROUP_SCRATCH,
+    _FIRST_GROUP_SCRATCH,
+    _FIRST_ONES_CELL,
+    _FOLD_SCRATCH,
+    _HIGH_ADDRESS_CELL,
+    _HIGH_MASK_CELL,
+    _HIGH_NAVIGATION_LANDING,
+    _INPUT_FOLD_CELL,
+    _INPUT_MASK_POINTER,
+    _INPUT_SCRATCH,
     _LONG_HUB,
+    _LOOKUP_MASK_CELL,
+    _LOOKUP_REJOIN_POINTER,
+    _LOWER_FOLD_SOURCE,
+    _LOWER_MASK,
+    _LOWER_SELECTOR_TURNS,
+    _MARKER_SEED_CELL,
+    _MIDDLE_BRIDGE_CELL,
+    _MIDDLE_EXIT_CELL,
+    _MIDDLE_FOLD_SOURCE,
+    _MIDDLE_MASK,
+    _MIDDLE_SELECTOR_TURNS,
     _ONE_HUB,
+    _ONES_CELL,
+    _PALETTE_POINTER_CELL,
+    _PREFIX_NEIGHBOR,
+    _PREFIX_RETURN,
+    _READOUT_POINTER_CELL,
+    _RESET_FIRST_LINK,
+    _RESET_ONES_CELL,
+    _RESIDUE_MASK_CELL,
+    _ROTATION_SEED_CELL,
+    _SELECTOR_POINTER_CELL,
+    _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
+    _SPILL_DISPATCH_CELL,
+    _SPILL_JOIN_WORDS,
+    _SPILL_SELECTOR,
+    _SPILL_WORD,
+    _TWOS_CELL,
+    _UPPER_FOLD_SOURCE,
+    _ZERO_CELL,
 )
-from .route_emitter import _Jump, _RouteEmitter
+from .route_emitter import _KnownRoute, _RouteEmitter
 
 
-def _lower_return(pointer: int, target: int, jump: _Jump) -> None:
+def _lower_return(code: _RouteEmitter, target: int) -> None:
+    pointer = code.pointer
     if pointer <= target:
         return
-    if pointer >= 202:
-        jump(208)
-    elif pointer >= 199:
-        jump(200)
-        jump(48)
-    elif pointer == 168:
-        jump(168)
-        jump(48)
-    elif pointer >= 148:
-        jump(151, 43)
-        jump(48)
+    if pointer > _LOWER_FOLD_SOURCE:
+        code.return_walked(_ROTATION_SEED_CELL, advance=2)
+    elif pointer > _ZERO_CELL:
+        code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
+    elif pointer == _SPILL_DISPATCH_CELL + 1:
+        code.return_walked(_MIDDLE_MASK)
+        code.jump_walked()
+    elif pointer > _FOLD_SCRATCH:
+        code.jump_walked(_SPILL_JOIN_WORDS[1])
+        code.jump_walked(_walked_link(_ROTATION_SEED_CELL))
     else:
-        assert pointer == 144
-        jump(144)
-        jump(72)
+        assert pointer == _LOWER_MASK + 1
+        code.jump_walked()
+        code.return_walked(_ROTATION_SEED_CELL - 1)
 
 
-def _mid_return(pointer: int, target: int, jump: _Jump) -> None:
-    if pointer == 49:
-        jump(52, 127)
+def _mid_return(code: _RouteEmitter, target: int) -> None:
+    pointer = code.pointer
+    if pointer == _MIDDLE_MASK + 1:
+        code.return_walked(_ONES_CELL - 1)
     elif pointer <= target:
         return
-    elif pointer >= 199:
-        if target == 48:
-            jump(200)
+    elif pointer > _ZERO_CELL:
+        if target == _MIDDLE_MASK:
+            code.return_walked(_MIDDLE_MASK, advance=3)
         else:
-            jump(208)
-    elif pointer == 168:
-        jump(168)
-        jump(52, 127)
-    elif pointer >= 150:
-        jump(151, 43)
-        jump(52, 127)
-    elif target == 48:
-        jump(131, 106)
-        jump(106)
+            code.return_walked(_ROTATION_SEED_CELL, advance=2)
+    elif pointer == _SPILL_DISPATCH_CELL + 1:
+        code.jump_walked()
+        code.return_walked(_ONES_CELL - 1)
+    elif pointer > _SPILL_WORD:
+        code.jump_walked(_SPILL_JOIN_WORDS[1])
+        code.jump_walked(_walked_link(_ONES_CELL - 1))
+    elif target == _MIDDLE_MASK:
+        code.jump_walked(_PALETTE_POINTER_CELL)
+        code.jump_walked()
     else:
-        assert target == 126
-        jump(135)
-        jump(39)
-        jump(72)
+        assert target == _ROTATION_SEED_CELL
+        code.return_walked(_HIGH_ADDRESS_CELL)
+        code.reset()
 
 
-def _upper_return(pointer: int, target: int, jump: _Jump) -> None:
+def _upper_return(code: _RouteEmitter, target: int) -> None:
+    pointer = code.pointer
     if pointer <= target:
         return
-    if pointer >= 199:
-        jump(200)
-        jump(48)
-    elif pointer == 168:
-        jump(168)
-        jump(48)
-    elif pointer >= 148:
-        jump(151, 43)
-        jump(48)
-    elif pointer >= 137:
-        jump(142)
+    if pointer > _ZERO_CELL:
+        code.return_walked(_ROTATION_SEED_CELL, advance=3, links=1)
+    elif pointer == _SPILL_DISPATCH_CELL + 1:
+        code.return_walked(_MIDDLE_MASK)
+        code.jump_walked()
+    elif pointer > _FOLD_SCRATCH:
+        code.jump_walked(_SPILL_JOIN_WORDS[1])
+        code.jump_walked(_walked_link(_ROTATION_SEED_CELL))
+    elif pointer > _MARKER_SEED_CELL:
+        code.return_walked(_ROTATION_SEED_CELL)
     else:
-        jump(131, 106)
-        jump(106)
-        jump(48)
+        code.jump_walked(_PALETTE_POINTER_CELL)
+        code.jump_walked()
+        code.return_walked(_ROTATION_SEED_CELL)
 
 
-def _lower_fold(source: bytearray) -> None:
-    start, pointer, end = 11786, _ONE_HUB + 1, 12263
-    code = _RouteEmitter(pointer)
-    code.jump(_ONE_HUB + 1)
+def _lower_fold(source: bytearray) -> _KnownRoute:
+    marker = _marker_handoff().code
+    start, pointer = marker.landing(_ONE_HUB), _ONE_HUB + 1
+    code = marker.branch(pointer)
+    code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
-    code.walk(201)
+    code.walk(_LOWER_FOLD_SOURCE)
     code.return_to = _lower_return
-    mask, word = 143, 149
-    ones, twos, zero = 128, 129, 198
-    code.mix(201, 147)
+    mask, word = _LOWER_MASK, _SPILL_WORD
+    ones, twos, zero = _ONES_CELL, _TWOS_CELL, _ZERO_CELL
+    code.mix(_LOWER_FOLD_SOURCE, _FOLD_SCRATCH)
     code.mix(twos, mask)
     code.rotate(mask)
     code.mix(zero, mask)
@@ -96,19 +141,21 @@ def _lower_fold(source: bytearray) -> None:
     code.crazy(word)
     code.mix(twos, word)
     code.dispatch()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
+    return code
 
 
-def _middle_fold(source: bytearray) -> None:
-    start, pointer, end = 24908, _SHORT_HUB + 1, 25431
-    code = _RouteEmitter(pointer)
-    code.jump(_SHORT_HUB + 1)
-    code.jump(48)
-    code.walk(202)
+def _middle_fold(source: bytearray) -> _KnownRoute:
+    marker = _marker_handoff().code
+    start, pointer = marker.landing(_SHORT_HUB), _SHORT_HUB + 1
+    code = marker.branch(pointer)
+    code.jump_cold("i", via=_SHORT_HUB + 1)
+    code.return_walked(_ROTATION_SEED_CELL)
+    code.walk(_MIDDLE_FOLD_SOURCE)
     code.return_to = _mid_return
-    mask, word, seed = 48, 149, 126
-    ones, twos, zero = 128, 129, 198
-    code.mix(202, 147)
+    mask, word, seed = _MIDDLE_MASK, _SPILL_WORD, _ROTATION_SEED_CELL
+    ones, twos, zero = _ONES_CELL, _TWOS_CELL, _ZERO_CELL
+    code.mix(_MIDDLE_FOLD_SOURCE, _FOLD_SCRATCH)
     code.mix(zero, mask)
     code.mix(twos, mask)
     code.crazy(word)
@@ -120,21 +167,23 @@ def _middle_fold(source: bytearray) -> None:
     code.mix(ones, seed)
     code.crazy(word)
     code.dispatch()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
+    return code
 
 
-def _upper_fold(source: bytearray) -> None:
-    start, pointer, end = 31388, _LONG_HUB + 1, 32026
-    code = _RouteEmitter(pointer)
-    code.jump(_LONG_HUB + 1)
+def _upper_fold(source: bytearray) -> _KnownRoute:
+    marker = _marker_handoff().code
+    start, pointer = marker.landing(_LONG_HUB), _LONG_HUB + 1
+    code = marker.branch(pointer)
+    code.jump_cold("i", via=_LONG_HUB + 1)
     code.reset()
     code.return_to = _upper_return
-    seed = 126
-    ones, twos, zero = 128, 129, 198
-    mask, word = 136, 149
+    seed = _ROTATION_SEED_CELL
+    ones, twos, zero = _ONES_CELL, _TWOS_CELL, _ZERO_CELL
+    mask, word = _MARKER_SEED_CELL, _SPILL_WORD
 
-    code.rotate(133)
-    code.crazy(147)
+    code.rotate(_UPPER_FOLD_SOURCE)
+    code.crazy(_FOLD_SCRATCH)
     for operand in (twos, zero, twos, ones):
         code.mix(operand, mask)
     code.crazy(word)
@@ -148,147 +197,148 @@ def _upper_fold(source: bytearray) -> None:
     code.rotate(seed)
     code.mix(twos, seed)
     code.mix(ones, seed)
-    for _ in range(4):
+    # Move the seed mask's high zero onto the high trit of the spill bank.
+    for _ in range(_WORD_TRITS - _BANK_TRITS):
         code.rotate(seed)
     code.crazy(word)
     code.mix(ones, seed)
     code.crazy(word)
     code.dispatch()
-    code.write(source, start, end)
+    code.write_dispatch(source, start)
+    return code
 
 
-def _lower_entry(source: bytearray) -> None:
-    start, pointer, end = 11667, 50, 11776
-    code = _RouteEmitter(pointer)
-    code.short(50)
-    code.jump(45)
-    code.jump(113)
-    code.rotate_selector(5)
-    code.long(89)
+def _lower_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+    start = incoming.destination
+    code = incoming.branch(incoming.pointer)
+    code.short()
+    code.jump_walked()
+    code.jump_walked(_SELECTOR_POINTER_CELL)
+    code.rotate_selector(_LOWER_SELECTOR_TURNS)
+    code.long()
     code.reset()
-    code.rotate(142)
-    code.rotate(184)
-    code.jump_code(186)
-    code.write(source, start, end)
+    code.rotate(_HIGH_MASK_CELL)
+    code.rotate(_LOOKUP_MASK_CELL)
+    code.jump_code(_MIDDLE_EXIT_CELL)
+    code.write_dispatch(source, start)
+    return code
 
 
-def _middle_entry(source: bytearray) -> None:
-    start, pointer, end = 24814, 66, 24907
-    code = _RouteEmitter(pointer)
-    code.crazy(66)
-    code.short(70)
-    code.jump(45)
-    code.jump(112, 0)
-    code.jump(2)
-    code.crazy(66)
-    code.short(70)
-    code.crazy(46)
-    code.short(50)
-    code.crazy(46)
-    code.crazy(48)
-    code.short(50)
-    code.crazy(48)
-    code.short(57)
+def _middle_entry(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+    # Three NOPs precede the selector jump through the prepared operand.
+    operand = incoming.pointer + (_SPILL_SELECTOR - _PREFIX_RETURN)
+    start = incoming.landing(operand)
+    code = incoming.branch(operand + 1)
+    code.crazy()
+    code.short()
+    code.jump_walked()
+    code.jump()
+    code.return_walked(_INPUT_MASK_POINTER + 1)
+    code.crazy(_HIGH_NAVIGATION_LANDING)
+    code.short()
+    code.crazy(_FIRST_GROUP_SCRATCH)
+    code.short()
+    code.crazy(_FIRST_GROUP_SCRATCH)
+    code.crazy(_MIDDLE_MASK)
+    code.short()
+    code.crazy(_MIDDLE_MASK)
+    code.short(second=True)
     code.return_to_readout()
-    code.rotate(170)
-    code.jump_code(180)
-    code.write(source, start, end)
+    code.rotate(_RESET_ONES_CELL)
+    code.jump_code(_MIDDLE_BRIDGE_CELL)
+    code.write_dispatch(source, start)
+    return code
 
 
-def _middle_exit(source: bytearray) -> None:
-    start, pointer, end = 25437, 187, 25514
-    code = _RouteEmitter(pointer)
-    code.walk(189)
-    code.jump(189)
-    code.crazy(88)
-    code.rotate_selector(3)
-    code.long(89)
-    code.rotate(40)
-    code.jump(41)
-    code.rotate(37)
+def _middle_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+    start = incoming.destination
+    code = incoming.branch(incoming.pointer)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
+    code.crazy(_SELECTOR_ROTATION_CELL)
+    code.rotate_selector(_MIDDLE_SELECTOR_TURNS)
+    code.long()
+    code.rotate(_RESET_FIRST_LINK + 1)
+    code.jump_walked()
+    code.rotate(_INPUT_SCRATCH)
     code.reset()
-    code.jump(125, 104)
-    code.jump(105, 29525)
-    code.jump(29525, 93)
-    code.jump(93)
-    code.jump(113)
-    code.crazy(88)
-    code.long(89)
+    code.jump_walked()
+    code.jump(_g(_FIFTH_GROUP_RETURN) + 1)
+    code.jump_walked(_PREFIX_RETURN)
+    code.jump_walked()
+    code.jump_walked()
+    code.crazy()
+    code.long()
     code.reset()
-    code.jump(129)
-    code.jump(1)
-    code.crazy(86)
-    code.jump(89, _LONG_HUB)
+    code.jump(_TWOS_CELL)
+    code.return_walked(_FIFTH_GROUP_SCRATCH)
+    code.crazy()
+    code.jump_hub(_LONG_HUB)
     code.rotate(_LONG_HUB)
-    code.jump(_LONG_HUB + 1)
-    code.jump(51, 187)
-    code.jump_code(187)
-    code.write(source, start, end)
+    code.jump_cold("i", via=_LONG_HUB + 1)
+    code.jump(_LOOKUP_REJOIN_POINTER)
+    code.jump_code()
+    code.write_dispatch(source, start)
+    return code
 
 
-def _lower_exit(source: bytearray) -> None:
-    start, pointer, end = 12271, 165, 12389
-    code = _RouteEmitter(pointer)
-    code.jump(166)
-    code.jump(125, 104)
-    code.crazy(105)
-    code.long(109)
+def _lower_exit(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
+    start = incoming.destination
+    code = incoming.branch(incoming.pointer)
+    code.return_walked(_ROTATION_SEED_CELL - 1)
+    code.jump_walked()
+    code.crazy(_g(_FIFTH_GROUP_RETURN) + 1)
+    code.long()
     code.reset()
-    code.jump(125, 104)
-    code.crazy(105)
+    code.jump_walked()
+    code.crazy(_g(_FIFTH_GROUP_RETURN) + 1)
     code.return_to_all_twos()
-    code.crazy(115)
-    code.short(117)
-    code.jump(45)
-    code.crazy(115)
-    code.crazy(118)
-    for target in (118, 61):
-        code.jump(119)
-        code.jump(38)
-        code.jump(35, 29525)
-        if target == 118:
-            code.jump(29526, 59)
-            code.jump(59)
+    code.crazy(_SELECTOR_POINTER_CELL + 2)
+    code.short()
+    code.jump_walked()
+    code.crazy(_SELECTOR_POINTER_CELL + 2)
+    code.crazy(_FIRST_ONES_CELL)
+    for target in (_FIRST_ONES_CELL, _INPUT_FOLD_CELL + 1):
+        code.jump_walked()
+        code.return_walked(_RESIDUE_MASK_CELL)
+        code.jump()
+        if target == _FIRST_ONES_CELL:
+            code.jump_cold("o", via=_PREFIX_NEIGHBOR)
+            code.jump_walked()
         else:
-            code.jump(29525, 60)
+            code.jump_cold("o", via=_PREFIX_RETURN)
         code.crazy(target)
-    code.jump(62, _LONG_HUB)
-    code.jump(54675)
-    code.jump(38)
-    code.jump(35, 29525)
-    code.jump(29525, 60)
-    code.crazy(61)
-    code.long(62)
+    code.jump()
+    code.jump_cold("i", via=_LONG_HUB + 2)
+    code.jump_walked()
+    code.jump()
+    code.jump_cold("o", via=_PREFIX_RETURN)
+    code.crazy(_INPUT_FOLD_CELL + 1)
+    code.long()
     code.reset()
-    code.crazy(126)
-    code.jump(127, _ONE_HUB)
-    code.jump(_ONE_HUB + 1)
+    code.crazy(_ROTATION_SEED_CELL)
+    code.jump()
+    code.jump_cold("*", via=_ONE_HUB + 1)
     code.reset()
-    code.crazy(126)
-    code.jump(134, 157)
-    code.crazy(157)
-    code.jump(159)
+    code.crazy(_ROTATION_SEED_CELL)
+    code.jump(_READOUT_POINTER_CELL)
+    code.crazy()
+    code.jump_walked(_COLUMN_RETURN)
     code.return_to_readout()
-    code.crazy(157)
-    code.rotate(158)
-    code.jump(159)
-    code.jump(52, 127)
-    code.rotate(128)
-    code.jump(129)
-    code.jump(0)
-    code.rotate(34)
-    code.jump(35, 29525)
-    code.jump(29525, 60)
-    code.jump_code(61)
-    code.write(source, start, end)
+    code.crazy()
+    code.rotate()
+    code.jump_walked()
+    code.return_walked(_ONES_CELL - 1)
+    code.rotate(_ONES_CELL)
+    code.jump()
+    code.jump_walked()
+    code.rotate()
+    code.jump()
+    code.jump_cold("o", via=_PREFIX_RETURN)
+    code.jump_code(_INPUT_FOLD_CELL + 1)
+    code.write_dispatch(source, start)
+    return code
 
 
-def _write_spill_routes(source: bytearray) -> None:
+def _write_spill_folds(source: bytearray) -> _KnownRoute:
     """Emit the three spill-axis folds and their hub routes."""
-    _lower_entry(source)
-    _lower_fold(source)
-    _lower_exit(source)
-    _middle_entry(source)
-    _middle_fold(source)
-    _middle_exit(source)
-    _upper_fold(source)
+    return _lower_fold(source).join(_middle_fold(source), _upper_fold(source))

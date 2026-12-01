@@ -120,12 +120,101 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The raw tree costs at most 6T-5; the final closes add at most T/2.
 # The macro prelude has 143 characters, plus at most 12 delimiter definitions.
 # Shared-subtree definitions and delimiter calls can only reduce the body.
-expression = "7T+150"
-exact = false
-arities = [1, 2, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+# Exhaustive through n=4. At n=5,6 at most 34 shared nodes can be named
+# (30 nonroot positions above the terminal pairs, and four pair types).
+# All names cost one character. Both delimiter passes therefore keep
+# exactly the same nodes: a repeated split or terminal body costs >=5;
+# a twice-used pad over a name costs 3 or 4 and stays inline in both.
+# Other repeated pads pay. Each absent delimiter costs at most four
+# expansions, so charge 8 for X,Y and spell every W as the literal )m.
+#
+# Charge each terminal pair definition once (two split bodies of 7,
+# two pads of 5, two name delimiters each: 32 total), leaving unit
+# references. A single-use inline terminal also occurs only once: any
+# repeated ancestor enclosing its literal body is long enough to name.
+# In the remaining text complete every pad to a split with a dummy
+# subtree of the missing height. A split costs 3 syntax characters,
+# so adding its missing child pays even for the literal pad close.
+# Expand upper macros children first. A completed body of height k
+# above the terminals has length L=4*2^k-3; expanding u>=2 references
+# adds (u-1)(L-1)-3 characters, at least (u-1)*2^(k-1).
+# Thus the charged text fits 143+8+32+(2T-3), attained at n=5.
+#
+# At n=6 the completed tree has 16 four-bit slots. Only 12 can start
+# as distinct splits (ordered unequal pairs of the four terminals).
+# Every such literal occurs once before expansion, by the same naming
+# argument. Each initial pad or dummy slot costs >=1 extra character
+# to complete. Each new slot from macro expansion costs >=1 by the
+# inequality above. This subtracts at least 16-12=4 from the ceiling;
+# _smu_worst attains 304.
+#
+# At n=7 the shared keys at successive depths number at most
+# 1+2+4+8+16+4 (two incoming edges per shared key), still single letters.
+# Of 32 slots at most 12 are original splits, giving a deficit >=20.
+# Expanding any height >=2 macro adds >=7 beyond its new slot count;
+# completing any upper pad adds a dummy subtree costing >=5 per slot.
+# Otherwise only four-bit slots remain to price. With P pads, splits
+# beyond the second use of each type save 3 more each (4r-7 at r>=2).
+# This adds >=3 max(0,32-P-24). Charging W at most 4 instead of P
+# saves >=max(0,P-4): even at compact width naming pads only saves.
+# The two extras total >=4, so 436-24=412, attained by _smu_worst.
+#
+# At n=8 let r count shared depth-four nodes. There are <=16-r distinct
+# nodes there, hence <=16-r shared children: each needs two edges.
+# All depths together name <=1+2+4+16+16+4=43 keys, below 44 letters.
+# The two passes still keep the same nodes, so price compact delimiters
+# plus at most 12 for their definitions or expansions. After the 32
+# characters charged for terminal definitions, use unit terminal tokens.
+# Charge all four-bit definitions: 12 splits at 5+2, four pads at 3+2.
+# An inline split occurs once; an inline pad occurs at most twice, since
+# a repeated ancestor enclosing it has body length >=5 and is named.
+# Its excess over two unit references is at most 2*(3-1) <= 3+2.
+# Complete and expand the upper tree as above: T/4 unit references and
+# T/4-1 three-character splits. Total <=143+12+32+104+T-3=T+288.
+# At n=8 the 64-slot deficit >=64-12 also implies the looser 2T+156.
+# At n=9 price the DAG with every shared key named. For fixed delimiters,
+# the generator only shortens this encoding: each bottom-up inline choice
+# is priced while all its parents are still represented once. For an
+# omitted delimiter the forced DAG has no more occurrences than the
+# compact first pass (inlining copies bodies), hence at most four.
+# Charge 12 total for delimiter definitions or expansions as before.
+#
+# Let m be the distinct nodes at depth d. If Q earlier/current nodes
+# have >=a incoming edges, (a-1)Q+m <= 2^d: each level has at most
+# twice its previous node count in edges, and each shared key uses
+# a-1 extra edges. At depth 5, m<=32; depth 6 adds <=2m/a such keys.
+# Through depth 6 this gives <=32 shared keys (a=2) and <=21 with
+# three or more uses (a=3). The last two depths add <=16+4. Thus
+# at most 52 keys are named, and all beyond the first 44 have two uses
+# because names are assigned in decreasing use count.
+#
+# With unit names, completing and expanding the tree above its four-bit
+# slots saves at least one character per shared upper key in the forced
+# DAG versus the T+288 ceiling. Each long name costs four extra (two
+# delimiters and two uses). If there are L>0 long names, at least
+# 44+L-20=24+L keys are upper, and 24+L>=4L since L<=8.
+# Thus T+288 still holds. _smu_worst attains the smaller cap at n=7..9.
+# At n=10 test_ten_input_size_ceiling prices the four- and eight-bit
+# blocks by incoming edge count. At n=11 the same count handles twice-used
+# long names; test_frequent_long_names handles higher use counts. Rotating
+# 64 or 128 blocks gives the respective attaining programs. At n=12
+# twice-used pads supply the remaining inline savings; _smu_worst attains 4312.
+# At n=13 test_three_character_names accounts for the extra name digit.
+cases = [
+    { through = 2, expression = "138+13T/2" },
+    { through = 3, expression = "183" },
+    { through = 5, expression = "2T+180" },
+    { through = 6, expression = "304" },
+    { through = 9, expression = "min(2T+156,T+288)" },
+    { through = 11, expression = "min(T+312,2336)" },
+    { through = 13, expression = "min(T+216,7688)" },
+    { expression = "7T+150" },
+]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} (bounds n≥14)" }
 
 [semantic_evidence]
 version = 1

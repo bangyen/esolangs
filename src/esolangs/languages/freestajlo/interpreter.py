@@ -126,7 +126,8 @@ def _depth(stack: _Stack, depth: int, command: str) -> tuple[list[int], _Stack]:
     length, cells = stack
     if not 0 <= depth <= length:
         raise HaltError(
-            f"Freestajlo {command!r} reaches depth {depth} of a {length}-item stack"
+            f"Freestajlo {command!r} reaches depth {format_integer(depth)} "
+            f"of a {length}-item stack"
         )
     above = []
     for _ in range(depth):
@@ -143,6 +144,7 @@ class _Parser:
         self.code = code
         self.pos = 0
         self.ops: list[_Op] = []
+        self.blocks: list[int] = []
 
     def _emit(self, kind: str, arg: object, at: int) -> int:
         self.ops.append((kind, arg, at))
@@ -168,26 +170,31 @@ class _Parser:
             else:
                 return
 
-    def _block(self, command: str) -> None:
-        """Compile the ``{...}`` that must come next."""
-        if not self._next_is_block():
-            raise syntax_error(
-                f"Freestajlo {command!r} needs a {{block}}", f"write {command}{{...}}"
-            )
-        self.pos += 1
-        self.body(closing=True)
+    def _close_block(self, at: int) -> None:
+        start = self.blocks.pop()
+        kind, arg, opening = self.ops[start]
+        if kind == "if" and self._next_is_block():
+            self.blocks.append(self._emit("jump", 0, self.pos))
+            self.pos += 1
+        elif kind == "while":
+            self._emit("jump", start, at)
+        elif kind == "define":
+            self._emit("return", None, at)
+            self.ops[start] = ("define", (arg, len(self.ops)), opening)
+            return
+        self._patch(start, len(self.ops))
 
     def _next_is_block(self) -> bool:
         self._skip()
         return self.code[self.pos : self.pos + 1] == "{"
 
-    def body(self, *, closing: bool) -> None:
+    def body(self) -> None:
         """Compile commands up to the matching ``}``, or the end."""
         code = self.code
         while True:
             self._skip()
             if self.pos == len(code):
-                if closing:
+                if self.blocks:
                     raise syntax_error(
                         "a Freestajlo '{' block is never closed", "end it with '}'"
                     )
@@ -195,12 +202,13 @@ class _Parser:
             at, char = self.pos, code[self.pos]
             self.pos += 1
             if char == "}":
-                if not closing:
+                if not self.blocks:
                     raise syntax_error(
                         "a Freestajlo '}' has no matching '{'", "balance the braces"
                     )
-                return
-            self._command(char, at)
+                self._close_block(at)
+            else:
+                self._command(char, at)
 
     def _command(self, char: str, at: int) -> None:
         code = self.code
@@ -226,30 +234,18 @@ class _Parser:
             text = code[self.pos : end]
             self._emit("string", tuple(ord(c) for c in reversed(text)), at)
             self.pos = end + 1
-        elif char == "?":
-            test = self._emit("if", 0, at)
-            self._block("?")
-            if self._next_is_block():
-                skip = self._emit("jump", 0, self.pos)
-                self._patch(test, len(self.ops))
-                self.pos += 1
-                self.body(closing=True)
-                self._patch(skip, len(self.ops))
-            else:
-                self._patch(test, len(self.ops))
-        elif char == "@":
-            test = self._emit("while", 0, at)
-            self._block("@")
-            self._emit("jump", test, self.pos - 1)
-            self._patch(test, len(self.ops))
+        elif char in "?@":
+            if not self._next_is_block():
+                raise syntax_error(
+                    f"Freestajlo {char!r} needs a {{block}}", f"write {char}{{...}}"
+                )
+            self.pos += 1
+            self.blocks.append(self._emit("if" if char == "?" else "while", 0, at))
         elif char in _LETTERS:
             slot = _LETTERS.index(char)
             if self._next_is_block():
-                define = self._emit("define", (slot, 0), at)
                 self.pos += 1
-                self.body(closing=True)
-                self._emit("return", None, self.pos - 1)
-                self.ops[define] = ("define", (slot, len(self.ops)), at)
+                self.blocks.append(self._emit("define", slot, at))
             else:
                 self._emit("call", slot, at)
         elif char in _BINARY or char in _PLAIN or char in ",;":
@@ -269,7 +265,7 @@ class _Parser:
 def _parse(code: str) -> tuple[_Op, ...]:
     """Return the compiled ops of ``code``."""
     parser = _Parser(code)
-    parser.body(closing=False)
+    parser.body()
     return tuple(parser.ops)
 
 

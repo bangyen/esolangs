@@ -28,8 +28,11 @@ from .isa import (
     _ALL1,
     _ALL2,
     _CONSTS,
+    _ENCODING_PERIOD,
     _ONE_OPERAND,
     _ROTATE,
+    _SOURCE_BYTES,
+    _TRITS_PER_DIGIT,
     _WORD_TRITS,
     _WORDS,
     _ZERO_OPERAND,
@@ -42,7 +45,6 @@ from .isa import (
     _rot,
 )
 
-_ENCODING_PERIOD = len(_XLAT1)
 #: The labels in seed order (:func:`_seed_g`).
 _T_HUB_LABELS = "n01x"
 # Repeat over two equal halves of the encoding period. In each half,
@@ -63,7 +65,9 @@ _T_STUBS = {"x": "/<v"}
 #: 7..9.  With ``g``'s trit 3 at 2 and trit 4 at 0, trits 0, 1 are ``(1, 2)``,
 #: so both of a label's hubs, the value and its 0/1 swap, own two cells of
 #: a block no table cell enters.
-_SEED_CHAIN = "K0 K2 rot rot rot"
+# Reserve both uniform bit patterns so every label lies in an interior block.
+_LABEL_SEED_BITS = (len(_T_HUB_LABELS) + 1).bit_length()
+_SEED_CHAIN = "K0 K2" + " rot" * _LABEL_SEED_BITS
 # The hub and its return byte fit below the first fixed all-2 digit.
 _HUB_LOW_TRITS = 2
 # Fill the word from three adjacent blocks. Put the remainder in the
@@ -93,14 +97,15 @@ _LANE_WIDTH = 3**_LANE_TRITS
 _LANE_CHAIN = " ".join(["rot"] * _LANE_TRITS)
 # The missing digit (trits 6, 7) gives one 3**6-cell gap per top digit.
 _STUB_GAP_DIGIT = 1 + 2 * 3
-_STUB_GAP_WIDTH = 3**6
+_STUB_PREFIX_TRITS = 2 * _TRITS_PER_DIGIT
+_STUB_GAP_WIDTH: int = 3 ** (_WORD_TRITS - _STUB_PREFIX_TRITS)
 # A printable jump lands at most at 127. The constants take the first
 # two walked cells immediately above that region.
-_WALKED_START = 128
+_WALKED_START = _SOURCE_BYTES.stop + 1
 _T_LOW = (_WALKED_START, _WALKED_START + 1)
 # The bridge in top band 7 and the lower n operand both need g = 70.
 # Walk through the second occurrence, then align the reset to a period.
-_SHARED_BRIDGE_SEED = 7 * 3**2 + _STUB_GAP_DIGIT
+_SHARED_BRIDGE_SEED = _OPERAND_G["n"][0]
 _LAST_REQUIRED = _progression(
     _SHARED_BRIDGE_SEED, _WALKED_START, _WALKED_START + 2 * _ENCODING_PERIOD
 )[1]
@@ -159,13 +164,13 @@ _LABEL_MASKS = {
 
 def _table_char(h: int, label: str) -> int:
     """Rotate the label mask into instruction coordinates and take its low bit."""
-    shift = h % 94
+    shift = h % _ENCODING_PERIOD
     mask = _LABEL_MASKS[label]
-    valid = ((mask << shift) | (mask >> (94 - shift))) & _SOURCE_MASK
+    valid = ((mask << shift) | (mask >> (_ENCODING_PERIOD - shift))) & _SOURCE_MASK
     if not valid:
         raise AssertionError(f"no {label} character at {h}")
     offset = (valid & -valid).bit_length() - 1
-    return 33 + (offset - shift) % 94
+    return _SOURCE_BYTES.start + (offset - shift) % _ENCODING_PERIOD
 
 
 def _render_answers(
@@ -225,7 +230,9 @@ def _seed_label_chains(
             main.op("p", p)
 
 
-def _walker(used: set[int], lo: int = 128, hi: int = _ENTRY) -> Callable[..., int]:
+def _walker(
+    used: set[int], lo: int = _WALKED_START, hi: int = _ENTRY
+) -> Callable[..., int]:
     """Return an allocator of the least unused cell in ``lo..hi``.
 
     ``value`` asks for that ``g`` value; without one any cell will do.
@@ -288,7 +295,10 @@ def _seed_g(m: int) -> int:
     Trits 0..2 are 2 where ``m``'s bits are 1.  ``m`` in 1..6 sets some but
     not all, so no label's hubs reach the top block or fall below 6561.
     """
-    return 54 + sum(two for k, two in enumerate((2, 6, 18)) if m >> k & 1)
+    seed = 2
+    for k in reversed(range(_LABEL_SEED_BITS)):
+        seed = 3 * seed + 2 * ((m >> k) & 1)
+    return seed
 
 
 def _operand_cells() -> dict[str, tuple[int, ...]]:
@@ -296,7 +306,7 @@ def _operand_cells() -> dict[str, tuple[int, ...]]:
     middle = _progression(_BOOTSTRAP_W, _WALKED_START, _ENTRY)[0]
     cells = {
         lab: (
-            _progression(below, 128, middle)[-1],
+            _progression(below, _WALKED_START, middle)[-1],
             middle,
             _progression(above, middle + 1, _ENTRY)[0],
         )

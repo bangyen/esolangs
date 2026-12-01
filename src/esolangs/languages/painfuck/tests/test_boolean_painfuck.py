@@ -11,6 +11,7 @@ from esolangs.generation.shared_block import repeated_bank
 from esolangs.languages.painfuck import generator as boolean
 from esolangs.languages.painfuck.generator import _constant, _painfuck_shared, painfuck
 from esolangs.runtime.io import ScriptedIO
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -202,3 +203,8 @@ def _check_zero_fold_and_chain() -> None:
         steps += 1
     assert machine.io.getvalue() == "1"
     assert steps == execution(3, program) == 62
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Painfuck")

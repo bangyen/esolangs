@@ -105,9 +105,9 @@ def test_a_copy_matches_and_a_mutant_is_caught(tmp_path: Path) -> None:
     new = tracediff._load(_INTERPRETER, "tracediff_new")
     assert tracediff.differences(same, new, programs, runtime=_runtime()) == []
     source = _INTERPRETER.read_text(encoding="utf-8")
-    assert "(tape[ptr] + 1) % 256" in source
+    assert "(cell + 1) % 256" in source
     broken = tmp_path / "mutant.py"
-    broken.write_text(source.replace("(tape[ptr] + 1) % 256", "(tape[ptr] + 2) % 256"))
+    broken.write_text(source.replace("(cell + 1) % 256", "(cell + 2) % 256"))
     mutant = tracediff._load(broken, "tracediff_mutant")
     assert tracediff.differences(same, mutant, programs, runtime=_runtime())
 

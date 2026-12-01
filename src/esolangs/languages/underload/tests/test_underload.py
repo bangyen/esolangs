@@ -59,7 +59,7 @@ def test_halted_step_is_a_noop() -> None:
 
 
 def test_pure_advance_accepts_a_halt_and_whitespace() -> None:
-    assert _advance(("", 0, ())) == (("", 0, ()), None)
+    assert _advance(("", 0, None)) == (("", 0, None), None)
     assert _run(" \n") == ""
 
 

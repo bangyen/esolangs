@@ -322,11 +322,20 @@ def _match(
 
 def _substitute(expr: _Expr, bound: dict[str, _Expr]) -> _Expr:
     """Return ``expr`` with its variables replaced; it nests as deep as source."""
-    if isinstance(expr, _Var):
-        return bound[expr.name]
-    if isinstance(expr, str) or not expr:
-        return expr
-    return (_substitute(expr[0], bound), _substitute(expr[1], bound))
+    pending: list[_Expr | None] = [expr]
+    values: list[_Expr] = []
+    while pending:
+        item = pending.pop()
+        if item is None:
+            tail = values.pop()
+            values.append((values.pop(), tail))
+        elif isinstance(item, _Var):
+            values.append(bound[item.name])
+        elif isinstance(item, str) or not item:
+            values.append(item)
+        else:
+            pending.extend((None, item[1], item[0]))
+    return values.pop()
 
 
 def _render(expr: _Expr) -> str:

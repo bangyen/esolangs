@@ -128,7 +128,10 @@ def _checked_halted(halted: object) -> bool:
 
 
 def drive_until_repeat(
-    machine: SnapshotMachine, *, step: Callable[[], None] | None = None
+    machine: SnapshotMachine,
+    *,
+    step: Callable[[], None] | None = None,
+    key: Callable[[], Hashable] | None = None,
 ) -> CompletionReport:
     """Run to a halt or the first exact repeat without taking a dump step."""
     take_step = machine.step if step is None else step
@@ -141,7 +144,7 @@ def drive_until_repeat(
                 return HALTED_REPORT
             raise _invalid_halted()
         try:
-            snapshot = machine.snapshot
+            snapshot = machine.snapshot if key is None else key
         except AttributeError:
             snapshot = None
         if not callable(snapshot):
@@ -156,7 +159,9 @@ def drive_until_repeat(
             _check_snapshot_hash(state, InterpreterLimitError)
             raise
         if first != step_number:
-            cycle = _repeat_evidence(state, first, step_number, 1)
+            cycle = _repeat_evidence(
+                state if key is None else machine.snapshot(), first, step_number, 1
+            )
             return CompletionReport(Completion.PERIODIC, cycle)
         take_step()
 

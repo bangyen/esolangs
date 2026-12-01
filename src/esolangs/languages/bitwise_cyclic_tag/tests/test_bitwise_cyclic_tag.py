@@ -51,7 +51,7 @@ class TestTheOtherWikiExamples:
         deleted = ""
         for _ in range(10):
             read = machine.read
-            bit = machine.data[read]
+            bit = machine.live[0]
             machine.step()
             deleted += bit if machine.read != read else ""
         assert machine.halted
@@ -152,12 +152,7 @@ class TestContract(SnapshotContract, CycleContract, StateViewContract):
     machine = staticmethod(machine_factory(_Machine, IO))
     stepping_program = "00,11"
     halting_program = "0,1"
-    # A genuine snapshot revisit, which is narrower here than "does not
-    # halt": the read cursor only ever advances, so any program that deletes
-    # a bit reaches a state it has never been in.  ``11`` on a leading 0
-    # appends nothing and returns the pointer to where it started, so
-    # nothing at all changes -- the one shape that repeats.
-    looping_program = "11,0"
+    looping_program = "110,1"
     state_views = ("ip", "memory", "head", "read", "answer", "live")
     viewing_program = "00,11"
 
@@ -172,8 +167,19 @@ def test_workspace_drops_deleted_storage_but_keeps_the_answer():
     early, late = machines
     assert early.state != late.state
     assert early.workspace_snapshot() == late.workspace_snapshot()
-    late.data[late.state[1] - 1] = "0"
-    assert early.workspace_snapshot() != late.workspace_snapshot()
+    assert early.snapshot() == late.snapshot()
+    different = _Machine("0,001", ScriptedIO())
+    different.step()
+    assert early.workspace_snapshot() != different.workspace_snapshot()
+
+
+def test_repeating_append_delete_discards_consumed_bits():
+    machine = _Machine("110,1", ScriptedIO())
+    for _ in range(2000):
+        machine.step()
+    assert machine.read == 1000
+    assert machine.live == "1"
+    assert len(machine.data) == 1
 
 
 def test_raw_resource_witnesses_use_the_owned_projection(monkeypatch):

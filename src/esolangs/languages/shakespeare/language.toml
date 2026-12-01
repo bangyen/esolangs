@@ -63,6 +63,7 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+witnesses = "esolangs.languages.shakespeare.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Packing uses at most ceil(T/64) assignments, plus reads and multiplies.
@@ -77,20 +78,30 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}, reads, multiplies and packing assignments" }
 
 [resource_evidence.workspace]
-expression = "2T + bl(2n+ceil(T/64)+6) + bl(2n-1) + 4"
-exact = false
-arities = [1, 2, 3, 5]
+# AND keeps both the table and row divisor at T bits on the all-one input.
+cases = [
+    { through = 1, expression = "9" },
+    { expression = "2T + bl(2n+ceil(T/64)+6) + bl(2n-1) + 4" },
+]
+exact = true
+arities = [1, 2, 3, 5, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "16T + 7n^2 + 180n + 300"
-exact = false
-arities = [1, 2, 3, 5]
+# Each signed digit costs six characters plus 19 when nonzero.
+# Inversion adds 31 characters and lowers the maximum digit weight by one.
+cases = [
+    { through = 1, expression = "336" },
+    { through = 2, expression = "680" },
+    { expression = "31T/2+7n^2+147n+284+18ceil(T/64)" },
+]
+exact = true
+arities = [1, 2, 3, 5, 7]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

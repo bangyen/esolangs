@@ -122,10 +122,6 @@ class _Node:
     children: tuple[_Node, ...]
 
 
-#: A header line under construction: line number, text, lines under it.
-type _Raw = tuple[int, str, list[_Raw]]
-
-
 def _fail(line: int, message: str) -> ValueError:
     return ValueError(f"HQ9+ with headers: line {line + 1}: {message}")
 
@@ -160,22 +156,25 @@ def _header_lines(lines: list[str]) -> list[tuple[int, str]]:
 
 def _tree(lines: list[tuple[int, str]]) -> list[_Node]:
     """Nest the header lines by their 4-space indentation."""
-    roots: list[_Raw] = []
-    stack: list[_Raw] = []
+    roots: list[_Node] = []
+    stack: list[tuple[int, str, list[_Node]]] = []
+
+    def close_to(depth: int) -> None:
+        while len(stack) > depth:
+            line, body, children = stack.pop()
+            siblings = stack[-1][2] if stack else roots
+            siblings.append(_Node(body, line, tuple(children)))
+
     for line, text in lines:
         body = text.lstrip(" ")
         indent = len(text) - len(body)
-        if indent % 4 or indent // 4 > len(stack):
+        depth = indent // 4
+        if indent % 4 or depth > len(stack):
             raise _fail(line, "indentation is not one more multiple of 4")
-        del stack[indent // 4 :]
-        node: _Raw = (line, body, [])
-        (stack[-1][2] if stack else roots).append(node)
-        stack.append(node)
-
-    def freeze(node: _Raw) -> _Node:
-        return _Node(node[1], node[0], tuple(freeze(c) for c in node[2]))
-
-    return [freeze(r) for r in roots]
+        close_to(depth)
+        stack.append((line, body, []))
+    close_to(0)
+    return roots
 
 
 def _leaves(node: _Node) -> tuple[_Node, ...]:

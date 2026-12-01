@@ -13,6 +13,7 @@ bf_derivative = true
 [proof_status]
 labels = ["tree"]
 qualification = "equal cofactors share a layered DAG; OR uses a known-zero entry and holds its answer beside trailing input; width requests retain tree/spatial readers"
+definitions = ["N = layered DAG nodes", "A = goto-address digits", "S = exact size after elision"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 58, "1" = 58, "2" = 58, "3" = 58, "4" = 59, "5" = 59, "6" = 60, "7" = 12 }, source_units = 1024 }
@@ -127,19 +128,125 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # N counts layered nodes, A counts goto-address digits. Each node
 # pays 52 characters including line separators; the root saves 17.
 # The fixed climb and output tail add 840 plus both done-address widths and a 17-character landing.
+# For n=5,6, outside the gotos the normal layouts cost 1348 or
+# 1796 at full node count, minus 28 per missing node. Each goto
+# costs at most 15 chars. Dropping inputs leaves <=11 or <=19
+# nodes and adds at most 224 or 336 read chars. OR has a shorter
+# output tail and at most 2n-1 nodes.
+# At n=5 the full count is 19. A deficit of one still removes
+# >=10 gotos, a deficit of two removes >=6, and a deficit of
+# three removes the root goto. Larger deficits need no deduction.
+# At n=6 the full count is 35. Deficits of one, two or three
+# remove >=20, >=14 or >=14 gotos; deficits of four or five
+# remove at least seven. Larger deficits need no deduction.
+# For these counts, each matched child hides at most one unmatched
+# child. With k matched names a layer has at most k*k+k distinct
+# pairs (k activating a name), and a single surplus edge cannot
+# leave both edges of a parent taken.
+# At full n=5, 28 gotos is the only case that can reach 1755:
+# seven upper parents follow, eight distinct pairs select at
+# least three children, and 00 or 01 attaches out_0. With 28,
+# the hidden fourth name appears only on the right of a newly
+# selected left. Enumerate eight distinct eligible pairs, naming
+# the three selected symbols in first-occurrence order. Exclude
+# double elisions. Try all four positions of out_0. The 253470
+# pair sequences give at most 15 three-digit gotos, including
+# the four out_1 edges and the terminal jump.
+# At full n=6 all sixteen four-row pairs occur. Choose any four
+# owner positions and one or two elisions per owner. Each
+# two-row node has eight incoming edges before elision. Try
+# each placement and elision count of out_0. In both censuses,
+# emit chains in head level order: the root takes two lines,
+# other nodes four minus their elisions, and outputs 51 and
+# two. Price each surviving goto at its resolved address.
+# The six-input maximum is 2548; the five-input one is 1755.
+# At n=7,8,9 full layouts have 51,83,147 nodes and cost
+# 2244,3140,4932 before gotos. With d missing nodes those fixed
+# costs lose 28d and the internal matching counts are at least
+# 25-d,41-d,73-d by matching half each child layer. At n=7,8
+# the zero output elides one more for d<=7,11 respectively;
+# larger deficits are shorter even pricing all gotos. At n=9,
+# d=1 still matches four lower nodes and out_0, giving three
+# extra elisions. Dropping a read layer loses a full arity and
+# adds at most 448,672,896 read chars respectively.
+# Full layers leave at most 75,123,219 gotos: all upper parents
+# follow, the eight-row layer matches at least eight of sixteen
+# names, the four-row layer matches all four, and out_0 follows.
+# With these goto counts, all elisions are single. The eight
+# activations hide exactly one new right name each, and the
+# other eight-row pairs use only the eight visible left names.
+# The first two-row node is narrow and receives seven gotos.
+# At n=7,8, if out_0 is on that chain, it adds three short gotos
+# and the first two later upper heads are short (71 or 74 root
+# lines, next chain <=19 or <=22). If out_0 is elsewhere and
+# short, its two-row predecessor gives seven more. Otherwise
+# either a second two-row name is short or five upper heads fit
+# below 100 (at most 24+19+16+16+13 lines precede the fifth).
+# At least twelve gotos are short. Fewer than the full goto
+# count is already shorter even pricing all targets at width 3.
+# At n=9 up to 218 gotos is shorter: the first two-row node still
+# receives six short gotos. With 219, 56 repeated pairs must use
+# the visible names, so at least seven target the first four-row
+# name (49 pairs avoid it). Two short visible names force twenty.
+# If out_0 is on the root chain, the first later head is at 78.
+# It adds a short visible name if active; otherwise its 19 lines
+# leave a second short upper head. With out_0 elsewhere, another
+# short two-row node suffices. Without one, an active slot in
+# the first four later chains adds a short visible name; if all
+# are inactive the first five heads fit (27+19+16+16+13 lines).
+# Thus at least nineteen gotos are short, yielding 8198.
+# At n=10 let d be the deficit from 275 nodes and K count gotos.
+# There are 8516-28d fixed chars and 601-2d fixed lines. The
+# first wide line is 1000 and out_1 takes the last two lines.
+# Drops of whole read layers and OR are shorter. Internal
+# matching gives K<=414-d; for d>=5 this yields <=14727-43d.
+# At d<=4 the eight-row layer still selects >=11 names. The
+# four-row layer selects >=4 through d=3, >=3 at d=4. Upper
+# layers lose <=d matches and out_0 adds one. So K<=408-d
+# through d=3 and K<=405 at d=4. For d>=3 no branch label is
+# wide. At d=2 only one can be wide; it adds <=47, plus <=5
+# for outputs. This also suffices at d=1 when K<=403. For
+# d=1 and K>=404, k<=418-K eight-row names are selected, so
+# >=K-403 unselected four-row heads follow the upper ones.
+# Each takes >=4 lines, clearing all upper labels below 1000.
+# The wide premiums are at most k hidden refs, seven on one
+# two-row name, and five for outputs (at most 26 total).
+# At d=0, K<=419-k, k>=11. The 16-k hidden heads cost >=4
+# lines each, so the last visible start is <=953+3k. For
+# k=16 only three lines before out_1 can be wide; one label
+# adds <=47 via 2k nonactivations and k-1 activations.
+# For k<=15 no visible name is four-digit. With K<=407 there
+# are at most one wide hidden and one wide two-row name, so
+# at most (2k-15)+7+5 premiums. K<=406 is already shorter.
+# At K=408, k=11 and elisions are single. The first visible
+# name gets >=17 short refs (only four pairs missing), and
+# the first two-row name gets seven. The eight-line wide
+# window either holds two hidden heads without a successor
+# (<=8 refs), or one hidden and one two-row name (<=7 each).
+# Including outputs, the cap is 14636-24+19=14631.
+# At K=407, k=11 still has the 17 short visible refs. At
+# k=12 the first two-row name has seven. If out_0 attaches
+# there, it and the first later upper head add four. If any
+# other two-row name is short, it adds seven. Otherwise
+# out_0 is wide and the first three later heads are short.
+# An activation on one gives another short visible name,
+# so >=116-10^2 repeat edges are short. If all three are
+# inactive, the fourth head is also short. Thus >=11 are
+# short, yielding 14621+21-11=14631.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
+    { through = 10, expression = "S" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
-source_terms = { names = ["A", "N"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5]
+source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤4: layered DAG before fall-through" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤10" }
 
 [semantic_evidence]
 version = 1

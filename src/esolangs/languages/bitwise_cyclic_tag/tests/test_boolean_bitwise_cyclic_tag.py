@@ -122,7 +122,7 @@ def _check_constants() -> None:
                     )
                     io = ScriptedIO("7")
                     machine = _Machine(program.source, io)
-                    assert machine.data == [str(b) for b in bits] + [bit]
+                    assert machine.live == "".join(map(str, bits)) + bit
                     for count in range(n + 1):
                         assert machine.read == count
                         machine.step()

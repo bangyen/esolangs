@@ -74,7 +74,7 @@ type _Body = tuple[tuple[_Expr, ...], _Expr]
 
 
 class _Parser:
-    """Recursive descent over the prefix grammar; every form starts with a letter."""
+    """Parse the prefix grammar, where each form starts with a command letter."""
 
     def __init__(self, code: str) -> None:
         self.src = code
@@ -112,47 +112,80 @@ class _Parser:
             raise ValueError("Object disoriented class name is empty")
         return name
 
-    def rvalue(self) -> _Expr:
-        at = self.pos
-        c = self.take()
-        if c in _LVALUES:
-            return ("v", c)
-        if c in "zi":
-            return (c,)
-        if c == "f":
-            return ("f", self.rvalue(), self.rvalue())
-        if c == "n":
-            return ("n", self.body(), self.rvalue(), self.rvalue())
-        if c == "l":
-            return ("l", self.name())
-        raise ValueError(
-            f"Object disoriented {c!r} at {at} is not an object; "
-            "the objects are a b s t p z i f n l"
-        )
-
-    def body(self) -> _Body:
-        stmts: list[_Expr] = []
+    def constructor(self) -> tuple[_Body, _Expr, _Expr]:
+        """Read the body and two members, suspending unfinished prefix forms."""
+        pending: list[tuple[str, Any]] = []
+        statements: list[_Expr] = []
+        in_body = True
         while True:
-            c = self.peek()
-            if c == "r":
-                self.take()
-                return tuple(stmts), self.rvalue()
-            if c == "c":
-                self.take()
-                source = self.rvalue()
-                at = self.pos
-                dest = self.take()
-                if dest not in _LVALUES:
-                    raise ValueError(
-                        f"Object disoriented {dest!r} at {at} cannot be written; "
-                        "c writes a b s t p"
-                    )
-                stmts.append(("c", source, dest))
-            elif c == "o":
-                self.take()
-                stmts.append(("o", self.rvalue()))
+            at = self.pos
+            c = self.take()
+            if in_body:
+                at = self.pos - 1
+                if c == "r":
+                    pending.append(("return", statements))
+                else:
+                    op = c if c in "co" else "x"
+                    pending.append(("statement", (statements, op)))
+                if c in "rco":
+                    at = self.pos
+                    c = self.take()
+                in_body = False
+            if c == "n":
+                statements = []
+                in_body = True
+                continue
+            if c == "f":
+                pending.append(("function", None))
+                continue
+            value: _Expr
+            if c in _LVALUES:
+                value = ("v", c)
+            elif c in "zi":
+                value = (c,)
+            elif c == "l":
+                value = ("l", self.name())
             else:
-                stmts.append(("x", self.rvalue()))
+                raise ValueError(
+                    f"Object disoriented {c!r} at {at} is not an object; "
+                    "the objects are a b s t p z i f n l"
+                )
+            while pending:
+                action, saved = pending.pop()
+                if action == "function":
+                    pending.append(("argument", value))
+                    break
+                if action == "argument":
+                    value = ("f", saved, value)
+                elif action == "statement":
+                    statements, op = saved
+                    if op == "c":
+                        at = self.pos
+                        dest = self.take()
+                        if dest not in _LVALUES:
+                            raise ValueError(
+                                f"Object disoriented {dest!r} at {at} "
+                                "cannot be written; "
+                                "c writes a b s t p"
+                            )
+                        statements.append((op, value, dest))
+                    else:
+                        statements.append((op, value))
+                    in_body = True
+                    break
+                elif action == "return":
+                    pending.append(("first", (tuple(saved), value)))
+                    break
+                elif action == "first":
+                    pending.append(("second", (saved, value)))
+                    break
+                elif action == "second":
+                    body, first = saved
+                    if not pending:
+                        return body, first, value
+                    value = ("n", body, first, value)
+            else:
+                raise AssertionError("constructor missing a continuation")
 
     def program(self) -> dict[str, tuple[_Body, _Expr, _Expr]]:
         classes: dict[str, tuple[_Body, _Expr, _Expr]] = {}
@@ -163,7 +196,7 @@ class _Parser:
             name = self.name()
             if name in classes:
                 raise ValueError(f"Object disoriented class {name!r} is defined twice")
-            classes[name] = (self.body(), self.rvalue(), self.rvalue())
+            classes[name] = self.constructor()
         if "main" not in classes:
             raise ValueError("Object disoriented program defines no 'main' class")
         return classes
@@ -176,7 +209,8 @@ class _Compiler:
         self.classes = classes
         self.codes: list[tuple[_Op, ...]] = []
         self.code_ids: dict[tuple[_Op, ...], int] = {}
-        self.expanding: list[str] = []
+        self.expanding: set[str] = set()
+        self.expansions: dict[str, tuple[_Op, ...]] = {}
 
     def intern(self, ops: tuple[_Op, ...]) -> int:
         if ops not in self.code_ids:
@@ -185,57 +219,77 @@ class _Compiler:
         return self.code_ids[ops]
 
     def function(self, body: _Body) -> int:
-        stmts, ret = body
+        """Emit nested bodies in operand order, interning each at its return."""
         ops: list[_Op] = []
-        for stmt in stmts:
-            self.value(stmt[1], ops)  # type: ignore[arg-type]
-            if stmt[0] == "c":
-                ops.append(("copy", stmt[2]))
-            elif stmt[0] == "o":
-                ops.append(("out", 0))
+        pending: list[tuple[str, Any]] = [("body", body)]
+        while pending:
+            action, arg = pending.pop()
+            if action == "body":
+                stmts, ret = arg
+                pending.extend((("emit", ("ret", 0)), ("value", ret)))
+                for stmt in reversed(stmts):
+                    op = (
+                        ("copy", stmt[2])
+                        if stmt[0] == "c"
+                        else ("out" if stmt[0] == "o" else "drop", 0)
+                    )
+                    pending.extend((("emit", op), ("value", stmt[1])))
+            elif action == "emit":
+                ops.append(arg)
+            elif action == "new":
+                pending.extend((("intern", ops), ("body", arg)))
+                ops = []
+            elif action == "intern":
+                code = self.intern(tuple(ops))
+                ops = arg
+                ops.append(("new", code))
+            elif action == "leave":
+                name, start = arg
+                self.expanding.remove(name)
+                # Bound retained copies along a long chain of distinct classes.
+                if len(ops) - start <= 64:
+                    self.expansions[name] = tuple(ops[start:])
             else:
-                ops.append(("drop", 0))
-        self.value(ret, ops)
-        ops.append(("ret", 0))
+                kind = arg[0]
+                if action == "reference":
+                    if kind == "v":
+                        ops.append(("ref", arg[1]))
+                        continue
+                    pending.append(("emit", ("tmp", 0)))
+                if kind == "v":
+                    ops.append(("get", arg[1]))
+                elif kind in ("i", "z"):
+                    ops.append(("in" if kind == "i" else "z", 0))
+                elif kind == "f":
+                    pending.extend(
+                        (
+                            ("emit", ("call", 0)),
+                            ("reference", arg[2]),
+                            ("reference", arg[1]),
+                        )
+                    )
+                else:
+                    if kind == "l":
+                        name = arg[1]
+                        if name in self.expansions:
+                            ops.extend(self.expansions[name])
+                            continue
+                        if name not in self.classes:
+                            raise ValueError(
+                                f"Object disoriented class {name!r} is not defined"
+                            )
+                        if name in self.expanding:
+                            raise ValueError(
+                                f"Object disoriented class {name!r} instantiates "
+                                "itself in its members"
+                            )
+                        self.expanding.add(name)
+                        pending.append(("leave", (name, len(ops))))
+                        nested, a, b = self.classes[name]
+                    else:
+                        _, nested, a, b = arg
+                    pending.extend((("new", nested), ("value", b), ("value", a)))
         return self.intern(tuple(ops))
-
-    def place(self, expr: _Expr, ops: list[_Op]) -> None:
-        """Push a reference: the variable's own place, or a fresh temporary."""
-        if expr[0] == "v":
-            ops.append(("ref", expr[1]))
-        else:
-            self.value(expr, ops)
-            ops.append(("tmp", 0))
-
-    def value(self, expr: _Expr, ops: list[_Op]) -> None:
-        kind = expr[0]
-        if kind == "v":
-            ops.append(("get", expr[1]))
-        elif kind == "z":
-            ops.append(("z", 0))
-        elif kind == "i":
-            ops.append(("in", 0))
-        elif kind == "f":
-            self.place(expr[1], ops)  # type: ignore[arg-type]
-            self.place(expr[2], ops)  # type: ignore[arg-type]
-            ops.append(("call", 0))
-        elif kind == "n":
-            self.value(expr[2], ops)  # type: ignore[arg-type]
-            self.value(expr[3], ops)  # type: ignore[arg-type]
-            ops.append(("new", self.function(expr[1])))  # type: ignore[arg-type]
-        else:
-            name = expr[1]
-            if name not in self.classes:
-                raise ValueError(f"Object disoriented class {name!r} is not defined")
-            if name in self.expanding:
-                raise ValueError(
-                    f"Object disoriented class {name!r} instantiates itself "
-                    "in its members"
-                )
-            self.expanding.append(name)
-            body, a, b = self.classes[name]
-            self.value(("n", body, a, b), ops)
-            self.expanding.pop()
 
 
 #: ``0`` is ``z``; any other object is ``(code, a, b)``.
@@ -402,12 +456,23 @@ _WORKSPACE_MODEL = WorkspaceModel(
 type _Image = tuple[_Program, int]
 
 
+def _builtin_codes() -> tuple[tuple[_Op, ...], ...]:
+    compiler = _Compiler({})
+    compiler.function(((), ("z",)))
+    compiler.function(((("x", ("f", ("v", "p"), ("z",))),), ("z",)))
+    return tuple(compiler.codes)
+
+
+_BUILTINS = _builtin_codes()
+
+
 def _prepare_source(code: str) -> _Image:
     compiler = _Compiler(_Parser(code).program())
-    compiler.function(((), ("z",)))  # z's body: code 0
-    one = compiler.function(((("x", ("f", ("v", "p"), ("z",))),), ("z",)))
+    zero, one = _BUILTINS
+    compiler.intern(zero)
+    one_id = compiler.intern(one)
     boot = compiler.function(((("x", ("f", ("l", "main"), ("z",))),), ("z",)))
-    return _Program(tuple(compiler.codes), (one, 0, 0)), boot
+    return _Program(tuple(compiler.codes), (one_id, 0, 0)), boot
 
 
 class _Machine:

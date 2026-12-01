@@ -176,11 +176,17 @@ def _value(arg: _Arg, variables: Mapping[str, _Value], cell: int) -> _Value:
     return arg
 
 
-def _resolve_name(arg: _Named, variables: Mapping[str, _Value], cell: int) -> str:
-    name = _value(arg.source, variables, cell)
-    if not isinstance(name, str) or not _NAME.fullmatch(name):
+def _checked_name(value: _Value) -> str:
+    if not isinstance(value, str) or not _NAME.fullmatch(value):
         raise HaltError("a dynamic variable name must be a valid variable name string")
-    return name
+    return value
+
+
+def _resolve_name(arg: _Named, variables: Mapping[str, _Value], cell: int) -> str:
+    value = _value(arg.source, variables, cell)
+    for _ in range(arg.depth - 1):
+        value = variables.get(_checked_name(value), NULL)
+    return _checked_name(value)
 
 
 def _cell_value(value: _Value) -> int:

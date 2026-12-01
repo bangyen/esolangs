@@ -6,7 +6,11 @@ from collections.abc import Iterable, Sequence
 from functools import cache
 from typing import NamedTuple
 
-PHASES = range(7)
+from .packed_layout import _PRIMARY_MASK
+
+_NODE_LIMIT = 400_000
+# The selector cover ends before the all-inverted printer configuration.
+PHASES = range(_PRIMARY_MASK)
 ALL_PHASES = sum(1 << phase for phase in PHASES)
 _TERMINALS = ALL_PHASES + 1
 type _Node = tuple[int, int, int]
@@ -34,6 +38,10 @@ class Diagram:
     def size(self) -> int:
         """Return the number of allocated terminals and decisions."""
         return len(self._nodes)
+
+    def next_compaction(self) -> int:
+        """Reserve half the remaining capacity for the next bucket."""
+        return (self.size + self._limit) // 2
 
     def node(self, variable: int, low: int, high: int) -> int:
         """Intern the reduced node and return its arena ID."""

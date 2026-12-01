@@ -81,12 +81,13 @@ construction = "esolangs.languages.false.generator:false_request"
 witnesses = "esolangs.languages.false.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "9T/2 + 5n - 7"
-exact = false
-arities = [4, 6]
-first = 4
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.false.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 6]
+first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: formula budget or diagram path" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E prices the longest feasible command path" }
 
 [resource_evidence.workspace]
 # A cached expression call can nest inside its parent's frame. Allow two frames per input.
@@ -99,12 +100,21 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. A/B lookup routes, C cached lambda, S non-input stores" }
 
 [resource_evidence.scaling]
-expression = "9T/2+5n-7"
-exact = false
-arities = [4, 6]
+# Packed lookup costs 5 per input, 50 for the power and output,
+# 11 per 32-row literal and 6 per branch. Projection costs two
+# characters for a discarded read and can only shrink the selection.
+# Up to four essential inputs need at most 53 chars after reads:
+# ten for the initial power, 31 for the factors, five for one
+# literal and seven for output. Constant trees drain and print.
+cases = [
+    { through = 4, expression = "68" },
+    { expression = "5n+44+17T/32" },
+]
+exact = true
+arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} through n=15" }
 
 [semantic_evidence]
 version = 1

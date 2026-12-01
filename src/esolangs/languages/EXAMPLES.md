@@ -69,6 +69,7 @@ don't edit by hand.
 | `for_thorn/forþ.txt` | Forþ | `0001` | `01` | 0 1 | '0' |
 | `fractran/fractran.txt` | FRACTRAN | `0001` | `01` | embedded 01 | '1' |
 | `freestajlo/freestajlo.txt` | Freestajlo | `0001` | `01` | 0 1 | '0' |
+| `globe/globe.txt` | Globe | `0001` | `01` | embedded 01 | '0' |
 | `grapheme/grapheme.txt` | Grapheme | `0001` | `01` | % A | '0' |
 | `gridscript/gridscript.txt` | GridScript | `0001` | `01` | 0 1 | '0' |
 | `home_row/home-row.txt` | Home Row | `0001` | `01` | embedded 01 | '0' |
@@ -94,6 +95,7 @@ don't edit by hand.
 | `onecode_fergusq/onecode-fergusq.txt` | Onecode (Fergusq) | `0001` | `01` | 01 | '0' |
 | `painfuck/painfuck.txt` | Painfuck | `0001` | `01` | 0 1 | '0' |
 | `parenthesys/parenthesys.txt` | Parenthesys | `0001` | `01` | 0 1 | '0' |
+| `pd_na/pd.na.txt` | Pd.NA | `0001` | `01` | 01 | '0' |
 | `piet/piet.png` | Piet | `0001` | `01` | 0 1 | '0' |
 | `pilas/pilas.txt` | Pilas | `0001` | `01` | 01 | '0' |
 | `pointless/pointless.txt` | Pointless | `0001` | `01` | 01 | '0' |
@@ -120,10 +122,12 @@ don't edit by hand.
 | `suffolk/suffolk.txt` | Suffolk | `0001` | `01` | 01 | '0' |
 | `super_snusp/super-snusp.txt` | Super SNUSP | `0001` | `01` | 01 | '0' |
 | `taglate/taglate.txt` | Taglate | `0001` | `01` | 01 | '0' |
+| `thing_of_shock/thing-of-shock.txt` | Thing of Shock | `0001` | `01` | embedded 01 | '0' |
 | `thisthat/thisthat.txt` | thisthat | `0001` | `01` | 01 | '0' |
 | `thue/thue.txt` | Thue | `0001` | `01` | 0 1 | '0' |
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
+| `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[]' |
 | `unary/unary.txt.gz` | Unary | `0001` | `01` | '\x00ÿ' | not the answer -- see note |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
@@ -147,6 +151,7 @@ don't edit by hand.
 - **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
 - **fargo** -- Fargo reads one number whose bits are the inputs, so the committed input is the row index rather than a bit per line
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents of n primes in the starting value, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
+- **globe** -- Inputs are A or B symbols in the initial string; the program prints the answer as '0' or '1'.
 - **grapheme** -- input bits are spelled % and A: a line starting with A is a 1 and any other line a 0, so a 0/1 line reads as 0 and the program answers the all-zeros row; esolangs encode-inputs spells them
 - **inject** -- send terminates each line, so the answer ends in a newline
 - **intercal** -- INTERCAL READ OUT prints a lone overbar for zero and I for one
@@ -164,5 +169,7 @@ don't edit by hand.
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
 - **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
+- **thing-of-shock** -- Inputs are starting counters; the answer is one node's counter read at tick 4m+3.
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
+- **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [1] for one, [] for zero
 - **unary** -- Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.

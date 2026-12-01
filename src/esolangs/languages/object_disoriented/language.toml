@@ -88,14 +88,13 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: one tree path, 76 ops a level" }
 
 [resource_evidence.workspace]
-# Frames alternate short and branch bodies. B returns before branch descent.
-expression = "(6n+8)bl(C)+(n+2)bl(16n+40)+8bl(6n+9)+6bit_stride(15,6,n+1)+24n+68+bl(n)"
-source_terms = { names = ["C"], provider = "esolangs.languages.object_disoriented.tests.formulas:workspace_terms" }
-exact = false
+expression = "P + 14 + bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.object_disoriented.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}. C counts built-ins and each object or class form" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P sums frame, store and extent peaks" }
 
 [resource_evidence.scaling]
 cases = [

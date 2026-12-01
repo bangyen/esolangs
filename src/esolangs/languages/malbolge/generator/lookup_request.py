@@ -8,16 +8,18 @@ from typing import NamedTuple
 
 from esolangs.languages.malbolge.generator.isa import _ACTIVE
 from esolangs.languages.malbolge.generator.packed import (
-    _LEFT_OPERAND,
-    _RIGHT_OPERAND,
     _SAFE_LEFT_OP,
     _SAFE_RIGHT_OPS,
     _SOURCE_OPS,
     _decoder,
     _selector_groups,
 )
+from esolangs.languages.malbolge.generator.packed_layout import (
+    _LEFT_OPERAND,
+    _RIGHT_OPERAND,
+)
 
-from .lookup_diagram import PHASES, Checkpoint, Diagram
+from .lookup_diagram import _NODE_LIMIT, PHASES, Checkpoint, Diagram
 from .lookup_elimination import Factor, eliminate, reconstruct
 from .lookup_geometry import Geometry, geometry
 from .lookup_independent import (
@@ -35,18 +37,23 @@ from .lookup_independent import (
     scopes,
     shared_alphabet_scopes,
 )
-from .packed_layout import (
+from .lookup_layout import (
     _LOOKUP,
+    _LOOKUP_CENTER_LANE,
+    _LOOKUP_STRIDE,
+)
+from .packed_layout import (
     _ONE_HUB,
+    _PRIMARY_MASK,
 )
 
-_OUTPUT = 4
-_PAIR_BRANCH = (5, 0)
+# Synthetic variables sort after the physical lookup lanes.
+_OUTPUT = _LOOKUP_STRIDE
+_PAIR_BRANCH = (_OUTPUT + 1, 0)
 _PAIR_GUARDS = {_LEFT_OPERAND: (_SAFE_LEFT_OP, 0), _RIGHT_OPERAND: (_SAFE_RIGHT_OPS, 1)}
 _PHASE_BLOCKS = tuple(
     sum(1 << phase for phase in block) for block in batched(PHASES, 2)
 )
-_NODE_LIMIT = 400_000
 
 
 class SelectorBits(NamedTuple):
@@ -140,11 +147,11 @@ def prepare(physical: int | None = None) -> Prepared:
     decoder = _decoder()
     independent = _independent()
     known = {
-        _coordinate(a % 3, a): int(
+        _coordinate(a % _LOOKUP_STRIDE, a): int(
             decoder.hubs[independent[a - _LOOKUP.start]] == _ONE_HUB
         )
         for a, domain in geo.glyphs.items()
-        if a % 3 != 1 and domain
+        if a % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE and domain
     }
     fixed = fixed_colors(geo)
     roles = scopes(geo, fixed)
@@ -160,7 +167,7 @@ def prepare(physical: int | None = None) -> Prepared:
         occupied = decoder.occupied[word]
         guard = _PAIR_GUARDS.get(word)
         allowed = (_ACTIVE,) if guard is None else (_ACTIVE, guard[0])
-        for answer in range(8):
+        for answer in range(_PRIMARY_MASK + 1):
             if answer & occupied != answer:
                 continue
             if physical is not None and word == _RIGHT_OPERAND and answer != physical:

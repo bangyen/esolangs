@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator, Iterator
 from fractions import Fraction
 from typing import Literal, NamedTuple
 
@@ -152,10 +153,30 @@ _BINARY = frozenset("+-*/=<>&|^")
 
 
 def _parse_expr(p: _Parser) -> _Expr:
+    """Resume the enclosing expression after each list element or call argument."""
+    frames = [_expression(p)]
+    value: _Expr | None = None
+    while frames:
+        try:
+            if value is None:
+                next(frames[-1])
+            else:
+                frames[-1].send(value)
+        except StopIteration as done:
+            frames.pop()
+            value = done.value
+        else:
+            frames.append(_expression(p))
+            value = None
+    assert value is not None
+    return value
+
+
+def _expression(p: _Parser) -> Generator[None, _Expr, _Expr]:
     """Parse an expression: an operand, then ``op operand`` pairs, left to right."""
     if p.expression_syntax == "postfix":
-        return _parse_postfix(p)
-    node = _parse_operand(p)
+        return (yield from _parse_postfix(p))
+    node = yield from _parse_operand(p)
     while True:
         c = p.peek()
         if c not in _BINARY:
@@ -165,10 +186,10 @@ def _parse_expr(p: _Parser) -> _Expr:
         # the only place a leading '-' could be a negation.  Alight has no
         # unary minus, so there is no ambiguity to resolve.
         p.pos += 1
-        node = _Bin("bin", c, node, _parse_operand(p))
+        node = _Bin("bin", c, node, (yield from _parse_operand(p)))
 
 
-def _parse_postfix(p: _Parser) -> _Expr:
+def _parse_postfix(p: _Parser) -> Generator[None, _Expr, _Expr]:
     """Parse one postfix expression, stopping at an argument delimiter."""
     stack: list[_Expr] = []
     while (char := p.peek()) and char not in ",}]":
@@ -184,20 +205,20 @@ def _parse_postfix(p: _Parser) -> _Expr:
                 else _Bin("bin", char, stack.pop(), right)
             )
         else:
-            stack.append(_parse_operand(p))
+            stack.append((yield from _parse_operand(p)))
     if len(stack) != 1:
         raise Hint.EXPRESSION.error("postfix expression must leave one value")
     return stack[0]
 
 
-def _parse_operand(p: _Parser) -> _Expr:
+def _parse_operand(p: _Parser) -> Generator[None, _Expr, _Expr]:
     """Parse one operand: a literal, a list, a ``!``, a call, or a variable."""
     c = p.peek()
     if c == "":
         raise Hint.OPERAND.error("expression ends early")
     if c == "!":
         p.pos += 1
-        return _Not("not", _parse_operand(p))
+        return _Not("not", (yield from _parse_operand(p)))
     if c == "'":
         p.pos += 1
         if p.pos >= len(p.text):  # pragma: no cover - _scan catches it first
@@ -226,12 +247,12 @@ def _parse_operand(p: _Parser) -> _Expr:
         return _List("list", chars)
     if c == "[":
         p.pos += 1
-        return _List("list", _parse_args(p, "]"))
+        return _List("list", (yield from _parse_args(p, "]")))
     start = p.pos
     name = p.word()
     if name and p.peek() == "{":
         p.pos += 1
-        return _Call("call", name, _parse_args(p, "}"))
+        return _Call("call", name, (yield from _parse_args(p, "}")))
     p.pos = start
     if (c.isdecimal() and name.isdecimal()) or c == ".":
         return _Num("num", _parse_number(p))
@@ -261,14 +282,14 @@ def _parse_number(p: _Parser) -> Fraction:
         ) from None
 
 
-def _parse_args(p: _Parser, close: str) -> list[_Expr]:
+def _parse_args(p: _Parser, close: str) -> Generator[None, _Expr, list[_Expr]]:
     """Read a comma-separated argument or element list up to ``close``."""
     args: list[_Expr] = []
     if p.peek() == close:
         p.pos += 1
         return args
     while True:
-        args.append(_parse_expr(p))
+        args.append((yield))
         c = p.peek()
         if c == close:
             p.pos += 1
@@ -309,46 +330,69 @@ def _command_expr(
     return expr
 
 
+def _postorder(expr: _Expr) -> Iterator[_Expr]:
+    """Visit each argument before its enclosing expression, left to right."""
+    pending = [(expr, False)]
+    while pending:
+        node, ready = pending.pop()
+        if ready or isinstance(node, (_Num, _Var, _SpecialNode, _Val)):
+            yield node
+            continue
+        pending.append((node, True))
+        if isinstance(node, _Bin):
+            pending.extend(((node.right, False), (node.left, False)))
+        elif isinstance(node, _Not):
+            pending.append((node.operand, False))
+        else:
+            children = node.items if isinstance(node, _List) else node.args
+            pending.extend((child, False) for child in reversed(children))
+
+
+def _rebuild(node: _Expr, operands: list[_Expr]) -> _Expr:
+    """Pop processed children; reuse the node when its children are unchanged."""
+    if isinstance(node, _Bin):
+        right, left = operands.pop(), operands.pop()
+        if left is not node.left or right is not node.right:
+            return _Bin("bin", node.op, left, right)
+    elif isinstance(node, _Not):
+        operand = operands.pop()
+        if operand is not node.operand:
+            return _Not("not", operand)
+    elif isinstance(node, (_List, _Call)):
+        children = node.items if isinstance(node, _List) else node.args
+        if children:
+            start = len(operands) - len(children)
+            items = operands[start:]
+            del operands[start:]
+            if any(a is not b for a, b in zip(items, children, strict=True)):
+                return (
+                    _List("list", items)
+                    if isinstance(node, _List)
+                    else _Call("call", node.name, items)
+                )
+    return node
+
+
 def _replace_first(expr: _Expr, value: _Value) -> tuple[_Expr, bool]:
     """Return ``expr`` with its first call replaced, and whether one was."""
-    if isinstance(expr, (_Num, _Val, _SpecialNode, _Var)):
-        return expr, False
-    if isinstance(expr, _Not):
-        inner, done = _replace_first(expr.operand, value)
-        return _Not("not", inner), done
-    if isinstance(expr, _Bin):
-        left, done = _replace_first(expr.left, value)
-        if done:
-            return _Bin("bin", expr.op, left, expr.right), True
-        right, done = _replace_first(expr.right, value)
-        return _Bin("bin", expr.op, left, right), done
-    items = expr.items if isinstance(expr, _List) else expr.args
-    # A copy: replacing in place up to the first call keeps the unprocessed
-    # tail, which an early return must not drop.
-    children = list(items)
-    for i, child in enumerate(children):
-        children[i], done = _replace_first(child, value)
-        if done:
-            if isinstance(expr, _List):
-                return _List("list", children), True
-            return _Call("call", expr.name, children), True
-    if isinstance(expr, _List):
-        return _List("list", children), False
-    return _Val("val", value), True
+    operands: list[_Expr] = []
+    done = False
+    for original in _postorder(expr):
+        node = _rebuild(original, operands)
+        if isinstance(node, _Call) and not done:
+            node = _Val("val", value)
+            done = True
+        operands.append(node)
+    return operands.pop(), done
 
 
 def _first_call_or_none(expr: _Expr, name: str) -> _Call | None:
-    """Return the leftmost ``call`` to ``name``, or None if there is none."""
-    if isinstance(expr, (_Num, _Val, _SpecialNode, _Var)):
-        return None
-    if isinstance(expr, _Not):
-        children = [expr.operand]
-    elif isinstance(expr, _Bin):
-        children = [expr.left, expr.right]
-    else:
-        children = expr.items if isinstance(expr, _List) else expr.args
-    for child in children:
-        found = _first_call_or_none(child, name)
-        if found is not None:
-            return found
-    return expr if isinstance(expr, _Call) and expr.name == name else None
+    """Return the leftmost call to ``name`` after its arguments."""
+    return next(
+        (
+            node
+            for node in _postorder(expr)
+            if isinstance(node, _Call) and node.name == name
+        ),
+        None,
+    )

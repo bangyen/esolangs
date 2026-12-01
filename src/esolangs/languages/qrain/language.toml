@@ -62,43 +62,36 @@ construction = "esolangs.languages.qrain.generator:qrain_request"
 witnesses = "esolangs.languages.qrain.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-cases = [
-    { through = 1, expression = "43" },
-    { through = 2, expression = "74" },
-    { through = 3, expression = "103" },
-    { expression = "36n + 60" },
-]
-exact = [1, 2, 3]
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.qrain.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, exact n≤3" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible queue route" }
 
 [resource_evidence.workspace]
-cases = [
-    { through = 1, expression = "26" },
-    { through = 2, expression = "42" },
-    { through = 3, expression = "54" },
-    { expression = "bl(L)+(2n+4)bl(2n+2)+9n+bl(n)+10" },
-]
-exact = [1, 2, 3]
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.qrain.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, exact n≤3" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks on a feasible queue route" }
 
 [resource_evidence.scaling]
 cases = [
     { through = 1, expression = "53" },
     { through = 2, expression = "97" },
     { through = 3, expression = "175" },
+    { through = 4, expression = "310" },
     { expression = "29T + 10n + 25" },
 ]
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact n≤3" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact n≤4" }
 
 [semantic_evidence]
 version = 1

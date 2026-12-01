@@ -77,6 +77,7 @@ def eliminate(
     """Project a bucket after each variable to avoid a global conjunction."""
     pending = list(factors)
     history: list[tuple[int, tuple[int, ...]]] = []
+    compact_at = arena.next_compaction()
     for variable in order:
         bucket = take_bucket(arena, pending, variable)
         if bucket is None:
@@ -87,10 +88,11 @@ def eliminate(
             return Witness(0, [])
         pending.append(Factor(bucket.remaining_scope, projected))
         history.append((variable, bucket.roots))
-        if arena.size > 160_000 and len(history) % 3 == 0:
+        if arena.size >= compact_at:
             remap = arena.compact(
                 [*(r for _, r in pending), *(r for _, rs in history for r in rs)]
             )
+            compact_at = arena.next_compaction()
             pending = [Factor(scope, remap[root]) for scope, root in pending]
             history = [(v, tuple(remap[root] for root in rs)) for v, rs in history]
     assert all(not factor.scope for factor in pending)

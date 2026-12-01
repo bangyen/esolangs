@@ -176,6 +176,10 @@ def _tokens(code: str) -> tuple[str, ...]:
     return words
 
 
+def _accepted(byte: int, acc: int, moduli: MammalianModuli) -> int:
+    return (byte ^ acc) % moduli.cell_modulus
+
+
 def _advance(
     state: _State,
     n: int,
@@ -214,7 +218,7 @@ def _advance(
             return (arrays, ptr, acc, ind, True)
         ind = target if moduli.leapfrog_resume == "after" else target - 1
     elif n == 8 and byte is not None:
-        head = (*arrays[0], (byte ^ acc) % moduli.cell_modulus)
+        head = (*arrays[0], _accepted(byte, acc, moduli))
         arrays = (head, *arrays[1:])
 
     return (arrays, ptr, acc, ind + 1, halted)
@@ -262,10 +266,23 @@ class _Machine:
         )
         self.moduli, self.tokens = image
         self.io = io
-        self.lst: _Arrays = tuple((0,) for _ in range(_ARRAYS))
+        self._accepted_tail: list[int] = []
+        self._arrays: _Arrays = tuple((0,) for _ in range(_ARRAYS))
         self.ind = self.ptr = self.acc = 0
         self._halted_by_command = False
         self._writer = _BufferedOutput()
+
+    @property
+    def lst(self) -> _Arrays:
+        if self._accepted_tail:
+            self._arrays = ((*self._arrays[0], *self._accepted_tail), *self._arrays[1:])
+            self._accepted_tail.clear()
+        return self._arrays
+
+    @lst.setter
+    def lst(self, arrays: _Arrays) -> None:
+        self._arrays = arrays
+        self._accepted_tail.clear()
 
     @property
     def halted(self) -> bool:
@@ -334,10 +351,12 @@ class _Machine:
             return
         n = _OPCODE[self.tokens[self.ind]]
 
-        byte = None
         if n == 8:
             byte = self.io.input_char()
-        elif n == 9:
+            self._accepted_tail.append(_accepted(byte, self.acc, self.moduli))
+            self.ind += 1
+            return
+        if n == 9:
             io = self.io
             character = chr(self.acc % self.moduli.io_modulus)
             if isinstance(io, ScriptedIO):
@@ -347,7 +366,10 @@ class _Machine:
             else:
                 io.print_char(character)
 
-        self._restore(_advance(self._state, n, byte, moduli=self.moduli))
+            self.ind += 1
+            return
+
+        self._restore(_advance(self._state, n, moduli=self.moduli))
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

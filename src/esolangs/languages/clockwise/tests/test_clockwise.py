@@ -242,3 +242,14 @@ class TestStateViewValues:
         machine.step()
         assert machine.ip == (0, 2, 0)
         assert machine.memory == [1]
+
+
+def test_bit_reads_leave_the_backing_input_intact() -> None:
+    text = "AB" * 100
+    top = ".;" * (7 * len(text)) + "R"
+    machine = _Machine([top, "R" + " " * (len(top) - 2) + "R"], ScriptedIO(text))
+    bits = machine.inp
+    while not machine.halted:
+        machine.step()
+    assert machine.io.getvalue() == text
+    assert machine.inp is bits

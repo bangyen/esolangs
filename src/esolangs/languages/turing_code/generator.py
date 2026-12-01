@@ -1,0 +1,209 @@
+"""Turing Code Boolean program generator: a table on the tape, halved per input.
+
+The tape is the inputs (``1`` or ``2``), the marker ``""``, the table and
+the end ``"e"``.  ``R`` reads and erases the leftmost unread input; ``P``
+or ``Q`` carries its bit right past the marker into ``K`` (bit 0) or
+``D`` (bit 1), which sweep the table to ``"e"``; ``B`` and ``W`` walk back
+to the next input.  When ``R`` meets the marker, ``C`` erases the marker,
+the end and a surviving false, so the tape prints ``[1]`` or ``[]``.
+
+A cell holds one block of ``2^d`` rows, numbered by hash-consed content:
+the first d inputs decode it, ``K`` keeping the half where that input is
+0 and ``D`` the other.  The rest filter rows, one number each (1 true):
+``K`` keeps the live cells at even places and ``D`` those at odd ones,
+erasing the others, so cells run in bit-reversed row order.  An
+inessential input is erased unread behind a ``3`` cell.
+
+Size:
+    O(T/2^d) table cells and the rules for the distinct blocks; d
+    deepens while that shrinks the program: O(T);
+    n=4 parity: 341 chars, n=10 random 1847: 1,370 chars
+
+Decisions:
+    The screen's forward decision graph (n+1 steps) measured 9,554 chars
+    at n=10 and its string table swept per input 4,572; size comes first.
+    Blocks decode in their own levels ([ablations.blocks_20261129]: 1370
+    chars, against 2369 unpacked).
+"""
+
+from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.languages.turing_code.descriptor import PAIR, TEMPLATE_CHAR
+
+_INPUT = InputSlot(1, PAIR)
+_MARK, _END = '""', '"e"'
+#: Before an inessential input; only the input-side states see it.
+_SKIP = 3
+_TRUE = 1
+
+
+class _Blocks:
+    """Blocks of rows, hash-consed: ids 0 and 1 are rows, others pairs.
+
+    ``join(a, b)`` puts ``b``'s rows after ``a``'s at a new innermost
+    bit, so the halves split on the outermost bit; each is built from the
+    parts' halves, so a distinct block costs O(1).
+    """
+
+    def __init__(self) -> None:
+        self.ids: dict[tuple[int, int], int] = {}
+        self.halves: list[tuple[int, int]] = [(0, 0), (1, 1)]
+
+    def join(self, left: int, right: int) -> int:
+        key = (left, right)
+        if key not in self.ids:
+            if left < 2:
+                halves = key
+            else:
+                (l0, l1), (r0, r1) = self.halves[left], self.halves[right]
+                halves = (self.join(l0, r0), self.join(l1, r1))
+            self.ids[key] = len(self.halves)
+            self.halves.append(halves)
+        return self.ids[key]
+
+
+def _reversed_order(bits: int) -> list[int]:
+    """Return the bit-reversal permutation of ``range(2**bits)``, in O(2**bits)."""
+    order = [0]
+    for _ in range(bits):
+        order = [2 * x for x in order] + [2 * x + 1 for x in order]
+    return order
+
+
+def _rule(read: object, write: object, move: str, state: str) -> str:
+    return f"{read},{write},{move},{state}"
+
+
+def _state(name: str, rules: list[str]) -> str:
+    return f"{name}{{{'|'.join(rules)}}}\n"
+
+
+def _program(
+    blocks: _Blocks, cells: list[int], depth: int, *, skips: bool
+) -> tuple[str, str]:
+    """Return the table cells and the rules for a tape of depth-``depth`` blocks."""
+    counts: dict[int, int] = {}
+    for block in cells:
+        counts[block] = counts.get(block, 0) + 1
+    levels = [sorted(counts, key=lambda b: -counts[b])]
+    for _ in range(depth):
+        below = dict.fromkeys(h for b in levels[-1] for h in blocks.halves[b])
+        levels.append(list(below))
+    numbers = {_TRUE: _TRUE}
+    for block in (b for level in levels for b in level):
+        numbers.setdefault(block, len(numbers) + 1)
+    rows = levels[-1]
+    inner = [b for level in levels[:-1] for b in level]
+    # B walks back over the blocks the sweeps leave: every level below the
+    # tape's, or the rows themselves when nothing decodes.
+    seen_back = [b for level in levels[1:] or levels for b in level]
+    marked = [_SKIP] if skips else []
+    keep, drop = [], []
+    for block in inner:
+        zero, one = blocks.halves[block]
+        keep.append(_rule(numbers[block], numbers[zero], "R", "K"))
+        drop.append(_rule(numbers[block], numbers[one], "R", "D"))
+    for row in rows:
+        keep.append(_rule(numbers[row], numbers[row], "R", "D"))
+        drop.append(_rule(numbers[row], 0, "R", "K"))
+    turn = _rule(_END, _END, "L", "B")
+    clean = [_rule(numbers[row], numbers[row] if row else 0, "R", "C") for row in rows]
+    rules = [
+        _state(
+            "R",
+            [
+                _rule(1, 0, "R", "P"),
+                _rule(2, 0, "R", "Q"),
+                _rule(_MARK, 0, "R", "C"),
+                *(_rule(_SKIP, 0, "R", "S") for _ in marked),
+            ],
+        ),
+        *(_state("S", [_rule(1, 0, "R", "R"), _rule(2, 0, "R", "R")]) for _ in marked),
+        *(
+            _state(
+                name,
+                [
+                    *(_rule(s, s, "R", name) for s in (1, 2, *marked)),
+                    _rule(_MARK, _MARK, "R", sweep),
+                ],
+            )
+            for name, sweep in (("P", "K"), ("Q", "D"))
+        ),
+        _state("K", [*keep, _rule(0, 0, "R", "K"), turn]),
+        _state("D", [*drop, _rule(0, 0, "R", "D"), turn]),
+        _state(
+            "B",
+            [
+                _rule(0, 0, "L", "B"),
+                *(_rule(numbers[b], numbers[b], "L", "B") for b in seen_back),
+                _rule(_MARK, _MARK, "L", "W"),
+            ],
+        ),
+        _state(
+            "W",
+            [*(_rule(s, s, "L", "W") for s in (1, 2, *marked)), _rule(0, 0, "R", "R")],
+        ),
+        _state("C", [_rule(0, 0, "R", "C"), *clean, _rule(_END, 0, "Z", "H")]),
+    ]
+    return "".join(f"{numbers[b]}," for b in cells), "".join(rules)
+
+
+def _layout(truth_table: str) -> TemplateLayout:
+    n = _validate_truth_table(truth_table)
+    constant = constant_output(truth_table)
+    used = [] if constant is not None else essential_inputs(truth_table, n)
+    essential = set(used)
+    skips = len(used) < n
+    tokens: list[str | InputSlot] = ["!!DTM\nset tape ["]
+    for slot in range(n):
+        if constant is None and slot not in essential:
+            tokens.append(f"{_SKIP},")
+        tokens.extend((_INPUT, ","))
+    if constant is not None:
+        tokens[-1] = "]\nset state C\n"
+        erase = [_rule(1, 0, "R", "C"), _rule(2, 0, "R", "C")]
+        if constant == "1":
+            erase.append(_rule(0, _TRUE, "Z", "H"))
+        tokens.append(_state("C", erase))
+        return layout_fragments(tokens, char=TEMPLATE_CHAR)
+    rows = read_at(truth_table, used, n)
+    m = len(used)
+    blocks = _Blocks()
+    cells = [int(row) for row in rows]
+    depth = 0
+    table, rules = _program(blocks, _bit_reversed(cells, m), 0, skips=skips)
+    # Deepen while it shrinks the program; each depth halves the cells, so
+    # the attempts cost O(T) together.
+    while depth < m:
+        half = len(cells) // 2
+        deeper = [blocks.join(cells[i], cells[i + half]) for i in range(half)]
+        packed, packed_rules = _program(
+            blocks, _bit_reversed(deeper, m - depth - 1), depth + 1, skips=skips
+        )
+        if len(packed) + len(packed_rules) >= len(table) + len(rules):
+            break
+        depth, cells, table, rules = depth + 1, deeper, packed, packed_rules
+    tokens.append(f"{_MARK},{table}{_END}]\nset state R\n{rules}")
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
+
+
+def _bit_reversed(cells: list[int], bits: int) -> list[int]:
+    return [cells[i] for i in _reversed_order(bits)]
+
+
+def turing_code(truth_table: str) -> str:
+    """Build a Turing Code program printing ``[1]`` or ``[]`` for the inputs."""
+    return _layout(truth_table).source
+
+
+def turing_code_request(request: GenerationRequest) -> TemplateLayout:
+    """Emit source through the declared generation request interface."""
+    return _layout(request.table)
+
+
+def turing_code_balance_request(request: BalanceRequest) -> TemplateLayout:
+    """Keep the emitted lines: the tape and each state are single lines."""
+    return request.template_source()

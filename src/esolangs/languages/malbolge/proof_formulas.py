@@ -2,6 +2,10 @@
 
 from functools import cache
 
+from esolangs.languages.malbolge.descriptor import (
+    _PACKED_COMMAND_BOUND as _PACKED_COMMAND_BOUND,
+)
+from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX, MAX_INPUTS
 from esolangs.languages.malbolge.generator.core import _ENTRY, _hub_layout, _stub_builds
 from esolangs.languages.malbolge.generator.digits import (
     _D_FLOOR,
@@ -10,11 +14,8 @@ from esolangs.languages.malbolge.generator.digits import (
     _hubs,
     _longest_stub,
 )
+from esolangs.languages.malbolge.generator.packed_layout import _MARKER_SEED_CELL
 from esolangs.languages.malbolge.interpreter import _advance, _initial_memory, _op
-
-# Longest path in the union of all packed layouts (tests/verify_decoder.py).
-_PACKED_COMMAND_BOUND = 9_101
-_PACKED_PREFIX = 4_243
 
 
 @cache
@@ -51,7 +52,9 @@ def _main(program: str) -> tuple[int, int, int]:
         if op == "v":
             return total, writes, 0
         # The packed prefix dispatches through low register 136 at PC 4242.
-        if op == "i" and (d >= _ENTRY or (total == _PACKED_PREFIX and d == 136)):
+        if op == "i" and (
+            d >= _ENTRY or (total == _PACKED_PREFIX and d == _MARKER_SEED_CELL)
+        ):
             return total, writes, 1
         writes += int(op in ("p", "*"))
         state, changed, _ = _advance(state, memory, 48 if op == "/" else None)
@@ -63,7 +66,7 @@ def _main(program: str) -> tuple[int, int, int]:
 def execution_terms(n: int, program: str) -> dict[str, int]:
     """Measure the executed main prefix and bound the answer stub."""
     prefix, _, stub = _main(program)
-    if n == 17 and prefix == _PACKED_PREFIX:
+    if n == MAX_INPUTS and prefix == _PACKED_PREFIX:
         return {"E": prefix, "J": _PACKED_COMMAND_BOUND - prefix}
     longest = _longest_stub(n) if n <= _SHORT_MAX else _full_stub()
     return {"E": prefix, "J": longest if stub else 0}

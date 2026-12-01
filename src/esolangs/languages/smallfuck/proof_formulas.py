@@ -1,0 +1,52 @@
+"""Longest feasible execution of a generated Smallfuck template."""
+
+from esolangs.runtime.brackets import match_brackets
+
+type _State = tuple[int, int, int, int]
+
+
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """Resolve each independent input bit only when a loop first tests it."""
+    prefix = len(">>*<<") if program.startswith(">>*<<") else 0
+    bit_two = 1 << 2 if prefix else 0
+    # Both setters take four commands, including the zero setter's no-op.
+    cursor = prefix + 4 * n
+    unknown = sum(1 << (3 * level) for level in range(n))
+    pending: list[tuple[_State, int]] = [((cursor, 3 * n, bit_two, unknown), cursor)]
+    brackets = match_brackets(program)
+    reached: dict[_State, int] = {}
+    longest = 0
+    while pending:
+        state, commands = pending.pop()
+        cursor, pointer, ones, unknown = state
+        if cursor == len(program):
+            longest = max(longest, commands)
+            continue
+        if commands <= reached.get(state, -1):
+            continue
+        reached[state] = commands
+        command = program[cursor]
+        cell = 1 << pointer
+        if command == "*":
+            # A flipped but untested input is still independently 0 or 1.
+            ones ^= cell & ~unknown
+        elif command == ">":
+            pointer += 1
+        elif command == "<":
+            pointer -= 1
+        elif command in "[]":
+            if unknown & cell:
+                unknown ^= cell
+                value_on_jump = ones | cell if command == "]" else ones
+                pending.append(
+                    (
+                        (brackets[cursor] + 1, pointer, value_on_jump, unknown),
+                        commands + 1,
+                    )
+                )
+                if command == "[":
+                    ones |= cell
+            elif bool(ones & cell) == (command == "]"):
+                cursor = brackets[cursor]
+        pending.append(((cursor + 1, pointer, ones, unknown), commands + 1))
+    return {"E": longest}

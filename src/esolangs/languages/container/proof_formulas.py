@@ -1,34 +1,53 @@
 """Executed command and snapshot-bit bounds."""
 
+from esolangs.languages.container.interpreter import (
+    _advance,
+    _parse,
+    _ports,
+    _State,
+    _tick,
+    _Vars,
+)
+
 
 def execution_terms(_: int, program: str) -> dict[str, int]:
     """Identify the threshold route among default tree and threshold builds."""
     return {"C": int(program.startswith("T="))}
 
 
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """The stated workspace bound, evaluated for n and the program.
+def _width(value: int) -> int:
+    return max(1, value.bit_length()) + (value < 0)
 
-    Every declared container stays in the snapshot: 8 bits a name character
-    plus its value, which ``2n + 2`` ticks raise by at most its positive
-    deltas each; a zero value still costs a bit.  The EXIT code is at most
-    EXIT's peak, and input progress and the read count at most one a tick.
-    """
-    if program.startswith("T="):
-        # Fixed port names, six-bit IN/OUT, countdown and two read cursors.
-        return {"C": 1, "V": 0, "E": 0}
-    bl = int.bit_length
-    ticks = 2 * n + 2
-    peaks: dict[str, int] = {}
-    name = ""
-    for raw in program.splitlines():
-        line = raw.strip()
-        if ":" in line:
-            head, _, start = line[:-1].partition("=")
-            name = head
-            peaks[name] = int(start or 0)
-        elif line:
-            delta = int(line.split()[0])
-            peaks[name] += ticks * max(delta, 0)
-    values = sum(8 * len(key) + max(bl(peak), 1) for key, peak in peaks.items())
-    return {"C": 0, "V": values, "E": peaks.get("EXIT", 0)}
+
+def workspace_terms(_: int, program: str) -> dict[str, int]:
+    """Price the live values and exit code on each feasible input path."""
+    objects, initial = _parse(program.splitlines())
+    start: _State = initial, None, 0, 0
+    pending = [(start, 0)]
+    reached: dict[tuple[_Vars, int], int] = {}
+    maximum = 0
+    while pending:
+        state, peak = pending.pop()
+        variables, exit_code, _ticks, reads = state
+        peak = max(
+            peak, sum(8 * len(name) + _width(value) for name, value in variables)
+        )
+        if exit_code is not None:
+            maximum = max(maximum, peak + _width(exit_code))
+            continue
+        key = variables, reads
+        if peak <= reached.get(key, -1):
+            continue
+        reached[key] = peak
+        # A tick depends on the current values. Only a read pulse can
+        # split its successor, and both fresh input bytes are feasible.
+        updated = _tick(objects, variables)
+        _output, reading = _ports(variables, updated)
+        if reading:
+            pending.extend(
+                (_advance(state, updated, byte, read_success=True), peak)
+                for byte in (48, 49)
+            )
+        else:
+            pending.append((_advance(state, updated, None), peak))
+    return {"P": maximum}

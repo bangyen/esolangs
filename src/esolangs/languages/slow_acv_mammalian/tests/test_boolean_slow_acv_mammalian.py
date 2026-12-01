@@ -26,6 +26,10 @@ from esolangs.languages.slow_acv_mammalian.generator import (
     _trampoline,
 )
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
+from esolangs.languages.slow_acv_mammalian.proof_formulas import source_size
+from esolangs.languages.slow_acv_mammalian.tests.resource_witnesses import (
+    projected_parity,
+)
 from esolangs.languages.slow_acv_mammalian.wrapping import (
     _balance_mammalian,
     _mammalian,
@@ -33,6 +37,7 @@ from esolangs.languages.slow_acv_mammalian.wrapping import (
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
@@ -1073,3 +1078,35 @@ def test_equal_cells_reach_the_global_minimum() -> None:
 
 def test_balancing_an_empty_program_returns_it() -> None:
     assert _balance_mammalian("") == ""
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_exhaustive_small_source_size(n: int) -> None:
+    check_exhaustive_size("SLOW ACV MAMMALIAN", n)
+
+
+@pytest.mark.parametrize(
+    "n",
+    [
+        *(pytest.param(n, marks=pytest.mark.medium) for n in range(4, 11)),
+        pytest.param(11, marks=pytest.mark.slow),
+        pytest.param(12, marks=pytest.mark.slow),
+    ],
+)
+def test_size_over_essential_input_sets(n: int) -> None:
+    """The layout and leaf width are invariant within each essential set."""
+    limit = 1 << n
+    assert max(
+        len(boolean.slow_acv_mammalian(projected_parity(n, mask)))
+        for mask in range(1, limit)
+    ) == source_size(n, "")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("n", range(13, 17))
+def test_size_over_merged_projection_prefixes(n: int) -> None:
+    from esolangs.languages.slow_acv_mammalian.tests.projection_census import (
+        projection_maximum,
+    )
+
+    assert projection_maximum(n) == source_size(n, "")

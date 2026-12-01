@@ -53,6 +53,7 @@ Flowchart,yes,owned-adapter,flowchart-v1
 Forþ,yes,owned-adapter,for-thorn-v1
 FRACTRAN,yes,owned-adapter,fractran-v1
 Freestajlo,yes,owned-adapter,freestajlo-v1
+Globe,yes,owned-adapter,globe-v1
 Grapheme,yes,owned-adapter,grapheme-v1
 GridScript,yes,owned-adapter,gridscript-v1
 Home Row,yes,owned-adapter,home-row-v1
@@ -79,6 +80,7 @@ Object disoriented,yes,owned-adapter,object-disoriented-v1
 Onecode (Fergusq),yes,owned-adapter,onecode-fergusq-v1
 Painfuck,yes,owned-adapter,painfuck-v1
 Parenthesys,yes,owned-adapter,parenthesys-v1
+Pd.NA,yes,owned-adapter,pd-na-v1
 Piet,yes,owned-adapter,piet-v1
 Pilas,yes,owned-adapter,pilas-v1
 Pointless,yes,owned-adapter,pointless-v1
@@ -105,9 +107,11 @@ Suffolk,yes,owned-adapter,suffolk-v1
 Super SNUSP,yes,owned-adapter,super-snusp-v1
 Taglate,yes,owned-adapter,taglate-v1
 thisthat,yes,owned-adapter,thisthat-v1
+Thing of Shock,yes,owned-adapter,thing-of-shock-v1
 Thue,yes,owned-adapter,thue-v1
 Trml,yes,owned-adapter,trml-v1
 Tubes,yes,owned-adapter,tubes-v1
+Turing Code,yes,owned-adapter,turing-code-v1
 Unary,yes,inherited-adapter,brainfuck-v1
 Underload,yes,owned-adapter,underload-v1
 Unlambda,yes,owned-adapter,unlambda-v1

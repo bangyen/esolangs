@@ -5,10 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import cache, reduce
 
-from .lookup_diagram import ALL_PHASES, PHASES, Diagram
+from .lookup_diagram import _NODE_LIMIT, ALL_PHASES, PHASES, Diagram
 from .lookup_elimination import Factor, take_bucket
 from .lookup_request import (
-    _NODE_LIMIT,
     Prepared,
     SelectorRequest,
     contact_relation,
@@ -16,7 +15,7 @@ from .lookup_request import (
     prepare,
     selector_layout,
 )
-from .packed import _RIGHT_OPERAND
+from .packed_layout import _RIGHT_OPERAND
 
 _WITNESS_LIMIT = 2_000_000
 
@@ -39,6 +38,7 @@ def project(
                 term = arena.combine(term, literal)
             root = arena.combine(root, term, union=True)
         pending.append(Factor(selector.scope, root))
+    compact_at = arena.next_compaction()
     for variable in range(plan.color_count):
         bucket = take_bucket(arena, pending, variable)
         if bucket is None:
@@ -49,8 +49,9 @@ def project(
         if not projected:
             return arena, 0
         pending.append(Factor(bucket.remaining_scope, projected))
-        if arena.size > 150_000:
+        if arena.size >= compact_at:
             mapping = arena.compact(factor.root for factor in pending)
+            compact_at = arena.next_compaction()
             pending = [Factor(factor.scope, mapping[factor.root]) for factor in pending]
     return arena, reduce(arena.combine, (factor.root for factor in pending), ALL_PHASES)
 

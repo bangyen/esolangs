@@ -6,15 +6,12 @@ from collections import deque
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from esolangs.languages.malbolge.interpreter import _crazy
-
-from .isa import _ACTIVE, _char_for, _rot
+from .isa import _ACTIVE, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for, _known_write
 
 # Holding a source byte fixed, the legal addresses repeat every 94
 # cells. The largest cyclic gap bounds the cost of walking to a legal
 # encoding and taking its jump (at most gap - 1 walks and one jump).
-_ENCODING_PERIOD = 94
-_ENCODING_OFFSETS = sorted(_char_for(op, 0) - 33 for op in _ACTIVE)
+_ENCODING_OFFSETS = sorted(_char_for(op, 0) - _SOURCE_BYTES.start for op in _ACTIVE)
 _ENCODING_GAP = max(
     right - left
     for left, right in zip(
@@ -125,12 +122,7 @@ class _Planner:
             self.a = None
         elif op in "p*":
             old = self.mem.get(cell)
-            if op == "*":
-                self.a = None if old is None else _rot(old)
-            elif self.a is not None and old is not None:
-                self.a = _crazy(self.a, old)
-            else:
-                self.a = None
+            self.a = _known_write(op, self.a, old)
             self.mem[cell] = self.a
             self._landings.update(cell, old, self.a)
 
@@ -158,7 +150,9 @@ class _Planner:
 
         def tier(width: int, cap: int) -> None:
             nonlocal pos
-            floor = max(cap - width, pos + 2 if pos <= target else 34)
+            floor = max(
+                cap - width, pos + 2 if pos <= target else _SOURCE_BYTES.start + 1
+            )
             if floor > cap:
                 return
             source = self._landings.first(pos, floor, cap, exclude)
@@ -170,18 +164,18 @@ class _Planner:
                 ops.append("o" * (source - pos) + "j")
                 pos = value + 1
 
-        if target >= 128:
+        if target > _SOURCE_BYTES.stop:
             tier(_ENCODING_GAP, target)
         for width in _LANDING_WIDTHS:
-            tier(width, min(127, target))
+            tier(width, min(_SOURCE_BYTES.stop, target))
 
         if pos > target:
             # The walked region ends on an encoding-period boundary.
             # The first legal site for byte 33 jumps back to 34.
             reset = self.ceiling + _RESET_OFFSET
             ops.append("o" * (reset - pos))
-            pos = data_jump(reset, 33)
-            assert pos == 34
+            pos = data_jump(reset, _SOURCE_BYTES.start)
+            assert pos == _SOURCE_BYTES.start + 1
         ops.append("o" * (target - pos))
         return _Route("".join(ops), data)
 

@@ -227,10 +227,20 @@ class _Machine:
     def __init__(self, code: list[str] | _Image, io: IO) -> None:
         self.io = io
         image = code if isinstance(code, _Image) else _prepare_source(code)
-        self.queue, self.tokens, self.match = image
+        self._queue, self.tokens, self.match = image
+        self._head = 0
         self.ind = 0
         self._fault: tuple[tuple[object, ...], tuple[str, ...]] | None = None
         self._writer = _BufferedOutput()
+
+    @property
+    def queue(self) -> tuple[int, ...]:
+        return self._queue[self._head :] if self._head else self._queue
+
+    @queue.setter
+    def queue(self, values: tuple[int, ...]) -> None:
+        self._queue = values
+        self._head = 0
 
     @property
     def halted(self) -> bool:
@@ -271,15 +281,6 @@ class _Machine:
         accepted = self._writer.accepted
         return (*boundary, accepted) if accepted else boundary
 
-    @property
-    def _state(self) -> _State:
-        """The machine's fields as the value the transitions work on."""
-        return (self.queue, self.ind)
-
-    def _restore(self, state: _State) -> None:
-        """Write a transition's result back onto the machine's fields."""
-        self.queue, self.ind = state
-
     def step(self) -> None:
         """Execute one token, advancing the cursor.
 
@@ -298,18 +299,27 @@ class _Machine:
         tok = self.tokens[self.ind]
 
         byte = self.io.input_char() if tok == "h" else None
-        if tok == "i" and self.queue:
-            char = chr(self.queue[0])
+        if tok == "i" and self._head < len(self._queue):
+            char, head, ind = _tick(self._queue, self._head, self.ind)
             self._writer.write(self.io, char, first=partial(self.io.print_char, char))
+            self._head, self.ind = head, ind
+            return
 
-        state = self._state
+        state = (self.queue if self._head else self._queue, self.ind)
         try:
-            self._restore(_advance(state, tok, self.match, byte))
+            self._queue, self.ind = _advance(state, tok, self.match, byte)
+            self._head = 0
         except HaltError as error:
             # The successful pops stand, but the failed command cannot restart.
-            self._restore(_consumed(state, tok))
+            self._queue, self.ind = _consumed(state, tok)
+            self._head = 0
             self._fault = error.args, tuple(getattr(error, "__notes__", ()))
             raise
+
+
+def _tick(queue: tuple[int, ...], head: int, ind: int) -> tuple[str, int, int]:
+    """Read one output character and return the cursors after acceptance."""
+    return chr(queue[head]), head + 1, ind + 1
 
 
 def _advance_bulk(state: _State, tokens: tuple[str, ...]) -> _State | None:
@@ -339,7 +349,11 @@ def _execute(code: _Image, io: IO) -> CompletionReport:
     """Run Taglate, applying pure batched rotation/pop transitions."""
     machine = _Machine(code, io)
     while not machine.halted:
-        moved = _advance_bulk((machine.queue, machine.ind), machine.tokens)
+        moved = (
+            _advance_bulk((machine.queue, machine.ind), machine.tokens)
+            if machine.tokens[machine.ind] in ("e", "f")
+            else None
+        )
         if moved is None:
             machine.step()
         else:

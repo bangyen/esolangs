@@ -76,10 +76,3 @@ def tree_chars(n: int, _: str = "") -> int:
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Price only the routes admitted at this arity."""
     return {"A": _extra(n) if n >= 5 else 0, "Q": tree_chars(n) if n <= 10 else 0}
-
-
-def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Measure signed initial memory and its cell count."""
-    cells = [int(word) for word in program.split()]
-    bits = sum(max(1, value.bit_length()) + (value < 0) for value in cells)
-    return {"B": bits, "R": len(cells)}

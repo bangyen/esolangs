@@ -116,7 +116,11 @@ def test_grid_sizes_are_cells() -> None:
 
 def check_exhaustive_four_input_size(name: str) -> None:
     """Check the finite maximum beyond the common exhaustive corpus."""
-    n = 4
+    check_exhaustive_size(name, 4)
+
+
+def check_exhaustive_size(name: str, n: int) -> None:
+    """Compare the bound with every table at the given arity."""
     width = 1 << n
     reached = False
     for value in range(1 << width):

@@ -79,32 +79,22 @@ construction = "esolangs.languages.refractran.generator:refractran_request"
 witnesses = "esolangs.languages.refractran.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-cases = [
-    { through = 1, expression = "17" },
-    { through = 2, expression = "39" },
-    { through = 3, expression = "83" },
-    { through = 4, expression = "157" },
-    { expression = "2L+1" },
-]
-exact = [1, 2, 3, 4]
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.refractran.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: exact through n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts swap inspections and the final dump" }
 
 [resource_evidence.workspace]
-cases = [
-    { through = 1, expression = "18" },
-    { through = 2, expression = "27" },
-    { through = 3, expression = "49" },
-    { through = 4, expression = "81" },
-    { expression = "8L+bl(L)+16" },
-]
-exact = [1, 2, 3, 4]
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.refractran.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: exact through n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts the peak integer, cursor and flags on a feasible row" }
 
 [resource_evidence.scaling]
 qualitative = { growth = "linear", text = "O(T/log T) shared nodes, O(log T) digits per node" }

@@ -108,12 +108,14 @@ Languages that operate on a tape (similar to Turing machines).
 - [Movesum](https://esolangs.org/wiki/Movesum) ([code](../src/esolangs/languages/movesum/interpreter.py))
 - [Nandypants](https://esolangs.org/wiki/Nandypants) ([code](../src/esolangs/languages/nandypants/interpreter.py))
 - [Painfuck](https://esolangs.org/wiki/Painfuck) ([code](../src/esolangs/languages/painfuck/interpreter.py))
+- [Pd.NA](https://esolangs.org/wiki/Pd.NA) ([code](../src/esolangs/languages/pd_na/interpreter.py))
 - [Pointless](https://esolangs.org/wiki/Pointless) ([code](../src/esolangs/languages/pointless/interpreter.py))
 - [ROTfuck](https://esolangs.org/wiki/ROTfuck) ([code](../src/esolangs/languages/rotfuck/interpreter.py))
 - [Retrograde](https://esolangs.org/wiki/Retrograde) ([code](../src/esolangs/languages/retrograde/interpreter.py))
 - [S*bleq](https://esolangs.org/wiki/S*bleq) ([code](../src/esolangs/languages/s_bleq/interpreter.py))
 - [SLOW ACV MAMMALIAN](https://esolangs.org/wiki/SLOW_ACV_MAMMALIAN) ([code](../src/esolangs/languages/slow_acv_mammalian/interpreter.py))
 - [Suffolk](https://esolangs.org/wiki/Suffolk) ([code](../src/esolangs/languages/suffolk/interpreter.py))
+- [Turing Code](https://esolangs.org/wiki/Turing_Code) ([code](../src/esolangs/languages/turing_code/interpreter.py))
 - [bit~](https://esolangs.org/wiki/bit~) ([code](../src/esolangs/languages/bit_tilde/interpreter.py))
 - [oBrainfuck](https://esolangs.org/wiki/oBrainfuck) ([code](../src/esolangs/languages/obrainfuck/interpreter.py))
 
@@ -156,6 +158,7 @@ Languages that don't fit into the above categories.
 - [Codesick](https://esolangs.org/wiki/Codesick) ([code](../src/esolangs/languages/codesick/interpreter.py))
 - [Fargo](https://esolangs.org/wiki/Fargo) ([code](../src/esolangs/languages/fargo/interpreter.py))
 - [Flipscript](https://esolangs.org/wiki/Flipscript) ([code](../src/esolangs/languages/flipscript/interpreter.py))
+- [Globe](https://esolangs.org/wiki/Globe) ([code](../src/esolangs/languages/globe/interpreter.py))
 - [HQ9+ with headers](https://esolangs.org/wiki/HQ9+_with_headers) ([code](../src/esolangs/languages/hq9_with_headers/interpreter.py))
 - [Hot](https://esolangs.org/wiki/Hot) ([code](../src/esolangs/languages/hot/interpreter.py))
 - [Kiss](https://esolangs.org/wiki/Kiss) ([code](../src/esolangs/languages/kiss/interpreter.py))
@@ -164,5 +167,6 @@ Languages that don't fit into the above categories.
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
 - [StrML](https://esolangs.org/wiki/StrML) ([code](../src/esolangs/languages/strml/interpreter.py))
+- [Thing of Shock](https://esolangs.org/wiki/Thing_of_Shock) ([code](../src/esolangs/languages/thing_of_shock/interpreter.py))
 
 <!-- IMPLEMENTED:END -->

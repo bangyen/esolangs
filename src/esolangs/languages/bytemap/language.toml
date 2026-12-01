@@ -61,52 +61,40 @@ version = 2
 construction = "esolangs.languages.bytemap.generator:bytemap_request"
 
 [resource_evidence.execution]
-# At most 3 commands per input, 4 fixups, 9 per passed 2,048-entry page
-# and 12 for the chosen page. There are at most 1 + 20n/168 reader
-# segments and 1 + (25n + 94)/230 return relays, two commands apiece.
-# On the tree, both axis distances sum geometrically; each relay
-# splits a distance into jumps of at most 220.
-cases = [
-    { through = 59, expression = "4n + T/200 + 30" },
-    { expression = "4n+T/200+40+8*2^⌈n/2⌉+10n+16" },
-]
-exact = false
-arities = [1, 2, 3, 6]
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.bytemap.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 6, 8, 12]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the reader, longest page dispatch or tree path, print and halt" }
 
 [resource_evidence.workspace]
-# Written cells: the counters and their scratch, at most five bytes
-# for the chosen strip and print. A passed page zeroes its header.
-# The tree writes one byte at each read site's coordinate.
-cases = [
-    { through = 59, expression = "60n + 40" },
-    { expression = "60n+40+16(n+2)^2+1024" },
-]
-exact = false
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.bytemap.proof_workspace:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums the pointer, written cells and input cursor peaks on a feasible row" }
 
 [resource_evidence.scaling]
-# The reader and return are at most 25n + 94 and 25n + 104 bytes.
-# A one-column row uses 3 chars with its newline. At B >= 2 columns
-# a row uses 2B + 9 chars, at most 13B/2. A single strip adds at most
-# 117 chars. Multiple pages have B = 16 and at most 418 chars of
-# overhead per page, covered by the slack between 13B/2 and 2B + 9.
-# The tree lies in a box below 2rx by 2ry bytes. Each byte takes two
-# characters, and rx*ry = 48^2*T.
-cases = [
-    { through = 59, expression = "13T/2 + 100n + 520" },
-    { expression = "20000T" },
-]
-exact = false
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+# Through n=11 all projections use one reader segment; dropping inputs
+# only removes counter bits, fixups and table cells. From n=12, dropping
+# any essential input loses at least 5,120 answer characters. A slot is
+# at most 25 bytes, and a closed segment holds at least 168 input bytes,
+# so n<=59 needs at most eight segments. Seven extra segments cost at
+# most 980 characters across the reader and return combined.
+# From n=60 every remaining paged layout uses at most 2^48 pages of
+# fewer than 6,200 chars each, plus at most 220n+256 for the reader and
+# return. The full tree's leaf rows alone contribute at least 96T chars.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.bytemap.proof_formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S counts the paged layout or the tree row widths, attained by parity" }
 
 [semantic_evidence]
 version = 1

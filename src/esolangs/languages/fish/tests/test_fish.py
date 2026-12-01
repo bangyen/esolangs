@@ -436,3 +436,32 @@ def test_a_clean_branch_can_prove_halt_after_a_faulting_sibling() -> None:
 
     with pytest.raises(HaltError, match="smells fishy"):
         run_until_halt_or_all_branches_cycle(api.make_vm("x~\n~~"), limit=8)
+
+
+def test_grid_views_survive_later_puts_and_state_restore():
+    machine = _Machine(["101p211p;"], ScriptedIO())
+    for _ in range(4):
+        machine.step()
+    saved = machine.state
+    first = machine.cells
+    for _ in range(4):
+        machine.step()
+    assert first[(0, 1)] == 1
+    assert (1, 1) not in first
+    assert machine.cells[(1, 1)] == 2
+    machine.state = saved
+    assert machine.cells == first
+    assert machine.x == 4
+
+
+def test_nested_scopes_restore_each_parent_register():
+    machine = _Machine(["1&0[2&0[3]]&;"], ScriptedIO())
+    for _ in range(9):
+        machine.step()
+    saved = machine.state
+    assert machine.registers == [1, 2, None]
+    while not machine.halted:
+        machine.step()
+    assert machine.stacks == [[3, 1]]
+    machine.state = saved
+    assert machine.stacks == [[], [], [3]]

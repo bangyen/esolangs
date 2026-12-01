@@ -55,6 +55,7 @@ from esolangs.languages.false.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -108,6 +109,7 @@ class _Loop(_Frame):
 #: halts rather than reading as zero -- the reference leaves the slot
 #: uninitialized, so a program that reads one has no defined value to get.
 type _State = tuple[tuple[_Value, ...], tuple[_Value | None, ...], tuple[_Frame, ...]]
+type _Core = tuple[Stack[_Value], tuple[_Value | None, ...], tuple[_Frame, ...]]
 
 #: What one step may hand back for the shell to write.
 type _Effect = tuple[str, int | str] | None
@@ -164,14 +166,14 @@ def _closers(code: str) -> dict[int, int]:
     return pairs
 
 
-def _pop(stack: tuple[_Value, ...]) -> tuple[_Value, tuple[_Value, ...]]:
+def _pop(stack: Stack[_Value]) -> tuple[_Value, Stack[_Value]]:
     """Return the top of ``stack`` and the rest, halting when it is empty."""
     if not stack:
         raise HaltError(
             "the stack is empty, so there is nothing to pop",
             hint="push a value before reading or removing the stack top",
         )
-    return stack[-1], stack[:-1]
+    return stack
 
 
 def _number(value: _Value, what: str) -> int:
@@ -209,25 +211,25 @@ def _literal(code: str, pc: int, end: int) -> tuple[int, int]:
 _WRAPPED = {"+": add, "-": sub, "*": mul, "&": and_, "|": or_}
 
 
-def _binary(char: str, stack: tuple[_Value, ...]) -> tuple[_Value, ...]:
+def _binary(char: str, stack: Stack[_Value]) -> Stack[_Value]:
     """Return ``stack`` with the top two replaced by ``char``'s result."""
     right, rest = _pop(stack)
     left, rest = _pop(rest)
     two = _number(right, f"{char!r}")
     one = _number(left, f"{char!r}")
     if char in _WRAPPED:
-        return (*rest, wrap_int32(_WRAPPED[char](one, two)))
+        return (wrap_int32(_WRAPPED[char](one, two)), rest)
     if char == "/":
         if two == 0:
             raise HaltError(
                 "FALSE divides by zero here",
                 hint="ensure the divisor is nonzero before dividing",
             )
-        return (*rest, wrap_int32(trunc_div(one, two)))
+        return (wrap_int32(trunc_div(one, two)), rest)
     if char == ">":
-        return (*rest, -1 if one > two else 0)
+        return (-1 if one > two else 0, rest)
     # The caller admits only the eight operators above and ``=``.
-    return (*rest, -1 if one == two else 0)
+    return (-1 if one == two else 0, rest)
 
 
 def _at(frame: _Frame, pc: int) -> _Frame:
@@ -241,7 +243,7 @@ def _pass(loop: _Loop, *, testing: bool) -> _Loop:
     return _Loop(span.start, span.end, loop.cond, loop.body, testing)
 
 
-def _finalize(state: _State) -> _State:
+def _finalize(state: _Core) -> _Core:
     """Retire finished frames, re-arming a ``#`` that has another pass.
 
     A ``cond`` frame that ran out has left its flag on the stack: a true
@@ -271,7 +273,7 @@ class _Dispatch:
     closers: Mapping[int, int]
     frame: _Frame
     frames: tuple[_Frame, ...]
-    stack: tuple[_Value, ...]
+    stack: Stack[_Value]
     variables: tuple[_Value | None, ...]
 
     @property
@@ -281,12 +283,12 @@ class _Dispatch:
 
     def go(
         self,
-        new_stack: tuple[_Value, ...],
+        new_stack: Stack[_Value],
         pc: int | None = None,
         *,
         variables: tuple[_Value | None, ...] | None = None,
         push: tuple[_Frame, ...] = (),
-    ) -> _State:
+    ) -> _Core:
         """Return the state with this frame at ``pc`` (default next), ``push`` above."""
         at = _at(self.frame, self.frame.pc + 1 if pc is None else pc)
         return (
@@ -296,14 +298,14 @@ class _Dispatch:
         )
 
 
-def _literal_step(step: _Dispatch) -> tuple[_State, _Effect] | None:
+def _literal_step(step: _Dispatch) -> tuple[_Core, _Effect] | None:
     """Handle the commands that push a literal, a lambda or a variable ref."""
     char, code, frame = step.char, step.code, step.frame
     if "0" <= char <= "9":
         value, stop = _literal(code, frame.pc, frame.end)
-        return step.go((*step.stack, value), stop), None
+        return step.go((value, step.stack), stop), None
     if char == "'":
-        return step.go((*step.stack, ord(code[frame.pc + 1])), frame.pc + 2), None
+        return step.go((ord(code[frame.pc + 1]), step.stack), frame.pc + 2), None
     if char == "{":
         stop = code.index("}", frame.pc) + 1
         return step.go(step.stack, stop), None
@@ -312,49 +314,54 @@ def _literal_step(step: _Dispatch) -> tuple[_State, _Effect] | None:
         return step.go(step.stack, stop + 1), ("str", code[frame.pc + 1 : stop])
     if char == "[":
         stop = step.closers[frame.pc]
-        return step.go((*step.stack, _Lambda(frame.pc + 1, stop)), stop + 1), None
+        return step.go((_Lambda(frame.pc + 1, stop), step.stack), stop + 1), None
     if char in _LETTERS:
-        return step.go((*step.stack, _LETTERS.index(char))), None
+        return step.go((_LETTERS.index(char), step.stack)), None
     return None
 
 
-def _stack_step(step: _Dispatch) -> tuple[_State, _Effect] | None:
+def _stack_step(step: _Dispatch) -> tuple[_Core, _Effect] | None:
     """Handle the stack shufflers and the two unary operators."""
     char, stack = step.char, step.stack
     if char == "$":
         top, _rest = _pop(stack)
-        return step.go((*stack, top)), None
+        return step.go((top, stack)), None
     if char == "%":
         _top, rest = _pop(stack)
         return step.go(rest), None
     if char == "\\":
         two, rest = _pop(stack)
         one, rest = _pop(rest)
-        return step.go((*rest, two, one)), None
+        return step.go((one, (two, rest))), None
     if char == "@":
         three, rest = _pop(stack)
         two, rest = _pop(rest)
         one, rest = _pop(rest)
-        return step.go((*rest, two, three, one)), None
+        return step.go((one, (three, (two, rest)))), None
     if char in "øO":
         depth, rest = _pop(stack)
         index = _number(depth, "'ø'")
-        if not 0 <= index < len(rest):
+        selected = rest
+        for _ in range(index):
+            if selected is None:
+                break
+            selected = selected[1]
+        if index < 0 or selected is None:
             raise HaltError(
                 f"'ø' asks for stack entry {index}, which is not there",
                 hint="push enough values for the requested stack depth",
             )
-        return step.go((*rest, rest[len(rest) - 1 - index])), None
+        return step.go((selected[0], rest)), None
     if char == "_":
         top, rest = _pop(stack)
-        return step.go((*rest, wrap_int32(-_number(top, "'_'")))), None
+        return step.go((wrap_int32(-_number(top, "'_'")), rest)), None
     if char == "~":
         top, rest = _pop(stack)
-        return step.go((*rest, wrap_int32(~_number(top, "'~'")))), None
+        return step.go((wrap_int32(~_number(top, "'~'")), rest)), None
     return None
 
 
-def _operator_step(step: _Dispatch) -> tuple[_State, _Effect] | None:
+def _operator_step(step: _Dispatch) -> tuple[_Core, _Effect] | None:
     """Handle the binary operators and variable store (``:``) and fetch (``;``)."""
     char, stack = step.char, step.stack
     if char in "+-*/&|>=":
@@ -378,11 +385,11 @@ def _operator_step(step: _Dispatch) -> tuple[_State, _Effect] | None:
                 f"FALSE variable {_LETTERS[index]!r} was read before it was stored",
                 hint="store a value in the variable before reading it",
             )
-        return step.go((*rest, fetched)), None
+        return step.go((fetched, rest)), None
     return None
 
 
-def _control_step(step: _Dispatch) -> tuple[_State, _Effect] | None:
+def _control_step(step: _Dispatch) -> tuple[_Core, _Effect] | None:
     """Handle the lambda runners: ``!``, ``?`` and the ``#`` loop driver."""
     char, stack = step.char, step.stack
     if char == "!":
@@ -417,7 +424,7 @@ def _control_step(step: _Dispatch) -> tuple[_State, _Effect] | None:
     return None
 
 
-def _io_step(step: _Dispatch, char_input: int | None) -> tuple[_State, _Effect]:
+def _io_step(step: _Dispatch, char_input: int | None) -> tuple[_Core, _Effect]:
     """Handle the output commands, ``^``, and every ignored character."""
     char, stack = step.char, step.stack
     if char == ".":
@@ -430,7 +437,7 @@ def _io_step(step: _Dispatch, char_input: int | None) -> tuple[_State, _Effect]:
         # The read already happened in the shell.  ``None`` is end of input,
         # which the spec answers with -1.
         value = -1 if char_input is None else char_input
-        return step.go((*stack, value)), None
+        return step.go((value, stack)), None
     # ``ß``/``B`` flush a buffer this package does not have, and every other
     # character is ignored, as the reference's parser ignores whitespace.
     return step.go(stack), None
@@ -443,8 +450,8 @@ _STEP_HANDLERS = (_literal_step, _stack_step, _operator_step, _control_step)
 
 
 def _advance(
-    state: _State, code: str, closers: Mapping[int, int], char_input: int | None = None
-) -> tuple[_State, _Effect]:
+    state: _Core, code: str, closers: Mapping[int, int], char_input: int | None = None
+) -> tuple[_Core, _Effect]:
     """Return the state after one command, and what to write.
 
     Pure: ``^``'s character code arrives as ``char_input`` and every write leaves as the
@@ -487,12 +494,22 @@ class _Machine:
             _prepare_source(code) if isinstance(code, str) else code
         )
         self.io = io
-        self.state: _State = ((), (None,) * _VARS, (_Frame(0, len(self.code)),))
+        self._core: _Core = (None, (None,) * _VARS, (_Frame(0, len(self.code)),))
         self._writer = _BufferedOutput()
 
     @property
+    def state(self) -> _State:
+        stack, variables, frames = self._core
+        return values(stack), variables, frames
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        stack, variables, frames = state
+        self._core = from_values(stack), variables, frames
+
+    @property
     def halted(self) -> bool:
-        return not _finalize(self.state)[2]
+        return not _finalize(self._core)[2]
 
     #: A lambda is a span into the source the caller handed in, so every
     #: frame's position is an offset on that text.
@@ -500,7 +517,7 @@ class _Machine:
 
     @property
     def ip(self) -> int | None:
-        frames = _finalize(self.state)[2]
+        frames = _finalize(self._core)[2]
         return frames[-1].pc if frames else None
 
     @property
@@ -508,14 +525,14 @@ class _Machine:
         """The variables, with an unstored slot reading as zero."""
         return [
             0 if value is None else value
-            for value in self.state[1]
+            for value in self._core[1]
             if not isinstance(value, _Lambda)
         ]
 
     @property
     def stack(self) -> list[object]:
         # Loop completion consumes its flag even when no command follows.
-        return list(_finalize(self.state)[0])
+        return list(values(_finalize(self._core)[0]))
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -527,12 +544,12 @@ class _Machine:
             (frame.pc, frame.end, value(frame.cond), value(frame.body), frame.testing)
             if isinstance(frame, _Loop)
             else (frame.pc, frame.end)
-            for frame in self.state[2]
+            for frame in self._core[2]
         )
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
             stack=tuple(value(item) for item in self.state[0]),
-            variables=tuple(value(item) for item in self.state[1]),
+            variables=tuple(value(item) for item in self._core[1]),
             frames=(
                 frames
                 if accepted is None
@@ -548,7 +565,7 @@ class _Machine:
 
     def step(self) -> None:
         """Execute one command, with the reads and writes the transition asks."""
-        state = _finalize(self.state)
+        state = _finalize(self._core)
         frames = state[2]
         if not frames:
             return
@@ -565,7 +582,7 @@ class _Machine:
                 char_input = None
         advanced, effect = _advance(state, self.code, self.closers, char_input)
         if effect is None:
-            self.state = advanced
+            self._core = advanced
             return
         io = self.io
         kind, value = effect
@@ -582,9 +599,9 @@ class _Machine:
         if isinstance(io, ScriptedIO):
             self._writer.write(io, text, first=first)
         else:
-            self.state = advanced
+            self._core = advanced
             first()
-        self.state = advanced
+        self._core = advanced
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

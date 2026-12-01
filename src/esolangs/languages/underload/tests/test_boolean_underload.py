@@ -13,6 +13,13 @@ from esolangs.generation.helpers import _validate_truth_table, constant_span_tes
 from esolangs.languages.underload import interpreter
 from esolangs.languages.underload.generator import PAIR, underload, underload_setters
 from esolangs.languages.underload.interpreter import run
+from esolangs.languages.underload.tests.resource_witnesses import (
+    SIX_INPUT_SIZE_WITNESS,
+    _large_size_witness,
+    _size_palette,
+    _size_seed,
+)
+from esolangs.languages.underload.tests.six_size import prove_six_input_upper_bound
 from esolangs.registry import Catalog
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
@@ -302,3 +309,31 @@ def _check_terminal_drops() -> None:
 @pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Underload")
+
+
+@pytest.mark.medium
+def test_six_input_size_bound() -> None:
+    prove_six_input_upper_bound()
+    template = underload(SIX_INPUT_SIZE_WITNESS)
+    assert len(template) == 516
+    _check_rows(template, SIX_INPUT_SIZE_WITNESS, range(64))
+
+
+def test_size_palette_has_distinct_seven_input_blocks() -> None:
+    seed = _size_seed(10)
+    blocks = {
+        table[start : start + 128]
+        for color in range(16)
+        if (table := _size_palette(seed, color))
+        for start in range(0, len(table), 128)
+    }
+    assert len(blocks) == 128
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [7, 8, 9, 10, 11, 14])
+def test_larger_size_witness_runs(n: int) -> None:
+    table = _large_size_witness(n)
+    template = underload(table)
+    assert len(template) == 5 * n + 489 * (1 << (n - 6)) - 3
+    _check_rows(template, table, (0, 1, 1 << (n - 1), (1 << n) - 1))

@@ -126,14 +126,10 @@ def check_raw_cyclic_tag():
                 if self.mode == "input" and not was_halted:
                     self.io.input_char()
                 if self.mode == "front" and not was_halted:
-                    self.data[self.read :] = reversed(self.data[self.read :])
+                    self.data.reverse()
                 old_read = self.read
                 super().step()
-                if (
-                    self.mode == "zero"
-                    and not was_halted
-                    and self.data[old_read] == "0"
-                ):
+                if self.mode == "zero" and not was_halted and self.answer == "0":
                     self.data.extend(self.program[old_read % len(self.program)])
                 elif self.mode == "schedule" and not was_halted:
                     self.program = self.program[1:] + self.program[:1]

@@ -49,6 +49,7 @@ from esolangs.languages.pilas.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._source import native_text_source
@@ -70,6 +71,7 @@ class _State(NamedTuple):
     turn: int
 
 
+type _Core = tuple[tuple[int, int], tuple[Stack[int], Stack[int]], int]
 type _Jumps = tuple[Mapping[int, int], Mapping[int, int]]
 
 
@@ -108,11 +110,11 @@ def _parse(code: str) -> _Image:
 
 
 def _advance(
-    state: _State,
+    state: _Core,
     lines: tuple[str, str],
     jumps: _Jumps,
     byte: int | None = None,
-) -> tuple[_State, str | None]:
+) -> tuple[_Core, str | None]:
     """Return the state after the current line's command, and its output.
 
     Pure; the shell has already checked the stack depth and read ``byte``.
@@ -122,30 +124,35 @@ def _advance(
     char = lines[me][ip]
     out = None
     if char.isdigit() and char.isascii():
-        stk = (*stk, int(char))
-    elif char == "+":
-        stk = (*stk[:-2], stk[-2] + stk[-1])
-    elif char == "-":
-        stk = (*stk[:-2], stk[-2] - stk[-1])
+        stk = int(char), stk
+    elif char in {"+", "-"}:
+        assert stk is not None
+        top, tail = stk
+        assert tail is not None
+        second, rest = tail
+        stk = (second + top if char == "+" else second - top), rest
     elif char == ":":
-        stk = (*stk, stk[-1])
+        assert stk is not None
+        stk = stk[0], stk
     elif char == "~":
-        stk, other = stk[:-1], (*other, stk[-1])
+        assert stk is not None
+        other = stk[0], other
+        stk = stk[1]
     elif char == "{":
-        if stk[-1]:
+        assert stk is not None
+        if stk[0]:
             ip = jumps[me][ip]
-        stk = stk[:-1]
+        stk = stk[1]
     elif char == "}":
         ip = jumps[me][ip] - 1
     elif char == "," and byte is not None:
-        stk = (*stk, byte)
+        stk = byte, stk
     elif char == ".":
-        out, stk = chr(stk[-1]), stk[:-1]
+        assert stk is not None
+        out, stk = chr(stk[0]), stk[1]
     new_ips = (ip + 1, ips[1]) if me == 0 else (ips[0], ip + 1)
     new_stks = (stk, other) if me == 0 else (other, stk)
-    # Skip the Python constructor wrapper.
-    # [interpreter_ablations.speedup_adoption_20261103]
-    return tuple.__new__(_State, (new_ips, new_stks, 1 - me)), out
+    return (new_ips, new_stks, 1 - me), out
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -163,29 +170,38 @@ class _Machine:
         image = _parse(code) if isinstance(code, str) else code
         self.lines, self.jumps = image
         self.io = io
-        self.state = tuple.__new__(_State, ((0, 0), ((), ()), 0))
+        self._core: _Core = (0, 0), (None, None), 0
         self._writer = _BufferedOutput()
 
     @property
+    def state(self) -> _State:
+        ips, (first, second), turn = self._core
+        return _State(ips, (values(first), values(second)), turn)
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        first, second = state.stks
+        self._core = state.ips, (from_values(first), from_values(second)), state.turn
+
+    @property
     def ip(self) -> tuple[int, int]:
-        return self.state.ips
+        return self._core[0]
 
     @property
     def halted(self) -> bool:
         """Whether either pointer has passed the end of its line."""
-        return any(
-            ip >= len(line) for ip, line in zip(self.state.ips, self.lines, strict=True)
-        )
+        first, second = self._core[0]
+        return first >= len(self.lines[0]) or second >= len(self.lines[1])
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of storage and cycle grouping."""
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction_pointers=self.state.ips,
+            instruction_pointers=self.ip,
             stacks=self.state.stks,
-            turn=WorkspaceVariant("pending_output", (self.state.turn, accepted))
+            turn=WorkspaceVariant("pending_output", (self._core[2], accepted))
             if accepted
-            else self.state.turn,
+            else self._core[2],
             input_cursor=self.io.progress(),
         )
 
@@ -199,24 +215,26 @@ class _Machine:
         """Run the current line's command; reads and writes happen here."""
         if self.halted:
             return
-        ips, stks, me = self.state
+        ips, stks, me = self._core
         char = self.lines[me][ips[me]]
-        if len(stks[me]) < _POPS.get(char, 0):
+        stk = stks[me]
+        need = _POPS.get(char, 0)
+        if need and (stk is None or (need == 2 and stk[1] is None)):
             raise HaltError(
                 f"{char!r} on line {me + 1} at column {ips[me]} needs "
-                f"{_POPS[char]} value(s) and the stack holds {len(stks[me])}",
+                f"{_POPS[char]} value(s) and the stack holds {int(stk is not None)}",
                 hint="push enough values before popping",
             )
-        if char == "." and not 0 <= stks[me][-1] <= 0x10FFFF:
+        if char == "." and stk is not None and not 0 <= stk[0] <= 0x10FFFF:
             raise HaltError(
-                f"'.' cannot print {format_integer(stks[me][-1])} as a character",
+                f"'.' cannot print {format_integer(stk[0])} as a character",
                 hint="keep printed values between 0 and 0x10FFFF",
             )
         byte = self.io.input_char() if char == "," else None
-        state, out = _advance(self.state, self.lines, self.jumps, byte)
+        state, out = _advance(self._core, self.lines, self.jumps, byte)
         if out is not None:
             self._writer.write(self.io, out, first=lambda: self.io.print_char(out))
-        self.state = state
+        self._core = state
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

@@ -1,0 +1,67 @@
+"""Runtime and compiler capabilities for Turing Code."""
+
+from esolangs.languages.turing_code.lifecycle import CAPABILITIES
+from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._language import (
+    BackendDefinition,
+    DeferredBackend,
+    Example,
+    LanguageDeclaration,
+)
+from esolangs.runtime._definition import RuntimeSpec
+
+PAIR = ("1", "2")
+#: Not a digit, quote, comma or bracket of the tape list; generated
+#: programs never read input.
+TEMPLATE_CHAR = "?"
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.generation.template import TemplateLayout
+    from esolangs.registry._backend import (
+        BooleanBackend,
+        Shape,
+        SourceLayout,
+        TemplateSpec,
+    )
+    from esolangs.registry._operations import OperationRef
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, TemplateLayout](
+            "esolangs.languages.turing_code.generator", "turing_code_request"
+        ),
+        layout=SourceLayout(
+            no_wrap="the tape is one set statement and each state one block",
+            balance=OperationRef[BalanceRequest, TemplateLayout](
+                "esolangs.languages.turing_code.generator",
+                "turing_code_balance_request",
+            ),
+        ),
+        template=TemplateSpec(pair=PAIR, char=TEMPLATE_CHAR),
+        # Not a tree: the table lies on the tape, halved per input.
+        shape=Shape.LOOKUP,
+    )
+
+
+LANGUAGE = LanguageDeclaration(
+    "Turing Code",
+    RuntimeSpec(
+        "turing_code",
+        category="tape_based",
+        machine_preparation="prepare_machine",
+        completion_entrypoint="_execute",
+        capabilities=CAPABILITIES,
+        # "If you do not write one, the interpreter will report an error!"
+        empty_program="Turing Code needs the !!DTM header first",
+    ).with_native_plan(),
+    backend=DeferredBackend(_backend),
+    contract=BooleanContract(
+        answer_mode="dump",
+        answer_pattern=r"^(\[\]|\[1\])$",
+        answer_values=("[]", "[1]"),
+        note="Inputs are tape cells 1 or 2; the halted tape prints [1] for "
+        "one, [] for zero",
+    ),
+    example=Example(expected="[]"),
+)

@@ -1,0 +1,23 @@
+[[spec_triggers]]
+program = "a -> b -> c"
+stdin = ""
+expect = "ProgramError"
+claim = "two arrows on one line"
+
+[[spec_triggers]]
+program = "a = 1\na = 2"
+stdin = ""
+expect = "ProgramError"
+claim = "a counter set twice"
+
+[[spec_triggers]]
+program = "a = x"
+stdin = ""
+expect = "ProgramError"
+claim = "a count that is not a decimal integer"
+
+[[spec_triggers]]
+program = "a b"
+stdin = ""
+expect = "ProgramError"
+claim = "a line of no command's form"

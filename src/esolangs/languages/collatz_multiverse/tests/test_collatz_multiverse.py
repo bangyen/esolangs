@@ -181,17 +181,18 @@ def test_output(program: str, stdin: str, expected: str) -> None:
 
 def test_sparse_register_and_array_lookups_return_zero(monkeypatch) -> None:
     """Absent names and cells are semantic zeroes, not stored entries."""
-    from esolangs.languages.collatz_multiverse.interpreter import (
-        _arr_get,
-        _arr_set,
-        _reg_get,
+    machine = _Machine(
+        "seen = absent x + missing[lineNumber], NOT PRINT.\n"
+        "seen = absent x + a[lineNumber], NOT PRINT.",
+        ScriptedIO(),
     )
-
-    arrays = _arr_set((("before", ((0, 1),)), ("a", ((1, 9),))), "a", 3, 7)
-    assert _reg_get((("x", 4),), "missing") == 0
-    assert _arr_get(arrays, "a", 2) == 0
-    assert _arr_get(arrays, "missing", 0) == 0
-    assert _arr_get(arrays, "before", 0) == 1
+    machine.state = (1, (("x", 4),), (("a", ((1, 9), (3, 7))),))
+    saved = machine.state
+    machine.step()
+    machine.step()
+    assert machine.registers == {"x": 4, "seen": 0}
+    assert machine.arrays == {"a": {1: 9, 3: 7}}
+    assert saved[1] == (("x", 4),)
 
     from esolangs.languages.collatz_multiverse import interpreter
     from tests.support.prepared_support import check_image_reuse

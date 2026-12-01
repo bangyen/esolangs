@@ -148,57 +148,57 @@ class _LabelRenamer:
         return {label: f"@M{self._serial}{label.lstrip('@')}" for label in local}
 
 
-def _expand_line(
-    line: list[str],
-    macros: dict[str, _Macro],
-    renamer: _LabelRenamer,
-    active: tuple[str, ...],
-) -> list[list[str]]:
-    """Expand one line's macro call, recursing into the substituted body.
-
-    Leading label definitions are peeled off first and re-attached to the
-    first expanded line (or kept alone when the body expands to nothing).
-    A line that does not call a macro passes through unchanged.
-    """
-    prefix: list[str] = []
-    while line and line[0].endswith(":"):
-        prefix.append(line.pop(0))
-    if not line or line[0] not in macros:
-        return [prefix + line]
-    name = line[0]
-    if name in active:
-        raise syntax_error(
-            f"recursive macro {name!r}",
-            "remove recursive macro calls; expansion must terminate",
-        )
-    macro = macros[name]
-    args = line[1:]
-    if len(args) != len(macro.params):
-        raise syntax_error(
-            f"macro {name!r} takes {len(macro.params)} arguments, got {len(args)}",
-            "pass the number of operands declared by the macro parameters",
-        )
-    values = dict(zip(macro.params, args, strict=True))
-    local = _defined_labels(macro.body) - set(macro.params)
-    mapping = {**values, **renamer.rename(local)}
-    expanded: list[list[str]] = []
-    for raw in macro.body:
-        replaced = [_substitute_token(token, mapping) for token in raw]
-        expanded += _expand_line(replaced, macros, renamer, (*active, name))
-    if prefix:
-        if not expanded:
-            expanded = [prefix]
-        else:
-            expanded[0] = prefix + expanded[0]
-    return expanded
+@dataclass
+class _EndMacro:
+    name: str
+    prefix: list[str]
+    start: int
 
 
 def _expand(lines: list[list[str]], macros: dict[str, _Macro]) -> list[list[str]]:
-    """Expand macro calls, giving each expansion private labels."""
+    """Expand depth first so each invocation owns its labels and output prefix."""
     renamer = _LabelRenamer()
+    active: set[str] = set()
     out: list[list[str]] = []
-    for line in lines:
-        out += _expand_line(list(line), macros, renamer, ())
+    pending: list[list[str] | _EndMacro] = list(reversed(lines))
+    while pending:
+        item = pending.pop()
+        if isinstance(item, _EndMacro):
+            active.remove(item.name)
+            if item.prefix:
+                if len(out) == item.start:
+                    out.append(item.prefix)
+                else:
+                    out[item.start] = item.prefix + out[item.start]
+            continue
+        first = 0
+        while first < len(item) and item[first].endswith(":"):
+            first += 1
+        if first == len(item) or item[first] not in macros:
+            out.append(item)
+            continue
+        name = item[first]
+        if name in active:
+            raise syntax_error(
+                f"recursive macro {name!r}",
+                "remove recursive macro calls; expansion must terminate",
+            )
+        macro = macros[name]
+        args = item[first + 1 :]
+        if len(args) != len(macro.params):
+            raise syntax_error(
+                f"macro {name!r} takes {len(macro.params)} arguments, got {len(args)}",
+                "pass the number of operands declared by the macro parameters",
+            )
+        values = dict(zip(macro.params, args, strict=True))
+        local = _defined_labels(macro.body) - set(macro.params)
+        mapping = {**values, **renamer.rename(local)}
+        active.add(name)
+        pending.append(_EndMacro(name, item[:first], len(out)))
+        pending.extend(
+            [_substitute_token(token, mapping) for token in raw]
+            for raw in reversed(macro.body)
+        )
     return out
 
 

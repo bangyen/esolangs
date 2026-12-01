@@ -4,7 +4,13 @@ import pytest
 
 import esolangs
 from esolangs.languages.codesick.generator import codesick
+from esolangs.languages.codesick.tests.resource_witnesses import size_witness
+from tests.proofs.test_scaling_formulas import (
+    check_exhaustive_four_input_size,
+    check_size_bound,
+)
 from tests.support.analysis_support import assert_analysis_complement
+from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
@@ -61,3 +67,17 @@ def _check_constants() -> None:
             io = ReadFirstIO(row, expected=1)
             assert_constant_output(run, program, io, bit, 1)
             assert io.position() == n
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Codesick")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [5, 6, 7, 8, 9, 10, 11])
+def test_larger_size_witness_runs(n: int) -> None:
+    table = size_witness(n)
+    program = esolangs.generate("Codesick", table)
+    assert check_size_bound("Codesick", n, table, program)
+    assert _evaluate("Codesick", program, inputs=n, max_rows=1 << n) == table

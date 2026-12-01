@@ -1,0 +1,47 @@
+[[spec_triggers]]
+program = "[+"
+stdin = ""
+expect = "ProgramError"
+claim = "unmatched brackets"
+
+[[spec_triggers]]
+program = "(||)"
+stdin = ""
+expect = "ProgramError"
+claim = "a second | in an if"
+
+[[spec_triggers]]
+program = "{{|}|}"
+stdin = ""
+expect = "ProgramError"
+claim = "a try block inside another"
+
+[[spec_triggers]]
+program = "#"
+stdin = ""
+expect = "ProgramError"
+claim = "# outside a loop"
+
+[[spec_triggers]]
+program = "\"comment"
+stdin = ""
+expect = "ProgramError"
+claim = "an unclosed comment"
+
+[[spec_triggers]]
+program = "?()"
+stdin = ""
+expect = "HaltError"
+claim = "testing NA outside a try block"
+
+[[spec_triggers]]
+program = "?."
+stdin = ""
+expect = "HaltError"
+claim = "printing NA"
+
+[[spec_triggers]]
+program = "v"
+stdin = ""
+expect = "HaltError"
+claim = "popping an empty stack"

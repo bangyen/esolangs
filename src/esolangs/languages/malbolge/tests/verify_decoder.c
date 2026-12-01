@@ -211,7 +211,7 @@ static int guard_finish(const Word *m, int start, int stop, int raw) {
 
 static void check_guard(State *s, Word *m, int row) {
   int c = s->c, d = s->d;
-  int stop = c == 5585 ? 5617 : c == 5657 ? 5687 : c == 5697 ? 5721 : 0;
+  int stop = c == 5579 ? 5611 : c == 5651 ? 5681 : c == 5685 ? 5709 : 0;
   if (!stop)
     return;
   assert(d >= LOOKUP_START && d < LOOKUP_END && d % 3 == 2);
@@ -243,7 +243,7 @@ static int step(State *s, Word *m, int row) {
     if (output_lane(c) && layout_changes[c])
       abort();
     if (op && strchr("ji*p", op) && output_lane(d) &&
-        layout_changes[d] && c != 5585 && c != 5657 && c != 5697 &&
+        layout_changes[d] && c != 5579 && c != 5651 && c != 5685 &&
         !(c == checked_tap && d == checked_key)) {
       fprintf(stderr, "unexpected output-lane read at pc%d addr%d row%d\n", c,
               d, row);
@@ -471,7 +471,7 @@ static void verify_suffix(State *start, int lookup_glyph, int marker, int z,
     if (done[t])
       continue;
     Layout *l = layouts + t;
-    int key = 5113 + 3 * lookup_glyph + lookup_tap[z] - marker;
+    int key = 5107 + 3 * lookup_glyph + lookup_tap[z] - marker;
     int byte =
         layout_offset[key] ? l->code[layout_offset[key] - 1] : initial[key];
 
@@ -603,7 +603,7 @@ int main(void) {
       marked_memory[140] = saved_register;
       marked_memory[where] = rotated_marker;
       marker_joins++;
-      /* At 5656 the accumulator, restored payload and lookup address have a
+      /* At 5650 the accumulator, restored payload and lookup address have a
        * closed form, independent of the choice of printer. */
       for (int j = 1; j <= operand_values[k][0]; j++) {
         int raw = operand_values[k][j];
@@ -617,14 +617,14 @@ int main(void) {
         if (k == 39394 &&
             (raw == glyph('j', 39394) || raw == glyph('v', 39394)))
           memory[39391] = glyph('<', 39391);
-        int len = run_to(&current, memory, row, 5656, 3000);
+        int len = run_to(&current, memory, row, 5650, 3000);
         if (len < 0) {
           printf("stage miss row %d k %d raw %d marker %d pc %d\n", row, k, raw,
                  marker, current.c);
           return 1;
         }
-        int lookup_glyph = glyph('p', 19745 + high - raw),
-            expect = 5113 + 3 * lookup_glyph;
+        int lookup_glyph = glyph('p', 19743 + high - raw),
+            expect = 5107 + 3 * lookup_glyph;
         if (current.d != expect || current.a != 29524 || current.reads != 17 ||
             current.outputs || memory[k] != raw) {
           printf("stage diff row %d k %d raw %d marker %d got D%d want %d A%d "

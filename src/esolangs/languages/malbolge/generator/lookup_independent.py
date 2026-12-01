@@ -7,12 +7,23 @@ from collections.abc import Iterable, Mapping
 from itertools import product
 from typing import NamedTuple
 
-from esolangs.languages.malbolge.generator.packed import _decoder, _operand_encodings
+from esolangs.languages.malbolge.generator.packed import (
+    _decoder,
+    _lookup_image,
+    _operand_encodings,
+)
 
-from .lookup_diagram import ALL_PHASES, Diagram
+from .isa import _ENCODING_PERIOD
+from .lookup_diagram import _NODE_LIMIT, ALL_PHASES, Diagram
 from .lookup_elimination import Factor, eliminate, min_fill, reconstruct
-from .lookup_geometry import Contact, Geometry, Role
+from .lookup_geometry import _NAVIGATION_WORDS, Contact, Geometry, Role
+from .lookup_layout import (
+    _LOOKUP_CENTER_LANE,
+    _LOOKUP_STRIDE,
+)
 from .packed_layout import (
+    _ENCRYPTED_PREFIX_WORDS,
+    _MIDDLE_SLOT_OPERAND,
     _SHORT_HUB,
 )
 
@@ -30,15 +41,15 @@ class AlphabetTable(NamedTuple):
 
 
 def _coordinate(lane: int, address: int) -> Variable:
-    return lane, address % 94
+    return lane, address % _ENCODING_PERIOD
 
 
 def fixed_colors(geo: Geometry) -> dict[Variable, int]:
     """Project the single-glyph physical domains onto periodic color variables."""
     return {
-        _coordinate(a % 3, a): next(iter(allowed))
+        _coordinate(a % _LOOKUP_STRIDE, a): next(iter(allowed))
         for a, allowed in geo.glyphs.items()
-        if a % 3 != 1 and len(allowed) == 1
+        if a % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE and len(allowed) == 1
     }
 
 
@@ -82,12 +93,12 @@ def contact_clause(geo: Geometry, contact: Contact, bits: int) -> Clause | None:
     return tuple(clause)
 
 
-def contacts(geo: Geometry, word: int, bits: int) -> Requirements:
+def contacts(geo: Geometry, word: int, role: Role, bits: int) -> Requirements:
     """Expose native ways to read a particular occupied answer pattern."""
     return tuple(
         clause
         for contact in geo.navigation[word]
-        if (word != 29524 or contact.role[0] == 2)
+        if contact.role == role
         and (clause := contact_clause(geo, contact, bits)) is not None
     )
 
@@ -107,13 +118,25 @@ def _missing(geo: Geometry, word: int, role: Role) -> tuple[tuple[Variable, ...]
     return tuple(atlas)
 
 
-def requirements(geo: Geometry) -> tuple[Requirements, ...]:
+def requirements(
+    geo: Geometry, role_scopes: dict[Role, frozenset[Variable]]
+) -> tuple[Requirements, ...]:
     """Choose one lane at the encrypted word and disjoint omissions at high words."""
-    checks = [contacts(geo, 29524, answer) for answer in range(8)]
-    checks.extend(contacts(geo, 41391, answer) for answer in (0, 2))
-    for word in (59035, 59036, 59037):
+    occupied = _decoder().occupied
+    checks: list[Requirements] = []
+    for word in (_ENCRYPTED_PREFIX_WORDS.start, _MIDDLE_SLOT_OPERAND):
+        # Constrain the alphabet with the fewest free colors.
+        roles = {entry.role for entry in geo.navigation[word]}
+        role = min(roles, key=lambda r: (len(role_scopes[r]), r))
+        checks.extend(
+            contacts(geo, word, role, answer)
+            for answer in range(occupied[word] + 1)
+            if answer & occupied[word] == answer
+        )
+    for word in _NAVIGATION_WORDS:
+        left_role, right_role = sorted({entry.role for entry in geo.navigation[word]})
         for left, right in product(
-            _missing(geo, word, (0, "j")), _missing(geo, word, (2, "/"))
+            _missing(geo, word, left_role), _missing(geo, word, right_role)
         ):
             checks.append(
                 tuple(
@@ -221,8 +244,8 @@ def render_lookup(
         _lift(table, values)
     source = _decoder().source
     return bytes(
-        options[values.get(_coordinate(a % 3, a), 0)]
-        if options and a % 3 != 1
+        options[values.get(_coordinate(a % _LOOKUP_STRIDE, a), 0)]
+        if options and a % _LOOKUP_STRIDE != _LOOKUP_CENTER_LANE
         else source[a]
         for a, options in geo.glyphs.items()
     )
@@ -247,7 +270,7 @@ def independent_lookup(geo: Geometry) -> bytes:
     """Render a deterministic lookup that supplies every independent pattern."""
     fixed = fixed_colors(geo)
     role_scopes = scopes(geo, fixed)
-    checks = requirements(geo)
+    checks = requirements(geo, role_scopes)
     check_scopes = tuple(
         frozenset(coordinate for clause in item for coordinate, _ in clause)
         - fixed.keys()
@@ -256,7 +279,7 @@ def independent_lookup(geo: Geometry) -> bytes:
     scopes_with_interface = shared_alphabet_scopes(role_scopes, check_scopes)
     ordered = order_colors((*scopes_with_interface, *check_scopes))
     position = {a: i for i, a in enumerate(ordered)}
-    arena = Diagram(len(ordered), 400_000)
+    arena = Diagram(len(ordered), _NODE_LIMIT)
     factors = []
     tables = []
     for role, scope in role_scopes.items():
@@ -275,9 +298,13 @@ def independent_lookup(geo: Geometry) -> bytes:
     result = reconstruct(arena, proof, 0)
     output = render_lookup(geo, tables, fixed, ordered, result)
     decoder = _decoder()
-    verified = _operand_encodings(output)
+    verified = _operand_encodings(_lookup_image(output))
     assert all(
         len(verified[word].by_answer) == 1 << decoder.occupied[word].bit_count()
-        for word in (29524, 41391, 59035, 59036, 59037)
+        for word in (
+            _ENCRYPTED_PREFIX_WORDS.start,
+            _MIDDLE_SLOT_OPERAND,
+            *_NAVIGATION_WORDS,
+        )
     )
     return output

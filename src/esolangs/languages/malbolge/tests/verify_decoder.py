@@ -10,31 +10,35 @@ from pathlib import Path
 
 from esolangs.languages.malbolge.generator.isa import _ACTIVE, _WORDS, _char_for
 from esolangs.languages.malbolge.generator.lookup_domains import _glyph_domains
+from esolangs.languages.malbolge.generator.lookup_layout import (
+    _LOOKUP,
+)
 from esolangs.languages.malbolge.generator.packed import (
     _SOURCE_OPS,
     _Decoder,
     _decoder,
-    _install_printers,
     _lookup_image,
 )
 from esolangs.languages.malbolge.generator.packed_layout import (
     _COLUMN_COUNT,
-    _COLUMN_DISPATCH,
-    _COLUMN_MARKER_BASE,
-    _COLUMN_MARKER_STRIDE,
     _HIGH_OPERAND_OFFSET,
     _LONG_HUB,
-    _LOOKUP,
     _ONE_HUB,
-    _PRINTERS,
     _SHORT_HUB,
+)
+from esolangs.languages.malbolge.generator.printers import (
+    _PRINTERS,
     _TAPS,
-    _column_marker,
+    _install_printers,
 )
 from esolangs.languages.malbolge.interpreter import _CRAZY, _XLAT1, _XLAT2
 from esolangs.languages.malbolge.proof_formulas import _PACKED_COMMAND_BOUND
 from esolangs.languages.malbolge.tests.proof_packed_decoder import check_cover
 from esolangs.languages.malbolge.tests.proof_packed_decoder import main as check_storage
+
+# The packed decoder's column-dispatch address, read only by this verifier's
+# C layout: the C replay runs to it, so a layout move fails loudly here.
+_COLUMN_DISPATCH = 38469
 
 
 def _domain_seed(decoder: _Decoder, image: bytes) -> bytes:
@@ -47,7 +51,7 @@ def _domain_seed(decoder: _Decoder, image: bytes) -> bytes:
             op = "<" if word == 39391 else _SOURCE_OPS.get(word, _ACTIVE)[0]
             program[word] = _char_for(op, word)
     for column in decoder.columns:
-        address = _column_marker(column)
+        address = decoder.markers[column]
         program[address] = next(
             raw for op in _ACTIVE if (raw := _char_for(op, address)) >= 83
         )
@@ -120,8 +124,8 @@ def main() -> None:
         "COLUMN_DISPATCH": _COLUMN_DISPATCH,
         "COLUMN_COUNT": _COLUMN_COUNT,
         "HIGH_OPERAND_OFFSET": _HIGH_OPERAND_OFFSET,
-        "COLUMN_MARKER_BASE": _COLUMN_MARKER_BASE,
-        "COLUMN_MARKER_STRIDE": _COLUMN_MARKER_STRIDE,
+        "COLUMN_MARKER_BASE": _decoder().markers.start,
+        "COLUMN_MARKER_STRIDE": _decoder().markers.step,
         "ONE_HUB": _ONE_HUB,
         "SHORT_HUB": _SHORT_HUB,
         "LONG_HUB": _LONG_HUB,

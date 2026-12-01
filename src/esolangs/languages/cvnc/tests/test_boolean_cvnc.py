@@ -11,6 +11,7 @@ from esolangs.languages.cvnc.generator import _direct
 from esolangs.runtime.io import ScriptedIO
 from tests.generators.boolean_runners import _runner, assert_runner_rows
 from tests.generators.sample_tables import five_input_sample
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.generator_support import assert_constant_roots
 from tests.support.witness_tables import parity, witnesses
 
@@ -192,3 +193,8 @@ def _check_constants() -> None:
     from esolangs.languages.cvnc.interpreter import run
 
     assert_constant_roots("CV(N)(C)", run, token=True)
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("CV(N)(C)")

@@ -76,3 +76,10 @@ def test_list_sugar_prints_as_a_list(monkeypatch) -> None:
 def test_deep_data_parses_and_prints_without_recursion() -> None:
     deep = "(" * 5000 + "A" + ")" * 5000
     assert _result(deep) == deep
+
+
+def test_deep_rule_substitution() -> None:
+    depth = 2000
+    template = "(" * depth + "x" + ")" * depth
+    source = f"x -> wrap[] = {template}; A -> wrap[]"
+    assert _result(source) == template.replace("x", "A")

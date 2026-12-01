@@ -26,6 +26,7 @@ from esolangs.languages.collatz_multiverse.generator import (
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner, assert_runner_rows
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
@@ -456,3 +457,8 @@ def _check_affine_stream() -> None:
                     if n >= 3:
                         assert commands <= execution(n, program)
                         assert written.bits <= workspace(n, program)
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Collatz Multiverse")

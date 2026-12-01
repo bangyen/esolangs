@@ -3,7 +3,10 @@
 import random
 import re
 
+import pytest
+
 import esolangs
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_every_row, three_input_corpus_size
@@ -76,3 +79,8 @@ def test_constant_audit_read_first_and_sentinel() -> None:
 
 def test_constant_audit_three_input_corpus_size() -> None:
     assert three_input_corpus_size("Pointless") == 121551
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Pointless")

@@ -80,47 +80,36 @@ class _State(NamedTuple):
 
 def parse(code: str) -> _Program:
     """Return the program's sequences, the whole program first."""
-    src = "".join(code.split())
-    pos = 0
-    table: list[tuple[_Node, ...]] = []
-
-    def seq(stops: str) -> int:
-        nonlocal pos
-        at = len(table)
-        table.append(())
-        items: list[_Node] = []
-        while pos < len(src) and src[pos] not in stops:
-            c = src[pos]
-            pos += 1
-            if c == "(":
-                branches = [seq("+|)")]
-                while pos < len(src) and src[pos] in "+|":
-                    pos += 1
-                    branches.append(seq("+|)"))
-                if pos >= len(src):
-                    raise ValueError("Caballo '(' is never closed")
-                pos += 1
-                items.append(("sum", tuple(branches)))
-            elif c == "[":
-                body = seq("]")
-                if pos >= len(src):
-                    raise ValueError("Caballo '[' is never closed")
-                pos += 1
-                items.append(("loop", (body,)))
-            elif c in _PRIMITIVES or c in "0-":
-                items.append(c)
-            else:
-                raise ValueError(
-                    f"{c!r} is not a Caballo command; the commands are "
-                    "p q i d 0-9 - ( + | ) [ ]"
-                )
-        table[at] = tuple(items)
-        return at
-
-    seq(")]+|")
-    if pos != len(src):
-        raise ValueError(f"Caballo {src[pos]!r} has no opening bracket")
-    return tuple(table)
+    sequences: list[list[_Node]] = [[]]
+    parents: list[tuple[int, str, list[int]]] = []
+    current = 0
+    for c in "".join(code.split()):
+        if c in "([":
+            child = len(sequences)
+            parents.append((current, c, [child]))
+            current = child
+            sequences.append([])
+        elif parents and parents[-1][1] == "(" and c in "+|":
+            current = len(sequences)
+            parents[-1][2].append(current)
+            sequences.append([])
+        elif parents and (parents[-1][1], c) in (("(", ")"), ("[", "]")):
+            current, opener, branches = parents.pop()
+            sequences[current].append(
+                ("sum" if opener == "(" else "loop", tuple(branches))
+            )
+        elif c in _PRIMITIVES or c in "0-":
+            sequences[current].append(c)
+        elif not parents and c in ")]+|":
+            raise ValueError(f"Caballo {c!r} has no opening bracket")
+        else:
+            raise ValueError(
+                f"{c!r} is not a Caballo command; the commands are "
+                "p q i d 0-9 - ( + | ) [ ]"
+            )
+    if parents:
+        raise ValueError(f"Caballo {parents[-1][1]!r} is never closed")
+    return tuple(map(tuple, sequences))
 
 
 def _strip(stack: _Stack) -> _Stack:
@@ -143,8 +132,6 @@ def _apply(command: str, stack: _Stack) -> _Stack | None:
         if not stack or stack[0] == 0:
             return None
         return _strip((stack[0] - 1, *stack[1:]))
-    if command == "1":
-        return stack
     depth = int(command)
     cells = [*stack, *[0] * (depth - len(stack))]
     cells[0], cells[depth - 1] = cells[depth - 1], cells[0]
@@ -162,6 +149,8 @@ def _add(*mappings: _Mapping) -> _Mapping:
 
 def _command(command: str, mapping: _Mapping) -> _Mapping:
     """Apply a command that rewrites the mapping stack by stack."""
+    if command == "1":
+        return mapping
     if command == "0":
         return ()
     if command == "-":

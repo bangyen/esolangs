@@ -118,3 +118,13 @@ def test_native_completion_reports_the_dump_and_run_keeps_its_return_contract(
         monkeypatch,
         cases=(("", "0"),) * 3,
     )
+
+
+def test_one_bit_cycle_retains_only_its_live_queue() -> None:
+    machine = _Machine("1,1", ScriptedIO())
+    machine.step()
+    boundary = machine.snapshot()
+    for _ in range(1000):
+        machine.step()
+    assert machine.snapshot() == boundary
+    assert len(machine.data) == 1

@@ -85,7 +85,9 @@ class TestParameterizedBack:
                         if width is None:
                             if row == 0:
                                 assert steps + 1 == execution(n, template.source)
-                            assert written.bits == workspace(n, template.source)
+                            assert written.bits == (
+                                n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
+                            )
                     assert len(sizes) == 1
 
         table = "0" * 63 + "1"
@@ -631,3 +633,30 @@ def _check_exact_preload_bounds() -> None:
             machine.step()
             state.sample(_capture_workspace(machine))
             assert state.bits == workspace(n, template.source)
+
+
+@pytest.mark.parametrize("n", [10, 11, 12, 13, 14, 15])
+def test_wide_workspace_witness(n: int) -> None:
+    """The pruned comb and each parity of the fold attain the workspace ceiling."""
+    from checks.certification.resource_evidence import resource_bounds
+    from esolangs.languages.back.tests.formulas import witness
+
+    table = witness(n)
+    row = (1 << n) - 1
+    if n <= 11:
+        table = "".join(bit if i % 128 >= 32 else "1" for i, bit in enumerate(table))
+    else:
+        base = 12 + n % 2
+        prefix = "000011" if base == 12 else "000001"
+        row = int(prefix + "1" * (base - len(prefix)), 2)
+    template = esolangs.generate("Back", table)
+    source = esolangs.Language("Back").instantiate(template, row_bits(row, n))
+    machine = make_vm("Back", source)
+    state = WrittenState(_capture_workspace(machine))
+    run_to_answer(machine, sample=state.sample)
+    machine.step()
+    state.sample(_capture_workspace(machine))
+    assert esolangs.read_answer("Back", machine.output) == table[row]
+    assert state.bits == resource_bounds("Back")["workspace"].formula(
+        n, template.source
+    )

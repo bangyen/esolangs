@@ -43,12 +43,6 @@ def cyclic_tag(truth_table: str) -> str:
     return _layout(truth_table).source
 
 
-def _block_size(n: int, a: int, b: int) -> int:
-    """Characters of :func:`_blocks` for n inputs split a high, b low."""
-    d, w = 1 << a, 1 << b
-    return d * w + d * (d + 1) // 2 + 3 * d + 3 * w + 2 * n + 5
-
-
 def _blocks(n: int, used: list[int], table: str) -> TemplateLayout:
     """Select a block by the high inputs, then a bit in it by the low ones.
 

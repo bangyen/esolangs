@@ -88,6 +88,9 @@ _INTEGER = re.compile(r"[+-]?[0-9]+")
 type _State = tuple[Point, int, int, tuple[int, ...], bool]
 
 
+_WINDOW = 16
+
+
 type _Effect = tuple[str, int] | None
 
 #: The commands that pop two values and push one, ``second op top``.
@@ -262,27 +265,39 @@ class _Machine:
         self._input_reads = 0
         self._writer = _BufferedOutput()
         black = _colour(self.image.rows[0][0]) == BLACK
-        self.state: _State = ((0, 0), 0, -1, (), black)
+        self._prefix: list[int] = []
+        self._core: _State = ((0, 0), 0, -1, (), black)
+
+    @property
+    def state(self) -> _State:
+        current, dp, cc, _, halted = self._core
+        return current, dp, cc, self.stack, halted
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        current, dp, cc, stack, halted = state
+        self._prefix = list(stack[:-_WINDOW])
+        self._core = current, dp, cc, stack[-_WINDOW:], halted
 
     @property
     def current(self) -> Point:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def dp(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def cc(self) -> int:
-        return self.state[2]
+        return self._core[2]
 
     @property
     def stack(self) -> tuple[int, ...]:
-        return self.state[3]
+        return (*self._prefix, *self._core[3]) if self._prefix else self._core[3]
 
     @property
     def halted(self) -> bool:
-        return self.state[4]
+        return self._core[4]
 
     @property
     def ip(self) -> tuple[int, ...] | None:
@@ -327,15 +342,31 @@ class _Machine:
         self._input_reads += 1
 
     def step(self) -> None:
-        if self.halted:
+        current, dp, cc, stack, halted = self._core
+        if halted:
             return
-        move = self.image.move(self.current, self.dp, self.cc)
-        state, effect = _advance(self.state, move)
+        move = self.image.move(current, dp, cc)
+        # Only roll can reach below the top two operands.
+        if self._prefix:
+            needed = 2
+            if move[4] == (4, 1) and len(stack) + len(self._prefix) >= 2:
+                depth = stack[-2] if len(stack) >= 2 else self._prefix[len(stack) - 2]
+                if 0 <= depth <= len(stack) + len(self._prefix) - 2:
+                    needed += depth
+            if len(stack) < needed:
+                take = max(_WINDOW, needed - len(stack))
+                stack = (*self._prefix[-take:], *stack)
+                del self._prefix[-take:]
+                self._core = current, dp, cc, stack, halted
+        state, effect = _advance(self._core, move)
         current, dp, cc, stack, halted = state
         stack = self.perform_io(
             stack, effect, self.io, self._read_succeeded, self._writer
         )
-        self.state = (current, dp, cc, stack, halted)
+        if len(stack) > 2 * _WINDOW:
+            self._prefix.extend(stack[:-_WINDOW])
+            stack = stack[-_WINDOW:]
+        self._core = current, dp, cc, stack, halted
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

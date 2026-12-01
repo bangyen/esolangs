@@ -26,6 +26,7 @@ Decisions:
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Mapping
 from typing import Any
 
@@ -40,9 +41,7 @@ from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
-#: ``(head, read)``: program position and leftmost live data-bit.  The program
-#: is fixed and the data-string is the store, so neither is in here; nor is the
-#: answer, which is the bit just before ``read`` since only ``0`` advances it.
+#: Program position and lifetime deletion count. Only the former controls execution.
 type _State = tuple[int, int]
 
 
@@ -81,7 +80,7 @@ def _parse(code: str) -> _Image:
 # The data-string is not threaded through :func:`_advance`: a run appends ``Theta(T)``
 # bits and copying per append would cost ``Theta(T**2)`` for a program meant to be
 # linear, so the append leaves as an effect (``grapheme.py``'s arrangement) and
-# deletion is a cursor, not a slice.
+# the shell removes consumed bits from the queue.
 def _advance(state: _State, program: str, bit: str) -> tuple[_State, str | None]:
     """Return the state after one command, and the bit to append.
 
@@ -116,7 +115,8 @@ class _Machine:
         self.program, data, self.offsets = (
             _parse(code) if isinstance(code, str) else code
         )
-        self.data = list(data)
+        self.data = deque(data)
+        self._answer: str | None = None
         self.state: _State = (0, 0)
         self.printed = False
 
@@ -127,24 +127,23 @@ class _Machine:
 
     @property
     def read(self) -> int:
-        """Where the live data-string starts."""
+        """Number of bits deleted so far."""
         return self.state[1]
 
     @property
     def answer(self) -> str | None:
         """The bit the last ``0`` consumed, if one has."""
-        read = self.state[1]
-        return self.data[read - 1] if read else None
+        return self._answer
 
     @property
     def live(self) -> str:
         """The data-string as it stands, the deleted prefix dropped."""
-        return "".join(self.data[self.state[1] :])
+        return "".join(self.data)
 
     @property
     def halted(self) -> bool:
         """Whether the data-string is empty, or the program is."""
-        return not self.program or self.state[1] >= len(self.data)
+        return not self.program or not self.data
 
     @property
     def ip(self) -> int | None:
@@ -159,7 +158,7 @@ class _Machine:
     @property
     def memory(self) -> list[int]:
         """The live data-string, leftmost first."""
-        return [int(bit) for bit in self.data[self.state[1] :]]
+        return [int(bit) for bit in self.data]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -182,13 +181,12 @@ class _Machine:
         The *live* data-string, the unreachable deleted prefix dropped so two
         instants differing only there are one.  ``printed`` stays out.
         """
-        head, read = self.state
+        head = self.head
         boundary = (
             self.program,
             head,
             self.live,
             self.answer,
-            read,
             self.io.progress(),
         )
         accepted = self._writer.accepted
@@ -202,8 +200,10 @@ class _Machine:
             self.printed = True
             return
         read = self.state[1]
-        self.state, append = _advance(self.state, self.program, self.data[read])
-        if append is not None:
+        self.state, append = _advance(self.state, self.program, self.data[0])
+        if self.read != read:
+            self._answer = self.data.popleft()
+        elif append is not None:
             self.data.append(append)
 
 

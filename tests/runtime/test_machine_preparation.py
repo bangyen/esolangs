@@ -447,13 +447,9 @@ def _check_inherited_snapshot(monkeypatch, api, interpreter, hook):
     class ExternalMachine(_Machine):
         @property
         def state(self):
-            index, pointer, tape = self._state
-            return (index, pointer, list(tape)) if index == 2 else self._state
-
-        @state.setter
-        def state(self, value):
-            index, pointer, tape = value
-            self._state = (index, pointer, tuple(tape))
+            state = super().state
+            index, pointer, tape = state
+            return (index, pointer, list(tape)) if index == 2 else state
 
     def subclassed(source, _options):
         def initialize(io):

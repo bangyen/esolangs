@@ -88,14 +88,16 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+witnesses = "esolangs.languages.smallfuck.tests.formulas:resource_tables"
 
 [resource_evidence.execution]
-expression = "9n^2 + 100n + 20"
-exact = false
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.smallfuck.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, one prefix path, forward guards and a two-input tail" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible path" }
 
 [resource_evidence.workspace]
 expression = "L + bl(L) + bl(3n) + 1"
@@ -110,15 +112,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # suffix crosses the tape twice. Its 27 non-move commands give at most
 # 15n+30 from n=4; the larger bound also covers the n=2/3 flag kernels.
 cases = [
-    { through = 1, expression = "P" },
+    { through = 1, expression = "16" },
+    { through = 2, expression = "83" },
+    { through = 3, expression = "136" },
+    { through = 4, expression = "239" },
     { expression = "P+20n+100" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.smallfuck.tests.formulas:scaling_terms" }
-exact = false
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: coefficient prefix and Davio tail" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: coefficient prefix and Davio tail; exact n=1..4" }
 
 [semantic_evidence]
 version = 1

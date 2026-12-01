@@ -297,7 +297,7 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 114 languages.
+The collection has 118 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -336,7 +336,9 @@ member whose outside implementation predates its admission. A first
 implementation also needs a generator: interpreter-only is the fame
 route's alone. Its inputs must arrive as the Boolean contract's fixed
 per-bit strings: Tamerlane, whose rewrites need driver-built queries, was
-screened out on 2026-11-17.
+screened out on 2026-11-17. Numlist was screened out on 2026-11-29: a uniform,
+spaceless pair changes one instruction, and the pointer is its only state,
+so each input is one branching-program node and XOR is out of reach.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how

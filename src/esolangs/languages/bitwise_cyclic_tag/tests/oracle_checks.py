@@ -165,11 +165,11 @@ def check_raw_bitwise_cyclic_tag():
                     if self.mode == "repeat":
                         self.io.print_str(self.answer or "")
                     return
-                head, read = self.state
+                head = self.head
                 if self.mode == "input":
                     self.io.input_char()
                 if self.mode == "delete":
-                    self.data[read:] = reversed(self.data[read:])
+                    self.data.reverse()
                 super().step()
                 if self.mode == "conditional":
                     self.data.append("1")

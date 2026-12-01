@@ -88,31 +88,22 @@ construction = "esolangs.languages.fargo.generator:fargo_request"
 witnesses = "esolangs.languages.fargo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Each expanded primitive or literal costs one. A shared name adds
-# a reference token and a frame exit for every call.
-# For larger tables the charged two-child recurrence adds at most
-# four commands plus child costs including their name references.
-cases = [
-    { through = 1, expression = "11" },
-    { through = 2, expression = "16" },
-    { through = 3, expression = "42" },
-    { through = 4, expression = "94" },
-    { expression = "9T - 5" },
-]
-exact = [1, 2, 3, 4]
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.fargo.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 4, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts eager tokens and frame boundaries" }
 
 [resource_evidence.workspace]
-expression = "18D + (1-D)*(16(L-3)+bl(L)+11)"
-source_terms = { names = ["D"], provider = "esolangs.languages.fargo.proof_formulas:workspace_terms" }
-exact = false
-arities = [6]
-first = 6
+expression = "F + 3 - 2D"
+source_terms = { names = ["F", "D"], provider = "esolangs.languages.fargo.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 6]
+first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: D marks the false literal" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is peak frame size and D marks the false literal" }
 
 [resource_evidence.scaling]
 # Each additional input doubles the prior expression and adds

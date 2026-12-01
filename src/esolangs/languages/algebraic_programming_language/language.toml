@@ -99,15 +99,13 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: constant C, negation J, K definitions" }
 
 [resource_evidence.workspace]
-# Frames store a function key, statement, value, return flag and optional x.
-# Shared pending nodes keep a serial and up to two tagged operands.
-expression = "C*(179n+400+bit_stride(2n+15,7,max(0,n-2))+bit_stride(2n+16,7,max(0,n-2))+bit_stride(2n+20,7,max(0,n-2))+bl(2n-1)+bl(2n+3)+bl(2n+13)+bl(2n+7)+2bl(2n+8)+bl(2n+9)+bl(2n+11))+(1-C)*((4n+3)*(198+8bl(L)+3bl(2L+2))+(6n+5)*(bl(2L+2)+114)+65n+bl(L)+bl(2n-1))"
-source_terms = { names = ["C"], provider = "esolangs.languages.algebraic_programming_language.tests.formulas:workspace_terms" }
-exact = false
+expression = "9n + P + bl(D) + bl(2n-1)"
+source_terms = { names = ["P", "D"], provider = "esolangs.languages.algebraic_programming_language.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}. C marks expressions without shared definitions" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P is peak frame storage, D logical lines" }
 
 [resource_evidence.scaling]
 # F: the reduced diagram's worst, 10T + 4n + 6, for n = 2..14.

@@ -146,3 +146,25 @@ def test_slashes_template_recognition_rejects_noncanonical_tails(tail: str) -> N
 
 def test_slashes_template_recognition_rejects_changed_prefix() -> None:
     assert not _is_unfilled_template("x" + slashes("01"))
+
+
+def test_literal_output_avoids_copying_the_unread_suffix() -> None:
+    class Source(str):
+        def __getitem__(self, index):
+            assert not isinstance(index, slice), "literal step sliced the source"
+            return super().__getitem__(index)
+
+    io = ScriptedIO()
+    native.run(Source("A" * 2000 + r"\/"), io)
+    assert io.getvalue() == "A" * 2000 + "/"
+
+
+def test_deletions_can_reach_back_into_the_preserved_prefix():
+    prefix = "." * 300
+    machine = native._Machine("/ab//" + prefix + "aaaaabbbbb!", ScriptedIO())
+    machine.step()
+    for left in reversed(range(5)):
+        machine.step()
+        assert machine.state == (prefix + "a" * left + "b" * left + "!", ("ab", ""))
+    machine.step()
+    assert machine.state == (prefix + "!", None)

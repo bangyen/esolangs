@@ -11,6 +11,7 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.sample_tables import five_input_sample
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import assert_saved_rows, constant_programs
@@ -155,3 +156,8 @@ def _check_constants() -> None:
             assert io.getvalue() == bit
             assert written.bits <= workspace(n, program)
             assert io.past_end == 0
+
+
+@pytest.mark.slow
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Smu")

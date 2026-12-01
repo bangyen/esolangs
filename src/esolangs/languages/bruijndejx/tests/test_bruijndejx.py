@@ -48,3 +48,7 @@ def test_the_pages_examples_and_binding_rules() -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Bruijndejx")
+
+
+def test_deep_lambda_declaration() -> None:
+    assert _out("unused=" + "[" * 2000 + "0" + "]" * 2000 + ";main=*;") == ""

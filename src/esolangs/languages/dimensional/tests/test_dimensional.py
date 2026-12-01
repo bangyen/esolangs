@@ -222,7 +222,7 @@ class TestDimensional:
 class TestStepMachine:
     def test_snapshot_freezes_a_higher_dimensional_tape(self) -> None:
         """A tape raised past 2D nests levels, each frozen into the key."""
-        machine = _Machine("^^>+.", IO())
+        machine = _Machine("$4>2+.", IO())
         seen = set()
         for _ in range(50):
             if machine.halted:
@@ -230,6 +230,19 @@ class TestStepMachine:
             seen.add(machine.snapshot())
             machine.step()
         assert len(seen) > 1
+
+    def test_deep_tape_keys_compare_and_preserve_written_cells(self) -> None:
+        machine = _Machine("$2000>2+.", ScriptedIO())
+        while not machine.halted:
+            machine.step()
+        assert machine.io.getvalue() == "\x01"
+        for capture in (machine.snapshot, machine.workspace_snapshot):
+            saved = {capture()}
+            assert capture() in saved
+            machine.tape.set_value(2)
+            assert capture() not in saved
+            machine.tape.set_value(1)
+            assert capture() in saved
 
 
 _machine = machine_factory(_Machine, IO)
