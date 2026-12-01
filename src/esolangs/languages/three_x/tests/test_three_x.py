@@ -374,3 +374,16 @@ def test_deep_stack_keeps_order_through_growth_and_refill() -> None:
     assert io.getvalue() == "".join(map(str, reversed(numbers)))
     machine.state = saved
     assert machine.stack == numbers
+
+
+def test_equal_fraction_keys_replace_one_binding_and_preserve_saved_state():
+    machine = _Machine("??v??v?^", ScriptedIO("1/2 7 2/4 0 3/6"))
+    for _ in range(3):
+        machine.step()
+    saved = machine.state
+    while not machine.halted:
+        machine.step()
+    assert machine.stack == (0,)
+    assert machine.variables == {Fraction(1, 2): 0}
+    machine.state = saved
+    assert machine.variables == {Fraction(1, 2): 7}

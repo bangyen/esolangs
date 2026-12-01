@@ -49,25 +49,16 @@ from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
 #: The value ``^`` yields for a key never assigned.
-_UNSET = 3
+_UNSET = Fraction(3)
 
-#: One instant of a run: ``(ind, stack, jumps, variables)`` -- the cursor,
-#: the operand stack, the loop-return stack, and the variables.  A value,
-#: not a record: every transition below returns a new one rather than
-#: editing one in place, and all three stores are tuples for the same
-#: reason.
-#:
-#: The variables are kept sorted by key, which is how ``snapshot`` already
-#: reported them, so one logical set of bindings has one spelling.
-#:
-#: The code is deliberately not in here.  It does not change during a run,
-#: so carrying it would put constant data in every value the cycle detector
-#: stores.  It is a parameter to the transition instead.
+#: Debugger and proof states use bindings sorted by their rational keys.
+type _Core = tuple[int, tuple[Fraction, ...], tuple[int, ...]]
+type _Bindings = tuple[tuple[Fraction, Fraction], ...]
 type _State = tuple[
     int,
     tuple[Fraction, ...],
     tuple[int, ...],
-    tuple[tuple[Fraction, Fraction], ...],
+    _Bindings,
 ]
 
 #: How many stack items each command needs.  ``x`` takes three, the two
@@ -111,27 +102,6 @@ def _prepare_source(code: str) -> _Image:
     return code, MappingProxyType(ends)
 
 
-def _stored(
-    variables: tuple[tuple[Fraction, Fraction], ...],
-    key: Fraction,
-    value: Fraction,
-) -> tuple[tuple[Fraction, Fraction], ...]:
-    """Return ``variables`` with ``key`` bound to ``value``, in key order."""
-    kept = tuple((k, v) for k, v in variables if k != key)
-    return tuple(sorted((*kept, (key, value))))
-
-
-def _loaded(
-    variables: tuple[tuple[Fraction, Fraction], ...],
-    key: Fraction,
-) -> Fraction:
-    """Return the value bound to ``key``, or 3 when it has none."""
-    for k, value in variables:
-        if k == key:
-            return value
-    return Fraction(_UNSET)
-
-
 # Input tokens are integers or fractions with an unsigned denominator.
 _RATIONAL = re.compile(r"^[+-]?\d+(?:/\d+)?$")
 
@@ -173,21 +143,24 @@ class _Machine:
         self.size = len(self.code)
         self._first_unclosed_literal = self.size
         self._prefix: list[Fraction] = []
-        self._core: _State = (0, (), (), ())
+        self._core: _Core = (0, (), ())
+        self._bindings: dict[Fraction, Fraction] = {}
+        self._ordered: _Bindings | None = ()
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
     def state(self) -> _State:
-        ind, _, jumps, variables = self._core
-        return ind, self.stack, jumps, variables
+        return self.ind, self.stack, self.jumps, self._ordered_bindings()
 
     @state.setter
     def state(self, state: _State) -> None:
         ind, stack, jumps, variables = state
         self._prefix = list(stack[:-_WINDOW])
-        self._core = ind, stack[-_WINDOW:], jumps, variables
+        self._core = ind, stack[-_WINDOW:], jumps
+        self._bindings = dict(variables)
+        self._ordered = None
 
     @property
     def ind(self) -> int:
@@ -206,7 +179,12 @@ class _Machine:
     @property
     def variables(self) -> dict[Fraction, Fraction]:
         """The bindings, by key."""
-        return dict(self._core[3])
+        return dict(self._ordered_bindings())
+
+    def _ordered_bindings(self) -> _Bindings:
+        if self._ordered is None:
+            self._ordered = tuple(sorted(self._bindings.items()))
+        return self._ordered
 
     @property
     def halted(self) -> bool:
@@ -229,7 +207,7 @@ class _Machine:
             instruction=self._core[0],
             operands=self.stack,
             loop_returns=self._core[2],
-            variables=frozenset(self._core[3]),
+            variables=frozenset(self._bindings.items()),
             input_cursor=pending_output_cursor(cursor, accepted),
         )
 
@@ -244,13 +222,13 @@ class _Machine:
         """Execute one command, advancing (or jumping) the cursor."""
         if self.halted:
             return
-        ind, stack, jumps, variables = self._core
+        ind, stack, jumps = self._core
         char = self.code[ind]
         need = _NEEDS.get(char, 0)
         if len(stack) < need and self._prefix:
             stack = (*self._prefix[-_WINDOW:], *stack)
             del self._prefix[-_WINDOW:]
-            self._core = ind, stack, jumps, variables
+            self._core = ind, stack, jumps
         if len(stack) < need:
             raise HaltError(
                 "empty stack",
@@ -280,7 +258,7 @@ class _Machine:
             if match is None:
                 # The original's scan walked the cursor to the end before
                 # noticing, so a caller catching the error sees that.
-                self._core = (self.size, stack, jumps, variables)
+                self._core = (self.size, stack, jumps)
                 raise HaltError(
                     "unmatched (",
                     hint="pair each loop or group opener with its corresponding closer",
@@ -292,20 +270,7 @@ class _Machine:
                 self.io, lambda: _rational(self.io.input_token().strip())
             )
         elif char == "!":
-            top = stack[-1]
-            if top.denominator == 1:
-                io = self.io
-                number = top.numerator
-                if isinstance(io, ScriptedIO):
-                    self._writer.write(
-                        io, format_integer(number), first=lambda: io.print_num(number)
-                    )
-                else:
-                    io.print_num(number)
-            else:
-                numerator = format_integer(top.numerator)
-                denominator = format_integer(top.denominator)
-                self._print_text(f"{numerator}/{denominator}")
+            self._print_number(stack[-1])
         elif char == "[":
             if self.ends is not None:
                 target = self.ends.get(ind)
@@ -316,12 +281,32 @@ class _Machine:
                 else:
                     target = close
             self._print_text("" if target is None else self.code[ind + 1 : target])
-        core = _advance(self._core, self.code, value, target)
+        if char == "v":
+            self._bindings[stack[-2]] = stack[-1]
+            self._ordered = None
+        elif char == "^":
+            value = self._bindings.get(stack[-1], _UNSET)
+        core = _tick(self._core, char, value, target)
         if len(core[1]) > 2 * _WINDOW:
-            ind, stack, jumps, variables = core
+            ind, stack, jumps = core
             self._prefix.extend(stack[:_WINDOW])
-            core = ind, stack[_WINDOW:], jumps, variables
+            core = ind, stack[_WINDOW:], jumps
         self._core = core
+
+    def _print_number(self, top: Fraction) -> None:
+        if top.denominator == 1:
+            io = self.io
+            number = top.numerator
+            if isinstance(io, ScriptedIO):
+                self._writer.write(
+                    io, format_integer(number), first=lambda: io.print_num(number)
+                )
+            else:
+                io.print_num(number)
+        else:
+            numerator = format_integer(top.numerator)
+            denominator = format_integer(top.denominator)
+            self._print_text(f"{numerator}/{denominator}")
 
     def _print_text(self, text: str) -> None:
         if isinstance(self.io, ScriptedIO):
@@ -348,6 +333,19 @@ def _advance(
     """
     ind, stack, jumps, variables = state
     char = code[ind]
+    if char in {"v", "^"}:
+        bindings = dict(variables)
+        if char == "v":
+            bindings[stack[-2]] = stack[-1]
+            variables = tuple(sorted(bindings.items()))
+        else:
+            value = bindings.get(stack[-1], _UNSET)
+    return (*_tick((ind, stack, jumps), char, value, target), variables)
+
+
+def _tick(core: _Core, char: str, value: Fraction | None, target: int | None) -> _Core:
+    """Advance the operands and loop cursor with input or lookup already resolved."""
+    ind, stack, jumps = core
     if char == "3":
         stack = (*stack, Fraction(3))
     elif char == "x":
@@ -358,10 +356,10 @@ def _advance(
     elif char == "!":
         stack = stack[:-1]
     elif char == "v":
-        variables = _stored(variables, stack[-2], stack[-1])
         stack = stack[:-2]
     elif char == "^":
-        stack = (*stack[:-1], _loaded(variables, stack[-1]))
+        assert value is not None
+        stack = (*stack[:-1], value)
     elif char == "#":
         stack = (*stack[:-2], stack[-1], stack[-2])
     elif char == "(":
@@ -376,7 +374,7 @@ def _advance(
             jumps = jumps[:-1]
     elif char == "[" and target is not None:
         ind = target
-    return (ind + 1, stack, jumps, variables)
+    return ind + 1, stack, jumps
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
