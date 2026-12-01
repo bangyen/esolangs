@@ -11,7 +11,6 @@ admitted = 2026-08-14T22:09:07-04:00
 [proof_status]
 labels = ["linear lookup"]
 qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the leaf address; up to four pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of 256, which puts the stride at an eight-token leaf"
-definitions = ["W = first window tokens", "P = prologue token bound", "Q = read level token bound", "S = exact size over essential-input sets"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 3561, "1" = 3566, "2" = 3566, "3" = 3571, "4" = 3565, "5" = 3570, "6" = 3570, "7" = 3576 }, source_units = 84904 }
@@ -93,6 +92,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 version = 2
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 witnesses = "esolangs.languages.slow_acv_mammalian.tests.resource_witnesses:resource_tables"
+corpus = "esolangs.languages.slow_acv_mammalian.tests.resource_witnesses:large_size_tables"
 
 [resource_evidence.execution]
 expression = "E"
@@ -113,25 +113,57 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. M counts written machine peaks" }
 
 [resource_evidence.scaling]
-# The selected inputs fix weights, pools, padding and all nonleaf
-# tokens. A leaf's digit changes one SEED from padding to body, and
-# every occupied slot has the same guard. Hence length depends only
-# on the essential set. Price each nonempty set through twelve inputs
-# with its projected parity table. The constant programs are shorter.
-# Beyond twelve, price at most 12 characters per token with its separator.
-cases = [
-    { through = 1, expression = "62806" },
-    { through = 2, expression = "73794" },
-    { through = 3, expression = "84904" },
-    { through = 12, expression = "S" },
-    { expression = "12(2(W+P+Q)+8194)" },
-]
-source_terms = { names = ["W", "P", "Q", "S"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+# Let m be the essential inputs among n, L the reserved leaf length in tokens
+# and U=2^m. The default compact layout has L=255*2^(m-5)-31 for m>=6, and
+# L=8U otherwise. Any projected set with m<n and n>=17 has L<=255*2^(n-6).
+# Write W, P and Q for the first window, prologue and read-chain lengths
+# in tokens. Ignored levels have weight zero and no pool.
+# The only order-dependent special allowance is for the first level.
+#
+# The first window formula gives W<=1.012L+775. The prologue has at most its
+# four pooled terms, so P<=3467+86+538+((3L+1270)/251+764)/95
+# <=4100+L/7900. A raise costs at most 514 tokens through w=508;
+# above that its 623(w-254)/60945+538 ceiling is below w/95+538.
+# The generator's _chain_bound gives chain<=w/1000+20: round the initial
+# raise's (w-508)/238 quotient up by one and then its chunk count by one.
+# For a nonfirst level kb<=w/251000+4. For any level its closing windows
+# m_win<=w/23845+6 by the same raise bound. Thus a nonfirst level costs
+# <=3554+0.012w. The level with the initial spill costs at most
+# 1269+254(7+w/23845)+(3P+254(260+w/1000))/251
+# <=3554+0.013w+3P/251. Sum w<=L, so P+Q<=4150+0.014L+3554n.
+#
+# Each emitted token including its separator costs <=9 characters, except
+# the final PRONOUNCE, whose one extra is canceled by the absent separator.
+# The W window consists of five-character SEEDs plus the jump and leaves.
+# Every recurring stash chunk adds just a DIGEST and an EXCRETE beyond its
+# seeds, hence 5 extra chars per 254 window tokens; the closing jump adds
+# 11. Each leaf adds 13 chars over a same-size SEED slot, and its guard
+# adds at most two. Thus the total is at most
+#   14.02W+18(P+Q)+73757+15U
+#   <=14.45L+63972n+159400+15U
+#   <=65.1*2^n+63972n+159400 for every projected set with n>=17.
+#
+# The fully essential witness has at least 2L+8194 tokens, since its W
+# window contains at least L tokens and the program has twice the prefix
+# plus 8194 tokens. Every token costs at least five including separator.
+# So full parity has at least 79.6875*2^n+40659 chars, strictly greater
+# at n=17, and the advantage increases (14.5875*2^n>63972) thereafter.
+# The constant construction is linear and shorter.
+#
+# For n=13..16, use tests/projection_census.py. Fixing m sets the jumping prefix,
+# prologue and all leaves. Prefixes with the same number of essential
+# reads used, instruction position and complete emitted machine state have
+# identical continuations. The maximum prefix length in each class suffices;
+# keep its projection mask as a witness. The final sizes 983858, 1781661,
+# 3361259 and 6522496 exactly match emitted full parity. For 4..12 the
+# direct exhaustive masks independently give the same maxima where the
+# methods overlap. For 1..3 the ledger already has an exhaustive census.
+provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:source_size"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n=1..12" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "essential-set maximum; full parity from n=7" }
 
 [semantic_evidence]
 version = 1

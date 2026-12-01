@@ -26,7 +26,7 @@ from esolangs.languages.slow_acv_mammalian.generator import (
     _trampoline,
 )
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
-from esolangs.languages.slow_acv_mammalian.proof_formulas import scaling_terms
+from esolangs.languages.slow_acv_mammalian.proof_formulas import source_size
 from esolangs.languages.slow_acv_mammalian.tests.resource_witnesses import (
     projected_parity,
 )
@@ -1096,10 +1096,17 @@ def test_exhaustive_small_source_size(n: int) -> None:
 def test_size_over_essential_input_sets(n: int) -> None:
     """The layout and leaf width are invariant within each essential set."""
     limit = 1 << n
-    assert (
-        max(
-            len(boolean.slow_acv_mammalian(projected_parity(n, mask)))
-            for mask in range(1, limit)
-        )
-        == scaling_terms(n, "")["S"]
+    assert max(
+        len(boolean.slow_acv_mammalian(projected_parity(n, mask)))
+        for mask in range(1, limit)
+    ) == source_size(n, "")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("n", range(13, 17))
+def test_size_over_merged_projection_prefixes(n: int) -> None:
+    from esolangs.languages.slow_acv_mammalian.tests.projection_census import (
+        projection_maximum,
     )
+
+    assert projection_maximum(n) == source_size(n, "")

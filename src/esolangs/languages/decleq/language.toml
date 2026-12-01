@@ -88,18 +88,35 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # The code header rounds up to a multiple of three. The cells
 # include two three-cell read passes and six cells per subtree.
+# At n=5, a projected route has at most nine nodes and costs <=333:
+# its preamble is <=162 chars, each node with a jump <=18, and END <=9.
+# The six owner-family tables reach at most 264 chars.
+# For the remaining routes, unfold duplicates or constants above
+# four rows. Expansion only delays addresses and replaces a right
+# jump (<=8 chars) with a branch (>=8). Every repeated cofactor's
+# four-row descendants were already seen, so expansion never
+# changes which lower nodes are first occurrences.
+# The complete upper tree reserves 3,0,1,0,2,0,1,0 branches before
+# its eight four-row slots in one-before-zero order. Keep the largest
+# prefix length per PC (cap at 102) and seen cofactor widths. For
+# each slot try its sixteen patterns. A new node adds 7+digits(zero)
+# chars before its arms, a right copy adds 5+digits(target), and a
+# left copy contributes its width to its parent's branch only.
+# Each new two-row node costs 14 chars. Close with the two END
+# widths and the final triple. The recurrence peaks at 396 chars.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
+    { through = 5, expression = "396" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact≤5" }
 
 [semantic_evidence]
 version = 1

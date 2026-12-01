@@ -15,6 +15,7 @@ from esolangs.languages.decleq.generator import (
     _owner_family,
     _OwnerBuilder,
 )
+from esolangs.languages.decleq.tests.resource_witnesses import _size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
@@ -251,3 +252,11 @@ def test_exhaustive_short_program_sizes() -> None:
             reached |= check_size_bound("Decleq", n, table, source)
         check_exact_size("Decleq", n, reached=reached)
     check_exhaustive_four_input_size("Decleq")
+
+
+def test_five_input_size_witness_runs() -> None:
+    table = _size_witness(5)
+    program = esolangs.generate("Decleq", table)
+    assert check_size_bound("Decleq", 5, table, program)
+    for row, bit in enumerate(table):
+        assert run_decleq(str(program.source), list(f"{row:05b}")) == bit
