@@ -1,5 +1,50 @@
 """Witnesses for the finite source maxima."""
 
+from itertools import chain
+
+
+def _ordered_pairs(count: int) -> list[tuple[int, int]]:
+    """Introduce each eight-row mask in order, then reuse distinct pairs."""
+    masks = 254
+    first = 1 + 2 * count
+    terminals = (first + 2 * (masks + 16), first + 2 * (masks + 16) + 5)
+    seen = 0
+    used: set[tuple[int, int]] = set()
+    pairs = []
+    next_right = [0] * (masks + 2)
+    for index in range(count):
+        at = 2 + 2 * index
+
+        def price(left: int, right: int, at: int = at) -> int:
+            target = terminals[left + 2] if left < 0 else first + 2 * left
+            return len(str(target - at)) + len(str(target - first - 2 * right))
+
+        maximum = price(-1, 0)
+        order = (-1, -2) if index == 1 else (-2, -1)
+        options = chain(((z, seen) for z in order), ((seen, o) for o in range(seen)))
+        pair = None
+        if seen < masks:
+            pair = next((edge for edge in options if price(*edge) == maximum), None)
+        if pair is not None:
+            seen += 1
+        else:
+            for left in chain(range(seen), (-2, -1)):
+                right = next_right[left + 2]
+                while (left, right) in used:
+                    right += 1
+                next_right[left + 2] = right
+                if (
+                    right < seen
+                    and (left < 0 or right <= left)
+                    and price(left, right) == maximum
+                ):
+                    pair = left, right
+                    break
+        assert pair is not None
+        used.add(pair)
+        pairs.append(pair)
+    return pairs
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Reach the exhaustive source-size maxima."""
@@ -42,4 +87,15 @@ def resource_tables(n: int) -> tuple[str, ...]:
     )
     if len(size) < n <= len(size) + len(large):
         return (f"{int(large[n - len(size) - 1], 16):0{1 << n}b}",)
+    if 12 <= n <= 18:
+        # Eleven inputs already use all nonconstant eight-row masks in
+        # a price-optimal first-encounter order for terminal debts (3, 3).
+        ordered = dict.fromkeys(bytes.fromhex(large[-1]))
+        masks = ["00000000", "11111111"]
+        masks.extend(f"{x:08b}" for x in ordered if x not in (0, 255))
+        return (
+            "".join(
+                masks[z + 2] + masks[o + 2] for z, o in _ordered_pairs(1 << (n - 4))
+            ),
+        )
     return (size[n - 1],) if 1 <= n <= len(size) else ()

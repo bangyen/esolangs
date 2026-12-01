@@ -111,16 +111,20 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # distinct pair prices. Matching caps the seven remaining cases.
 # At n=11, also price the sixteen-row layer by first-encounter rank.
 # All 25 remaining cases fit; both read debts are three at the maximum.
+# At n=12..18, the independent sixteen-row slot cap rises faster
+# than the upper allowance falls as that layer grows. Use its maximum
+# count, screen the eight-row pair prices, then match the final cases.
+# Both read debts are three and all sixteen-row slots are distinct.
 cases = [
-    { through = 11, expression = "F" },
+    { through = 18, expression = "F" },
     { expression = "17T+64" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤11" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤18" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }
