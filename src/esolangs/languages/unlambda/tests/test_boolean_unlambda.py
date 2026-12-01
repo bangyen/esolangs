@@ -6,6 +6,12 @@ import esolangs
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.languages.unlambda import generator as boolean
 from esolangs.languages.unlambda.generator import _READ, _leaf, unlambda
+from esolangs.languages.unlambda.tests.five_size import prove_five_input_upper_bound
+from esolangs.languages.unlambda.tests.resource_witnesses import (
+    FIVE_INPUT_SIZE_WITNESS,
+    _large_size_witness,
+    _size_palette,
+)
 from scripts.benchmark import WrittenState
 from tests.generators.plain_oracles import separated_tree_text
 from tests.generators.reader_support import (
@@ -15,6 +21,7 @@ from tests.generators.reader_support import (
 from tests.generators.sample_tables import five_input_sample
 from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
+from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import constant_programs, verify_generated
 
@@ -100,3 +107,35 @@ def _check_constants(arities: range) -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Unlambda")
+
+
+@pytest.mark.medium
+def test_five_input_size_ceiling() -> None:
+    prove_five_input_upper_bound()
+    program = esolangs.generate("Unlambda", FIVE_INPUT_SIZE_WITNESS)
+    assert len(program.source) == 552
+    assert _evaluate("Unlambda", program, inputs=5) == FIVE_INPUT_SIZE_WITNESS
+
+
+def test_size_palette_has_distinct_six_input_blocks() -> None:
+    blocks = {
+        table[start : start + 64]
+        for color in range(16)
+        if (table := _size_palette(color))
+        for start in range(0, len(table), 64)
+    }
+    assert len(blocks) == 128
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [6, 7, 8, 9, 10, 13])
+def test_large_size_witness_runs(n: int) -> None:
+    table = _large_size_witness(n)
+    program = esolangs.generate("Unlambda", table)
+    assert len(program.source) == 575 * (1 << (n - 5)) - 21
+    for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
+        stdin = f"{row:0{n}b}"
+        assert (
+            esolangs.run("Unlambda", program.source, stdin=stdin).unwrap().output
+            == table[row]
+        )

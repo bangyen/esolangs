@@ -87,15 +87,25 @@ unit = "bits"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
 
 [resource_evidence.scaling]
+# The five-input census reduces each four-input cofactor to its
+# standalone and carried prices. Larger compositions add at most 23
+# characters to the two subtree bodies, plus two for the root.
+# Seeds at n=6..9 attain the composition. Flipping input bits and
+# complementing the output whenever the last bit flips preserves echo
+# and negation prices, and bijectively renames the larger cofactors.
+# From n=10 a binding reaches only subtrees with at least six inputs.
+# The sixteen nine-input palette entries have disjoint six-input
+# blocks; four successive forks use distinct palette bits.
 cases = [
     { through = 4, expression = "284" },
-    { expression = "169T/8 - 21" },
+    { through = 5, expression = "552" },
+    { expression = "575T/32 - 21" },
 ]
-exact = [4]
-arities = [4, 7]
+exact = true
+arities = [4, 5, 6, 7, 8, 9, 10, 13]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n={previous}; exact n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} from n={first}" }
 
 [semantic_evidence]
 version = 1
