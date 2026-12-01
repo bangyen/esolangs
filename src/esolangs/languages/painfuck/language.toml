@@ -119,16 +119,27 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # at the root and take the cheaper polarity. Equal or constant halves
 # cost at most 269. Of the other tables, 6,402 can exceed 469 inline.
 # The shipped generator emits at most 469 for each.
+# At n=6 exceptional upper nodes leave at most three live 16-row
+# quarters, costing <=900 inline. For full upper nodes, count live
+# four-row residuals after sibling folding. A disjoint-mask quarter
+# product with one repeatable residual caps both polarities at 910
+# after taking their minimum. With multiple repeated residuals, the
+# ranked bank costs <=151 commands; banks at depths 2 and 3 emit
+# <=815 characters. At depth 4, five or more marker occurrences
+# cost <=902. Otherwise every residual occurs <=2 times. Charging
+# 16 per 0110 or 1001 leaves a paired quarter price <=392, so the
+# cheaper inline polarity costs <=79+floor((4*392+64+5)/2)=897.
 cases = [
     { through = 4, expression = "236" },
     { through = 5, expression = "469" },
+    { through = 6, expression = "910" },
     { expression = "31T/2+3n-21" },
 ]
-exact = [4, 5]
-arities = [4, 5, 7]
+exact = [4, 5, 6]
+arities = [4, 5, 6, 7]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15; exact n=4..5" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4..6; through n=15" }
 
 [semantic_evidence]
 version = 1
