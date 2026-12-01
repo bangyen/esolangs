@@ -1,6 +1,8 @@
 """Named witnesses for the generated resource bounds."""
 
 from base64 import b85decode
+from collections import Counter
+from random import Random
 from zlib import decompress
 
 FIVE_INPUT_SIZE_WITNESS = "11101011101111101001011001101001"
@@ -613,4 +615,102 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if 11 <= n <= 18:
         data = decompress(b85decode(_PACKED_SIZE_WITNESSES[n - 11]))
         return (f"{int.from_bytes(data):0{1 << n}b}",)
+    if n in (19, 20):
+        return (_large_size_witness(n),)
     return ()
+
+
+def resource_corpus(n: int) -> tuple[str, ...] | None:
+    """At the weekly arities, build the attaining program once."""
+    return resource_tables(n) if n >= 19 else None
+
+
+def _join_distinct(
+    parts: list[bytes],
+    rng: Random,
+    barred: frozenset[bytes] = frozenset(),
+    head: tuple[bytes, ...] = (),
+) -> list[bytes]:
+    """Pair distinct siblings while retaining the order of the seeded prefix."""
+    pool = parts.copy()
+    rng.shuffle(pool)
+    pool.extend(reversed(head))
+    pairs = []
+    while pool:
+        left = pool.pop()
+        right = pool[-1]
+        if left == right or left + right in barred:
+            options = [
+                i
+                for i, block in enumerate(pool)
+                if block != left and left + block not in barred
+            ]
+            if not options:
+                # Swap the final incompatible siblings into an earlier,
+                # unreserved pair. The sequence of forced motifs stays first.
+                width = len(left)
+                pool.pop()
+                for i in range((len(head) + 1) // 2, len(pairs)):
+                    a, b = pairs[i][:width], pairs[i][width:]
+                    allowed = next(
+                        (
+                            (u, v)
+                            for u, v in ((a, b), (b, a))
+                            if left != u
+                            and right != v
+                            and left + u not in barred
+                            and right + v not in barred
+                        ),
+                        None,
+                    )
+                    if allowed is not None:
+                        u, v = allowed
+                        pairs[i] = left + u
+                        pairs.append(right + v)
+                        break
+                else:
+                    raise AssertionError("no compatible sibling swap")
+                continue
+            i = rng.choice(options)
+            pool[i], pool[-1] = pool[-1], pool[i]
+        pairs.append(left + pool.pop())
+    return pairs
+
+
+def _large_size_witness(n: int) -> str:
+    """Balance four-row mask counts around five repeated thirty-two-row motifs."""
+    slots = 1 << (n - 2)
+    copies = (slots + 3) // 7
+    masks = (13, 6, 9, 2, 8, 11, 14)
+    forced = tuple(
+        bytes(masks[(start + i * (start + 1)) % 7] for i in range(8))
+        for start in range(5)
+    )
+    # Each motif individually saves fewer rows than the first four-row mask.
+    repeats = (copies + 6) // 8
+    counts = Counter(dict.fromkeys(masks, copies))
+    counts[14] -= 3
+    if n == 20:
+        # Two extra repeat types raise the binary label width to four.
+        counts[1] = counts[4] = 2
+    else:
+        counts[1] = 0
+    for motif in forced:
+        for mask in motif:
+            counts[mask] -= repeats
+
+    rng = Random(1847)
+    parts = [bytes((mask,)) for mask in counts.elements()]
+    for _ in range(2):
+        parts = _join_distinct(parts, rng)
+    parts = _join_distinct(parts, rng, frozenset(forced))
+    parts.extend(motif for motif in forced for _ in range(repeats - 1))
+
+    head = forced
+    while parts:
+        layer = _join_distinct(parts, rng, head=head)
+        reserved = (len(head) + 1) // 2
+        head = tuple(layer[:reserved])
+        parts = layer[reserved:]
+    assert len(head) == 1
+    return "".join(f"{mask:04b}" for mask in head[0])

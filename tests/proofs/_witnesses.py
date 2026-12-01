@@ -643,6 +643,8 @@ _WITNESS_BAND = {
     ("Quassaunt", 20): "weekly",
     ("Quassaunt", 21): "weekly",
     ("Stisp", 20): "weekly",
+    ("SStack", 19): "weekly",
+    ("SStack", 20): "weekly",
     ("Stisp", 18): "medium",
     ("INTERCAL", 14): "medium",
     ("INTERCAL", 15): "medium",

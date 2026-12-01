@@ -94,7 +94,7 @@
   "smallfuck": "linear: at most 16 (n=1), 83 (n=2), 136 (n=3), 239 (n=4), P+20n+100 (n\u22655) characters: coefficient prefix and Davio tail; exact n=1..4",
   "smu": "linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), min(T+312,2336) (n=10..11), min(T+216,7688) (n=12..13), 7T+150 (n\u226514) characters (bounds n\u226514)",
   "sonata": "linear: worst T+4n+80 (n=1), (n+5)T-1 (n=2), (n+5)T/2+2n+5 (n=3..4), T+4n+80 (n\u22655) characters: exact n=1..6, upper bound thereafter",
-  "sstack": "linear: at most F (n=1..7), 69T/4+12+6(n%3) (n\u22658) characters characters; exact n\u226418",
+  "sstack": "linear: at most F (n=1..7), 69T/4+12+6(n%3) (n=8..19), 69T/4-24+12(n%3)-30max(0,n%3-1) (n\u226520) characters characters; exact n\u226420",
   "stisp": "linear: at most 81 (n=3), 142 (n=4), F+28 (n\u22655) characters; exact n=3..4",
   "streetcode": "linear: worst (32n+80)T (n=2..3), 7(3T/2+108+51min(n-1,6)+max(0,T/2-64)+3max(0,n-7)) (n\u22654) cells: tree, then the flat street",
   "strml": "linear: worst 11T/2-5 characters",

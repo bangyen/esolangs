@@ -82,6 +82,7 @@ construction = "esolangs.languages.sstack.generator:sstack_request"
 version = 2
 construction = "esolangs.languages.sstack.generator:sstack_request"
 witnesses = "esolangs.languages.sstack.tests.resource_witnesses:resource_tables"
+corpus = "esolangs.languages.sstack.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 expression = "E"
@@ -119,16 +120,21 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # At larger spans, charge at least 21 per shared internal branch.
 # The two mask-price bounds 54R+6L and 36R+114L, for R remaining
 # masks with copy limit L, give lower ceilings for every such span.
+# At n>=20 a four-row binary bank with two to eight types fits
+# within 6n+23 commands, and fewer types give a cheaper plain tree.
+# Competitive tables need nine repeats. Reserve four slots for
+# two other low-price masks. The two prices meet at (K-4)/7.
 cases = [
     { through = 7, expression = "F" },
-    { expression = "69T/4+12+6(n%3)" },
+    { through = 19, expression = "69T/4+12+6(n%3)" },
+    { expression = "69T/4-24+12(n%3)-30max(0,n%3-1)" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.sstack.tests.size_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n≤18" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n≤20" }
 
 [semantic_evidence]
 version = 1
