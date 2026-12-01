@@ -1,7 +1,9 @@
 """Named witnesses for the generated resource bounds."""
 
+from collections import deque
 from itertools import chain, islice, product
 
+from esolangs.languages.brainif.tests.formulas import _upper_chains
 from tests.proofs._witness_builders import _brainif_worst
 
 
@@ -72,6 +74,52 @@ def _complete_eight_row_pairs() -> str:
     return "".join(labels[a] + labels[b] for a, b in chain(prefix, rest))
 
 
+def _twelve_layer_size() -> str:
+    """Place repeated eight-row names past the four-digit boundary."""
+    heads = tuple(_upper_chains())
+    first = (slot for _, slot in heads[:62])
+    late = sorted(slot for _, slot in heads[89:])[:66]
+    active = set(chain(first, late))
+    wide: set[int] = set()
+    address = 1
+    for lines, slot in heads:
+        if slot in active and address + lines - 1 >= 1000:
+            wide.add(slot)
+        address += lines + 3 * (slot in active) + 6 * (slot == 0)
+
+    symbols = ("10", "00", "11", "01")
+    owners = ((0, 3), (1, 3), (2, 3), (3, 0))
+    last = (0, 0)
+    others = (
+        pair for pair in product(range(4), repeat=2) if pair not in (*owners, last)
+    )
+    four = tuple(symbols[a] + symbols[b] for a, b in chain(owners, others, (last,)))
+    # All four-row owners after the root occur in hidden eight-row nodes.
+    prefix = [(0, 15), (1, 15)]
+    for index in range(1, 14):
+        prefix.extend(((index, index), (index + 1, 15)))
+    prefix.extend(((14, 14), (15, 0)))
+    used = set(prefix)
+    rest = (pair for pair in product(range(16), repeat=2) if pair not in used)
+    layers = tuple(four[a] + four[b] for a, b in chain(prefix, rest))
+    fresh = iter(zip(layers[::2], layers[1::2], strict=True))
+    visible: list[str] = []
+    available: deque[tuple[str, str]] = deque()
+    blocks = []
+    for slot in range(256):
+        if slot in active:
+            left, right = next(fresh)
+            if slot in wide:
+                for previous in visible:
+                    available.extend(((left, previous), (previous, left)))
+                available.append((left, left))
+                visible.append(left)
+        else:
+            left, right = available.popleft()
+        blocks.append(left + right)
+    return "".join(blocks)
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
@@ -82,6 +130,8 @@ def larger_size_witness(n: int) -> str:
         return _four_digit_tail_size()
     if n == 11:
         return _complete_eight_row_pairs()
+    if n == 12:
+        return _twelve_layer_size()
     return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
 
 
@@ -102,6 +152,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 11:
+    if 5 <= n <= 12:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

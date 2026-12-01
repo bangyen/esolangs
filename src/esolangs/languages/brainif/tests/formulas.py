@@ -1,5 +1,6 @@
 """BrainIf's emitted characters: the layered DAG at its widest."""
 
+from collections.abc import Iterator
 from functools import cache
 
 
@@ -17,16 +18,24 @@ def _digit_sum(first: int, step: int, count: int) -> int:
 _SIZE_MAXIMA = (1755, 2548, 3357, 4973, 8198, 14631)
 
 
+def _upper_chains() -> Iterator[tuple[int, int]]:
+    """Yield base line counts and terminal slots in 511-node head order."""
+    for head in range(0, 511, 2):
+        depth = (head + 1).bit_length() - 1
+        lines = 28 - 3 * depth - (head == 0)
+        terminal = head
+        while terminal < 255:
+            terminal = 2 * terminal + 1
+        yield lines, terminal - 255
+
+
 @cache
 def _eleven_chars() -> int:
     """Maximize address digits over attachments to the saturated upper tree."""
     # Counts of four-row, two-row and zero-output attachments.
     frontier = {(0, 0, 0): 0}
     base = 1
-    for head in range(0, 511, 2):
-        depth = (head + 1).bit_length() - 1
-        # Each nonterminal follows, and the last high node has two gotos.
-        lines = 28 - 3 * depth - (head == 0)
+    for head, (lines, _) in enumerate(_upper_chains()):
         following: dict[tuple[int, int, int], int] = {}
         for (four, two, zero), score in frontier.items():
             address = base + 3 * (four + two) + 50 * zero
@@ -47,6 +56,39 @@ def _eleven_chars() -> int:
     out_one = base + 110
     tail = 4 * len(str(out_one)) + len(str(out_one + 2))
     return 15684 + 12 * 787 + frontier[16, 4, 1] + tail
+
+
+@cache
+def _twelve_chars() -> int:
+    """Minimize narrow-address losses even allowing arbitrary attachments."""
+    frontier = {(0, 0, 0, 0): 0}
+    base = 1
+    attachments = ((0, 0, 0, 0), (1, 0, 0, 0), (1, 1, 0, 0), (1, 1, 1, 0), (1, 1, 1, 1))
+    for head, (lines, _) in enumerate(_upper_chains()):
+        if base >= 1000:
+            break
+        following: dict[tuple[int, int, int, int], int] = {}
+        for (eight, four, two, zero), score in frontier.items():
+            address = base + 3 * (eight + four + two) + 50 * zero
+            incoming = 4 - len(str(address)) if head else 0
+            for a, b, c, d in attachments:
+                if not head and not c:
+                    continue
+                key = eight + a, four + b, two + c, zero + d
+                if key[1] > 16 or key[2] > 4 or key[3] > 1:
+                    continue
+                if 4 - key[2] > 16 - key[1] or 1 - key[3] > 4 - key[2]:
+                    continue
+                loss = incoming
+                loss += b * 31 * (4 - len(str(address + lines + 2)))
+                loss += c * 7 * (4 - len(str(address + lines + 5)))
+                loss += d * 3 * (4 - len(str(address + lines + 8)))
+                previous = following.get(key)
+                if previous is None or score + loss < previous:
+                    following[key] = score + loss
+        frontier = following
+        base += lines
+    return 22852 + 16 * 1171 - min(frontier.values())
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
@@ -78,4 +120,8 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
             last = start[d - 1] + (below - 1) * lines[d - 1]
             digits += 2 * nodes[d] * len(str(last))
     exact = _SIZE_MAXIMA[n - 5] if 5 <= n <= 10 else 0
-    return {"A": digits, "N": sum(nodes), "S": _eleven_chars() if n == 11 else exact}
+    if n == 11:
+        exact = _eleven_chars()
+    if n == 12:
+        exact = _twelve_chars()
+    return {"A": digits, "N": sum(nodes), "S": exact}

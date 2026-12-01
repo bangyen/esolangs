@@ -255,20 +255,40 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # chain's position depends only on how many lower attachments
 # precede it. Count those placements with _eleven_chars in
 # tests/formulas.py. Its relaxed maximum, 28113, is attained.
+# At n=12 maximum N=787 and the fixed chars are 22852-28d.
+# Dropping a read leaves <=531 nodes and adds <=7168 chars.
+# Internal half-matching gives >=393-d elisions, ruling out
+# d>=8. At d<=7 the complete four- and two-row targets and
+# out_0 remove eleven more, giving <=41588-44d. The root's
+# four-row and two-row targets save >=72-4d digits, enough
+# for d=2,3. At d=1 the first 29 high heads fit below 1000
+# (<=28*28 high lines, 28*3 eight-row and 110 other attachment
+# lines). The 28 nonroot heads save the remaining digits.
+# At d=0 the eight-row labels have k>=128 attachments. The
+# high skeleton matches 255; below those k there are 21 more,
+# giving 1299-k surviving gotos after restoring double elisions.
+# Price every eight-row target at four digits. An eight-row
+# attachment adds three lines to its high chain, as do the
+# four- and two-row attachments. The same high skeleton as n=11
+# lets _twelve_chars price their address deficits. It charges
+# at least 140 missing digits before the high skeleton itself
+# crosses line 1000, allowing arbitrary later attachments. The
+# bound 22852+16*(1299-k)-140 is maximized at k=128. Its witness
+# puts every referred eight-row label at a four-digit address.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
-    { through = 11, expression = "S" },
+    { through = 12, expression = "S" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
 source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤11" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤12" }
 
 [semantic_evidence]
 version = 1
