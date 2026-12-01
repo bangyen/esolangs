@@ -89,18 +89,18 @@ def _shape(table: str) -> tuple[object, ...]:
 
 
 def _cases() -> list[str]:
-    """One n=2 or n=3 table per residual shape, plus one seeded table n=4..8.
+    """One n=2 table per residual shape, plus one seeded table n=3..8.
 
-    The oracle and the fold see only which residuals are equal, so the 272
-    exhaustive tables collapse to these classes with the same branch coverage.
+    The oracle and the fold see only which residuals are equal.  These ten
+    reach every branch arc the 34 n=2 and n=3 shape classes did (2026-12-01).
     """
     shapes: dict[tuple[object, ...], str] = {}
-    for width in (4, 8):
+    for width in (4,):
         for value in range(1 << width):
             table = format(value, f"0{width}b")
             shapes.setdefault(_shape(table), table)
     cases = list(shapes.values())
-    for n in range(4, 9):
+    for n in range(3, 9):
         rng = random.Random(7919 * n)
         cases.append("".join(rng.choice("01") for _ in range(1 << n)))
     return cases

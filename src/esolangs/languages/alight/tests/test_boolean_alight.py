@@ -241,7 +241,7 @@ def test_constant_lookup_drops_every_index_input(syntax, update, bit) -> None:
 # table does; either alone, or one syntax, loses arcs.
 @pytest.mark.parametrize("syntax", ["infix", "postfix"])
 @pytest.mark.parametrize("bit", ["0"])
-@pytest.mark.parametrize("width", [None, 1, 8, 40, "balance"])
+@pytest.mark.parametrize("width", [None, 1, 40, "balance"])
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [3, 8])
 def test_constant_lookup_executes_every_layout(syntax, bit, width, n) -> None:

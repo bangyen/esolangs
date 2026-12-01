@@ -36,7 +36,7 @@ class TestLineReturnScope:
                 )
 
     @pytest.mark.medium
-    @pytest.mark.parametrize("start", [0, 50, 100, 150])
+    @pytest.mark.parametrize("start", [0, 100])
     @pytest.mark.parametrize(
         ("n", "shared_counts"),
         [

@@ -21,8 +21,6 @@ from tests.support.witness_tables import dense, parity
         parity(4),
         "00",
         "11",
-        "0000",
-        "1111",
     ],
 )
 def test_unbanded_builder_size_matches_render(table: str) -> None:

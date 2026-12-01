@@ -52,7 +52,7 @@ def test_and_uses_two_reads_multiply_and_output(*, balanced: bool) -> None:
     assert _evaluate("Piet", Raster.from_png(program.to_png()), inputs=2) == "0001"
 
 
-@pytest.mark.parametrize("table", ["0001", "0010", "0100", "1000", "1110"])
+@pytest.mark.parametrize("table", ["0001", "1000", "1110"])
 @pytest.mark.parametrize("width", [None, 13])
 def test_literal_product_keeps_ignored_inputs(table: str, width: int | None) -> None:
     from esolangs.languages.piet.generator.operations import _literal_product

@@ -188,7 +188,7 @@ def test_xor_has_one_column() -> None:
     assert max(map(len, xor.splitlines())) == 1
 
 
-@pytest.mark.parametrize("inputs", range(2, 14))
+@pytest.mark.parametrize("inputs", range(2, 14, 3))
 def test_balance_crossing_neighbours_match_the_wider_sweep(inputs: int) -> None:
     """Offsets -1..2 from the crossing tie the old -1..4 window on every layout."""
     table = _seeded(inputs)

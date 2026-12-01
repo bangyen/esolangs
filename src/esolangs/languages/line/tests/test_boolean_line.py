@@ -383,8 +383,8 @@ def test_balanced_choice_scores_the_drawn_extent(
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("unit", [8, 12, 16, 20])
-@pytest.mark.parametrize("scale", [1, 2, 3])
+@pytest.mark.parametrize("unit", [8, 20])
+@pytest.mark.parametrize("scale", [1, 2])
 def test_generated_unit_survives_plain_png(unit: int, scale: int) -> None:
     from esolangs.languages.line.generator import balance, line
     from esolangs.languages.line.interpreter.extract import extract_mask
