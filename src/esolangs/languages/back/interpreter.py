@@ -49,6 +49,7 @@ from typing import Any, NamedTuple
 from esolangs.languages.back.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._focused_tape import Tape, cells, focus, move_left, move_right
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
@@ -63,11 +64,10 @@ from esolangs.runtime.source_hints import syntax_error
 #: (six fields plus input cursor, in the order always returned).  The grid
 #: is a parameter, not a field, so the cycle detector stores no constants.
 type _State = tuple[int, int, int, int, tuple[int, ...], int, bool]
+type _Core = tuple[int, int, int, int, Tape, int, bool]
 
 
-# The tape is a tuple, so a state is a value that can be stored, compared, and
-# hashed as it stands.
-def _advance(state: _State, code: Sequence[str], size: int) -> _State:
+def _advance_core(state: _Core, code: Sequence[str], size: int) -> _Core:
     """Return the state after one grid cell; pure, takes no ``io``.
 
     ``*`` only sets ``done``; the caller dumps the tape.  ``+`` moves the
@@ -82,19 +82,14 @@ def _advance(state: _State, code: Sequence[str], size: int) -> _State:
     elif char == "/":
         a, b = -b, -a
     elif char == "<":
-        # At cell 0 the tape grows left, and index 0 is the new cell.
-        if cell:
-            cell -= 1
-        else:
-            tape = (0, *tape)
+        cell = max(0, cell - 1)
+        tape = move_left(tape)
     elif char == ">":
         cell += 1
-        # Grows to meet the pointer.
-        if cell == len(tape):
-            tape = (*tape, 0)
+        tape = move_right(tape)
     elif char == "-":
-        tape = (*tape[:cell], tape[cell] ^ 1, *tape[cell + 1 :])
-    elif char == "+" and not tape[cell]:
+        tape = tape[0], tape[1] ^ 1, tape[2]
+    elif char == "+" and not tape[1]:
         row, col = row + a, col + b
     elif char == "*":
         # Stops in place; the dump is the shell's.
@@ -152,7 +147,7 @@ class _Machine:
             code if isinstance(code, _GridImage) else _prepare_grid(code)
         )
         # Top-left heading right; (a, b) is (d_row, d_col).
-        self.state: _State = (0, 0, 0, 1, (0,), 0, False)
+        self._core: _Core = (0, 0, 0, 1, (None, 0, None), 0, False)
         # Not in ``_State``: the dump is the shell's.
         self._dumped = False
         self._writer = _BufferedOutput()
@@ -160,28 +155,38 @@ class _Machine:
     # Views on the state.
 
     @property
+    def state(self) -> _State:
+        row, col, a, b, tape, cell, done = self._core
+        return row, col, a, b, cells(tape), cell, done
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        row, col, a, b, tape, cell, done = state
+        self._core = row, col, a, b, focus(tape, cell), cell, done
+
+    @property
     def row(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def col(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def a(self) -> int:
-        return self.state[2]
+        return self._core[2]
 
     @property
     def b(self) -> int:
-        return self.state[3]
+        return self._core[3]
 
     @property
     def tape(self) -> tuple[int, ...]:
-        return self.state[4]
+        return cells(self._core[4])
 
     @property
     def cell(self) -> int:
-        return self.state[5]
+        return self._core[5]
 
     # ``_TapeMachine`` view: ``cell`` aliased to the pointer name; ``ip``
     # carries direction (same square, different heading is a different
@@ -193,7 +198,7 @@ class _Machine:
     @property
     def ptr(self) -> int:
         """The cell pointer, under the name the growth detector reads."""
-        return self.state[5]
+        return self._core[5]
 
     def input_position(self) -> int:
         """Report the input cursor for the growth detector."""
@@ -202,7 +207,7 @@ class _Machine:
     @property
     def halted(self) -> bool:
         """Whether the beam has reached a ``*``."""
-        return self.state[6]
+        return self._core[6]
 
     @property
     def dumped(self) -> bool:
@@ -218,23 +223,23 @@ class _Machine:
     @property
     def ip(self) -> tuple[int, ...]:
         """The current instruction position."""
-        return self.state[:4]
+        return self._core[:4]
 
     @property
     def memory(self) -> list[int]:
         """The addressable cells."""
-        return list(self.state[4])
+        return list(self.tape)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            row=self.state[0],
-            column=self.state[1],
-            direction_row=self.state[2],
-            direction_column=self.state[3],
-            tape=self.state[4],
-            cell=self.state[5],
+            row=self._core[0],
+            column=self._core[1],
+            direction_row=self._core[2],
+            direction_column=self._core[3],
+            tape=self.tape,
+            cell=self._core[5],
             stopped=self.halted,
             dumped=(
                 self.dumped
@@ -273,7 +278,7 @@ class _Machine:
                     self.io.print_str(text)
                 self._dumped = True
             return
-        self.state = _advance(self.state, self.code, self.size)
+        self._core = _advance_core(self._core, self.code, self.size)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

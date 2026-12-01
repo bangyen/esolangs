@@ -36,6 +36,7 @@ from esolangs.exceptions import HaltError
 from esolangs.languages.six_five.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
+from esolangs.runtime._focused_tape import Tape, cells, focus, move_left, move_right
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
@@ -51,6 +52,7 @@ _MAX_CHAR = 0x10FFFF
 #: a tuple so a state is a hashable value.  The tokens stay out: they never
 #: change, and are a parameter to the transition instead.
 type _State = tuple[int, int, tuple[int, ...]]
+type _Core = tuple[int, int, Tape]
 
 #: What each arithmetic instruction adds to the cell.
 _ADD = {"5": 5, "6": 6, "2": -5, "9": -6}
@@ -98,11 +100,6 @@ def _tokens(code: str) -> list[str]:
     return toks
 
 
-def _written(tape: tuple[int, ...], cell: int, value: int) -> tuple[int, ...]:
-    """Return ``tape`` with ``cell`` set to ``value``."""
-    return (*tape[:cell], value, *tape[cell + 1 :])
-
-
 def _markers(toks: Sequence[str]) -> tuple[int, ...]:
     """Return the index of every ``4`` marker, in program order."""
     return tuple(j for j, tok in enumerate(toks) if tok == "4")
@@ -121,6 +118,19 @@ def _advance(
     byte: int | None = None,
     markers: tuple[int, ...] | None = None,
 ) -> _State:
+    ind, cell, tape = state
+    ind, cell, focused = _advance_core(
+        (ind, cell, focus(tape, cell)), toks, byte, markers
+    )
+    return ind, cell, cells(focused)
+
+
+def _advance_core(
+    state: _Core,
+    toks: Sequence[str],
+    byte: int | None = None,
+    markers: tuple[int, ...] | None = None,
+) -> _Core:
     """Return the state after executing one token.
 
     ``1`` moves right two and grows the tape; ``3`` moves back one, and at
@@ -132,19 +142,12 @@ def _advance(
     tok = toks[ind]
     if tok == "1":
         cell += 2
-        if len(tape) < cell + 1:
-            tape = (*tape, *([0] * (cell + 1 - len(tape))))
+        tape = move_right(move_right(tape))
     elif tok == "3":
-        # At cell 0 the tape grows a zero cell on the left, and index 0 is
-        # now that cell.  The spec says nothing about the left edge, and
-        # cells left of the start are allowed.  The prepend
-        # rebuilds the tuple, as ``1`` and every write already do.
-        if cell:
-            cell -= 1
-        else:
-            tape = (0, *tape)
+        cell = max(0, cell - 1)
+        tape = move_left(tape)
     elif tok in _ADD:
-        tape = _written(tape, cell, tape[cell] + _ADD[tok])
+        tape = tape[0], tape[1] + _ADD[tok], tape[2]
     elif tok[0] == "8":
         if markers is None:
             markers = _markers(toks)
@@ -152,12 +155,12 @@ def _advance(
         if target is not None:
             ind = target
     elif tok[0] == "7":
-        if tape[cell] == _operand(tok):
+        if tape[1] == _operand(tok):
             ind += 1  # skip the next instruction
     elif tok == "0":
         return (len(toks), cell, tape)  # halt
     elif tok == "B":
-        tape = _written(tape, cell, byte if byte is not None else 0)
+        tape = tape[0], byte if byte is not None else 0, tape[2]
     return (ind + 1, cell, tape)
 
 
@@ -187,22 +190,31 @@ class _Machine:
         # ``halted`` is read twice per token -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.toks)
-        self.state: _State = (0, 0, (0,))
+        self._core: _Core = (0, 0, (None, 0, None))
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        return self.ind, self.cell, self.tape
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        ind, cell, tape = state
+        self._core = ind, cell, focus(tape, cell)
+
+    @property
     def ind(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def cell(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def tape(self) -> tuple[int, ...]:
-        return self.state[2]
+        return cells(self._core[2])
 
     # The growth detector's view.  The pointer is ``cell`` here, so it is
     # aliased to the name ``_TapeMachine`` asks for.  6-5
@@ -218,7 +230,7 @@ class _Machine:
     @property
     def ptr(self) -> int:
         """The cell pointer, under the name the growth detector reads."""
-        return self.state[1]
+        return self._core[1]
 
     def input_position(self) -> int:
         """Report the input cursor for the growth detector."""
@@ -227,7 +239,7 @@ class _Machine:
     @property
     def halted(self) -> bool:
         """Whether the cursor has passed the last token."""
-        return self.state[0] >= self.size
+        return self._core[0] >= self.size
 
     # The VM's language-shaped view: Token tape + cursor; ip the cursor, memory the
     # cell tape.
@@ -235,12 +247,12 @@ class _Machine:
     @property
     def ip(self) -> int:
         """The current instruction position."""
-        return self.state[0]
+        return self._core[0]
 
     @property
     def memory(self) -> list[int]:
         """The addressable cells."""
-        return list(self.state[2])
+        return list(self.tape)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of cycle grouping."""
@@ -271,23 +283,23 @@ class _Machine:
         """
         if self.halted:
             return
-        ind, cell, tape = self.state
+        ind, cell, tape = self._core
         tok = self.toks[ind]
         byte = None
         if tok == "A":
-            if not 0 <= tape[cell] <= _MAX_CHAR:
+            if not 0 <= tape[1] <= _MAX_CHAR:
                 raise HaltError(
                     f"'A' prints cell {cell} as a character and it holds "
-                    f"{tape[cell]}, outside 0..{_MAX_CHAR}",
+                    f"{tape[1]}, outside 0..{_MAX_CHAR}",
                     hint="keep the output cell between 0 and 1114111",
                 )
-            output = chr(tape[cell])
+            output = chr(tape[1])
             self._writer.write(
                 self.io, output, first=partial(self.io.print_char, output)
             )
         elif tok == "B":
             byte = self.io.input_char()
-        self.state = _advance(self.state, self.toks, byte, self.markers)
+        self._core = _advance_core(self._core, self.toks, byte, self.markers)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
