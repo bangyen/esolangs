@@ -17,7 +17,32 @@ _SIZE_BLOCKS = (
 )
 
 
+def _eleven_size_witness() -> str:
+    # Introduce each name on a zero edge. The first two names also
+    # introduce both nonconstant two-row names without a fall-through.
+    early = (4, 8, 1, 2, 3, 5, 6, 7)
+    alphabet = (0, 15, *early)
+    intro = tuple(16 * label for label in early)
+    ordered = [
+        *intro,
+        *(
+            octet
+            for hi, lo in product(alphabet, repeat=2)
+            if (octet := 16 * hi + lo) not in (0, 255, *intro)
+        ),
+        *(16 * label for label in range(1, 15) if label not in early),
+    ]
+    present = set(ordered)
+    ordered.extend(octet for octet in range(1, 255) if octet not in present)
+    # The two right-edge copy jumps both reference four-digit addresses.
+    ordered.insert(250, ordered[200])
+    ordered.insert(252, ordered[201])
+    return "".join(f"{octet:08b}" for octet in reversed(ordered))
+
+
 def _size_witness(n: int) -> str:
+    if n == 11:
+        return _eleven_size_witness()
     if n >= 5:
         return "".join(f"{int(block, 16):04b}" for block in _SIZE_BLOCKS[n - 5])
     if n <= 2:
@@ -34,4 +59,4 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return the copy-jump and finite size witnesses."""
     # A one closing each block of 2^k gives n - 2 successive copy jumps.
     jumps = "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00"
-    return (jumps, _size_witness(n)) if n <= 10 else (jumps,)
+    return (jumps, _size_witness(n)) if n <= 11 else (jumps,)

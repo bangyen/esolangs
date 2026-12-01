@@ -129,20 +129,38 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # absorb its two reference premiums or the early penalty.
 # For b>0 take min(F,B+128-j+b^2,C+128-j+b^2-2max(0,j-(14-b)^2)).
 # For b=0 use F. The maximum is 4186, at b=4.
+# At n=11, unfold above eight rows, keeping copies as virtual
+# octets. Expansion preserves first definitions and delays
+# addresses. Let m be missing nonconstant octets and b be wide
+# four-row labels. The m+2 virtual octets cost at most nine each.
+# Removing live octets loses 14 chars each for the first two,
+# 16 for the next 56, then 18 each. Before the first wide
+# four-row name in slot j, PC is at most
+# 102+3(3j+14+2(14-b)-popcount(j)), and j<= (16-b)^2+m+2.
+# The first wide upper target uses the same bound minus
+# 3(2+ctz(j)), since its current branches and jump are pending.
+# Before the first reference to a missing two-row name, at
+# most 81+m+2 earlier octets use the nine labels omitting it.
+# Thus above that prefix charge four digits for two-row names
+# only if 102+3(3(81+m+2)+30-popcount(81+m+2))>=1000.
+# The 254 live octets have 16 references per side to each
+# nonconstant label and 15 to each constant. The 14 four-row
+# bodies have eight nonconstant references per side. Summing
+# these charges over m=0..254 and b=0..14 gives 7920 at m=0,b=6.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 10, expression = "D" },
+    { through = 11, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤10" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤11" }
 
 [semantic_evidence]
 version = 1
