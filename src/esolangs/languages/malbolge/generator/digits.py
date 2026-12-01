@@ -220,15 +220,21 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
     """Place four hubs and their stubs around the held-read table bands."""
     first_band = (first_table - 1) // _D_FLOOR
     last_band = (last_table - 1) // _D_FLOOR
-    hub_band = 2
+    base = _T_HELPERS["z1"] + 1
+    seed_ops = "K0 rot rot"
+    hub_band = _s01(_chain(base, seed_ops)) // _D_FLOOR
     tables_in_hub_band = first_band <= hub_band <= last_band
     if tables_in_hub_band:
         # K0 K2 makes 2 except at input trits set to 2, which make 0.
         # Keep n just below block 21, then vary the low two trits of
         # the three other hubs immediately below 3**9.
-        seeds = {"n": (2 + 3 + 2 * 3**2 + 2 * 3**3, "K0 K2 rot rot rot")}
+        # Rotate the band and its preceding zero into place. A band trit
+        # of 2 needs a seed trit of 1, and a band trit of 0 needs a 2.
+        turns = _TRITS_PER_DIGIT + 1
+        seed = 3 ** (turns + 1) - 1 - 3 * (hub_band // 2)
+        seeds = {"n": (seed, "K0 K2" + " rot" * turns)}
         for slot, label in enumerate("01x"):
-            g = 3**3 + 2
+            g = 3 ** (_HUB_LOW_TRITS + 1) + 2
             for bit in range(_HUB_LOW_TRITS):
                 if not slot & (1 << bit):
                     g += 2 * 3 ** (bit + 1)
@@ -238,8 +244,8 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
         # position 8, and place the slot's two bits at positions 0, 1.
         seeds = {
             label: (
-                _T_HELPERS["z1"] + 1 + _DIGIT_RADIX * ((slot & 1) + 3 * (slot >> 1)),
-                "K0 rot rot",
+                base + _DIGIT_RADIX * ((slot & 1) + 3 * (slot >> 1)),
+                seed_ops,
             )
             for slot, label in enumerate(_T_HUB_LABELS)
         }
@@ -248,15 +254,16 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
     # each top-digit band. Use the first nonzero band for shared stubs.
     missing = _STUB_GAP_DIGIT
     block = _DIGIT_RADIX + missing
-    lane = block * (_STUB_GAP_WIDTH // _LANE_WIDTH)
+    lanes_per_block = _STUB_GAP_WIDTH // _LANE_WIDTH
+    lane = block * lanes_per_block
     one = _lane_mid_stub(lane)
     negated = _block_mid_stub(block)
     # The two long stubs and the three-character identity fit at the
     # three lane centers. Reserve another lane or block for zero.
-    identity = _lane_mid_stub(lane + 2)
+    identity = _lane_mid_stub(lane + lanes_per_block - 1)
     if first_band > 1:
         # The first stub band is table-free, including the next lane.
-        zero, identity = identity, _lane_mid_stub(lane + 3)
+        zero, identity = identity, _lane_mid_stub(lane + lanes_per_block)
     elif tables_in_hub_band:
         zero = _block_mid_stub(hub_band * _DIGIT_RADIX + missing)
     else:
