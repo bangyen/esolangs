@@ -78,9 +78,9 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Fewest zero rows that force the walk at arities 10 through 34."""
-    # Exhaustive maxima through four inputs.
-    short = (19, 47, 71, 105)
+    """Exact short-tree sizes and the minimum zero count at n=10..34."""
+    # Exhaustive to four inputs, then the shared tree count.
+    short = (19, 47, 71, 105, 163, 265)
     return {
         "F": short[n - 1] if n <= len(short) else 0,
         "Z": 2 + (n <= 18) + (n <= 13) + (n == 10),

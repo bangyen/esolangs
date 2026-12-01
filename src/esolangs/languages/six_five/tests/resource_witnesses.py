@@ -21,7 +21,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizing short trees and sparse walks."""
     if n <= 4:
         return (_short_table(n),)
-    if n < 8:
+    if n in (5, 6):
+        bits = 0xD853BE2B if n == 5 else 0xF4238A75213E7B85
+        return (f"{bits:0{1 << n}b}",)
+    if n == 7:
         return ()
     if n == 8:
         zeros = {26, 52, 53, 63, 88, 124, 127, 153, 172, 187, 221, 254}

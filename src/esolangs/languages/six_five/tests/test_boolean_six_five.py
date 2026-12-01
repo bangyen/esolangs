@@ -3,7 +3,7 @@
 import importlib
 from collections.abc import Iterator
 from dataclasses import replace
-from itertools import permutations
+from itertools import permutations, product
 from unittest.mock import patch
 
 import pytest
@@ -635,6 +635,85 @@ def test_sparse_walk_size(n: int) -> None:
     program = esolangs.generate("6-5", table)
     source = str(program.source)
     assert source == _six_five_walk(table)
+    assert check_size_bound("6-5", n, table, program)
+    for row, bit in enumerate(table):
+        assert run_six_five(source, list(f"{row:0{n}b}")) == bit
+
+
+@pytest.mark.parametrize("n", [5, 6])
+def test_short_shared_tree_size(n: int) -> None:
+    """Price fresh bodies, repeated left jumps, and left-only markers jointly."""
+    early_slots = (1 << (n - 2)) - 1
+    high_slots = early_slots // 2
+    upper = 0
+    for (
+        early,
+        width_eight,
+        entered_early,
+        width_four,
+        skipped_four,
+        width_two,
+    ) in product(
+        range(early_slots + 1),
+        range(high_slots + 2),
+        range(early_slots + 1),
+        range(13),
+        range(3),
+        range(3),
+    ):
+        high = early - width_eight
+        if not (0 <= high <= high_slots and 2 * width_eight <= early + 1):
+            continue
+        # Charge early skips to their original positions. Each fresh body
+        # across the cut consumes an edge, with one free root.
+        entered_after_eight = width_four + skipped_four
+        if not (
+            early <= entered_early
+            and entered_after_eight <= 2 * width_eight
+            and entered_after_eight + entered_early - early <= early + 1
+        ):
+            continue
+        tests = entered_early + entered_after_eight + width_two
+        if not tests:
+            continue
+        # All but the root need an incoming edge. Fresh bodies beyond the
+        # right-edge count consume left arms instead of repeated jumps.
+        early_targets = entered_early - 1
+        fresh_left = max(0, early_targets - high)
+        fresh_left += max(0, entered_after_eight - width_eight)
+        # A left-only marker spends a duplicate edge and two left uses.
+        early_marks = min(early_targets, 3 * high // 2, 3 * high - early_targets)
+        later_marks = min(
+            entered_after_eight,
+            3 * width_eight // 2,
+            3 * width_eight - entered_after_eight,
+        )
+        # Remaining width-two bodies use one fresh entry, two masks.
+        markers = early_marks + later_marks + width_two + 4
+        assert markers <= boolean._SIX_FIVE_MAX_LABEL
+
+        # Reverse navigation moves left by one per retained input. Include
+        # root skips here. Ignored reads save enough setup to step back
+        # from the scratch cell if the last read lands there.
+        skipped = 2 * (early_slots - early) + skipped_four
+        navigation = tests - 1 + skipped
+        # Four leaves cost five each, but a fresh left leaf saves a jump.
+        upper = max(
+            upper,
+            6 * n
+            - 2
+            + navigation
+            + 4 * tests
+            + 2 * (tests - fresh_left)
+            + markers
+            + 16,
+        )
+
+    (table,) = resource_tables(n)
+    program = esolangs.generate("6-5", table)
+    source = str(program.source)
+    assert source != _six_five_walk(table)
+    assert len(source) == upper
     assert check_size_bound("6-5", n, table, program)
     for row, bit in enumerate(table):
         assert run_six_five(source, list(f"{row:0{n}b}")) == bit

@@ -88,7 +88,7 @@
   "s_bleq": "linear: worst 175n+717+2(digits(n)-1)+A+\u230aT/n\u230b(2+digits(T-1))+min(1,T%n)(2+digits(2^(T%n)-1)) (n\u226511) characters; through n=28",
   "sendstuff": "linear: worst characters: saturated layers and widest feasible references",
   "shakespeare": "linear: worst 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n\u22653) characters",
-  "six_five": "linear: at most F (n=1..4), 281 (n=5), max(4T+15n+13,41n+460) (n=6..7), 1135 (n=8), 2184 (n=9), 4T+15n+15-2Z (n=10..34), 6T+17n+2 (n=35), 7T+4n+12 (n\u226536) characters; exact(n\u22644,n\u22658)",
+  "six_five": "linear: at most F (n=1..6), max(4T+15n+13,41n+460) (n=7), 1135 (n=8), 2184 (n=9), 4T+15n+15-2Z (n=10..34), 6T+17n+2 (n=35), 7T+4n+12 (n\u226536) characters; exact n\u22607",
   "slashes": "linear: worst (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n\u22655) characters",
   "slow_acv_mammalian": "linear: worst characters: essential-set maximum; full parity from n=7",
   "smallfuck": "linear: at most 16 (n=1), 83 (n=2), 136 (n=3), 239 (n=4), P+20n+100 (n\u22655) characters: coefficient prefix and Davio tail; exact n=1..4",
