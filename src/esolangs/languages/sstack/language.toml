@@ -111,16 +111,24 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # and folded branches to the raw slots they remove. The selected
 # repeated span caps competing copy counts. Bound remaining mask
 # prices by those counts, then charge the admitted single deferral.
+# From n=8 put K=T/4. At the four-row layer the six expensive
+# masks cost 57,57,54,54,54,54. For a selected low-price mask
+# with c copies the envelope is min(75K-42c,57K+84c)+36.
+# Maximize at the integers bracketing K/7. Selecting a more
+# expensive mask removes it from the six-class pool and is cheaper.
+# At larger spans, charge at least 21 per shared internal branch.
+# The two mask-price bounds 54R+6L and 36R+114L, for R remaining
+# masks with copy limit L, give lower ceilings for every such span.
 cases = [
-    { through = 10, expression = "F" },
-    { expression = "39T/2-9" },
+    { through = 7, expression = "F" },
+    { expression = "69T/4+12+6(n%3)" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.sstack.tests.size_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; F exact for n≤10" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n≤16" }
 
 [semantic_evidence]
 version = 1
