@@ -36,6 +36,7 @@ from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import (
@@ -52,7 +53,7 @@ from esolangs.runtime.source_hints import syntax_error
 _UNSET = Fraction(3)
 
 #: Debugger and proof states use bindings sorted by their rational keys.
-type _Core = tuple[int, tuple[Fraction, ...], tuple[int, ...]]
+type _Core = tuple[int, tuple[Fraction, ...], Stack[int]]
 type _Bindings = tuple[tuple[Fraction, Fraction], ...]
 type _State = tuple[
     int,
@@ -143,7 +144,7 @@ class _Machine:
         self.size = len(self.code)
         self._first_unclosed_literal = self.size
         self._prefix: list[Fraction] = []
-        self._core: _Core = (0, (), ())
+        self._core: _Core = (0, (), None)
         self._bindings: dict[Fraction, Fraction] = {}
         self._ordered: _Bindings | None = ()
 
@@ -158,7 +159,7 @@ class _Machine:
     def state(self, state: _State) -> None:
         ind, stack, jumps, variables = state
         self._prefix = list(stack[:-_WINDOW])
-        self._core = ind, stack[-_WINDOW:], jumps
+        self._core = ind, stack[-_WINDOW:], from_values(jumps)
         self._bindings = dict(variables)
         self._ordered = None
 
@@ -174,7 +175,7 @@ class _Machine:
     @property
     def jumps(self) -> tuple[int, ...]:
         """The pending loop returns."""
-        return self._core[2]
+        return values(self._core[2])
 
     @property
     def variables(self) -> dict[Fraction, Fraction]:
@@ -206,7 +207,7 @@ class _Machine:
         return _WORKSPACE_MODEL.capture(
             instruction=self._core[0],
             operands=self.stack,
-            loop_returns=self._core[2],
+            loop_returns=self.jumps,
             variables=frozenset(self._bindings.items()),
             input_cursor=pending_output_cursor(cursor, accepted),
         )
@@ -340,7 +341,8 @@ def _advance(
             variables = tuple(sorted(bindings.items()))
         else:
             value = bindings.get(stack[-1], _UNSET)
-    return (*_tick((ind, stack, jumps), char, value, target), variables)
+    ind, stack, pending = _tick((ind, stack, from_values(jumps)), char, value, target)
+    return ind, stack, values(pending), variables
 
 
 def _tick(core: _Core, char: str, value: Fraction | None, target: int | None) -> _Core:
@@ -364,14 +366,15 @@ def _tick(core: _Core, char: str, value: Fraction | None, target: int | None) ->
         stack = (*stack[:-2], stack[-1], stack[-2])
     elif char == "(":
         if stack[-1] != 0:
-            jumps = (*jumps, ind)
+            jumps = ind, jumps
         elif target is not None:
             ind = target
     elif char == ")":
         if stack[-1] != 0:
-            ind = jumps[-1]
+            assert jumps is not None
+            ind = jumps[0]
         elif jumps:
-            jumps = jumps[:-1]
+            jumps = jumps[1]
     elif char == "[" and target is not None:
         ind = target
     return ind + 1, stack, jumps

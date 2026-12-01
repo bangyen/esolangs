@@ -29,6 +29,7 @@ from functools import partial
 from typing import Any
 
 from esolangs.languages.suffolk.lifecycle import CAPABILITIES
+from esolangs.runtime import persistent
 from esolangs.runtime._drive import drive_until_repeat
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
@@ -44,9 +45,10 @@ from esolangs.runtime.source_hints import syntax_error
 type _State = tuple[int, int, int, tuple[int, ...]]
 
 
-# The transition :func:`_advance` is pure over an immutable ``_State`` (a tuple tape, so
-# ``run`` can put states straight into a set).
-def _advance(state: _State, code: str, byte: int | None = None) -> _State:
+type _Core = tuple[int, int, int, persistent.Chunked[int]]
+
+
+def _advance(state: _Core, code: str, byte: int | None = None) -> _Core:
     """Return the state after executing one command.
 
     ``,``'s read and ``.``'s print are the caller's: the read arrives as
@@ -57,13 +59,19 @@ def _advance(state: _State, code: str, byte: int | None = None) -> _State:
     sym = code[ind]
     if sym == ">":
         ptr += 1
-        if ptr == len(tape):
-            tape = (*tape, 0)
+        if ptr >= len(tape[0]) and ptr == persistent.length(tape):
+            tape = persistent.append(tape, 0)
     elif sym == "<":
-        acc += tape[ptr]
+        acc += tape[0][ptr] if ptr < len(tape[0]) else persistent.get(tape, ptr)
         ptr = 0
     elif sym == "!":
-        tape = (*tape[:ptr], max(0, tape[ptr] + 1 - acc), *tape[ptr + 1 :])
+        if len(tape) == 1:
+            cells = tape[0]
+            tape = ((*cells[:ptr], max(0, cells[ptr] + 1 - acc), *cells[ptr + 1 :]),)
+        else:
+            tape = persistent.put(
+                tape, ptr, max(0, persistent.get(tape, ptr) + 1 - acc)
+            )
         ptr = acc = 0
     elif sym == ",":
         acc = byte if byte is not None else 0
@@ -100,27 +108,37 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self.code = code
-        self.state: _State = (0, 0, 0, (0,))
+        self._core: _Core = (0, 0, 0, ((0,),))
         self._exhausted = False
 
     # The language's own names.  They are views on the current state rather
     # than fields of their own, so there is one place a step can change.
 
     @property
+    def state(self) -> _State:
+        return self.ind, self.ptr, self.acc, self.tape
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        ind, ptr, acc, tape = state
+        self._core = ind, ptr, acc, persistent.chunked(tape)
+
+    @property
     def ind(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def ptr(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def acc(self) -> int:
-        return self.state[2]
+        return self._core[2]
 
     @property
     def tape(self) -> tuple[int, ...]:
-        return self.state[3]
+        tape = self._core[3]
+        return tape[0] if len(tape) == 1 else persistent.flatten(tape)
 
     @property
     def halted(self) -> bool:
@@ -134,8 +152,8 @@ class _Machine:
     @property
     def key(self) -> tuple[int, int, int]:
         """The equality-compared state: cursor, pointer, and tape width."""
-        ind, ptr, _acc, tape = self.state
-        return (ind, ptr, len(tape))
+        ind, ptr, _acc, tape = self._core
+        return (ind, ptr, persistent.length(tape))
 
     @property
     def values(self) -> tuple[int, ...]:
@@ -149,10 +167,10 @@ class _Machine:
 
         ``max(0, tape[ptr] + 1 - acc)``: the one place a value steers the machine.
         """
-        ind, ptr, acc, tape = self.state
+        ind, ptr, acc, tape = self._core
         if self.code[ind] != "!":
             return None
-        return tape[ptr] + 1 - acc
+        return persistent.get(tape, ptr) + 1 - acc
 
     def input_position(self) -> int:
         """Return the input cursor, so a reading loop is not a repeat."""
@@ -163,12 +181,12 @@ class _Machine:
     @property
     def ip(self) -> int:
         """The current instruction position."""
-        return self.state[0]
+        return self._core[0]
 
     @property
     def memory(self) -> list[int]:
         """The addressable cells."""
-        return list(self.state[3])
+        return list(self.tape)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -192,8 +210,14 @@ class _Machine:
         budget).  The input cursor is required: without it two generated
         programs that read once more and hit EOF were called periodic.
         """
-        ind, ptr, acc, tape = self.state
-        boundary = (ind, ptr, acc, tape, self.io.progress(), self._exhausted)
+        return self._boundary(self.state)
+
+    def repeat_key(self) -> tuple[object, ...]:
+        """Keep unchanged tape chunks shared between repeat checkpoints."""
+        return self._boundary(self._core)
+
+    def _boundary(self, state: _Core | _State) -> tuple[object, ...]:
+        boundary = (*state, self.io.progress(), self._exhausted)
         accepted = self._writer.accepted
         return (*boundary, accepted) if accepted else boundary
 
@@ -205,7 +229,7 @@ class _Machine:
         """
         if self._exhausted:
             return
-        ind, _ptr, acc, _tape = self.state
+        ind, _ptr, acc, _tape = self._core
         sym = self.code[ind]
         byte = None
         if sym == ",":
@@ -217,7 +241,7 @@ class _Machine:
         elif sym == "." and acc:
             char = chr(acc - 1)
             self._writer.write(self.io, char, first=partial(self.io.print_char, char))
-        self.state = _advance(self.state, self.code, byte)
+        self._core = _advance(self._core, self.code, byte)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
@@ -228,7 +252,8 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 def _execute(code: str, io: IO) -> CompletionReport:
     """Run until EOF zeroes the accumulator or a state repeats."""
-    return drive_until_repeat(_Machine(code, io))
+    machine = _Machine(code, io)
+    return drive_until_repeat(machine, key=machine.repeat_key)
 
 
 def run(code: str, io: IO) -> None:
