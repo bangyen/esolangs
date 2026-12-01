@@ -1,14 +1,21 @@
 """Place the packed printers and bound their incoming marker jumps."""
 
-from .isa import _char_for
+from .isa import _SOURCE_BYTES, _char_for
 
 # The suffix selects trit four in the printer band. Walking to the tap
 # advances C and D together, so the same tap locates the printer entry.
 _PRINTER_BAND = 2 * 3**7
-_TAPS = (139, 127, 130)
+_SUFFIX_TRITS = (0, 2, 1)
+# Start past every printable marker. Moving down one suffix band adds
+# the next ternary place, so taps share a lookup lane and their pairwise
+# distances are distinct. Equal gaps break the short-zero lookup for '/'.
+_TAPS: tuple[int, ...] = tuple(
+    _SOURCE_BYTES.stop + sum(3**place for place in range(1, 3 - trit))
+    for trit in _SUFFIX_TRITS
+)
 _PRINTERS = tuple(
     _PRINTER_BAND + suffix_trit * 3**4 + tap
-    for suffix_trit, tap in zip((0, 2, 1), _TAPS, strict=True)
+    for suffix_trit, tap in zip(_SUFFIX_TRITS, _TAPS, strict=True)
 )
 
 _PRINTER_HUB_WALK = "ooo"
