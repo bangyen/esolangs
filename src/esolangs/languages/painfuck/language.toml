@@ -137,18 +137,28 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # integer charges on live patterns. Depth 4 banks with exactly
 # two definitions have distinct unshared eighths, so charge each
 # ordinary body at most once. The native witness attains 1661.
+# At n=8 at most one repeated four-row residual gives <=3032
+# inline. Otherwise the ranked bank is admitted and definitions
+# at depths 2..5 fit below 3132 by marker counts and live-pattern
+# charges. For depth 6 price actual markers inside each quarter,
+# cap nonselected counts by the second ranked count, and bound the
+# shorter polarity by integer weighted prices. The direct join
+# saves six characters when all sixteen quarters are live.
+# A table of distinct eighths makes all three bank choices agree
+# and attains 3132.
 cases = [
     { through = 4, expression = "236" },
     { through = 5, expression = "469" },
     { through = 6, expression = "910" },
     { through = 7, expression = "1661" },
+    { through = 8, expression = "3132" },
     { expression = "31T/2+3n-21" },
 ]
-exact = [4, 5, 6, 7]
-arities = [4, 5, 6, 7, 8]
+exact = [4, 5, 6, 7, 8]
+arities = [4, 5, 6, 7, 8, 9]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4..7; through n=15" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4..8; n≤15" }
 
 [semantic_evidence]
 version = 1
