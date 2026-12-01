@@ -84,6 +84,7 @@ construction = "esolangs.languages.six_five.generator:six_five_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.six_five.generator:six_five_request"
+witnesses = "esolangs.languages.six_five.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "E"
@@ -103,20 +104,43 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a tape of 2T cells" }
 
 [resource_evidence.scaling]
-# Through five inputs the shared tree has one root, all prefix nodes
-# before the final level, and at most min(T/2,2n-2) final-level names.
-# From six inputs, at most 35 shared nodes compete with the walk.
+# A full-essential walk with z zeros uses 4T+15n+15-2z chars with
+# the home loop. At n=35 the loop cannot fit, giving 6T+17n+6-2z.
+# Projecting any input halves the table, and admitted trees are shorter.
+# Four zeros at n=10, three at n=11,12, and one through n=34 fit
+# the plain tree or share within 35 labels. A lone zero needs at most
+# n+1. Two zeros need at most 2n+1 through n=17: an immediate fork has
+# at most three labeled leaf names, since a lone left zero falls
+# through; a later fork has one fewer test.
+# At n=13 three zeros overflow the plain tree only with 36 tests.
+# Then their two forks occur on the first two levels. Their left
+# targets occur at different depths and each costs at least one
+# unused marker slot among its incoming edges. Equal halves at
+# the second level would skip an entire path; otherwise two of the
+# three final tests share the same orientation and entry cell.
+# The left zero leaf occurs at most once and falls through, giving
+# at most 36-1-2-1+3=35 markers.
+# Palindromic zero rows attain the recorded regimes in both read orders.
+# At n=18 two zeros fit the 35-label plain tree; from n=19 their two
+# paths need 2n shared labels. At n=35 a lone zero still fits the plain
+# tree. Above 35 the guarded program uses 7T+4n+14-2z and one zero suffices.
 cases = [
     { through = 1, expression = "20" },
     { through = 5, expression = "min(11T+6n-8,6n+19+(n+4)T/2+(n+6)min(T/2,2n-2))" },
-    { through = 35, expression = "max(6T+17n+4,41n+460)" },
+    { through = 9, expression = "max(4T+15n+13,41n+460)" },
+    { through = 34, expression = "4T+15n+15-2Z" },
+    { through = 35, expression = "6T+17n+2" },
     { expression = "7T+4n+12" },
 ]
-exact = false
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+source_terms = { names = ["Z"], provider = "esolangs.languages.six_five.proof_formulas:scaling_terms" }
+exact = [
+    10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35,
+]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: raced layouts" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≥10" }
 
 [semantic_evidence]
 version = 1

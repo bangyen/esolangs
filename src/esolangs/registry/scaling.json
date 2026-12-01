@@ -88,7 +88,7 @@
   "s_bleq": "linear: worst 175n+717+2(digits(n)-1)+A+\u230aT/n\u230b(2+digits(T-1))+min(1,T%n)(2+digits(2^(T%n)-1)) (n\u226511) characters; through n=28",
   "sendstuff": "linear: at most 113+2digits(n)+digits(H)+A+J characters: distinct subtables and references",
   "shakespeare": "linear: worst 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n\u22653) characters",
-  "six_five": "linear: at most 20 (n=1), min(11T+6n-8,6n+19+(n+4)T/2+(n+6)min(T/2,2n-2)) (n=2..5), max(6T+17n+4,41n+460) (n=6..35), 7T+4n+12 (n\u226536) characters: raced layouts",
+  "six_five": "linear: at most 20 (n=1), min(11T+6n-8,6n+19+(n+4)T/2+(n+6)min(T/2,2n-2)) (n=2..5), max(4T+15n+13,41n+460) (n=6..9), 4T+15n+15-2Z (n=10..34), 6T+17n+2 (n=35), 7T+4n+12 (n\u226536) characters; exact n\u226510",
   "slashes": "linear: worst (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n\u22655) characters",
   "slow_acv_mammalian": "linear: at most 12(2(W+P+Q)+8194) characters",
   "smallfuck": "linear: at most P (n=1), P+20n+100 (n\u22652) characters: coefficient prefix and Davio tail",

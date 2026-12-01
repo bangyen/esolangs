@@ -75,3 +75,8 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
             commands += 3 * (distance - 1) - 1
         return {"E": commands}
     return {"E": _tree_commands(tokens, markers)}
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Fewest zero rows that force the walk at arities 10 through 34."""
+    return {"Z": 2 + (n <= 18) + (n <= 13) + (n == 10)}
