@@ -124,11 +124,11 @@ cases = [
     { expression = "69T/4+12+6(n%3)" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.sstack.tests.size_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n≤16" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n≤18" }
 
 [semantic_evidence]
 version = 1
