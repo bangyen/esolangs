@@ -42,7 +42,11 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
 
-- No screened candidate is waiting.
+- [kxgxyo](https://esolangs.org/wiki/Kxgxyo) (rev. 201297): stack, `x` adds,
+  `z`/`r` loop on a nonzero top.  With no subtraction a nonzero value never
+  returns to zero, so each node is `a z <one> r <zero>` and each leaf prints
+  and spins; that also avoids the open reading (whether `z` pops the zero
+  it skips on).  Inputs are bytes 0/1.
   - *Admission:* refresh the public-implementation check and apply the
     [curation rules](limitations.md#curation). Verify the complete
     interpreter and generator before adding each language.
