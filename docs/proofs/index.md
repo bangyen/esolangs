@@ -396,6 +396,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 
 | Generator | Proof | Qualification | Scaling | Evidence | Execution | Workspace |
 | --- | --- | --- | --- | --- | --- | --- |
+| !dragon!eater!67!loves!eating!children! | parameterized tree | input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; no program emits : or ;, moves above the start queue or dequeues an empty queue | linear: worst 25 (n=1), 11*2^n+19n-18 (n≥2) characters characters | proved | poly n: worst 32n - 9 steps | poly n: worst 198 (n=1), 328 (n=2), 161n+5 (n≥3) bits bits |
 | /// | parameterized lookup | one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; fixed macros expand run sweeps before decoding one answer | linear: worst (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n≥5) characters | proved | linear: worst T+n+5 (n=1..4), 9T/2+n+21 (n≥5) steps | linear: worst (1-D-Q)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+max(0,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M) bits |
 | 1 + i | tree | a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs | linear: worst 9T/2 - 6 characters past n = 1: six a node | proved | poly n: worst 7 (n=1), 4n+4 (n≥2) steps: four a branch level, twelve in an arithmetic tail | poly n: worst 24 (n=2), 64 (n=3), 112 (n=4), 2n²+34n-61+bl(2n-1) (n≥5) bits: default frame, stack and input position |
 | 3x | tree | — | linear: at most 52 (n=1), 102 (n=2), 181 (n=3), 314 (n=4), 13T+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+2 (n≥5) characters; exact n=1..4 | proved | linear: worst L commands: the all-ones row enters every guard, no loop repeats | linear: worst P + bl(L) + bl(2n-1) bits. P counts operand, return and variable peaks |
@@ -571,7 +572,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 89 theoretical totality arguments and
+Accordingly, this ledger records 90 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->

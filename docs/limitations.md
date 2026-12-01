@@ -291,7 +291,7 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 94 languages.
+The collection has 95 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -339,6 +339,10 @@ respells Befunge, Methylmercury and Helo PkmnQ give S as a fixed
 combinator macro, and NoGolfersLand, ASCII @ and You wait here translate
 script or register-machine commands directly. kxgxyo, admitted the same
 day, has no subtraction, so a branch, once entered, is never left.
+!dragon!eater!67!loves!eating!children!, also admitted that day, has no
+I/O: inputs are template setters and the start queue is dumped at halt;
+its generator never emits `:`, whose copy-or-share reading the page
+leaves open.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how

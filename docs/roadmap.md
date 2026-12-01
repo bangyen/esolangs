@@ -42,13 +42,6 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
 
-- [!dragon!eater!67!loves!eating!children!](https://esolangs.org/wiki/!dragon!eater!67!loves!eating!children!)
-  (rev. 205414): queues of queues, `[` peeks whether the front queue is
-  empty, no I/O.  Inputs build a chain W_i = [M_i, F_i, W_i+1] (pair `,`/`.`
-  on M_i = [E]); each node is a flag if/else that descends one level; a tail
-  leaves the start queue's front empty iff the answer is 1.  No `:`, so
-  whether `:` copies or shares a queue never arises.
-
 *Admission:* refresh the public-implementation check and apply the
 [curation rules](limitations.md#curation). Verify the complete interpreter
 and generator before adding each language.

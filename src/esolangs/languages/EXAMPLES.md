@@ -18,6 +18,7 @@ don't edit by hand.
 
 | Program | Language | Table | Row | Input | Expected output |
 | --- | --- | --- | --- | --- | --- |
+| `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | '[[[[][[]][[]]]]]' |
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | '....\n####\n.o.#' |
@@ -112,6 +113,7 @@ don't edit by hand.
 
 ## Notes
 
+- **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; the start queue is dumped at halt, and its front queue is empty ([[]...) for one, non-empty ([[[...) for zero
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, shown by 'o' (on black, a zero) or '@' (on white, a one)
 - **algebraic-programming-language** -- an executed line prints its result, so the answer ends in a newline
 - **back** -- Back has no output instruction and dumps its tape at halt; the answer is cell n; earlier cells are input storage or scratch

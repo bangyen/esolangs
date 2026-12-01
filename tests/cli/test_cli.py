@@ -27,7 +27,7 @@ from tests.support.cli_support import (
     call_main,
     run_cli,
 )
-from tests.support.pick import first
+from tests.support.pick import first, languages
 from tests.support.reference import REFERENCE
 
 _RASTER = first(source_kind="raster", boolean_generator=True)
@@ -403,8 +403,17 @@ class TestProgramFailuresAreReported:
         assert (
             "input slots; fill them with: esolangs generate --bits" in template.stderr
         )
+        # Running it needs a language that reads ``$`` as ordinary source;
+        # others reject it, which is also no guess.
+        literal = next(
+            name
+            for name in languages(parameterized=True)
+            if esolangs.run(name, esolangs.generate(name, "0110").source).status
+            == "completed"
+        )
+        template = run_cli("generate", literal, "0110")
         path = _program(tmp_path, template.stdout)
-        result = run_cli("run", TEMPLATED, str(path), stdin="")
+        result = run_cli("run", literal, str(path), stdin="")
         assert result.returncode == 0
         assert result.stderr == ""
 

@@ -48,8 +48,11 @@ class TestNameResolution:
     def test_a_near_miss_is_named(self) -> None:
         """A misspelling is a spelling problem; answer it with the spelling."""
         name = max(esolangs.list_languages(), key=len)
+        # Drop the last letter: resolution ignores punctuation, so a trailing
+        # "!" dropped is no misspelling.
+        near = re.sub(r"[^\W_](?=[\W_]*$)", "", name, count=1)
         with pytest.raises(UnknownLanguageError) as exc:
-            esolangs.generate(name[:-1], XOR)
+            esolangs.generate(near, XOR)
         assert f"did you mean {name}" in str(exc.value)
 
 

@@ -3,6 +3,7 @@
 import dataclasses
 import importlib
 import inspect
+import re
 import subprocess
 from pathlib import Path
 
@@ -35,8 +36,10 @@ def test_a_misspelled_name_is_refused_with_a_suggestion(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """A typo would otherwise read as a new language to register."""
+    # Drop the last letter: resolution ignores punctuation.
+    near = re.sub(r"[^\W_](?=[\W_]*$)", "", _LONGEST, count=1)
     with pytest.raises(SystemExit):
-        new_language.main(["check", _LONGEST[:-1]])
+        new_language.main(["check", near])
     assert _LONGEST in capsys.readouterr().err
 
 

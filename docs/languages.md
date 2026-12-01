@@ -74,6 +74,7 @@ Languages that use a stack for data manipulation.
 
 Languages whose primary data structure is a queue or deque.
 
+- [!dragon!eater!67!loves!eating!children!](https://esolangs.org/wiki/!dragon!eater!67!loves!eating!children!) ([code](../src/esolangs/languages/dragon_eater_67_loves_eating_children/interpreter.py))
 - [Bitdeque](https://esolangs.org/wiki/Bitdeque) ([code](../src/esolangs/languages/bitdeque/interpreter.py))
 - [Q-BAL](https://esolangs.org/wiki/Q-BAL) ([code](../src/esolangs/languages/q_bal/interpreter.py))
 - [Qrain](https://esolangs.org/wiki/Qrain) ([code](../src/esolangs/languages/qrain/interpreter.py))
