@@ -76,11 +76,10 @@ collapses to Thue-style rules).
 
 ### Parked
 
-VLLL passes the spec rule and has no outside implementation.
-
-- [VLLL](https://esolangs.org/wiki/VLLL) (rev. 205076): bit commands whose
-  length is the current cell pair, self-modifying, halting on a `00` pair.
-  Find a hand-built XOR before anything larger.
+- [VLLL](https://esolangs.org/w/index.php?oldid=205076): the first command
+  halts at `00` or leaves the cell pair at `10`. From `10`, every two-bit
+  command preserves `10` or halts at `00`. I/O and pointer movement require
+  three-bit commands and are unreachable. Revisit if the startup rules change.
 
 ## Wiki intake
 
