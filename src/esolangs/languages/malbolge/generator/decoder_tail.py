@@ -24,6 +24,7 @@ from .packed_layout import (
     _INPUT_MASK_POINTER,
     _INPUT_RETURN_CELL,
     _INPUT_SCRATCH,
+    _INPUT_SCRATCH_RETURN,
     _LONG_HUB,
     _LONG_SHADOW_RETURN,
     _LOOKUP_REJOIN_POINTER,
@@ -50,7 +51,6 @@ from .packed_layout import (
     _SELECTOR_POINTER_CELL,
     _SELECTOR_ROTATION_CELL,
     _SHADOW_ROTATION_CELL,
-    _SHADOW_ROTATION_OFFSET,
     _SHORT_HUB,
     _SKIP_SPILL_CELL,
     _SPILL_JOIN_WORDS,
@@ -286,8 +286,7 @@ def _lookup_rejoin(
     code.crazy()
     for _ in range(2):
         code.return_walked(_HIGH_ADDRESS_CELL)
-        code.skip(_SHADOW_ROTATION_OFFSET)
-        code.rotate()
+        code.rotate(_INPUT_SCRATCH_RETURN)
     code.reset()
     code.rotate(_TWOS_CELL)
     code.return_walked(_HIGH_ADDRESS_CELL)
@@ -315,8 +314,7 @@ def _lookup_rejoin(
     code.jump_walked(_PREFIX_NEIGHBOR)
     code.rotate()
     code.return_walked(_HIGH_ADDRESS_CELL)
-    code.skip(_SHADOW_ROTATION_OFFSET)
-    code.rotate()
+    code.rotate(_INPUT_SCRATCH_RETURN)
     code.reset()
     code.jump(_TWOS_CELL)
     code.jump_walked()

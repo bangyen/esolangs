@@ -236,11 +236,10 @@ _COLUMN_TRITS = sum(3**i < _COLUMN_COUNT for i in range(_WORD_TRITS))
 
 # Lookup operands and the hubs that classify their glyphs.
 # The middle rejoin rotates the word reached through the walked shadow.
-# On the alias path, its jump reaches the left operand. Two walks and
-# the rotation then advance D to the coupled right operand.
-_SHADOW_ROTATION_OFFSET = 2
+# On the alias path, the same walk from high address to the input scratch
+# return starts at the left operand. The rotation advances to the right operand.
 _LEFT_OPERAND = _rot(_g(_g(_PREFIX_SHADOW) + 1)) + 1
-_RIGHT_OPERAND = _LEFT_OPERAND + _SHADOW_ROTATION_OFFSET + 1
+_RIGHT_OPERAND = _LEFT_OPERAND + (_INPUT_SCRATCH_RETURN - _HIGH_ADDRESS_CELL) + 1
 # Rotating the input mask and reading the next bit advances D twice.
 # Its walked jump lands two forward steps before the high navigation word.
 _HIGH_NAVIGATION_LANDING = _g(_INPUT_MASK_RETURN) + 1
