@@ -146,19 +146,27 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # saves six characters when all sixteen quarters are live.
 # A table of distinct eighths makes all three bank choices agree
 # and attains 3132.
+# At n=9 paired banks through depth 6 emit <=6189 by marker
+# multiplicities and live-pattern charges. At depth 7 exact marker
+# prices leave two cases at 6190, with 15 copies each of 0010 and
+# 1110. Both polarities would have to emit exactly 6190. The
+# near-equality quarters have normal length parity equal to the
+# count of 0110, 1001 and the second selected word. Each occurs
+# 15 times, contradicting the required even normal quarter sum.
 cases = [
     { through = 4, expression = "236" },
     { through = 5, expression = "469" },
     { through = 6, expression = "910" },
     { through = 7, expression = "1661" },
     { through = 8, expression = "3132" },
+    { through = 9, expression = "6189" },
     { expression = "31T/2+3n-21" },
 ]
-exact = [4, 5, 6, 7, 8]
-arities = [4, 5, 6, 7, 8, 9]
+exact = [4, 5, 6, 7, 8, 9]
+arities = [4, 5, 6, 7, 8, 9, 10]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4..8; n≤15" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4..9; n≤15" }
 
 [semantic_evidence]
 version = 1
