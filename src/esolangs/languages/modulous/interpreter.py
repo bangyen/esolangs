@@ -48,7 +48,7 @@ import re
 from collections.abc import Callable, Mapping
 from functools import partial
 from types import MappingProxyType
-from typing import Any, Never, cast
+from typing import Any, NamedTuple, Never, cast
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.modulous.lifecycle import CAPABILITIES
@@ -110,6 +110,24 @@ def _parse_tokens(code: str) -> tuple[str, ...]:
     return tuple(tokens)
 
 
+# Handlers inspect at most the top two operands. Move deeper values in blocks.
+_WINDOW = 16
+
+
+type _Words = tuple[str, ...]
+
+
+class _Image(NamedTuple):
+    tokens: tuple[str, ...]
+    words: Mapping[str, _Words]
+
+
+def _image(tokens: tuple[str, ...]) -> _Image:
+    return _Image(
+        tokens, MappingProxyType({token: tuple(token.split()) for token in set(tokens)})
+    )
+
+
 #: One instant of a run: ``(stk, var, ind)`` -- the data stack, the four
 #: named variables, and the token cursor.
 #:
@@ -153,7 +171,7 @@ def _thaw(state: _BranchState) -> _State:
 
 
 def _pre_read(
-    tokens: tuple[str, ...],
+    image: _Image,
     ind: int,
     stk: tuple[int, ...],
     var: Mapping[str, int],
@@ -176,9 +194,9 @@ def _pre_read(
         # length (``[JMP B 1][END]`` lands on END) and raised IndexError
         # beyond it.  The wrap is total here, so the same mistake cannot
         # leak a Python error for the sake of its size.
-        ind %= len(tokens)
-    mod = tokens[ind]
-    arg = mod.split()
+        ind %= len(image.tokens)
+    mod = image.tokens[ind]
+    arg = image.words[mod]
     if not arg:
         return (ind, mod, "", None)
     command = arg[0]
@@ -210,7 +228,6 @@ _WORKSPACE_MODEL = WorkspaceModel(
 class _Machine:
     """Stack, variables, and instruction pointer for a Modulous run."""
 
-    stk: tuple[int, ...]
     var: Mapping[str, int]
     ind: int
     io: IO
@@ -221,10 +238,14 @@ class _Machine:
     rng: Randomness | None
 
     def __init__(
-        self, code: str | tuple[str, ...], io: IO, rng: Randomness | None = None
+        self,
+        code: str | tuple[str, ...] | _Image,
+        io: IO,
+        rng: Randomness | None = None,
     ) -> None:
         """Build a state for ``code`` with its variables and parsed tokens."""
-        self.stk = ()
+        self._prefix: list[int] = []
+        self._top: tuple[int, ...] = ()
         self.var: Mapping[str, int] = MappingProxyType(
             {f"VAR{k}": 0 for k in range(1, 5)}
         )
@@ -232,8 +253,12 @@ class _Machine:
         self.io = io
         self._rejected = RejectedInput()
         self._writer = _BufferedOutput()
-        image = _parse_tokens(code) if isinstance(code, str) else code
-        self.tokens = image
+        self._image = (
+            code
+            if isinstance(code, _Image)
+            else _image(_parse_tokens(code) if isinstance(code, str) else code)
+        )
+        self.tokens = self._image.tokens
         self._halted = False
         self.rng = rng
         self._input_reads = 0
@@ -246,6 +271,15 @@ class _Machine:
 
     # The VM's language-shaped view: the store is the stack, and the named
     # variables are not addressable cells, so ``memory`` stays empty.
+
+    @property
+    def stk(self) -> tuple[int, ...]:
+        return (*self._prefix, *self._top) if self._prefix else self._top
+
+    @stk.setter
+    def stk(self, stack: tuple[int, ...]) -> None:
+        self._prefix = list(stack[:-_WINDOW])
+        self._top = stack[-_WINDOW:]
 
     @property
     def stack(self) -> list[object]:
@@ -328,7 +362,7 @@ class _Machine:
             return None
         core, halted = _thaw(cast(_BranchState, state))
         stk, var, ind = core
-        ind, mod, command, datum = _pre_read(self.tokens, ind, stk, var)
+        ind, mod, command, datum = _pre_read(self._image, ind, stk, var)
 
         if command == "INP":
             return None
@@ -352,19 +386,16 @@ class _Machine:
             values = tuple(range(datum))
 
         return tuple(
-            _freeze(_advance(((stk, var, ind), halted), mod, value)) for value in values
+            _freeze(
+                _advance(((stk, var, ind), halted), mod, value, self._image.words[mod])
+            )
+            for value in values
         )
 
     @property
     def _state(self) -> _State:
         """The complete changing state, with the handler core inside it."""
         return ((self.stk, self.var, self.ind), self._halted)
-
-    def _restore(self, state: _State) -> None:
-        """Write a transition result back onto the machine shell."""
-        (stk, var, self.ind), self._halted = state
-        self.stk = stk
-        self.var = var
 
     def step(self) -> None:
         """Execute one ``[OP arg]`` token, advancing the pointer.
@@ -375,8 +406,13 @@ class _Machine:
         """
         if self.halted:
             return
-        (stk, var, ind), halted = self._state
-        ind, mod, command, datum = _pre_read(self.tokens, ind, stk, var)
+        stk = self._top
+        if len(stk) < 2 and self._prefix:
+            stk = (*self._prefix[-_WINDOW:], *stk)
+            del self._prefix[-_WINDOW:]
+            self._top = stk
+        var, ind = self.var, self.ind
+        ind, mod, command, datum = _pre_read(self._image, ind, stk, var)
 
         value: str | int | None = None
         if command == "PRT":
@@ -391,7 +427,13 @@ class _Machine:
         elif command == "RND" and datum is not None:
             value = draw(self.rng, datum)
             self._draws += 1
-        self._restore(_advance(((stk, var, ind), halted), mod, value))
+        (stk, self.var, self.ind), self._halted = _advance(
+            ((stk, var, ind), False), mod, value, self._image.words[mod]
+        )
+        if len(stk) > 2 * _WINDOW:
+            self._prefix.extend(stk[:-_WINDOW])
+            stk = stk[-_WINDOW:]
+        self._top = stk
 
     def _read_integer(self) -> int:
         token = self.io.input_token()
@@ -418,10 +460,10 @@ class _Machine:
                 io.print_char(char)
 
 
-type _Handler = Callable[[_Core, str, list[str], str | int | None], _Core]
+type _Handler = Callable[[_Core, str, _Words, str | int | None], _Core]
 
 
-def _handler(mod: str, arg: list[str]) -> _Handler:
+def _handler(mod: str, arg: _Words) -> _Handler:
     """Resolve execution and branching commands by the same rules."""
     if (handler := _DISPATCH.get(arg[0])) is not None:
         return handler
@@ -444,7 +486,12 @@ def _reject_unknown(mod: str, command: str) -> Never:
     )
 
 
-def _advance(state: _State, mod: str, value: str | int | None = None) -> _State:
+def _advance(
+    state: _State,
+    mod: str,
+    value: str | int | None = None,
+    arg: _Words | None = None,
+) -> _State:
     """Return the state after running token ``mod`` with its cursor advanced.
 
     Pure: ``value`` is what the shell read (``INP``) or drew (``RND``); the
@@ -453,7 +500,8 @@ def _advance(state: _State, mod: str, value: str | int | None = None) -> _State:
     token only advances.
     """
     (stk, var, ind), halted = state
-    arg = mod.split()
+    if arg is None:
+        arg = tuple(mod.split())
     advanced: _Core = (stk, var, ind + 1)
     if not arg:
         return (advanced, halted)
@@ -461,7 +509,7 @@ def _advance(state: _State, mod: str, value: str | int | None = None) -> _State:
     return (core, halted or arg[0] == "END")
 
 
-def _print_value(stk: tuple[int, ...], var: Mapping[str, int], arg: list[str]) -> int:
+def _print_value(stk: tuple[int, ...], var: Mapping[str, int], arg: _Words) -> int:
     """Return the value a PRT command prints."""
     if len(arg) > 1 and arg[1].startswith("VAR"):
         return _named(var, _operand(arg, 1))
@@ -478,7 +526,7 @@ def _top(stk: tuple[int, ...]) -> int:
     return stk[-1]
 
 
-def _operand(arg: list[str], n: int) -> str:
+def _operand(arg: _Words, n: int) -> str:
     """Return the ``n``-th token of a command, rejecting a missing operand."""
     if n >= len(arg):
         raise syntax_error(
@@ -504,7 +552,7 @@ def _named(var: Mapping[str, int], name: str) -> int:
     return var[name]
 
 
-def _jmp(core: _Core, mod: str, arg: list[str], _value: str | int | None) -> _Core:
+def _jmp(core: _Core, mod: str, arg: _Words, _value: str | int | None) -> _Core:
     """Jump relative, optionally only when the top matches an operand."""
     stk, var, ind = core
     cond = True
@@ -523,27 +571,27 @@ def _jmp(core: _Core, mod: str, arg: list[str], _value: str | int | None) -> _Co
     return (stk, var, ind)
 
 
-def _add(core: _Core, _mod: str, arg: list[str], _value: str | int | None) -> _Core:
+def _add(core: _Core, _mod: str, arg: _Words, _value: str | int | None) -> _Core:
     """Add an operand to the top of the stack."""
     stk, var, ind = core
     n = parse_integer(_operand(arg, 1))
     return ((*stk[:-1], _top(stk) + n), var, ind)
 
 
-def _sub(core: _Core, _mod: str, arg: list[str], _value: str | int | None) -> _Core:
+def _sub(core: _Core, _mod: str, arg: _Words, _value: str | int | None) -> _Core:
     """Subtract an operand from the top of the stack."""
     stk, var, ind = core
     n = parse_integer(_operand(arg, 1))
     return ((*stk[:-1], _top(stk) - n), var, ind)
 
 
-def _rst(core: _Core, _mod: str, _arg: list[str], _value: str | int | None) -> _Core:
+def _rst(core: _Core, _mod: str, _arg: _Words, _value: str | int | None) -> _Core:
     """Send the cursor back to the first token."""
     stk, var, _ind = core
     return (stk, var, 0)
 
 
-def _psh(core: _Core, mod: str, arg: list[str], _value: str | int | None) -> _Core:
+def _psh(core: _Core, mod: str, arg: _Words, _value: str | int | None) -> _Core:
     """Push a literal, the characters of a string, or store into a variable."""
     stk, var, ind = core
     kind = _operand(arg, 1)
@@ -572,14 +620,14 @@ def _psh(core: _Core, mod: str, arg: list[str], _value: str | int | None) -> _Co
     raise ValueError(f"invalid PSH operand {kind!r}")
 
 
-def _pop(core: _Core, _mod: str, _arg: list[str], _value: str | int | None) -> _Core:
+def _pop(core: _Core, _mod: str, _arg: _Words, _value: str | int | None) -> _Core:
     """Discard the top of the stack."""
     stk, var, ind = core
     _top(stk)
     return (stk[:-1], var, ind)
 
 
-def _swp(core: _Core, _mod: str, _arg: list[str], _value: str | int | None) -> _Core:
+def _swp(core: _Core, _mod: str, _arg: _Words, _value: str | int | None) -> _Core:
     """Move the second value to the top."""
     stk, var, ind = core
     if len(stk) < 2:
@@ -591,7 +639,7 @@ def _swp(core: _Core, _mod: str, _arg: list[str], _value: str | int | None) -> _
     return ((*stk[:-2], stk[-1], stk[-2]), var, ind)
 
 
-def _prt(core: _Core, mod: str, arg: list[str], _value: str | int | None) -> _Core:
+def _prt(core: _Core, mod: str, arg: _Words, _value: str | int | None) -> _Core:
     """Consume what the shell printed: a popped top, or nothing for a variable."""
     stk, var, ind = core
     if "VAR" in mod:
@@ -601,7 +649,7 @@ def _prt(core: _Core, mod: str, arg: list[str], _value: str | int | None) -> _Co
     return (stk[:-1], var, ind)
 
 
-def _inp(core: _Core, mod: str, _arg: list[str], value: str | int | None) -> _Core:
+def _inp(core: _Core, mod: str, _arg: _Words, value: str | int | None) -> _Core:
     """Push what the shell read.
 
     ``INT`` pushes the line as one number and the bare form pushes its
@@ -615,18 +663,18 @@ def _inp(core: _Core, mod: str, _arg: list[str], value: str | int | None) -> _Co
     return ((*stk, *map(ord, reversed(text))), var, ind)
 
 
-def _end(core: _Core, _mod: str, _arg: list[str], _value: str | int | None) -> _Core:
+def _end(core: _Core, _mod: str, _arg: _Words, _value: str | int | None) -> _Core:
     """Halt: ``_advance`` raises the halt flag; the core is unchanged."""
     return core
 
 
-def _dup(core: _Core, _mod: str, _arg: list[str], _value: str | int | None) -> _Core:
+def _dup(core: _Core, _mod: str, _arg: _Words, _value: str | int | None) -> _Core:
     """Push a copy of the top."""
     stk, var, ind = core
     return ((*stk, _top(stk)), var, ind)
 
 
-def _rnd(core: _Core, _mod: str, arg: list[str], value: str | int | None) -> _Core:
+def _rnd(core: _Core, _mod: str, arg: _Words, value: str | int | None) -> _Core:
     """Push the draw the shell made, rejecting a bound below one."""
     stk, var, ind = core
     n = parse_integer(_operand(arg, 1))
@@ -638,9 +686,7 @@ def _rnd(core: _Core, _mod: str, arg: list[str], value: str | int | None) -> _Co
     return ((*stk, int(value) if value is not None else 0), var, ind)
 
 
-def _var_arith(
-    core: _Core, mod: str, _arg: list[str], _value: str | int | None
-) -> _Core:
+def _var_arith(core: _Core, mod: str, _arg: _Words, _value: str | int | None) -> _Core:
     """Add to or subtract from a named variable, in place in the token."""
     stk, var, ind = core
     # The caller only routes a token here when it holds a ``+`` or a ``-``,
@@ -673,7 +719,7 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
         raise TypeError("modulous machines require text source")
     if options.keys() - {"rng"}:
         raise TypeError("modulous machines accept only the rng runtime option")
-    image = _parse_tokens(source)
+    image = _image(_parse_tokens(source))
     return RandomRuntimePlan.driven(
         partial(_Machine, image), policy=CAPABILITIES.completion
     ).bind(options.get("rng"))

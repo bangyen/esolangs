@@ -629,3 +629,16 @@ def test_branch_search_normalizes_a_registered_syntax_fault() -> None:
         run_until_halt_or_all_branches_cycle(fault_only, limit=8)
     assert str(proof.value) == str(live.value)
     assert proof.value.__notes__ == live.value.__notes__
+
+
+def test_deep_stack_refills_preserve_branch_root_and_output_order():
+    text = "abcdefghijklmnopqrstuvwxyz" * 4
+    io = ScriptedIO()
+    machine = Modulous(f'[PSH STR "{text}"]' + "[PRT]" * len(text), io)
+    machine.step()
+    root = machine.branching_snapshot()
+    while not machine.halted:
+        machine.step()
+    assert io.getvalue() == text
+    assert machine.stk == ()
+    assert root[0][0] == tuple(map(ord, reversed(text)))
