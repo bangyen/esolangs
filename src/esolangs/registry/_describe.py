@@ -220,7 +220,7 @@ def describe(language: str, *, catalog: "Catalog | None" = None) -> _LanguageInf
         dumps_on_the_post_halt_step=traits["dumps_on_the_post_halt_step"],
         steppable_to_answer=traits["steppable_to_answer"],
         eof_is_a_value=traits["eof_is_a_value"],
-        wiki_url=wiki_url(name),
+        wiki_url=wiki_url(name, catalog=catalog),
     )
 
 

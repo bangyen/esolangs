@@ -171,6 +171,9 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Underload": ("(Hi)S", ""),
     "Unlambda": ("`.Ai", ""),
     "Unsquare": ("Io", ""),
+    # language-owners: ["Yayimhere-like esolang II"]
+    # The generated selector exceeds the lifecycle sweep's 1,000-step budget.
+    "Yayimhere-like esolang II": ("i", "A"),
 }
 
 

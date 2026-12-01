@@ -350,6 +350,7 @@ Build language-specific stdin for a generated Boolean program with
 | Tubes | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Unary | `char_stream` | `\x00`/`ÿ` | `'ÿ\x00ÿ'` |
 | Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Yayimhere-like esolang II | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
 | artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | kxgxyo | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
 

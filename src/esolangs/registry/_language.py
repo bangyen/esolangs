@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, field
 from functools import cache
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, ClassVar, cast
 
 from esolangs.exceptions import ArgumentError
 from esolangs.registry._contracts import BooleanContract
@@ -97,6 +97,7 @@ class LanguageDeclaration:
     id: str = ""
     #: Other names :func:`~esolangs.registry.resolve` accepts.
     aliases: tuple[str, ...] = ()
+    _wiki_title: ClassVar[str | None] = None
     backend: _BackendSlot = _BACKEND_SLOT
     # Also decodes caller-supplied output without a generator backend.
     contract: BooleanContract = field(default_factory=BooleanContract)

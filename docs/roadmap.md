@@ -76,16 +76,11 @@ collapses to Thue-style rules).
 
 ### Parked
 
-Each passes the spec rule and has no outside implementation; neither has a
-construction yet.
+VLLL passes the spec rule and has no outside implementation.
 
 - [VLLL](https://esolangs.org/wiki/VLLL) (rev. 205076): bit commands whose
   length is the current cell pair, self-modifying, halting on a `00` pair.
   Find a hand-built XOR before anything larger.
-- [Yayimhere-like esolang II](https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!)
-  (rev. 204161): {A, E, H, I, M, R, Y} combinators with Crazy J I/O and no
-  cancellative combinator, so a decision cannot discard its other branch;
-  leftovers would have to sit past the output list's terminator.
 
 ## Wiki intake
 
