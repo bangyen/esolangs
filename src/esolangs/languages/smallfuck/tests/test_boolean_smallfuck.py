@@ -25,6 +25,7 @@ from esolangs.languages.smallfuck.generator import (
     smallfuck,
 )
 from esolangs.languages.smallfuck.interpreter import run
+from esolangs.languages.smallfuck.tests.formulas import resource_tables
 from esolangs.registry import LANGUAGES
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
@@ -436,3 +437,11 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     assert maximum <= 239
     if prefix == 1:  # The attaining table starts with 1.
         assert maximum == 239
+
+
+def test_five_input_source_size_witness() -> None:
+    (table,) = resource_tables(5)
+    language = esolangs.Language("Smallfuck")
+    program = esolangs.generate("Smallfuck", table)
+    assert len(program.source) == 429
+    assert_saved_rows(language, program, table, range(len(table)))

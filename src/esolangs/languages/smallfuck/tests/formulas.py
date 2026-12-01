@@ -101,6 +101,8 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return a finite source-size maximizer."""
+    if n == 5:
+        return ("11011000101110000111010001111011",)
     if n == 4:
         return ("1101101110000111",)
     return ("10011000",) if n == 3 else ()
