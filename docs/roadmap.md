@@ -70,3 +70,14 @@ construction yet.
   (rev. 204161): {A, E, H, I, M, R, Y} combinators with Crazy J I/O and no
   cancellative combinator, so a decision cannot discard its other branch;
   leftovers would have to sit past the output list's terminator.
+
+## Uncategorized wiki intake
+
+The 2026-11-01 snapshot of pages with no Languages category holds 2,537
+titles: 1,610 unreviewed and 629 flagged but untriaged (inventory in
+`notes/wiki-screen-next/inventory.csv`, gitignored).  Screen them on the
+admission grounds in [limitations](limitations.md#curation): the strict
+spec rule, token substitution, distinctive semantics (direct script or
+register-machine translation fails; a branch mechanism alone does not)
+and an outside-implementation check across every revision.  Pages created
+since are covered through 2026-12-01 by the intake deltas.
