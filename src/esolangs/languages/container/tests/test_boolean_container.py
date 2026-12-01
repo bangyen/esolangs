@@ -18,10 +18,14 @@ from esolangs.languages.container.generator import (
     _narrow_rule_parts,
     _narrow_rules,
 )
+from esolangs.languages.container.tests.resource_witnesses import (
+    alternating_with_defect,
+)
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.generators.sample_tables import five_input_sample
+from tests.proofs.test_scaling_formulas import check_exact_size, check_size_bound
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -446,3 +450,14 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert steps == 2 * n
             assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Container") == 78589
+
+
+def test_single_defect_size_ceiling() -> None:
+    n = 6
+    reached = False
+    for defect, start in itertools.product(range(1, 1 << n), range(2)):
+        table = alternating_with_defect(n, defect, start)
+        reached |= check_size_bound(
+            "Container", n, table, esolangs.generate("Container", table)
+        )
+    check_exact_size("Container", n, reached=reached)
