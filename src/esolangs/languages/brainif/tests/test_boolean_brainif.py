@@ -382,7 +382,17 @@ def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("BrainIf")
 
 
-@pytest.mark.parametrize("n", range(5, 18))
+# Local seconds: n=13 0.78, 14 1.67, 15 3.23, 16 7.1, 17 14.7; n=17 in the
+# fast band crossed its 30 s hard stop on CI and killed the worker (run
+# 46682569059).
+@pytest.mark.parametrize(
+    "n",
+    [
+        *range(5, 14),
+        *(pytest.param(n, marks=pytest.mark.medium) for n in (14, 15)),
+        *(pytest.param(n, marks=pytest.mark.slow) for n in (16, 17)),
+    ],
+)
 def test_larger_size_witness_runs(n: int) -> None:
     table = larger_size_witness(n)
     program = esolangs.generate("BrainIf", table)
