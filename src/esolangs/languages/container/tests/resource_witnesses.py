@@ -3,7 +3,15 @@
 
 def alternating_with_defect(n: int, defect: int, start: int) -> str:
     """Alternate bits except at a single transition."""
-    return "".join(str((row & 1) ^ start ^ (row >= defect)) for row in range(1 << n))
+    return alternating_with_defects(n, (defect,), start)
+
+
+def alternating_with_defects(n: int, defects: tuple[int, ...], start: int) -> str:
+    """Alternate except at the listed transition rows."""
+    return "".join(
+        str((row ^ start ^ sum(row >= defect for defect in defects)) & 1)
+        for row in range(1 << n)
+    )
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
@@ -14,4 +22,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (alternating_with_defect(n, 1, 0),)
     if n == 6:
         return (alternating_with_defect(n, (1 << n) - 2, 1),)
+    if n == 7:
+        return (alternating_with_defects(n, (7, 9, 98), 1),)
     return ()

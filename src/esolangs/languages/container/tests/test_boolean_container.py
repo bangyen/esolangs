@@ -20,6 +20,7 @@ from esolangs.languages.container.generator import (
 )
 from esolangs.languages.container.tests.resource_witnesses import (
     alternating_with_defect,
+    alternating_with_defects,
 )
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
@@ -460,4 +461,44 @@ def test_single_defect_size_ceiling() -> None:
         reached |= check_size_bound(
             "Container", n, table, esolangs.generate("Container", table)
         )
+    check_exact_size("Container", n, reached=reached)
+
+
+@pytest.mark.medium
+def test_seven_input_size_ceiling() -> None:
+    n = 7
+    width = 1 << n
+    target = 1644
+    rows = range(1, width)
+    # All essential input weights are present here. Projection drops weights
+    # and leaves at most 63 shorter transition lines; constants are shorter too.
+    reference = len(_container_threshold(alternating_with_defect(n, 1, 1)))
+    digit_cost = sum(len(str(row)) for row in rows)
+    fixed = reference - 6 * (width - 2) - (digit_cost - 1) - (width - 2) // 2
+    assert fixed + 63 * 9 < target
+
+    # Each omitted transition loses six fixed characters and its address.
+    # The remaining signs alternate, with at most ceil(changes / 2) negatives.
+    # Zero omissions project onto the last bit. Four omissions already lose
+    # too much even at the cheapest addresses, and further ones only shrink.
+    def ceiling(defects: tuple[int, ...]) -> int:
+        changes = width - 1 - len(defects)
+        return (
+            fixed
+            + 6 * changes
+            + (changes + 1) // 2
+            + digit_cost
+            - sum(len(str(row)) for row in defects)
+        )
+
+    assert ceiling((1, 2, 3, 4)) < target
+    reached = False
+    for count in (1, 2, 3):
+        for defects in itertools.combinations(rows, count):
+            if ceiling(defects) < target:
+                continue
+            for start in (0, 1):
+                table = alternating_with_defects(n, defects, start)
+                program = esolangs.generate("Container", table)
+                reached |= check_size_bound("Container", n, table, program)
     check_exact_size("Container", n, reached=reached)
