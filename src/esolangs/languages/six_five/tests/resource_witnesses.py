@@ -1,8 +1,26 @@
-"""Sparse zero rows that overflow the marker budget in both read orders."""
+"""Size witnesses for the short trees and long walks."""
+
+from itertools import product
+
+
+def _short_table(n: int) -> str:
+    """Identity, XOR, controlled XOR, and a selector of binary cofactors."""
+    if n <= 2:
+        return "".join(str(row.bit_count() % 2) for row in range(1 << n))
+    if n == 3:
+        return "".join(
+            str(int(d ^ (a and b))) for a, b, d in product((False, True), repeat=3)
+        )
+    return "".join(
+        str(int((not c if b else c ^ d) if a else c and (b or d)))
+        for a, b, c, d in product((False, True), repeat=4)
+    )
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Make every zero row invariant under reversal of the inputs."""
+    """Return maximizing short trees and reversal-invariant sparse walks."""
+    if n <= 4:
+        return (_short_table(n),)
     if n < 10:
         return ()
     count = 5 if n == 10 else 4 if n <= 13 else 3 if n <= 18 else 2 if n <= 35 else 1

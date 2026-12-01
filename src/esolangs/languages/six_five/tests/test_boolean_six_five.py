@@ -29,6 +29,11 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _run_from, _runner
 from tests.generators.sample_tables import five_input_sample
+from tests.proofs.test_scaling_formulas import (
+    check_exact_size,
+    check_exhaustive_four_input_size,
+    check_size_bound,
+)
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_constant_output,
@@ -566,3 +571,17 @@ def test_plain_layout_cannot_silently_clamp_an_invalid_label() -> None:
         _Layout()._label(36)
     assert _Layout(share=True, probe=True)._label(36) == "Z"
     assert _Layout(share=True)._label(36) == "Z"
+
+
+@pytest.mark.medium
+def test_exhaustive_short_tree_sizes() -> None:
+    for n in range(1, 4):
+        width = 1 << n
+        reached = False
+        for row in range(1 << width):
+            table = f"{row:0{width}b}"
+            reached |= check_size_bound(
+                "6-5", n, table, esolangs.generate("6-5", table)
+            )
+        check_exact_size("6-5", n, reached=reached)
+    check_exhaustive_four_input_size("6-5")

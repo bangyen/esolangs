@@ -104,6 +104,7 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a tape of 2T cells" }
 
 [resource_evidence.scaling]
+# F is exhaustive through n=4.
 # A full-essential walk with z zeros uses 4T+15n+15-2z chars with
 # the home loop. At n=35 the loop cannot fit, giving 6T+17n+6-2z.
 # Projecting any input halves the table, and admitted trees are shorter.
@@ -125,22 +126,22 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # paths need 2n shared labels. At n=35 a lone zero still fits the plain
 # tree. Above 35 the guarded program uses 7T+4n+14-2z and one zero suffices.
 cases = [
-    { through = 1, expression = "20" },
-    { through = 5, expression = "min(11T+6n-8,6n+19+(n+4)T/2+(n+6)min(T/2,2n-2))" },
+    { through = 4, expression = "F" },
+    { through = 5, expression = "281" },
     { through = 9, expression = "max(4T+15n+13,41n+460)" },
     { through = 34, expression = "4T+15n+15-2Z" },
     { through = 35, expression = "6T+17n+2" },
     { expression = "7T+4n+12" },
 ]
-source_terms = { names = ["Z"], provider = "esolangs.languages.six_five.proof_formulas:scaling_terms" }
+source_terms = { names = ["F", "Z"], provider = "esolangs.languages.six_five.proof_formulas:scaling_terms" }
 exact = [
-    10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35,
 ]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≥10" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤4 and n≥10" }
 
 [semantic_evidence]
 version = 1

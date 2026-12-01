@@ -1,4 +1,4 @@
-"""Exact command counts for trees and positional walks."""
+"""Command and size bounds for trees and positional walks."""
 
 from esolangs.languages.six_five.interpreter import _ADD, _markers, _operand, _tokens
 
@@ -79,4 +79,9 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Fewest zero rows that force the walk at arities 10 through 34."""
-    return {"Z": 2 + (n <= 18) + (n <= 13) + (n == 10)}
+    # Exhaustive maxima through four inputs.
+    short = (19, 47, 71, 105)
+    return {
+        "F": short[n - 1] if n <= len(short) else 0,
+        "Z": 2 + (n <= 18) + (n <= 13) + (n == 10),
+    }
