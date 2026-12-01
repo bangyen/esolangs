@@ -114,15 +114,21 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P prices tape, pointer and loop peaks" }
 
 [resource_evidence.scaling]
+# At n=5 price each 16-row half in both inline polarities, including
+# its return move from the last emitted branch. Pair those prices
+# at the root and take the cheaper polarity. Equal or constant halves
+# cost at most 269. Of the other tables, 6,402 can exceed 469 inline.
+# The shipped generator emits at most 469 for each.
 cases = [
     { through = 4, expression = "236" },
+    { through = 5, expression = "469" },
     { expression = "31T/2+3n-21" },
 ]
-exact = [4]
-arities = [4, 7]
+exact = [4, 5]
+arities = [4, 5, 7]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15; exact n=4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15; exact n=4..5" }
 
 [semantic_evidence]
 version = 1
