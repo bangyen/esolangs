@@ -25,7 +25,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         bits = 0xD853BE2B if n == 5 else 0xF4238A75213E7B85
         return (f"{bits:0{1 << n}b}",)
     if n == 7:
-        return ()
+        # Balanced with 36 shared labels in each input order.
+        return (f"{0xA9383F1D3B165C5A372437F00E47D629:0128b}",)
     if n == 8:
         zeros = {26, 52, 53, 63, 88, 124, 127, 153, 172, 187, 221, 254}
         return ("".join("0" if row in zeros else "1" for row in range(256)),)

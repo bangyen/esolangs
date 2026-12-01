@@ -629,8 +629,17 @@ def test_eleven_zeros_fit_in_one_order() -> None:
             assert not suffix_covers_all_columns(live, leaves, cost)
 
 
-@pytest.mark.parametrize("n", [8, 9])
-def test_sparse_walk_size(n: int) -> None:
+def test_seven_input_complement_walk() -> None:
+    table = f"{0xF7F936FAFFDFE87CF7FBFD32FDEFF5F1:0128b}"
+    program = boolean.six_five(table)
+    assert program == _six_five_walk(table, complement=True)
+    assert len(program) == 441
+    for row, bit in enumerate(table):
+        assert run_six_five(program, list(f"{row:07b}")) == bit
+
+
+@pytest.mark.parametrize("n", [7, 8, 9])
+def test_walk_size(n: int) -> None:
     (table,) = resource_tables(n)
     program = esolangs.generate("6-5", table)
     source = str(program.source)
