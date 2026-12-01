@@ -424,7 +424,14 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
         code, _FIFTH_GROUP_RETURN, _INPUT_MASK_POINTER, at=_INPUT_MASK_CELL + 1
     )
     code.jump_walked()
-    _prime_pointer(code, at=_HIGH_NAVIGATION_LANDING + 1, walks=(1, 1, 5))
+    shadow_link = _SHADOW_ROTATION_CELL - 1
+    _prime_pointer(
+        code,
+        _HIGH_NAVIGATION_CELL + 1,
+        shadow_link,
+        _g(shadow_link) + 2,
+        at=_HIGH_NAVIGATION_LANDING + 1,
+    )
     code.jump_walked(_HIGH_NAVIGATION_CELL + 1)
     code.jump_walked()
     _prime_pointer(code, _walked_link(_ROTATION_SEED_CELL), follow=1)

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from .decoder_tail import _marker_handoff
-from .isa import _g, _walked_link
+from .isa import _WORD_TRITS, _g, _walked_link
 from .packed_layout import (
+    _BANK_TRITS,
     _COLUMN_RETURN,
     _FIFTH_GROUP_RETURN,
     _FIFTH_GROUP_SCRATCH,
@@ -196,7 +197,8 @@ def _upper_fold(source: bytearray) -> _KnownRoute:
     code.rotate(seed)
     code.mix(twos, seed)
     code.mix(ones, seed)
-    for _ in range(4):
+    # Move the seed mask's high zero onto the high trit of the spill bank.
+    for _ in range(_WORD_TRITS - _BANK_TRITS):
         code.rotate(seed)
     code.crazy(word)
     code.mix(ones, seed)

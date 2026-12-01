@@ -31,9 +31,21 @@ _TAPS: tuple[int, ...] = tuple(
     _SOURCE_BYTES.stop + sum(3**place for place in range(1, 3 - trit))
     for trit in _SUFFIX_TRITS
 )
-# The suffix selects trit four. Walking to the tap advances C and D together.
+
+
+def _suffix_place(hub_word: int) -> int:
+    """Return the top place in the low field preserved by both hub mixes."""
+    place = 1
+    assert hub_word % 3 == 1
+    while hub_word // (3 * place) % 3 == 1:
+        place *= 3
+    return place
+
+
+# The suffix selects the top trit of the field. C and D walk together to the tap.
+_SUFFIX_PLACE = _suffix_place(_ONE_HUB_WORD)
 _PRINTERS = tuple(
-    _PRINTER_BAND + suffix_trit * 3**4 + tap
+    _PRINTER_BAND + suffix_trit * _SUFFIX_PLACE + tap
     for suffix_trit, tap in zip(_SUFFIX_TRITS, _TAPS, strict=True)
 )
 

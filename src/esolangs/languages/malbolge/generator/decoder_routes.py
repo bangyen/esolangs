@@ -19,6 +19,7 @@ from .packed_layout import (
     _COLUMN_RETURN,
     _COLUMN_SCRATCH,
     _COLUMN_TAP_RETURN,
+    _COLUMN_TRITS,
     _FIFTH_GROUP_RETURN,
     _FIFTH_GROUP_SCRATCH,
     _FIRST_DIGIT_ROTATION,
@@ -90,7 +91,8 @@ def _column_readout(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.jump()
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.rotate()
-    for _ in range(4):
+    # The first rotation above and the return loop exchange the two address fields.
+    for _ in range(_COLUMN_TRITS - 1):
         code.return_walked(_HIGH_ADDRESS_CELL, advance=1)
         code.rotate()
     code.short()

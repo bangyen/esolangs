@@ -10,6 +10,7 @@ from .isa import (
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
     _SOURCE_TRITS,
+    _TRITS_PER_DIGIT,
     _WORD_TRITS,
     _WORDS,
     _char_for,
@@ -190,7 +191,8 @@ _MARKER_MIX_SOURCE, _READOUT_REGISTER, _MARKER_MIX_TARGET, _COLUMN_RETURN = rang
     _COLUMN_SCRATCH + 1, _COLUMN_DISPATCH_CELL
 )
 _SPILL_RADIX = _DIGIT_RADIX
-_BANK = _SPILL_RADIX ** len(_SPILL_HUBS)
+_BANK_TRITS = _TRITS_PER_DIGIT * len(_SPILL_HUBS)
+_BANK: int = 3**_BANK_TRITS
 # The marker jump advances into the penultimate bank.
 _SPILL_MARKER_BASE = _WORDS - 2 * _BANK + 1
 # Both masks start with the walked rotation-seed pointer one glyph period apart.
@@ -231,6 +233,7 @@ def _project_high_operand(word: int) -> int:
 _HIGH_OPERAND_OFFSET = _project_high_operand(0)
 # The low trits erased by the masks span one column band.
 _COLUMN_COUNT = _WORDS - (_project_high_operand(_ALL2) - _HIGH_OPERAND_OFFSET)
+_COLUMN_TRITS = sum(3**i < _COLUMN_COUNT for i in range(_WORD_TRITS))
 
 # Lookup operands and the hubs that classify their glyphs.
 # The middle rejoin rotates the word reached through the walked shadow.
