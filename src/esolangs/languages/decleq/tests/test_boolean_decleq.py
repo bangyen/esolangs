@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 
+import esolangs
 from esolangs.generation.reflow import balance_program, wrap_program
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.decleq import generator as boolean
@@ -17,6 +18,11 @@ from esolangs.languages.decleq.generator import (
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
+from tests.proofs.test_scaling_formulas import (
+    check_exact_size,
+    check_exhaustive_four_input_size,
+    check_size_bound,
+)
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_oisc_constants
 from tests.support.witness_tables import parity as _parity
@@ -232,3 +238,16 @@ def test_owner_family_accepts_only_the_named_thresholds(n):
     if n >= 2:
         table = "01" * (1 << (n - 1))
         assert not _owner_family(table, n)
+
+
+@pytest.mark.medium
+def test_exhaustive_short_program_sizes() -> None:
+    for n in range(1, 4):
+        width = 1 << n
+        reached = False
+        for value in range(1 << width):
+            table = f"{value:0{width}b}"
+            source = esolangs.generate("Decleq", table)
+            reached |= check_size_bound("Decleq", n, table, source)
+        check_exact_size("Decleq", n, reached=reached)
+    check_exhaustive_four_input_size("Decleq")
