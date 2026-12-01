@@ -31,18 +31,45 @@ from esolangs.runtime.io import IO, _BufferedOutput
 type _State = tuple[int, int, tuple[int, ...], bool]
 
 
+type _Core = tuple[int, int, int, bool]
+_BITS = bytes.maketrans(b"01", bytes((0, 1)))
+
+
+def _unpack(bits: int, width: int) -> tuple[int, ...]:
+    if not bits:
+        return (0,) * width
+    return tuple(format(bits, f"0{width}b")[::-1].encode().translate(_BITS))
+
+
+def _pack(tape: tuple[int, ...]) -> int:
+    return int(
+        bytes(reversed(tape)).translate(bytes.maketrans(bytes((0, 1)), b"01")) or b"0",
+        2,
+    )
+
+
 def _advance(
     state: _State, code: str, brackets: Mapping[int, int]
 ) -> tuple[_State, str | None]:
+    ind, ptr, tape, dumped = state
+    (ind, ptr, bits, dumped), out = _advance_bits(
+        (ind, ptr, _pack(tape), dumped), code, brackets
+    )
+    return (ind, ptr, _unpack(bits, len(tape)), dumped), out
+
+
+def _advance_bits(
+    state: _Core, code: str, brackets: Mapping[int, int]
+) -> tuple[_Core, str | None]:
     """Return the next immutable state and any final tape output."""
     ind, ptr, tape, dumped = state
     if ind >= len(code):
         if not dumped:
-            return (ind, ptr, tape, True), str(tape[2] if len(tape) > 2 else 0)
+            return (ind, ptr, tape, True), str((tape >> 2) & 1)
         return state, None
     command = code[ind]
     if command == "*":
-        tape = (*tape[:ptr], 1 - tape[ptr], *tape[ptr + 1 :])
+        tape ^= 1 << ptr
     elif command == ">":
         ptr += 1
         if ptr >= len(code):
@@ -52,7 +79,9 @@ def _advance(
             ind = len(code)
         else:
             ptr -= 1
-    elif (command == "[" and tape[ptr] == 0) or (command == "]" and tape[ptr] != 0):
+    elif (command == "[" and not (tape >> ptr) & 1) or (
+        command == "]" and (tape >> ptr) & 1
+    ):
         ind = brackets[ind]
     return (ind + (ind < len(code)), ptr, tape, dumped), None
 
@@ -81,39 +110,55 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self.size = len(self.code)
-        self.state: _State = (0, 0, (0,) * self.size, False)
+        self._core: _Core = (0, 0, 0, False)
+        self._flat_bits = -1
+        self._flat: tuple[int, ...] = ()
+
+    @property
+    def state(self) -> _State:
+        ind, ptr, _, dumped = self._core
+        return ind, ptr, self.tape, dumped
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        ind, ptr, tape, dumped = state
+        self._core = ind, ptr, _pack(tape), dumped
 
     @property
     def halted(self) -> bool:
-        return self.state[0] >= self.size
+        return self._core[0] >= self.size
 
     @property
     def ip(self) -> int:
-        return self.state[0]
+        return self._core[0]
 
     @property
     def ptr(self) -> int:
-        return self.state[1]
+        return self._core[1]
 
     @property
     def tape(self) -> tuple[int, ...]:
-        return self.state[2]
+        bits = self._core[2]
+        if bits != self._flat_bits:
+            self._flat = _unpack(bits, self.size)
+            self._flat_bits = bits
+        return self._flat
 
     @property
     def memory(self) -> list[int]:
-        return list(self.state[2])
+        return list(self.tape)
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture the logical tape, cursor, and native output phase."""
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            instruction=self.state[0],
-            pointer=self.state[1],
-            tape=self.state[2],
+            instruction=self._core[0],
+            pointer=self._core[1],
+            tape=self.tape,
             dumped=(
-                WorkspaceVariant("pending_output", (self.state[3], accepted))
+                WorkspaceVariant("pending_output", (self._core[3], accepted))
                 if accepted
-                else self.state[3]
+                else self._core[3]
             ),
         )
 
@@ -124,10 +169,10 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        state, output = _advance(self.state, self.code, self.brackets)
+        state, output = _advance_bits(self._core, self.code, self.brackets)
         if output is not None:
             self._writer.write(self.io, output)
-        self.state = state
+        self._core = state
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
