@@ -75,7 +75,7 @@ def test_exhaustive_four_input_size() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [5, 6, 7, 8, 9, 10])
+@pytest.mark.parametrize("n", [5, 6, 7, 8, 9, 10, 11])
 def test_larger_size_witness_runs(n: int) -> None:
     table = size_witness(n)
     program = esolangs.generate("Codesick", table)

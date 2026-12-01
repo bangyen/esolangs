@@ -25,11 +25,22 @@ def resource_tables(n: int) -> tuple[str, ...]:
                 for a, b, c, d in product((False, True), repeat=4)
             ),
         )
-    return (*witnesses, size_witness(n)) if n <= 10 else witnesses
+    return (*witnesses, size_witness(n)) if n <= 11 else witnesses
 
 
 def size_witness(n: int) -> str:
     """Cover the four-row layer with the required singleton references."""
+    if n == 11:
+        bottom = tuple("".join(bits) for bits in product("01", repeat=4))
+        first, second = "00001111", "11110000"
+        # Repeat the two cheapest names as paired children so neither fuses.
+        rest = (
+            a + b
+            for a, b in product(bottom, repeat=2)
+            if a + b not in ("0" * 8, "1" * 8, first, second)
+        )
+        return reflected_table(first * 2 + second * 2 + "".join(rest), n)
+
     bottom = ("00", "11", "01", "10")
     if n == 5:
         word = "".join(a + b for a in bottom[2:] for b in bottom)

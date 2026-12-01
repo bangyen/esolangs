@@ -150,21 +150,79 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # and H=54-q. At most 27 sixteen-row entries are charged, giving
 # a surcharge <=7*183+128+3q before the lost forwarders. The net
 # surcharge is <=1409.
-cases = [
-    { through = 2, expression = "185" },
-    { through = 3, expression = "327" },
-    { through = 4, expression = "565" },
-    { through = 5, expression = "945" },
-    { through = 8, expression = "841+119T/8-23max(0,14-T/8)" },
-    { through = 9, expression = "8896" },
-    { through = 10, expression = "17482" },
-    { expression = "(69+10digits(residuals_without_constants(n)+1))residuals_without_constants(n)+45" },
-]
-exact = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+#
+# Eleven inputs:
+# The four- and eight-row layers cap at 14 and 254 named nodes. The latter has
+# 196 nonconstant pairs, 56 mixed pairs and two pairs of distinct constants.
+# With unit-width labels, their prices are at most 71, 47 and 46, respectively.
+# The upper-layer envelope for P parents and N children is
+# 71P - 23max(0,N-P). Filling a layer above the eight-row layer gains at least
+# 48 per added node after allowing for its parent layer. Then filling the
+# eight-row layer gains at least 46-23 per node, and filling the bottom two
+# layers gains at least 46 per node (ignore bottom fusion penalties in this
+# envelope and keep its type caps). The full unit-width upper bound is
+# 137 + 752 + 196*71 + 56*47 + 2*46 + (71*128-23*126) + 127*48 = 29815.
+# Each deficit e from 525 names costs at least 23e.
+#
+# Let d_i be the number of slots minus named nodes at the 2^i-row layer for
+# i>=3, so d_3>=2. For e<=24 all bottom nodes are present and have at least
+# two incoming edges: the eight-row layer is missing at most 24 patterns,
+# and each four-row node appears in 31 distinct eight-row patterns. The
+# two-row nodes have both repeated references throughout the full
+# four-row layer. At most 2d_i slots in any layer are constants or repeats,
+# counting every occurrence of a repeated residual. A good slot has
+# structural indegree one. A structural high-indegree name consumes at
+# least one surplus incoming occurrence, so there are at most d_i of those.
+#
+# For e<=24 there are enough upper degree-one names for all 437-e wide
+# names to have degree at most one. In fact the 511-(2+e) or more upper
+# nodes have at most 510 edges into them, leaving >=510-2(2+e) upper
+# degree-one names. The same argument works through e=69. A wide name
+# adds up to seven marker characters (including inherited child entries),
+# plus up to two separate entry characters. When it fuses a hit, its
+# marker price is at most six. The root can contribute up to eight total
+# and at most seven if it fuses. For e>=25, nine per wide name suffices
+# through e=69. Beyond that, 7max(0,437-e)+3(525-e) suffices by charging all
+# entries and references irrespective of their width.
+#
+# For 1<=e<=24 write e3=d_3-2 and et=e-e3. In the eight-row layer the mixed
+# and distinct-constant types save 3 and 4 marker characters each. The full
+# discount is 176. At most e3 names are absent and at most d_3 have high
+# indegree, so the surviving wide discount is at least 168-8e3.
+# All eight-row degree-one names are wide since enough higher nodes precede
+# them. Every eight-row degree-one name without fusion must be paired with
+# another degree-one node at its parent, so at most 254-e3 entry characters
+# are charged. On higher layers, no more than sum(d_i, i>=3)=2+e wide
+# parents fail to fuse: each such parent occupies a pair of bad child slots.
+#
+# On a layer i>=4 below the root, let W_i be the wide count. These degree-one
+# names form an occurrence-order suffix after excluding constants and
+# high-indegree names. The suffix spans at most W_i+2d_i slots; at most
+# 2d_i sibling pairs can break left fusion. Thus unfused wide entries
+# cost at most 2ceil(W_i/2)+6d_i. At most one layer is partially wide among
+# degree-one names (the names are ranked top-down); on other nonempty
+# layers the odd rounding occurs only if d_i>=1, since the slot count
+# is even. The cost summed over those layers is at most their total wide
+# count plus 7et+1. The root can add one extra. Thus the total surcharge is
+# <=7(437-e)+(254-e3)-(168-8e3)+(2+e)+7et+2 = 3149+e, covered by the
+# unit-width deficit since 3149+e <=3145+23e.
+#
+# At e=0 use the full tree above eight rows. If r of the eight-row names
+# are repeated, 0<=r<=2, at most floor((2+r)/2) sixteen-row parents fail
+# to fuse. Degree-one eight-row names all have wide labels; their discount
+# is at least 176-4r, and their separate entries cost at most
+# 2floor((254-r)/2). The sixteen-row layer is all wide and has 64 separate
+# entries. The cutoff is in the thirty-two-row layer, where the final 54+r
+# names are wide and separate-entry rounding adds r mod 2. The root fuses.
+# The resulting surcharge is at most
+# 7*437+floor((2+r)/2)+(r mod 2)+2floor((254-r)/2)-(176-4r),
+# which peaks at 3145 for r=2. Hence the full maximum is 32960.
+provider = "esolangs.languages.codesick.tests.formulas:source_size"
+exact = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact≤10" }
+description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}; exact n≤11", formula = "layer and label-width count" }
 
 [semantic_evidence]
 version = 1
