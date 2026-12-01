@@ -216,7 +216,6 @@ def _orient(remaining: dict[int, set[_Slot]]) -> dict[int, _Slot]:
 def _slice(
     points: list[int],
     axis: int,
-    phase: int,
     options: _Options,
     ranks: dict[int, tuple[int, ...]],
 ) -> dict[int, _Slot]:
@@ -229,9 +228,7 @@ def _slice(
     assigned = {}
     for slot, points_on_line in lines.items():
         coords = ranks[points_on_line[0]]
-        target = (
-            phase + (coords[first] if axis else -coords[first]) - coords[second]
-        ) % 3
+        target = ((coords[first] if axis else -coords[first]) - coords[second]) % 3
         point = min(points_on_line, key=lambda r: ((ranks[r][axis] - target) % 3, r))
         assigned[point] = slot
     for level in range(3):
@@ -272,7 +269,7 @@ def _place(options: _Options, shadow: int) -> dict[int, _Slot]:
             # Leave the shadow's forced edge for the residual orientation.
             (mandatory,) = options[shadow]
             axis = (mandatory + 1) % 3
-        assigned.update(_slice(points, axis, int(shape == (2, 2, 3)), options, ranks))
+        assigned.update(_slice(points, axis, options, ranks))
     assert len(assigned) == len(set(assigned.values())) == len(options)
     return assigned
 

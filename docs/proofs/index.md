@@ -25,7 +25,7 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   The generator derives the spill markers from the slot geometry and
   the decoder's legal jump routes. A Latin rank assigns one point per
   line before the remaining paths and cycles are oriented. The
-  131,072 (word, slot) pairs are distinct across 44,288 words.
+  131,072 (word, slot) pairs are distinct across 44,352 words.
   Each column marker maps the eight legal source bytes to eight output
   triples. Words shared with navigation have fewer legal bytes. The
   construction fills the decoder's two no-op lookup lanes from relations for
@@ -44,7 +44,7 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   Word 59,036 excludes `j` because pairing it with byte 67 at 29,530
   halts without output on row 89,100. The packed source occupies all
   59,049 cells. The [native verifier](../../src/esolangs/languages/malbolge/tests/verify_decoder.py)
-  checks 3,949,451 payload and marker combinations. Its acyclic instruction
+  checks 3,948,427 payload and marker combinations. Its acyclic instruction
   graph bounds every packed run by 9,101 commands. Replay with
   `uv run python -m esolangs.languages.malbolge.tests.verify_decoder`.
   The native replay derives both allowed glyphs at each lookup tap and
