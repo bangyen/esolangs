@@ -83,13 +83,12 @@ _INPUT_SCRATCH_RETURN = _INPUT_SCRATCH + 1
 _RESET_FIRST_LINK = _walked_link(_RESET_SECOND_LINK)
 _FOLD_SCRATCH_POINTER = _RESET_SECOND_LINK + 1
 _INPUT_FOLD_SCRATCH = _g(_FOLD_SCRATCH_POINTER) + 1
-# Shorter guard walks fail to generate the 17-input table from seed 821.
-_LOOKUP_OPERAND_OFFSET = 8
 # After the palette rotation, move the entire glyph just below the top
 # trit, into the lower mask's uninterrupted band of twos.
 _LOWER_SELECTOR_TURNS = _SOURCE_TRITS
 # Leave the low trit for the lookup lane and account for the palette rotation.
 _LOOKUP_LANE_TRITS = 1
+_LOOKUP_STRIDE: int = 3**_LOOKUP_LANE_TRITS
 _MIDDLE_SELECTOR_TURNS = _WORD_TRITS - _LOOKUP_LANE_TRITS - 1 - _LOWER_SELECTOR_TURNS
 # The digit fold steps from all-twos to its mask and then the palette pointer.
 _DIGIT_MASK_CELL = _TWOS_CELL + 1
@@ -297,9 +296,9 @@ _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 # The shadow starts D at the printer band minus the raw glyph and jumps
 # through C = bias - high. Both pointers advance until the palette rotation.
 _PALETTE_LAST_ENTRY = _PALETTE_JUMP_BIAS - _SOURCE_BYTES.start + 1
-# The shortest walk within the selector proof budget. Three steps pass
-# the sample lookup but exceed the decision-diagram node limit.
-_PALETTE_WALK = 6
+# With the lookup centered, one step exceeds the selector node limit.
+# The other shorter walks lose a short-zero tap at a high navigation word.
+_PALETTE_WALK = 4
 
 
 def _word_column(word: int) -> int:

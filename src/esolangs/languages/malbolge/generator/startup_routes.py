@@ -5,6 +5,7 @@ from itertools import groupby
 from typing import NamedTuple
 
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
+from esolangs.languages.malbolge.interpreter import _crazy
 
 from .isa import (
     _ALL1,
@@ -15,6 +16,7 @@ from .isa import (
     _char_for,
     _g,
     _glyph_address,
+    _rot,
     _walked_link,
 )
 from .packed_layout import (
@@ -55,6 +57,7 @@ from .packed_layout import (
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_CELL,
+    _LOOKUP_STRIDE,
     _LOWER_EXIT_CELL,
     _LOWER_FOLD_SOURCE,
     _MARKER_HANDOFF_MIX,
@@ -63,6 +66,7 @@ from .packed_layout import (
     _MIDDLE_EXIT_CELL,
     _MIDDLE_MASK,
     _MIDDLE_REJOIN_CELL,
+    _MIDDLE_SELECTOR_TURNS,
     _NAVIGATION_DESTINATION,
     _NAVIGATION_RETURN,
     _ONE_HUB,
@@ -101,6 +105,7 @@ from .packed_layout import (
     _WALKED_TWOS_CELL,
     _ZERO_CELL,
     _register_before_return,
+    _rotate_word,
 )
 from .route_emitter import _KnownRoute, _StartupEmitter
 from .startup_input import _fold_input
@@ -836,3 +841,19 @@ def _write_startup(source: bytearray, palette: range) -> None:
     # the high-address cell. The adjacent palette path mixes the same word.
     glyph = _walked_link(_HIGH_ADDRESS_CELL) - 1
     source[_glyph_address("p", glyph, _PACKED_PREFIX)] = glyph
+
+
+def _unaligned_lookup_origin() -> int:
+    """Follow the zero-glyph case through the lower and middle folds."""
+    mask = _startup().memory[_LOOKUP_MASK_CELL]
+    assert mask is not None
+    # Rotating the zero glyph into all-ones leaves all-ones on the lower fold.
+    lower = _crazy(_rot(mask), _ALL1)
+    middle = _crazy(_rot(_SHORT_HUB - 1), _rotate_word(lower, _MIDDLE_SELECTOR_TURNS))
+    return _crazy(middle, _ALL1) + 1
+
+
+_LOOKUP_BASELINE = _unaligned_lookup_origin()
+# Put the saved operand in the middle lane, leaving one output lane on either side.
+_LOOKUP_OPERAND_OFFSET = (_LOOKUP_STRIDE // 2 - _LOOKUP_BASELINE) % _LOOKUP_STRIDE
+_LOOKUP_ORIGIN = _LOOKUP_BASELINE + _LOOKUP_OPERAND_OFFSET

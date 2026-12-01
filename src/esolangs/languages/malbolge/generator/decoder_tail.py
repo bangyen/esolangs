@@ -26,7 +26,6 @@ from .packed_layout import (
     _INPUT_SCRATCH,
     _LONG_HUB,
     _LONG_SHADOW_RETURN,
-    _LOOKUP_OPERAND_OFFSET,
     _LOOKUP_REJOIN_POINTER,
     _LOWER_MASK_RETURN,
     _MARKER_HANDOFF_MIX,
@@ -61,7 +60,7 @@ from .packed_layout import (
     _ZERO_CELL,
 )
 from .route_emitter import _KnownRoute, _RouteEmitter
-from .startup_routes import _startup
+from .startup_routes import _LOOKUP_OPERAND_OFFSET, _startup
 
 # The indirect payload and palette writes land beyond the startup prefix.
 _PAYLOAD_ADDRESSES = range(_PACKED_PREFIX, _WORDS)

@@ -1,33 +1,11 @@
 """Lookup addresses derived from the initialized packed decoder."""
 
-from esolangs.languages.malbolge.interpreter import _crazy
-
-from .isa import _ALL1, _SOURCE_BYTES, _char_for, _rot
-from .packed_layout import (
-    _LOOKUP_LANE_TRITS,
-    _LOOKUP_MASK_CELL,
-    _LOOKUP_OPERAND_OFFSET,
-    _MIDDLE_SELECTOR_TURNS,
-    _SHORT_HUB,
-    _high_cell,
-    _rotate_word,
-)
+from .isa import _SOURCE_BYTES, _char_for
+from .packed_layout import _LOOKUP_STRIDE as _LOOKUP_STRIDE
+from .packed_layout import _high_cell
 from .printers import _MIN_COLUMN_MARKER, _PALETTE_CENTER, _TAPS
-from .startup_routes import _startup
+from .startup_routes import _LOOKUP_ORIGIN
 
-
-def _lookup_origin() -> int:
-    """Follow the zero-glyph case through the lower and middle folds."""
-    mask = _startup().memory[_LOOKUP_MASK_CELL]
-    assert mask is not None
-    # Rotating the zero glyph into all-ones leaves all-ones on the lower fold.
-    lower = _crazy(_rot(mask), _ALL1)
-    middle = _crazy(_rot(_SHORT_HUB - 1), _rotate_word(lower, _MIDDLE_SELECTOR_TURNS))
-    return _crazy(middle, _ALL1) + 1 + _LOOKUP_OPERAND_OFFSET
-
-
-_LOOKUP_ORIGIN = _lookup_origin()
-_LOOKUP_STRIDE: int = 3**_LOOKUP_LANE_TRITS
 _LOOKUP_CENTER_LANE = _LOOKUP_ORIGIN % _LOOKUP_STRIDE
 _LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
 

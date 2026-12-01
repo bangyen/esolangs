@@ -45,7 +45,7 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   halts without output on row 89,100. The packed source occupies all
   59,049 cells. The [native verifier](../../src/esolangs/languages/malbolge/tests/verify_decoder.py)
   checks 3,948,427 payload and marker combinations. Its acyclic instruction
-  graph bounds every packed run by 9,101 commands. Replay with
+  graph bounds every packed run by 9,075 commands. Replay with
   `uv run python -m esolangs.languages.malbolge.tests.verify_decoder`.
   The native replay derives both allowed glyphs at each lookup tap and
   the prefix seed from the decoder, including three copies of the short
@@ -77,12 +77,12 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   [generator ledger](#generator-ledger) also give linear upper bounds
   in `T` at every supported arity.
 
-  - **Execution is at most `2T + 18,198` commands.** The prefix count
+  - **Execution is at most `2T + 18,172` commands.** The prefix count
     `E` fits within the source length, at most `2T + 13,340` by the
     ledger's size cases. The tail allowance `J` is at most 200 with short
-    stubs, 124 with full stubs, and `9,101 − 4,243 = 4,858` with the packed
-    decoder. Thus `E + J ≤ 2T + 18,198`.
-  - **Workspace is at most `22T + 1,145,016` bits.** The initial store has
+    stubs, 124 with full stubs, and `9,075 − 4,243 = 4,832` with the packed
+    decoder. Thus `E + J ≤ 2T + 18,172`.
+  - **Workspace is at most `22T + 1,144,730` bits.** The initial store has
     59,049 words of at most 16 bits each, so `B ≤ 944,784`.
     Prefix writes satisfy `W ≤ E`, the stub flag `F` is at most one,
     and `bl(n) ≤ 5` for `n ≤ 17`. The ledger's workspace formula is
