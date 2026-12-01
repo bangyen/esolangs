@@ -263,8 +263,10 @@ def _place(options: _Options, shadow: int) -> dict[int, _Slot]:
         ranks[residue] = tuple(rank for _, rank in coords)
     assigned = {}
     for points in boxes.values():
-        shape = tuple(1 + max(ranks[r][i] for r in points) for i in range(3))
-        axis = int(shape == (2, 3, 3))
+        # Slicing the uniquely shortest first axis leaves a transverse
+        # layer whose remaining slots cannot serve every point.
+        width, height, depth = map(max, zip(*(ranks[r] for r in points), strict=True))
+        axis = int(width < min(height, depth))
         if shadow in points:
             # Leave the shadow's forced edge for the residual orientation.
             (mandatory,) = options[shadow]
@@ -325,10 +327,10 @@ def _spill_locations(
             if _axis(frame, domains, markers, raw) == axis
         }
     options = _geometric(residues, banks, fixed, palette)
-    # Axis two changes the operands of the C6226 shadow jump and
+    # The long hub changes the operands of the C6226 shadow jump and
     # admits D=45928 alongside the required D=128 for word 29527.
     shadow = (_SHADOW_WORD - 1) % _BANK
-    options[shadow].pop(2)
+    options[shadow].pop(_SPILL_HUBS.index(_LONG_HUB))
     _restrict_navigation(options, banks)
     placements = _place(options, shadow)
     for residue, slot in placements.items():
