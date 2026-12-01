@@ -1,8 +1,8 @@
 """Finite Flipscript source maxima."""
 
-_EXACT_SIZES = (64, 114, 197, 303, 517, 916, 1374, 2254)
+_EXACT_SIZES = (64, 114, 197, 303, 517, 916, 1374, 2254, 4059)
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """F is the exact size through eight inputs."""
+    """F is the exact size through nine inputs."""
     return {"F": _EXACT_SIZES[n - 1] if n <= len(_EXACT_SIZES) else 0}
