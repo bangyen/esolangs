@@ -9,6 +9,7 @@ import esolangs
 from esolangs import run as execute
 from esolangs.languages.false.generator import _shared, false
 from esolangs.languages.false.interpreter import run
+from esolangs.languages.false.tests.resource_witnesses import packed_size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.plain_oracles import separated_tree_text
@@ -224,3 +225,16 @@ def _check_lookup_and_cached_formula() -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("FALSE")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", list(range(5, 16)))
+def test_packed_size_witness_runs(n: int) -> None:
+    table = packed_size_witness(n)
+    program = esolangs.generate("FALSE", table)
+    assert len(program.source) == 5 * n + 44 + 17 * (1 << (n - 5))
+    for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
+        assert (
+            execute("FALSE", program.source, stdin=f"{row:0{n}b}").unwrap().output
+            == table[row]
+        )
