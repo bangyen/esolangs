@@ -81,6 +81,7 @@ construction = "esolangs.languages.sstack.generator:sstack_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.sstack.generator:sstack_request"
+witnesses = "esolangs.languages.sstack.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 expression = "E"
@@ -104,19 +105,21 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # A two-input plain subtree costs at most 57 characters: 21 to branch,
 # 27 for negation and 9 for identity. Two negations share a single child.
 # Higher levels cost at most 21 per node; the race can only shorten the
-# plain tree, which has a 12-character prologue.
+# plain tree, which has a 12-character prologue. The five-input census
+# prunes using the admitted single-label form (tests/proof_sstack_five.py).
 cases = [
     { through = 1, expression = "39" },
     { through = 2, expression = "69" },
     { through = 3, expression = "147" },
     { through = 4, expression = "303" },
+    { through = 5, expression = "570" },
     { expression = "39T/2-9" },
 ]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n=1..4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n=1..5" }
 
 [semantic_evidence]
 version = 1

@@ -105,37 +105,35 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks over a feasible row and its EOF restart" }
 
 [resource_evidence.scaling]
-# L* - [n >= 7] for n <= 12, L* - 9 from n = 13 (L* below).
-#
-# The old L* = (17T + 316n + 482)/2 gains the prefix delta below.
-# Storage changes no table-step costs, DAG nodes or ledger admissions;
-# the same witnesses and exclusions apply (their admitted DAGs still win).
-# From physical n=11 the original reader returns with mandatory resets,
-# so delta is 38.
-# The sweep is a constant plus a cost per half
-# that depends only on the half's skipped rounds j (rounds without a step):
-# floor(j/2) * (9 or 13) + (j odd), strictly rising in the steps, and two
-# fully alternating halves are equal (the top input ignored), so no table
-# exceeds L*.  Tables with j <= 2 in all have at most j(n - 2) + 3 DAG
-# nodes: L* (one skip) and L* - 1 (one in each half) lose to the DAG from
-# n = 7 and n = 13 (the node limit passes 2n - 1), and so does j0 = 2 at
-# L* - 8.  The next sweeps (two skips in the first half, one in the second,
-# or three in the first) have 3n - 5 nodes against a limit under 3n - 8 -
-# bl(n), so they ship L* - 9, the worst.
-# The EOF flag adds at most 62s+77 characters to either old route at
-# scratch index s. The DAG ledger gives s <= max(17,4n-3).
+# Per half, j skipped rounds lose floor(j/2) times 9 or 13, plus j mod 2.
+# Two fully alternating halves agree, so the top input projects away.
+# The one-skip price is L*: it ships through n=6. The EOF reader and
+# output add 14s+83+c when the last input is used, and 14s+77-c otherwise.
+# The sweep uses s=max(8,n+2), c=0 through n=10 and s=8, c=2 after that.
+# Projecting an input halves the sweep and its countdown. Shorter reads
+# also pay for any extra scratch resets in the stored reader.
+# At most j blocks per level contain a skip. Alternating blocks contribute
+# only two last-input muxes, so the DAG has at most j(n-2)+3 nodes. The ledger
+# admits one skip from n=7, and two skips from n=13. The latter rules out
+# L*-1 (one per half) and L*-8 (both in the first). The DAG is shorter:
+# with m nodes and s=n+m+5, count n²+69n+9 for the reader, at most
+# m(6n+50)+2m(m-1) for the muxes, and 16s+252 for EOF and the tail.
+# The two-skip and three-skip witnesses have 2n-1 and 3n-5 nodes and
+# exceed the ledger in their respective regimes, shipping L*-1 and L*-9.
+# At widths 8 through T/4, the three-skip witness has three distinct
+# one-skip blocks (different offsets); width 4 contributes two, width 2
+# two, width T/2 two, and the root one.
 cases = [
-    { through = 4, expression = "842" },
-    { through = 6, expression = "9T+52n+289+(2n²-max(2,n)(max(2,n)+1))/2+62max(17,4n-3)+77" },
-    { through = 10, expression = "289T/32+n²+56n+241+62max(17,4n-3)+77" },
-    { through = 12, expression = "(17T+316n+482)/2+37+62max(17,4n-3)+77" },
-    { expression = "(17T+316n+482)/2+29+62max(17,4n-3)+77" },
+    { through = 6, expression = "9T+52n+484+n(n-1)/2" },
+    { through = 10, expression = "289T/32+n²+70n+352" },
+    { through = 12, expression = "(17T+316n+482)/2+234" },
+    { expression = "(17T+316n+482)/2+226" },
 ]
-exact = [4]
+exact = true
 arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

@@ -419,6 +419,6 @@ def _check_constants() -> None:
                     assert io.input_char() == ord("7")
 
 
-@pytest.mark.parametrize("n", [1, 2, 3])
+@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
 def test_exhaustive_small_source_size(n: int) -> None:
     check_exhaustive_size("Smallfuck", n)
