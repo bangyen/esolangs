@@ -340,9 +340,12 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
         bound, _, arities = FORMULAS[name]
         if 1 in arities:
             budget = max(budget, bound(1, artifact.source) + 1)
+    # A pass-based machine repeats at pass starts; one without passes
+    # (kxgxyo's spinning leaves) may repeat at any command.
+    passes = getattr(vm._machine, "commands_per_pass", None) is not None
     boundaries = set()
     for _ in range(budget):
-        if periodic and vm.ip == 0:
+        if periodic and (vm.ip == 0 or not passes):
             state = _capture_workspace(vm)
             if state in boundaries:
                 break
@@ -359,8 +362,9 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
         pytest.fail(f"one-input accounting witness exceeded {budget} commands")
     if periodic:
         assert _capture_workspace(vm) in boundaries
-        vm._machine.interrupt()
-        vm.step()
+        if passes:
+            vm._machine.interrupt()
+            vm.step()
     else:
         complete_vm(vm)
     measured.sample(_capture_workspace(vm))

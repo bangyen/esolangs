@@ -291,7 +291,7 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 93 languages.
+The collection has 94 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -337,8 +337,8 @@ so each input is one branching-program node and XOR is out of reach. The
 Brainfive, Brаinfuck and 诗(PSTF) run brainfuck constructions, Gridify
 respells Befunge, Methylmercury and Helo PkmnQ give S as a fixed
 combinator macro, and NoGolfersLand, ASCII @ and You wait here translate
-script or register-machine commands directly. kxgxyo stays: it has no
-subtraction, so a branch, once entered, is never left.
+script or register-machine commands directly. kxgxyo, admitted the same
+day, has no subtraction, so a branch, once entered, is never left.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how

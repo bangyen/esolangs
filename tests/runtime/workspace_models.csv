@@ -50,6 +50,7 @@ HQ9+ with headers,yes,owned-adapter,hq9-with-headers-v1
 Inject,yes,owned-adapter,inject-v1
 INTERCAL,yes,owned-adapter,intercal-v1
 Kiss,yes,owned-adapter,kiss-v1
+kxgxyo,yes,owned-adapter,kxgxyo-v1
 LaserFuck,yes,owned-adapter,laserfuck-v2
 Line,yes,owned-adapter,line-v1
 Malbolge,yes,owned-adapter,malbolge-v1

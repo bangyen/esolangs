@@ -1,0 +1,11 @@
+[[spec_triggers]]
+program = "k 1 j"
+stdin = ""
+expect = "ProgramError"
+claim = "an instruction outside k x g y o a z r"
+
+[[spec_triggers]]
+program = "k 1 x"
+stdin = ""
+expect = "HaltError"
+claim = "x with one value on the stack"

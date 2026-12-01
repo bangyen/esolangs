@@ -65,6 +65,7 @@ don't edit by hand.
 | `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0\n' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | embedded 01 | '_\n\n' |
 | `kiss/kiss.txt` | Kiss | `0001` | `01` | 01 | '0' |
+| `kxgxyo/kxgxyo.txt` | kxgxyo | `0001` | `01` | '\x00\x01' | '0' |
 | `laserfuck/laserfuck.txt` | LaserFuck | `0001` | `01` | 01 | '0' |
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
@@ -128,6 +129,7 @@ don't edit by hand.
 - **grapheme** -- input bits are spelled % and A: a line starting with A is a 1 and any other line a 0, so a 0/1 line reads as 0 and the program answers the all-zeros row; esolangs encode-inputs spells them
 - **inject** -- send terminates each line, so the answer ends in a newline
 - **intercal** -- INTERCAL READ OUT prints a lone overbar for zero and I for one
+- **kxgxyo** -- Bytes 0/1 encode inputs; the program prints its answer, then spins in a loop that only an exact repeat ends.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
 - **malbolge** -- the answer is one character and is printed with no newline
 - **moar-cheese-3** -- Inputs are embedded as n or y; the final queue is the answer.

@@ -93,7 +93,7 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
 # reasons the one above does, and
 # ``_check_protocol`` in ``test_vm_protocol.py`` locks it
 # against the traits in both directions.
-NEVER_SELF_HALTS = frozenset({"A Painter Ant", "Suffolk"})
+NEVER_SELF_HALTS = frozenset({"A Painter Ant", "Suffolk", "kxgxyo"})
 
 # language-owners: ["LaserFuck"]
 # LaserFuck's ``run`` draws the laser's initial heading at random when it

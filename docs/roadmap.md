@@ -42,11 +42,6 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 
 ## Wiki shortlist
 
-- [kxgxyo](https://esolangs.org/wiki/Kxgxyo) (rev. 201297): stack, `x` adds,
-  `z`/`r` loop on a nonzero top.  With no subtraction a nonzero value never
-  returns to zero, so each node is `a z <one> r <zero>` and each leaf prints
-  and spins; that also avoids the open reading (whether `z` pops the zero
-  it skips on).  Inputs are bytes 0/1.
 - [!dragon!eater!67!loves!eating!children!](https://esolangs.org/wiki/!dragon!eater!67!loves!eating!children!)
   (rev. 205414): queues of queues, `[` peeks whether the front queue is
   empty, no I/O.  Inputs build a chain W_i = [M_i, F_i, W_i+1] (pair `,`/`.`

@@ -1,0 +1,106 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-01T19:00:00+00:00
+
+[catalogue]
+sharing_exempt = "no names or jumps outside a loop: code runs once per place it is written"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.leaves_20261201]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 12651, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-01
+construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
+notes = "one-branch leaves spin on the input byte 1 left on top (k c y z r), others on a duplicated literal (k c g y z r): 12651 chars against 14413 for a uniform k c y k 1 z r leaf (n=10 random 1847); 784 against 892 at n=6"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 281
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 12651
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/kxgxyo/tests/test_kxgxyo.py::test_page_stack_example_sums_to_twelve",
+    "src/esolangs/languages/kxgxyo/tests/test_kxgxyo.py::test_page_loop_example_keeps_adding_to_the_peeked_top",
+    "src/esolangs/languages/kxgxyo/tests/test_kxgxyo.py::test_print_and_halt",
+]
+
+[proof_status]
+labels = ["tree"]
+qualification = "each input is a byte 0 or 1; a node `a z <one> r <zero>` enters its one-branch on a nonzero byte and never leaves it, since without subtraction a nonzero top never returns to zero; each leaf prints its digit and spins in `z r`, so no answer depends on whether `z` pops the zero it skips on; constant subtables are leaves and equal halves read their input untested"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
+witnesses = "esolangs.languages.kxgxyo.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# Two steps a level (a, z); a zero-branch leaf takes three (k g y) to its
+# z, a one-branch leaf two; then z r returns to the same state, the first
+# exact repeat.  Parity reads every input and ends on a zero-branch leaf.
+expression = "2n + 5"
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# The stack peaks at n input bytes of one bit and a leaf's two 6-bit
+# values (k 48 g); the instruction index stays below 8T, n + 3 bits; the
+# input cursor reaches n.
+expression = "2n+15+bl(n)"
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# A full tree (parity) has T-1 nodes of 6 chars with separators and T/2
+# leaves of each kind, 11 and 13 chars with separators, less the last
+# separator; a fold only shrinks it.
+expression = "18*2^n-7"
+exact = true
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 73 }
+"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 58 }
+"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 107 }
+"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 65 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 137 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 281 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 221 }
+"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 73 }

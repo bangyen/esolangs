@@ -44,6 +44,7 @@
   "inject": "linear: worst T+71n+29+2R+3(max(0,n-49)+max(0,n-2753)+max(0,n-143361))+2(max(0,3n-49)+max(0,3n-2753)+max(0,3n-143361)) characters past n = 4",
   "intercal": "linear: at most 64 (n=1), 102 (n=2), 177 (n=3), 265 (n=4), 24T+2weighted_decimal_sum(n)+11n+digits_sum(n+1)+2digits(n+1)+4\u230a(n+7)/5\u230b+13 (n=5), F (n\u22656) characters; exact n=1..4",
   "kiss": "linear: worst 7T-5 characters: 5 a node, 2 a leaf",
+  "kxgxyo": "linear: worst 18*2^n-7 characters",
   "laserfuck": "linear: worst max(T,3)(12n+32) (n=1..6), 3(11T+52n+3) (n\u22657) cells; tree then lookup",
   "line": "linear: at most pixels from n=6: Pareto boxes over projected input sets",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",

@@ -182,7 +182,11 @@ for name in esolangs.list_languages():
     executed.add(name)
 assert generated == sum(lang.backend is not None for lang in LANGUAGES.values()) > 0
 assert executed == set(LANGUAGES)
-assert periodic == 1 and stepped == len(LANGUAGES) - 1, (stepped, periodic)
+periodic_declared = sum(
+    l.runtime.capabilities.completion.value == 'periodic' for l in LANGUAGES.values()
+)
+assert 0 < periodic == periodic_declared, (stepped, periodic)
+assert stepped == len(LANGUAGES) - periodic, (stepped, periodic)
 assert not barrier.blocked, barrier.blocked
 
 # Workers start fresh interpreters; install the guard before their first import.

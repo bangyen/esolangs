@@ -139,6 +139,8 @@ def test_periodic_result_retains_cycle_evidence_in_a_worker():
         name
         for name, language in LANGUAGES.items()
         if language.runtime.capabilities.completion is Completion.PERIODIC
+        # An exact-repeat language writes as it runs and replays in its own tests.
+        and not language.runtime.capabilities.complete_on_exact_repeat
     ]
     assert len(names) == 1
     cases = []

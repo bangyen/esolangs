@@ -351,6 +351,7 @@ Build language-specific stdin for a generated Boolean program with
 | Unary | `char_stream` | `\x00`/`ÿ` | `'ÿ\x00ÿ'` |
 | Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| kxgxyo | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
 
 The other 44 that read stdin take one `0`/`1` character per bit -- `'101'`.
 The remaining 18 embed their inputs and read no stdin: `instantiate` fills them.
