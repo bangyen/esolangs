@@ -28,6 +28,7 @@ from esolangs.languages.intercal.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.proofs._witnesses import _intercal_worst
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import count_steps
@@ -299,3 +300,8 @@ def _check_select_bits() -> None:
                 else:
                     wrong += output != answer
     assert wrong == 8
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("INTERCAL")

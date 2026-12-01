@@ -9,6 +9,7 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.witness_tables import row_bits
 
@@ -202,3 +203,8 @@ def test_workspace_of_projected_countdown_reader() -> None:
         assert machine.halted
         peak = max(peak, written.bits)
     assert workspace_terms(n, source) == {"W": peak}
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Suffolk")

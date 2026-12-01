@@ -17,6 +17,7 @@ from esolangs.languages.three_x.generator import (
 from esolangs.languages.three_x.tests.formulas import _key
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import state_bits
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_constant_output, evaluate_generated
@@ -275,3 +276,8 @@ def test_initial_shared_block_and_ignored_inputs_execute(
     assert boolean._shared_blocks(core, 5) == ()
     assert len(boolean.three_x(core)) > len(shared)
     assert evaluate_generated("3x", core) == core
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("3x")

@@ -135,13 +135,17 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # largest popcounts of its distinct codes, and the read and address
 # lines include each index's decimal digits. Endpoint and affine routes
 # fit this four-row envelope.
-expression = "411+31(T/4)+((T/4)-3)min(1,max(0,(T/4)-3))+76min(16,(T/4))+13(min(1,(T/4))+min(5,(T/4))+min(11,(T/4))+min(15,(T/4)))+23n+digits_sum(n)+Q+39max(0,n-3)+2digits_sum(max(0,n-3))+power2_digits_sum(max(1,n-2))-1+2(digits(max(0,n-3))+max(0,3-n)+digits(n-2)+digits(n-1))"
+cases = [
+    { through = 3, expression = "864" },
+    { through = 4, expression = "1309" },
+    { expression = "411+31(T/4)+((T/4)-3)min(1,max(0,(T/4)-3))+76min(16,(T/4))+13(min(1,(T/4))+min(5,(T/4))+min(11,(T/4))+min(15,(T/4)))+23n+digits_sum(n)+Q+39max(0,n-3)+2digits_sum(max(0,n-3))+power2_digits_sum(max(1,n-2))-1+2(digits(max(0,n-3))+max(0,3-n)+digits(n-2)+digits(n-1))" },
+]
 source_terms = { names = ["Q"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
-exact = false
+exact = [3, 4]
 arities = [3, 4, 5, 6, 7]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: one line per cell" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=3..4" }
 
 [semantic_evidence]
 version = 1

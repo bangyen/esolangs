@@ -114,12 +114,15 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P prices tape, pointer and loop peaks" }
 
 [resource_evidence.scaling]
-expression = "31T/2+3n-21"
-exact = false
+cases = [
+    { through = 4, expression = "236" },
+    { expression = "31T/2+3n-21" },
+]
+exact = [4]
 arities = [4, 7]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15; exact n=4" }
 
 [semantic_evidence]
 version = 1

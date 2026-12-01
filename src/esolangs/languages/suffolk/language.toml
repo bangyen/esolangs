@@ -125,16 +125,17 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The EOF flag adds at most 62s+77 characters to either old route at
 # scratch index s. The DAG ledger gives s <= max(17,4n-3).
 cases = [
+    { through = 4, expression = "842" },
     { through = 6, expression = "9T+52n+289+(2n²-max(2,n)(max(2,n)+1))/2+62max(17,4n-3)+77" },
     { through = 10, expression = "289T/32+n²+56n+241+62max(17,4n-3)+77" },
     { through = 12, expression = "(17T+316n+482)/2+37+62max(17,4n-3)+77" },
     { expression = "(17T+316n+482)/2+29+62max(17,4n-3)+77" },
 ]
-exact = false
+exact = [4]
 arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4" }
 
 [semantic_evidence]
 version = 1

@@ -100,12 +100,15 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. A/B lookup routes, C cached lambda, S non-input stores" }
 
 [resource_evidence.scaling]
-expression = "9T/2+5n-7"
-exact = false
+cases = [
+    { through = 4, expression = "68" },
+    { expression = "9T/2+5n-7" },
+]
+exact = [4]
 arities = [4, 6]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: to n = 15" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} through n=15; exact n=4" }
 
 [semantic_evidence]
 version = 1

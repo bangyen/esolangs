@@ -33,6 +33,7 @@ from esolangs.languages.slow_acv_mammalian.wrapping import (
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
@@ -1073,3 +1074,8 @@ def test_equal_cells_reach_the_global_minimum() -> None:
 
 def test_balancing_an_empty_program_returns_it() -> None:
     assert _balance_mammalian("") == ""
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_exhaustive_small_source_size(n: int) -> None:
+    check_exhaustive_size("SLOW ACV MAMMALIAN", n)

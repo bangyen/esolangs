@@ -9,6 +9,7 @@ from esolangs.languages.quassaunt import generator
 from esolangs.languages.quassaunt.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -106,3 +107,8 @@ def _check_store_loop() -> None:
                     "%%Concatenate"
                 )
     assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 272196
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("Quassaunt")

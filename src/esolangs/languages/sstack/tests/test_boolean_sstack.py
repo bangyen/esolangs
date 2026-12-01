@@ -15,6 +15,10 @@ from esolangs.runtime.io import ScriptedIO
 from scripts import new_language
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
+from tests.proofs.test_scaling_formulas import (
+    check_exhaustive_four_input_size,
+    check_exhaustive_size,
+)
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -456,3 +460,13 @@ def _check_constants() -> None:
             io = ReadFirstIO(row + "7", expected=n)
             assert_constant_output(run, program, io, bit, n)
             assert io.input_char() == ord("7")
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_exhaustive_small_source_size(n: int) -> None:
+    check_exhaustive_size("SStack", n)
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("SStack")

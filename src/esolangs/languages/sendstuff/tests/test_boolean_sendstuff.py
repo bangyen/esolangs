@@ -4,6 +4,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.sendstuff.generator import sendstuff
+from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -63,3 +64,8 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     assert written.bits <= workspace(n, program)
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("SendStuff") == 48361
+
+
+@pytest.mark.medium
+def test_exhaustive_four_input_size() -> None:
+    check_exhaustive_four_input_size("SendStuff")

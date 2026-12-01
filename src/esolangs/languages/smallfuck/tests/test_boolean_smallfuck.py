@@ -29,6 +29,7 @@ from esolangs.registry import LANGUAGES
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.generator_support import (
     assert_saved_rows,
     assert_shared_program,
@@ -416,3 +417,8 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert io.reads == 0
                     assert io.input_char() == ord("7")
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_exhaustive_small_source_size(n: int) -> None:
+    check_exhaustive_size("Smallfuck", n)

@@ -88,6 +88,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+witnesses = "esolangs.languages.smallfuck.tests.formulas:resource_tables"
 
 [resource_evidence.execution]
 expression = "E"
@@ -111,15 +112,17 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # suffix crosses the tape twice. Its 27 non-move commands give at most
 # 15n+30 from n=4; the larger bound also covers the n=2/3 flag kernels.
 cases = [
-    { through = 1, expression = "P" },
+    { through = 1, expression = "16" },
+    { through = 2, expression = "83" },
+    { through = 3, expression = "136" },
     { expression = "P+20n+100" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.smallfuck.tests.formulas:scaling_terms" }
-exact = false
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: coefficient prefix and Davio tail" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: coefficient prefix and Davio tail; exact n=1..3" }
 
 [semantic_evidence]
 version = 1
