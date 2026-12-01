@@ -106,19 +106,65 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # nonconstant), eight cost up to 47 (one), and two cost 46 (neither).
 # Each added cofactor pays at least 46 in this envelope, so fill that
 # layer too. Two last-input nodes and their prints contribute 137.
+# At n=9 the same unit-width envelope is 8457 for 143 names. Omitting
+# d names loses at least 46d: fill the upper layers first (gain >=48
+# each), then the four-row layer (>=46, with no penalty above it).
+# With d<55, at least 126-2d upper names have indegree one, since
+# at most 126 edges enter the upper 127-d or more nodes. So all
+# 55-d wide names have indegree at most one. Each adds at most seven
+# marker characters and two entry characters, one entry for the root.
+# The seven marker characters include any inherited child entry: a
+# fused hit removes two marker occurrences and adds one such entry.
+# For d>=1 the surcharge is at most 9(55-d)-1 when d<55, else zero.
+# With all nodes present, the root and 54 others are wide. The upper
+# tree fills the first 62 degree-one ranks. If q bottom nodes have
+# indegree one, the remaining short names cover the first 10+q
+# eight-row nodes. At most 27 of that layer's wide nodes are misses:
+# the generator hits the left child when both are unique. The q wide
+# bottom nodes add up to 2q entry characters, but their unique hits
+# lose at least 23q/2 from the unit-width envelope. The wide root's
+# entry and its fused hit fit within seven characters. Thus the
+# full-width surcharge is at most 7*55+2*27 = 439.
+# At n=10 the unit-width envelope is 16073 with 271 names. For
+# d<=12, at least 254-2d upper names have indegree one, so all
+# 183-d wide names have indegree <=1. Nine characters per wide
+# name suffice for 5<=d<=12. For d>=13, at most seven marker
+# characters per wide name and 3(271-d) entries or references
+# cost <=7max(0,183-d)+3(271-d), at most 1409+46d.
+# With d<=4, all nodes above the sixteen-row layer except the root
+# have short names: at most 62 such degree-one nodes and 16+d nodes
+# of higher degree precede them. Write d_i for missing nodes in the
+# layer spanning 2^i rows. At most 2d_i slots have constant or
+# repeated cofactors. Each sixteen-row wide name saves one marker
+# character by fusing a singleton, except at most 2d_3 names.
+# The wide degree-one sixteen-row names form a suffix in slot order
+# after dropping exceptional slots. With H such names, at most
+# ceil(H/2)+3d_4 need separate entries: the suffix spans at most
+# H+2d_4 slots and at most 2d_4 sibling pairs can break left fusion.
+# At most 64 of the eight-row wide names escape fusion (one per
+# parent). The q wide bottom names have degree one and cost at most
+# two entry characters each, offset by >=23q/2 in lost forwarders.
+# Allow one character for rounding and one for the root entry.
+# The surcharge is <=7(183-d)+128+2+2d_3+6d_4 for 1<=d<=4,
+# outweighed by the unit-width loss of >=46d. At d=0 the root fuses
+# and H=54-q. At most 27 sixteen-row entries are charged, giving
+# a surcharge <=7*183+128+3q before the lost forwarders. The net
+# surcharge is <=1409.
 cases = [
     { through = 2, expression = "185" },
     { through = 3, expression = "327" },
     { through = 4, expression = "565" },
     { through = 5, expression = "945" },
     { through = 8, expression = "841+119T/8-23max(0,14-T/8)" },
+    { through = 9, expression = "8896" },
+    { through = 10, expression = "17482" },
     { expression = "(69+10digits(residuals_without_constants(n)+1))residuals_without_constants(n)+45" },
 ]
-exact = [2, 3, 4, 5, 6, 7, 8]
+exact = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=2..8" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact≤10" }
 
 [semantic_evidence]
 version = 1

@@ -25,7 +25,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
                 for a, b, c, d in product((False, True), repeat=4)
             ),
         )
-    return (*witnesses, size_witness(n)) if n <= 8 else witnesses
+    return (*witnesses, size_witness(n)) if n <= 10 else witnesses
 
 
 def size_witness(n: int) -> str:
