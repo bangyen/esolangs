@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .decoder_tail import _marker_handoff
-from .isa import _g
+from .isa import _g, _walked_link
 from .packed_layout import (
     _COLUMN_RETURN,
     _FIFTH_GROUP_RETURN,
@@ -43,6 +43,7 @@ from .packed_layout import (
     _SELECTOR_ROTATION_CELL,
     _SHORT_HUB,
     _SPILL_DISPATCH_CELL,
+    _SPILL_JOIN_WORDS,
     _SPILL_SELECTOR,
     _SPILL_WORD,
     _TWOS_CELL,
@@ -64,7 +65,8 @@ def _lower_return(code: _RouteEmitter, target: int) -> None:
         code.return_walked(_MIDDLE_MASK)
         code.jump_walked()
     elif pointer > _FOLD_SCRATCH:
-        code.return_walked(_ROTATION_SEED_CELL, advance=5, links=1)
+        code.jump_walked(_SPILL_JOIN_WORDS[1])
+        code.jump_walked(_walked_link(_ROTATION_SEED_CELL))
     else:
         assert pointer == _LOWER_MASK + 1
         code.jump_walked()
@@ -86,7 +88,8 @@ def _mid_return(code: _RouteEmitter, target: int) -> None:
         code.jump_walked()
         code.return_walked(_ONES_CELL - 1)
     elif pointer > _SPILL_WORD:
-        code.return_walked(_ONES_CELL - 1, advance=9, links=1)
+        code.jump_walked(_SPILL_JOIN_WORDS[1])
+        code.jump_walked(_walked_link(_ONES_CELL - 1))
     elif target == _MIDDLE_MASK:
         code.jump_walked(_PALETTE_POINTER_CELL)
         code.jump_walked()
@@ -106,7 +109,8 @@ def _upper_return(code: _RouteEmitter, target: int) -> None:
         code.return_walked(_MIDDLE_MASK)
         code.jump_walked()
     elif pointer > _FOLD_SCRATCH:
-        code.return_walked(_ROTATION_SEED_CELL, advance=5, links=1)
+        code.jump_walked(_SPILL_JOIN_WORDS[1])
+        code.jump_walked(_walked_link(_ROTATION_SEED_CELL))
     elif pointer > _MARKER_SEED_CELL:
         code.return_walked(_ROTATION_SEED_CELL)
     else:

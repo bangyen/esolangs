@@ -9,7 +9,7 @@ from .decoder_tail import (
     _palette_return,
     _shadow_payload,
 )
-from .isa import _WORDS, _g
+from .isa import _WORDS, _g, _walked_link
 from .packed_layout import (
     _BANK,
     _BRIDGE_SCRATCH,
@@ -218,7 +218,8 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
         code.crazy(word)
     code.crazy()
     for word in range(_PAYLOAD_POINTER_CELL, _COLUMN_SCRATCH + 1):
-        code.return_walked(_ONES_CELL - 1, advance=5, links=1)
+        code.jump_walked(_COLUMN_RETURN)
+        code.jump_walked(_walked_link(_ONES_CELL - 1))
         code.crazy(word)
         if word < _COLUMN_SCRATCH:
             code.crazy(word + 1)
@@ -236,7 +237,8 @@ def _join_spill_axes(source: bytearray, incoming: _KnownRoute) -> _KnownRoute:
     code.reset()
     code.mix(_ONES_CELL, _SPILL_JOIN_WORDS[0])
     code.rotate(_READOUT_REGISTER)
-    code.return_walked(_ONES_CELL - 1, advance=5, links=1)
+    code.jump_walked(_COLUMN_RETURN)
+    code.jump_walked(_walked_link(_ONES_CELL - 1))
     code.mix(_ONES_CELL, _SPILL_JOIN_WORDS[1])
     code.rotate(_MIDDLE_BRIDGE_CELL)
     code.rotate(_PAYLOAD_DISPATCH_CELL)
