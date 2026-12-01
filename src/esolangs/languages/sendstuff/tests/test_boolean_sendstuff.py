@@ -4,8 +4,16 @@ import pytest
 
 import esolangs
 from esolangs.languages.sendstuff.generator import sendstuff
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
+from esolangs.languages.sendstuff.tests.resource_witnesses import (
+    large_size_witness,
+    size_witness,
+)
+from tests.proofs.test_scaling_formulas import (
+    check_exhaustive_four_input_size,
+    check_size_bound,
+)
 from tests.support.analysis_support import assert_analysis_complement
+from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
@@ -69,3 +77,23 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("SendStuff")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [5, 6, 7, 8, 9, 10, 11])
+def test_size_witness_runs(n: int) -> None:
+    table = size_witness(n)
+    program = esolangs.generate("SendStuff", table)
+    assert check_size_bound("SendStuff", n, table, program)
+    assert _evaluate("SendStuff", program, inputs=n, max_rows=1 << n) == table
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [12, 19, 21])
+def test_saturated_size_witness_runs(n: int) -> None:
+    table = large_size_witness(n)
+    program = esolangs.generate("SendStuff", table)
+    assert check_size_bound("SendStuff", n, table, program)
+    row = 1 << (n - 1)
+    result = esolangs.run("SendStuff", program.source, stdin=f"{row:0{n}b}").unwrap()
+    assert result.output == table[row]

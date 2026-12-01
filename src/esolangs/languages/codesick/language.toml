@@ -94,17 +94,31 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # At most ten label occurrences per node, one extra character on each
 # constant miss and one on each of the two standalone print labels.
+# Through n=8 all label names fit one character (at most 79 names).
+# Including separators, a head costs 23, a forwarder or deletion 24,
+# and a print 23. A unique nonconstant hit trades a forwarder for one
+# extra character in the child's entry. With P parents and N children,
+# at least max(0,N-P) parents have a unique nonconstant child: at most
+# 2P edges reach N children, so at least 2N-2P have one parent.
+# The upper price 71P-23max(0,N-P) grows by at least 71 per added
+# parent, losing at most 23 at the level above. Fill the upper levels.
+# Among four-row cofactors, four pairs cost up to 71 (both children
+# nonconstant), eight cost up to 47 (one), and two cost 46 (neither).
+# Each added cofactor pays at least 46 in this envelope, so fill that
+# layer too. Two last-input nodes and their prints contribute 137.
 cases = [
     { through = 2, expression = "185" },
     { through = 3, expression = "327" },
     { through = 4, expression = "565" },
+    { through = 5, expression = "945" },
+    { through = 8, expression = "841+119T/8-23max(0,14-T/8)" },
     { expression = "(69+10digits(residuals_without_constants(n)+1))residuals_without_constants(n)+45" },
 ]
-exact = [2, 3, 4]
+exact = [2, 3, 4, 5, 6, 7, 8]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=2..4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=2..8" }
 
 [semantic_evidence]
 version = 1

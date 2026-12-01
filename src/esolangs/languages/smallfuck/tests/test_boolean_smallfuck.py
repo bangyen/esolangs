@@ -419,6 +419,20 @@ def _check_constants() -> None:
                     assert io.input_char() == ord("7")
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
+@pytest.mark.parametrize("n", [1, 2, 3])
 def test_exhaustive_small_source_size(n: int) -> None:
     check_exhaustive_size("Smallfuck", n)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("prefix", [0, 1])
+def test_exhaustive_four_input_source_size(prefix: int) -> None:
+    # The default layout is the same as in the registry request. Split
+    # the census by its first output bit to stay within the time band.
+    start = prefix << 15
+    maximum = max(
+        len(smallfuck(f"{word:016b}")) for word in range(start, start + 32768)
+    )
+    assert maximum <= 239
+    if prefix == 1:  # The attaining table starts with 1.
+        assert maximum == 239
