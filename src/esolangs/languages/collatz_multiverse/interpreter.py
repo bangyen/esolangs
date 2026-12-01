@@ -35,7 +35,6 @@ Decisions:
 from __future__ import annotations
 
 import re
-from bisect import bisect_left
 from collections.abc import Mapping
 from functools import partial
 from typing import Any, cast
@@ -58,59 +57,8 @@ type _Regs = tuple[tuple[str, int], ...]
 #: The arrays, as an immutable name->(index->value) mapping.
 type _Arrays = tuple[tuple[str, tuple[tuple[int, int], ...]], ...]
 
-#: One instant of a run: ``(ip, registers, arrays)`` -- the line pointer and
-#: the two stores.  A value, not a record: every transition below returns a
-#: new one rather than editing one in place.
-#:
-#: Both stores are sorted by name (and arrays by index within a name), so
-#: one logical store has exactly one spelling.  ``snapshot`` builds
-#: frozensets from these, as it always did, and two runs that wrote the
-#: same cells in different orders must hash alike.
-#:
-#: The parsed program is deliberately not in here.  It does not change
-#: during a run, so carrying it would put constant data in every value the
-#: cycle detector stores.  The current line is a parameter to the
-#: transition instead.
+#: Canonical debugger view, ordered by register name, array name and index.
 type _State = tuple[int, _Regs, _Arrays]
-
-
-def _reg_get(regs: _Regs, name: str) -> int:
-    """Return the value of ``name``, or zero for a register never written."""
-    for key, value in regs:
-        if key == name:
-            return value
-    return 0
-
-
-def _reg_set(regs: _Regs, name: str, value: int) -> _Regs:
-    """Return ``regs`` with ``name`` set to ``value``, in name order."""
-    at = bisect_left(regs, (name,))
-    end = at + (at < len(regs) and regs[at][0] == name)
-    return (*regs[:at], (name, value), *regs[end:])
-
-
-def _arr_get(arrays: _Arrays, name: str, index: int) -> int:
-    """Return ``name[index]``, or zero for a cell never written."""
-    for key, cells in arrays:
-        if key == name:
-            for i, value in cells:
-                if i == index:
-                    return value
-            return 0
-    return 0
-
-
-def _arr_set(arrays: _Arrays, name: str, index: int, value: int) -> _Arrays:
-    """Return ``arrays`` with ``name[index]`` set, in name and index order."""
-    cells: tuple[tuple[int, int], ...] = ()
-    for key, existing in arrays:
-        if key == name:
-            cells = existing
-            break
-    kept = tuple((i, v) for i, v in cells if i != index)
-    updated = tuple(sorted((*kept, (index, value))))
-    others = tuple((k, v) for k, v in arrays if k != name)
-    return tuple(sorted((*others, (name, updated))))
 
 
 _NAME = r"[A-Za-z_][A-Za-z0-9_]*"
@@ -166,32 +114,48 @@ class _Machine:
         self.parsed = _prepare_source(code) if isinstance(code, str) else code
         self.n = len(self.parsed)
         # ``negativeOne`` starts at -1; every other name starts at 0.
-        self.state: _State = (1, (("negativeOne", -1),), ())
+        self._ip = 1
+        self._regs = {"negativeOne": -1}
+        self._arrays: dict[str, dict[int, int]] = {}
         self._line_inputs: list[int] = []
         self._rejected_input = RejectedInput()
 
-    # The language's own names.  They are views on the current state rather
-    # than fields of their own, so there is one place a step can change.
+    @property
+    def state(self) -> _State:
+        arrays = tuple(
+            (name, tuple(sorted(cells.items())))
+            for name, cells in sorted(self._arrays.items())
+        )
+        return self._ip, tuple(sorted(self._regs.items())), arrays
+
+    @state.setter
+    def state(self, state: _State) -> None:
+        self._ip, regs, arrays = state
+        self._regs = dict(regs)
+        self._arrays = {name: dict(cells) for name, cells in arrays}
 
     @property
     def ip(self) -> int:
         """The current line, 1-indexed."""
-        return self.state[0]
+        return self._ip
 
     @property
     def registers(self) -> dict[str, int]:
         """The named registers."""
-        return dict(self.state[1])
+        return dict(sorted(self._regs.items()))
 
     @property
     def arrays(self) -> dict[str, dict[int, int]]:
         """The arrays, by name."""
-        return {name: dict(cells) for name, cells in self.state[2]}
+        return {
+            name: dict(sorted(cells.items()))
+            for name, cells in sorted(self._arrays.items())
+        }
 
     @property
     def halted(self) -> bool:
         """Whether the pointer has left the program."""
-        return not (1 <= self.state[0] <= self.n)
+        return not (1 <= self._ip <= self.n)
 
     # The VM's language-shaped view: Named registers + line pointer; ip the line,
     # memory the regs.
@@ -199,39 +163,40 @@ class _Machine:
     @property
     def memory(self) -> list[int]:
         """The addressable cells."""
-        # The registers are kept in name order, so this is already sorted.
-        return [value for _name, value in self.state[1]]
+        return [self._regs[name] for name in sorted(self._regs)]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
-        ip: int | WorkspaceVariant = self.state[0]
+        ip: int | WorkspaceVariant = self._ip
         pending = self._pending_input()
         if pending is not None:
             ip = WorkspaceVariant("pending_input", (ip, *pending))
         if accepted := self._writer.accepted:
             ip = WorkspaceVariant("pending_output", (ip, accepted))
         return _WORKSPACE_MODEL.capture(
-            registers=frozenset(self.state[1]),
-            arrays=frozenset((name, frozenset(cells)) for name, cells in self.state[2]),
+            registers=frozenset(self._regs.items()),
+            arrays=self._array_snapshot(),
             instruction=ip,
             input_cursor=self.io.progress(),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        # Frozensets, as this always returned, built from stores that are
-        # already canonically ordered.
-        ip, regs, arrays = self.state
         state = (
-            frozenset(regs),
-            frozenset((name, frozenset(cells)) for name, cells in arrays),
-            ip,
+            frozenset(self._regs.items()),
+            self._array_snapshot(),
+            self._ip,
             self.io.progress(),
         )
         pending = self._pending_input()
         boundary = state if pending is None else (*state, pending)
         accepted = self._writer.accepted
         return (*boundary, accepted) if accepted else boundary
+
+    def _array_snapshot(self) -> frozenset[tuple[str, frozenset[tuple[int, int]]]]:
+        return frozenset(
+            (name, frozenset(cells.items())) for name, cells in self._arrays.items()
+        )
 
     def _pending_input(self) -> tuple[tuple[int, ...], str | None] | None:
         fault = self._rejected_input.details
@@ -243,12 +208,20 @@ class _Machine:
         """Execute one line, moving the pointer."""
         if self.halted:
             return
-        line = self.parsed[self.state[0] - 1]
-        value, state = _advance(self.state, line, self._collect_reads(line))
+        line = self.parsed[self._ip - 1]
+        value, index, next_ip = _advance(
+            self._ip, self._regs, self._arrays, line, self._collect_reads(line)
+        )
         if line[-1] == "DO":
             char = "A" if value == 110 else chr(value & 0xFF)
             self._writer.write(self.io, char, first=partial(self.io.print_char, char))
-        self.state = state
+        name = line[0]
+        if name != "lineNumber":
+            if index:
+                self._arrays.setdefault(name, {})[index] = value
+            else:
+                self._regs[name] = value
+        self._ip = next_ip
         self._line_inputs.clear()
 
     def _collect_reads(self, line: _Line) -> tuple[int, ...]:
@@ -273,16 +246,13 @@ type _Line = tuple[str, str | None, str, str | None, str, str | None, str]
 type _Resolved = tuple[int, int]
 
 
-def _plain(state: _State, name: str) -> int:
-    """Read a plain variable: the line pointer for ``lineNumber``, else its register.
-
-    Array index names resolve here too -- they are ordinary variables.
-    """
-    ip, regs, _arrays = state
-    return ip if name == "lineNumber" else _reg_get(regs, name)
-
-
-def _operand(state: _State, spec: _Operand, pending: list[int]) -> _Resolved:
+def _operand(
+    ip: int,
+    regs: dict[str, int],
+    arrays: dict[str, dict[int, int]],
+    spec: _Operand,
+    pending: list[int],
+) -> _Resolved:
     """Read one operand's value and its resolved array index.
 
     ``pending`` (from ``_collect_reads``) is consumed front to back: an
@@ -293,47 +263,35 @@ def _operand(state: _State, spec: _Operand, pending: list[int]) -> _Resolved:
     if index == "input":
         idx = pending.pop(0)
     elif index is not None:
-        idx = _plain(state, index)
+        idx = ip if index == "lineNumber" else regs.get(index, 0)
     if name == "input":
         return pending.pop(0), idx
     if name == "lineNumber":
-        return state[0], idx
+        return ip, idx
     # Cell zero shares the bare register, including negativeOne's initial value.
     if index is not None and idx != 0:
-        return _arr_get(state[2], name, idx), idx
-    return _reg_get(state[1], name), idx
+        cells = arrays.get(name)
+        return (0 if cells is None else cells.get(idx, 0)), idx
+    return regs.get(name, 0), idx
 
 
-# :func:`_advance` is pure over an immutable ``_State``; the shell pre-reads every
-# ``input`` a line names, and :func:`_read` defaults a missing array to zero rather
-# than creating it.
 def _advance(
-    state: _State,
+    ip: int,
+    regs: dict[str, int],
+    arrays: dict[str, dict[int, int]],
     line: _Line,
     reads: tuple[int, ...],
-) -> tuple[int, _State]:
-    """Return the computed value and the state after executing one line.
-
-    The value comes back because ``DO PRINT`` is the shell's.  ``reads``
-    holds the pre-read ``input`` values in ``_collect_reads`` order.
-    """
-    ip, regs, arrays = state
+) -> tuple[int, int, int]:
+    """Compute the value, target index and next line before output commits."""
     var1, idx1, var2, idx2, var3, idx3, _do_print = line
     pending = list(reads)
 
-    current, target_index = _operand(state, (var1, idx1), pending)
-    a, _ = _operand(state, (var2, idx2), pending)
-    b, _ = _operand(state, (var3, idx3), pending)
+    current, target_index = _operand(ip, regs, arrays, (var1, idx1), pending)
+    a, _ = _operand(ip, regs, arrays, (var2, idx2), pending)
+    b, _ = _operand(ip, regs, arrays, (var3, idx3), pending)
     value = current * a + b if current == 0 or current % 2 != 0 else current // 2
 
-    next_ip = ip + 1
-    if var1 == "lineNumber":
-        next_ip = value + 1
-    elif idx1 is not None and target_index != 0:
-        arrays = _arr_set(arrays, var1, target_index, value)
-    else:
-        regs = _reg_set(regs, var1, value)
-    return value, (next_ip, regs, arrays)
+    return value, target_index, value + 1 if var1 == "lineNumber" else ip + 1
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
