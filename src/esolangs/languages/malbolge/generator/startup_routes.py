@@ -66,7 +66,6 @@ from .packed_layout import (
     _ONE_HUB,
     _ONE_HUB_SEED,
     _ONES_CELL,
-    _PALETTE,
     _PALETTE_POINTER_CELL,
     _PREFIX_NEIGHBOR,
     _PREFIX_RETURN,
@@ -820,11 +819,11 @@ def _startup() -> _Startup:
     )
 
 
-def _write_startup(source: bytearray) -> None:
+def _write_startup(source: bytearray, palette: range) -> None:
     startup = _startup()
     source[: len(startup.prefix)] = startup.prefix
     # Printable operands descend cyclically twice for the suffix dispatch.
-    for address in _PALETTE:
+    for address in palette:
         source[address] = _char_for("v", address)
 
     # The shadow jumps through this cold glyph to the walked link for

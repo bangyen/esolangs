@@ -1,11 +1,29 @@
 """Place the packed printers and bound their incoming marker jumps."""
 
-from .isa import _SOURCE_BYTES, _char_for
+from esolangs.languages.malbolge.interpreter import _crazy
 
-# The suffix selects trit four in the printer band. Walking to the tap
-# advances C and D together, so the same tap locates the printer entry.
-_PRINTER_BAND = 2 * 3**7
-_SUFFIX_TRITS = (0, 2, 1)
+from .decoder_tail import _marker_handoff
+from .isa import _ALL1, _ENCODING_PERIOD, _SOURCE_BYTES, _char_for
+from .packed_layout import (
+    _ONE_HUB,
+    _PALETTE_JUMP_BIAS,
+    _PALETTE_LAST_ENTRY,
+    _PALETTE_WALK,
+    _SUFFIX_TRITS,
+)
+
+# With zero suffix and marker, the final two mixes expose the printer band.
+_ONE_HUB_WORD = _marker_handoff().code.memory[_ONE_HUB]
+assert _ONE_HUB_WORD is not None
+_PRINTER_BAND = _crazy(_crazy(0, _ONE_HUB_WORD), _ALL1)
+_PALETTE_CENTER = (
+    _PRINTER_BAND + _PALETTE_LAST_ENTRY + _PALETTE_WALK - _PALETTE_JUMP_BIAS
+)
+_PALETTE = range(
+    _PALETTE_CENTER - (_ENCODING_PERIOD - 1),
+    _PALETTE_CENTER + _ENCODING_PERIOD + 1,
+)
+
 # Start past every printable marker. Moving down one suffix band adds
 # the next ternary place, so taps share a lookup lane and their pairwise
 # distances are distinct. Equal gaps break the short-zero lookup for '/'.
@@ -13,6 +31,7 @@ _TAPS: tuple[int, ...] = tuple(
     _SOURCE_BYTES.stop + sum(3**place for place in range(1, 3 - trit))
     for trit in _SUFFIX_TRITS
 )
+# The suffix selects trit four. Walking to the tap advances C and D together.
 _PRINTERS = tuple(
     _PRINTER_BAND + suffix_trit * 3**4 + tap
     for suffix_trit, tap in zip(_SUFFIX_TRITS, _TAPS, strict=True)

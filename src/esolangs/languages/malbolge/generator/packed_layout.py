@@ -18,7 +18,6 @@ from .isa import (
     _rot,
     _walked_link,
 )
-from .printers import _PRINTER_BAND, _TAPS
 
 _ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 # The three encrypted return operands immediately follow the all-ones cell.
@@ -80,6 +79,7 @@ _INPUT_SCRATCH_RETURN = _INPUT_SCRATCH + 1
 _RESET_FIRST_LINK = _walked_link(_RESET_SECOND_LINK)
 _FOLD_SCRATCH_POINTER = _RESET_SECOND_LINK + 1
 _INPUT_FOLD_SCRATCH = _g(_FOLD_SCRATCH_POINTER) + 1
+# Shorter guard walks fail to generate the 17-input table from seed 821.
 _LOOKUP_OPERAND_OFFSET = 8
 # After the palette rotation, move the entire glyph just below the top
 # trit, into the lower mask's uninterrupted band of twos.
@@ -278,21 +278,18 @@ _REJOIN_SEED_CELL = _MIDDLE_EXIT_CELL - 1
 # The lookup mask mix advances directly to the rejoin seed rotation.
 _LOOKUP_MASK_CELL = _REJOIN_SEED_CELL - 1
 
-_PRIMARY_SLOTS = len(_TAPS)
+# Consecutive primary suffixes decrement the printer-select trit.
+_SUFFIX_TRITS = tuple(-slot % 3 for slot in range(3))
+_PRIMARY_SLOTS = len(_SUFFIX_TRITS)
 _PRIMARY_MASK = (1 << _PRIMARY_SLOTS) - 1
 _ROWS_PER_PREFIX = _PRIMARY_SLOTS + 1  # The final row uses a spill slot.
 
 # The shadow starts D at the printer band minus the raw glyph and jumps
 # through C = bias - high. Both pointers advance until the palette rotation.
 _PALETTE_LAST_ENTRY = _PALETTE_JUMP_BIAS - _SOURCE_BYTES.start + 1
+# The shortest walk within the selector proof budget. Three steps pass
+# the sample lookup but exceed the decision-diagram node limit.
 _PALETTE_WALK = 6
-_PALETTE_CENTER = (
-    _PRINTER_BAND + _PALETTE_LAST_ENTRY + _PALETTE_WALK - _PALETTE_JUMP_BIAS
-)
-_PALETTE = range(
-    _PALETTE_CENTER - (_ENCODING_PERIOD - 1),
-    _PALETTE_CENTER + _ENCODING_PERIOD + 1,
-)
 
 
 def _word_column(word: int) -> int:
