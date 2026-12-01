@@ -222,20 +222,30 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Fewer than two narrow labels cap the clipped charge at
 # 259186, below the optimum even with the unrestricted
 # surcharge 21771. The full charge peaks at 280962.
+# At n=18 the clipped cap is 513178. Split at PCs 10002
+# and 100002. With h5 and h6 octets starting beyond those
+# cuts, at most (h5-h6)^2 distinct intervening pairs have
+# both targets wide, and at most h6^2 final pairs have both
+# targets six digits wide. Charge each pending edge at its
+# cut and deduct omitted prefix triples at both cuts. The
+# combined cap is 575796, or 575795 with no omitted triples.
+# Only four clipped profiles could reach 575796. All price
+# every octet, right copy and upper span, so an omission
+# lowers their cap. The witness attains 575795.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 17, expression = "D" },
+    { through = 18, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤17" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤18" }
 
 [semantic_evidence]
 version = 1

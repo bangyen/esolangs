@@ -40,11 +40,54 @@ def _eleven_size_witness() -> str:
     return "".join(f"{octet:08b}" for octet in reversed(ordered))
 
 
+def _eighteen_blocks(
+    blocks: list[tuple[int, int]], known: tuple[int, ...]
+) -> list[tuple[int, int]]:
+    """Introduce octets at the four-, five- and six-digit address thresholds."""
+
+    def octets(labels: tuple[int, ...], previous: set[int]) -> tuple[int, ...]:
+        opening = tuple(16 * label + 3 for label in labels)
+        return (
+            *opening,
+            *(
+                q
+                for q in range(1, 255)
+                if q not in previous
+                and q not in opening
+                and (q // 16 in labels or q % 16 in labels)
+            ),
+        )
+
+    last = octets((1, 5), set())
+    middle = octets((4, 6, 7, 9, 13), set(last))
+    last, middle = (*last, *middle[-14:]), middle[:-14]
+    initial = (128, 32, 160, 176, 224)
+    used = {*known, *initial, *last, *middle}
+    first = (*initial, *(q for q in range(1, 255) if q not in used))
+    previous = known[0]
+    for end, pool, fillers in (
+        (1032, first, first[1:49]),
+        (10963, middle, middle),
+        (16384, last, last),
+    ):
+        blocks.append((previous, pool[0]))
+        blocks.extend((pool[0], q) for q in pool[1:])
+        present = set(blocks)
+        blocks.extend(
+            islice(
+                (pair for pair in product(fillers, repeat=2) if pair not in present),
+                end - len(blocks),
+            )
+        )
+        previous = pool[0]
+    return blocks
+
+
 def _large_size_witness(n: int) -> str:
     early, prefix_size, anchor_index = (
         ((4, 1, 3, 5, 7, 12), 56, 0)
         if n == 12
-        else ((3, 12), (85, 84, 83, 81, 80)[n - 13], int(n != 14))
+        else ((3, 12), (85, 84, 83, 81, 80, 80)[n - 13], int(n != 14))
     )
     alphabet = (0, 15, *early)
     known = tuple(
@@ -68,6 +111,12 @@ def _large_size_witness(n: int) -> str:
             prefix_size - len(blocks),
         )
     )
+    if n == 18:
+        return "".join(
+            f"{q:08b}"
+            for pair in reversed(_eighteen_blocks(blocks, known))
+            for q in reversed(pair)
+        )
     # Labels 4 and 8 introduce wide two-row names on zero edges.
     intro_order = (4, 8, *(label for label in range(1, 15) if label not in (4, 8)))
     reserved_labels = (1, 2, 5)[: max(0, n - 14)]
@@ -130,7 +179,7 @@ def _large_size_witness(n: int) -> str:
 
 
 def _size_witness(n: int) -> str:
-    if n in (12, 13, 14, 15, 16, 17):
+    if n in (12, 13, 14, 15, 16, 17, 18):
         return _large_size_witness(n)
     if n == 11:
         return _eleven_size_witness()
@@ -150,4 +199,4 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return the copy-jump and finite size witnesses."""
     # A one closing each block of 2^k gives n - 2 successive copy jumps.
     jumps = "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00"
-    return (jumps, _size_witness(n)) if n <= 17 else (jumps,)
+    return (jumps, _size_witness(n)) if n <= 18 else (jumps,)
