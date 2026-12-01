@@ -19,6 +19,7 @@ from esolangs.languages.slashes.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._linked_stack import Stack, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._source import native_text_source
@@ -30,17 +31,25 @@ from esolangs.runtime.io import IO, _BufferedOutput
 #: being applied to it, or ``None`` while reading.
 type _Rule = tuple[str, str]
 type _State = tuple[str, _Rule | None]
-type _Core = tuple[str, int, _Rule | None]
+type _Prefix = Stack[tuple[str, int]]
+type _Core = tuple[str, int, _Rule | None, _Prefix]
 
 
-def _field(source: str) -> tuple[str, str] | None:
-    """Read one escaped, slash-terminated field; return it and the rest."""
+def _unread(prefix: _Prefix, tail: str) -> str:
+    if prefix is None:
+        return tail
+    parts = [chunk[:end] for chunk, end in values(prefix)]
+    parts.append(tail)
+    return "".join(parts)
+
+
+def _field(source: str, at: int) -> tuple[str, int] | None:
+    """Read one escaped, slash-terminated field; return it and the next offset."""
     chars: list[str] = []
-    at = 0
     while at < len(source):
         char = source[at]
         if char == "/":
-            return "".join(chars), source[at + 1 :]
+            return "".join(chars), at + 1
         if char == "\\":
             at += 1
             if at == len(source):
@@ -51,40 +60,64 @@ def _field(source: str) -> tuple[str, str] | None:
     return None
 
 
-def _rule(source: str) -> _State:
+def _rule(source: str, cursor: int) -> _Core:
     """Parse the rule after a ``/``; an incomplete one empties the source."""
-    first = _field(source)
-    second = None if first is None else _field(first[1])
+    first = _field(source, cursor)
+    second = None if first is None else _field(source, first[1])
     if first is None or second is None:
-        return "", None
-    return second[1], (first[0], second[0])
+        return source, len(source), None, None
+    return source, second[1], (first[0], second[0]), None
 
 
 def _advance(state: _Core) -> tuple[_Core, str]:
     """Return the next source, cursor and rule, plus one character of output."""
-    source, cursor, rule = state
+    source, cursor, rule, prefix = state
     if rule is not None:
         pattern, replacement = rule
         if not pattern:
             return state, ""  # an empty pattern matches forever
-        at = source.find(pattern)
+        at = source.find(pattern, cursor)
         if at < 0:
-            return (source, 0, None), ""
-        changed = source[:at] + replacement + source[at + len(pattern) :]
-        return (changed, 0, rule), ""
+            if prefix is not None:
+                source = _unread(prefix, source[cursor:])
+                cursor = 0
+            return (source, cursor, None, None), ""
+        if prefix is None and at - cursor < 256:
+            changed = source[cursor:at] + replacement + source[at + len(pattern) :]
+            return (changed, 0, rule, None), ""
+        # Only the last len(pattern)-1 characters before the edit can
+        # participate in a newly formed match across its left edge.
+        restart = max(cursor, at - len(pattern) + 1)
+        if restart > cursor:
+            chunk = source[cursor:restart]
+            prefix = (chunk, len(chunk)), prefix
+        lead = source[restart:at]
+        # A deletion can expose a match one chunk farther left each step.
+        needed = len(pattern) - 1 - len(lead)
+        if needed and prefix is not None:
+            pieces = [lead]
+            while needed and prefix is not None:
+                (chunk, end), prefix = prefix
+                take = min(needed, end)
+                pieces.append(chunk[end - take : end])
+                if end > take:
+                    prefix = (chunk, end - take), prefix
+                needed -= take
+            lead = "".join(reversed(pieces))
+        changed = lead + replacement + source[at + len(pattern) :]
+        return (changed, 0, rule, prefix), ""
     if cursor == len(source):
         return state, ""
     char = source[cursor]
     cursor += 1
     if char == "/":
-        rest, rule = _rule(source[cursor:])
-        return (rest, 0, rule), ""
+        return _rule(source, cursor), ""
     if char == "\\":
         if cursor == len(source):
-            return (source, cursor, None), ""
+            return (source, cursor, None, None), ""
         char = source[cursor]
         cursor += 1
-    return (source, cursor, None), char
+    return (source, cursor, None, None), char
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -98,23 +131,24 @@ class _Machine:
     ip_shape = "opaque"
 
     def __init__(self, code: str, io: IO) -> None:
-        self._core: _Core = (code, 0, None)
+        self._core: _Core = (code, 0, None, None)
         self.io = io
         self._writer = _BufferedOutput()
 
     @property
     def state(self) -> _State:
-        source, cursor, rule = self._core
-        return source[cursor:], rule
+        source, cursor, rule, prefix = self._core
+        rest = source[cursor:]
+        return _unread(prefix, rest), rule
 
     @state.setter
     def state(self, state: _State) -> None:
         source, rule = state
-        self._core = source, 0, rule
+        self._core = source, 0, rule, None
 
     @property
     def halted(self) -> bool:
-        source, cursor, rule = self._core
+        source, cursor, rule, _ = self._core
         return cursor == len(source) and rule is None
 
     @property
