@@ -1,6 +1,6 @@
 """Named witnesses for the generated resource bounds."""
 
-from itertools import product
+from itertools import chain, product
 
 from tests.proofs._witness_builders import _brainif_worst
 
@@ -15,12 +15,40 @@ def _longest_path(n: int) -> str:
     return a + b + c + d
 
 
+def _visible_eight_row_pairs(n: int) -> str:
+    word = _six_input_size()
+    four = tuple(word[start : start + 4] for start in range(0, 64, 4))
+    fresh = tuple(zip(four[::2], four[1::2], strict=True))
+    if n == 9:
+        first = fresh[0][0]
+        wide = tuple(left for left, _ in fresh[1:])
+        repeats = chain(product(wide, repeat=2), ((first, other) for other in wide))
+        return "".join(a + b for a, b in chain(fresh, repeats))
+    special = (0, 4, 8) if n == 7 else (0, 8, 16)
+    slots = (*range(7), 8) if n == 7 else (*range(6), 8, 16)
+    active = dict(zip(slots, fresh, strict=True))
+    wide = tuple(left for slot, (left, _) in active.items() if slot not in special)
+    remaining = product(wide, repeat=2)
+    return "".join(
+        a + b
+        for a, b in (
+            active[slot] if slot in active else next(remaining)
+            for slot in range(1 << (n - 3))
+        )
+    )
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
         symbols = ("01", "11", "10", "00")
         return "".join(symbols[int(symbol)] for symbol in "0100231310111221")
 
+    return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
+
+
+def _six_input_size() -> str:
+    """Use every four-row pattern with late greedy attachments."""
     symbols = ("01", "00", "10", "11")
     pairs: list[tuple[int, int]] = []
     for left in range(3):
@@ -36,6 +64,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if n in (5, 6):
+    if 5 <= n <= 9:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)
