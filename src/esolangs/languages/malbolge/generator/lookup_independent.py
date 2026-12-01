@@ -93,12 +93,12 @@ def contact_clause(geo: Geometry, contact: Contact, bits: int) -> Clause | None:
     return tuple(clause)
 
 
-def contacts(geo: Geometry, word: int, bits: int) -> Requirements:
+def contacts(geo: Geometry, word: int, role: Role, bits: int) -> Requirements:
     """Expose native ways to read a particular occupied answer pattern."""
     return tuple(
         clause
         for contact in geo.navigation[word]
-        if (word != _ENCRYPTED_PREFIX_WORDS.start or contact.role[0] == 2)
+        if contact.role == role
         and (clause := contact_clause(geo, contact, bits)) is not None
     )
 
@@ -118,18 +118,23 @@ def _missing(geo: Geometry, word: int, role: Role) -> tuple[tuple[Variable, ...]
     return tuple(atlas)
 
 
-def requirements(geo: Geometry) -> tuple[Requirements, ...]:
+def requirements(
+    geo: Geometry, role_scopes: dict[Role, frozenset[Variable]]
+) -> tuple[Requirements, ...]:
     """Choose one lane at the encrypted word and disjoint omissions at high words."""
     occupied = _decoder().occupied
-    checks = [
-        contacts(geo, word, answer)
-        for word in (_ENCRYPTED_PREFIX_WORDS.start, _MIDDLE_SLOT_OPERAND)
-        for answer in range(occupied[word] + 1)
-        if answer & occupied[word] == answer
-    ]
+    checks: list[Requirements] = []
+    for word in (_ENCRYPTED_PREFIX_WORDS.start, _MIDDLE_SLOT_OPERAND):
+        # Constrain the alphabet with the fewest free colors.
+        roles = {entry.role for entry in geo.navigation[word]}
+        role = min(roles, key=lambda r: (len(role_scopes[r]), r))
+        checks.extend(
+            contacts(geo, word, role, answer)
+            for answer in range(occupied[word] + 1)
+            if answer & occupied[word] == answer
+        )
     for word in _NAVIGATION_WORDS:
-        roles = sorted({entry.role for entry in geo.navigation[word]})
-        left_role, right_role = roles
+        left_role, right_role = sorted({entry.role for entry in geo.navigation[word]})
         for left, right in product(
             _missing(geo, word, left_role), _missing(geo, word, right_role)
         ):
@@ -265,7 +270,7 @@ def independent_lookup(geo: Geometry) -> bytes:
     """Render a deterministic lookup that supplies every independent pattern."""
     fixed = fixed_colors(geo)
     role_scopes = scopes(geo, fixed)
-    checks = requirements(geo)
+    checks = requirements(geo, role_scopes)
     check_scopes = tuple(
         frozenset(coordinate for clause in item for coordinate, _ in clause)
         - fixed.keys()

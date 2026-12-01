@@ -51,6 +51,7 @@ from .packed_layout import (
     _INPUT_MASK_POINTER,
     _INPUT_MASK_READ,
     _INPUT_SCRATCH,
+    _INPUT_SCRATCH_RETURN,
     _LONG_HUB,
     _LOOKUP_MASK_CELL,
     _LOOKUP_REJOIN_CELL,
@@ -60,6 +61,7 @@ from .packed_layout import (
     _MARKER_SEED_CELL,
     _MIDDLE_BRIDGE_CELL,
     _MIDDLE_EXIT_CELL,
+    _MIDDLE_MASK,
     _MIDDLE_REJOIN_CELL,
     _NAVIGATION_DESTINATION,
     _NAVIGATION_RETURN,
@@ -326,7 +328,6 @@ def _prime_pointer(
     code: _StartupEmitter,
     *returns: int,
     at: int | None = None,
-    walks: tuple[int, ...] = (),
     follow: int = 0,
 ) -> None:
     """Apply the mask twice with the intervening pointer return."""
@@ -340,14 +341,7 @@ def _prime_pointer(
 
     assert code.accumulator == _ALL1
     code.crazy(cell)
-    # Work back from the second mask application. Each walked glyph lands
-    # the specified number of forward steps before the next operand.
-    tail = []
-    target = cell
-    for steps in reversed(walks):
-        target = _walked_link(target - steps)
-        tail.append(target)
-    for operand in (*returns, *reversed(tail)):
+    for operand in returns:
         approach(operand)
         code.jump(operand)
     for _ in range(follow):
@@ -368,14 +362,14 @@ def _prime_to_return(
 
 def _prime_hub_operands(code: _StartupEmitter) -> None:
     """Prime the low pointer cells before the three hub fills."""
-    _prime_pointer(code, walks=(0,))
+    _prime_pointer(code, _INPUT_SCRATCH_RETURN)
     code.jump()
     code.jump_walked()
     _prime_pointer(code, _FOLD_RETURN)
     code.jump(_FOLD_RETURN)
-    _prime_pointer(code, walks=(1, 0))
+    _prime_pointer(code, _walked_link(_MIDDLE_MASK), _FOLD_RETURN)
     code.jump_walked()
-    _prime_pointer(code, walks=(1, 0))
+    _prime_pointer(code, _FOLD_RETURN, _FOLD_RETURN_LINK + 1)
     code.return_walked(_GROUP_RETURN)
     code.skip(1)
     _prime_to_return(code, 2)
@@ -389,25 +383,29 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.return_walked(_FOLD_SCRATCH_POINTER)
     code.skip(1)
     _prime_to_return(code, 3)
-    _prime_pointer(code, _INPUT_MASK_POINTER, walks=(0,))
+    _prime_pointer(code, _INPUT_MASK_POINTER, _SHADOW_ROTATION_CELL - 1)
     _prime_pointer(code, _GROUP_RETURN, at=_g(_FIFTH_GROUP_SCRATCH) + 1)
     code.jump(_INPUT_MASK_LANDING)
     code.jump()
-    _prime_pointer(code, walks=(2,))
-    _prime_pointer(code, walks=(1, 3, 0))
+    _prime_pointer(code, _FIRST_DIGIT_ROTATION + 1)
+    selector_link = _walked_link(_SELECTOR_POINTER_CELL)
+    selector_return = _SELECTOR_POINTER_CELL + 1
+    selector_tail = _g(selector_return) + 2
+    _prime_pointer(code, selector_return, selector_tail, _walked_link(code.pointer))
     _prime_pointer(code, at=_NAVIGATION_DESTINATION, follow=1)
-    _prime_pointer(code, walks=(2,))
+    _prime_pointer(code, _FIRST_MIX_RETURN)
     code.walk(_FIRST_MIX_RETURN)
     _prime_to_return(code, 3)
     _prime_pointer(code)
-    selector_link = _walked_link(_SELECTOR_POINTER_CELL)
-    _prime_pointer(code, walks=(1, 1, 0))
+    _prime_pointer(
+        code, _walked_link(selector_link - 1), selector_link, selector_return
+    )
     code.jump()
-    _prime_pointer(code, walks=(1, 1, 0))
+    _prime_pointer(code, selector_link, selector_return, selector_tail)
     code.jump()
     _prime_pointer(code, _FIFTH_GROUP_RETURN, at=_g(_ONES_CELL - 1) + 1)
     code.jump_walked()
-    _prime_pointer(code, at=_FIFTH_GROUP_RETURN, walks=(3,))
+    _prime_pointer(code, _FIRST_READ_CELL, at=_FIFTH_GROUP_RETURN)
     code.skip(1)
     for _ in range(3):
         _prime_pointer(code, selector_link)
@@ -438,7 +436,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     _prime_pointer(code, at=_FOLD_RETURN, follow=2)
     _prime_pointer(code, _FOURTH_READ_CELL, _walked_link(_HIGH_ADDRESS_CELL), follow=1)
     code.return_walked(_ONES_CELL - 1)
-    _prime_pointer(code, _PALETTE_POINTER_CELL, walks=(1,))
+    _prime_pointer(code, _PALETTE_POINTER_CELL, _MIDDLE_MASK)
     code.jump()
     code.jump(_PREFIX_RETURN)
     _prime_pointer(code, _INPUT_MASK_POINTER + 1, follow=1)
@@ -453,7 +451,7 @@ def _prime_hub_operands(code: _StartupEmitter) -> None:
     code.jump(_HIGH_ADDRESS_CELL)
     code.crazy(_NAVIGATION_RETURN)
     code.jump_walked()
-    _prime_pointer(code, walks=(1, 1, 3))
+    _prime_pointer(code, selector_link, selector_return, selector_tail)
     code.jump_walked()
     _prime_pointer(code, _SHADOW_ROTATION_CELL + 2, at=_g(_INPUT_FOLD_CELL + 1) + 1)
     _prime_pointer(code, at=_SHADOW_ROTATION_CELL + 1)

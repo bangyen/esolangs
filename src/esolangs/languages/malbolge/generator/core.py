@@ -65,7 +65,9 @@ _T_STUBS = {"x": "/<v"}
 #: 7..9.  With ``g``'s trit 3 at 2 and trit 4 at 0, trits 0, 1 are ``(1, 2)``,
 #: so both of a label's hubs, the value and its 0/1 swap, own two cells of
 #: a block no table cell enters.
-_SEED_CHAIN = "K0 K2 rot rot rot"
+# Reserve both uniform bit patterns so every label lies in an interior block.
+_LABEL_SEED_BITS = (len(_T_HUB_LABELS) + 1).bit_length()
+_SEED_CHAIN = "K0 K2" + " rot" * _LABEL_SEED_BITS
 # The hub and its return byte fit below the first fixed all-2 digit.
 _HUB_LOW_TRITS = 2
 # Fill the word from three adjacent blocks. Put the remainder in the
@@ -294,7 +296,7 @@ def _seed_g(m: int) -> int:
     not all, so no label's hubs reach the top block or fall below 6561.
     """
     seed = 2
-    for k in reversed(range(3)):
+    for k in reversed(range(_LABEL_SEED_BITS)):
         seed = 3 * seed + 2 * ((m >> k) & 1)
     return seed
 

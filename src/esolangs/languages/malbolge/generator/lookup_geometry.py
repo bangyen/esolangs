@@ -9,6 +9,7 @@ from esolangs.languages.malbolge.generator.lookup_domains import _glyph_domains
 from esolangs.languages.malbolge.generator.packed import _SOURCE_OPS, _decoder
 
 from .lookup_layout import (
+    _LOOKUP_CENTER_LANE,
     _LOOKUP_STRIDE,
     _LOOKUP_TAP_LANE,
     _lookup_base,
@@ -27,8 +28,11 @@ if TYPE_CHECKING:
 type Role = tuple[int, str]
 type Reads = tuple[int, ...]
 type Alphabet = tuple[Reads, ...]
-_ORDINARY = {0: "*/ov", 2: "/ipv"}
-_NAVIGATION = (0, "j")
+# The two printer alphabets occupy the lanes flanking each restored center.
+_LEFT_LANE = (_LOOKUP_CENTER_LANE - 1) % _LOOKUP_STRIDE
+_RIGHT_LANE = (_LOOKUP_CENTER_LANE + 1) % _LOOKUP_STRIDE
+_ORDINARY = {_LEFT_LANE: "*/ov", _RIGHT_LANE: "/ipv"}
+_NAVIGATION = (_LEFT_LANE, "j")
 _NAVIGATION_WORDS = _HIGH_NAVIGATION_WORDS
 
 

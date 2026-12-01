@@ -209,8 +209,10 @@ def _block_mid_stub(block: int) -> tuple[int, str]:
     # Use the largest printable quotient (4 = 11 ternary) to clear
     # the lowest two ones and leave the most room after the stub.
     band = block // 3
-    prefix = _SOURCE_BYTES[-1] // 3**3
-    return prefix * 3**3 + _s01(band) % 3**3, "rot rot rot"
+    turns = _STUB_PREFIX_TRITS - 1
+    width: int = 3**turns
+    prefix = _SOURCE_BYTES[-1] // width
+    return prefix * width + _s01(band) % width, " ".join(["rot"] * turns)
 
 
 @cache
