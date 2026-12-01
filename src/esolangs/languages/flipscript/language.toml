@@ -84,18 +84,34 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # At most sum_k min(2^k, 2^2^(n-k)) nodes, O(T/n), of 25 chars plus two
 # offsets of O(n) digits; that count stays under 17T + 64 for n <= 63 and
 # its ratio to T only falls after.  Random tables measure 3.6T at n = 18.
+# At n=5, canonicalize the eight four-row blocks by equality, fixing
+# both constant blocks. Each of 94,828 patterns fixes the first three
+# layers and the last two-row order and constant read debts give at most
+# 20 scenarios. Charging each four-row jump independently leaves two
+# scenarios at 514 or above. A subset DP assigns distinct nonconstant
+# masks, enforcing the first two-row visits and constant debts, for 517.
+# At n=6, price constant regions against the lost upper nodes and
+# independently maximize the four- and two-row layer prices. Twelve
+# distinct nonconstant four-row masks are necessary to exceed 882.
+# For 12, 13, 14 masks, the 8,158,878, 359,380, 9,860 respective equality
+# patterns fix the upper jumps and read debts. For each debt pair the
+# lower jumps depend only on the mask count and order, so the subset DP
+# can price them separately. The highest totals are 870, 893, and 916.
+# At n=7,8, fix the layer counts and both terminal read debts. A child
+# either revisits an earlier rank, introduces the next rank, or enters
+# its terminal run. Maximize each layer over that rank sequence and
+# charge the four-row layer by subset assignment. Filling all upper
+# layers with distinct pairs attains the relaxed maxima in both cases.
 cases = [
-    { through = 1, expression = "64" },
-    { through = 2, expression = "114" },
-    { through = 3, expression = "197" },
-    { through = 4, expression = "303" },
-    { expression = "17T + 64" },
+    { through = 8, expression = "F" },
+    { expression = "17T+64" },
 ]
-exact = [1, 2, 3, 4]
+source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤8" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }
