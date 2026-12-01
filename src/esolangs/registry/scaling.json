@@ -43,7 +43,7 @@
   "false": "linear: worst 68 (n=4), 5n+44+17T/32 (n\u22655) characters through n=15",
   "fargo": "linear: at most 14 (n=1), 24 (n=2), 51 (n=3), 91 (n=4), 15T/2-1+weighted_bit_sum(n-1) (n\u22655) characters, exact through n=4",
   "fish": "linear: worst 18n+18 (n=2), 15\u2308(4n+43)/15\u2309+6+\u2308T/6\u2309 (n=3..45), 2^bl(4n+39+4bl(4n+43))+6+\u2308T/6\u2309 (n=46..55), 2T (n\u226556) cells",
-  "flipscript": "linear: at most F (n=1..9), 17T+64 (n\u226510) characters; F exact for n\u22649",
+  "flipscript": "linear: at most F (n=1..11), 17T+64 (n\u226512) characters; F exact for n\u226411",
   "flowchart": "linear: worst 20T+16\u00b72^\u230an/2\u230b+12\u00b72^\u2308n/2\u2309+72n+14 cells past n = 1: two rows",
   "for_thorn": "linear: at most characters: scope and distance costs, exact n\u22644",
   "fractran": "linear: worst C = \u03a3_{d<n} min(2^d,2^2^(n-d)-2^2^(n-d-1)) states, O(log T) digits",

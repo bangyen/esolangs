@@ -105,16 +105,22 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # At n=9, the same debt and mask screen leaves 263 contexts above
 # 4059. The rank DP and independent tail prices cap all at 4059.
 # Full layers and distinct pairs attain the cap with both debts two.
+# At n=10, count at most 2P-C parents with a revisited or constant
+# child at each layer (P parents, C distinct nonconstant children).
+# Sum those counts across layers and bound the eight-row layer by
+# distinct pair prices. Matching caps the seven remaining cases.
+# At n=11, also price the sixteen-row layer by first-encounter rank.
+# All 25 remaining cases fit; both read debts are three at the maximum.
 cases = [
-    { through = 9, expression = "F" },
+    { through = 11, expression = "F" },
     { expression = "17T+64" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤9" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤11" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }

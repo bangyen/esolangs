@@ -25,4 +25,21 @@ def resource_tables(n: int) -> tuple[str, ...]:
         "1110010011100101111001101110100011101001111010101110101100001011"
         "0000011100000011000011001111010011110101111101101111100011111001",
     )
+    # Hex keeps the two larger fixtures compact, including leading zeros.
+    large = (
+        "020104050608090a0b07030c0d0e5455616465668485868895fcfdfe829291a2"
+        "a1a4b2b1b4b57271747576323134353638c2c1c4c5c6c8c9d2d1d4d5d6d8d9da"
+        "e2e1e4e5e6e8e9eaeb5122121142414452628194f0f4f5f6f8f2f9fafbf7f1f3"
+        "969899a5a6a8a9aab6b8b9babb78797a7b77393a3b3733cacbc7c3ccdbd7d3dc",
+        "0002ff0104050608090a0b07030c0d0e26149115a1a416b1b4b5187174757645"
+        "313435363846c1c4c5c6c8c948d1d4d5d6d8d9da49e1e4e5e6e8e9eaeb565859"
+        "5a68f8f9fafbf7f3fcfdfe221211214144245154552561646566818485868894"
+        "95969899a5a6a8a9aab6b8b9babb78797a7b77393a3b3733cacbc7c3ccdbd7d3"
+        "dcdde7e3ecedeef028292a2b27232c2d2e202f191a1b17131c1d1e101f4a4b47"
+        "434c4d4e404f5b57535c5d5e505f67636c6d6e606f838c8d8e808f9c9d9e909f"
+        "adaea0afbeb0bf707f303fc0cfdfef4252628292a2b27232c2d2e20ff2f1f4f5"
+        "f6696a6b898a8b879a9b9793aba7a3acb7b3bcbd737c7d7e3c3d3ecdceded0e0",
+    )
+    if len(size) < n <= len(size) + len(large):
+        return (f"{int(large[n - len(size) - 1], 16):0{1 << n}b}",)
     return (size[n - 1],) if 1 <= n <= len(size) else ()
