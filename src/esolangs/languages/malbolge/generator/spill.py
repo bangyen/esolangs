@@ -17,6 +17,8 @@ from .packed_layout import (
     _LONG_HUB,
     _MIDDLE_SLOT_OPERAND,
     _ONE_HUB,
+    _PREFIX_RETURN,
+    _PREFIX_SHADOW,
     _SHORT_HUB,
     _SPILL_HUBS,
     _SPILL_MARKER_BASE,
@@ -25,7 +27,6 @@ from .packed_layout import (
 )
 
 _PLACES = tuple(_SPILL_RADIX**axis for axis in range(len(_SPILL_HUBS)))
-_SHADOW_WORD = _ENCRYPTED_PREFIX_WORDS[-1]
 
 type _Slot = tuple[int, int]
 type _Domains = dict[int, tuple[int, ...]]
@@ -55,7 +56,7 @@ def _stage(source: bytearray, row: int) -> _State:
             return _State(machine, returned)
         if halted:
             break
-        returned |= pc == _ENCRYPTED_PREFIX_WORDS[1]
+        returned |= pc == _PREFIX_RETURN
         machine.step()
     raise AssertionError(f"spill dispatch missed on row {row}")
 
@@ -329,7 +330,7 @@ def _spill_locations(
     options = _geometric(residues, banks, fixed, palette)
     # The long hub changes the operands of the C6226 shadow jump and
     # admits D=45928 alongside the required D=128 for word 29527.
-    shadow = (_SHADOW_WORD - 1) % _BANK
+    shadow = (_PREFIX_SHADOW - 1) % _BANK
     options[shadow].pop(_SPILL_HUBS.index(_LONG_HUB))
     _restrict_navigation(options, banks)
     placements = _place(options, shadow)

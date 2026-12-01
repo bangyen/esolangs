@@ -13,6 +13,7 @@ _NOP_OFFSET = _XLAT1.index("o")
 _TRITS_PER_DIGIT = 2
 _DIGIT_RADIX: int = 3**_TRITS_PER_DIGIT
 _WORD_TRITS = 10
+_SOURCE_TRITS = sum(3**i <= _SOURCE_BYTES[-1] for i in range(_WORD_TRITS))
 _WORDS: int = 3**_WORD_TRITS
 _ASCII_BIT_TRITS = sum(3**k <= ord("1") for k in range(_WORD_TRITS))
 #: Weight of the top trit, which ``_rot`` moves the low trit to.

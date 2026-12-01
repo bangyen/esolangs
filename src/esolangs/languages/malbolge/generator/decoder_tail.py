@@ -5,7 +5,7 @@ from typing import NamedTuple
 
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX
 
-from .isa import _WORDS, _char_for, _walked_link
+from .isa import _SOURCE_TRITS, _WORDS, _char_for, _walked_link
 from .packed_layout import (
     _BRIDGE_SCRATCH,
     _COLUMN_DISPATCH_CELL,
@@ -129,7 +129,8 @@ def _marker_handoff() -> _Marker:
     code.jump()
     code.jump_cold("o", via=_LONG_SHADOW_RETURN)
     code.rotate(_SHADOW_ROTATION_CELL)
-    for _ in range(3):
+    # Move each walked glyph into the high trits before its hub mix.
+    for _ in range(_SOURCE_TRITS - 2):
         code.long()
         code.reset()
         code.jump(_ROTATION_SEED_CELL)
@@ -141,7 +142,7 @@ def _marker_handoff() -> _Marker:
     code.jump_cold("*", via=_ONE_HUB + 1)
     code.jump_walked()
     code.rotate()
-    for _ in range(4):
+    for _ in range(_SOURCE_TRITS - 1):
         code.jump_hub(_ONE_HUB)
         code.jump_cold("*", via=_ONE_HUB + 1)
         code.jump_walked()

@@ -9,6 +9,7 @@ from .isa import (
     _DIGIT_RADIX,
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
+    _SOURCE_TRITS,
     _WORD_TRITS,
     _WORDS,
     _char_for,
@@ -19,9 +20,11 @@ from .isa import (
     _walked_link,
 )
 
-_ENCRYPTED_PREFIX_WORDS = range(_ALL1, _ALL1 + 4)
 # The three encrypted return operands immediately follow the all-ones cell.
-_PREFIX_RETURN, _PREFIX_NEIGHBOR, _PREFIX_SHADOW = _ENCRYPTED_PREFIX_WORDS[1:]
+_PREFIX_RETURN = _ALL1 + 1
+_PREFIX_NEIGHBOR = _PREFIX_RETURN + 1
+_PREFIX_SHADOW = _PREFIX_NEIGHBOR + 1
+_ENCRYPTED_PREFIX_WORDS = range(_ALL1, _PREFIX_SHADOW + 1)
 # The cold prefix return reaches the first of two input-fold words.
 # Two walked jumps through their neighboring pointer land just before the mask.
 _INPUT_FOLD_CELL = _char_for("o", _PREFIX_RETURN) + 1
@@ -83,7 +86,7 @@ _INPUT_FOLD_SCRATCH = _g(_FOLD_SCRATCH_POINTER) + 1
 _LOOKUP_OPERAND_OFFSET = 8
 # After the palette rotation, move the entire glyph just below the top
 # trit, into the lower mask's uninterrupted band of twos.
-_LOWER_SELECTOR_TURNS = sum(3**i <= _SOURCE_BYTES[-1] for i in range(_WORD_TRITS))
+_LOWER_SELECTOR_TURNS = _SOURCE_TRITS
 # Leave the low trit for the lookup lane and account for the palette rotation.
 _LOOKUP_LANE_TRITS = 1
 _MIDDLE_SELECTOR_TURNS = _WORD_TRITS - _LOOKUP_LANE_TRITS - 1 - _LOWER_SELECTOR_TURNS

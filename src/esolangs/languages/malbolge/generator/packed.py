@@ -79,7 +79,7 @@ _SELECTOR_WORDS = (
     (_LONG_TAP_RETURN,),
     (_RIGHT_OPERAND, _LEFT_OPERAND),
     *((word,) for word in _ENCRYPTED_PREFIX_WORDS[1:]),
-    (_ENCRYPTED_PREFIX_WORDS.stop,),
+    (_SPILL_SELECTOR,),
 )
 _SAFE_LEFT_OP = "<"
 _SAFE_RIGHT_OPS = "".join(op for op in _ACTIVE if op not in "jv")
