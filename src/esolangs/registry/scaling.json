@@ -90,7 +90,7 @@
   "shakespeare": "linear: worst 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n\u22653) characters",
   "six_five": "linear: at most F (n=1..4), 281 (n=5), max(4T+15n+13,41n+460) (n=6..9), 4T+15n+15-2Z (n=10..34), 6T+17n+2 (n=35), 7T+4n+12 (n\u226536) characters; exact n\u22644 and n\u226510",
   "slashes": "linear: worst (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n\u22655) characters",
-  "slow_acv_mammalian": "linear: at most 62806 (n=1), 73794 (n=2), 84904 (n=3), S (n=4..10), 12(2(W+P+Q)+8194) (n\u226511) characters characters; exact n=1..10",
+  "slow_acv_mammalian": "linear: at most 62806 (n=1), 73794 (n=2), 84904 (n=3), S (n=4..12), 12(2(W+P+Q)+8194) (n\u226513) characters characters; exact n=1..12",
   "smallfuck": "linear: at most 16 (n=1), 83 (n=2), 136 (n=3), 239 (n=4), P+20n+100 (n\u22655) characters: coefficient prefix and Davio tail; exact n=1..4",
   "smu": "linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), min(T+312,2336) (n=10..11), min(T+216,7688) (n=12..13), 7T+150 (n\u226514) characters (bounds n\u226514)",
   "sonata": "linear: worst T+4n+80 (n=1), (n+5)T-1 (n=2), (n+5)T/2+2n+5 (n=3..4), T+4n+80 (n\u22655) characters: exact n=1..6, upper bound thereafter",

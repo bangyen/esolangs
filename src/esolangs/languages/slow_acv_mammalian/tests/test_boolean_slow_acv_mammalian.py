@@ -1085,8 +1085,14 @@ def test_exhaustive_small_source_size(n: int) -> None:
     check_exhaustive_size("SLOW ACV MAMMALIAN", n)
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("n", range(4, 11))
+@pytest.mark.parametrize(
+    "n",
+    [
+        *(pytest.param(n, marks=pytest.mark.medium) for n in range(4, 11)),
+        pytest.param(11, marks=pytest.mark.slow),
+        pytest.param(12, marks=pytest.mark.slow),
+    ],
+)
 def test_size_over_essential_input_sets(n: int) -> None:
     """The layout and leaf width are invariant within each essential set."""
     limit = 1 << n

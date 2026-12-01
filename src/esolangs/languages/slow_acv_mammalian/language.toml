@@ -116,22 +116,22 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The selected inputs fix weights, pools, padding and all nonleaf
 # tokens. A leaf's digit changes one SEED from padding to body, and
 # every occupied slot has the same guard. Hence length depends only
-# on the essential set. Price each nonempty set through ten inputs
+# on the essential set. Price each nonempty set through twelve inputs
 # with its projected parity table. The constant programs are shorter.
-# Beyond ten, price at most 12 characters per token with its separator.
+# Beyond twelve, price at most 12 characters per token with its separator.
 cases = [
     { through = 1, expression = "62806" },
     { through = 2, expression = "73794" },
     { through = 3, expression = "84904" },
-    { through = 10, expression = "S" },
+    { through = 12, expression = "S" },
     { expression = "12(2(W+P+Q)+8194)" },
 ]
 source_terms = { names = ["W", "P", "Q", "S"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n=1..10" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact n=1..12" }
 
 [semantic_evidence]
 version = 1

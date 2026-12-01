@@ -56,12 +56,22 @@ def _chain(w: int, pool: int | None) -> int:
     return 3 * (chunks + 1) + _cdiv(chunks + 2, 255)
 
 
-_PROJECTION_MAXIMA = (98851, 113270, 124122, 138650, 166682, 201563, 260455)
+_PROJECTION_MAXIMA = (
+    98851,
+    113270,
+    124122,
+    138650,
+    166682,
+    201563,
+    260455,
+    372582,
+    583406,
+)
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Return the projection maximum or the full-layout token envelope."""
-    if 4 <= n <= 10:
+    if 4 <= n <= 12:
         return {"W": 0, "P": 0, "Q": 0, "S": _PROJECTION_MAXIMA[n - 4]}
     weights, pools, unit = _layout(n)
     table = sum(weights) + unit
