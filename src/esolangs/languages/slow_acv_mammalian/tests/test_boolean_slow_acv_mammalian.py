@@ -26,6 +26,10 @@ from esolangs.languages.slow_acv_mammalian.generator import (
     _trampoline,
 )
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
+from esolangs.languages.slow_acv_mammalian.proof_formulas import scaling_terms
+from esolangs.languages.slow_acv_mammalian.tests.resource_witnesses import (
+    projected_parity,
+)
 from esolangs.languages.slow_acv_mammalian.wrapping import (
     _balance_mammalian,
     _mammalian,
@@ -1079,3 +1083,17 @@ def test_balancing_an_empty_program_returns_it() -> None:
 @pytest.mark.parametrize("n", [1, 2, 3])
 def test_exhaustive_small_source_size(n: int) -> None:
     check_exhaustive_size("SLOW ACV MAMMALIAN", n)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", range(4, 11))
+def test_size_over_essential_input_sets(n: int) -> None:
+    """The layout and leaf width are invariant within each essential set."""
+    limit = 1 << n
+    assert (
+        max(
+            len(boolean.slow_acv_mammalian(projected_parity(n, mask)))
+            for mask in range(1, limit)
+        )
+        == scaling_terms(n, "")["S"]
+    )

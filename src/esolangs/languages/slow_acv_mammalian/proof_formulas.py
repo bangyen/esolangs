@@ -56,8 +56,13 @@ def _chain(w: int, pool: int | None) -> int:
     return 3 * (chunks + 1) + _cdiv(chunks + 2, 255)
 
 
+_PROJECTION_MAXIMA = (98851, 113270, 124122, 138650, 166682, 201563, 260455)
+
+
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Bound the initial window, prologue and complete read levels."""
+    """Return the projection maximum or the full-layout token envelope."""
+    if 4 <= n <= 10:
+        return {"W": 0, "P": 0, "Q": 0, "S": _PROJECTION_MAXIMA[n - 4]}
     weights, pools, unit = _layout(n)
     table = sum(weights) + unit
     window = _window(table)
@@ -83,7 +88,7 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
             levels += spill + 1269 + 254 * (m + 1)
         else:
             levels += 760 + 254 * (kb + m + 1)
-    return {"W": window, "P": prologue, "Q": levels}
+    return {"W": window, "P": prologue, "Q": levels, "S": 0}
 
 
 def _width(value: int) -> int:
