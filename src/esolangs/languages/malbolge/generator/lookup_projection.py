@@ -17,7 +17,6 @@ from .lookup_request import (
 )
 from .packed_layout import _RIGHT_OPERAND
 
-_PROJECTION_COMPACT_NODES = 150_000
 _WITNESS_LIMIT = 2_000_000
 
 
@@ -39,6 +38,7 @@ def project(
                 term = arena.combine(term, literal)
             root = arena.combine(root, term, union=True)
         pending.append(Factor(selector.scope, root))
+    compact_at = arena.next_compaction()
     for variable in range(plan.color_count):
         bucket = take_bucket(arena, pending, variable)
         if bucket is None:
@@ -49,8 +49,9 @@ def project(
         if not projected:
             return arena, 0
         pending.append(Factor(bucket.remaining_scope, projected))
-        if arena.size > _PROJECTION_COMPACT_NODES:
+        if arena.size >= compact_at:
             mapping = arena.compact(factor.root for factor in pending)
+            compact_at = arena.next_compaction()
             pending = [Factor(factor.scope, mapping[factor.root]) for factor in pending]
     return arena, reduce(arena.combine, (factor.root for factor in pending), ALL_PHASES)
 

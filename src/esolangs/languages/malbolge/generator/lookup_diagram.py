@@ -39,6 +39,10 @@ class Diagram:
         """Return the number of allocated terminals and decisions."""
         return len(self._nodes)
 
+    def next_compaction(self) -> int:
+        """Reserve half the remaining capacity for the next bucket."""
+        return (self.size + self._limit) // 2
+
     def node(self, variable: int, low: int, high: int) -> int:
         """Intern the reduced node and return its arena ID."""
         if low == high:
