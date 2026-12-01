@@ -103,6 +103,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # A six-input body costs at most 482: the carry-profile census
 # excludes every larger composition. Each subsequent fork costs at
 # most seven plus its two halves, giving 489T/64-7 for the body.
+# Seeds at n=7..10 attain it. From n=11, carries reach only subtrees
+# with at least seven inputs. Flipping input bits preserves the
+# carry costs: it permutes children and renames cofactors bijectively.
+# The sixteen ten-input palette entries have disjoint seven-input
+# blocks. Larger forks flip a different palette bit on each of four
+# successive levels, so no carry target repeats in its reach.
 cases = [
     { through = 1, expression = "22" },
     { through = 2, expression = "47" },
@@ -111,11 +117,11 @@ cases = [
     { through = 5, expression = "270" },
     { expression = "5n+489T/64-3" },
 ]
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=6" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
