@@ -80,7 +80,7 @@
   "pointless": "linear: at most 346 (n=1), 422 (n=2), 512 (n=3), 646 (n=4), 329+14n+digits(P)+2digits(n)+A (n\u22655) characters; exact n\u22644",
   "q_bal": "linear: worst 13 (n=1), digits(2^T-1)+power2_digits_sum(n)+4n+9 (n\u22652) characters, attained by OR from n=2",
   "qrain": "linear: at most 53 (n=1), 97 (n=2), 175 (n=3), 310 (n=4), 29T + 10n + 25 (n\u22655) characters characters, exact n\u22644",
-  "quassaunt": "linear: at most 524 (n=1), 806 (n=2), 1246 (n=3), 1804 (n=4), (residuals(n)+2)(170+4W)+400+W+6n (n\u22655) characters; exact n\u22644",
+  "quassaunt": "linear: worst characters: maximal layers with balanced references",
   "refractran": "linear: O(T/log T) shared nodes, O(log T) digits per node",
   "retrograde": "linear: worst 9 (n=1), 9T+4n-15 (n\u22652) characters characters",
   "rotfuck": "linear: worst 3T+79n+43 (n=2..6), 3T+48+31n+(97\u230an/5\u230b+16floor((\u230an/5\u230b+(n%5)%2)/2))/3-5min(1,(n%5))+min((48(2^(n%5)-1)%256),256-(48(2^(n%5)-1)%256))+32(T-2^(n%5))/93 (n\u22657) characters: lone-zero witness n=2..10",
