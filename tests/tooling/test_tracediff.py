@@ -312,9 +312,12 @@ def test_cli_uses_declared_post_halt_policy_for_mutant_controls(
     )
     corpus = tracediff.corpus(name, 0, max_n=1)
     monkeypatch.setattr(tracediff, "corpus", lambda *_: corpus)
-    assert tracediff.main([name, "--random", "0", "--mutant", str(path)]) == 0
+    assert (
+        tracediff.main([name, "--old", "HEAD", "--random", "0", "--mutant", str(path)])
+        == 0
+    )
     output = capsys.readouterr().out
-    assert "0 differ from main" in output
+    assert "0 differ from HEAD" in output
     control = next(line for line in output.splitlines() if line.startswith("control:"))
     assert int(control.rsplit(" ", 1)[-1]) > 0
 
@@ -382,6 +385,8 @@ def test_cli_detects_shared_helper_mutation(tmp_path, monkeypatch, capsys):
         tracediff.main(
             [
                 REFERENCE,
+                "--old",
+                "HEAD",
                 "--mutant",
                 str(mutant),
                 "--mutant-target",
