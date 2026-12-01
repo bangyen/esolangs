@@ -13,6 +13,8 @@ from esolangs.generation.helpers import _validate_truth_table, constant_span_tes
 from esolangs.languages.underload import interpreter
 from esolangs.languages.underload.generator import PAIR, underload, underload_setters
 from esolangs.languages.underload.interpreter import run
+from esolangs.languages.underload.tests.resource_witnesses import SIX_INPUT_SIZE_WITNESS
+from esolangs.languages.underload.tests.six_size import prove_six_input_upper_bound
 from esolangs.registry import Catalog
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
@@ -302,3 +304,11 @@ def _check_terminal_drops() -> None:
 @pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Underload")
+
+
+@pytest.mark.medium
+def test_six_input_size_bound() -> None:
+    prove_six_input_upper_bound()
+    template = underload(SIX_INPUT_SIZE_WITNESS)
+    assert len(template) == 516
+    _check_rows(template, SIX_INPUT_SIZE_WITNESS, range(64))
