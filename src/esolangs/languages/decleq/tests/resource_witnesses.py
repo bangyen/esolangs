@@ -44,7 +44,7 @@ def _large_size_witness(n: int) -> str:
     early, prefix_size, anchor_index = (
         ((4, 1, 3, 5, 7, 12), 56, 0)
         if n == 12
-        else ((3, 12), 98 - n, int(n in (13, 15)))
+        else ((3, 12), (85, 84, 83, 81)[n - 13], int(n != 14))
     )
     alphabet = (0, 15, *early)
     known = tuple(
@@ -70,11 +70,11 @@ def _large_size_witness(n: int) -> str:
     )
     # Labels 4 and 8 introduce wide two-row names on zero edges.
     intro_order = (4, 8, *(label for label in range(1, 15) if label not in (4, 8)))
-    reserved_label = 1 if n == 15 else None
+    reserved_labels = (1, 2) if n == 16 else (1,) if n == 15 else ()
     intro = tuple(
         16 * label
         for label in intro_order
-        if label not in early and label != reserved_label
+        if label not in early and label not in reserved_labels
     )
     done = {*known, *intro}
     remaining = tuple(octet for octet in range(1, 255) if octet not in done)
@@ -84,17 +84,21 @@ def _large_size_witness(n: int) -> str:
         remaining = tuple(octet for octet in remaining if octet != five_digit_anchor)
         held = remaining[-9:]
         remaining = remaining[:-9]
-    if n == 15:
-        # Hold all octets using four-row label 1 until it has a wide address.
+    if n >= 15:
+        # Delay every octet that uses a reserved four-row label.
         five_digit_anchor = 19
         held = tuple(
             octet
             for octet in remaining
-            if octet != five_digit_anchor and (octet >> 4 == 1 or octet % 16 == 1)
+            if octet != five_digit_anchor
+            and (octet >> 4 in reserved_labels or octet % 16 in reserved_labels)
         )
+        if n == 16:
+            second_anchor = 35
+            held = (second_anchor, *(octet for octet in held if octet != second_anchor))
         reserved = {*held, five_digit_anchor}
         extra = tuple(octet for octet in reversed(remaining) if octet not in reserved)
-        held += extra[: 33 - len(held)]
+        held += extra[: (33 if n == 15 else 59) - len(held)]
         reserved.update(held)
         remaining = tuple(octet for octet in remaining if octet not in reserved)
     late = (*intro, *remaining)
@@ -105,8 +109,13 @@ def _large_size_witness(n: int) -> str:
     pool = late[1:49] if n >= 14 else late[anchor_index : anchor_index + 30]
     blocks.extend(pair for pair in product(pool, repeat=2) if pair not in used)
     if n >= 14:
-        blocks = blocks[: 923 if n == 14 else 938]
+        blocks = blocks[: (923, 938, 955)[n - 14]]
         blocks.append((wide_anchor, five_digit_anchor))
+        if n == 16:
+            # The first octet straddles 10,000. Only the second can anchor copies.
+            five_digit_anchor = held[0]
+            blocks.append((wide_anchor, five_digit_anchor))
+            held = held[1:]
         introductions = {(five_digit_anchor, octet) for octet in held}
         blocks.extend((five_digit_anchor, octet) for octet in held)
         blocks.extend(
@@ -122,7 +131,7 @@ def _large_size_witness(n: int) -> str:
 
 
 def _size_witness(n: int) -> str:
-    if n in (12, 13, 14, 15):
+    if n in (12, 13, 14, 15, 16):
         return _large_size_witness(n)
     if n == 11:
         return _eleven_size_witness()
@@ -142,4 +151,4 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return the copy-jump and finite size witnesses."""
     # A one closing each block of 2^k gives n - 2 successive copy jumps.
     jumps = "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00"
-    return (jumps, _size_witness(n)) if n <= 15 else (jumps,)
+    return (jumps, _size_witness(n)) if n <= 16 else (jumps,)
