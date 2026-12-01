@@ -147,20 +147,35 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # nonconstant label and 15 to each constant. The 14 four-row
 # bodies have eight nonconstant references per side. Summing
 # these charges over m=0..254 and b=0..14 gives 7920 at m=0,b=6.
+# At n=12 keep 511 upper branches and 512 octet slots. If the
+# first four-digit cell is in slot j, let q earlier octets be
+# live and r be live on the right. Then q <= (16-b)^2-2 and
+# r >= max(0,q-floor(j/2)). The prefix emits at most
+# j+9-popcount(j)+2q+ceil(j/2)-r+2(14-b)+2c+2 triples,
+# where c counts narrow two-row names. A narrow micro-name
+# saves eight reference chars. For the coarse contenders all
+# 14 four-row names occur, and four narrow ones force c>=1.
+# Later slots have 256-floor(j/2) left places, bounding the
+# remaining right jumps. Earlier virtual right jumps cost
+# eight, or six for a virtual first slot (necessarily constant).
+# Also charge the boundary upper target as narrow if it is
+# below 1000 before the pending 2+ctz(j) triples. An even
+# boundary slot with no remaining genuine right octet still
+# jumps to a narrow address. These charges peak at 13032.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 11, expression = "D" },
+    { through = 12, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤11" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤12" }
 
 [semantic_evidence]
 version = 1

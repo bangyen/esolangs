@@ -40,7 +40,43 @@ def _eleven_size_witness() -> str:
     return "".join(f"{octet:08b}" for octet in reversed(ordered))
 
 
+def _twelve_size_witness() -> str:
+    early = (4, 1, 3, 5, 7, 12)
+    alphabet = (0, 15, *early)
+    known = tuple(
+        dict.fromkeys(
+            (
+                *(16 * label for label in early),
+                *(
+                    octet
+                    for hi, lo in product(alphabet, repeat=2)
+                    if (octet := 16 * hi + lo) not in (0, 255)
+                ),
+            )
+        )
+    )[:56]
+    anchor = known[0]
+    blocks = [(0, anchor), *((anchor, octet) for octet in known[1:])]
+    # Introduce the wide two-row name on a zero edge inside label 8.
+    intro = tuple(
+        16 * label for label in (8, *range(1, 8), *range(9, 15)) if label not in early
+    )
+    done = {*known, *intro}
+    late = (*intro, *(octet for octet in range(1, 255) if octet not in done))
+    wide_anchor = late[0]
+    blocks.extend(
+        ((anchor, wide_anchor), *((wide_anchor, octet) for octet in late[1:]))
+    )
+    used = set(blocks)
+    blocks.extend(pair for pair in product(late[:30], repeat=2) if pair not in used)
+    return "".join(
+        f"{octet:08b}" for pair in reversed(blocks[:256]) for octet in reversed(pair)
+    )
+
+
 def _size_witness(n: int) -> str:
+    if n == 12:
+        return _twelve_size_witness()
     if n == 11:
         return _eleven_size_witness()
     if n >= 5:
@@ -59,4 +95,4 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return the copy-jump and finite size witnesses."""
     # A one closing each block of 2^k gives n - 2 successive copy jumps.
     jumps = "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00"
-    return (jumps, _size_witness(n)) if n <= 11 else (jumps,)
+    return (jumps, _size_witness(n)) if n <= 12 else (jumps,)
