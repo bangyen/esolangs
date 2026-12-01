@@ -2,11 +2,11 @@
 
 from esolangs.languages.malbolge.interpreter import _crazy
 
-from .isa import _ALL1, _SOURCE_BYTES, _WORD_TRITS, _char_for, _rot
+from .isa import _ALL1, _SOURCE_BYTES, _char_for, _rot
 from .packed_layout import (
+    _LOOKUP_LANE_TRITS,
     _LOOKUP_MASK_CELL,
     _LOOKUP_OPERAND_OFFSET,
-    _LOWER_SELECTOR_TURNS,
     _MIDDLE_SELECTOR_TURNS,
     _PALETTE_CENTER,
     _SHORT_HUB,
@@ -28,10 +28,7 @@ def _lookup_origin() -> int:
 
 
 _LOOKUP_ORIGIN = _lookup_origin()
-# One palette rotation and both selector folds leave one left rotation.
-_LOOKUP_STRIDE: int = 3 ** (
-    _WORD_TRITS - 1 - _LOWER_SELECTOR_TURNS - _MIDDLE_SELECTOR_TURNS
-)
+_LOOKUP_STRIDE: int = 3**_LOOKUP_LANE_TRITS
 _LOOKUP_CENTER_LANE = _LOOKUP_ORIGIN % _LOOKUP_STRIDE
 _LOOKUP_TAP_LANE = (_LOOKUP_ORIGIN + _TAPS[0]) % _LOOKUP_STRIDE
 

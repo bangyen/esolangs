@@ -9,6 +9,7 @@ from .isa import (
     _DIGIT_RADIX,
     _ENCODING_PERIOD,
     _SOURCE_BYTES,
+    _WORD_TRITS,
     _WORDS,
     _char_for,
     _g,
@@ -80,8 +81,12 @@ _RESET_FIRST_LINK = _walked_link(_RESET_SECOND_LINK)
 _FOLD_SCRATCH_POINTER = _RESET_SECOND_LINK + 1
 _INPUT_FOLD_SCRATCH = _g(_FOLD_SCRATCH_POINTER) + 1
 _LOOKUP_OPERAND_OFFSET = 8
-_LOWER_SELECTOR_TURNS = 5
-_MIDDLE_SELECTOR_TURNS = 3
+# After the palette rotation, move the entire glyph just below the top
+# trit, into the lower mask's uninterrupted band of twos.
+_LOWER_SELECTOR_TURNS = sum(3**i <= _SOURCE_BYTES[-1] for i in range(_WORD_TRITS))
+# Leave the low trit for the lookup lane and account for the palette rotation.
+_LOOKUP_LANE_TRITS = 1
+_MIDDLE_SELECTOR_TURNS = _WORD_TRITS - _LOOKUP_LANE_TRITS - 1 - _LOWER_SELECTOR_TURNS
 # The digit fold steps from all-twos to its mask and then the palette pointer.
 _DIGIT_MASK_CELL = _TWOS_CELL + 1
 _PALETTE_POINTER_CELL = _DIGIT_MASK_CELL + 1
