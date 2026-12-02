@@ -32,7 +32,7 @@ live multiplicity. Without any repeat, all live nonconstant blocks differ.
 
 from collections import Counter, defaultdict
 from functools import cache
-from itertools import product
+from itertools import permutations, product
 
 import pytest
 
@@ -126,7 +126,7 @@ def _payload(slots: int, prices: list[int], copies: int) -> int:
     return sum(used) + 8 * (slots - len(used))
 
 
-@pytest.mark.parametrize(("n", "expected"), [(5, 536), (6, 981), (7, 1849)])
+@pytest.mark.parametrize(("n", "expected"), [(5, 536), (6, 981), (7, 1849), (8, 3570)])
 def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
     """Count retained four-row slots and displaced parent tours."""
     slots = 1 << (n - 2)
@@ -150,7 +150,28 @@ def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
                 )
             else:
                 payload = _payload(retained, prices, removed + 1)
+                if n == 8:
+                    assert overhead + payload <= 3552
             peak = max(peak, overhead + payload)
     assert peak == expected
     # Above seven inputs the total excess over a price of 167/5 is 162/5.
     assert sum(max(0, 5 * price - 167) for price in prices) == 162
+
+
+def test_eight_input_pair_bound() -> None:
+    """Refine the single four-row definition when its bound exceeds 3552."""
+    prices = [_size(3, i, 7, 7, None) for i in range(16)]
+    for copies in range(2, 33):
+        for w in range(1, 15):
+            others = prices[1:w] + prices[w + 1 : 15]
+            base = 1407 + copies + prices[w]
+            single = base + _payload(64 - copies, others, copies)
+            if single <= 3552:
+                continue
+            assert base + 8 + _payload(63 - copies, others, copies) <= 3552
+            assert single - 27 <= 3552
+            adjusted = [min(price, 40) for price in prices]
+            adjusted[w] = 40
+            refund = copies * (sum(prices) - sum(adjusted))
+            pairs = sorted((a + b for a, b in permutations(adjusted, 2)), reverse=True)
+            assert base - copies * prices[w] + refund + sum(pairs[:32]) <= 3552

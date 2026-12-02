@@ -55,3 +55,39 @@ $V\le t(N-a)+(t-1)(a+1)$. Substitution leaves at most
 $(20+t)N+15n+t+7-21(c-1)(s-1)$. The no-repeat case also fits that bound.
 Dropping the nonpositive last term and rounding down gives
 $\lfloor(267\,2^n+808)/20\rfloor+15n$ characters.
+
+**Eight inputs.** The single-definition count gives 3,570. Only a
+four-row definition can exceed 3,552. Write $w$ for its type, $c$ for
+its multiplicity and $p_i$ for a four-row price. If any slot is constant
+or missing, reserve one unselected slot at price eight. The remaining
+multiplicity count gives at most 3,552. This covers folds above the
+four-row level, including equal children of an eight-row node.
+
+Otherwise the 32 eight-row nodes are ordered pairs of distinct live
+types. If all pairs are distinct, cap every price at 40 and charge
+exactly 40 for $w$. Restore the price differences at multiplicity $c$.
+Positive differences bound the refund since every type occurs at most
+$c$ times, and the adjustment for $w$ is exact. Sum the 32 largest
+adjusted ordered-pair prices, deduct $(c-1)p_w$ for omitted copies,
+and add $1407+c$ for framing, nodes and dispatch. Taking the smaller
+of this and the original count gives at most 3,552.
+
+If a pair repeats, the multiple-definition form selects one such pair.
+Starting with the four-row definition, account for the remaining selected
+definitions from deepest to shallowest. Adding a definition replaces
+$r\ge2$ copies of its charged subtree by $r$ activations, retaining one
+body and paying three dispatch characters. Deeper definitions do not
+remove occurrences at the level being added. At the eight-row level
+the charged body costs at least $20+1+11=32$: the distinct children
+cannot both activate $w$, and the cheapest nonconstant tour costs eleven.
+The charge drops by at least 27. Each shallower definition also reduces
+the charge since its root alone is charged twenty. Boundary travel
+telescopes through the increasing dispatch flags. On any execution the
+active segments together test at most eight levels. With $b\le6$ stages
+the command charge is at most $14n+(4n-2)+4b$, including one activation
+and three dispatch commands per stage, within $25n+34$ at $n=8$.
+Thus the form competes and its size is at most $3570-27$.
+
+For equality take all ordered pairs of distinct digits in 769be8 and
+subdivide two edges through d. The registered construction retains ten
+copies of each original digit and emits 3,552 characters.

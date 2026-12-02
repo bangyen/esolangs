@@ -1,10 +1,18 @@
 """Witness tables for Qrain's finite resource maxima."""
 
-from itertools import product
+from itertools import permutations, product
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n == 8:
+        pairs = ["".join(pair) for pair in permutations("769be8", 2)]
+        # Subdivide two edges through d, preserving all six original degrees.
+        for i in (0, 6):
+            a, b = pairs[i]
+            pairs[i] = a + "d"
+            pairs.append("d" + b)
+        return ("".join(f"{int(pair, 16):08b}" for pair in pairs),)
     if n in (6, 7):
         # Distinct octets keep every repeat at the four-row level. The
         # first of the tied most frequent blocks, d, becomes the definition.
