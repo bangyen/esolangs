@@ -18,7 +18,7 @@
   "bracketonly": "linear: worst 126T-84; parity reaches a full tree",
   "brainfuck": "linear: at most 109 (n=1), 186 (n=2), 286 (n=3), 434 (n=4), 35T/2 + 55n + 25 (n\u22655) characters, exact through n=4",
   "brainif": "linear: at most 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), S (n=5..25), max(28n+770,52N+840+A+2digits(4N+54)) (n\u226526) characters; exact n\u226425",
-  "bruijndejx": "linear: at most 20n+3 (n=1..2), 32n-34 (n=3..4), 132 (n=5), 2T+72 (n=6..7), 472 (n=8), 5T/4+107-32\u230an/12\u230b (n=9..12), 11T/16+2635 (n=13..16), 5T+23 (n\u226517) characters, exact(n\u226416)",
+  "bruijndejx": "linear: at most 20n+3 (n=1..2), 32n-34 (n=3..4), 132 (n=5), 2T+72-112\u230an/8\u230b (n=6..8), 5T/4+107-32\u230an/12\u230b (n=9..12), 11T/16+2635 (n=13..16), 25T/32-6482 (n=17..18), 5T+23 (n\u226519) characters, exact(n\u226418)",
   "caballo": "linear: worst 33T/4 + n - 4 characters past n = 1: parity",
   "chicken": "linear: worst 366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8) (n=1..5), 2769 (n=6), 366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8) (n\u22657) characters characters",
   "circlefuck": "linear: worst T+52n+10 (n=1..2), T+34n+27+(\u2308n/7\u2309-1)(149(\u2308n/7\u2309-2)+4(n-7\u2308n/7\u2309+79))/2 (n\u22653) characters: table, clamped reads, digit-cell walks",

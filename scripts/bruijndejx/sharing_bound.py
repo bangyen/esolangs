@@ -1,4 +1,4 @@
-"""Replay the five- through sixteen-input Bruijndejx source maxima."""
+"""Replay the five- through eighteen-input Bruijndejx source maxima."""
 
 from collections import Counter
 from functools import cache
@@ -8,6 +8,7 @@ from esolangs.languages.bruijndejx.generator import (
     _BRANCH,
     _FIRST,
     _IGNORE,
+    _REST,
     _name_length,
     bruijndejx,
 )
@@ -38,7 +39,7 @@ def _upper(n: int) -> int:
     # issuing a name consumes an edge beyond one per child. At the next
     # depth at most one name per parent can be added. Through sixteen-row
     # blocks this gives <= 2**(n-5) names; smaller blocks add <= 276.
-    assert _name_length((1 << (n - 5)) + 256 + 16 + 4) <= 2
+    assert _name_length((1 << (n - 5)) + 256 + 16 + 4) <= 3
 
     @cache
     def layer(parents: int, depth: int) -> dict[int, int]:
@@ -65,9 +66,11 @@ def _upper(n: int) -> int:
                 # Both this charge and the long-name surcharge grow with the
                 # number shared, so the largest feasible count bounds the layer.
                 cost = lower_cost + 2 * parents + 2 * (edges - children) + 5 * shared
-                long_names = min(shared, max(0, issued + shared - len(_FIRST)))
-                if long_names:
-                    # Each long name adds one char at declaration and per use.
+                for threshold in (len(_FIRST), len(_FIRST) * (1 + len(_REST))):
+                    long_names = min(shared, max(0, issued + shared - threshold))
+                    if not long_names:
+                        break
+                    # Each extra character costs once at declaration and per use.
                     # Other shared children take at least two edges apiece.
                     uses = min(
                         long_names * parents,
@@ -91,7 +94,7 @@ def _upper(n: int) -> int:
 
 def verify() -> None:
     """Compare the shared upper bounds with the actual winners of the race."""
-    for n in range(5, 17):
+    for n in range(5, 19):
         (table,) = resource_tables(n)
         assert len(bruijndejx(table)) == _upper(n)
 

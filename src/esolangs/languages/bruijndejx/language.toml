@@ -79,17 +79,17 @@ cases = [
     { through = 4, expression = "32n-34" },
     # sharing_bound.py prices four-row supports and parent references at each level.
     { through = 5, expression = "132" },
-    { through = 7, expression = "2T+72" },
-    { through = 8, expression = "472" },
+    { through = 8, expression = "2T+72-112⌊n/8⌋" },
     { through = 12, expression = "5T/4+107-32⌊n/12⌋" },
     { through = 16, expression = "11T/16+2635" },
+    { through = 18, expression = "25T/32-6482" },
     { expression = "5T+23" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact(n≤16)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact(n≤18)" }
 
 [semantic_evidence]
 version = 1
