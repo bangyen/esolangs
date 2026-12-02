@@ -72,7 +72,7 @@ none has an executed probe yet.
 
 Held on one unstated reading each: Longplayer (initial tape), Functress
 and Tuesday (the result is the final expression; Tuesday's XOR also
-collapses to Thue-style rules).
+collapses to string-rewriting rules).
 
 ### Parked
 
