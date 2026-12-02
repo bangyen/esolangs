@@ -118,8 +118,10 @@ govern these experiments. Circuit Diagram's four reorder candidates saved
 8.48% of area at n=7, and its smaller-area balance layout took 524 s at
 n=14. FRACTRAN's literal guards saved 6.8% at n=14 and fell back to integer
 scans when their factors outgrew the prime index. Forbin and EGL saved a
-declining share because they trimmed fixed setup. See the archived
-measurements for the other trials.
+declining share because they trimmed fixed setup. Cyclic tag's blocks run in
+about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
+`a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
+n = 14 (2026-11-28). See the archived measurements for the other trials.
 
 ### Searches
 
