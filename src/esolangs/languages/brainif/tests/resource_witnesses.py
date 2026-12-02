@@ -240,13 +240,7 @@ def _all_sixteen_row_children() -> str:
         active.add(slot)
         if len(active) == leaves // 2:
             break
-    octets = _ordered_octets(root_zero=False)
-    # The last octet first occurs as the right child of the root's pair.
-    octets = (octets[0], *octets[2:], octets[1])
-    words = _hidden_owner_blocks(octets)
-    owners = dict(
-        zip(sorted(active), zip(words[::2], words[1::2], strict=True), strict=True)
-    )
+    owners = _sixteen_row_owners(active, root_zero=False)
     address = 1
     wide = set()
     for lines, slot in heads:
@@ -261,6 +255,72 @@ def _all_sixteen_row_children() -> str:
     return "".join(blocks)
 
 
+def _sixteen_row_owners(
+    active: set[int], *, root_zero: bool
+) -> dict[int, tuple[str, str]]:
+    octets = _ordered_octets(root_zero=root_zero)
+    # The last octet first occurs as the right child of the root's pair.
+    octets = (octets[0], *octets[2:], octets[1])
+    words = _hidden_owner_blocks(octets)
+    return dict(
+        zip(sorted(active), zip(words[::2], words[1::2], strict=True), strict=True)
+    )
+
+
+def _seven_digit_size() -> str:
+    """Reserve 88 late owners, leaving the suffix free for seven-digit pairs."""
+    leaves = 131072
+    heads = tuple(_upper_chains(leaves))
+    early = set(range(512))
+    address = 1
+    for lines, slot in heads:
+        if address >= 100000:
+            break
+        if slot < 123270:
+            early.add(slot)
+        address += lines + 3 * (slot in early)
+    for slot in range(leaves):
+        early.add(slot)
+        if len(early) == 32768 - 88:
+            break
+    address = 1
+    late_slots = []
+    six_slots = []
+    for lines, slot in heads:
+        target = address + lines - 1
+        if target >= 1000000:
+            late_slots.append(slot)
+        elif slot < 512 and target >= 100000:
+            six_slots.append(slot)
+        address += lines + 3 * (slot in early) + 59 * (slot == 0)
+    late = set(sorted(late_slots)[:88])
+    owners = _sixteen_row_owners(early | late, root_zero=True)
+    six = [owners[slot][0] for slot in sorted(six_slots)]
+    repeats = product(six, repeat=2)
+    seven: list[str] = []
+    both: list[tuple[str, str]] = []
+    mixed: list[tuple[str, str]] = []
+    blocks = []
+    for slot in range(leaves):
+        if slot in owners:
+            left, right = owners[slot]
+            if slot in late:
+                for other in seven:
+                    both.extend(((left, other), (other, left)))
+                both.append((left, left))
+                seven.append(left)
+                mixed.extend((left, other) for other in six)
+                mixed.extend((other, left) for other in six)
+        elif both:
+            left, right = both.pop()
+        elif mixed:
+            left, right = mixed.pop()
+        else:
+            left, right = next(repeats)
+        blocks.append(left + right)
+    return "".join(blocks)
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
@@ -271,6 +331,8 @@ def larger_size_witness(n: int) -> str:
         return _four_digit_tail_size()
     if n == 11:
         return _complete_eight_row_pairs()
+    if n == 22:
+        return _seven_digit_size()
     if n == 21:
         return _all_sixteen_row_children()
     if n == 20:
@@ -299,6 +361,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 21:
+    if 5 <= n <= 22:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

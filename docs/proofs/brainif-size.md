@@ -1,4 +1,4 @@
-# BrainIf source size at eighteen through twenty-one inputs
+# BrainIf source size at eighteen through twenty-two inputs
 
 The upper layers have at most $2P-1$ nodes down through sixteen-row
 blocks, where $P=16384$. The eight-, four- and two-row layers add at
@@ -147,3 +147,52 @@ a fresh sixteen-row name on the left and hides another on the right.
 After the root, introduce the remaining octet owners in those hidden
 right names. Fill nonactivating slots with distinct pairs of six-digit
 names from the first 512 slots. The source has 10,819,672 characters.
+
+## Twenty-two inputs
+
+There are $P=131072$ thirty-two-row slots. At full size all 65,536
+sixteen-row names occur. Let $k$ of them attach to high parents, $v$
+at seven-digit addresses. Define $b,f,t,z$ as the numbers of attached
+eight-row, four-row, two-row and zero-output names below line 1,000,000.
+Use the same six-digit price and matching bounds as at twenty-one
+inputs. Every target fits seven digits. When a read is dropped, there
+are at most 196,883 nodes. The copied reads cost at most
+$28\cdot131072$ characters, since with $s$ dropped the copied layer
+has width at most $\max(256,2^{18-s})$. Even charging two seven-digit
+gotos per node keeps this route below the witness.
+
+For the extra digit, stop at the first physical seven-digit sixteen-row
+attachment. The earlier attachments add at most
+$3(k-v+b+f+t)+50z$ lines to the high skeleton. As at eighteen inputs,
+this bounds both the number of seven-digit high heads and the earliest
+logical rank $j$ of a seven-digit activation. For incomplete layers
+use the prefix bound on the number of high parents and unselected
+children and cap $j$ at the number of guaranteed distinct parents.
+From the high-head suffix allowance deduct the hidden sixteen-row
+chains (at least four lines each), seven-digit attachments (three
+net lines each), and the late zero output when guaranteed. At most
+$d$ high edges are additional references to an existing target.
+
+At most $P-j-v$ nonactivating pairs can reference a seven-digit name,
+and at most $v^2$ distinct pairs can reference two. Among the lower
+targets the missing seventh digits cost at least
+$511b+31f+7t+3z-2d$: each absent pair removes at most two references
+to its children. The first octet, four-row and two-row labels also
+lack four digits against the six-digit price. Price the earlier
+high-head cuts by moving eligible attachments to the front.
+
+For a complete layout, let $u$ count the sub-seven-digit attachments
+whose logical ranks are at least $j$. They occupy $u$ suffix slots.
+Before any physical high head, at most $u$ preceding heads with such
+ranks can carry a sub-seven-digit attachment. Apply this count when
+pricing the earlier decimal cuts. At equality $k=32768$, $v=88$,
+$b=f=t=z=1$ and $j=123273$. With $u=0$ the earlier cuts lose 22
+more digits than unrestricted frontloading would predict.
+
+The verifier covers integer intervals of deficits and attachment counts.
+It uses the more generous endpoint for each allowance and bisects any
+interval still above the witness. Replay with
+`uv run python scripts/brainif/twentytwo_bound.py`. The witness
+reserves the first 88 eligible seven-digit owners in table order and
+uses distinct seven-digit pairs in the suffix. Its 18,212,248 characters
+attain the upper bound.
