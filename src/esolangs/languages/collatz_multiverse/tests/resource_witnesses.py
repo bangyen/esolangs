@@ -31,4 +31,12 @@ def resource_tables(n: int) -> tuple[str, ...]:
             *other,
             table,
         )
+    if n == 5:
+        return (*other, "11000100011011100011000110011011")
+    if n == 6:
+        # All sixteen masks, with the two pad positions chosen for both polarities.
+        return (
+            *other,
+            "1111100001001100001010100110111000011001010111010011101101110000",
+        )
     return other
