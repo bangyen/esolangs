@@ -1,6 +1,7 @@
 """Named witnesses for the generated resource bounds."""
 
 from collections import deque
+from heapq import heappop, heappush
 from itertools import accumulate, chain, islice, product
 
 from esolangs.languages.brainif.tests.formulas import _upper_chains
@@ -103,21 +104,7 @@ def _saturated_tail_size(n: int) -> str:
             wide.add(slot)
         address += lines + 3 * (slot in active) + root_attachments * (slot == 0)
 
-    symbols = ("01", "00", "10", "11") if n == 15 else ("10", "00", "11", "01")
-    owners = ((0, 3), (1, 3), (2, 3), (3, 0))
-    last = (0, 0)
-    others = (
-        pair for pair in product(range(4), repeat=2) if pair not in (*owners, last)
-    )
-    four = tuple(symbols[a] + symbols[b] for a, b in chain(owners, others, (last,)))
-    # All four-row owners after the root occur in hidden eight-row nodes.
-    prefix = [(0, 15), (1, 15)]
-    for index in range(1, 14):
-        prefix.extend(((index, index), (index + 1, 15)))
-    prefix.extend(((14, 14), (15, 0)))
-    used = set(prefix)
-    rest = (pair for pair in product(range(16), repeat=2) if pair not in used)
-    layers = tuple(four[a] + four[b] for a, b in chain(prefix, rest))
+    layers = _ordered_octets(root_zero=n == 15)
     fresh = iter(zip(layers[::2], layers[1::2], strict=True))
     visible: list[str] = []
     available: deque[tuple[str, str]] = deque()
@@ -136,6 +123,73 @@ def _saturated_tail_size(n: int) -> str:
     return "".join(blocks)
 
 
+def _ordered_octets(*, root_zero: bool) -> tuple[str, ...]:
+    """Order four-row owners in hidden octets after the root."""
+    symbols = ("01", "00", "10", "11") if root_zero else ("10", "00", "11", "01")
+    owners = ((0, 3), (1, 3), (2, 3), (3, 0))
+    last = (0, 0)
+    others = (
+        pair for pair in product(range(4), repeat=2) if pair not in (*owners, last)
+    )
+    four = tuple(symbols[a] + symbols[b] for a, b in chain(owners, others, (last,)))
+    # All four-row owners after the root occur in hidden eight-row nodes.
+    prefix = [(0, 15), (1, 15)]
+    for index in range(1, 14):
+        prefix.extend(((index, index), (index + 1, 15)))
+    prefix.extend(((14, 14), (15, 0)))
+    used = set(prefix)
+    rest = (pair for pair in product(range(16), repeat=2) if pair not in used)
+    return tuple(four[a] + four[b] for a, b in chain(prefix, rest))
+
+
+def _six_digit_size() -> str:
+    """Attach 94 five-digit and 87 six-digit octets after the root."""
+    heads = tuple(_upper_chains(16384))
+    address = 1
+    middle = []
+    for lines, slot in heads:
+        if address + lines - 1 >= 10000:
+            middle.append(slot)
+        address += lines + 59 * (slot == 0)
+    active = {0, *sorted(middle)[:94]}
+    address = 1
+    late = []
+    for lines, slot in heads:
+        if address + lines - 1 >= 100000:
+            late.append(slot)
+        address += lines + 3 * (slot in active) + 56 * (slot == 0)
+    wide = set(sorted(late)[:87])
+    active.update(wide)
+    octets = _ordered_octets(root_zero=True)
+    pairs = list(zip(octets[::2], octets[1::2], strict=True))
+    sibling = pairs[96][0]
+    for index in range(16, 70):
+        left, other = pairs[index]
+        pairs[index] = left, sibling
+        pairs.append((other, sibling))
+    reserved = set(pairs)
+    owners = dict(zip(sorted(active), pairs, strict=True))
+    visible: dict[str, int] = {}
+    available: list[tuple[int, str, str]] = []
+    blocks = []
+    for slot in range(16384):
+        if slot in owners:
+            left, right = owners[slot]
+            if slot:
+                digits = 6 if slot in wide else 5
+                visible[left] = digits
+                for previous, price in visible.items():
+                    for pair in ((left, previous), (previous, left)):
+                        if pair not in reserved:
+                            heappush(available, (-digits - price, *pair))
+                        if left == previous:
+                            break
+        else:
+            _, left, right = heappop(available)
+        blocks.append(left + right)
+    return "".join(blocks)
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
@@ -146,6 +200,8 @@ def larger_size_witness(n: int) -> str:
         return _four_digit_tail_size()
     if n == 11:
         return _complete_eight_row_pairs()
+    if n == 18:
+        return _six_digit_size()
     if n >= 12:
         return _saturated_tail_size(n)
     return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
@@ -168,6 +224,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 17:
+    if 5 <= n <= 18:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)
