@@ -51,10 +51,14 @@ and generator before adding each language.
 - [Lorry](https://esolangs.org/w/index.php?oldid=98960): a tape machine
   where every move and loop pass burns fuel from the head's tank, and an
   empty tank is the only conditional. Inputs and the answer are depots.
-  A fuel-gated if/else (drain the tested depot so the tank holds the bit at
-  a fuelled hub; `[` enters iff 1) builds a decision tree that was correct
-  on every table to n = 3 and on random tables to n = 10, at 296,874 chars
-  for n = 10. Cut that size before building it.
+  Every test runs from depot 0, whose fuel is infinite: drain depot k so
+  the tank holds exactly the bit back home, and `[` enters iff it is 1.
+  Doubling loops fold the inputs into the row index in depot 1, and a
+  nested chain of `-->-<[` steps, one per index up to the table's last
+  change, adjusts the answer at each change. It was correct on every table
+  to n = 4 and on random tables to n = 11, at 13,795 chars for a random
+  n = 10 table and 19,145 for the largest (a change at every index, 178,238
+  steps).
 
 ### Parked
 
