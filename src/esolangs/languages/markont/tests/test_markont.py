@@ -88,3 +88,22 @@ def test_the_first_active_block_runs_and_repeats_while_active() -> None:
 def test_text_outside_the_grammar_is_rejected(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
+
+
+@pytest.mark.parametrize("n", [6, 10, 11])
+def test_ordered_pairs_fill_every_low_sweep(n: int) -> None:
+    from esolangs import Language
+    from esolangs.languages.markont.interpreter import _Machine
+    from esolangs.languages.markont.proof_formulas import execution_terms
+    from esolangs.languages.markont.tests.resource_witnesses import resource_tables
+
+    language = Language("Markont")
+    template = language.generate(resource_tables(n)[0])
+    source = language.instantiate(template, [0] * n).source
+    machine = _Machine(source, ScriptedIO())
+    steps = 0
+    while not machine.halted:
+        machine.step()
+        steps += 1
+    assert "O 1" in machine.io.getvalue().splitlines()
+    assert steps == 12 * n + 11 + 2 * execution_terms(n, template.source)["C"]

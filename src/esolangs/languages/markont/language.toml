@@ -60,30 +60,50 @@ labels = ["parameterized tree"]
 qualification = "each input is a resting BUY at 9 or none on its symbol, set to 5 above a BUY at 1; a node's SELL at 1 trades at 9 or 1, so exactly one of its level's blocks Xi > 8 and Xi < 2 runs; that block crosses only the pending order the node left on the child it selects, raising that child above 6; one block is active at a time after init, the lo blocks' start-up runs leave the book empty, and no program places a MARKET order"
 
 [resource_evidence]
+witnesses = "esolangs.languages.markont.tests.resource_witnesses:resource_tables"
 version = 2
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# A step chooses a block or places one order.  Init: 4n + 4 orders.  Each
-# level: a node's 6 steps, then its hi or lo block's 3 plus at most 2 per
-# child symbol, at most 2^(i+1).  A leaf takes 5; then the halt and print.
-expression = "4*2^n+13n+8"
-exact = false
-arities = [1, 2, 3, 5, 6]
+# At child depth d the sweep has at most c=min(2^d,2^(2^(n-d))-1)
+# nonzero symbols, C their sum. Start init with all n input BUYs counted:
+# 4n+7 steps including the root, halt and print. The node costs <=6, or
+# <=5 on the last bit. A high sweep costs <=3+c; a low sweep <=3+2c
+# minus its missing input BUY. Either contributes <=2+2c since c>=1.
+# A direct equal-child trade costs just 5. The final one-leaf costs 5.
+#
+# For n>=6 take the largest k with 2^k<=n-k. At that boundary all
+# N=2^(2^k)-1 nonzero masks fit. There are P=2^(n-k-1) upper pairs.
+# If P<N then 2P=N+1: two half-cycles cover every mask. Otherwise
+# walk all left masks cyclically and shift right by 1+i//N. Each pair
+# is unequal and distinct: by maximality of k, P<=(N+1)^2/2<=N(N-1).
+# All larger blocks are thus distinct and unequal at each split. Below
+# the boundary, every nonzero child occurs in an unequal parent (pair
+# it with zero). Every sweep attains c. The first mask is all ones
+# except row one: the all-zero path has two nonzero children until its
+# final 10 pair. Each low sweep and the final leaf realize the bound.
+expression = "12n+11+2C"
+source_terms = { names = ["C"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C sums the maximum nonzero children at each depth" }
 
 [resource_evidence.workspace]
-# At most 2^n + 2n + 1 symbols, each a price of at most 4 bits and a book
-# of at most 62 (five resting prices a side, counts below 4); at most n + 1
-# active blocks of n + 2 bits; the pc, halted and printed flags.
-expression = "66*2^n+n^2+137n+77"
-exact = false
+# The book starts with both input bids. Charge every branch's reserved
+# SELL at 9 and BUY at 7, then the probe and its chosen sweep. Unmatched
+# high sweeps add bids; each low-sweep nonmatch self-crosses. Read zeros
+# omit one initial bid, and untested ones maximize storage. The two
+# block-cursor peaks and the initial active set are priced on the same
+# feasible path. The root trade attains the maximum price widths.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.markont.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices peak order-book, price and control storage over input rows" }
 
 [resource_evidence.scaling]
 # Names of at most n letters.  A node block is at most 68 + 6n chars and

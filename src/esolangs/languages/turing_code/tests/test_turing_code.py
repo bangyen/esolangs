@@ -85,3 +85,24 @@ def test_comments_and_escapes() -> None:
 def test_malformed_programs_raise(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
+
+
+def test_decode_widens_the_live_tape() -> None:
+    from random import Random
+
+    from esolangs import Language
+    from esolangs.languages.turing_code.proof_formulas import workspace_terms
+    from scripts.benchmark import WrittenState
+
+    language = Language("Turing Code")
+    table = f"{Random(5).getrandbits(128):0128b}"
+    template = language.generate(table)
+    source = language.instantiate(template, [1] * 7).source
+    machine = _Machine(source, ScriptedIO())
+    written = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        written.sample(machine.workspace_snapshot())
+    # Mid-decode, the live tape costs one more bit than its initial contents.
+    assert written.bits == 578
+    assert workspace_terms(7, template.source)["W"] == written.bits
