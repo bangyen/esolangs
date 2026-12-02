@@ -35,9 +35,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
     rows = 1 << n
     if n == 9:
         return (f"{Random(1).getrandbits(rows):0{rows}b}", _nine_pixel_witness())
-    if n in (7, 8, 10):
+    if n in (7, 8, 10, 11, 12):
         # Distinct four- or eight-bit residuals keep the fold wide. Duplicating
-        # each bit at seven and ten forces a final physical input drain.
+        # each bit in the projected cases forces a final physical input drain.
         width = 4 if n == 7 else 8
         copies = 1 if n == 8 else 2
         residuals = range(rows // (copies * width))
