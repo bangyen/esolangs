@@ -342,7 +342,11 @@ day, has no subtraction, so a branch, once entered, is never left.
 !dragon!eater!67!loves!eating!children!, also admitted that day, has no
 I/O: inputs are template setters and the start queue is dumped at halt;
 its generator never emits `:`, whose copy-or-share reading the page
-leaves open.
+leaves open. The 2026-12-02 screens admitted Lorry. Or+3 and Shinjusō run
+Bitwise Cyclic Tag and Thue constructions unchanged. Binary Minsky
+machine's only branch, a restart, never halts: each pass fails at the same
+command with its registers doubled (all 5,005,084 restarting programs to
+length 11).
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how
