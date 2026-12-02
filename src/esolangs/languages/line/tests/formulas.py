@@ -85,6 +85,14 @@ def _pixels(n: int, _: str) -> int:
                 # count one lane per incoming edge (four masks give six edges).
                 fold_units = max(54 * (22 + 144 + 2 * 38), 62 * (22 + 144 + 2 * 34))
                 continue
+            if n == 8 and kept == tuple(range(7)):
+                # Level widths are at most 1,2,4,8,16,16,4,2,2:
+                # only four projected rows remain at depth five. Each
+                # source needs at most two lanes, and the final ignored
+                # read has one outgoing edge per source.
+                lanes = 2 + 4 + 8 + 16 + 32 + 32 + 8 + 2
+                fold_units = 126 * (22 + 8 * 24 + 2 * lanes)
+                continue
             trailing = n - kept[-1] - 1
             drain = ">" + "i" * trailing + "<" if trailing else ""
             zero = {_chain(drain + leaf, nothing) for leaf in ("o", "+o")}
