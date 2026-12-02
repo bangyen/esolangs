@@ -48,27 +48,42 @@ and generator before adding each language.
 
 ### Candidates
 
-The 2026-12-01 uncategorized screen kept six. Each has a hand-traced XOR
-on stated semantics and no outside implementation across its revisions;
-none has an executed probe yet.
+The 2026-12-01 uncategorized screen kept six. None has an outside
+implementation in any revision. Each passed an executed probe the same day:
+a scratch interpreter and an each-input-once generator gave 0 wrong rows on
+every table through n = 3 plus sampled larger ones, a broken generator was
+caught, and every reading whose flip changes answers is settled by a page
+quote or example. Build the novel ones first.
 
 - [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) (rev. 68872):
   reversible mirror grid; `@` halting is settled only by examples.
+  Reversibility forbids merging paths, so the generator is a decision tree
+  (2^(n+1) - 1 rows) and needs `sharing_exempt` or a merge keyed on a
+  stored bit.
 - [Backstroke](https://esolangs.org/wiki/Backstroke) (rev. 203257): a
   reversible program that permutes its own instructions; the answer is the
-  instruction left at a fixed position.
+  instruction left at a fixed position. The probe's multiplexer pulls
+  operands from a storage block with n + 2^n + 3 wide neighborhoods, ~4^n
+  characters (27,836 at n = 6); a build needs a smaller design.
 - [Combientièm](https://esolangs.org/wiki/Combienti%C3%A8m) (rev. 109107):
   a (character, mode) dictionary rewritten Forth-style, no I/O; each input
-  names the word it redefines.
+  names the word it redefines. Each node rebinds the two input characters
+  to its children.
 - [HydraLoop](https://esolangs.org/wiki/HydraLoop) (rev. 72393): lists of
   lists whose only conditional is a loop over a possibly empty list; total,
-  no I/O, no examples on the page.
+  no I/O, no examples on the page. Novelty is weak: the probe generator is
+  an ordinary flag program of item-loop `if`s and never uses the hydra
+  loop (the IEBEL failure).
 - [Markont](https://esolangs.org/wiki/Markont) (rev. 138325): order-book
   crossings gate `when` blocks; the answer channel, a symbol's last trade
-  price, appears only in the example.
+  price, appears only in the example. The example settles the matching
+  rules (trade at the resting order's price, best price first); the
+  generator keeps exactly one block active, so the arbitrary choice never
+  matters.
 - [StackFlow](https://esolangs.org/wiki/StackFlow) (rev. 70334): popping a
   symbol runs its push rules; output is a never-popped stack the page says
-  implementations "should" print.
+  implementations "should" print. Only pushed symbols print (stated); each
+  read stages both continuations on two stacks before popping the input.
 
 Held on one unstated reading each: Longplayer (initial tape), Functress
 and Tuesday (the result is the final expression; Tuesday's XOR also
