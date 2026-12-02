@@ -129,11 +129,11 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.line.tests.formulas:_pixels"
-exact = [6, 7, 8, 9, 10, 11, 12]
-arities = [6, 7, 8, 9, 10, 11, 12]
+exact = true
+arities = [6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 6
 unit = "pixels"
-description = { growth = "linear", claim = "at most", template = "{claim} {unit} from n={first}: {formula}", formula = "Pareto boxes over projected input sets and fold bounds (exact at n=6..12)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit} from n={first}: {formula}", formula = "5896000, 12756800, 23976000, 50190400 at n=6..9, then 400(960·2^⌊(n−10)/2⌋−2)(272·2^⌊(n−9)/2⌋−2)" }
 
 [semantic_evidence]
 version = 1

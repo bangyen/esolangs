@@ -540,6 +540,8 @@ _WITNESS_BAND = {
     ("Line", 10): "medium",  # 17 s to materialize the scaling corpus.
     ("Line", 11): "medium",  # 4.4 s over drawn scanlines.
     ("Line", 12): "medium",  # 9.1 s over drawn scanlines.
+    ("Line", 13): "medium",  # 5.6 s over drawn scanlines.
+    ("Line", 14): "medium",  # 11.7 s over drawn scanlines.
     ("Circuit Diagram", 11): "medium",
     ("Back", 15): "medium",
     ("Back", 16): "medium",

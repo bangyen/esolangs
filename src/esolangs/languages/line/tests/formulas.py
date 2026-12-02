@@ -113,6 +113,11 @@ def _nine_fold_units() -> int:
 
 def _pixels(n: int, _: str) -> int:
     """Bound projected shapes with one globally consistent ignored-input budget."""
+    if n >= 10:
+        # Each pair of prefix forks doubles both normalized dimensions.
+        # The four dominating boxes and the attaining fold are proved in
+        # docs/proofs/line-sharing.md.
+        return _UNIT**2 * ((960 << ((n - 10) // 2)) - 2) * ((272 << ((n - 9) // 2)) - 2)
     # A physical ignored read cannot pad several stems and the drain.
     # This restricts the old envelope, retaining its O(2**n) ceiling.
     nothing: Box = (0, 0, 0, 0)
