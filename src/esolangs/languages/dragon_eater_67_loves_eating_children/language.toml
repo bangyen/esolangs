@@ -25,6 +25,8 @@ notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1

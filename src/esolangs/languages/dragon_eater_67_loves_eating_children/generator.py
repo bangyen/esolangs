@@ -8,8 +8,7 @@ child and leaves ``W_i = [W_i+1]``.  A leaf marks L.  The tail walks to
 ``W_n`` and, iff L is marked, leaves S holding one empty queue: the dump
 ``[[]]`` is 1 and ``[[[...`` is 0.
 
-A constant subtree in ``W_i`` takes the shorter of two equivalent forms: drop M
-and F at each level, or discard ``W_i``'s contents and rebuild the chain.
+A constant subtree in ``W_i`` drops M and F at each level.
 Equal halves skip the tests.  Generation and source are O(T).
 
 Size:
@@ -42,12 +41,11 @@ _LAST = {(0, 0): "..", (1, 1): ",", (0, 1): "", (1, 0): "[,,!],"}
 def _constant(bit: int, levels: int) -> str:
     """Leave the current ``W`` a chain ``levels`` deep whose last front answers ``bit``.
 
-    ``levels`` counts the ``W`` queues from this one down to ``W_n``.
+    ``levels`` counts the ``W`` queues from this one down to ``W_n``; M and F
+    drop at each level.
     """
     m = levels - 1
-    drop = ",,v" * m + _LAST[bit, bit] + "^" * m
-    rebuild = ",,," + "!v" * m + ("!v!^" if bit else "!") + "^" * m
-    return _cancel(min(drop, rebuild, key=len))
+    return _cancel(",,v" * m + _LAST[bit, bit] + "^" * m)
 
 
 def _cancel(source: str) -> str:
