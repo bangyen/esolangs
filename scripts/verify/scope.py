@@ -86,15 +86,20 @@ def diff_paths(root: Path, *args: str) -> list[str] | None:
 def changed_files() -> list[str]:
     """Return the repo-relative paths this branch changed, or [] if unknown.
 
-    Prefers local ``main`` so unpushed integrated work is not attributed
-    to this branch; tries ``origin/main`` and the last commit if absent.
+    Prefers ``VERIFY_BASE`` (the pre-push hook sets it to the remote's sha),
+    then local ``main`` so unpushed integrated work is not attributed to
+    this branch, then ``origin/main`` and the last commit.  Without the
+    first, a push from ``main`` diffs ``main...HEAD``, which is always empty,
+    and runs the whole tree.
     Uncommitted work counts too -- the point is to check the tree in hand, not
     only what has been committed.  An empty list means "could not tell", which
     callers must read as "run everything".
     """
     names: list[str] = []
     known = False
-    for ref in ("main...HEAD", "origin/main...HEAD", "HEAD~1"):
+    base = os.environ.get("VERIFY_BASE", "")
+    pushed = (f"{base}...HEAD",) if base else ()
+    for ref in (*pushed, "main...HEAD", "origin/main...HEAD", "HEAD~1"):
         paths = diff_paths(ROOT, ref)
         if paths is not None:
             names = paths
