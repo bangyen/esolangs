@@ -152,7 +152,7 @@ def parameterized_ids(*, catalog: Catalog | None = None) -> frozenset[str]:
 _WIKI_SAFE = "_-.~()*!'+,;=:@&$"
 
 
-def wiki_url(name: str) -> str:
+def wiki_url(name: str, *, catalog: Catalog | None = None) -> str:
     """Return the esolangs.org page for a language's display name.
 
     One function because there were two constructions -- :func:`describe`
@@ -165,7 +165,11 @@ def wiki_url(name: str) -> str:
             f"a language name must be a string, got {type(name).__name__}"
         )
     try:
-        slug = quote(str.__str__(name).replace(" ", "_"), safe=_WIKI_SAFE)
+        title = str.__str__(name)
+        declaration = get_catalog(catalog).languages.get(title)
+        if declaration is not None:
+            title = declaration._wiki_title or title  # noqa: SLF001 - catalog metadata
+        slug = quote(title.replace(" ", "_"), safe=_WIKI_SAFE)
     except UnicodeEncodeError as error:
         raise ArgumentError("language names must be valid UTF-8 text") from error
     return f"https://esolangs.org/wiki/{slug}"

@@ -233,20 +233,103 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # so >=116-10^2 repeat edges are short. If all three are
 # inactive, the fourth head is also short. Thus >=11 are
 # short, yielding 14621+21-11=14631.
+# At n=11 maximum N=531. Fixed chars are 15684-28d for deficit
+# d. A dropped read leaves <=275 nodes and adds <=3584 chars.
+# Internal matching elides >=265-d, so d>=8 is shorter. For
+# d<=7 all 16 four-row labels remain and attach (15 matches
+# permit <=240 pairs). The two-row layer and out_0 add five
+# elisions, and the high layers add >=255-d. Thus at most
+# 787-d gotos remain, enough to rule out d>=4.
+# For d=1..3 the first four-row label is short with >=30-2d
+# gotos; its first two-row child adds six short gotos. The
+# first 55 high heads fit below line 1000: at most 2^i can
+# start at depth i, taking <=3(9-i)+1 lines each. The 54
+# preceding chains take <=819+54 lines; all attachments add
+# <=110. Thus there are >=54 more non-wide gotos, ruling out
+# all three deficits even if other goto targets use four digits.
+# In the full graph all 256 eight-row pairs and 16 four-row
+# pairs occur. Restore any second elided edge for the upper
+# price. There are 787 gotos, with 31 to each four-row label,
+# seven to each two-row label, three to out_0, four to out_1,
+# one to done and one to each nonroot high head. Each high
+# chain's position depends only on how many lower attachments
+# precede it. Count those placements with _eleven_chars in
+# tests/formulas.py. Its relaxed maximum, 28113, is attained.
+# At n=12..14 let P=2^(n-4). The full graph has N=2P+275
+# and 28N+816 fixed chars. All normal targets fit four digits.
+# A skipped layer leaves at most the preceding arity's nodes
+# and adds at most 7168,14336,21504 read chars respectively.
+# The maximum copied-layer width times the skipped count is
+# 256,512,768, attained with eleven kept inputs.
+# Both a skipped layer and OR are shorter at the raw price.
+# Internal half-matching gives >=P+137-d elisions for deficit d.
+# For d<=7 the complete four- and two-row targets and out_0
+# remove eleven more. Against the full raw price, d>=8 loses
+# >=176 chars, and d<=7 loses >=44d. The root's four- and
+# two-row targets save >=72-4d digits, enough for d=2,3.
+# At d=1 the first 29 high heads fit below 1000: at most 2^i
+# start at depth i, with <=34-3i base lines per chain. The
+# first 28 chains use <=28*34-3*86 base lines and <=194
+# attachment lines. The 28 nonroot heads save the remaining
+# digits, giving at least 140 chars lost at any deficit.
+# At full count k>=128 eight-row labels attach. The P-1 high
+# matches plus 21 below k leave 3P+531-k gotos after restoring
+# double elisions. Price all eight-row targets at four digits.
+# Every eight-, four- or two-row attachment adds three net lines.
+# _saturated_tail_chars counts address losses until the skeleton
+# reaches line 1000, relaxing every choice after that point.
+# The losses are at least 140,129,120 and k=128 attains each cap.
+# At n=15..17 targets can use five digits. Dropping a read
+# lowers the node count to the preceding arity's maximum and
+# adds at most 28672,57344,114688 read chars. For deficit d>=29
+# internal half-matching prices at most raw+187-45d, where
+# raw=28(2P+275)+816+17(3P+403). This is below the witnesses.
+# With d<=28 the four- and two-row layers stay complete, and
+# eight-row matches >=16 through d=15 and >=15 beyond. With
+# k eight-row attachments the price is <=raw-45d
+# -17max(0,k-128)+17[d>=16]. At d=1 all high parents still
+# follow (at most one h4 or h3 slot is absent), saving 17 more.
+# The first P-d high heads start no later than the full tree
+# starts +3min(head,k)+110: greedy matches leave at most half
+# the child names heading chains in each layer. An additional
+# k can pass at most one head per cut (heads >=4 lines apart)
+# so k=128 gives the greatest raw price minus high digit loss.
+# Those losses are >=950,671,523 at n=15..17. The root also loses
+# max(0,108-6d). This rules out all deficits.
+# At full count normalize double elisions. Out of k>=128
+# attached eight-row names let e start below 10000. Among the
+# R=P-k nonactivating pairs, at most (k-e)^2 use two wide names
+# and k^2-e^2 use any, giving two address-loss terms.
+# For high heads frontload those e attachments. Each adds
+# three net lines. Retain the two lower root attachments,
+# whose names lose 114 digits, and either keep out_0 on the
+# root chain or price it late. Other early lower labels lose
+# >=7 digits apiece and can push at most three high heads
+# across the cuts per label. Early out_0 away from the root
+# requires both lower attachments: before 1000 their loss
+# is >=76 against at most 39 heads shifted by its 50 lines;
+# after 999 only the 10000 cut is affected (<=13 heads).
+# Removing a late attachment leaves the next head past the
+# last cut, since it restores a goto at the original start.
+# Thus the early lower labels cannot improve the relaxed
+# price. _five_digit_chars counts both root-out_0 choices
+# and visible pair losses. It peaks at k=128, with e=82,65,38.
+# At n=15 out_0 follows the root; at n=16,17 it follows late.
+# The witnesses attain 233399,452819,891243 chars.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
-    { through = 10, expression = "S" },
+    { through = 17, expression = "S" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
 source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤10" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤17" }
 
 [semantic_evidence]
 version = 1

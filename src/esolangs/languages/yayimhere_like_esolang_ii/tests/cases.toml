@@ -1,0 +1,11 @@
+[[spec_triggers]]
+program = "^i"
+stdin = ""
+expect = "ProgramError"
+claim = "a caret with only one operand"
+
+[[spec_triggers]]
+program = "i"
+stdin = "Ā"
+expect = "HaltError"
+claim = "the input character is outside the byte range"

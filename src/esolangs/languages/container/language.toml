@@ -111,19 +111,25 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # family at 1010. The one-defect census attains 1013 at row 62.
 # At n=7 the first four omitted steps bound all four-or-more-defect
 # tables below 1644. The pruned census checks the remaining three families.
+# At n=8, seven defects already make the threshold shorter than 2904.
+# The tree bound counts dyadic blocks with interior defects, charging
+# dirty relays to the child references they suppress. It excludes up
+# to five defects. Exact tree prices for the remaining six-defect
+# profiles cap the default race at 2904.
 # The threshold envelope prices one-letter variable names through n=25.
 cases = [
     { through = 1, expression = "164" },
     { through = 5, expression = "72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T)" },
     { through = 6, expression = "1013" },
     { through = 7, expression = "1644" },
+    { through = 8, expression = "2904" },
     { expression = "72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T)" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤7" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤8" }
 
 [semantic_evidence]
 version = 1

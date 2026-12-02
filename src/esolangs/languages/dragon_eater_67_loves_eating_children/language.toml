@@ -1,0 +1,113 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-01T21:00:00+00:00
+
+[catalogue]
+sharing_exempt = "the inline tree nests each body under its parent's brackets; there are no named calls or arbitrary target jumps for a local subtree-sharing rule"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.last_level_forms_20261201]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 8965, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-01
+construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
+notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `,`, 00: `..`, 10: `[,,!],`): 8965 chars against 12404 for full nodes whose one-leaf marks L (n=10 random 1847); 653 against 860 at n=6"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 218
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 8965
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_page_infinite_loop_example_never_halts",
+    "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_swap_enqueues_the_second_queue_first",
+    "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_duplicate_enqueues_independent_copies",
+    "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_bracket_loops_while_the_front_is_non_empty",
+]
+
+[proof_status]
+labels = ["parameterized tree"]
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; no program emits : or ;, moves above the start queue or dequeues an empty queue"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
+witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# The 17n-3 load runs once; parity takes a tested branch at every level,
+# then the tail's marked walk and the dump.
+expression = "32n - 9"
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# The rendered start queue holds the n-level chain; parity keeps every
+# level's flags until its node runs.
+cases = [
+    { through = 1, expression = "198" },
+    { through = 2, expression = "328" },
+    { expression = "161n+5" },
+]
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# Load 17n-3 and tail 2n+3 around the tree.  The worst last-level node is
+# 6 chars (10), the worst pair under one node {10, 00} costs 26, and each
+# level above adds 18 plus two distinct worst children: 11T-18.  Maximum
+# over every table through n = 4 (65,536 at n = 4).
+cases = [
+    { through = 1, expression = "25" },
+    { expression = "11*2^n+19n-18" },
+]
+exact = true
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }
+"00001100" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 84, "5" = 84, "6" = 80, "7" = 80 }, source_units = 102 }
+"00110110" = { commands_by_row = { "0" = 76, "1" = 76, "2" = 84, "3" = 84, "4" = 74, "5" = 81, "6" = 87, "7" = 85 }, source_units = 118 }
+"0110" = { commands_by_row = { "0" = 43, "1" = 49, "2" = 55, "3" = 54 }, source_units = 60 }
+"01101001" = { commands_by_row = { "0" = 72, "1" = 79, "2" = 85, "3" = 83, "4" = 85, "5" = 83, "6" = 76, "7" = 83 }, source_units = 119 }
+"0110100110010110" = { commands_by_row = { "0" = 101, "1" = 109, "2" = 115, "3" = 112, "4" = 115, "5" = 112, "6" = 105, "7" = 113, "8" = 115, "9" = 112, "10" = 105, "11" = 113, "12" = 105, "13" = 113, "14" = 119, "15" = 116 }, source_units = 218 }
+"1101001101101101" = { commands_by_row = { "0" = 112, "1" = 112, "2" = 103, "3" = 111, "4" = 107, "5" = 107, "6" = 116, "7" = 116, "8" = 103, "9" = 111, "10" = 117, "11" = 114, "12" = 116, "13" = 116, "14" = 107, "15" = 115 }, source_units = 207 }
+"11111110" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 84, "5" = 84, "6" = 87, "7" = 85 }, source_units = 105 }

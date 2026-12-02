@@ -368,7 +368,12 @@ class TestWikiUrlsAreUsable:
             assert esolangs.describe(name).wiki_url == wiki_url(name)
 
     @pytest.mark.parametrize(
-        "name", [n for n in esolangs.list_languages() if set(n) & set("()*~ ")]
+        "name",
+        [
+            name
+            for name, lang in LANGUAGES.items()
+            if lang._wiki_title is None and set(name) & set("()*~ ")
+        ],
     )
     def test_the_readable_ones_stay_readable(self, name: str) -> None:
         """Parentheses and ``*`` are legal in a path and all answer 200."""

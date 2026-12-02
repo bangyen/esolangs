@@ -28,7 +28,10 @@ _RASTER = {"codels", "pixels"}
 
 def _raster_area(program: object) -> int:
     assert isinstance(program, Raster)
-    return len(program.rows) * len(program.rows[0])
+    # Measure drawn scanlines directly when the raster has a greyscale backing.
+    grey = program._grey_rows()
+    rows = program.rows if grey is None else grey
+    return len(rows) * len(rows[0])
 
 
 FORMULAS = ledger_formulas("scaling")

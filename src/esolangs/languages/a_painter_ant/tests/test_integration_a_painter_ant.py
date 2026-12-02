@@ -8,7 +8,7 @@ import pytest
 
 import esolangs
 from esolangs._bindings import runs
-from esolangs.registry import Catalog
+from esolangs.registry import LANGUAGES, Catalog
 from esolangs.runtime._lifecycle import HALTED_REPORT, Completion
 from esolangs.runtime.io import ScriptedIO
 from tests.support.cli_support import _program, call_both, call_main
@@ -52,11 +52,15 @@ class TestPrintedCommandsCanBePasted:
 
 
 def test_a_painter_ant_is_the_one_that_cannot_be_stepped() -> None:
-    """Stated as data: three million steps leave it with no output."""
+    """Stated as data: three million steps leave it with no output.
+
+    An exact-repeat language writes as it runs, so stepping still shows it.
+    """
     unsteppable = [
         n
         for n in esolangs.list_languages()
         if not esolangs.describe(n).steppable_to_answer
+        and not LANGUAGES[n].runtime.capabilities.complete_on_exact_repeat
     ]
     assert unsteppable == ["A Painter Ant"]
 

@@ -12,48 +12,6 @@ from esolangs.registry import LANGUAGES
 from esolangs.runtime._program import Program
 from tests.support.reference import REFERENCE
 
-# The wiki's street shape: a two-wide road with the instructions in the
-# southern lane, walled all round.  ``C`` starts the car, ``^`` increments
-# the CPth cell, ``O`` prints it, ``;`` halts.
-STREETCODE = "+-----+\n|     |\n|C^^O;|\n+-----+"
-
-# The same street, writing cells 0 and 2 and stepping over cell 1: "=" moves
-# CP right without touching the cell it leaves.
-STREETCODE_GAP = "+------+\n|      |\n|C^==^;|\n+------+"
-
-# The wiki's truth machine: read a bit, and on 0 print it once and halt.
-FLOWCHART_TRUTH_MACHINE = "\n".join(
-    [
-        "       ( )──┐        ",
-        "           / /       ",
-        "            │        ",
-        "(( ))─\\ \\──< >┬─\\ \\─┐",
-        "              │     │",
-        "              └─────┘",
-    ]
-)
-
-# The wiki's cat: the upper loop reads bits onto a deque, the lower pops
-# them back off and prints them.
-FLOWCHART_CAT = "\n".join(
-    [
-        "( )──┐   ",
-        "  ┌─/ /─┐",
-        "  │  │  │",
-        "  │\\[ ]/│",
-        "  │  │  │",
-        "  └─< >─┘",
-        "     │   ",
-        "  ┌/{ }\\┐",
-        "  │  │  │",
-        "  │ \\ \\ │",
-        "  │  │  │",
-        "  └─< >─┘",
-        "     │   ",
-        "   (( )) ",
-    ]
-)
-
 # The wiki's prime tester, repaired: a four-bit input port drives a tree of
 # gates whose output bit is set for exactly the primes below 16.
 CIRCUIT_PRIME_TESTER = "\n".join(
@@ -117,7 +75,6 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
         "Bitwise Cyclic Tag",
         "Cyclic tag",
         "LaserFuck",
-        "ArrowQueue",
         "Back",
         "Stisp",
     }
@@ -136,7 +93,7 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
 # reasons the one above does, and
 # ``_check_protocol`` in ``test_vm_protocol.py`` locks it
 # against the traits in both directions.
-NEVER_SELF_HALTS = frozenset({"A Painter Ant", "Suffolk"})
+NEVER_SELF_HALTS = frozenset({"A Painter Ant", "Suffolk", "kxgxyo"})
 
 # language-owners: ["LaserFuck"]
 # LaserFuck's ``run`` draws the laser's initial heading at random when it
@@ -156,11 +113,8 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "6-5": ("55A", ""),
     "A Painter Ant": ("Pnn", ""),
     "Algebraic Programming Language": ("a + 1", "41\n"),
-    "AddSubJump": ("-1 1 -1 -7", ""),
     "Alight": ("begin;var c;set c 65;out c;end;", ""),
-    "ArrowQueue": ("~*+", "0"),
     "BFStack": (">+.", ""),
-    "SStack": ('"65/a":a:', ""),
     "Back": ("-*", ""),
     "Befunge": ("99*.@", ""),
     "B-tapemark": (">OK!", ""),
@@ -178,10 +132,8 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     # VM test asserts exactly that of "A=0:\n+1 A>=0"); the empty program
     # is the one that reaches a halt.
     "Container": ("", ""),
-    "Crement": ("+J 0 0", ""),
     # The wiki's truth machine, which halts only on a zero: the "1"
     # branch loops forever, so the halting input is the one to sweep.
-    "CV(N)(C)": ("soθɰ̊oθʋi", "0\n"),
     "Deadfish": ("iissso", ""),
     "HQ9+": ("h+q", ""),
     "Nope.": ("", ""),
@@ -192,13 +144,11 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Eval": ("0+.", ""),
     "FALSE": ("'A,", ""),
     "Fargo": ("$", "0\n"),
-    "Flowchart": (FLOWCHART_TRUTH_MACHINE, "0\n"),
     "Forþ": ("65.", ""),
     # Conway's two-fraction addition, which halts once no 2 is left.
     "FRACTRAN": ("2^3*3 3/2", ""),
     "Fish": ("23+n;", ""),
     "Grapheme": ("FAFY", ""),
-    "Home Row": ("ak;", ""),
     # A corrected truth machine (the wiki's own is inverted -- see the
     # interpreter's module docstring), on the input that halts: the "1"
     # branch loops forever.
@@ -213,16 +163,17 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "SLOW ACV MAMMALIAN": ("SEED SEED SEED CONSUME PRONOUNCE", ""),
     "Smallfuck": (">>*", ""),
     "Smu": ("(|+|+++|)", ""),
-    "Streetcode": (STREETCODE, ""),
     "Super SNUSP": ('"65.', ""),
     "Suffolk": ("!" * 66 + "<.", ""),
     "Taglate": ("abc\ni", ""),
     # One rule that prints and deletes its match, so the state empties.
     "Thue": ("a::=~A\n::=\na", ""),
-    "thisthat": ("▣─■═◇", ""),
     "Underload": ("(Hi)S", ""),
     "Unlambda": ("`.Ai", ""),
     "Unsquare": ("Io", ""),
+    # language-owners: ["Yayimhere-like esolang II"]
+    # The generated selector exceeds the lifecycle sweep's 1,000-step budget.
+    "Yayimhere-like esolang II": ("i", "A"),
 }
 
 

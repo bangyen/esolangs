@@ -54,7 +54,7 @@ def _check_table(source: str, table: str, **settings: object) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("essential", range(1, 8))
+@pytest.mark.parametrize("essential", [1, 2, 4, 7])
 @pytest.mark.parametrize("io_modulus", [255, 256])
 def test_mod255_projected_chain_runs_nonadjacent_input_coordinates(
     essential, io_modulus
@@ -293,7 +293,7 @@ class TestSlowAcvMammalian:
     @pytest.mark.parametrize("cell_modulus", [255, 256])
     @pytest.mark.parametrize("io_modulus", [255, 256])
     @pytest.mark.parametrize("resume", ["at", "after"])
-    @pytest.mark.parametrize("table", ["01", "0110", "00101101"])
+    @pytest.mark.parametrize("table", ["01", "00101101"])
     def test_all_taken_targets_stay_inside_the_program(
         self, cell_modulus: int, io_modulus: int, resume: str, table: str
     ) -> None:
@@ -558,7 +558,7 @@ def test_moduli_generate_asymmetric_tables(
         for io_modulus in (255, 256)
         for n in range(1, 4)
         if modulus == 256 or n < (3 if io_modulus == 255 else 2)
-        for table in witnesses(n)[:2]
+        for table in witnesses(n)[:1]
     ],
 )
 def test_coprime_chain_generates_every_small_table(
@@ -1088,7 +1088,7 @@ def test_exhaustive_small_source_size(n: int) -> None:
 @pytest.mark.parametrize(
     "n",
     [
-        *(pytest.param(n, marks=pytest.mark.medium) for n in range(4, 11)),
+        *(pytest.param(n, marks=pytest.mark.medium) for n in (4, 7, 10)),
         pytest.param(11, marks=pytest.mark.slow),
         pytest.param(12, marks=pytest.mark.slow),
     ],

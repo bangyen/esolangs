@@ -1,0 +1,93 @@
+[curation]
+backlinks = 0
+admitted = 2026-12-01T23:07:03+00:00
+
+[audits]
+blind_reimplementation = 2026-12-01
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 5417
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.crossed]
+kind = "measurement"
+witness = { arity = 4, rule = "parity" }
+source = { value = 5417, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-01
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "The first two bits choose one of two crossed cofactors, each emitted once."
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_identity_echoes_bytes_and_halts",
+    "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_all_two_input_truth_tables",
+    "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_crossed_subtrees",
+]
+
+[proof_status]
+labels = ["tree"]
+qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+witnesses = "esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.scaling]
+# Leaves cost 563 characters; plain nodes 69. The crossed template costs
+# 497 and replaces three nodes, so charge each plain or crossed fragment
+# to a distinct internal node at 497 characters.
+expression = "1060*2^n-495"
+exact = false
+arities = [1, 2, 3, 4]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.execution]
+# Each input uses one fixed continuation (or half of the crossed pair).
+# All numerals in a traversed node or a leaf are from fixed bounded sets.
+expression = "1200n+12000"
+exact = false
+arities = [1]
+first = 1
+unit = "steps"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# Each transition allocates at most four nodes, and every reference fits in
+# n+20 bits by the source and execution bounds. The spines store at most
+# one additional reference per step.
+expression = "2000000(n+1)^2"
+exact = false
+arities = [1]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 11571, "1" = 11571, "2" = 11571, "3" = 11571, "4" = 11656, "5" = 11656, "6" = 11741, "7" = 11791 }, source_units = 2563 }
+"00001100" = { commands_by_row = { "0" = 11571, "1" = 11571, "2" = 11571, "3" = 11571, "4" = 11691, "5" = 11691, "6" = 11671, "7" = 11671 }, source_units = 1965 }
+"00110110" = { commands_by_row = { "0" = 11641, "1" = 11641, "2" = 11691, "3" = 11691, "4" = 11726, "5" = 11776, "6" = 11776, "7" = 11756 }, source_units = 3793 }
+"0110" = { commands_by_row = { "0" = 11587, "1" = 11637, "2" = 11637, "3" = 11617 }, source_units = 2461 }
+"01101001" = { commands_by_row = { "0" = 12221, "1" = 12271, "2" = 12271, "3" = 12251, "4" = 12257, "5" = 12237, "6" = 12237, "7" = 12287 }, source_units = 2889 }
+"0110100110010110" = { commands_by_row = { "0" = 12345, "1" = 12395, "2" = 12395, "3" = 12375, "4" = 12395, "5" = 12375, "6" = 12375, "7" = 12425, "8" = 12381, "9" = 12361, "10" = 12361, "11" = 12411, "12" = 12361, "13" = 12411, "14" = 12411, "15" = 12391 }, source_units = 5417 }
+"1101001101101101" = { commands_by_row = { "0" = 11800, "1" = 11800, "2" = 11850, "3" = 11900, "4" = 11780, "5" = 11780, "6" = 11830, "7" = 11830, "8" = 11850, "9" = 11900, "10" = 11900, "11" = 11880, "12" = 11830, "13" = 11830, "14" = 11880, "15" = 11930 }, source_units = 7653 }
+"11111110" = { commands_by_row = { "0" = 11606, "1" = 11606, "2" = 11606, "3" = 11606, "4" = 11691, "5" = 11691, "6" = 11776, "7" = 11756 }, source_units = 2563 }

@@ -32,8 +32,6 @@ Exceptions and per-language notes:
 - Unsquare uses Unicode character codes where input framing is unspecified.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
-- Streetcode's four-way junction is an implementation convention: the source
-  specifies only a two-road choice.
 
 - NQ ignores input whitespace; `R` reads through EOF. Empty-queue reads
   and writes fail. The cyclic-tag example switches `>1` to `>0`.
@@ -95,7 +93,6 @@ DFS; test-only oracles may.
 The removed screen script recorded permuted tables, not admissible reorders
 under a fixed template and fill mapping.
 
-- Flowchart must read in order.
 - BrainIf must read in order.
 - SLOW ACV MAMMALIAN must read in order.
 
@@ -186,7 +183,6 @@ readout set.
 
 Earlier seventeen-input constructions:
 
-
 - The address-independent window conflict graph has independence number
   8 and chromatic number 12. State conditioning can attain eight clean
   meanings per address with four interval states, at additional routing
@@ -240,16 +236,14 @@ establish an exponent.
 #### Sharing repeated subtables
 
 The canonical sharing rule applies unless a measurement or a construction
-exemption covers it. SStack's repeated-node potential is 24.6% at n=5, but
-its reachable folds save 4.8%. Boolfuck's potential is 2.5% at n=5.
+exemption covers it. Boolfuck's potential is 2.5% at n=5.
 Piet strips have no jump to a shared subtable. Line and Circuit Diagram
 compare complete layouts by emitted area. Their standalone proofs describe
 the constructions and witnesses
 ([Line](proofs/line-sharing.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md)).
 
-thisthat and Back have construction exemptions supported by their
-admission tests.
-Home Row, ROTfuck and Dimensional use lookups without decision-tree nodes.
+Back has a construction exemption supported by its admission tests.
+ROTfuck and Dimensional use lookups without decision-tree nodes.
 
 #### Ignored inputs and constants
 
@@ -297,7 +291,7 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 118 languages.
+The collection has 97 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -338,7 +332,17 @@ route's alone. Its inputs must arrive as the Boolean contract's fixed
 per-bit strings: Tamerlane, whose rewrites need driver-built queries, was
 screened out on 2026-11-17. Numlist was screened out on 2026-11-29: a uniform,
 spaceless pair changes one instruction, and the pointer is its only state,
-so each input is one branching-program node and XOR is out of reach.
+so each input is one branching-program node and XOR is out of reach. The
+2026-12-01 reserve screen kept one of twelve: XMLfuck, FastBrain,
+Brainfive, Brаinfuck and 诗(PSTF) run brainfuck constructions, Gridify
+respells Befunge, Methylmercury and Helo PkmnQ give S as a fixed
+combinator macro, and NoGolfersLand, ASCII @ and You wait here translate
+script or register-machine commands directly. kxgxyo, admitted the same
+day, has no subtraction, so a branch, once entered, is never left.
+!dragon!eater!67!loves!eating!children!, also admitted that day, has no
+I/O: inputs are template setters and the start queue is dumped at halt;
+its generator never emits `:`, whose copy-or-share reading the page
+leaves open.
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how
@@ -351,6 +355,23 @@ to a general-purpose host (renamed Python, C++, Java, Lua, Batch or BASIC;
 LOLScript, AggressionAplo) or to other languages' runtimes (Basilisk)
 fixes nothing of its own and fails the same way (user, 2026-11-18; no
 member is affected).
+
+A first implementation's generated answers may not depend on a reading
+the page leaves open. Edge cases may be judgment calls: EOF, limits,
+invalid input, the printing format of values and lexical matters. Any
+other call is settled only by a verbatim page quote that states it or a
+page example whose stated output the other reading fails; an inference,
+however natural, is not a statement. Uniquely determined repairs count
+as settled, and so does a call the repository implements both ways as
+dialects with a working generator for each. The test is executed: flip
+an unsettled call in the interpreter and run the generated programs on
+every row through n = 3 plus sampled larger tables; a wrong answer or a
+failed run removes the language. The 2026-11-30 audit removed 25:
+AddSubJump, Aprknia,
+ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C),
+Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ,
+Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML,
+Thing of Shock and thisthat. Fame admissions are exempt.
 
 Nor does the first-implementation route admit a token substitution of a
 collected language: a fixed bijection between command tokens (whitespace
@@ -371,8 +392,8 @@ This rule applies retroactively and exempts fame admissions.
 
 Scaling removes: an uncapped generator whose `O(T)` generation time and
 emitted size are neither proved nor ruled out by a language lower bound
-takes its language with it (Unary and Ascenic keep theirs on proved
-bounds; Malbolge's cap leaves no asymptotic question). Adopted 2026-10-21;
+takes its language with it (Unary keeps its on proved bounds;
+Malbolge's cap leaves no asymptotic question). Adopted 2026-10-21;
 Vandevelo was removed under it. It is the one ground that depends on the
 repo's work.
 
@@ -417,7 +438,8 @@ at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 Bytemap, removed on 2026-09-27 for undefined byte order, division faults
 and 8bpp images, was readmitted on 2026-11-17: no example depends on byte
 order (ruled big-endian, grid order), a zero divisor halts, and the image
-format is the page's optional alternative to its hex text.
+format is the page's optional alternative to its hex text. It was
+removed again on 2026-11-30 under the command rule above.
 
 Minifuck's removed generator counted non-commands in skip offsets. Under
 command-only offsets, all 258 corpus rows diverged. Its replacement could
@@ -530,18 +552,8 @@ one reading. These are those choices.
   conflicting requirements.
 - Line leaves cell width and tape boundaries unspecified: cells are unbounded
   integers and the sparse tape extends in both directions.
-- Flowchart leaves path timing, cursor ownership and equal-distance junctions
-  unspecified. Paths take no time, as the wiki's eight-pointer Hello World
-  requires, so a step runs one node per pointer in the spec's order; cursors
-  are per pointer; junctions prefer straight, right, then left. I/O is
-  byte packing, low bit first, as the spec says; EOF reads empty, and the
-  wiki cat's final empty pop pads to a trailing NUL.
 - LaserFuck inherits Brainfuck commands without defining EOF: exhausted input
   raises `EOFError`.
-- SStack has no example with a stated output on its page; its brainfuck
-  interpreter is marked untested. Popping an empty stack reads 0 and leaves it
-  empty, `:x:` peeks and raises `HaltError` above 255, EOF raises, and
-  whitespace is discarded anywhere, inside a token too.
 - BrainIf rejects unknown commands, including those under a false guard.
   `inc`, `left` and `right` remain aliases for the canonical commands.
 - SLOW ACV MAMMALIAN rejects unknown words; commands are uppercase and
@@ -555,9 +567,6 @@ one reading. These are those choices.
   the conflicting Operations section. Three-argument `at` defaults to
   `list_update="in_place"`, which the reversed cat needs (it discards the
   result); `"copy"` follows the prose's "return a copy".
-- CV(N)(C) accepts ASCII `g` as an alias for `ɡ` to run the wiki greeting.
-  It discards LF to run line-wrapped generated programs; this is a source-rule
-  deviation, not a specification gap.
 - Grapheme discards LF to run line-wrapped generated programs; this is a
   source-rule deviation, not a specification gap. It defaults to `integer_conversion="between_letters"`: `FAFY` prints
   1. `"after_each_letter"` includes the prose's final multiplication and prints

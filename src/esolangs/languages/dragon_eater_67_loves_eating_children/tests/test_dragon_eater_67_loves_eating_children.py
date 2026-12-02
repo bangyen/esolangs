@@ -1,0 +1,112 @@
+"""Tests for the !dragon!eater!67!loves!eating!children! interpreter and generator."""
+
+from itertools import product
+
+import pytest
+
+import esolangs
+from esolangs.exceptions import HaltError
+from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import (
+    _Machine,
+    run,
+)
+from esolangs.runtime.io import ScriptedIO
+
+NAME = "!dragon!eater!67!loves!eating!children!"
+
+
+def _dump(code: str) -> str:
+    io = ScriptedIO()
+    run(code, io)
+    return io.getvalue()
+
+
+def test_page_infinite_loop_example_never_halts() -> None:
+    """The page's ``!^[]``: the parent's front is the non-empty start queue."""
+    machine = _Machine("!^[]", ScriptedIO())
+    for _ in range(1000):
+        machine.step()
+    assert not machine.halted
+    # The loop body is empty: the state repeats exactly every two steps.
+    first = machine.snapshot()
+    machine.step()
+    machine.step()
+    assert machine.snapshot() == first
+
+
+def test_enqueue_and_dump() -> None:
+    assert _dump("") == "[]"
+    assert _dump("!!") == "[[][]]"
+
+
+def test_descend_ascend_and_rotate() -> None:
+    assert _dump("!v!^") == "[[[]]]"
+    assert _dump("!v!^!.") == "[[][[]]]"
+    assert _dump("!v!^!,") == "[[]]"
+
+
+def test_swap_enqueues_the_second_queue_first() -> None:
+    assert _dump("!v!^!;") == "[[][[]]]"
+
+
+def test_duplicate_enqueues_independent_copies() -> None:
+    assert _dump("!v!^:") == "[[[]][[]]]"
+    # Growing the first copy leaves the second as it was.
+    assert _dump("!v!^:v!^") == "[[[][]][[]]]"
+
+
+def test_bracket_loops_while_the_front_is_non_empty() -> None:
+    assert _dump("!![,]") == "[[][]]"
+    assert _dump("!v!^![,]") == "[[]]"
+
+
+def test_moving_above_the_start_queue_dumps_its_parent() -> None:
+    assert _dump("^!") == "[[][]]"
+    assert _dump("!^") == "[[[]]]"
+
+
+def test_whitespace_is_ignored() -> None:
+    assert _dump("! \n!") == "[[][]]"
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [("x", "unknown"), ("[", r"unmatched \["), ("]", r"unmatched \]")],
+)
+def test_malformed_programs_are_rejected(code: str, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        run(code, ScriptedIO())
+
+
+@pytest.mark.parametrize("code", [",", ".", ":", "!;", "v", "[]", "!,[]"])
+def test_too_few_queues_halt(code: str) -> None:
+    with pytest.raises(HaltError, match="empty queue"):
+        run(code, ScriptedIO())
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_generated_programs_answer_every_table(n: int) -> None:
+    language = esolangs.Language(NAME)
+    for value in range(1 << (1 << n)):
+        table = format(value, f"0{1 << n}b")
+        template = language.generate(table)
+        assert template.source.count("$") == n
+        for row, bits in enumerate(product((0, 1), repeat=n)):
+            output = esolangs.run(NAME, language.instantiate(template, bits))
+            assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
+
+
+def test_a_swapped_node_answers_wrong() -> None:
+    """Positive control: exchanging a node's branches flips its rows."""
+    language = esolangs.Language(NAME)
+    template = language.generate("01100110")
+    broken = template.source.replace("[,,v[,,!],^!!.],[,!.],", "[,,!!.],[,v[,,!],^!.],")
+    assert broken != template.source
+    wrong = 0
+    for bits in product((0, 1), repeat=3):
+        source = language.instantiate(template, bits).source
+        fill = iter(source[i] for i, c in enumerate(template.source) if c == "$")
+        mutant = "".join(next(fill) if c == "$" else c for c in broken)
+        expected = esolangs.read_answer(NAME, _dump(source))
+        wrong += esolangs.read_answer(NAME, _dump(mutant)) != expected
+    assert wrong

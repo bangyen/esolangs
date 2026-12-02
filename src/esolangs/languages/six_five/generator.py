@@ -6,11 +6,13 @@ jumps to its repeated subtrees where that is shorter, shares duplicates
 past the label budget (35), falls back to a positional walk
 (:func:`_six_five_walk`) when the distinct subtrees overflow, and past 35
 inputs uses conditional strides (:func:`_six_five_guarded`), so it is total.
+At seven inputs the shortest tree races the shorter of two walk encodings.
 Every route ends at an explicit halt.
 
 Size:
     O(T) worst case, small for structured tables; n=10 parity: 207 chars,
     n=10 and: 119 chars, n=10 random 1847: 3,237 chars.
+    Seven inputs: 504 chars worst case.
     Constants: n + 11/12 chars and commands.
 
 Decisions:
@@ -101,6 +103,9 @@ def six_five(truth_table: str) -> str:
     # Identity and reverse: random n=7 10.8% (200 tables), parity/and/or 12-14%;
     # n >= 8 random exceeds the label budget either way, so 0%.
     best = _six_five_chosen(truth_table, _six_five_orders(truth_table))
+    if n == 7:
+        walk = _six_five_walk(truth_table, complement=2 * ones > len(truth_table))
+        return best if best and len(best) <= len(walk) else walk
     if not best:
         # Every order overflowed the budget even shared, so the table has
         # too many distinct subtrees for any tree-shaped emission.  The walk
@@ -149,7 +154,7 @@ def _six_five_chosen(truth_table: str, orders: dict[tuple[int, ...], None]) -> s
     return min(filter(None, candidates), key=len, default="")
 
 
-def _six_five_walk(truth_table: str) -> str:
+def _six_five_walk(truth_table: str, *, complement: bool = False) -> str:
     """Emit the positional-walk 6-5 program: the whole table on the tape.
 
     Spends ``n`` labels plus the home loop's: the branching moves the
@@ -171,7 +176,7 @@ def _six_five_walk(truth_table: str) -> str:
     if n > _SIX_FIVE_MAX_LABEL:
         return _six_five_guarded(truth_table)
     weights, projected = input_weights(truth_table, n)
-    out, label = _six_five_preload(projected, n), 0
+    out, label = _six_five_preload(projected, n, complement=complement), 0
     back = 2 * (n + len(projected) - 1)
     if (
         back > len(_SIX_FIVE_RETURN) + 1
@@ -187,15 +192,16 @@ def _six_five_walk(truth_table: str) -> str:
         label += 1
         out += "B" + _SIX_FIVE_NORMALIZE + "79" + "8" + _six_five_label(label)
         out += "1" * weight + "4" + "1"
-    return out + "6" * 8 + "A0"
+    return out + _six_five_const(49 if complement else 48) + "A0"
 
 
-def _six_five_preload(truth_table: str, n: int) -> str:
-    """Place table ones n strides from the entry cell; return there."""
+def _six_five_preload(truth_table: str, n: int, *, complement: bool = False) -> str:
+    """Store +1 for ones or -1 for zeros, then return to the entry cell."""
+    bit_to_store, delta = ("0", "59") if complement else ("1", "62")
     out = ["1" * n]
     for row, bit in enumerate(truth_table):
-        if bit == "1":
-            out.append("62")
+        if bit == bit_to_store:
+            out.append(delta)
         if row != len(truth_table) - 1:
             out.append("1")
     out.append("3" * (2 * (n + len(truth_table) - 1)))

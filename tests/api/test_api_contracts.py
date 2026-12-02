@@ -26,7 +26,7 @@ from esolangs.registry import LANGUAGES
 from esolangs.runtime._artifact_source import check_program
 from tests.support.execution import run_observed
 from tests.support.generator_support import CHECK, evaluate_generated
-from tests.support.pick import first, languages
+from tests.support.pick import diverging_table, first, languages
 from tests.support.reference import REFERENCE
 from tests.support.witness_tables import XOR
 
@@ -48,8 +48,11 @@ class TestNameResolution:
     def test_a_near_miss_is_named(self) -> None:
         """A misspelling is a spelling problem; answer it with the spelling."""
         name = max(esolangs.list_languages(), key=len)
+        # Drop the last letter: resolution ignores punctuation, so a trailing
+        # "!" dropped is no misspelling.
+        near = re.sub(r"[^\W_](?=[\W_]*$)", "", name, count=1)
         with pytest.raises(UnknownLanguageError) as exc:
-            esolangs.generate(name[:-1], XOR)
+            esolangs.generate(near, XOR)
         assert f"did you mean {name}" in str(exc.value)
 
 
@@ -455,13 +458,17 @@ class TestThreadExecution:
 
     def test_the_debugger_route_bounds_a_diverging_program(self) -> None:
         """The one that matters: a program that never halts, on a thread."""
-        name = languages(answer_mode="termination", parameterized=True)[0]
-        program = esolangs.Language(name).instantiate(
-            esolangs.generate(name, "0110"), [0, 1]
-        )
+        name = languages(answer_mode="termination", boolean_generator=True)[0]
+        # Row 01 diverges under XOR and under the fallback 0101.
+        program = esolangs.generate(name, diverging_table(name))
+        stdin = ""
+        if esolangs.describe(name).parameterized:
+            program = esolangs.Language(name).instantiate(program, [0, 1])
+        else:
+            stdin = esolangs.encode_inputs(name, [0, 1])
 
         def work() -> object:
-            return debugger_api.make_debugger(name, program, stdin="").run(
+            return debugger_api.make_debugger(name, program, stdin=stdin).run(
                 limits=esolangs.ExecutionLimits(execution_timeout=0.01)
             )
 
@@ -469,13 +476,16 @@ class TestThreadExecution:
 
     def test_the_private_evaluation_route_works_on_a_thread(self) -> None:
         """The private harness settles diverging rows off the main thread."""
-        for language in languages(answer_mode="termination", parameterized=True)[:2]:
+        names = languages(answer_mode="termination", boolean_generator=True)[:2]
+        assert names
+        for language in names:
+            table = diverging_table(language)
             outcome = self._off_thread(
-                lambda language=language: evaluate_generated(
-                    language, "0110", timeout=None
+                lambda language=language, table=table: evaluate_generated(
+                    language, table, timeout=None
                 )
             )
-            assert outcome == "0110", language
+            assert outcome == table, language
 
 
 # 7.8s over 21 tests: each spawns the CLI to read the version.

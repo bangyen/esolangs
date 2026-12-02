@@ -3,7 +3,7 @@
 import importlib
 from collections.abc import Iterator
 from dataclasses import replace
-from itertools import permutations
+from itertools import permutations, product
 from unittest.mock import patch
 
 import pytest
@@ -25,6 +25,12 @@ from esolangs.languages.six_five.generator import (
     _six_five_markers,
     _six_five_walk,
 )
+from esolangs.languages.six_five.tests.marker_census import (
+    eleven_zero_suffixes,
+    sparse_marker_bound,
+    suffix_covers_all_columns,
+)
+from esolangs.languages.six_five.tests.resource_witnesses import resource_tables
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _run_from, _runner
@@ -585,3 +591,138 @@ def test_exhaustive_short_tree_sizes() -> None:
             )
         check_exact_size("6-5", n, reached=reached)
     check_exhaustive_four_input_size("6-5")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("zeros", [5, 6])
+def test_sparse_nine_input_trees_fit(zeros: int) -> None:
+    assert sparse_marker_bound(9, zeros) <= boolean._SIX_FIVE_MAX_LABEL
+
+
+@pytest.mark.parametrize(
+    "zeros",
+    [
+        *(pytest.param(z, marks=pytest.mark.medium) for z in range(5, 9)),
+        *(pytest.param(z, marks=pytest.mark.slow) for z in (9, 10)),
+    ],
+)
+def test_sparse_eight_input_trees_fit(zeros: int) -> None:
+    assert sparse_marker_bound(8, zeros) <= boolean._SIX_FIVE_MAX_LABEL
+
+
+@pytest.mark.slow
+def test_eleven_zeros_fit_in_one_order() -> None:
+    profiles = eleven_zero_suffixes()
+    assert len(profiles) == 3
+    for (live, leaves), cost in profiles.items():
+        # At least ten original zero rows reach width eight. The lost
+        # occurrence, if any, shares its low four bits with one that reaches:
+        # above width 16, merging and skipping preserve those bits.
+        # A width-16 skip would have an older entry. A constant-zero
+        # left arm would hide eight zeros, while at most one is missing.
+        assert sum(zeros for zeros, _, _ in live) >= 10
+        assert all((entry, side) == (16, 1) for _, entry, side in live)
+        assert len(live) >= 8
+        # All zeros have bit three set. If both orders overflow, the reverse
+        # can occupy only eight width-eight slots, so it needs every column.
+        if len(live) == 8:
+            assert not suffix_covers_all_columns(live, leaves, cost)
+
+
+def test_seven_input_complement_walk() -> None:
+    table = f"{0xF7F936FAFFDFE87CF7FBFD32FDEFF5F1:0128b}"
+    program = boolean.six_five(table)
+    assert program == _six_five_walk(table, complement=True)
+    assert len(program) == 441
+    for row, bit in enumerate(table):
+        assert run_six_five(program, list(f"{row:07b}")) == bit
+
+
+@pytest.mark.parametrize("n", [7, 8, 9])
+def test_walk_size(n: int) -> None:
+    (table,) = resource_tables(n)
+    program = esolangs.generate("6-5", table)
+    source = str(program.source)
+    assert source == _six_five_walk(table)
+    assert check_size_bound("6-5", n, table, program)
+    for row, bit in enumerate(table):
+        assert run_six_five(source, list(f"{row:0{n}b}")) == bit
+
+
+@pytest.mark.parametrize("n", [5, 6])
+def test_short_shared_tree_size(n: int) -> None:
+    """Price fresh bodies, repeated left jumps, and left-only markers jointly."""
+    early_slots = (1 << (n - 2)) - 1
+    high_slots = early_slots // 2
+    upper = 0
+    for (
+        early,
+        width_eight,
+        entered_early,
+        width_four,
+        skipped_four,
+        width_two,
+    ) in product(
+        range(early_slots + 1),
+        range(high_slots + 2),
+        range(early_slots + 1),
+        range(13),
+        range(3),
+        range(3),
+    ):
+        high = early - width_eight
+        if not (0 <= high <= high_slots and 2 * width_eight <= early + 1):
+            continue
+        # Charge early skips to their original positions. Each fresh body
+        # across the cut consumes an edge, with one free root.
+        entered_after_eight = width_four + skipped_four
+        if not (
+            early <= entered_early
+            and entered_after_eight <= 2 * width_eight
+            and entered_after_eight + entered_early - early <= early + 1
+        ):
+            continue
+        tests = entered_early + entered_after_eight + width_two
+        if not tests:
+            continue
+        # All but the root need an incoming edge. Fresh bodies beyond the
+        # right-edge count consume left arms instead of repeated jumps.
+        early_targets = entered_early - 1
+        fresh_left = max(0, early_targets - high)
+        fresh_left += max(0, entered_after_eight - width_eight)
+        # A left-only marker spends a duplicate edge and two left uses.
+        early_marks = min(early_targets, 3 * high // 2, 3 * high - early_targets)
+        later_marks = min(
+            entered_after_eight,
+            3 * width_eight // 2,
+            3 * width_eight - entered_after_eight,
+        )
+        # Remaining width-two bodies use one fresh entry, two masks.
+        markers = early_marks + later_marks + width_two + 4
+        assert markers <= boolean._SIX_FIVE_MAX_LABEL
+
+        # Reverse navigation moves left by one per retained input. Include
+        # root skips here. Ignored reads save enough setup to step back
+        # from the scratch cell if the last read lands there.
+        skipped = 2 * (early_slots - early) + skipped_four
+        navigation = tests - 1 + skipped
+        # Four leaves cost five each, but a fresh left leaf saves a jump.
+        upper = max(
+            upper,
+            6 * n
+            - 2
+            + navigation
+            + 4 * tests
+            + 2 * (tests - fresh_left)
+            + markers
+            + 16,
+        )
+
+    (table,) = resource_tables(n)
+    program = esolangs.generate("6-5", table)
+    source = str(program.source)
+    assert source != _six_five_walk(table)
+    assert len(source) == upper
+    assert check_size_bound("6-5", n, table, program)
+    for row, bit in enumerate(table):
+        assert run_six_five(source, list(f"{row:0{n}b}")) == bit

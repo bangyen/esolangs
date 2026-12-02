@@ -10,7 +10,7 @@ admitted = 2026-08-14T00:27:50-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "shared trees within the label budget, positional or guarded walks otherwise; AND has one shared zero exit"
+qualification = "shared trees within the label budget, positional or guarded walks otherwise; at seven inputs the shortest tree races the walk; AND has one shared zero exit"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 17, "1" = 23, "2" = 17, "3" = 28, "4" = 17, "5" = 23, "6" = 17, "7" = 27 }, source_units = 42 }
@@ -104,7 +104,15 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a tape of 2T cells" }
 
 [resource_evidence.scaling]
-# F is exhaustive through n=4.
+# F is exhaustive through n=4. For n=5,6 the reverse shared tree
+# always fits. Bound early bodies by their distinct original positions,
+# late bodies by entry and residual mask, and charge jumps and marks
+# to the same references (tests/test_boolean_six_five.py).
+# At n=7 with k essential bits, preloading either +1 for ones or -1
+# for zeros costs two characters per stored row. Printing adds 48 or
+# 49 (eight or nine characters). The shorter walk thus costs at most
+# 3*2**k + 12*k + 36, attained at k=7 by a balanced table whose trees
+# both overflow. The race can only shorten that walk.
 # A full-essential walk with z zeros uses 4T+15n+15-2z chars with
 # the home loop. At n=35 the loop cannot fit, giving 6T+17n+6-2z.
 # Projecting any input halves the table, and admitted trees are shorter.
@@ -122,26 +130,44 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The left zero leaf occurs at most once and falls through, giving
 # at most 36-1-2-1+3=35 markers.
 # Palindromic zero rows attain the recorded regimes in both read orders.
+# At n=8 up to ten zeros fit by the plain and shared marker counts.
+# With eleven zeros, every potentially overflowing profile enters at
+# least eight eight-row residuals, all on the right of sixteen-row
+# tests. At most one zero was dropped by earlier sharing or equal
+# halves, which preserve its low four bits. Thus every zero lies in
+# the right half of a sixteen-row span. If both orders overflow,
+# neither can occupy more than eight eight-row spans. The only
+# eight-span profile cannot cover all eight columns in the paired
+# suffix count. Twelve zeros overflow both orders and attain 1135.
+# Projected walks and admitted trees are below that size.
+# At n=9 four zeros give at most 31 plain tests. Five or six
+# zeros fit within 35 shared markers by the emitted-body census
+# in tests/marker_census.py. Group residuals by previous read,
+# zero count and split. With B distinct bodies and R right
+# references among N incoming edges, at most R+N-B names are
+# marked. Expand only B bodies, including both choices when
+# equal zero counts might instead skip the read.
+# Seven palindromic zeros need 37 markers in both orders. The
+# resulting full walk costs 2184 chars. Projected walks and
+# admitted trees are shorter (respectively <=1174 and <=829).
 # At n=18 two zeros fit the 35-label plain tree; from n=19 their two
 # paths need 2n shared labels. At n=35 a lone zero still fits the plain
 # tree. Above 35 the guarded program uses 7T+4n+14-2z and one zero suffices.
 cases = [
-    { through = 4, expression = "F" },
-    { through = 5, expression = "281" },
-    { through = 9, expression = "max(4T+15n+13,41n+460)" },
+    { through = 6, expression = "F" },
+    { through = 7, expression = "504" },
+    { through = 8, expression = "1135" },
+    { through = 9, expression = "2184" },
     { through = 34, expression = "4T+15n+15-2Z" },
     { through = 35, expression = "6T+17n+2" },
     { expression = "7T+4n+12" },
 ]
 source_terms = { names = ["F", "Z"], provider = "esolangs.languages.six_five.proof_formulas:scaling_terms" }
-exact = [
-    1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
-    29, 30, 31, 32, 33, 34, 35,
-]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤4 and n≥10" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

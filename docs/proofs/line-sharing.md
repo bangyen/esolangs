@@ -227,3 +227,67 @@ It charged no routing cost. Reproduction checks 12,800 native rows across
 raw and current public PNGs and yields 40.301185 percent from that formula.
 It is an upper-bound cost model, not a measured attainable area reduction.
 It does not invalidate the exact-area comparison of complete drawings.
+
+## Worst-case default area
+
+At six through nine inputs the maxima are 5,896,000, 12,756,800,
+23,976,000 and 50,190,400 pixels. The projection and fold bounds are in
+`tests/formulas.py`. The nine-input joint routing check is in
+`tests/test_nine_routing.py`. In each case a default raster attains the bound.
+
+**Inline upper bound.** Use layout units and write
+$B(h,w)=(10-h,h+6,2-w,w-2)$ for the top, bottom, left and right extents.
+At ten inputs the four pairs $(288,136),(136,480),(240,184),(224,272)$
+cover every nonempty projection. The finite check in
+`tests/test_inline_maximum.py` verifies that *one* box contains every
+leaf choice for a given projection. The two arms of any additional fork
+therefore share a valid envelope.
+
+Prepending a kept bit sends $(h,w)$ to $(w,2h)$. The move before each arm
+adds five forward units, the fork rotates its arms in opposite directions
+with a two-unit gap, and the new input adds six forward units. Substitution
+in `_fork` gives $B(w,2h)$ whenever $h,w\ge 16$.
+An ignored prefix read shifts the box forward by six, so a following
+pair $(x,y)$ covers it if $x\ge h+6$ and $y\ge w$. The four pairs satisfy
+this condition on both parity transitions. Two kept transitions double
+all coordinates of the pairs, preserving the inequalities thereafter.
+If no suffix input is kept, the constant reader and the single fork with
+a trailing drain both fit within unsigned extents $6n+16$. The smallest
+normalized coordinate is already 136 at ten and eleven inputs and doubles
+every two inputs, which covers these cases including the box offsets.
+
+The area of $B(h,w)$ with borders is $(2h-2)(2w-2)$. The second pair has
+the greatest $hw$ and the greatest $(h-1)(w-1)$ at both base parities.
+These comparisons persist under common scaling by $d\ge1$ since
+$(dh-1)(dw-1)=d(d-1)hw+d(h-1)(w-1)+1-d$.
+Multiplying by the squared 20-pixel pitch gives the ceiling for $n\ge10$:
+
+$$400(960\cdot2^{\lfloor(n-10)/2\rfloor}-2)
+     (272\cdot2^{\lfloor(n-9)/2\rfloor}-2).$$
+
+**Attainment.** At ten through thirteen inputs the consecutive binary
+words in `resource_tables`, with each bit doubled, attain that ceiling.
+From fourteen inputs choose the least power of two $L\ge16$ for which
+$k=n-1-\log_2 L\le3L/4$. Encode each of the $K=2^k$ successive indices
+in $L/4$ octal digits, replacing each digit by its four-bit word in
+`_PIXEL_DIGITS`. Double each output bit to ignore the final physical input.
+Distinct words make every index bit essential. Word one has exactly one
+set bit, so every within-word address bit is essential too.
+All eight digit encodings have the same two-fork box. Seven further kept
+prefixes take it to $B(136,480)$, as checked in
+`tests/test_inline_maximum.py`. Each additional level applies the kept
+transition, so the inline drawing attains the ceiling.
+
+The first $k$ shared levels form an unshared binary tree because the
+$K$ words are distinct. With $p$ parents, child columns are $8j$ and
+their source rails are $8\lfloor j/2\rfloor\pm2$. The $p+1$ padded spans
+for $j=p-1,\ldots,2p-1$ all contain $8(p-1)+1$. Thus the fold has width
+at least $8(K-1)+2$ and height at least $24k+2(K-1)$, from the fork-row
+separations alone. Their product exceeds $16K^2$ for $k\ge1$.
+
+For $14\le n\le17$, $L=16$ and $L^2\le2^{n-6}$. Thereafter minimality
+of $L$ gives $3L/8<k+1\le n$. At $n=18$, $(8n/3)^2\le2^{n-6}$, and
+the right side doubles faster than the square grows. Hence
+$16K^2\ge256\cdot2^n$ for every $n\ge14$. The inline area is strictly
+below $255\cdot2^n$ layout units squared by the formula above, so the
+shared drawing cannot displace the attaining inline witness.

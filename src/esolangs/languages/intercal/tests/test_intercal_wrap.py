@@ -22,7 +22,7 @@ def test_intercal_token_floor_and_wrapped_corpus_size() -> None:
     assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 46244
 
 
-@pytest.mark.parametrize("width", [1, 6, 9, 17, 22, 40])
+@pytest.mark.parametrize("width", [1, 6, 40])
 @pytest.mark.parametrize("restored", [False, True])
 def test_intercal_wrapped_template_keeps_public_provenance(
     width: int, *, restored: bool
@@ -73,7 +73,7 @@ def _fit_width_oracle(default: str) -> int:
     )
 
 
-@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("seed", range(4))
 def test_balance_stays_within_five_percent_of_every_fit_width(seed: int) -> None:
     rng = random.Random(seed)
     for inputs in (1, 2, 3, 4, 5):

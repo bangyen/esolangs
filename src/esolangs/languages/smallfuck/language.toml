@@ -111,19 +111,32 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The band-five prefix prices every continuation cell. The ordered
 # suffix crosses the tape twice. Its 27 non-move commands give at most
 # 15n+30 from n=4; the larger bound also covers the n=2/3 flag kernels.
+# At n=5 unequal nonconstant halves enter at cell 1 and close at
+# cell 1 (lower) or 0 (upper). The four plain polarity costs add
+# the two half prices to 143, 156, 150 or 163, with input reversal
+# swapping the halves. Each side has 65 componentwise maximal
+# price vectors over its 16-bit halves. The largest pairwise
+# minimum is 429. A single nonconstant half costs at most 165
+# before the outer scaffold; equal or constant halves stay below 429.
+# At n=6, plain quarter prices and the repeat-free and shallow
+# sharing bounds exclude those layouts at 787. Competing selector
+# prices leave 408399 quarter profiles. Exact pricing excludes
+# every remaining profile at 787. The registered table attains 786.
 cases = [
     { through = 1, expression = "16" },
     { through = 2, expression = "83" },
     { through = 3, expression = "136" },
     { through = 4, expression = "239" },
+    { through = 5, expression = "429" },
+    { through = 6, expression = "786" },
     { expression = "P+20n+100" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.smallfuck.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: coefficient prefix and Davio tail; exact n=1..4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤6" }
 
 [semantic_evidence]
 version = 1

@@ -1,7 +1,9 @@
 """Named witnesses for the generated resource bounds."""
 
-from itertools import chain, islice, product
+from collections import deque
+from itertools import accumulate, chain, islice, product
 
+from esolangs.languages.brainif.tests.formulas import _upper_chains
 from tests.proofs._witness_builders import _brainif_worst
 
 
@@ -54,6 +56,86 @@ def _four_digit_tail_size() -> str:
     return "".join(a + b for a, b in chain(activations, repeats))
 
 
+def _complete_eight_row_pairs() -> str:
+    """Attach all four-row names, postponing every one except the root in source."""
+    symbols = ("01", "00", "10", "11")
+    owners = ((0, 3), (1, 3), (2, 3), (3, 0))
+    last = (0, 0)
+    others = (
+        pair for pair in product(range(4), repeat=2) if pair not in (*owners, last)
+    )
+    labels = tuple(symbols[a] + symbols[b] for a, b in chain(owners, others, (last,)))
+    prefix = [(0, 15)]
+    for left in range(1, 15):
+        prefix.extend(((left, 15), (left, left)))
+    prefix.append((15, 0))
+    used = set(prefix)
+    rest = (pair for pair in product(range(16), repeat=2) if pair not in used)
+    return "".join(labels[a] + labels[b] for a, b in chain(prefix, rest))
+
+
+def _saturated_tail_size(n: int) -> str:
+    """Place repeated eight-row names past the four-digit boundary."""
+    leaves = 1 << (n - 4)
+    heads = tuple(_upper_chains(leaves))
+    starts = tuple(accumulate((lines for lines, _ in heads), initial=1))[:-1]
+    boundary = 10000 if n >= 15 else 1000
+    root_attachments = 56 if n == 15 else 6
+    if n >= 15:
+        cut = (82, 65, 38)[n - 15]
+        late_slots = (
+            slot
+            for index, ((lines, slot), address) in enumerate(
+                zip(heads, starts, strict=True)
+            )
+            if index >= cut
+            and address + 3 * cut + root_attachments + lines - 1 >= boundary
+        )
+    else:
+        cut = next(index for index, address in enumerate(starts) if address >= boundary)
+        late_slots = (slot for _, slot in heads[cut:])
+    first = (slot for _, slot in heads[:cut])
+    active = set(chain(first, sorted(late_slots)[: 128 - cut]))
+    wide: set[int] = set()
+    address = 1
+    for lines, slot in heads:
+        if slot in active and address + lines - 1 >= boundary:
+            wide.add(slot)
+        address += lines + 3 * (slot in active) + root_attachments * (slot == 0)
+
+    symbols = ("01", "00", "10", "11") if n == 15 else ("10", "00", "11", "01")
+    owners = ((0, 3), (1, 3), (2, 3), (3, 0))
+    last = (0, 0)
+    others = (
+        pair for pair in product(range(4), repeat=2) if pair not in (*owners, last)
+    )
+    four = tuple(symbols[a] + symbols[b] for a, b in chain(owners, others, (last,)))
+    # All four-row owners after the root occur in hidden eight-row nodes.
+    prefix = [(0, 15), (1, 15)]
+    for index in range(1, 14):
+        prefix.extend(((index, index), (index + 1, 15)))
+    prefix.extend(((14, 14), (15, 0)))
+    used = set(prefix)
+    rest = (pair for pair in product(range(16), repeat=2) if pair not in used)
+    layers = tuple(four[a] + four[b] for a, b in chain(prefix, rest))
+    fresh = iter(zip(layers[::2], layers[1::2], strict=True))
+    visible: list[str] = []
+    available: deque[tuple[str, str]] = deque()
+    blocks = []
+    for slot in range(leaves):
+        if slot in active:
+            left, right = next(fresh)
+            if slot in wide:
+                for previous in visible:
+                    available.extend(((left, previous), (previous, left)))
+                available.append((left, left))
+                visible.append(left)
+        else:
+            left, right = available.popleft()
+        blocks.append(left + right)
+    return "".join(blocks)
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
@@ -62,6 +144,10 @@ def larger_size_witness(n: int) -> str:
 
     if n == 10:
         return _four_digit_tail_size()
+    if n == 11:
+        return _complete_eight_row_pairs()
+    if n >= 12:
+        return _saturated_tail_size(n)
     return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
 
 
@@ -82,6 +168,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 10:
+    if 5 <= n <= 17:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

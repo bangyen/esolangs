@@ -41,21 +41,14 @@ Languages that move a pointer or beam across a 2D grid.
 
 - [A Painter Ant](https://esolangs.org/wiki/A_Painter_Ant) ([code](../src/esolangs/languages/a_painter_ant/interpreter.py))
 - [Alight](https://esolangs.org/wiki/Alight) ([code](../src/esolangs/languages/alight/interpreter/__init__.py))
-- [ArrowQueue](https://esolangs.org/wiki/ArrowQueue) ([code](../src/esolangs/languages/arrowqueue/interpreter.py))
 - [B-tapemark](https://esolangs.org/wiki/B-tapemark) ([code](../src/esolangs/languages/b_tapemark/interpreter.py))
-- [Balik](https://esolangs.org/wiki/Balik) ([code](../src/esolangs/languages/balik/interpreter.py))
 - [Bifunge](https://esolangs.org/wiki/Bifunge) ([code](../src/esolangs/languages/bifunge/interpreter.py))
-- [Bytemap](https://esolangs.org/wiki/Bytemap) ([code](../src/esolangs/languages/bytemap/interpreter.py))
 - [Circuit Diagram](https://esolangs.org/wiki/Circuit_Diagram) ([code](../src/esolangs/languages/circuit_diagram/interpreter/__init__.py))
 - [Clockwise](https://esolangs.org/wiki/Clockwise) ([code](../src/esolangs/languages/clockwise/interpreter.py))
 - [EGL](https://esolangs.org/wiki/EGL) ([code](../src/esolangs/languages/egl/interpreter.py))
-- [Flowchart](https://esolangs.org/wiki/Flowchart) ([code](../src/esolangs/languages/flowchart/interpreter.py))
-- [GridScript](https://esolangs.org/wiki/GridScript) ([code](../src/esolangs/languages/gridscript/interpreter.py))
 - [LaserFuck](https://esolangs.org/wiki/LaserFuck) ([code](../src/esolangs/languages/laserfuck/interpreter.py))
-- [Streetcode](https://esolangs.org/wiki/Streetcode) ([code](../src/esolangs/languages/streetcode/interpreter/__init__.py))
 - [Super SNUSP](https://esolangs.org/wiki/Super_SNUSP) ([code](../src/esolangs/languages/super_snusp/interpreter.py))
 - [Tubes](https://esolangs.org/wiki/Tubes) ([code](../src/esolangs/languages/tubes/interpreter.py))
-- [thisthat](https://esolangs.org/wiki/thisthat) ([code](../src/esolangs/languages/thisthat/interpreter.py))
 
 ### Stack-based Languages
 
@@ -63,12 +56,9 @@ Languages that use a stack for data manipulation.
 
 - [1 + i](https://esolangs.org/wiki/1_+_i) ([code](../src/esolangs/languages/one_i/interpreter.py))
 - [3x](https://esolangs.org/wiki/3x) ([code](../src/esolangs/languages/three_x/interpreter.py))
-- [Aprknia](https://esolangs.org/wiki/Aprknia) ([code](../src/esolangs/languages/aprknia/interpreter.py))
-- [Ascenic](https://esolangs.org/wiki/Ascenic) ([code](../src/esolangs/languages/ascenic/interpreter.py))
 - [BFStack](https://esolangs.org/wiki/BFStack) ([code](../src/esolangs/languages/bfstack/interpreter.py))
 - [Caballo](https://esolangs.org/wiki/Caballo) ([code](../src/esolangs/languages/caballo/interpreter.py))
 - [Eval](https://esolangs.org/wiki/Eval) ([code](../src/esolangs/languages/eval/interpreter.py))
-- [Fackward](https://esolangs.org/wiki/Fackward) ([code](../src/esolangs/languages/fackward/interpreter.py))
 - [Forþ](https://esolangs.org/wiki/For%C3%BE) ([code](../src/esolangs/languages/for_thorn/interpreter.py))
 - [Freestajlo](https://esolangs.org/wiki/Freestajlo) ([code](../src/esolangs/languages/freestajlo/interpreter.py))
 - [Grapheme](https://esolangs.org/wiki/Grapheme) ([code](../src/esolangs/languages/grapheme/interpreter.py))
@@ -76,17 +66,16 @@ Languages that use a stack for data manipulation.
 - [Nybbleist](https://esolangs.org/wiki/Nybbleist) ([code](../src/esolangs/languages/nybbleist/interpreter.py))
 - [Pilas](https://esolangs.org/wiki/Pilas) ([code](../src/esolangs/languages/pilas/interpreter.py))
 - [Quassaunt](https://esolangs.org/wiki/Quassaunt) ([code](../src/esolangs/languages/quassaunt/interpreter.py))
-- [SStack](https://esolangs.org/wiki/SStack) ([code](../src/esolangs/languages/sstack/interpreter.py))
 - [Smu](https://esolangs.org/wiki/Smu) ([code](../src/esolangs/languages/smu/interpreter.py))
 - [Unsquare](https://esolangs.org/wiki/Unsquare) ([code](../src/esolangs/languages/unsquare/interpreter.py))
+- [kxgxyo](https://esolangs.org/wiki/kxgxyo) ([code](../src/esolangs/languages/kxgxyo/interpreter.py))
 
 ### Queue-based Languages
 
 Languages whose primary data structure is a queue or deque.
 
+- [!dragon!eater!67!loves!eating!children!](https://esolangs.org/wiki/!dragon!eater!67!loves!eating!children!) ([code](../src/esolangs/languages/dragon_eater_67_loves_eating_children/interpreter.py))
 - [Bitdeque](https://esolangs.org/wiki/Bitdeque) ([code](../src/esolangs/languages/bitdeque/interpreter.py))
-- [NOR machine](https://esolangs.org/wiki/NOR_machine) ([code](../src/esolangs/languages/nor_machine/interpreter.py))
-- [NQ](https://esolangs.org/wiki/NQ) ([code](../src/esolangs/languages/nq/interpreter.py))
 - [Q-BAL](https://esolangs.org/wiki/Q-BAL) ([code](../src/esolangs/languages/q_bal/interpreter.py))
 - [Qrain](https://esolangs.org/wiki/Qrain) ([code](../src/esolangs/languages/qrain/interpreter.py))
 - [Taglate](https://esolangs.org/wiki/Taglate) ([code](../src/esolangs/languages/taglate/interpreter.py))
@@ -102,14 +91,10 @@ Languages that operate on a tape (similar to Turing machines).
 - [BrainIf](https://esolangs.org/wiki/BrainIf) ([code](../src/esolangs/languages/brainif/interpreter.py))
 - [Circlefuck](https://esolangs.org/wiki/Circlefuck) ([code](../src/esolangs/languages/circlefuck/interpreter.py))
 - [Dimensional](https://esolangs.org/wiki/Dimensional) ([code](../src/esolangs/languages/dimensional/interpreter.py))
-- [Home Row](https://esolangs.org/wiki/Home_Row) ([code](../src/esolangs/languages/home_row/interpreter.py))
 - [Line](https://esolangs.org/wiki/Line) ([code](../src/esolangs/languages/line/interpreter/__init__.py))
 - [Monotonic Boolfuck](https://esolangs.org/wiki/Monotonic_Boolfuck) ([code](../src/esolangs/languages/monotonic_boolfuck/interpreter.py))
-- [Movesum](https://esolangs.org/wiki/Movesum) ([code](../src/esolangs/languages/movesum/interpreter.py))
 - [Nandypants](https://esolangs.org/wiki/Nandypants) ([code](../src/esolangs/languages/nandypants/interpreter.py))
 - [Painfuck](https://esolangs.org/wiki/Painfuck) ([code](../src/esolangs/languages/painfuck/interpreter.py))
-- [Pd.NA](https://esolangs.org/wiki/Pd.NA) ([code](../src/esolangs/languages/pd_na/interpreter.py))
-- [Pointless](https://esolangs.org/wiki/Pointless) ([code](../src/esolangs/languages/pointless/interpreter.py))
 - [ROTfuck](https://esolangs.org/wiki/ROTfuck) ([code](../src/esolangs/languages/rotfuck/interpreter.py))
 - [Retrograde](https://esolangs.org/wiki/Retrograde) ([code](../src/esolangs/languages/retrograde/interpreter.py))
 - [S*bleq](https://esolangs.org/wiki/S*bleq) ([code](../src/esolangs/languages/s_bleq/interpreter.py))
@@ -123,18 +108,15 @@ Languages that operate on a tape (similar to Turing machines).
 
 Languages that use registers to store and manipulate data.
 
-- [AddSubJump](https://esolangs.org/wiki/AddSubJump) ([code](../src/esolangs/languages/addsubjump/interpreter.py))
 - [Blindfolded Arithmetic](https://esolangs.org/wiki/Blindfolded_Arithmetic) ([code](../src/esolangs/languages/blindfolded_arithmetic/interpreter.py))
 - [Collatz Multiverse](https://esolangs.org/wiki/Collatz_Multiverse) ([code](../src/esolangs/languages/collatz_multiverse/interpreter.py))
 - [Decleq](https://esolangs.org/wiki/Decleq) ([code](../src/esolangs/languages/decleq/interpreter.py))
 - [REFRACTRAN](https://esolangs.org/wiki/REFRACTRAN) ([code](../src/esolangs/languages/refractran/interpreter.py))
-- [Rubic](https://esolangs.org/wiki/Rubic) ([code](../src/esolangs/languages/rubic/interpreter.py))
 
 ### Self-modifying Languages
 
 Languages whose data is the program itself, rewritten as it runs.
 
-- [Crement](https://esolangs.org/wiki/Crement) ([code](../src/esolangs/languages/crement/interpreter.py))
 - [Inject](https://esolangs.org/wiki/Inject) ([code](../src/esolangs/languages/inject/interpreter.py))
 - [Sonata](https://esolangs.org/wiki/Sonata) ([code](../src/esolangs/languages/sonata/interpreter.py))
 - [Trml](https://esolangs.org/wiki/Trml) ([code](../src/esolangs/languages/trml/interpreter.py))
@@ -154,19 +136,16 @@ Languages that don't fit into the above categories.
 - [Bleh](https://esolangs.org/wiki/Bleh) ([code](../src/esolangs/languages/bleh/interpreter.py))
 - [BracketOnly](https://esolangs.org/wiki/BracketOnly) ([code](../src/esolangs/languages/bracketonly/interpreter.py))
 - [Bruijndejx](https://esolangs.org/wiki/Bruijndejx) ([code](../src/esolangs/languages/bruijndejx/interpreter.py))
-- [CV(N)(C)](https://esolangs.org/wiki/CV(N)(C)) ([code](../src/esolangs/languages/cvnc/interpreter.py))
-- [Codesick](https://esolangs.org/wiki/Codesick) ([code](../src/esolangs/languages/codesick/interpreter.py))
+- [Combientièm](https://esolangs.org/wiki/Combienti%C3%A8m) ([code](../src/esolangs/languages/combientiem/interpreter.py))
 - [Fargo](https://esolangs.org/wiki/Fargo) ([code](../src/esolangs/languages/fargo/interpreter.py))
 - [Flipscript](https://esolangs.org/wiki/Flipscript) ([code](../src/esolangs/languages/flipscript/interpreter.py))
 - [Globe](https://esolangs.org/wiki/Globe) ([code](../src/esolangs/languages/globe/interpreter.py))
 - [HQ9+ with headers](https://esolangs.org/wiki/HQ9+_with_headers) ([code](../src/esolangs/languages/hq9_with_headers/interpreter.py))
 - [Hot](https://esolangs.org/wiki/Hot) ([code](../src/esolangs/languages/hot/interpreter.py))
 - [Kiss](https://esolangs.org/wiki/Kiss) ([code](../src/esolangs/languages/kiss/interpreter.py))
-- [Object disoriented](https://esolangs.org/wiki/Object_disoriented) ([code](../src/esolangs/languages/object_disoriented/interpreter.py))
 - [Parenthesys](https://esolangs.org/wiki/Parenthesys) ([code](../src/esolangs/languages/parenthesys/interpreter.py))
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
-- [StrML](https://esolangs.org/wiki/StrML) ([code](../src/esolangs/languages/strml/interpreter.py))
-- [Thing of Shock](https://esolangs.org/wiki/Thing_of_Shock) ([code](../src/esolangs/languages/thing_of_shock/interpreter.py))
+- [Yayimhere-like esolang II](https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!) ([code](../src/esolangs/languages/yayimhere_like_esolang_ii/interpreter.py))
 
 <!-- IMPLEMENTED:END -->

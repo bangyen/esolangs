@@ -237,11 +237,14 @@ def test_boolean_example(name: str) -> None:
         # to be wrapped in ``pytest.raises``.  The exhausted read is a halt
         # now -- which is what ``run`` always treated it as -- so it takes
         # the common path and the branch is gone.
-        assert _prove_halt(vm), f"{name}.txt does not reach its halt"
+        halted = _prove_halt(vm)
+        # A language that does not self-halt may stop on an exact repeat.
+        assert halted or not vm.self_halts, f"{name}.txt does not reach its halt"
         # A few state-dumping languages deliberately write on the first step
         # after their halt.  That step is otherwise a no-op, so taking it for
         # every VM exactly matches each interpreter's public ``run`` behavior.
-        vm.step()
+        if halted:
+            vm.step()
         got = vm.output
     if not BOOLEAN_GENERATED[name].expected_compared:
         # The constructed 123 template pops through location -2 while

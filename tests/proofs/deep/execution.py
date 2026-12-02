@@ -132,13 +132,21 @@ def run_to_answer(
 
     The answer is a halt or a repeated pass-start state, found by Brent's
     over pass starts. EOF on a wrapped read is already spelled ``halted``.
+    A machine that does not self-halt and has no passes (kxgxyo's leaves
+    spin in ``z r``) answers at the first exact repeat of any state.
     """
-    check_cycle = not machine.steppable_to_answer
+    inner = getattr(machine, "_machine", machine)
+    by_pass = getattr(inner, "commands_per_pass", None) is not None
+    check_cycle = not machine.steppable_to_answer and by_pass
     tortoise = machine.snapshot() if check_cycle else None
+    exact = not machine.self_halts and not by_pass
+    seen: dict[Hashable, int] = {}
     power, passes, steps = 1, 0, 0
     while not machine.halted:
         if cap is not None and steps >= cap:
             return None
+        if exact and seen.setdefault(machine.snapshot(), steps) != steps:
+            return steps
         machine.step()
         steps += 1
         if sample is not None:

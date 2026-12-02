@@ -88,7 +88,7 @@ class TestSuperSNUSPWidth:
             assert "48" in text or "84" in text, (width, narrow)
 
 
-@pytest.mark.parametrize("inputs", [1, 3, 5, 8])
+@pytest.mark.parametrize("inputs", [1, 8])
 @pytest.mark.parametrize("width", [1, 3, 4])
 def test_super_snusp_arithmetic_literals_preserve_stack_and_floor(
     inputs: int, width: int

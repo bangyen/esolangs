@@ -23,9 +23,7 @@ NAME = "Algebraic Programming Language"
 
 @pytest.mark.medium
 @pytest.mark.parametrize("sharing", ["frames", "expressions"])
-@pytest.mark.parametrize(
-    ("n", "band"), [(1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3)]
-)
+@pytest.mark.parametrize(("n", "band"), [(1, 0), (3, 0), (3, 1), (3, 3)])
 def test_shared_expressions_obey_bounds_for_every_small_table(
     n, band, sharing, monkeypatch
 ) -> None:

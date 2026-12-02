@@ -1,0 +1,105 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-01T23:00:00+00:00
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.leaves_20261201]
+kind = "measurement"
+witness = { arity = 4, rule = "parity" }
+source = { value = 112, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-01
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+notes = "a bit whose leaves all sit on the last level skips emptying a and b: 112 chars against 128 when every leaf empties them (n=4 parity); 153 against 169 at n=6 parity; random tables use both bits early and are unchanged (3085 at n=10 random 1847)"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 112
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 3085
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/combientiem/tests/test_combientiem.py::test_n_defines_and_d_ends_the_definition",
+    "src/esolangs/languages/combientiem/tests/test_combientiem.py::test_a_defined_character_prepends_its_string",
+    "src/esolangs/languages/combientiem/tests/test_combientiem.py::test_n_empties_the_entry_it_points_at",
+    "src/esolangs/languages/combientiem/tests/test_combientiem.py::test_l_appends_the_next_character_literally",
+    "src/esolangs/languages/combientiem/tests/test_combientiem.py::test_r_resumes_compiling_the_current_definition",
+    "src/esolangs/languages/combientiem/tests/test_combientiem.py::test_m_defines_compilation_semantics",
+]
+
+[proof_status]
+labels = ["parameterized tree"]
+qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects; a leaf leaves the current definition Q holding its digit and, above the last level, empties a and b so later inputs do nothing; every N and L in the program has a character after it, so no run removes from an empty continuation"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+
+[resource_evidence.execution]
+# At most 2^n - 1 nodes, 10 steps to define each; two leaves, at most 12
+# each.  The root name and n inputs each run one node (7 steps) or leaf
+# (at most 8) or nothing; then the print.
+expression = "10*2^n+7n+23"
+exact = false
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# 8 bits a character.  The dictionary ends holding 8 chars per node, at
+# most 12 per leaf, Q's digit and a and b; the continuation peaks at the
+# program, 13 per node, at most 32 for leaves and n + 1; the pointer slot
+# is below 2^(n+6); mode and printed take a bit each.
+expression = "168*2^n+9n+320"
+exact = false
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# 13 chars per node, at most 2^n - 1 of them; two leaves of at most 16;
+# the root name and n inputs.
+expression = "13*2^n+n+20"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 67, "1" = 67, "2" = 67, "3" = 67, "4" = 74, "5" = 74, "6" = 81, "7" = 77 }, source_units = 67 }
+"00001100" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63, "4" = 70, "5" = 70, "6" = 70, "7" = 70 }, source_units = 62 }
+"00110110" = { commands_by_row = { "0" = 100, "1" = 100, "2" = 100, "3" = 100, "4" = 107, "5" = 107, "6" = 107, "7" = 107 }, source_units = 101 }
+"0110" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63 }, source_units = 58 }
+"01101001" = { commands_by_row = { "0" = 91, "1" = 91, "2" = 91, "3" = 91, "4" = 91, "5" = 91, "6" = 91, "7" = 91 }, source_units = 85 }
+"0110100110010110" = { commands_by_row = { "0" = 119, "1" = 119, "2" = 119, "3" = 119, "4" = 119, "5" = 119, "6" = 119, "7" = 119, "8" = 119, "9" = 119, "10" = 119, "11" = 119, "12" = 119, "13" = 119, "14" = 119, "15" = 119 }, source_units = 112 }
+"1101001101101101" = { commands_by_row = { "0" = 138, "1" = 138, "2" = 145, "3" = 145, "4" = 138, "5" = 138, "6" = 138, "7" = 138, "8" = 145, "9" = 145, "10" = 145, "11" = 145, "12" = 138, "13" = 138, "14" = 145, "15" = 145 }, source_units = 141 }
+"11111110" = { commands_by_row = { "0" = 67, "1" = 67, "2" = 67, "3" = 67, "4" = 74, "5" = 74, "6" = 81, "7" = 77 }, source_units = 67 }

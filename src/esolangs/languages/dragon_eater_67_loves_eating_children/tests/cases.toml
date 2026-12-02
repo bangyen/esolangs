@@ -1,0 +1,21 @@
+language = "!dragon!eater!67!loves!eating!children!"
+oldid = 205414
+
+[[spec_triggers]]
+program = "?"
+stdin = ""
+expect = "ProgramError"
+claim = "unknown non-whitespace characters are rejected"
+
+[[spec_triggers]]
+program = ","
+stdin = ""
+expect = "HaltError"
+claim = "dequeuing from an empty queue results in an error"
+
+[[spec_triggers]]
+program = "!v!^!;"
+stdin = ""
+expect = "output"
+output = "[[][[]]]"
+claim = "; enqueues the two dequeued queues in reverse order; the start queue is dumped at halt"

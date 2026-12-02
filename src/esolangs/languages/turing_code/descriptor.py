@@ -32,7 +32,7 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.turing_code.generator", "turing_code_request"
         ),
         layout=SourceLayout(
-            no_wrap="the tape is one set statement and each state one block",
+            no_wrap="a break inside a number, string or name{ is a different token",
             balance=OperationRef[BalanceRequest, TemplateLayout](
                 "esolangs.languages.turing_code.generator",
                 "turing_code_balance_request",

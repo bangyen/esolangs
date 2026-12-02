@@ -24,4 +24,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (alternating_with_defect(n, (1 << n) - 2, 1),)
     if n == 7:
         return (alternating_with_defects(n, (7, 9, 98), 1),)
+    if n == 8:
+        return (alternating_with_defects(n, (7, 55, 93, 98, 178, 237), 1),)
     return ()

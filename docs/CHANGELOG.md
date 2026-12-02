@@ -5,6 +5,29 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.6.0
+
+- **Breaking (curation):** Remove AddSubJump, Aprknia, ArrowQueue,
+  Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward,
+  Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object
+  disoriented, Pointless, Rubic, SStack, Streetcode, and thisthat: their
+  generated answers rested on readings their pages leave unsettled.
+- **Correctness fix:** Befunge's stack holds 32-bit values on every host,
+  as Befunge-93 specifies; values outside -2**31..2**31-1 raise a range
+  error where macOS and Linux used to allow 64 bits.
+- Add `!dragon!eater!67!loves!eating!children!`, Globe, kxgxyo and Turing
+  Code, each with a Boolean generator.
+- Shrink generated programs: Cyclic tag 35% at arity 8; Trml, ///, Thue,
+  Sonata and Stisp emit one rule per row on small tables (20-65% at
+  arity 3).
+- Deeply nested programs no longer hit Python's recursion limit in
+  INTERCAL, Freestajlo, Alight, Stisp, Bruijndejx, SendStuff, Caballo,
+  Dimensional, Super SNUSP and HQ9+.
+- Speed up Cyclic tag, 3x, Forþ, BFStack, Underload, Unsquare, Fish,
+  FALSE, Super SNUSP, Collatz Multiverse, ROTfuck, Back, 6-5, Suffolk,
+  Smallfuck, Pilas, Clockwise, Taglate, Modulous, Slashes, Piet and
+  Mammalian on long runs.
+
 ## 2.5.0
 
 - **Breaking (minor-release exception):** `run` returns an

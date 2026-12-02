@@ -129,20 +129,123 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # absorb its two reference premiums or the early penalty.
 # For b>0 take min(F,B+128-j+b^2,C+128-j+b^2-2max(0,j-(14-b)^2)).
 # For b=0 use F. The maximum is 4186, at b=4.
+# At n=11, unfold above eight rows, keeping copies as virtual
+# octets. Expansion preserves first definitions and delays
+# addresses. Let m be missing nonconstant octets and b be wide
+# four-row labels. The m+2 virtual octets cost at most nine each.
+# Removing live octets loses 14 chars each for the first two,
+# 16 for the next 56, then 18 each. Before the first wide
+# four-row name in slot j, PC is at most
+# 102+3(3j+14+2(14-b)-popcount(j)), and j<= (16-b)^2+m+2.
+# The first wide upper target uses the same bound minus
+# 3(2+ctz(j)), since its current branches and jump are pending.
+# Before the first reference to a missing two-row name, at
+# most 81+m+2 earlier octets use the nine labels omitting it.
+# Thus above that prefix charge four digits for two-row names
+# only if 102+3(3(81+m+2)+30-popcount(81+m+2))>=1000.
+# The 254 live octets have 16 references per side to each
+# nonconstant label and 15 to each constant. The 14 four-row
+# bodies have eight nonconstant references per side. Summing
+# these charges over m=0..254 and b=0..14 gives 7920 at m=0,b=6.
+# At n=12 keep 511 upper branches and 512 octet slots. If the
+# first four-digit cell is in slot j, let q earlier octets be
+# live and r be live on the right. Then q <= (16-b)^2-2 and
+# r >= max(0,q-floor(j/2)). The prefix emits at most
+# j+9-popcount(j)+2q+ceil(j/2)-r+2(14-b)+2c+2 triples,
+# where c counts narrow two-row names. A narrow micro-name
+# saves eight reference chars. For the coarse contenders all
+# 14 four-row names occur, and four narrow ones force c>=1.
+# Later slots have 256-floor(j/2) left places, bounding the
+# remaining right jumps. Earlier virtual right jumps cost
+# eight, or six for a virtual first slot (necessarily constant).
+# Also charge the boundary upper target as narrow if it is
+# below 1000 before the pending 2+ctz(j) triples. An even
+# boundary slot with no remaining genuine right octet still
+# jumps to a narrow address. These charges peak at 13032.
+# At n=13 the same charge starts at PC 117. Before crossing,
+# only (16-b)^4-2 nonconstant sixteen-row values are possible.
+# Each excess pair in the expanded prefix adds at least five
+# chars over the original: its branch and virtual right octet
+# cost at least 14, against at most nine for the old jump.
+# A virtual even crossing adds one triple. After a narrow
+# odd octet entry the next virtual right copy is still narrow.
+# The refined charge peaks at 21038. A twelve-route body
+# relocated to n=13 adds at most one digit per reference.
+# At n=14 start at PC 123 with 2047 upper branches and clip
+# operand widths at four. The same prefix charge peaks at 36932
+# and only cases omitting at most two octets can reach 36902.
+# There are 318 suffix triples past 9999 before omissions. With
+# h late octets and no late four-row name, at most h*h distinct
+# sixteen-row pairs have both addresses wide. Count the suffix
+# short references from the traversal cut, excluding omitted
+# instructions, including the boundary right copy before any wide
+# octet exists. Add pending left edges and three END operands.
+# The root left edge always lands before the five-digit crossing.
+# This costs at most 304 chars. With b late four-row names, at
+# least 32b-b*b-m-1 octets begin late when m are omitted.
+# At most 32b of their child references are wide. A late two-row
+# name would force six late four-row names and overfill the suffix.
+# The full charge peaks at 37236. Projected and owner routes
+# have fewer than 2100 body instructions and four-digit targets.
+# At n=15 the clipped charge starts at PC 129 and peaks at
+# 68694. Only cases omitting at most three octets can reach
+# 68647, since at most 3410 fifth digits fit. Count the 3392
+# late triples as above, allowing one late four-row label to
+# replace at most 32 narrow references while adding two narrow
+# child targets. Only an octet active at the cut can supply
+# another pending left edge. The surcharge peaks at 3363.
+# Two or more late four-row labels leave at least 58 nominal
+# short targets net of omitted octets, using h>=32b-b*b-m-1.
+# Late two-row labels can widen up to eight references each
+# but require at least six late four-row labels. The maximum
+# is 72057. Smaller projected bodies and owner routes cost less.
+# At n=16 the clipped charge starts at PC 138 and peaks
+# at 132211. The loose five-digit charge excludes omitting
+# five octets. With b late four-row and c late two-row names
+# the 9539 nominal suffix triples include at least 2h-30b-6c
+# short targets before omissions and the distinct-pair charge.
+# An early pending micro edge spends the same wide-reference
+# allowance as a suffix target. The first whole late pair has
+# a short right target if no wide octet can precede it.
+# The cut arithmetic gives at most 9488 fifth digits, or
+# 9486 with no omissions. A clipped charge above 132208
+# allows no omissions: its three prefix profiles require
+# every octet, every right copy and every sixteen-row span.
+# A restored span adds at least five chars, and a restored
+# right copy at least six. The full charge peaks at 141697.
+# At n=17 the clipped cap is 259207 from PC 144. Its best
+# profiles have two narrow four-row labels, so at most twelve
+# four-row labels are five digits. The 21829 suffix triples
+# allow at most 21757 fifth digits under that restriction,
+# or 21755 with no omissions. The profiles above 259205
+# lose at least five chars on any omitted triple as at n=16.
+# Fewer than two narrow labels cap the clipped charge at
+# 259186, below the optimum even with the unrestricted
+# surcharge 21771. The full charge peaks at 280962.
+# At n=18 the clipped cap is 513178. Split at PCs 10002
+# and 100002. With h5 and h6 octets starting beyond those
+# cuts, at most (h5-h6)^2 distinct intervening pairs have
+# both targets wide, and at most h6^2 final pairs have both
+# targets six digits wide. Charge each pending edge at its
+# cut and deduct omitted prefix triples at both cuts. The
+# combined cap is 575796, or 575795 with no omitted triples.
+# Only four clipped profiles could reach 575796. All price
+# every octet, right copy and upper span, so an omission
+# lowers their cap. The witness attains 575795.
 cases = [
     { through = 1, expression = "108" },
     { through = 2, expression = "148" },
     { through = 3, expression = "196" },
     { through = 4, expression = "269" },
-    { through = 10, expression = "D" },
+    { through = 18, expression = "D" },
     { expression = "2(3⌈(n+18)/3⌉)+17n+12residuals_without_constants(n)+16+digits(3⌈(n+18)/3⌉)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+9))+3max(2,digits(3⌈(n+18)/3⌉+6n+6residuals_without_constants(n)+12))+3" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤10" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤18" }
 
 [semantic_evidence]
 version = 1

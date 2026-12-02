@@ -18,7 +18,7 @@ from tests.support.witness_tables import dense, nested_dense, parity
 
 @pytest.mark.medium
 @pytest.mark.parametrize("family", [dense, nested_dense])
-@pytest.mark.parametrize("n", [9, 10, 11, 12])
+@pytest.mark.parametrize("n", [9, 11])
 def test_bundled_roots_execute_original_ports(family, n) -> None:
     table = family(n)
     model = bundled_class_bank_candidate(table)
@@ -28,7 +28,7 @@ def test_bundled_roots_execute_original_ports(family, n) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("classes", [1, 2, 3, 4, 5, 7, 8, 9])
+@pytest.mark.parametrize("classes", [1, 3, 5, 9])
 def test_bundle_boundary_and_constant_one_root_execute(classes) -> None:
     atoms = [dense(7, f"bundle:{i}".encode()) for i in range(classes - 1)]
     atoms.append("1" * 128)

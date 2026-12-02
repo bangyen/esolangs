@@ -33,6 +33,7 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.globe.descriptor import PAIR, TEMPLATE_CHAR
 
 _INPUT = InputSlot(1, PAIR)
@@ -81,8 +82,10 @@ class _Blocks:
         return block < 2 or self.halves[block][0] == self.halves[block][1]
 
 
-def _decode(blocks: _Blocks, table: list[int], depth: int) -> tuple[str, list[str]]:
-    """Return the table string and the decode rules of levels depth..1."""
+def _decode(
+    blocks: _Blocks, table: list[int], depth: int
+) -> tuple[list[str], list[str]]:
+    """Return the table's symbols and the decode rules of levels depth..1."""
     counts: dict[int, int] = {}
     for block in table:
         counts[block] = counts.get(block, 0) + 1
@@ -108,14 +111,19 @@ def _decode(blocks: _Blocks, table: list[int], depth: int) -> tuple[str, list[st
         for block in fresh
         for p in (0, 1)
     ]
-    return "".join(name(block) for block in table), rules
+    return [name(block) for block in table], rules
 
 
 def _decoder(depth: int) -> str:
     return "D" + _level(depth - 1)
 
 
-def _layout(truth_table: str) -> TemplateLayout:
+def _layout(truth_table: str, chunks: int = 0) -> TemplateLayout:
+    """Lay out the program; ``chunks`` > 0 seeds the table through rules.
+
+    That many rule lines carry the table instead of the header: the
+    balanced route.
+    """
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         used: list[int] = []
@@ -133,7 +141,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         return layout_fragments(tokens, char=TEMPLATE_CHAR)
     blocks = _Blocks()
     table = [int(row) for row in rows]
-    depth, string = 0, "".join("XY"[row] for row in table)
+    depth, string = 0, ["XY"[row] for row in table]
     decoding: list[str] = []
     # Deepen while it shrinks the program; each depth halves the table, so
     # the attempts cost O(T) together.
@@ -143,14 +151,18 @@ def _layout(truth_table: str) -> TemplateLayout:
         cost = sum(len(rule) + 1 for rule in rules) - sum(
             len(rule) + 1 for rule in decoding
         )
-        if len(string) - len(packed) <= cost:
+        if len("".join(string)) - len("".join(packed)) <= cost:
             break
         depth, table, string, decoding = depth + 1, deeper, packed, rules
     states = [f"S{_level(k)}" for k in range(len(used))]
     for j in range(depth):
         states[len(used) - 1 - j] = _decoder(depth - j)
-    tokens.append(string + " I\n")
     rules = [*decoding, f"I0:{states[-1]}{_ZERO}", "S₋1X:@1", "S₋1Y:@1"]
+    if chunks:
+        tokens.append(_SEED + _level(len(used) + 1) + f" {_SOW}\n")
+        rules = [*_sow(string, chunks, len(used) + 1), *rules]
+    else:
+        tokens.append("".join(string) + " I\n")
     for k in reversed(range(len(used))):
         here, after = states[k], states[k - 1] if k else "F"
         rules += (
@@ -161,6 +173,27 @@ def _layout(truth_table: str) -> TemplateLayout:
     rules += ("F0Y:Y@1", "F0:$!", "F1:$+!")
     tokens.append("\n".join(rules) + "\n")
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
+
+
+#: The balanced route's seed symbols (``A`` past the input levels) and the
+#: state that unrolls them; no other rule names either.
+_SEED, _SOW = "A", "G"
+
+
+def _sow(symbols: list[str], chunks: int, level: int) -> list[str]:
+    """Rules that unroll the table in ``chunks`` steps of state ``G``.
+
+    Seed j writes its chunk and seed j + 1; the last seed is odd in ``G``,
+    so that step's odd total enters ``I`` with the header's string.
+    """
+    size = -(-len(symbols) // chunks)
+    parts = [symbols[i : i + size] for i in range(0, len(symbols), size)]
+    seeds = [_SEED + _level(level + j) for j in range(len(parts))]
+    rules = [
+        f"{_SOW}0{seed}:{''.join(part)}{nxt}"
+        for seed, part, nxt in zip(seeds, parts, seeds[1:], strict=False)
+    ]
+    return [*rules, f"{_SOW}0{seeds[-1]}:{''.join(parts[-1])}@1", f"{_SOW}1:I"]
 
 
 def globe(truth_table: str) -> str:
@@ -174,5 +207,19 @@ def globe_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def globe_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Keep the emitted lines: the header and each rule are single lines."""
-    return request.template_source()
+    """The squarest of the header layout and the table seeded through rules.
+
+    The header cannot wrap, so k = 1, 2, 4, ... rule lines up to its length
+    carry the table instead.
+    """
+    best = request.template_source()
+    header = len(best.source.split("\n", 1)[0])
+    if constant_output(request.table) is not None:
+        return best
+    k = 1
+    while k <= header:
+        layout = _layout(request.table, k)
+        if balance_score(layout.source) < balance_score(best.source):
+            best = layout
+        k *= 2
+    return best

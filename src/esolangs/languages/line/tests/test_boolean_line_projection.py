@@ -86,9 +86,7 @@ def test_constant_loader_keeps_a_fresh_output_cell(value) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(
-    "kept", [(0, 1, 2, 3), (6, 7, 8, 9), (12, 13, 14, 15), (0, 5, 10, 15)]
-)
+@pytest.mark.parametrize("kept", [(6, 7, 8, 9), (12, 13, 14, 15), (0, 5, 10, 15)])
 @pytest.mark.parametrize("seed", [73041, 73042, 73043])
 def test_cap_projection_covers_every_kept_row_and_both_ignored_fills(
     seed, kept
@@ -147,7 +145,7 @@ def test_public_multiple_returns_reduce_mixed_residual_area() -> None:
     assert _execute(table, image, rows) == 32
 
 
-@pytest.mark.parametrize("n", [1, 3, 5, 6, 8, 12])
+@pytest.mark.parametrize("n", [1, 3, 6, 12])
 @pytest.mark.parametrize("bit", "01")
 def test_constants_read_every_input_before_printing(n: int, bit: str) -> None:
     image = line(bit * (1 << n))

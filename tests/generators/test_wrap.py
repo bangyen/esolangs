@@ -67,7 +67,7 @@ UNWRAPPABLE = {
     if lang.backend is not None and lang.backend.no_wrap
 }
 
-# language-owners: ["LaserFuck", "Streetcode"]
+# language-owners: ["LaserFuck"]
 # These are 2D too, and wrap_program must not touch them either -- but each
 # honours a width itself by *laying its program out* to fit rather than by
 # ignoring it, so they belong here rather than in UNWRAPPABLE.  LaserFuck's
@@ -320,10 +320,7 @@ def test_width_honouring_layout_meets_any_width_it_can(name: str) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    [
-        pytest.param(name, marks=pytest.mark.slow) if name == "streetcode" else name
-        for name in WIDTH_HONOURING
-    ],
+    WIDTH_HONOURING,
 )
 # part of 6.7s: runs the wrapped program.
 @pytest.mark.medium
@@ -340,11 +337,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
         tables = {**tables, "parity5": parity(5)}
     if name == "thue":
         tables = {**tables, "parity4": parity(4)}
-    widths = (
-        (1, *_HONOUR_WIDTHS)
-        if name in {"arrowqueue", "container", "crement"}
-        else _HONOUR_WIDTHS
-    )
+    widths = (1, *_HONOUR_WIDTHS) if name == "container" else _HONOUR_WIDTHS
     for label, table in tables.items():
         emitted = {width: example.emit(table, width=width) for width in (None, *widths)}
         arity = len(table).bit_length() - 1

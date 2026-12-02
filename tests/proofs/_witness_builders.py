@@ -9,7 +9,6 @@ cuts on, exactly as in the parent module.
 
 import importlib
 import random
-from itertools import islice
 
 
 # language-owners: ["Malbolge"]
@@ -143,75 +142,6 @@ def _smu_worst(n: int) -> str:
     for i in range(1 << (ds - 1)):
         out += [rows[i % count], rows[(i + 1 + i // count) % count]]
     return "".join(out)
-
-
-# language-owners: ["Codesick"]
-def _codesick_chars_worst(n: int) -> str:
-    """Saturated quasi-reduced diagram, heaviest id digits at the transition."""
-    zero, one = -2, -1  # constants; non-negative values are ranks within a level
-    nodes = [min(1 << d, (1 << (1 << (n - d))) - 2) for d in range(n)]
-    first = next(d for d in range(n) if (1 << (1 << (n - d))) - 2 <= 1 << d)
-    start, low_id = [0] * (n + 1), 2
-    for d in range(n - 1, -1, -1):
-        start[d] = low_id
-        low_id += nodes[d]
-    kids: list[list[tuple[int, int]]] = []
-    for d in range(n):
-        if d < first - 1:  # each child is fresh
-            kids.append([(2 * p, 2 * p + 1) for p in range(nodes[d])])
-        elif d >= first:  # every pair over the level below, by largest rank
-            alphabet = [zero, one, *range(nodes[d + 1] if d + 1 < n else 0)]
-            pairs = [(a, b) for a in alphabet for b in alphabet if not (a == b < 0)]
-            kids.append(sorted(pairs, key=lambda p: (max(p), p)))
-        else:  # transition level: cover low ids, then high ids, then heaviest pairs
-
-            def width(r: int) -> int:
-                return len(str(start[first] + r))
-
-            ranks = range(nodes[first])
-            # Three id widths: cover every rank once, spares in top-width pairs.
-            if width(ranks[-1]) - width(0) > 1:
-                top = [r for r in ranks if width(r) == width(ranks[-1])]
-                fresh = [(r, r + 1) for r in ranks[::2]]
-                spare = (
-                    (a, b) for b in top for a in top if not (b == a + 1 and a % 2 == 0)
-                )
-                kids.append(fresh + list(islice(spare, nodes[d] - len(fresh))))
-                continue
-            low = [r for r in ranks if width(r) == width(0)]
-            high = [r for r in ranks if width(r) > width(0)] or low
-            if high is low:
-                low = []
-            used: list[tuple[int, int]] = []
-            seeds = []
-            seeds.extend(
-                (group[i], group[i + 1] if i + 1 < len(group) else group[0])
-                for group in (low, high)
-                for i in range(0, len(group), 2)
-            )
-            for pair in seeds:
-                if pair not in used and not pair[0] == pair[1] < 0:
-                    used.append(pair)
-            every = [(a, b) for a in ranks for b in ranks]
-            every += [(a, c) for a in ranks for c in (zero, one)]
-            every += [(c, a) for a in ranks for c in (zero, one)]
-            every += [(zero, one), (one, zero)]
-
-            def weight(x: int) -> int:
-                return width(x) if x >= 0 else 1
-
-            every.sort(key=lambda p: -(weight(p[0]) + weight(p[1])))
-            for pair in every:
-                if len(used) == nodes[d]:
-                    break
-                if pair not in used and not pair[0] == pair[1] < 0:
-                    used.append(pair)
-            kids.append(used)
-    row = [0]
-    for d in range(n):
-        row = [x for r in row for x in ((r, r) if r < 0 else kids[d][r])]
-    bits = "".join("1" if x == one else "0" for x in row)
-    return "".join(bits[int(f"{r:0{n}b}"[::-1], 2)] for r in range(1 << n))
 
 
 # language-owners: ["Befunge"]
