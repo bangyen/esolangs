@@ -75,17 +75,21 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The race never exceeds the inline tree: 3T leaf + 2(T - 1) branch chars
 # + 14-char Q header; a fold saves >= 3 and the I header costs 12.
 cases = [
-    { through = 1, expression = "23" },
-    { through = 2, expression = "43" },
-    { through = 3, expression = "62" },
-    { through = 4, expression = "94" },
-    { expression = "5T + 23" },
+    { through = 2, expression = "20n+3" },
+    { through = 4, expression = "32n-34" },
+    # sharing_bound.py prices four-row supports and parent references at each level.
+    { through = 5, expression = "132" },
+    { through = 7, expression = "2T+72" },
+    { through = 8, expression = "472" },
+    { through = 12, expression = "5T/4+107-32⌊n/12⌋" },
+    { through = 16, expression = "11T/16+2635" },
+    { expression = "5T+23" },
 ]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact(n≤16)" }
 
 [semantic_evidence]
 version = 1
