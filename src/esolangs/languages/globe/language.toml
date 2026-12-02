@@ -76,16 +76,15 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# The string never grows: at most n inputs and 2^n rows, each a symbol
-# id below 2n+2+2^n (A and B per input, X, Y, and fresh blocks, at most
-# one per distinct block, T in all).  States number at most n+2; the
-# counter reaches 49.
-expression = "(n+2^n)bl(2n+1+2^n)+bl(n+2)+9"
-exact = false
+# Decode halves are independent essential bits. Later filters only delete
+# cells. Ignored slots share a subscript and may introduce a second ID.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.globe.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} per generated layout" }
 
 [resource_evidence.scaling]
 # Blocks are packed only when the program shrinks, so the unpacked
