@@ -46,6 +46,16 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 [curation rules](limitations.md#curation). Verify the complete interpreter
 and generator before adding each language.
 
+### Candidates
+
+- [Lorry](https://esolangs.org/w/index.php?oldid=98960): a tape machine
+  where every move and loop pass burns fuel from the head's tank, and an
+  empty tank is the only conditional. Inputs and the answer are depots.
+  A fuel-gated if/else (drain the tested depot so the tank holds the bit at
+  a fuelled hub; `[` enters iff 1) builds a decision tree that was correct
+  on every table to n = 3 and on random tables to n = 10, at 296,874 chars
+  for n = 10. Cut that size before building it.
+
 ### Parked
 
 - [VLLL](https://esolangs.org/w/index.php?oldid=205076): the first command
@@ -61,19 +71,15 @@ since are covered through 2026-12-02. Screen new pages as they appear on the adm
 grounds in [limitations](limitations.md#curation), with the
 outside-implementation check across every revision.
 
-Category:Implemented was never pooled, though the tag alone is not an
-outside implementation. On 2026-12-02, 771 of its 3,691 pages had no
-external link on the current revision. Across every revision of 752 of
-those (19 already screened), 46 have a link, 271 embed interpreter source
-and 33 link an implementation subpage. Of the remaining 402, 22 are
-Brainfuck equivalents, 132 are Joke languages, and 112 have a code block
-of 5 or more lines under an interpreter or implementation heading. That
-leaves 136 to screen, including real-world languages such as C++, Batch
-and dc. The expected yield is about one candidate. Screen them after the
-current candidates are built.
+Category:Implemented pages with no external link on any revision, no
+embedded interpreter source and no implementation subpage were screened on
+2026-12-02 (136 after dropping Brainfuck equivalents and Joke languages).
+Three passed the screen. Lorry is a candidate; Or+3 and Shinjusō failed in
+probes because Bitwise Cyclic Tag and Thue constructions port to them
+unchanged.
 
 Articles with no category were never pooled either; the deltas took only
 new ones. On 2026-12-02, Special:UncategorizedPages listed 913 main-namespace
 articles, 702 of them not subpages. 386 of those appear in no screen. Many
 are languages (ADDJZ, AcroScript, BitPush, Brainqueue), and the rest are
-programs, concepts and junk. Screen them with the Implemented pages.
+programs, concepts and junk. Screen them in batches.
