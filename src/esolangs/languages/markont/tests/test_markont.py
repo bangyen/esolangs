@@ -1,0 +1,90 @@
+"""Tests for the Markont interpreter: the page example and one test per rule."""
+
+import pytest
+
+from esolangs.exceptions import ProgramError
+from esolangs.languages.markont.interpreter import run
+from esolangs.runtime.io import ScriptedIO
+
+_PAGE = """
+when ( A < 3 ) {
+  BUY 3 A LIMIT 3
+  BUY 1 A LIMIT 4
+  BUY 4 A LIMIT 5
+  BUY 1 A LIMIT 6
+  BUY 5 A LIMIT 7
+  SELL 1 A MARKET
+}
+
+when ( A > 6 ) {
+  SELL 2 A LIMIT 7
+  SELL 7 A LIMIT 6
+  SELL 1 A LIMIT 5
+  SELL 8 A LIMIT 4
+  SELL 2 A LIMIT 3
+  BUY 1 A MARKET
+}
+"""
+
+
+def _out(code: str) -> str:
+    io = ScriptedIO()
+    run(code, io)
+    return io.getvalue()
+
+
+def test_page_example_ends_at_four() -> None:
+    # "The resulting last trade price of A is 4"; trading at the incoming
+    # order's price or first-in-first-out would not reach it.
+    assert _out(_PAGE) == "A 4\n"
+
+
+def test_a_trade_is_at_the_resting_orders_price() -> None:
+    assert _out("when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1BUY1A LIMIT9SELL1A LIMIT2}") == (
+        "Z 1\nA 9\n"
+    )
+
+
+def test_a_sell_takes_the_highest_crossed_buy() -> None:
+    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1BUY1A LIMIT3BUY1A LIMIT8SELL1A LIMIT2}"
+    assert _out(code) == "Z 1\nA 8\n"
+
+
+def test_a_buy_takes_the_lowest_crossed_sell() -> None:
+    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1SELL1A LIMIT8SELL1A LIMIT3BUY1A LIMIT9}"
+    assert _out(code) == "Z 1\nA 3\n"
+
+
+def test_an_uncrossed_order_rests() -> None:
+    # The BUY at 2 does not cross the SELL at 5, so the later BUY trades at 5.
+    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1SELL1A LIMIT5BUY1A LIMIT2BUY1A LIMIT6}"
+    assert _out(code) == "Z 1\nA 5\n"
+
+
+def test_crossing_a_market_order_halts() -> None:
+    # The SELL MARKET rests; the BUY crosses it and the run stops before Z's
+    # second trade.
+    code = "when(Z<1){SELL1A MARKET BUY1A LIMIT1BUY1Z LIMIT1SELL1Z LIMIT1}"
+    assert _out(code) == "Z 0\nA 0\n"
+
+
+def test_copies_are_placed_one_at_a_time() -> None:
+    # Three resting BUYs at 4; two SELLs each trade with one.
+    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1BUY3A LIMIT4SELL2A LIMIT0SELL1A LIMIT5}"
+    assert _out(code) == "Z 1\nA 4\n"
+
+
+def test_the_first_active_block_runs_and_repeats_while_active() -> None:
+    # Both blocks start active; the first lays SELLs at 2, 4 and 6, then the
+    # second trades up the ladder until A > 4.
+    code = (
+        "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1SELL1A LIMIT2SELL1A LIMIT4SELL1A LIMIT6}"
+        "when(A<5){BUY1A LIMIT9}"
+    )
+    assert _out(code) == "Z 1\nA 6\n"
+
+
+@pytest.mark.parametrize("code", ["when(A<1){BUY1a LIMIT1}", "when(A=1){}", "BUY1A"])
+def test_text_outside_the_grammar_is_rejected(code: str) -> None:
+    with pytest.raises(ProgramError):
+        run(code, ScriptedIO())

@@ -48,7 +48,7 @@ and generator before adding each language.
 
 ### Candidates
 
-The 2026-12-01 uncategorized screen kept six; five remain. None has an
+The 2026-12-01 uncategorized screen kept six; four remain. None has an
 outside implementation in any revision. Each passed an executed probe the
 same day: a scratch interpreter and an each-input-once generator gave 0
 wrong rows on every table through n = 3 plus sampled larger ones, a broken
@@ -70,12 +70,6 @@ settled by a page quote or example. Build the novel ones first.
   no I/O, no examples on the page. Novelty is weak: the probe generator is
   an ordinary flag program of item-loop `if`s and never uses the hydra
   loop (the IEBEL failure).
-- [Markont](https://esolangs.org/wiki/Markont) (rev. 138325): order-book
-  crossings gate `when` blocks; the answer channel, a symbol's last trade
-  price, appears only in the example. The example settles the matching
-  rules (trade at the resting order's price, best price first); the
-  generator keeps exactly one block active, so the arbitrary choice never
-  matters.
 - [StackFlow](https://esolangs.org/wiki/StackFlow) (rev. 70334): popping a
   symbol runs its push rules; output is a never-popped stack the page says
   implementations "should" print. Only pushed symbols print (stated); each

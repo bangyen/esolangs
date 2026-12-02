@@ -355,7 +355,7 @@ Build language-specific stdin for a generated Boolean program with
 | kxgxyo | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
 
 The other 44 that read stdin take one `0`/`1` character per bit -- `'101'`.
-The remaining 20 embed their inputs and read no stdin: `instantiate` fills them.
+The remaining 21 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.
 

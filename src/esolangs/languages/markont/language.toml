@@ -1,0 +1,104 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-02T12:00:00+00:00
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.probe_20261202]
+kind = "measurement"
+witness = { arity = 4, rule = "parity" }
+source = { value = 1358, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "a BUY at 1 rested under each input makes a node's probe one SELL: 1358 chars against 1394 for SELL-then-BUY probes (n=4 parity); 2044 against 2104 at n=6 parity"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 1358
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.markont.generator:markont_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 29038
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.markont.generator:markont_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/markont/tests/test_markont.py::test_page_example_ends_at_four",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_a_trade_is_at_the_resting_orders_price",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_a_sell_takes_the_highest_crossed_buy",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_a_buy_takes_the_lowest_crossed_sell",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_crossing_a_market_order_halts",
+]
+
+[proof_status]
+labels = ["parameterized tree"]
+qualification = "each input is a resting BUY at 9 or none on its symbol, set to 5 above a BUY at 1; a node's SELL at 1 trades at 9 or 1, so exactly one of its level's blocks Xi > 8 and Xi < 2 runs; that block crosses only the pending order the node left on the child it selects, raising that child above 6; one block is active at a time after init, the lo blocks' start-up runs leave the book empty, and no program places a MARKET order"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.markont.generator:markont_request"
+
+[resource_evidence.execution]
+# A step chooses a block or places one order.  Init: 4n + 4 orders.  Each
+# level: a node's 6 steps, then its hi or lo block's 3 plus at most 2 per
+# child symbol, at most 2^(i+1).  A leaf takes 5; then the halt and print.
+expression = "4*2^n+13n+8"
+exact = false
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# At most 2^n + 2n + 1 symbols, each a price of at most 4 bits and a book
+# of at most 62 (five resting prices a side, counts below 4); at most n + 1
+# active blocks of n + 2 bits; the pc, halted and printed flags.
+expression = "66*2^n+n^2+137n+77"
+exact = false
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# Names of at most n letters.  A node block is at most 68 + 6n chars and
+# its child's sweeps 34 + 3n; each level's hi and lo blocks 66 + 6n; init
+# 58 + 5n + (45 + 4n)n; each of at most n leaves 57 + 3n.
+expression = "(2^n-1)(102+9n)+16n^2+207n+58"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 26, "1" = 27, "2" = 27, "3" = 28, "4" = 36, "5" = 37, "6" = 46, "7" = 51 }, source_units = 782 }
+"00001100" = { commands_by_row = { "0" = 26, "1" = 27, "2" = 27, "3" = 28, "4" = 41, "5" = 42, "6" = 36, "7" = 37 }, source_units = 610 }
+"00110110" = { commands_by_row = { "0" = 43, "1" = 44, "2" = 46, "3" = 47, "4" = 53, "5" = 58, "6" = 56, "7" = 51 }, source_units = 1101 }
+"0110" = { commands_by_row = { "0" = 36, "1" = 41, "2" = 40, "3" = 35 }, source_units = 672 }
+"01101001" = { commands_by_row = { "0" = 52, "1" = 57, "2" = 56, "3" = 51, "4" = 56, "5" = 51, "6" = 50, "7" = 55 }, source_units = 1015 }
+"0110100110010110" = { commands_by_row = { "0" = 68, "1" = 73, "2" = 72, "3" = 67, "4" = 72, "5" = 67, "6" = 66, "7" = 71, "8" = 72, "9" = 67, "10" = 66, "11" = 71, "12" = 66, "13" = 71, "14" = 70, "15" = 65 }, source_units = 1358 }
+"1101001101101101" = { commands_by_row = { "0" = 67, "1" = 68, "2" = 70, "3" = 75, "4" = 59, "5" = 60, "6" = 62, "7" = 63, "8" = 71, "9" = 76, "10" = 74, "11" = 69, "12" = 64, "13" = 65, "14" = 67, "15" = 72 }, source_units = 1555 }
+"11111110" = { commands_by_row = { "0" = 34, "1" = 35, "2" = 35, "3" = 36, "4" = 46, "5" = 47, "6" = 55, "7" = 50 }, source_units = 1001 }

@@ -1,0 +1,5 @@
+[[spec_triggers]]
+program = "when(A<1){BUY1A}"
+stdin = ""
+expect = "ProgramError"
+claim = "an order without MARKET or LIMIT"
