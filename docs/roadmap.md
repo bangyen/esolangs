@@ -48,31 +48,22 @@ and generator before adding each language.
 
 ### Candidates
 
-The 2026-12-01 uncategorized screen kept six; three remain. None has an
-outside implementation in any revision. Each passed an executed probe the
-same day: a scratch interpreter and an each-input-once generator gave 0
+The 2026-12-01 uncategorized screen admitted two still to build. Neither
+has an outside implementation in any revision. Each passed an executed probe
+the same day: a scratch interpreter and an each-input-once generator gave 0
 wrong rows on every table through n = 3 plus sampled larger ones, a broken
 generator was caught, and every reading whose flip changes answers is
-settled by a page quote or example. Build the novel ones first.
+settled by a page quote or example.
 
 - [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) (rev. 68872):
   reversible mirror grid; `@` halting is settled only by examples.
   Reversibility forbids merging paths, so the generator is a decision tree
   (2^(n+1) - 1 rows) and needs `sharing_exempt` or a merge keyed on a
   stored bit.
-- [HydraLoop](https://esolangs.org/wiki/HydraLoop) (rev. 72393): lists of
-  lists whose only conditional is a loop over a possibly empty list; total,
-  no I/O, no examples on the page. Novelty is weak: the probe generator is
-  an ordinary flag program of item-loop `if`s and never uses the hydra
-  loop (the IEBEL failure).
 - [StackFlow](https://esolangs.org/wiki/StackFlow) (rev. 70334): popping a
   symbol runs its push rules; output is a never-popped stack the page says
   implementations "should" print. Only pushed symbols print (stated); each
   read stages both continuations on two stacks before popping the input.
-
-Held on one unstated reading each: Longplayer (initial tape), Functress
-and Tuesday (the result is the final expression; Tuesday's XOR also
-collapses to string-rewriting rules).
 
 ### Parked
 
