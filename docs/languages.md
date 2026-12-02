@@ -136,6 +136,7 @@ Languages that don't fit into the above categories.
 - [Bleh](https://esolangs.org/wiki/Bleh) ([code](../src/esolangs/languages/bleh/interpreter.py))
 - [BracketOnly](https://esolangs.org/wiki/BracketOnly) ([code](../src/esolangs/languages/bracketonly/interpreter.py))
 - [Bruijndejx](https://esolangs.org/wiki/Bruijndejx) ([code](../src/esolangs/languages/bruijndejx/interpreter.py))
+- [Combientièm](https://esolangs.org/wiki/Combienti%C3%A8m) ([code](../src/esolangs/languages/combientiem/interpreter.py))
 - [Fargo](https://esolangs.org/wiki/Fargo) ([code](../src/esolangs/languages/fargo/interpreter.py))
 - [Flipscript](https://esolangs.org/wiki/Flipscript) ([code](../src/esolangs/languages/flipscript/interpreter.py))
 - [Globe](https://esolangs.org/wiki/Globe) ([code](../src/esolangs/languages/globe/interpreter.py))

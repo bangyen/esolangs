@@ -46,6 +46,7 @@ don't edit by hand.
 | `circuit_diagram/circuit-diagram.txt` | Circuit Diagram | `0001` | `01` | 01 | '0' |
 | `clockwise/clockwise.txt` | Clockwise | `0001` | `01` | 01 | '0' |
 | `collatz_multiverse/collatz-multiverse.txt` | Collatz Multiverse | `0001` | `01` | 0 1 | '0' |
+| `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | '0' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |
 | `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
@@ -124,6 +125,7 @@ don't edit by hand.
 - **caballo** -- Caballo reads its inputs as the initial stack, the first on top, and prints the surviving stack: [1] for one, [] for zero
 - **chicken** -- Chicken's input is one string; input[i] is bit i
 - **clockwise** -- Clockwise reads all its input bits in one go, so they go on one line -- one character per bit, not a line per bit, and not seven bits packed into a character: that packing is real but is on the output side. A line per bit, or a packed one, is read as a different row and answered wrongly
+- **combientièm** -- The page has no I/O; the current definition is printed at exit, and the generated programs leave it 0 or 1
 - **container** -- Container prints the answer; module.run returns the EXIT code.
 - **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
 - **fargo** -- Fargo reads one number whose bits are the inputs, so the committed input is the row index rather than a bit per line

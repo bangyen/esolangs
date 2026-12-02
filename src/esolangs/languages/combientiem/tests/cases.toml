@@ -1,0 +1,11 @@
+[[spec_triggers]]
+program = "N"
+stdin = ""
+expect = "HaltError"
+claim = "N with no name after it"
+
+[[spec_triggers]]
+program = "NxL"
+stdin = ""
+expect = "HaltError"
+claim = "L with no character left to append"

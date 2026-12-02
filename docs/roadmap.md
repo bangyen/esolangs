@@ -48,12 +48,12 @@ and generator before adding each language.
 
 ### Candidates
 
-The 2026-12-01 uncategorized screen kept six. None has an outside
-implementation in any revision. Each passed an executed probe the same day:
-a scratch interpreter and an each-input-once generator gave 0 wrong rows on
-every table through n = 3 plus sampled larger ones, a broken generator was
-caught, and every reading whose flip changes answers is settled by a page
-quote or example. Build the novel ones first.
+The 2026-12-01 uncategorized screen kept six; five remain. None has an
+outside implementation in any revision. Each passed an executed probe the
+same day: a scratch interpreter and an each-input-once generator gave 0
+wrong rows on every table through n = 3 plus sampled larger ones, a broken
+generator was caught, and every reading whose flip changes answers is
+settled by a page quote or example. Build the novel ones first.
 
 - [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) (rev. 68872):
   reversible mirror grid; `@` halting is settled only by examples.
@@ -65,10 +65,6 @@ quote or example. Build the novel ones first.
   instruction left at a fixed position. The probe's multiplexer pulls
   operands from a storage block with n + 2^n + 3 wide neighborhoods, ~4^n
   characters (27,836 at n = 6); a build needs a smaller design.
-- [Combientièm](https://esolangs.org/wiki/Combienti%C3%A8m) (rev. 109107):
-  a (character, mode) dictionary rewritten Forth-style, no I/O; each input
-  names the word it redefines. Each node rebinds the two input characters
-  to its children.
 - [HydraLoop](https://esolangs.org/wiki/HydraLoop) (rev. 72393): lists of
   lists whose only conditional is a loop over a possibly empty list; total,
   no I/O, no examples on the page. Novelty is weak: the probe generator is
