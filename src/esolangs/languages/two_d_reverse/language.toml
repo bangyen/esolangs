@@ -23,6 +23,9 @@ audited = 2026-12-02
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 notes = "the table written into memory 2 and indexed by blocks that join their two paths again on x: 1383 chars against 9768 for a decision tree, whose paths cannot join (n=8 random 1847); 183 against 368 at n=4"
 
+[audits]
+blind_reimplementation = 2026-12-02
+
 [evidence]
 version = 1
 

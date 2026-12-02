@@ -24,6 +24,9 @@ audited = 2026-11-29
 construction = "esolangs.languages.globe.generator:globe_request"
 notes = "row blocks decoded in their own levels: 797 chars against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
 
+[audits]
+blind_reimplementation = 2026-12-02
+
 [evidence]
 version = 1
 

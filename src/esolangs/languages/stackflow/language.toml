@@ -23,6 +23,9 @@ audited = 2026-12-02
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "rules only on the stacks a node is pushed onto, constant subtables as leaves at any depth, one-char names for the most used nodes: 4445 chars against 8039 for a quasi-reduced diagram with every rule on both continuation stacks (n=8 random 1847); 12636 against 24278 at n=10"
 
+[audits]
+blind_reimplementation = 2026-12-02
+
 [evidence]
 version = 1
 

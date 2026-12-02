@@ -23,6 +23,9 @@ audited = 2026-12-01
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 notes = "one-branch leaves spin on the input byte 1 left on top (k c y z r), others on a duplicated literal (k c g y z r): 12651 chars against 14413 for a uniform k c y k 1 z r leaf (n=10 random 1847); 784 against 892 at n=6"
 
+[audits]
+blind_reimplementation = 2026-12-02
+
 [evidence]
 version = 1
 

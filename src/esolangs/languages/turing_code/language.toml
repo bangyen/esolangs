@@ -23,6 +23,9 @@ audited = 2026-11-29
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
 notes = "row blocks decoded by the first inputs: 1370 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8; the screen's forward decision graph took 9554 and its per-input string sweep 4572"
 
+[audits]
+blind_reimplementation = 2026-12-02
+
 [evidence]
 version = 1
 

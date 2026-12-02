@@ -20,6 +20,9 @@ audited = 2026-12-01
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 notes = "a bit whose leaves all sit on the last level skips emptying a and b: 112 chars against 128 when every leaf empties them (n=4 parity); 153 against 169 at n=6 parity; random tables use both bits early and are unchanged (3085 at n=10 random 1847)"
 
+[audits]
+blind_reimplementation = 2026-12-02
+
 [evidence]
 version = 1
 

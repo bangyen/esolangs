@@ -20,6 +20,9 @@ audited = 2026-12-02
 construction = "esolangs.languages.markont.generator:markont_request"
 notes = "a BUY at 1 rested under each input makes a node's probe one SELL: 1358 chars against 1394 for SELL-then-BUY probes (n=4 parity); 2044 against 2104 at n=6 parity"
 
+[audits]
+blind_reimplementation = 2026-12-02
+
 [evidence]
 version = 1
 
