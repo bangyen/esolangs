@@ -103,3 +103,14 @@ snapshot (2,537) has been screened, and pages created since are covered
 through 2026-12-01. Screen new pages as they appear on the admission
 grounds in [limitations](limitations.md#curation), with the
 outside-implementation check across every revision.
+
+Category:Implemented was never pooled, though the tag alone is not an
+outside implementation. On 2026-12-02, 771 of its 3,691 pages had no
+external link on the current revision. Across every revision of 752 of
+those (19 already screened), 46 have a link, 271 embed interpreter source
+and 33 link an implementation subpage. That leaves 402 to screen: 335
+mention an interpreter without a detected link or source, and 67 show no
+sign of one. Many are brainfuck derivatives, so the expected yield is
+about one candidate. Screen them after the current candidates are built.
+Prefilter first: drop Brainfuck equivalents and Joke languages, and pages
+with a code block under an interpreter heading.
