@@ -50,3 +50,26 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     # Later filter steps only delete cells. Every state runs and I writes 48.
     string = peak(rules[start][2][0][0], data, depth)
     return {"W": string + max(2, (len(rules) - 1).bit_length()) + 6}
+
+
+def size_terms(n: int, _: str) -> dict[str, int]:
+    """Bound the header, transition rules and strictly shrinking packed table."""
+    widths = [0, *(len(str(i)) for i in range(n))]
+    sums = [0]
+    for width in widths:
+        sums.append(sums[-1] + width)
+    best = n + 59  # Constant one, including its print.
+    for m in range(1, n + 1):
+        # With m essential inputs, depth one adds at most two rule pairs
+        # of 12 chars each. Depth two adds at most twelve pairs of 14
+        # plus the two lower pairs of 12. All fourteen names are one char.
+        first = 2 if m >= 10 else int(m >= 6)
+        packed = (1 << (m - first)) + (0, 24, 192)[first]
+        fixed = 94 + n + 18 * m + 3 * sums[m] + (n - m) * widths[m]
+        for depth in range(first, m + 1):
+            # Filter and decoder subscripts each start at zero. Every state
+            # occurs five times except the initial destination (four).
+            top = 1 + widths[(depth or m) - 1]
+            scaffold = fixed + 5 * (sums[m - depth] + sums[depth]) - top
+            best = max(best, scaffold + packed - (depth - first))
+    return {"S": best}

@@ -87,16 +87,16 @@ unit = "bits"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} per generated layout" }
 
 [resource_evidence.scaling]
-# Blocks are packed only when the program shrinks, so the unpacked
-# program bounds it.  A level subscript has at most digits(n) chars: an
-# input n(1+D), the header 2^n+3 more, I 53+D, the two filters 16, a
-# level 18+7D, F 21.
-expression = "2^n+n(19+8digits(n))+digits(n)+93"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# Once a depth is guaranteed to be accepted, each later depth saves at
+# least one more character of table and decoder rules. Maximize the full
+# source over these depths and every number of essential inputs.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.globe.proof_formulas:size_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=12. S counts packed cells, decoder rules and control states" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 173 }
