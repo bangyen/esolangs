@@ -25,6 +25,8 @@ notes = "the row index is built by Horner doubling over the leading inputs and u
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
