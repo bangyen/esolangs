@@ -536,6 +536,7 @@ def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
 #: a repeat overrun at that margin is the band, not a flake.
 _WITNESS_BAND = {
     ("Line", 8): "medium",  # 3.6 s to materialize the scaling corpus.
+    ("Line", 9): "medium",  # 5.2 s to materialize the scaling corpus.
     ("Line", 10): "medium",  # 17 s to materialize the scaling corpus.
     ("Circuit Diagram", 11): "medium",
     ("Back", 15): "medium",

@@ -66,6 +66,48 @@ def _maximal(boxes: set[Box]) -> set[Box]:
     }
 
 
+def _arrival_lanes(parents: int, children: int) -> int:
+    """Bound first-arrival lane overlap in first-occurrence column order."""
+    spans = []
+    for child in range(children):
+        # Each earlier parent offers two slots. Before this child's first
+        # occurrence, distinct parents use only the child**2 earlier pairs.
+        # Reserve a slot for each later child as well.
+        first = child // 2
+        last = min(child**2, (2 * parents - children + child) // 2)
+        # Rail offsets are +/-2, with one unit of lane padding at each end.
+        spans.append(
+            (min(8 * child, 8 * first - 2) - 1, max(8 * child, 8 * last + 2) + 1)
+        )
+    return max(sum(lo <= x <= hi for lo, hi in spans) for x, _ in spans)
+
+
+def _nine_fold_units() -> int:
+    """Bound the shared layout when only the ninth input is ignored."""
+    # (current width, widest level) -> largest cumulative lane count.
+    levels = {(1, 1): 0}
+    for depth, cap in enumerate((2, 4, 8, 16, 32, 16, 4, 2, 2), 1):
+        following: dict[tuple[int, int], int] = {}
+        for (parents, widest), total in levels.items():
+            for children in range(1, min(2 * parents, cap) + 1):
+                if parents > children**2 or (depth == 9 and children != parents):
+                    continue
+                # A diagonal parent emits one edge. Each other parent emits
+                # two. Only non-first edges can require a separate join lane.
+                forks = min(parents, children * (children - 1))
+                lanes = _arrival_lanes(parents, children) + parents + forks - children
+                # The last read drains on aligned columns with disjoint rails.
+                key = children, max(widest, children)
+                following[key] = max(
+                    following.get(key, 0), total + (1 if depth == 9 else lanes)
+                )
+        levels = following
+    return max(
+        (8 * (width - 1) + 6) * (22 + 9 * 24 + 2 * lanes)
+        for (_, width), lanes in levels.items()
+    )
+
+
 def _pixels(n: int, _: str) -> int:
     """Bound projected shapes with one globally consistent ignored-input budget."""
     # A physical ignored read cannot pad several stems and the drain.
@@ -92,6 +134,9 @@ def _pixels(n: int, _: str) -> int:
                 # read has one outgoing edge per source.
                 lanes = 2 + 4 + 8 + 16 + 32 + 32 + 8 + 2
                 fold_units = 126 * (22 + 8 * 24 + 2 * lanes)
+                continue
+            if n == 9 and kept == tuple(range(8)):
+                fold_units = _nine_fold_units()
                 continue
             trailing = n - kept[-1] - 1
             drain = ">" + "i" * trailing + "<" if trailing else ""
