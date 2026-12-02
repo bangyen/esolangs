@@ -1,4 +1,4 @@
-# BrainIf source size at eighteen through twenty-two inputs
+# BrainIf source size at eighteen through twenty-five inputs
 
 The upper layers have at most $2P-1$ nodes down through sixteen-row
 blocks, where $P=16384$. The eight-, four- and two-row layers add at
@@ -192,7 +192,34 @@ more digits than unrestricted frontloading would predict.
 The verifier covers integer intervals of deficits and attachment counts.
 It uses the more generous endpoint for each allowance and bisects any
 interval still above the witness. Replay with
-`uv run python scripts/brainif/twentytwo_bound.py`. The witness
+`uv run python -m scripts.brainif.twentytwo_bound`. The witness
 reserves the first 88 eligible seven-digit owners in table order and
 uses distinct seven-digit pairs in the suffix. Its 18,212,248 characters
 attain the upper bound.
+
+## Twenty-three through twenty-five inputs
+
+With $P=2^{n-5}$ thirty-two-row slots, all nonactivating pairs can use
+seven-digit names. There are at least $R=\max(0,P-d-k)$ such pairs.
+At most $v^2$ use two seven-digit names and at most $k^2-(k-v)^2$
+use any. Deduct both shortfalls from the all-seven-digit price.
+When pricing high-head starts, frontload the $k-v$ shorter sixteen-row
+attachments and the lower attachments that precede the cut. The
+remaining lower-target deductions and the deficit interval screen
+are those for twenty-two inputs. Every target fits seven digits.
+With a skipped read there are at most $P+65536+275$ nodes, and at
+most $28P$ additional read characters. With $s$ reads dropped, layers
+of sixteen or more rows have at most $2^{n-s-4}$ slots and the smaller
+layers have at most 256 nodes, so multiplying the widest layer by $s$
+gives at most $P$. These allowances fit at each arity.
+
+All three maxima occur at zero deficit with 32,768 sixteen-row
+attachments. Reserve $\lceil\sqrt{P-32768}\rceil$ seven-digit
+owners and put the zero output late. Attach every early high head
+through the five-digit cut, then fill the remaining shorter owner
+positions in table order. Reserve the first eligible seven-digit
+slots and add each owner's diagonal and both orders with prior wide
+owners to the repeat supply. The sources measure 33,259,431,
+62,900,544 and 122,155,551 characters. Executing the native interpreter
+and reusing equal input continuations reproduces all three tables.
+Replay the upper bounds with `uv run python -m scripts.brainif.wide_pair_bound`.

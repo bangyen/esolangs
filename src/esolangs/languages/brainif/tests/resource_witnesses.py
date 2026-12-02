@@ -3,6 +3,7 @@
 from collections import deque
 from heapq import heappop, heappush
 from itertools import accumulate, chain, islice, product
+from math import isqrt
 
 from esolangs.languages.brainif.tests.formulas import _upper_chains
 from tests.proofs._witness_builders import _brainif_worst
@@ -321,6 +322,53 @@ def _seven_digit_size() -> str:
     return "".join(blocks)
 
 
+def _wide_pair_size(n: int) -> str:
+    """Give every repeated thirty-two-row block two seven-digit children."""
+    leaves = 1 << (n - 5)
+    wide_count = isqrt(leaves - 32768 - 1) + 1
+    early_count = 32768 - wide_count
+    heads = tuple(_upper_chains(leaves))
+    early = set()
+    address = 1
+    for lines, slot in heads:
+        if address >= 100000:
+            break
+        early.add(slot)
+        address += lines + 3 + 9 * (slot == 0)
+    eligible = []
+    for lines, slot in heads:
+        if slot in early:
+            continue
+        if address + 3 * early_count + lines >= 1000000:
+            break
+        eligible.append(slot)
+        address += lines
+    early.update(sorted(eligible)[: early_count - len(early)])
+    address = 1
+    eligible = []
+    for lines, slot in heads:
+        if address + lines - 1 >= 1000000:
+            eligible.append(slot)
+        address += lines + 3 * (slot in early) + 9 * (slot == 0)
+    wide = set(sorted(eligible)[:wide_count])
+    owners = _sixteen_row_owners(early | wide, root_zero=False)
+    visible: list[str] = []
+    pairs: list[tuple[str, str]] = []
+    blocks = []
+    for slot in range(leaves):
+        if slot in owners:
+            left, right = owners[slot]
+            if slot in wide:
+                for other in visible:
+                    pairs.extend(((left, other), (other, left)))
+                pairs.append((left, left))
+                visible.append(left)
+        else:
+            left, right = pairs.pop()
+        blocks.append(left + right)
+    return "".join(blocks)
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
@@ -331,6 +379,8 @@ def larger_size_witness(n: int) -> str:
         return _four_digit_tail_size()
     if n == 11:
         return _complete_eight_row_pairs()
+    if 23 <= n <= 25:
+        return _wide_pair_size(n)
     if n == 22:
         return _seven_digit_size()
     if n == 21:
@@ -361,6 +411,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 22:
+    if 5 <= n <= 25:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

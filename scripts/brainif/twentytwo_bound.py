@@ -6,11 +6,12 @@ from itertools import accumulate
 
 from esolangs.languages.brainif.tests.formulas import _upper_chains
 
+from .seven_digit_screen import Box, verify_deficits
+
 P = 131072
 N = 2 * P + 65536 + 275
 TARGET = 18212248
 CUT = 1000000
-type Box = tuple[tuple[int, int], ...]
 HEADS = list(_upper_chains(P))
 STARTS = list(accumulate((w for w, _ in HEADS), initial=1))[:-1]
 ENDS = [s + w - 1 for s, (w, _) in zip(STARTS, HEADS, strict=True)]
@@ -102,44 +103,9 @@ def _cap(box: Box) -> int:
     return value
 
 
-def _screen(box: Box) -> None:
-    value = _cap(box)
-    if value <= TARGET:
-        return
-    # Split the count with the largest potential character effect first.
-    weights = (48, 17, 3, 511, 31, 7, 9)
-    widths = [(hi - lo) * w for (lo, hi), w in zip(box, weights, strict=True)]
-    index = max(range(len(box)), key=widths.__getitem__)
-    assert widths[index], (value, box)
-    lo, hi = box[index]
-    mid = (lo + hi) // 2
-    for half in ((lo, mid), (mid + 1, hi)):
-        _screen((*box[:index], half, *box[index + 1 :]))
-
-
 def verify() -> None:
     """Cover every deficit, including intact layers and the attaining profile."""
-    peak = (0, 32768, 88, 1, 1, 1, 1)
-    assert _cap(tuple((n, n) for n in peak)) == TARGET
-    first = 0
-    while first < N:
-        last = first if first < 32 else min(N - 1, 2 * first - 1)
-        nodes = N - first
-        if 28 * nodes + 816 + 19 * (2 * nodes + 1 - (nodes - 1) // 2) <= TARGET:
-            break
-        _screen(
-            (
-                (first, last),
-                (max(1, (65537 - last) // 2), 65536),
-                (0, 65536),
-                (1, 256),
-                (1, 16),
-                (1, 4),
-                (0, 1),
-            )
-        )
-        first = last + 1
-    print("Verified", TARGET)
+    verify_deficits(N, TARGET, (0, 32768, 88, 1, 1, 1, 1), _cap)
 
 
 if __name__ == "__main__":
