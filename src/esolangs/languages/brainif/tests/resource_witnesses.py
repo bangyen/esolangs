@@ -142,25 +142,29 @@ def _ordered_octets(*, root_zero: bool) -> tuple[str, ...]:
     return tuple(four[a] + four[b] for a, b in chain(prefix, rest))
 
 
-def _six_digit_size() -> str:
-    """Attach 94 five-digit and 87 six-digit octets after the root."""
-    heads = tuple(_upper_chains(16384))
+def _six_digit_size(n: int) -> str:
+    """Place all 181 nonroot owners at the widest available addresses."""
+    leaves = 1 << (n - 4)
+    heads = tuple(_upper_chains(leaves))
+    root_zero = n == 18
+    root_lines = 56 if root_zero else 6
+    middle_count = 94 if root_zero else 0
     address = 1
     middle = []
     for lines, slot in heads:
         if address + lines - 1 >= 10000:
             middle.append(slot)
-        address += lines + 59 * (slot == 0)
-    active = {0, *sorted(middle)[:94]}
+        address += lines + (3 + root_lines) * (slot == 0)
+    active = {0, *sorted(middle)[:middle_count]}
     address = 1
     late = []
     for lines, slot in heads:
         if address + lines - 1 >= 100000:
             late.append(slot)
-        address += lines + 3 * (slot in active) + 56 * (slot == 0)
-    wide = set(sorted(late)[:87])
+        address += lines + 3 * (slot in active) + root_lines * (slot == 0)
+    wide = set(sorted(late)[: 181 - middle_count])
     active.update(wide)
-    octets = _ordered_octets(root_zero=True)
+    octets = _ordered_octets(root_zero=root_zero)
     pairs = list(zip(octets[::2], octets[1::2], strict=True))
     sibling = pairs[96][0]
     for index in range(16, 70):
@@ -172,7 +176,7 @@ def _six_digit_size() -> str:
     visible: dict[str, int] = {}
     available: list[tuple[int, str, str]] = []
     blocks = []
-    for slot in range(16384):
+    for slot in range(leaves):
         if slot in owners:
             left, right = owners[slot]
             if slot:
@@ -200,8 +204,8 @@ def larger_size_witness(n: int) -> str:
         return _four_digit_tail_size()
     if n == 11:
         return _complete_eight_row_pairs()
-    if n == 18:
-        return _six_digit_size()
+    if n in (18, 19):
+        return _six_digit_size(n)
     if n >= 12:
         return _saturated_tail_size(n)
     return _six_input_size() if n == 6 else _visible_eight_row_pairs(n)
@@ -224,6 +228,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 18:
+    if 5 <= n <= 19:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

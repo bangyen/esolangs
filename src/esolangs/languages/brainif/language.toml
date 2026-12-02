@@ -316,22 +316,22 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # and visible pair losses. It peaks at k=128, with e=82,65,38.
 # At n=15 out_0 follows the root; at n=16,17 it follows late.
 # The witnesses attain 233399,452819,891243 chars.
-# At n=18 six-digit gotos add one character over the five-digit price.
+# At n=18,19 six-digit gotos add one character over the five-digit price.
 # See docs/proofs/brainif-size.md and scripts/brainif/eighteen_bound.py.
 cases = [
     { through = 1, expression = "885" },
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
-    { through = 18, expression = "S" },
+    { through = 19, expression = "S" },
     { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
 ]
 source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤18" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤19" }
 
 [semantic_evidence]
 version = 1

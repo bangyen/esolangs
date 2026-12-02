@@ -1,4 +1,4 @@
-# BrainIf source size at eighteen inputs
+# BrainIf source size at eighteen and nineteen inputs
 
 The upper layers have at most $2P-1$ nodes down through sixteen-row
 blocks, where $P=16384$. The eight-, four- and two-row layers add at
@@ -83,3 +83,28 @@ the other lower owners in hidden octets and chooses distinct available
 pairs in descending order of combined address width. Its emitted source
 reproduces all 262,144 rows. Replay the upper bound with
 `uv run python scripts/brainif/eighteen_bound.py`.
+
+## Nineteen inputs
+
+With $P=32768$, the first 181 nonroot six-digit slots appear early
+enough in table order to use only six-digit names for all nonactivating
+pairs. The root selects the only short octet. Keep the zero output
+late and split the same 54 octet pairs as at eighteen inputs.
+The source is 3,611,174 characters.
+
+There are at least $R=\max(0,P-d-k)$ distinct nonactivating pairs.
+At most $(k-b)^2$ use two six-digit names and at most $k^2-b^2$ use
+any six-digit name. Charge both shortfalls against the all-six-digit
+price. For each high head, frontload the $b$ attachments and price
+the four decimal cuts independently. The missing high heads are all
+accounted for by truncating the complete start sequence to its first
+$P-d$ entries, which still includes the last cut whenever the raw
+price exceeds the witness. Charge the root four- and two-row names
+at two digits. At positive deficit they save at least
+$\max(0,152-8d)$ characters. At zero deficit also price $f,t,z$ as
+above. The maximum requires $k=182$, $b=f=t=1$, and $z=0$.
+
+Skipping a read leaves at most 33,043 nodes and adds at most
+$28\cdot16384$ read characters, below the witness even with two
+six-digit gotos per node. Replay the complete-layer and deficit
+calculations with `uv run python scripts/brainif/nineteen_bound.py`.
