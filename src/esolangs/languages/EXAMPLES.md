@@ -27,6 +27,7 @@ don't edit by hand.
 | `artppeice/artppeice.txt` | artppeice | `0001` | `01` | 0 1 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
 | `back/back.txt` | Back | `0001` | `01` | embedded 01 | '1 0 0' |
+| `backstroke/backstroke.txt` | Backstroke | `0001` | `01` | embedded 01 | '[(0) 1 2] [1 5 6 (0) 2 3 4] [1 (0) 2 3 4] [(0) 2 1] [1 (0)] [(0) 1] [1 2 (0)] [(0) 1] [(0) 1] [(0) 1 2]\n' |
 | `befunge/befunge.txt` | Befunge | `0001` | `01` | 0 1 | '0 ' |
 | `bfstack/bfstack.txt` | BFStack | `0001` | `01` | 01 | '0' |
 | `bifunge/bifunge.txt` | Bifunge | `0001` | `01` | 01 | '0' |
@@ -120,6 +121,7 @@ don't edit by hand.
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, shown by 'o' (on black, a zero) or '@' (on white, a one)
 - **algebraic-programming-language** -- an executed line prints its result, so the answer ends in a newline
 - **back** -- Back has no output instruction and dumps its tape at halt; the answer is cell n; earlier cells are input storage or scratch
+- **backstroke** -- The page has no I/O; the final instructions are printed at exit, and the first of their trailing run of [(0) 1] and [(0) 1 2] entries is the answer
 - **bitdeque** -- Bitdeque has no output instruction and dumps its deque at halt; the generator leaves exactly one bit on it, so the whole dump is the answer and there is no position to name
 - **bitwise-cyclic-tag** -- Bitwise Cyclic Tag has no I/O vocabulary at all: the inputs are bits of the initial data-string, and the answer is the bit the last 0 deletes, which the interpreter prints alone -- so the output is the answer and there is no position to name
 - **blindfolded-arithmetic** -- the input must be a positive integer, so the committed input is the row index plus one

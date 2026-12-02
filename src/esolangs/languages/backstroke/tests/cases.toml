@@ -1,0 +1,5 @@
+[[spec_triggers]]
+program = "[0 1]"
+stdin = ""
+expect = "ProgramError"
+claim = "an instruction with no parenthesized element"

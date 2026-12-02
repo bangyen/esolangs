@@ -1,0 +1,106 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-02T18:00:00+00:00
+
+[catalogue]
+folding_constant = "both halves pass the same deeper routers at fixed offsets, so a constant half keeps all its entries; only a constant whole table folds"
+sharing_exempt = "instructions are only moved, never copied: each router keeps one half of the table and no instruction can stand for a subtable elsewhere"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.halving_20261202]
+kind = "measurement"
+witness = { arity = 6, rule = "random", seed = 1847 }
+source = { value = 1113, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+notes = "routers halving the table: 1113 chars against 27836 for a multiplexer whose gates pull operands out of an n + 2^n storage block (n=6 random 1847); 355 against 2154 at n=4"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 361
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 13893
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_page_swimmer_steps_past_a_false",
+    "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_page_swimmer_pushes_a_true_and_turns",
+    "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_page_infinite_loop_keeps_an_instruction_ahead",
+    "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_an_instruction_moving_itself_carries_the_pointer",
+]
+
+[proof_status]
+labels = ["parameterized tree"]
+qualification = "input i is the identity or a swap of the next two instructions, so router A_i runs on 0 and B_i on 1; A_i moves only the other router behind itself, B_i also moves the table's low half, and both leave the pointer on x_(i+1) with the kept half at the same offset; after n routers the first entry past the last is the row's, and every later instruction is an inert table entry"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+
+[resource_evidence.execution]
+# A read input and its router take a step each; an ignored input and its
+# two nops three.  Then the halt and the print: one read input, the last,
+# is worst.
+expression = "3n + 1"
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# The tape keeps the program's 3n + 2^n cells, ids below 2n + 4 (the nop,
+# two inputs, 2n routers, two entries); the pointer within them; three flags.
+expression = "(3n+2^n)bl(2n+4)+bl(3n+2^n)+4"
+exact = false
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# Routers list 2^n - 1 + 3n^2 + n entries of at most n digits and a space,
+# 4 brackets and parentheses each; inputs 9 chars, entries at most 9, and
+# 3n + 2^n - 1 separators.
+expression = "(2^n+3n^2+n-1)(n+1)+10*2^n+20n-1"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 195 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 6, "7" = 7 }, source_units = 149 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 201 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 105 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 201 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 361 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 365 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 207 }

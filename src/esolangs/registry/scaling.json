@@ -5,6 +5,7 @@
   "artppeice": "linear: worst 6T+59n+113ceil(n/4)+208 (n=1..6), 4T+59n+207ceil(n/4)+179+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26)) (n\u22657) characters characters; full positional lookup",
   "b_tapemark": "linear: worst A cells: smallest of four layouts with all inputs essential",
   "back": "linear: worst ((25+15(n-2\u230an/2\u230b))\u00b72^\u230a(n-6)/2\u230b-4)((40+10(n-2\u230an/2\u230b))\u00b72^\u230a(n-6)/2\u230b-8) (n\u22658) cells: pair comb through n=7",
+  "backstroke": "T log T: at most (2^n+3n^2+n-1)(n+1)+10*2^n+20n-1 characters",
   "befunge": "linear: worst 80(\u2308(5n+64)/78\u2309+\u2308T/480\u2309) (n\u22659) cells; six-bit packed",
   "bfstack": "linear: worst 7T + 54n + 46 (n=3..8), 2333T/256 - 62 (n\u22659) characters",
   "bifunge": "linear: worst 8*2^\u230an/2\u230b*(15n+18*2^\u2308n/2\u2309) text cells; one rectangular tree and an input strip",
