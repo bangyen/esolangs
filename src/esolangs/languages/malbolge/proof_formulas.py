@@ -10,6 +10,7 @@ from esolangs.languages.malbolge.generator.core import _ENTRY, _hub_layout, _stu
 from esolangs.languages.malbolge.generator.digits import (
     _D_FLOOR,
     _SHORT_MAX,
+    _digits_program,
     _full_layout,
     _hubs,
     _longest_stub,
@@ -70,6 +71,27 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
         return {"E": prefix, "J": _PACKED_COMMAND_BOUND - prefix}
     longest = _longest_stub(n) if n <= _SHORT_MAX else _full_stub()
     return {"E": prefix, "J": longest if stub else 0}
+
+
+@cache
+def _worst_commands(n: int) -> int:
+    if n == 1:
+        # Exhaust all four tables: the longest stub belongs to a constant
+        # pair, which takes the separate constant generator at this arity.
+        return 8844
+    if n == MAX_INPUTS:
+        # The decoder graph bounds every path; seed 68002 row 84982 attains it.
+        return _PACKED_COMMAND_BOUND
+    # Only answer cells depend on the table. Every nonconstant executes the
+    # same main instruction sequence up to dispatch, and every label can occur.
+    # Constant sources halt within their first 88 instructions.
+    source = _digits_program("10" * (1 << (n - 1)), n)
+    return sum(execution_terms(n, source).values())
+
+
+def worst_execution_terms(n: int, _: str) -> dict[str, int]:
+    """Return the largest command count over every table and input row."""
+    return {"M": _worst_commands(n)}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
