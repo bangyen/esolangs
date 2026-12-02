@@ -121,9 +121,14 @@ def test_five_input_half_pairs(shared: int | None) -> None:
 
 def _payload(slots: int, prices: list[int], copies: int) -> int:
     """Maximum charge with each listed price usable at most copies times."""
-    candidates = sorted(prices * copies, reverse=True)
-    used = candidates[:slots]
-    return sum(used) + 8 * (slots - len(used))
+    ordered = sorted(prices, reverse=True)
+    used = min(slots, len(prices) * copies)
+    full, extra = divmod(used, copies)
+    return (
+        copies * sum(ordered[:full])
+        + (extra * ordered[full] if extra else 0)
+        + 8 * (slots - used)
+    )
 
 
 @pytest.mark.parametrize(
@@ -138,6 +143,7 @@ def _payload(slots: int, prices: list[int], copies: int) -> int:
         (11, 27541),
         (12, 54894),
         (13, 109592),
+        (14, 218973),
     ],
 )
 def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
@@ -163,7 +169,7 @@ def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
                 )
             else:
                 payload = _payload(retained, prices, removed + 1)
-                if n in (8, 9, 10, 11, 12, 13):
+                if n in (8, 9, 10, 11, 12, 13, 14):
                     assert (
                         overhead + payload
                         <= {
@@ -173,6 +179,7 @@ def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
                             11: 27034,
                             12: 53825,
                             13: 107392,
+                            14: 214519,
                         }[n]
                     )
             peak = max(peak, overhead + payload)

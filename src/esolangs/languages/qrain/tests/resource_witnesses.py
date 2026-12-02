@@ -1,11 +1,41 @@
 """Witness tables for Qrain's finite resource maxima."""
 
+from collections import Counter
 from itertools import permutations, product
 from math import gcd
 
 
+def _fourteen_input_size_table() -> str:
+    """Pair octets by residual degree, using each direction at most once."""
+    counts = {a + b: 63 for a, b in permutations("d69be8", 2)}
+    counts["8d"] -= 29
+    counts["de"] -= 3
+    counts["d7"] = 63
+    for digit in "69be":
+        counts[digit + "7"] = 661 - sum(n for arc, n in counts.items() if digit in arc)
+    pairs = []
+    while any(counts.values()):
+        first = max(counts, key=counts.__getitem__)
+        degree = counts.pop(first)
+        used: Counter[str] = Counter()
+        for _ in range(degree):
+            second = max(
+                (arc for arc in counts if used[arc] < 2), key=counts.__getitem__
+            )
+            assert counts[second] > 0
+            counts[second] -= 1
+            pairs.append((second, first) if used[second] else (first, second))
+            used[second] += 1
+    start = next(i for i, pair in enumerate(pairs) if pair[0] == "d7")
+    return "".join(
+        f"{int(arc, 16):08b}" for pair in pairs[start:] + pairs[:start] for arc in pair
+    )
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n == 14:
+        return (_fourteen_input_size_table(),)
     if n in (12, 13):
         (table,) = resource_tables(n - 1)
         arcs = [table[i : i + 8] for i in range(0, len(table), 8)]

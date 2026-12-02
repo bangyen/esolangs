@@ -71,101 +71,107 @@ def _adjusted_pairs(
 
 
 @pytest.mark.parametrize(
-    ("n", "maximum"), [(9, 6916), (10, 13627), (11, 27034), (12, 53825), (13, 107392)]
+    ("n", "maximum"),
+    [(9, 6916), (10, 13627), (11, 27034), (12, 53825), (13, 107392), (14, 214519)],
 )
-def test_ordered_pair_bound(n: int, maximum: int) -> None:
+@pytest.mark.parametrize("w", range(1, 15))
+def test_ordered_pair_bound(n: int, maximum: int, w: int) -> None:
     slots = 1 << (n - 2)
     pairs = slots // 2
     framing = 15 * n + 7 + 20 * slots
     prices = tuple(_size(3, i, 7, 7, None) for i in range(16))
     for c in range(2, pairs + 1):
-        for w in range(1, 15):
-            ordered = sorted((prices[i] for i in range(1, 15) if i != w), reverse=True)
-            full, extra = divmod(slots - c, c)
-            base = framing + c + prices[w]
-            if (
-                full < len(ordered)
-                and base + c * sum(ordered[:full]) + extra * ordered[full] <= maximum
-            ):
-                continue
-            pool = [price for price in ordered for _ in range(c)]
-            pool.extend([8] * max(0, slots - c - len(pool)))
-            prefix = list(accumulate(pool[: slots - c], initial=0))
-            for missing in range(slots + 1 - c):
-                single = base + 8 * missing + prefix[slots - c - missing]
-                if single <= maximum:
-                    break  # Each missing slot displaces a price of at least eight.
-                for r in range(1, (c + 1) // 2 + 1):
-                    if r > 1 and single - 29 * (r - 1) + r + 3 <= maximum:
+        ordered = sorted((prices[i] for i in range(1, 15) if i != w), reverse=True)
+        full, extra = divmod(slots - c, c)
+        base = framing + c + prices[w]
+        if (
+            full < len(ordered)
+            and base + c * sum(ordered[:full]) + extra * ordered[full] <= maximum
+        ):
+            continue
+        pool = [price for price in ordered for _ in range(c)]
+        pool.extend([8] * max(0, slots - c - len(pool)))
+        prefix = list(accumulate(pool[: slots - c], initial=0))
+        for missing in range(slots + 1 - c):
+            single = base + 8 * missing + prefix[slots - c - missing]
+            if single <= maximum:
+                break  # Each missing slot displaces a price of at least eight.
+            base_pair = framing + c - (c - 1) * prices[w]
+            # Relaxing the repeat limit can only increase a capped pair charge.
+            # Skip the entire prefix already covered before deducting sharing.
+            low, high = 1, (c + 1) // 2 + 1
+            while low < high:
+                mid = (low + high) // 2
+                charge = _adjusted_pairs(prices, w, c, missing, mid, pairs, 40, 40)
+                if base_pair + charge <= maximum:
+                    low = mid + 1
+                else:
+                    high = mid
+            for r in range(low, (c + 1) // 2 + 1):
+                if r > 1 and single - 29 * (r - 1) + r + 3 <= maximum:
+                    break
+                bound = single
+                minimum_body = 29 if r <= missing else 32
+                saving = minimum_body * (r - 1) - r - 3 if r > 1 else 0
+                for cap in (40, 32, 35, 31, 34, 38, 43):
+                    charge = _adjusted_pairs(prices, w, c, missing, r, pairs, cap, cap)
+                    bound = min(bound, base_pair + charge)
+                    if bound - saving <= maximum:
                         break
-                    base_pair = framing + c - (c - 1) * prices[w]
-                    bound = single
-                    minimum_body = 29 if r <= missing else 32
-                    saving = minimum_body * (r - 1) - r - 3 if r > 1 else 0
-                    for cap in (40, 32, 35, 31, 34, 38, 43):
-                        charge = _adjusted_pairs(
-                            prices, w, c, missing, r, pairs, cap, cap
+                if r == 1:
+                    assert bound <= maximum
+                    continue
+                if r <= missing and bound - 29 * (r - 1) + r + 3 > maximum:
+                    # Without w the two slots cost at least eight each.
+                    assert bound - 36 * (r - 1) + r + 3 <= maximum
+                    charged = min(
+                        _adjusted_pairs(
+                            prices, w, c, missing, r, pairs, t, t + offset, 0
                         )
-                        bound = min(bound, base_pair + charge)
-                        if bound - saving <= maximum:
-                            break
-                    if r == 1:
-                        assert bound <= maximum
+                        for t in (31, 32, 35, 40, 42)
+                        for offset in (-1, 0, 1)
+                    )
+                    assert base_pair + charged - 29 * (r - 1) + r + 3 <= maximum
+                if bound - 32 * (r - 1) + r + 3 <= maximum:
+                    continue
+                for a in range(1, 15):
+                    if a == w:
                         continue
-                    if r <= missing and bound - 29 * (r - 1) + r + 3 > maximum:
-                        # Without w the two slots cost at least eight each.
-                        assert bound - 36 * (r - 1) + r + 3 <= maximum
-                        charged = min(
-                            _adjusted_pairs(
-                                prices, w, c, missing, r, pairs, t, t + offset, 0
-                            )
-                            for t in (31, 32, 35, 40, 42)
-                            for offset in (-1, 0, 1)
-                        )
-                        assert base_pair + charged - 29 * (r - 1) + r + 3 <= maximum
-                    if bound - 32 * (r - 1) + r + 3 <= maximum:
+                    available = slots - c - missing - r
+                    if available < 0:
                         continue
-                    for a in range(1, 15):
-                        if a == w:
-                            continue
-                        available = slots - c - missing - r
-                        if available < 0:
-                            continue
-                        forced = base + 8 * missing + r * prices[a] + prefix[available]
-                        upper = min(forced, bound) - (21 + prices[a]) * (r - 1) + r + 3
-                        if upper <= maximum:
-                            continue
-                        # The other endpoint costs at least eleven unless it is w.
-                        assert upper - 10 * (r - 1) <= maximum
-                        charged = min(
-                            _adjusted_pairs(
-                                prices, w, c, missing, r, pairs, t, prices[w] + boost, a
-                            )
-                            for t in (31, 32, 35, 40, 42)
-                            for boost in (
-                                0,
-                                4,
-                                8,
-                                12,
-                                t - prices[w],
-                                t - 1 - prices[w],
-                                t + 1 - prices[w],
-                            )
+                    forced = base + 8 * missing + r * prices[a] + prefix[available]
+                    upper = min(forced, bound) - (21 + prices[a]) * (r - 1) + r + 3
+                    if upper <= maximum:
+                        continue
+                    # The other endpoint costs at least eleven unless it is w.
+                    assert upper - 10 * (r - 1) <= maximum
+                    charged = min(
+                        _adjusted_pairs(
+                            prices, w, c, missing, r, pairs, t, prices[w] + boost, a
                         )
-                        if (
-                            base_pair + charged - (21 + prices[a]) * (r - 1) + r + 3
-                            > maximum
-                        ):
-                            assert (n, c, missing, r) == (10, 41, 0, 4)
-                            assert {w, a} == {7, 13}
-                            # At least eleven endpoints lie outside the six core types.
-                            payload = (
-                                41 * prices[w]
-                                + 41 * (43 + 43 + 40 + 40)
-                                + 40 * 32
-                                + 11 * 31
-                            )
-                            assert (
-                                base_pair + payload - 3 * (21 + prices[a]) + 7
-                                <= maximum
-                            )
+                        for t in (31, 32, 35, 40, 42)
+                        for boost in (
+                            0,
+                            4,
+                            8,
+                            12,
+                            t - prices[w],
+                            t - 1 - prices[w],
+                            t + 1 - prices[w],
+                        )
+                    )
+                    if (
+                        base_pair + charged - (21 + prices[a]) * (r - 1) + r + 3
+                        > maximum
+                    ):
+                        assert (n, c, missing, r) == (10, 41, 0, 4)
+                        assert {w, a} == {7, 13}
+                        # At least eleven endpoints lie outside the six core types.
+                        payload = (
+                            41 * prices[w]
+                            + 41 * (43 + 43 + 40 + 40)
+                            + 40 * 32
+                            + 11 * 31
+                        )
+                        assert base_pair + payload - 3 * (21 + prices[a]) + 7 <= maximum

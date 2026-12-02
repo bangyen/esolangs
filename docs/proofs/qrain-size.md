@@ -168,3 +168,16 @@ sixteen-row blocks are distinct. The resulting program attains the bound.
 refinement and 107,392 after it. Up to eleven stages fit the command budget.
 Apply the same construction to the twelve-input octets using
 $(33i+16)\bmod512$. The 512 ordered pairs are distinct and attain 107,392.
+
+**Fourteen inputs.** The 4,096-slot single-definition count is 218,973.
+Pricing the 2,048 octets gives 214,519, with up to twelve dispatch stages
+within budget. At equality the four-row type d occurs 661 times and the
+octet d7 occurs 63 times. Start with 63 copies of every directed arc on
+d69be8. Omit 29 copies of 8d and three of de, add the d7 copies, and
+bring each degree of 6, 9, b and e to 661 with arcs to 7.
+
+To form distinct sixteen-row blocks, take the octet of highest remaining
+degree and pair each of its occurrences with the highest-degree available
+neighbor. Use each neighbor at most twice, reversing direction on the
+second use. Starting the resulting sequence at a d7 arc selects the
+required shared definitions. The witness emits 214,519 characters.
