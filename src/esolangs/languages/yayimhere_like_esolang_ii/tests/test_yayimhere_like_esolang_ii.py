@@ -49,3 +49,41 @@ def test_catalog_links_to_the_full_wiki_title() -> None:
         "https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_"
         "%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!"
     )
+
+
+def test_selector_fragment_costs_compose_with_opaque_children() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+    from esolangs.languages.yayimhere_like_esolang_ii.interpreter import _Node
+
+    # a/m mark children; y is junk. Reaching a child with this stack is
+    # precisely the entry condition for another fragment at the next input.
+    cases = (
+        (g._BEFORE + "a" + g._BETWEEN + "m" + g._AFTER, 1, "am", (124, 139)),
+        (g._SKIP_BEFORE + "a" + g._SKIP_AFTER, 1, "aa", (54, 54)),
+        (g._CROSSED + "am", 2, "amma", (758, 773, 759, 774)),
+        (g._LEAVES[0], 0, "", (11338,)),
+        (g._LEAVES[1], 0, "", (11373,)),
+    )
+    for code, n, children, costs in cases:
+        for row, cost in enumerate(costs):
+            bits = [int(x) for x in f"{row:0{n}b}"] if n else []
+            io = ScriptedIO("".join(map(chr, bits)))
+            machine = _Machine(code, io)
+            junk = machine._add(_Node("y"))
+            machine._args.append(junk)
+            for _ in range(cost):
+                assert machine._head != junk
+                assert machine._nodes[machine._head].op not in ("a", "m")
+                assert not machine.halted
+                machine.step()
+            assert machine._bytes == bits
+            if children:
+                assert machine._nodes[machine._head].op == children[row]
+                pair, stream, _unused = machine._args
+                assert pair == machine._pair
+                assert machine._nodes[stream] == _Node("input", payload=n)
+                assert machine._tail is None
+                assert not machine._force
+            else:
+                assert machine.halted
+                assert io.getvalue() == str(g._LEAVES.index(code))
