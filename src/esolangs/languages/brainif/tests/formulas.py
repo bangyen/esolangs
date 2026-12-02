@@ -160,8 +160,6 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         exact = _saturated_tail_chars(n)
     if 15 <= n <= 17:
         exact = _five_digit_chars(n)
-    if n == 18:
-        exact = 1786226
-    if n == 19:
-        exact = 3611174
+    if 18 <= n <= 21:
+        exact = (1786226, 3611174, 7214066, 10819672)[n - 18]
     return {"A": digits, "N": sum(nodes), "S": exact}

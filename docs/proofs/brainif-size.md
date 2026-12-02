@@ -1,4 +1,4 @@
-# BrainIf source size at eighteen and nineteen inputs
+# BrainIf source size at eighteen through twenty-one inputs
 
 The upper layers have at most $2P-1$ nodes down through sixteen-row
 blocks, where $P=16384$. The eight-, four- and two-row layers add at
@@ -108,3 +108,42 @@ Skipping a read leaves at most 33,043 nodes and adds at most
 $28\cdot16384$ read characters, below the witness even with two
 six-digit gotos per node. Replay the complete-layer and deficit
 calculations with `uv run python scripts/brainif/nineteen_bound.py`.
+
+## Twenty and twenty-one inputs
+
+At twenty inputs the 65,536 sixteen-row slots can contain every ordered
+octet pair. At twenty-one there are 65,536 thirty-two-row slots above
+the same complete layer of sixteen-row blocks. In either case a missing
+octet selection rules out all 256 pairs with that left child. Thus at
+least $256-\lfloor d/256\rfloor$ octets attach. Each octet has 512
+incoming edges in the complete layer and 511 gotos after restoring any
+second elision. The root octet is at a two-digit address. If $b$ octets
+are below 100,000, they lose at least $511(b+3)-8d$ digits: each absent
+pair can remove at most two references and each reference was charged
+at most four missing digits. For four-row and smaller targets use the
+same losses as at nineteen inputs.
+
+At twenty-one inputs at least half the surviving sixteen-row names
+attach, rounded up. Allow every high head a sixteen-row attachment when
+bounding its start. Frontload the short octets too and charge the four
+decimal cuts. With $P=65536$ the high starts are the same at both arities:
+the bottom high parent has sixteen rows at twenty inputs and thirty-two
+at twenty-one. All targets still fit six digits. A dropped input at
+twenty-one leaves at most 131,347 nodes and adds at most $28\cdot65536$
+read characters. At twenty the corresponding limits are 65,811 nodes
+and $28\cdot32768$ characters. Both bounds fit even charging the two
+gotos of every node at six digits. Replay the integer upper bounds with
+`uv run python scripts/brainif/full_octet_bound.py`.
+
+At twenty inputs, activate the root and the first 255 six-digit slots
+in table order. Each activation uses the next octet as its right child,
+cyclically. Fill the remaining slots with ordered pairs of already
+selected octets, reserving the activation pairs. All 65,536 pairs occur
+once; the emitted source has 7,214,066 characters.
+
+At twenty-one inputs, activate the first 512 logical slots, then take
+the earliest physical high heads until 32,768 are active. Each selects
+a fresh sixteen-row name on the left and hides another on the right.
+After the root, introduce the remaining octet owners in those hidden
+right names. Fill nonactivating slots with distinct pairs of six-digit
+names from the first 512 slots. The source has 10,819,672 characters.

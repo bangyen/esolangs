@@ -132,14 +132,19 @@ def _ordered_octets(*, root_zero: bool) -> tuple[str, ...]:
         pair for pair in product(range(4), repeat=2) if pair not in (*owners, last)
     )
     four = tuple(symbols[a] + symbols[b] for a, b in chain(owners, others, (last,)))
-    # All four-row owners after the root occur in hidden eight-row nodes.
-    prefix = [(0, 15), (1, 15)]
-    for index in range(1, 14):
-        prefix.extend(((index, index), (index + 1, 15)))
-    prefix.extend(((14, 14), (15, 0)))
+    return _hidden_owner_blocks(four)
+
+
+def _hidden_owner_blocks(words: tuple[str, ...]) -> tuple[str, ...]:
+    """Introduce each new owner after the root in the right block of a pair."""
+    last = len(words) - 1
+    prefix = [(0, last), (1, last)]
+    for index in range(1, last - 1):
+        prefix.extend(((index, index), (index + 1, last)))
+    prefix.extend(((last - 1, last - 1), (last, 0)))
     used = set(prefix)
-    rest = (pair for pair in product(range(16), repeat=2) if pair not in used)
-    return tuple(four[a] + four[b] for a, b in chain(prefix, rest))
+    rest = (pair for pair in product(range(len(words)), repeat=2) if pair not in used)
+    return tuple(words[a] + words[b] for a, b in chain(prefix, rest))
 
 
 def _six_digit_size(n: int) -> str:
@@ -194,6 +199,68 @@ def _six_digit_size(n: int) -> str:
     return "".join(blocks)
 
 
+def _all_sixteen_row_blocks() -> str:
+    """Use every ordered octet pair once, delaying 255 owners past line 99,999."""
+    leaves = 65536
+    address = 1
+    late = []
+    for lines, slot in _upper_chains(leaves):
+        if address + lines - 1 >= 100000:
+            late.append(slot)
+        address += lines + 9 * (slot == 0)
+    active = [0, *sorted(late)[:255]]
+    octets = _ordered_octets(root_zero=False)
+    successor = [(index, (index + 1) % 256) for index in range(256)]
+    owners = dict(zip(active, successor, strict=True))
+    reserved = set(successor)
+    available: list[tuple[int, int]] = []
+    blocks = []
+    for slot in range(leaves):
+        if slot in owners:
+            left, right = owners[slot]
+            for previous in range(left):
+                available.extend(
+                    pair
+                    for pair in ((left, previous), (previous, left))
+                    if pair not in reserved
+                )
+            available.append((left, left))
+        else:
+            left, right = available.pop()
+        blocks.append(octets[left] + octets[right])
+    return "".join(blocks)
+
+
+def _all_sixteen_row_children() -> str:
+    """Hide every new octet owner after the root in an unselected sixteen-row node."""
+    leaves = 65536
+    active = set(range(512))
+    heads = tuple(_upper_chains(leaves))
+    for _, slot in heads:
+        active.add(slot)
+        if len(active) == leaves // 2:
+            break
+    octets = _ordered_octets(root_zero=False)
+    # The last octet first occurs as the right child of the root's pair.
+    octets = (octets[0], *octets[2:], octets[1])
+    words = _hidden_owner_blocks(octets)
+    owners = dict(
+        zip(sorted(active), zip(words[::2], words[1::2], strict=True), strict=True)
+    )
+    address = 1
+    wide = set()
+    for lines, slot in heads:
+        if slot < 512 and address + lines - 1 >= 100000:
+            wide.add(slot)
+        address += lines + 3 * (slot in active) + 9 * (slot == 0)
+    repeats = product((owners[slot][0] for slot in sorted(wide)), repeat=2)
+    blocks = []
+    for slot in range(leaves):
+        left, right = owners[slot] if slot in owners else next(repeats)
+        blocks.append(left + right)
+    return "".join(blocks)
+
+
 def larger_size_witness(n: int) -> str:
     """Attain the widest surviving addresses with the minimum elisions."""
     if n == 5:
@@ -204,6 +271,10 @@ def larger_size_witness(n: int) -> str:
         return _four_digit_tail_size()
     if n == 11:
         return _complete_eight_row_pairs()
+    if n == 21:
+        return _all_sixteen_row_children()
+    if n == 20:
+        return _all_sixteen_row_blocks()
     if n in (18, 19):
         return _six_digit_size(n)
     if n >= 12:
@@ -228,6 +299,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 19:
+    if 5 <= n <= 21:
         extra = (larger_size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)
