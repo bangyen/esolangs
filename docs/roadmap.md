@@ -98,9 +98,9 @@ collapses to string-rewriting rules).
 
 ## Wiki intake
 
-Every main-namespace article outside Category:Languages in the 2026-11-01
-snapshot (2,537) has been screened, and pages created since are covered
-through 2026-12-01. Screen new pages as they appear on the admission
+Every Category:Languages page tagged neither Implemented nor Unimplemented
+in the 2026-11-01 snapshot (2,537) has been screened, and pages created
+since are covered through 2026-12-02. Screen new pages as they appear on the admission
 grounds in [limitations](limitations.md#curation), with the
 outside-implementation check across every revision.
 
@@ -114,3 +114,9 @@ of 5 or more lines under an interpreter or implementation heading. That
 leaves 136 to screen, including real-world languages such as C++, Batch
 and dc. The expected yield is about one candidate. Screen them after the
 current candidates are built.
+
+Articles with no category were never pooled either; the deltas took only
+new ones. On 2026-12-02, Special:UncategorizedPages listed 913 main-namespace
+articles, 702 of them not subpages. 386 of those appear in no screen. Many
+are languages (ADDJZ, AcroScript, BitPush, Brainqueue), and the rest are
+programs, concepts and junk. Screen them with the Implemented pages.
