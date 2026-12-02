@@ -62,7 +62,7 @@
   "piet": "linear: worst A (n=2..3), 3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2)) (n\u22654) codels. Small-layout A, exact n=3..7",
   "pilas": "linear: worst 20 (n=1), 20T-22 (n\u22652) characters characters",
   "q_bal": "linear: worst 13 (n=1), digits(2^T-1)+power2_digits_sum(n)+4n+9 (n\u22652) characters, attained by OR from n=2",
-  "qrain": "linear: at most 53 (n=1), 97 (n=2), 175 (n=3), 310 (n=4), 29T + 10n + 25 (n\u22655) characters characters, exact n\u22644",
+  "qrain": "linear: at most 53 (n=1), 97 (n=2), 175 (n=3), 310 (n=4), 536 (n=5), 29T+10n+25 (n\u22656) characters, exact n\u22645",
   "quassaunt": "linear: worst characters: maximal layers with balanced references",
   "refractran": "linear: O(T/log T) shared nodes, O(log T) digits per node",
   "retrograde": "linear: worst 9 (n=1), 9T+4n-15 (n\u22652) characters characters",
