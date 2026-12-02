@@ -82,12 +82,59 @@ def _sixteen_input_size_table() -> str:
     return "".join(a + b for a, b in zip(blocks, blocks[1:] + blocks[:1], strict=True))
 
 
+def _seventeen_input_size_table() -> str:
+    """Pair octets at multiplicity seven, then pair the resulting blocks once."""
+    seed = _fifteen_input_size_table()
+    octets = Counter(seed[i : i + 8] for i in range(0, len(seed), 8))
+    degrees = {arc: 4 * count for arc, count in sorted(octets.items())}
+    selected = f"{0x7D:08b}", f"{0x78:08b}"
+    for arc in selected:
+        degrees[arc] -= 7
+    pairs = [selected] * 7
+    while any(degrees.values()):
+        left = max(degrees, key=degrees.__getitem__)
+        used: Counter[str] = Counter()
+        for _ in range(degrees.pop(left)):
+            right = max(
+                (
+                    arc
+                    for arc in degrees
+                    if used[arc] < (7 if {left, arc} == set(selected) else 14)
+                ),
+                key=degrees.__getitem__,
+            )
+            assert degrees[right] > 0
+            degrees[right] -= 1
+            pair = left, right
+            pairs.append(
+                (right, left) if used[right] >= 7 or pair == selected else pair
+            )
+            used[right] += 1
+
+    counts = dict(Counter("".join(pair) for pair in pairs))
+    blocks: list[str] = []
+    while counts:
+        left = max(counts, key=counts.__getitem__) if blocks else "".join(selected)
+        used.clear()
+        for _ in range(counts.pop(left)):
+            right = max(
+                (word for word in counts if used[word] < 2), key=counts.__getitem__
+            )
+            assert counts[right] > 0
+            blocks.extend((right, left) if used[right] else (left, right))
+            used[right] += 1
+            counts[right] -= 1
+        counts = {word: count for word, count in counts.items() if count}
+    return "".join(blocks)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
     large_witnesses = {
         14: _fourteen_input_size_table,
         15: _fifteen_input_size_table,
         16: _sixteen_input_size_table,
+        17: _seventeen_input_size_table,
     }
     if n in large_witnesses:
         return (large_witnesses[n](),)

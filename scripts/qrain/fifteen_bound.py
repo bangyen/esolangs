@@ -39,7 +39,7 @@ def _bound(
     pair_count = 1 << (arity - 3)
     intact_sibling = k < 2 or (a == 0 and k == r)
     key = arity, w, a, h, other, second, intact_sibling
-    if arity == 16:
+    if arity >= 16:
         for constant, degree, missing, repeats in _degree_certificates[key]:
             value = (constant + degree * c + missing * k + repeats * r) // 1024
             if value <= cutoff:
@@ -102,7 +102,7 @@ def _bound(
             )
         )
         score = int(numerator) // exact_scale
-        if arity == 16:
+        if arity >= 16:
             degree_multiplier = int(
                 eq[2] + sum(debt[: len(ordinary)])
             ) + exact_scale * (1 - P[w])
@@ -138,7 +138,7 @@ def _bound(
             125
             if arity == 16 and h == 3 and second is not None
             else 96
-            if arity == 16
+            if arity >= 16
             else 66,
         ):
             g = indices[:n]
@@ -251,23 +251,27 @@ def verify() -> None:
     print("Verified", len(rows), "screened profiles")
 
 
-def _sixteen_profile(profile: Profile) -> None:
+def _higher_profile(
+    profile: Profile, arity: int, target: int, cutoffs: tuple[int, ...]
+) -> None:
     upper, w, a, c, k, r = profile
-    target = 856998
     if upper <= target:
         return
     assert a or k < 2 * r
-    assert upper - (50 * 6 - 7 - 3) <= target
+    assert upper - (50 * len(cutoffs) - (len(cutoffs) + 1) - 3) <= target
     body = 53 if k < 2 or (a == 0 and k == r) else 50
-    for h, cutoff in enumerate((target, target, 857039, 857061, 857009, target), 1):
+    for h, cutoff in enumerate(cutoffs, 1):
         cap = upper if h == 1 else upper - (h - 1) * body + h + 3
         if cap <= target:
             continue
         for other in (w,) if a else range(1, 15):
-            generic = min(cap, _bound(w, a, c, k, r, h, other, arity=16, cutoff=cutoff))
+            generic = min(
+                cap, _bound(w, a, c, k, r, h, other, arity=arity, cutoff=cutoff)
+            )
             if generic <= target:
                 continue
-            assert 3 <= h <= 5, (profile, h, other, generic)
+            assert h > 1
+            assert generic <= cutoff, (profile, h, other, generic)
             # If neither octet is the selected one, both emit their bodies.
             assert generic - ((78 if k else 84) - body) * (h - 1) <= target
             for second in base_edges:
@@ -280,21 +284,30 @@ def _sixteen_profile(profile: Profile) -> None:
                 )
                 if generic - (h - 1) * (charge - body) <= target:
                     continue
-                value = _bound(w, a, c, k, r, h, other, second, arity=16, cutoff=target)
+                value = _bound(
+                    w, a, c, k, r, h, other, second, arity=arity, cutoff=target
+                )
                 assert value <= target, (profile, h, other, second, value)
 
 
-def _verify_sixteen() -> None:
-    slots = 16384
-    fixed = 15 * 16 + 4 + 20 * slots
-    assert fixed + _payload(slots, prices[1:15], 1) <= 856998
-    for size in (2**i for i in range(1, 13)):
+def _verify_higher(arity: int) -> None:
+    cutoffs: tuple[int, ...]
+    if arity == 16:
+        target = 856998
+        cutoffs = (target, target, 857039, 857061, 857009, target)
+    else:
+        target = 1713674
+        cutoffs = (target,) * 5 + (1713715, 1713800, 1713748, 1713696, target, target)
+    slots = 1 << (arity - 2)
+    fixed = 15 * arity + 4 + 20 * slots
+    assert fixed + _payload(slots, prices[1:15], 1) <= target
+    for size in (2**i for i in range(1, arity - 3)):
         for copies in range(2, slots // (2 * size) + 1):
             removed = (copies - 1) * size
             overhead = fixed - 20 * (copies - 1) * (size - 1) + copies + 3
             assert (
                 overhead + _payload(slots - removed, prices[1:15], removed + 1)
-                <= 856998
+                <= target
             )
     with TemporaryDirectory() as directory:
         binary = Path(directory) / "screen"
@@ -303,24 +316,24 @@ def _verify_sixteen() -> None:
             ["c++", "-O3", "-std=c++17", str(source), "-o", str(binary)], check=True
         )
         with subprocess.Popen(
-            [str(binary), "16", "856998"], stdout=subprocess.PIPE, text=True
+            [str(binary), str(arity), str(target)], stdout=subprocess.PIPE, text=True
         ) as screen:
             assert screen.stdout is not None
             profiles = 0
             for line in screen.stdout:
                 values = tuple(map(int, line.split()))
                 if len(values) == 2:
-                    assert values[1] <= 856998
+                    assert values[1] <= target
                 else:
                     upper, w, a, c, k, r = values
-                    _sixteen_profile((upper, w, a, c, k, r))
+                    _higher_profile((upper, w, a, c, k, r), arity, target, cutoffs)
                     profiles += 1
             assert screen.wait() == 0
-    print("Verified", profiles, "sixteen-input profiles")
+    print("Verified", profiles, f"{arity}-input profiles")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["16"]:
-        _verify_sixteen()
+    if sys.argv[1:] in (["16"], ["17"]):
+        _verify_higher(int(sys.argv[1]))
     else:
         verify()

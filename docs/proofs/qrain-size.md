@@ -230,3 +230,12 @@ The witness pairs each sixteen-row block of the fifteen-input witness
 with its cyclic successor. All 2,048 larger blocks are distinct, and
 the emitted program has 856,998 characters. Replay the bound with
 `uv run --with scipy python scripts/qrain/fifteen_bound.py 16`.
+
+**Seventeen inputs.** With 32,768 four-row slots, the octet screen gives
+1,714,200. Twelve copies of a sixteen-row block save at least 535
+characters, and each additional copy saves at least 49 more. For one
+through eleven copies, apply the same degree certificates to 16,384
+octets. Only multiplicities six through nine require pricing the sibling
+octet. Reserving its copies as in the sixteen-input case caps the
+source at 1,713,674. The registered witness attains that size.
+Replay with `uv run --with scipy python scripts/qrain/fifteen_bound.py 17`.

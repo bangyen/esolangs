@@ -2,6 +2,7 @@
 #include <array>
 #include <cassert>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 using namespace std;
@@ -43,7 +44,7 @@ struct Price {
 };
 vector<Price> opts[16];
 int bound(int a, int c, int k, int r, int stop) {
-  int best = 1000000;
+  int best = numeric_limits<int>::max();
   for (const auto &op : opts[a + 1]) {
     auto &h = op.h;
     int m = M - (a == -1 ? 0 : r);
