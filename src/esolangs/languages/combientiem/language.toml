@@ -63,39 +63,50 @@ qualification = "each input is a or b; interpreting a node's name rebinds a and 
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
+witnesses = "esolangs.languages.combientiem.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# At most 2^n - 1 nodes, 10 steps to define each; two leaves, at most 12
-# each.  The root name and n inputs each run one node (7 steps) or leaf
-# (at most 8) or nothing; then the print.
-expression = "10*2^n+7n+23"
-exact = false
+# A path can traverse at most C nodes. Remaining inputs cost one step each.
+# A full path costs eight steps per level, including input expansion,
+# plus one leaf call and the final print.
+# Each long leaf adds six definition steps and four to its call. At n=2
+# an early leaf loses at least one node, offsetting those ten steps.
+cases = [{ through = 2, expression = "10C+8n+17" }, { expression = "10C+7min(n,C)+n+33" }]
+source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} among emitted programs. C caps distinct nodes by printable names" }
 
 [resource_evidence.workspace]
-# 8 bits a character.  The dictionary ends holding 8 chars per node, at
-# most 12 per leaf, Q's digit and a and b; the continuation peaks at the
-# program, 13 per node, at most 32 for leaves and n + 1; the pointer slot
-# is below 2^(n+6); mode and printed take a bit each.
-expression = "168*2^n+9n+320"
-exact = false
+# The initial source attains the continuation peak. Definitions retain
+# eight characters per node and four or ten per leaf. A short leaf
+# writes Q while both bindings survive; a long leaf clears them first.
+# All names become pointers. The last slot among the names and ten
+# fixed characters is reachable on the saturating table.
+cases = [
+    { through = 2, expression = "8(21C+n+28)+bl(2(C+11))+2" },
+    { expression = "8(21C+n+55)+bl(2(C+11))+2" },
+]
+source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} among emitted programs. C caps distinct nodes by printable names" }
 
 [resource_evidence.scaling]
-# 13 chars per node, at most 2^n - 1 of them; two leaves of at most 16;
-# the root name and n inputs.
-expression = "13*2^n+n+20"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# Each node costs 13 chars. Each early leaf adds eight to its short form.
+# At n=2 each early bit displaces a distinct bottom node. From n=3
+# both bits occur early while every layer reaches its nonconstant cap.
+cases = [{ through = 2, expression = "13C+n+17" }, { expression = "13C+n+33" }]
+source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
+exact = true
+arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} among emitted programs. C caps distinct nodes by printable names. Excess nodes exhaust names" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 67, "1" = 67, "2" = 67, "3" = 67, "4" = 74, "5" = 74, "6" = 81, "7" = 77 }, source_units = 67 }

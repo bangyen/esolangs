@@ -53,3 +53,39 @@ def test_the_initial_pointer_is_an_empty_entry() -> None:
 def test_removing_from_an_empty_continuation_halts(code: str) -> None:
     with pytest.raises(HaltError):
         run(code, ScriptedIO())
+
+
+@pytest.mark.parametrize("nodes", [5, 9, 32])
+def test_name_limited_witness(nodes: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    from esolangs import Language
+    from esolangs.languages.combientiem import proof_formulas
+    from esolangs.languages.combientiem.interpreter import _Machine
+    from esolangs.languages.combientiem.tests.resource_witnesses import resource_tables
+    from scripts.benchmark import WrittenState
+
+    # A reduced budget exercises partial layers and a path shorter than n.
+    monkeypatch.setattr(proof_formulas, "_name_capacity", lambda: nodes)
+    n = 8
+    depth = min(n, nodes)
+    stride = 1 << (n - depth)
+    (table,) = resource_tables(n)
+    row = next(
+        i for i in range(0, len(table), 2 * stride) if table[i] != table[i + stride]
+    )
+    language = Language("Combientièm")
+    template = language.generate(table)
+    source = language.instantiate(template, list(map(int, f"{row:08b}"))).source
+    io = ScriptedIO()
+    machine = _Machine(source, io)
+    written = WrittenState(machine.workspace_snapshot())
+    steps = 0
+    while not machine.halted:
+        machine.step()
+        steps += 1
+        written.sample(machine.workspace_snapshot())
+    assert io.getvalue() == table[row]
+    assert len(source) == 13 * nodes + n + 33
+    assert steps == 10 * nodes + 7 * depth + n + 33
+    assert (
+        written.bits == 8 * (21 * nodes + n + 55) + (2 * (nodes + 11)).bit_length() + 2
+    )
