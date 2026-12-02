@@ -1,13 +1,32 @@
-"""Constant-closure terms for the four-row source envelope."""
+"""Collatz Multiverse source-size terms and attaining tables."""
 
-from esolangs.languages.collatz_multiverse.proof_formulas import _constants
+from esolangs.languages.collatz_multiverse.generator import (
+    _cm_constants,
+    _cm_emit_address,
+)
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Charge each constant's two assignments and their line separators."""
-    width = 0
-    for k in _constants(n):
-        c = (k - 2) % 4
-        width += len(f"k{k} = negativeOne x + k{(k - c) // 2}, NOT PRINT.") + 1
-        width += len(f"k{k} = k2 x + {'k' + str(c) if c else 'z'}, NOT PRINT.") + 1
-    return {"Q": width}
+    """Price the unhosted sixteen-mask constants and the direct address phase."""
+    needed = {48, *range(4, 61, 4), *(1 << j for j in range(n - 2))}
+    lines = _cm_constants(needed)
+    _cm_emit_address(lines, n, list(range(n)), n - 2, 1)
+    return {"F": len("\n".join(lines))}
+
+
+def size_witness(n: int) -> str:
+    """Return an attaining table from nine inputs onward."""
+    assert n >= 9
+    if n <= 12:
+        counts = (6, 9, 9, 6, 7, 9, 10, 6, 10, 6, 8, 8, 8, 8, 10, 8)
+        extra = (1 << (n - 6)) - 8
+        table = "".join(
+            f"{mask:04b}"[::-1] * (count + extra) for mask, count in enumerate(counts)
+        )
+        if n == 12:
+            # Rotate 36 cells to keep the address weights out of array pads.
+            table = table[144:] + table[:144]
+        return table
+    rare = (0, 0, 8, 9, 9, 10, 11, 12, 13, 13, 15)
+    table = "".join(f"{mask:04b}"[::-1] for mask in rare)
+    return table + "0111" * ((1 << (n - 2)) - len(rare))
