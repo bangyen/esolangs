@@ -5,7 +5,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 35 execution, workspace, and scaling bounds (22 languages) still
+Close the 34 execution, workspace, and scaling bounds (21 languages) still
 claimed `at most` in their `language.toml`. For each row, prove a tight upper
 bound across its stated arity range and run a witness that attains it in each
 regime. A proof that covers only some arities leaves the row open.

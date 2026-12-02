@@ -7,11 +7,12 @@ unpopped key and ``;`` pops and calls.  Internal scopes share one dispatch,
 calls the child; leaves push ``48+result`` for ``.``. A final bit is
 converted directly to its output byte, leaving the scope index below it.
 Constant subtrees collapse to a leaf; a same-level twin is called by distance
-(``{}-:;``).  An ignored input is read and dropped.
+(``{}-:;``).  An ignored input is read and dropped. From three inputs, the heap races a
+hexadecimal lookup ([ablations.nibble_lookup_20261202]).
 
 Size:
-    O(T) dense, near-linear in n for parity and and; n=10 parity: 397 chars,
-    n=10 and: 264 chars, n=10 random 1847: 5,094 chars.
+    O(T) dense, near-linear in n for parity and and; n=10 parity: 345 chars,
+    n=10 and: 264 chars, n=10 random 1847: 345 chars.
     Constants use L=2n+4 chars, 2n+5 steps and
     8L+10-b+2bl(2n)+bl(n) written bits.
 """
@@ -27,6 +28,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.for_thorn._lookup import Lookup
 from esolangs.runtime._program import Program
 
 
@@ -47,7 +49,16 @@ def for_thorn(truth_table: str) -> str:
     # The linear tree tests the last bit first; same-level twins use _FORTH_SHARE.
     natural = tuple(reversed(range(len(table).bit_length() - 1)))
     reads = "".join(_FORTH_READ if weight else _FORTH_DROP for weight in weights)
-    return _forth_ordered(permute_truth_table(table, natural), reads, share=True)
+    diagram = _forth_ordered(permute_truth_table(table, natural), reads, share=True)
+    if n < 3:
+        return diagram
+    layout = Lookup.from_weights((1,) * n)
+    data = truth_table
+    if 3 <= len(natural) < n:
+        projected = Lookup.from_weights(weights)
+        if projected.size() < layout.size():
+            layout, data = projected, table
+    return layout.emit(data) if layout.size() < len(diagram) else diagram
 
 
 #: Read a bit: ``,`` then subtract 48 (``68*``).

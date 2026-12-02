@@ -28,7 +28,9 @@ def _forth_scope_keys(table: str) -> set[int]:
     """The heap indices a Forþ program's definitions actually reach."""
     from esolangs.languages.for_thorn.interpreter import _Machine
 
-    machine = _Machine(boolean.for_thorn(table).split(",")[0], ScriptedIO(""))
+    with patch.object(boolean.Lookup, "size", return_value=10**6):
+        setup = boolean.for_thorn(table).split(",")[0]
+    machine = _Machine(setup, ScriptedIO(""))
     while not machine.halted:
         machine.step()
     return set(machine.table)
@@ -48,13 +50,16 @@ class TestForth:
 
         assert_analysis_complement("Forþ", "input_weights")
         assert boolean.subtree_ids is subtree_ids
-        with patch.object(
-            boolean,
-            "subtree_ids",
-            side_effect=lambda table: [
-                [min(key, 2) for key in level] for level in subtree_ids(table)
-            ],
-        ) as corrupted:
+        with (
+            patch.object(boolean.Lookup, "size", return_value=10**6),
+            patch.object(
+                boolean,
+                "subtree_ids",
+                side_effect=lambda table: [
+                    [min(key, 2) for key in level] for level in subtree_ids(table)
+                ],
+            ) as corrupted,
+        ):
             assert evaluate_generated("Forþ", "00110110") == "00110011"
             assert corrupted.called
         program = boolean.for_thorn("0001")
@@ -71,7 +76,8 @@ class TestForth:
         assert _forth_plain(parity).count("{") == 2**5 - 2
         # Sharing keeps two dispatching nodes a level and two calls,
         # ending in two arithmetic bodies and two calls: 2 + 4 * 3.
-        program = boolean.for_thorn(parity)
+        program = _forth_ordered(parity, ",68*-" * 5, share=True)
+        assert len(boolean.for_thorn(parity)) < len(program)
         assert program.count("{") == 14
         assert program.count(",68*-") == 5
 
@@ -110,8 +116,8 @@ class TestForth:
         """Calling a repeated subtree's twin cuts the totals, growing none."""
         three = [format(value, "08b") for value in range(256)]
         for tables, before, after in (
-            (three, 18688, 17344),
-            (five_input_sample(), 62226, 55331),
+            (three, 18688, 12010),
+            (five_input_sample(), 62226, 13400),
         ):
             plain = [len(_forth_plain(table)) for table in tables]
             shared = [len(boolean.for_thorn(table)) for table in tables]
@@ -161,9 +167,9 @@ class TestForth:
     def test_the_program_is_only_forth_commands(self) -> None:
         """Only the characters Forþ reads are emitted."""
         for table in ("10", "0110", "0001", "11111110"):
-            assert set(boolean.for_thorn(table)) <= set("*+,-.:123456789;ABCDEFcv{}"), (
-                table
-            )
+            assert set(boolean.for_thorn(table)) <= set(
+                "*+,-.:0123456789;ABCDEFcv{}[]()/%"
+            ), table
 
 
 @pytest.mark.medium
@@ -206,3 +212,39 @@ def _check_constants() -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Forþ")
+
+
+def test_nibble_lookup_boundaries() -> None:
+    from esolangs.languages.for_thorn.interpreter import _Machine
+    from esolangs.languages.for_thorn.proof_formulas import (
+        execution_terms,
+        workspace_terms,
+    )
+    from scripts.docs.evidence import construction_boundaries
+
+    for witness in construction_boundaries("Forþ")["nibble_lookup"]:
+        table = witness.table()
+        n = witness.arity
+        source = str(esolangs.generate("Forþ", table).source)
+        assert source.startswith("0{") == (n > 11)
+        assert ("[v0*+1-]" in source) == (n >= 3)
+        commands = execution_terms(n, source)["E"]
+        peak = workspace_terms(n, source)["P"] + (2 * n).bit_length() + n.bit_length()
+        steps = bits = 0
+        # The final nibble and both divisions give the longest path. A leaf
+        # with the largest sum of nibble widths also attains workspace.
+        rows = list(range(1 << n)) if n <= 3 else list(range(2047, 1 << n, 2048))
+        for row in rows:
+            stdin = esolangs.encode_inputs("Forþ", list(map(int, f"{row:0{n}b}")))
+            machine = _Machine(source, ScriptedIO(stdin), track_ancestors=False)
+            written = WrittenState(machine.workspace_snapshot())
+            count = 0
+            while not machine.halted:
+                machine.step()
+                written.sample(machine.workspace_snapshot())
+                count += 1
+            assert not machine.error
+            assert machine.io.getvalue() == table[row]
+            steps = max(steps, count)
+            bits = max(bits, written.bits)
+        assert (steps, bits) == (commands, peak)

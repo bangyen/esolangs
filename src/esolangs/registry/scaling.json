@@ -37,7 +37,7 @@
   "fargo": "linear: worst F. F prices the packed lookup from eight inputs",
   "fish": "linear: worst 18n+18 (n=2), 15\u2308(4n+43)/15\u2309+6+\u2308T/6\u2309 (n=3..45), 2^bl(4n+39+4bl(4n+43))+6+\u2308T/6\u2309 (n=46..55), 2T (n\u226556) cells",
   "flipscript": "linear: at most F (n=1..20), 17T+64 (n\u226521) characters; F exact for n\u226420",
-  "for_thorn": "linear: at most characters: scope and distance costs, exact n\u22644",
+  "for_thorn": "linear: worst 27, 33, then (2^(k-2)+6k+39)2^(n-k)-10 with k=min(n,11) characters",
   "fractran": "linear: worst C = \u03a3_{d<n} min(2^d,2^2^(n-d)-2^2^(n-d-1)) states, O(log T) digits",
   "freestajlo": "linear: worst min(T + 4n + 1, \u2308T/6\u2309 + 4n + 19) characters",
   "globe": "linear: at most 2^n+n(19+8digits(n))+digits(n)+93 characters",
