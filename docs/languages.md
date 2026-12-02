@@ -67,6 +67,7 @@ Languages that use a stack for data manipulation.
 - [Pilas](https://esolangs.org/wiki/Pilas) ([code](../src/esolangs/languages/pilas/interpreter.py))
 - [Quassaunt](https://esolangs.org/wiki/Quassaunt) ([code](../src/esolangs/languages/quassaunt/interpreter.py))
 - [Smu](https://esolangs.org/wiki/Smu) ([code](../src/esolangs/languages/smu/interpreter.py))
+- [StackFlow](https://esolangs.org/wiki/StackFlow) ([code](../src/esolangs/languages/stackflow/interpreter.py))
 - [Unsquare](https://esolangs.org/wiki/Unsquare) ([code](../src/esolangs/languages/unsquare/interpreter.py))
 - [kxgxyo](https://esolangs.org/wiki/kxgxyo) ([code](../src/esolangs/languages/kxgxyo/interpreter.py))
 

@@ -83,6 +83,7 @@ SLOW ACV MAMMALIAN,yes,owned-adapter,slow-acv-mammalian-v1
 Smallfuck,yes,owned-adapter,smallfuck-v2
 Smu,yes,owned-adapter,smu-v1
 Sonata,yes,owned-adapter,sonata-v1
+StackFlow,yes,owned-adapter,stackflow-v1
 Stisp,yes,owned-adapter,stisp-v1
 Subleq,yes,owned-adapter,subleq-v1
 Suffolk,yes,owned-adapter,suffolk-v1

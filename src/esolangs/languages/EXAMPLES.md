@@ -99,6 +99,7 @@ don't edit by hand.
 | `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | embedded 01 | '0' |
 | `smu/smu.txt` | Smu | `0001` | `01` | 01 | '0' |
 | `sonata/sonata.txt` | Sonata | `0001` | `01` | 01 | '=0' |
+| `stackflow/stackflow.txt` | StackFlow | `0001` | `01` | embedded 01 | '0\n' |
 | `stisp/stisp.txt` | Stisp | `0001` | `01` | embedded 01 | '0' |
 | `subleq/subleq.txt` | Subleq | `0001` | `01` | 01 | '0' |
 | `suffolk/suffolk.txt` | Suffolk | `0001` | `01` | 01 | '0' |
@@ -150,6 +151,7 @@ don't edit by hand.
 - **smallfuck** -- Smallfuck defines no I/O; this implementation prints final cell 2
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
 - **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
+- **stackflow** -- The page has no input; the inputs are symbols on input stacks and the answer is pushed onto the output stack, which prints it
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [1] for one, [] for zero

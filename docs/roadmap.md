@@ -48,8 +48,8 @@ and generator before adding each language.
 
 ### Candidates
 
-The 2026-12-01 uncategorized screen admitted two still to build. Neither
-has an outside implementation in any revision. Each passed an executed probe
+The 2026-12-01 uncategorized screen admitted one still to build. It has
+no outside implementation in any revision. It passed an executed probe
 the same day: a scratch interpreter and an each-input-once generator gave 0
 wrong rows on every table through n = 3 plus sampled larger ones, a broken
 generator was caught, and every reading whose flip changes answers is
@@ -60,10 +60,6 @@ settled by a page quote or example.
   Reversibility forbids merging paths, so the generator is a decision tree
   (2^(n+1) - 1 rows) and needs `sharing_exempt` or a merge keyed on a
   stored bit.
-- [StackFlow](https://esolangs.org/wiki/StackFlow) (rev. 70334): popping a
-  symbol runs its push rules; output is a never-popped stack the page says
-  implementations "should" print. Only pushed symbols print (stated); each
-  read stages both continuations on two stacks before popping the input.
 
 ### Parked
 

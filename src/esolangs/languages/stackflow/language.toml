@@ -1,0 +1,105 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-01T18:00:00+00:00
+
+[catalogue]
+folding_constant_local = "_leaf"  # a constant subtable is a leaf at any depth
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.reduced_diagram_20261202]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 4445, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+notes = "rules only on the stacks a node is pushed onto, constant subtables as leaves at any depth, one-char names for the most used nodes: 4445 chars against 8039 for a quasi-reduced diagram with every rule on both continuation stacks (n=8 random 1847); 12636 against 24278 at n=10"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 885
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 12636
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_page_syntax_example_parses",
+    "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_pushes_onto_an_unpopped_stack_print",
+    "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_page_cyclic_tag_example_runs_without_halting",
+    "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_a_self_pushing_floor_discards_what_is_under_it",
+]
+
+[proof_status]
+labels = ["parameterized tree"]
+qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops a stack whose head halts: the emptied lowest input stack when every leaf follows the last read, else an added halt-only stack; ignored inputs sit under garbage or a run that is never popped past, or on the output stack, whose initial contents are not printed"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+
+[resource_evidence.execution]
+# The root's pop, then two pops per read input (the input, the child), then
+# the leaf's halting pop: a table reading every input is worst.
+expression = "2n + 2"
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.workspace]
+# At most n + 2 symbols on stack 1, 2n + 1 on stack 2, 2n on the input
+# stacks, one on the halt stack and n on the output stack, each id below
+# 2^n + 3; the stack to pop next; the pending "b\n".
+expression = "(6n+4)bl(2^n+3)+bl(n+4)+16"
+exact = false
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# Under 2^n nodes, each a rule of at most 4n + 42 chars on each of the two
+# continuation stacks (names of at most n chars from an 88-char pool); at
+# most n + 5 stack definitions of 70 chars and 4n chars of input slots.
+expression = "2^(n+1)(4n+42)+74n+350"
+exact = false
+arities = [1, 2, 3, 4, 5]
+first = 1
+unit = "characters"
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 542 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 4, "3" = 4, "4" = 6, "5" = 6, "6" = 4, "7" = 4 }, source_units = 523 }
+"00110110" = { commands_by_row = { "0" = 6, "1" = 8, "2" = 6, "3" = 8, "4" = 6, "5" = 8, "6" = 6, "7" = 8 }, source_units = 684 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 533 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 709 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 885 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 8, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8, "8" = 10, "9" = 8, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 8 }, source_units = 946 }
+"11111110" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 542 }
