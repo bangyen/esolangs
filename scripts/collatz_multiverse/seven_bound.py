@@ -23,7 +23,7 @@ def _parameters(n: int = 7) -> str:
         for invert in (False, True)
     ]
     rows = [" ".join(map(str, base))]
-    for value in range(3, 61):
+    for value in range(3, 64 if n == 10 else 61):
         factor, addend = _cm_plan(value)
         build = sum(len(line) + 1 for line in _cm_constants({value}, pending={value}))
         capture = len(f"k{value}=z x+lineNumber,NOT PRINT.") - len(_CM_PAD)
@@ -39,9 +39,9 @@ def _small_routes(n: int = 7, maximum: int = 4126) -> None:
         # Line 4+4j holds bit zero of code j. Each even mask leaves a
         # directly needed weight on that line, except at the final code.
         # Across polarities at least count-2 such captures save 33 chars each.
-        if count >= 13:
+        if count >= 12:
             total -= 33 * (count - 2)
-        if n == 9 and count >= 13:
+        if n >= 9 and count >= 13:
             # Opposite polarities reserve distinct top masks. Their code-zero
             # frequencies sum to at least the two largest frequencies.
             slots = 1 << (n - 2)

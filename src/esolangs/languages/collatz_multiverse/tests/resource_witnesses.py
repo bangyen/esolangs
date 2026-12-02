@@ -53,8 +53,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
             "0000100101001100100110010100011001100111011110001101100001011110"
             "1100011000010010000111101001110111010111010011001000111000111000",
         )
-    if n == 9:
-        counts = (6, 9, 9, 6, 7, 9, 10, 6, 10, 6, 8, 8, 8, 8, 10, 8)
+    if n in (9, 10):
+        counts: tuple[int, ...] = (6, 9, 9, 6, 7, 9, 10, 6, 10, 6, 8, 8, 8, 8, 10, 8)
+        if n == 10:
+            counts = tuple(count + 8 for count in counts)
         return (
             *other,
             "".join(f"{mask:04b}"[::-1] * count for mask, count in enumerate(counts)),

@@ -41,10 +41,12 @@ def _savings(
     transfer: bool,
 ) -> list[list[int]]:
     roots = {4 * j for j in range(1, count)} | {48 + polarity}
-    if n == 9:
+    if n >= 9:
         # Ignore any cell-array capture of address weight 64 for an upper bound.
         # Its build uses k31 and k2, so k31 may still need its own decoder capture.
         roots.add(31)
+    if n == 10:
+        roots.add(63)  # The additional address weight 128 needs 63 and 2.
     chain = _cm_chain(roots)
     saving = {x: costs[x][0] - costs[x][1] for x in chain}
     # A capture saves build minus capture even if the constant becomes dead.
@@ -84,30 +86,32 @@ def _minimum_assignment(matrix: list[list[int]]) -> int:
     return least[full]
 
 
+def _polarity_limit(
+    n: int, masks: list[int], p: int, costs: dict[int, tuple[int, int]]
+) -> int:
+    count = len(masks)
+    heights = [(m ^ (15 * p)).bit_length() for m in masks]
+    top = min(h for h in heights if h)
+    loss = 0
+    for transfer in (False, True):
+        gains = _savings(n, count, p, costs, transfer=transfer)
+        matrix = [
+            [
+                gains[code][m] if code < count - 1 or heights[j] == top else 100000
+                for j, m in enumerate(masks)
+            ]
+            for code in range(count)
+        ]
+        loss = max(loss, _minimum_assignment(matrix))
+    excess_bits = sum((m ^ (15 * p)).bit_count() for m in masks) - 2 * count
+    return _few_cells(n, count, invert=bool(p)) + 13 * excess_bits - loss
+
+
 def _fifteen(n: int, maximum: int, costs: dict[int, tuple[int, int]]) -> None:
     discounts = {_discounts(f)[:2] for f in _prefixes(1 << (n - 2))}
     for omitted in range(16):
-        limits = []
-        for p in (0, 1):
-            masks = [m for m in range(16) if m != omitted]
-            heights = [(m ^ (15 * p)).bit_length() for m in masks]
-            top = min(h for h in heights if h)
-            loss = 0
-            for transfer in (False, True):
-                gains = _savings(n, 15, p, costs, transfer=transfer)
-                matrix = [
-                    [
-                        gains[code][m] if code < 14 or heights[j] == top else 100000
-                        for j, m in enumerate(masks)
-                    ]
-                    for code in range(15)
-                ]
-                loss = max(loss, _minimum_assignment(matrix))
-            raw = (
-                _few_cells(n, 15, invert=bool(p))
-                + (2 - (omitted ^ (15 * p)).bit_count()) * 13
-            )
-            limits.append(raw - loss)
+        masks = [m for m in range(16) if m != omitted]
+        limits = [_polarity_limit(n, masks, p, costs) for p in (0, 1)]
         # Opposite top masks are distinct. Skipping ranks 0 and 1 yields
         # the smallest possible pair of discounts, in either order.
         a, b = limits
@@ -127,6 +131,20 @@ def _verify(n: int, maximum: int, previous: int, representatives: int) -> None:
     data = [[maximum, *map(int, base.split()[2:])], *[row[1:] for row in rows]]
     for p in (0, 1):
         data.extend(_savings(n, 16, p, costs, transfer=True))
+    if n == 10:
+        # At fixed ranks both raw prices increase equally. A decoder capture
+        # of k63, or an array capture of k128, can only reduce the increase.
+        delta = [
+            _few_cells(n, 16, invert=p) - _few_cells(n - 1, 16, invert=p)
+            for p in (False, True)
+        ]
+        assert delta[0] == delta[1]
+        data.append(
+            [
+                previous + delta[0],
+                *[_polarity_limit(n, list(range(16)), p, costs) for p in (0, 1)],
+            ]
+        )
     payload = "\n".join(" ".join(map(str, row)) for row in data)
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "census"

@@ -18,8 +18,8 @@ Prices add(Prices a, Prices b) {
   return {a.direct + b.direct, a.inverse + b.inverse, a.sum + b.sum};
 }
 
-int cutoff, base[2], build[61], capture[61], unhosted[2];
-Bits roots[2], parents[61];
+int cutoff, base[2], build[64], capture[64], unhosted[2];
+Bits roots[2], parents[64];
 Row first, end_rank, reversed;
 int saving[2][16][16], rank_code[2][16], raw[2];
 Bits pads[2][16][16];
@@ -222,12 +222,31 @@ bool check_group(const Row &tie_shape, const std::vector<Discounts> &cases) {
         return true;
   return false;
 }
+// The same tie boundaries admit the same assignments of masks to ranks.
+// For each choice of top masks the nine-input maximum supplies an upper
+// bound after correcting both discounts. Keep only cases still above cutoff.
+bool covered(const Discounts &ten, const std::vector<Discounts> &nine,
+             int lifted, int direct, int inverse) {
+  for (int a = 0; a < 4; a++)
+    for (int b = 0; b < 4; b++) {
+      if (a == b && a != 3)
+        continue;
+      if (std::min(direct - ten[a], inverse - ten[b]) <= cutoff)
+        continue;
+      bool bounded = std::any_of(nine.begin(), nine.end(), [&](const auto &d) {
+        return lifted + std::max(d[a] - ten[a], d[b] - ten[b]) <= cutoff;
+      });
+      if (!bounded)
+        return false;
+    }
+  return true;
+}
 int main(int argc, char **argv) {
   assert(argc == 2);
   int arity = std::atoi(argv[1]);
-  assert(arity == 8 || arity == 9);
+  assert(arity >= 8 && arity <= 10);
   std::cin >> cutoff >> base[0] >> base[1];
-  for (int value = 3; value <= 60; value++) {
+  for (int value = 3; value <= (arity == 10 ? 63 : 60); value++) {
     int factor, addend;
     std::cin >> factor >> addend >> build[value] >> capture[value];
     assert(build[value] >= capture[value] && capture[value] >= 0);
@@ -241,20 +260,35 @@ int main(int argc, char **argv) {
       roots[p] |= Bits(1) << (4 * j);
     // At nine inputs the extra address weight 64 needs 31 and 2.
     // Line 64 is bit zero of the top code (mask 1), so 64 always builds.
-    if (arity == 9)
+    if (arity >= 9)
       roots[p] |= Bits(1) << 31;
+    if (arity == 10)
+      roots[p] |= Bits(1) << 63;
     unhosted[p] = price(p, 0);
     for (auto &row : saving[p])
       for (int &v : row)
         std::cin >> v;
   }
-  int shapes = 0;
+  int shapes = 0, lifted = 0, direct = 0, inverse = 0;
+  if (arity == 10)
+    std::cin >> lifted >> direct >> inverse;
+  assert(std::cin);
   for (int boundaries = 0; boundaries < (1 << 15); boundaries++) {
     Counts base_counts{};
     auto cases = representatives(1 << (arity - 2), boundaries, base_counts);
+    shapes += cases.size();
+    if (arity == 10) {
+      Counts smaller{};
+      auto nine = representatives(128, boundaries, smaller);
+      cases.erase(std::remove_if(cases.begin(), cases.end(),
+                                 [&](const auto &d) {
+                                   return covered(d, nine, lifted, direct,
+                                                  inverse);
+                                 }),
+                  cases.end());
+    }
     if (!cases.empty() && check_group(base_counts, cases))
       return 1;
-    shapes += cases.size();
   }
   std::cout << shapes << "\n";
 }
