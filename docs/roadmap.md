@@ -46,6 +46,34 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 [curation rules](limitations.md#curation). Verify the complete interpreter
 and generator before adding each language.
 
+### Candidates
+
+The 2026-12-01 uncategorized screen kept six. Each has a hand-traced XOR
+on stated semantics and no outside implementation across its revisions;
+none has an executed probe yet.
+
+- [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) (rev. 68872):
+  reversible mirror grid; `@` halting is settled only by examples.
+- [Backstroke](https://esolangs.org/wiki/Backstroke) (rev. 203257): a
+  reversible program that permutes its own instructions; the answer is the
+  instruction left at a fixed position.
+- [Combientièm](https://esolangs.org/wiki/Combienti%C3%A8m) (rev. 109107):
+  a (character, mode) dictionary rewritten Forth-style, no I/O; each input
+  names the word it redefines.
+- [HydraLoop](https://esolangs.org/wiki/HydraLoop) (rev. 72393): lists of
+  lists whose only conditional is a loop over a possibly empty list; total,
+  no I/O, no examples on the page.
+- [Markont](https://esolangs.org/wiki/Markont) (rev. 138325): order-book
+  crossings gate `when` blocks; the answer channel, a symbol's last trade
+  price, appears only in the example.
+- [StackFlow](https://esolangs.org/wiki/StackFlow) (rev. 70334): popping a
+  symbol runs its push rules; output is a never-popped stack the page says
+  implementations "should" print.
+
+Held on one unstated reading each: Longplayer (initial tape), Functress
+and Tuesday (the result is the final expression; Tuesday's XOR also
+collapses to Thue-style rules).
+
 ### Parked
 
 Each passes the spec rule and has no outside implementation; neither has a
@@ -59,14 +87,10 @@ construction yet.
   cancellative combinator, so a decision cannot discard its other branch;
   leftovers would have to sit past the output list's terminator.
 
-## Uncategorized wiki intake
+## Wiki intake
 
-esolangs.org main-namespace articles outside Category:Languages, redirects
-excluded, numbered 2,537 on 2026-11-01; about 2,200 have never been
-screened.  The set is re-derivable from the wiki API (all pages minus that
-category's members).  Screen them on the
-admission grounds in [limitations](limitations.md#curation): the strict
-spec rule, token substitution, distinctive semantics (direct script or
-register-machine translation fails; a branch mechanism alone does not)
-and an outside-implementation check across every revision.  Pages created
-since are covered through 2026-12-01 by the intake deltas.
+Every main-namespace article outside Category:Languages in the 2026-11-01
+snapshot (2,537) has been screened, and pages created since are covered
+through 2026-12-01. Screen new pages as they appear on the admission
+grounds in [limitations](limitations.md#curation), with the
+outside-implementation check across every revision.
