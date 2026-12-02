@@ -43,7 +43,7 @@ def test_sharing_totals() -> None:
     # Past 44 macros names take a digit, so which ones earn the short names
     # and whether a long name still pays both show in the length.
     wide = format(random.Random(3).getrandbits(1 << 11), f"0{1 << 11}b")
-    assert len(tools.smu(wide)) == 2184
+    assert len(tools._shared_tree(wide, 11)) == 2184
 
 
 def test_macro_break_even_stays_inline() -> None:
@@ -65,7 +65,22 @@ def test_twice_used_subtree_earns_a_two_letter_macro() -> None:
     test at 9 and drop it, at +1 character.
     """
     table = format(random.Random(321).getrandbits(1 << 11), f"0{1 << 11}b")
-    assert len(tools.smu(table)) == 2150
+    assert len(tools._shared_tree(table, 11)) == 2150
+
+
+def test_four_row_dictionary_executes_every_gap() -> None:
+    """Cross each macro boundary, including the first digit-prefixed gap name."""
+    for witness in construction_boundaries("Smu")["four_row_dictionary"]:
+        n, table = witness.arity, witness.table()
+        source = tools.smu(table)
+        if n == 10:
+            assert len(source) == tools.packed_size(n) == 1237
+        else:
+            assert source == tools._shared_tree(table, n)
+        for height in range(n - 2):
+            boundary = 4 << height
+            for row in (boundary - 1, boundary):
+                assert execute(source, row, n) == (table[row], n)
 
 
 def test_an_ignored_input_is_one_pad() -> None:
