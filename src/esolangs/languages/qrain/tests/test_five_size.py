@@ -117,3 +117,40 @@ def test_five_input_half_pairs(shared: int | None) -> None:
                 assert not set(first).isdisjoint(second)
             else:
                 assert max(Counter(first + second).values()) > copies
+
+
+def _payload(slots: int, prices: list[int], copies: int) -> int:
+    """Maximum charge with each listed price usable at most copies times."""
+    candidates = sorted(prices * copies, reverse=True)
+    used = candidates[:slots]
+    return sum(used) + 8 * (slots - len(used))
+
+
+@pytest.mark.parametrize(("n", "expected"), [(5, 536), (6, 981), (7, 1849)])
+def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
+    """Count retained four-row slots and displaced parent tours."""
+    slots = 1 << (n - 2)
+    # The four-row flag is always three cells from the result. Translating
+    # it to cell seven gives exactly the prices used in the half-pair check.
+    prices = [_size(3, value, 7, 7, None) for value in range(1, 15)]
+    fixed = 15 * n + 4 + 20 * slots
+    peak = fixed + _payload(slots, prices, 1)
+    # See docs/proofs/qrain-size.md for the saved branches and dispatch cost.
+    for level in range(n - 3):
+        span = 1 << level
+        for copies in range(2, slots // (2 * span) + 1):
+            removed = (copies - 1) * span
+            retained = slots - removed
+            overhead = fixed - 20 * (copies - 1) * (span - 1) + copies + 3
+            if span == 1:
+                # Only the definition still emits the selected four-row block.
+                payload = max(
+                    price + _payload(retained - 1, prices[:i] + prices[i + 1 :], copies)
+                    for i, price in enumerate(prices)
+                )
+            else:
+                payload = _payload(retained, prices, removed + 1)
+            peak = max(peak, overhead + payload)
+    assert peak == expected
+    # Above seven inputs the total excess over a price of 167/5 is 162/5.
+    assert sum(max(0, 5 * price - 167) for price in prices) == 162

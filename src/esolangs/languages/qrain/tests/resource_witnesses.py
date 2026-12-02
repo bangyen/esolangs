@@ -5,6 +5,22 @@ from itertools import product
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n in (6, 7):
+        # Distinct octets keep every repeat at the four-row level. The
+        # first of the tied most frequent blocks, d, becomes the definition.
+        digits = "d69be"
+        offsets = (1,) if n == 6 else (1, 2, 3)
+        pairs = [
+            a + digits[(i + offset) % len(digits)]
+            for offset in offsets
+            for i, a in enumerate(digits)
+        ]
+        if n == 6:
+            pairs.extend(("6d", "b9", "e8"))
+        else:
+            a, b = pairs.pop()
+            pairs.extend((a + "8", "8" + b))
+        return ("".join(f"{int(pair, 16):08b}" for pair in pairs),)
     if n == 4:
         return (
             "".join(

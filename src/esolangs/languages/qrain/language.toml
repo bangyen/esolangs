@@ -80,19 +80,22 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks on a feasible queue route" }
 
 [resource_evidence.scaling]
+# Four-row prices and the sharing allowance are derived in docs/proofs/qrain-size.md.
 cases = [
     { through = 1, expression = "53" },
     { through = 2, expression = "97" },
     { through = 3, expression = "175" },
     { through = 4, expression = "310" },
     { through = 5, expression = "536" },
-    { expression = "29T+10n+25" },
+    { through = 6, expression = "981" },
+    { through = 7, expression = "1849" },
+    { expression = "⌊(267T+808)/20⌋+15n" },
 ]
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤5" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤7)" }
 
 [semantic_evidence]
 version = 1
