@@ -21,7 +21,11 @@ def _few_cells(n: int, count: int, *, invert: bool) -> int:
     # Price all constants without hosting. A capture replaces a pad and
     # removes two longer assignments; dead captures revert to pads.
     slots = 1 << (n - 2)
-    needed = {1, 2, 4, slots // 2, 48 + invert, *(4 * code for code in range(1, count))}
+    needed = {
+        *(1 << j for j in range(n - 2)),
+        48 + invert,
+        *(4 * code for code in range(1, count)),
+    }
     lines = _cm_constants(needed)
     # Opposite decoders together set precisely four bits per distinct cell.
     # Pricing their average here is exact because each set bit costs alike.
