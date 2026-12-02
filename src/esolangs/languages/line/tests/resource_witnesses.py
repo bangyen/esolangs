@@ -14,6 +14,11 @@ def resource_tables(n: int) -> tuple[str, ...]:
     )
     if n <= len(small):
         return (small[n - 1],)
+    if n == 6:
+        return (
+            f"{Random(1).getrandbits(64):064b}",
+            "0011010011011000010101010000100101110000110000100100011001000111",
+        )
     rows = 1 << n
     if n <= 14:
         return (f"{Random(1).getrandbits(rows):0{rows}b}",)

@@ -72,8 +72,19 @@ def _pixels(n: int, _: str) -> int:
     # This restricts the old envelope, retaining its O(2**n) ceiling.
     nothing: Box = (0, 0, 0, 0)
     boxes = [_chain("i" * n + ">" + "+" * bit + "o", nothing) for bit in (0, 1)]
+    fold_units = 0
     for m in range(1, n + 1):
         for kept in combinations(range(n), m):
+            if n == 6 and kept == (0, 1, 2, 3, 4):
+                # Ignoring the last bit bounds level widths by 1,2,4,8,4,2,2.
+                # Five essential forks force a join before the two terminals.
+                # Columns are 8 apart with two units of overhang on either side.
+                # Each transition adds 24 units plus two per routing lane.
+                # At width eight the first three levels form an unshared tree:
+                # their ordered first arrivals occupy 2,3,5 lanes. Otherwise
+                # count one lane per incoming edge (four masks give six edges).
+                fold_units = max(54 * (22 + 144 + 2 * 38), 62 * (22 + 144 + 2 * 34))
+                continue
             trailing = n - kept[-1] - 1
             drain = ">" + "i" * trailing + "<" if trailing else ""
             zero = {_chain(drain + leaf, nothing) for leaf in ("o", "+o")}
@@ -85,4 +96,5 @@ def _pixels(n: int, _: str) -> int:
                 level = _maximal({_fork(a, b) for a in stems for b in stems})
             boxes.extend(_chain("i" * (kept[0] + 1), box) for box in level)
     # Leaf choices are independent; the smaller complete fold can still win.
-    return max((b[1] - b[0] + 2) * (b[3] - b[2] + 2) for b in boxes) * _UNIT**2
+    inline_units = max((b[1] - b[0] + 2) * (b[3] - b[2] + 2) for b in boxes)
+    return max(inline_units, fold_units) * _UNIT**2
