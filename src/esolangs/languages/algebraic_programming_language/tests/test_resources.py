@@ -105,3 +105,46 @@ def test_named_groups_keep_large_input_bindings(n) -> None:
             run(NAME, source, stdin=esolangs.encode_inputs(NAME, bits)).unwrap().output
         )
         assert read_answer(NAME, actual) == table[row]
+
+
+def test_lookup_transitions() -> None:
+    from esolangs.languages.algebraic_programming_language._lookup import (
+        lookup_commands,
+    )
+    from scripts.docs.evidence import construction_boundaries
+
+    for witness in construction_boundaries(NAME)["mask_lookup"]:
+        table = witness.table()
+        n = witness.arity
+        program = str(esolangs.generate(NAME, table).source)
+        commands = lookup_commands(n, program)
+        assert bool(commands) == (n >= 5)
+        assert (program.count("x=x*40+") == 40) == (n >= 13)
+        for answer in "01":
+            row = table.index(answer)
+            bits = list(map(int, f"{row:0{n}b}"))
+            machine = _Machine(program, ScriptedIO(esolangs.encode_inputs(NAME, bits)))
+            steps = 0
+            while not machine.halted:
+                machine.step()
+                steps += 1
+            assert read_answer(NAME, machine.io.getvalue()) == answer
+            if commands:
+                assert steps == commands - 2 * (answer == "0")
+
+
+def test_paired_block_size_bridge() -> None:
+    from esolangs.languages.algebraic_programming_language._lookup import lookup_size
+
+    assert 36**193 < 2**1000
+    assert 11**100 < 36**67
+    assert 2**1000 < 40**188
+    for n in range(8, 1025):
+        width = 8
+        blocks = (1 << n) // width
+        while blocks // 2 > (1 << (width - 2)) * ((1 << (width - 2)) - 1):
+            width *= 2
+            blocks //= 2
+        count = min(1 << (width - 2), blocks // 2)
+        operand = 193 * (count.bit_length() - 1) - 670
+        assert 6000 * (blocks - 1) + blocks * operand >= 1000 * lookup_size(n)

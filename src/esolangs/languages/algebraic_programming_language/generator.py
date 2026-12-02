@@ -6,14 +6,15 @@ diagram selecting subtrees with ``x`` and ``!x``, so every result stays 0 or
 1 (an arithmetic XOR temporarily reaches 3). Default is spaceless and
 parenthesizes only where ``&`` (tighter than ``|``) needs it
 ([ablations.minimal_parentheses]). Default compares the diagram with its
-repeated expressions named once. Complementary halves use arithmetic XOR,
+repeated expressions named once and, from five inputs, a fixed-length lookup
+([ablations.mask_lookup_20261202]). Complementary halves use arithmetic XOR,
 so the child is written once;
 with ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
     O(T) chars.  n=10 parity: 77 chars, n=10 and: 41 chars, n=10 random
-    1847: 2,517 chars. Constants: 2n + 1/3 chars and 4n + 3/7 steps.
+    1847: 562 chars. Constants: 2n + 1/3 chars and 4n + 3/7 steps.
 
 Decisions:
     A greedy input order saves 4.8% at n=8, under the 10% bar, so the order
@@ -36,6 +37,10 @@ from esolangs.generation.helpers import (
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.algebraic_programming_language._lookup import (
+    lookup,
+    lookup_size,
+)
 from esolangs.runtime._program import Program
 
 #: Input variable names in harness order; a variable is bound by being
@@ -69,7 +74,19 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         return in_input_order(
             truth_table, lambda table, perm: _apl_narrow_layout(table, perm, width)[0]
         )
-    return in_input_order(truth_table, _apl_shared_ordered)
+    diagram = in_input_order(truth_table, _apl_shared_ordered)
+    if n < 5:
+        return diagram
+    used = essential_inputs(truth_table, n)
+    if 5 <= len(used) < n:
+        names = "".join(_NAMES[i] for i in used)
+        ignored = "".join("&" + name for name in _NAMES[:n] if name not in names)
+        prefix = f"0{ignored}|"
+        if lookup_size(len(used)) + len(prefix) < min(lookup_size(n), len(diagram)):
+            return lookup(read_at(truth_table, used, n), names, prefix)
+    if lookup_size(n) < len(diagram):
+        return lookup(truth_table, _NAMES)
+    return diagram
 
 
 def _apl_shared_ordered(table: str, perm: tuple[int, ...]) -> str:

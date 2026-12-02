@@ -1,6 +1,6 @@
 {
   "a_painter_ant": "linear: worst 13T/2 + 3n - 2 characters",
-  "algebraic_programming_language": "linear: at most 21 (n=1), 29 (n=2), 44 (n=3), 80 (n=4), 10T+4n+6 (n=5..14), 21T/2+4n+6 (n\u226515) characters, exact through n=4",
+  "algebraic_programming_language": "linear: worst F. F prices the fixed-length lookup from five inputs",
   "alight": "linear: worst T+16n+38+digits(48(T-1)) characters: one literal",
   "artppeice": "linear: worst 6T+59n+113ceil(n/4)+208 (n=1..6), 4T+59n+207ceil(n/4)+179+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26)) (n\u22657) characters characters; full positional lookup",
   "b_tapemark": "linear: worst A cells: smallest of four layouts with all inputs essential",

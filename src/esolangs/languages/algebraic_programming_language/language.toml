@@ -2,6 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
+mask_lookup = { tables = [{ arity = 4, rule = "random", seed = 1847 }, { arity = 5, rule = "random", seed = 1847 }, { arity = 12, rule = "random", seed = 1847 }, { arity = 13, rule = "random", seed = 1847 }], benchmark = false, test = "test_resources.py::test_lookup_transitions" }
 short_operator_arity_cutoff = { tables = [{ arity = 3, rule = "dense" }, { arity = 4, rule = "dense" }], benchmark = false, test = "test_boolean_algebraic_programming_language.py::test_apl_elementary_floor_and_corpus_size" }
 
 [curation]
@@ -41,6 +42,18 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.mask_lookup_20261202]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+rows = [0, 85, 170, 255]
+source = { value = 178, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
+notes = "A positive decimal or base-40 mask lets a lazy guard select one chunk per row. Against the shared diagram on eight dense tables per arity (seeds 1847..1854), source savings at n=17 and 18 were 82.04% and 82.96%."
+
 [audits]
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-22
@@ -78,7 +91,7 @@ construction = "esolangs.languages.algebraic_programming_language.generator:alge
 arity = 10
 rule = "random"
 seed = 1847
-size = 2517
+size = 562
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
@@ -90,15 +103,18 @@ witnesses = "esolangs.languages.algebraic_programming_language.tests.resource_wi
 corpus = "esolangs.languages.algebraic_programming_language.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
-expression = "C*(4n+3+4J) + (1-C)*(max(21,ceil(65n/2)-21)+K+2min(K,3n+1))"
-source_terms = { names = ["C", "J", "K"], provider = "esolangs.languages.algebraic_programming_language.tests.formulas:execution_terms" }
+expression = "P + C*(4n+3+4J) + (1-C-H)*(max(21,ceil(65n/2)-21)+K+2min(K,3n+1))"
+source_terms = { names = ["C", "J", "K", "H", "P"], provider = "esolangs.languages.algebraic_programming_language.tests.formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: constant C, negation J, K definitions" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: constant C, negation J, K definitions, lookup H costs P" }
 
 [resource_evidence.workspace]
+# A lookup follows one guard per high bit. Its Horner index and digit decoder
+# have O(n) depth. Every intermediate has O(n) bits (chunk width <=4n),
+# as does every instruction location in an O(2^n)-character expression.
 expression = "9n + P + bl(D) + bl(2n-1)"
 source_terms = { names = ["P", "D"], provider = "esolangs.languages.algebraic_programming_language.proof_formulas:workspace_terms" }
 exact = true
@@ -108,24 +124,39 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P is peak frame storage, D logical lines" }
 
 [resource_evidence.scaling]
-# F: the reduced diagram's worst, 10T + 4n + 6, for n = 2..14.
+# Ignored variables can shrink a lookup; 0&... binds them on the final line.
+# Mask 0 ends in its only 1, so every within-mask input in the witness is essential.
+# At n=5..7 the seed-1847 diagram costs 92,189,350 vs lookup 66,88,132.
+# For n>=8 use the paired-block witness in resource_tables. Write T=2^n,
+# r=block width, M=T/r, N=number of masks. Both sides of each pair cycle
+# uniformly over N masks. The pairs are distinct, with unequal halves.
+# Each block starts at 0 and ends at 1, excluding complements. Consequently
+# every upper split is essential and distinct, even across levels (different
+# first essential variable). Its six guard characters !x&|x& stay inline.
+# Each of M-2 nonroot upper splits has a private parenthesized group.
+# If groups are named, their common name width W has 26^W>=M-2>=N.
 #
-# A node costs 18 and its halves; the worst class pairs with its own twin,
-# one ``!`` more.  Past 14 a per-level count exceeds it, so the inline
-# tree's 21T/2 + 4n + 6 stands.
-cases = [
-    { through = 1, expression = "21" },
-    { through = 2, expression = "29" },
-    { through = 3, expression = "44" },
-    { through = 4, expression = "80" },
-    { through = 14, expression = "10T+4n+6" },
-    { expression = "21T/2+4n+6" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 8]
+# Pick each mask's shortest emitted operand. Those with a call contribute
+# at most N/36^W<=1 to the sum of 36^-length. Other words use <=54 input
+# letters and ten punctuation/digit characters, with no adjacent letters.
+# Optional letter + nonletter units and one final optional letter weigh
+# (1+54/36)/(1-10/36-540/36²)<9 in total. Distinct masks spell distinct
+# words, so AM-GM bounds their mean length below by log_36(N/11).
+# The total diagram charge is >=6(M-1)+M*log_36(N/11).
+#
+# At n=8..1024 substitution of .193*log2(N)-.670 for log_36(N/11)
+# suffices. Above 1024 the preceding half-width failed the pair-capacity
+# test, hence N>=2^(r-5) and the charge exceeds .193T. For lookup width
+# w=2^floor(log2(4n))>2n, each base-40 leaf needs at most .188(w+1)+2
+# characters (40^188>2^1000), with five more per internal split.
+# Headers and index use <500+6n. The total is below .193T.
+expression = "F"
+source_terms = { names = ["F"], provider = "esolangs.languages.algebraic_programming_language.proof_formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. F prices the fixed-length lookup from five inputs" }
 
 [semantic_evidence]
 version = 1
