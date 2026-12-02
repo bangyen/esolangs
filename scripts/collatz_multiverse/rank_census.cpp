@@ -1,10 +1,12 @@
 // Assign the sixteen masks in ascending order to frequency ranks. Within a
 // tie only its first unused rank is available. The complement reverses ties.
+#include "rank_shapes.hpp"
 #include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <vector>
 
 using Bits = std::uint64_t;
 using Row = std::array<int, 16>;
@@ -18,7 +20,7 @@ Prices add(Prices a, Prices b) {
 
 int cutoff, base[2], build[61], capture[61], unhosted[2];
 Bits roots[2], parents[61];
-Row counts, first, end_rank, reversed;
+Row first, end_rank, reversed;
 int saving[2][16][16], rank_code[2][16], raw[2];
 Bits pads[2][16][16];
 Prices gains[16][16], memo[1 << 16];
@@ -43,12 +45,10 @@ int price(int polarity, Bits hosted) {
   return chars;
 }
 
+int starts;
 int available(int mask, int used) {
   int vacant = choices[mask] & ~used;
   // A preceding rank must be filled unless this rank starts a new tie.
-  int starts = 0;
-  for (int j = 0; j < 16; j = end_rank[j])
-    starts |= 1 << j;
   return vacant & (starts | (used << 1));
 }
 
@@ -68,13 +68,30 @@ Prices remaining(int mask, int used) {
   return memo[used] = least;
 }
 
+// For a given mask assignment, only the discounts of codes 0, 1 and 2
+// vary across histograms with the same ties. Keep both polarity discounts
+// together: their separate minima may require different histograms.
+
+struct Alternatives {
+  std::vector<std::pair<int, int>> penalties;
+  int direct, inverse, joint;
+};
+Alternatives alternatives[4][4];
+Alternatives *current;
+bool viable(int direct, int inverse) {
+  for (auto [d, i] : current->penalties)
+    if (direct - d > cutoff && inverse - i > cutoff)
+      return true;
+  return false;
+}
+
 bool exceeds(int mask, int used, Prices paid, Bits direct, Bits inverse) {
   Prices loss = add(paid, remaining(mask, used));
   if (raw[0] - loss.direct <= cutoff || raw[1] - loss.inverse <= cutoff ||
-      raw[0] + raw[1] - loss.sum < 2 * (cutoff + 1))
+      raw[0] + raw[1] - current->joint - loss.sum < 2 * (cutoff + 1))
     return false;
   if (mask >= 10 && mask % 3 == 1) {
-    if (std::min(price(0, direct), price(1, inverse)) <= cutoff)
+    if (!viable(price(0, direct), price(1, inverse)))
       return false;
     if (mask == 16)
       return true;
@@ -108,19 +125,22 @@ bool group_bound(int weight) {
     }
     loss += dp[16];
   }
-  return weight * raw[0] + (2 - weight) * raw[1] - loss < 2 * (cutoff + 1);
+  return weight * raw[0] + (2 - weight) * raw[1] -
+             (weight == 1 ? current->joint : 0) - loss <
+         2 * (cutoff + 1);
 }
 
 bool check_pair(int a, int b) {
+  current = &alternatives[std::min(a, 3)][std::min(b, 3)];
   // Mask 1 takes the last code directly, mask 14 in the complement.
   for (int polarity = 0; polarity < 2; polarity++) {
     int top = polarity ? b : a, code = 0;
-    raw[polarity] = base[polarity] + 14;
+    raw[polarity] =
+        base[polarity] - (polarity ? current->inverse : current->direct);
     for (int r = 0; r < 16; r++) {
       int j = polarity ? reversed[r] : r;
       if (j == top)
         continue;
-      raw[polarity] -= (code == 0 ? 14 : code <= 2 ? 1 : 0) * counts[j];
       rank_code[polarity][j] = code++;
     }
     rank_code[polarity][top] = 15;
@@ -156,7 +176,56 @@ bool check_pair(int a, int b) {
   return exceeds(0, 0, {}, 0, 0);
 }
 
-int main() {
+void prepare(const std::vector<Discounts> &cases) {
+  for (int a = 0; a < 4; a++)
+    for (int b = 0; b < 4; b++) {
+      auto &alt = alternatives[a][b];
+      auto &pairs = alt.penalties;
+      pairs.clear();
+      alt.direct = alt.inverse = alt.joint = impossible;
+      for (const auto &d : cases) {
+        pairs.emplace_back(d[a], d[b]);
+        alt.direct = std::min(alt.direct, d[a]);
+        alt.inverse = std::min(alt.inverse, d[b]);
+      }
+      std::sort(pairs.begin(), pairs.end());
+      int size = 0, least = impossible;
+      for (auto [x, y] : pairs)
+        if (y < least) {
+          least = y;
+          x -= alt.direct;
+          y -= alt.inverse;
+          pairs[size++] = {x, y};
+          alt.joint = std::min(alt.joint, x + y);
+        }
+      pairs.resize(size);
+    }
+}
+bool check_group(const Row &tie_shape, const std::vector<Discounts> &cases) {
+  starts = 0;
+  for (int i = 0; i < 16;) {
+    int e = i + 1;
+    while (e < 16 && tie_shape[e] == tie_shape[i])
+      e++;
+    starts |= 1 << i;
+    for (int j = i; j < e; j++) {
+      first[j] = i;
+      end_rank[j] = e;
+      reversed[j] = i + e - 1 - j;
+    }
+    i = e;
+  }
+  prepare(cases);
+  for (int a = 0; a < 16; a++)
+    for (int b = 0; b < 16; b++)
+      if (a != b && check_pair(a, b))
+        return true;
+  return false;
+}
+int main(int argc, char **argv) {
+  assert(argc == 2);
+  int arity = std::atoi(argv[1]);
+  assert(arity == 8 || arity == 9);
   std::cin >> cutoff >> base[0] >> base[1];
   for (int value = 3; value <= 60; value++) {
     int factor, addend;
@@ -170,32 +239,22 @@ int main() {
     roots[p] = Bits(1) << (48 + p);
     for (int j = 1; j < 16; j++)
       roots[p] |= Bits(1) << (4 * j);
+    // At nine inputs the extra address weight 64 needs 31 and 2.
+    // Line 64 is bit zero of the top code (mask 1), so 64 always builds.
+    if (arity == 9)
+      roots[p] |= Bits(1) << 31;
     unhosted[p] = price(p, 0);
     for (auto &row : saving[p])
       for (int &v : row)
         std::cin >> v;
   }
-  int shapes;
-  std::cin >> shapes;
-  for (int shape = 0; shape < shapes; shape++) {
-    for (int &v : counts)
-      std::cin >> v;
-    assert(std::cin);
-    for (int i = 0; i < 16;) {
-      int e = i + 1;
-      while (e < 16 && counts[e] == counts[i])
-        e++;
-      for (int j = i; j < e; j++) {
-        first[j] = i;
-        end_rank[j] = e;
-        reversed[j] = i + e - 1 - j;
-      }
-      i = e;
-    }
-    for (int a = 0; a < 16; a++)
-      for (int b = 0; b < 16; b++)
-        if (a != b && check_pair(a, b))
-          return 1;
+  int shapes = 0;
+  for (int boundaries = 0; boundaries < (1 << 15); boundaries++) {
+    Counts base_counts{};
+    auto cases = representatives(1 << (arity - 2), boundaries, base_counts);
+    if (!cases.empty() && check_group(base_counts, cases))
+      return 1;
+    shapes += cases.size();
   }
   std::cout << shapes << "\n";
 }

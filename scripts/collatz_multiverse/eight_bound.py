@@ -2,9 +2,7 @@
 
 import subprocess
 import tempfile
-from collections import defaultdict
 from collections.abc import Iterator
-from itertools import groupby
 from pathlib import Path
 
 from esolangs.languages.collatz_multiverse.generator import _cm_chain
@@ -15,16 +13,14 @@ from .seven_bound import _parameters, _small_routes
 _MAXIMUM = 5238
 
 
-def _partitions(total: int, count: int, ceiling: int) -> Iterator[tuple[int, ...]]:
-    if not count:
-        if not total:
-            yield ()
-        return
-    for first in range(
-        (total + count - 1) // count, min(ceiling, total - count + 1) + 1
-    ):
-        for tail in _partitions(total - first, count - 1, first):
-            yield (first, *tail)
+def _prefixes(slots: int) -> Iterator[tuple[int, ...]]:
+    # Only the four largest of fifteen positive counts affect either discount.
+    for a in range((slots + 14) // 15, slots - 13):
+        for b in range(1, min(a, slots - a - 13) + 1):
+            for c in range(1, min(b, slots - a - b - 12) + 1):
+                for d in range(1, min(c, slots - a - b - c - 11) + 1):
+                    if slots - a - b - c - d <= 11 * d:
+                        yield a, b, c, d
 
 
 def _discounts(shape: tuple[int, ...]) -> tuple[int, ...]:
@@ -36,31 +32,19 @@ def _discounts(shape: tuple[int, ...]) -> tuple[int, ...]:
     return tuple(discounts)
 
 
-def _representatives() -> Iterator[tuple[int, ...]]:
-    groups: dict[tuple[int, ...], list[tuple[tuple[int, ...], tuple[int, ...]]]] = (
-        defaultdict(list)
-    )
-    for shape in _partitions(64, 16, 64):
-        signature = tuple(sum(1 for _ in ties) for _, ties in groupby(shape))
-        groups[signature].append((_discounts(shape), shape))
-    # Identical tie groups allow identical assignments in both polarities.
-    # A representative giving no larger discount for any top rank dominates.
-    for cases in groups.values():
-        frontier: list[tuple[int, ...]] = []
-        for discounts, shape in sorted(cases):
-            if any(
-                all(a <= b for a, b in zip(old, discounts, strict=True))
-                for old in frontier
-            ):
-                continue
-            frontier.append(discounts)
-            yield shape
-
-
 def _savings(
-    count: int, polarity: int, costs: dict[int, tuple[int, int]], *, transfer: bool
+    n: int,
+    count: int,
+    polarity: int,
+    costs: dict[int, tuple[int, int]],
+    *,
+    transfer: bool,
 ) -> list[list[int]]:
     roots = {4 * j for j in range(1, count)} | {48 + polarity}
+    if n == 9:
+        # Ignore any cell-array capture of address weight 64 for an upper bound.
+        # Its build uses k31 and k2, so k31 may still need its own decoder capture.
+        roots.add(31)
     chain = _cm_chain(roots)
     saving = {x: costs[x][0] - costs[x][1] for x in chain}
     # A capture saves build minus capture even if the constant becomes dead.
@@ -100,8 +84,8 @@ def _minimum_assignment(matrix: list[list[int]]) -> int:
     return least[full]
 
 
-def _fifteen(costs: dict[int, tuple[int, int]]) -> None:
-    discounts = {_discounts(f)[:2] for f in _partitions(64, 15, 64)}
+def _fifteen(n: int, maximum: int, costs: dict[int, tuple[int, int]]) -> None:
+    discounts = {_discounts(f)[:2] for f in _prefixes(1 << (n - 2))}
     for omitted in range(16):
         limits = []
         for p in (0, 1):
@@ -110,7 +94,7 @@ def _fifteen(costs: dict[int, tuple[int, int]]) -> None:
             top = min(h for h in heights if h)
             loss = 0
             for transfer in (False, True):
-                gains = _savings(15, p, costs, transfer=transfer)
+                gains = _savings(n, 15, p, costs, transfer=transfer)
                 matrix = [
                     [
                         gains[code][m] if code < 14 or heights[j] == top else 100000
@@ -120,7 +104,7 @@ def _fifteen(costs: dict[int, tuple[int, int]]) -> None:
                 ]
                 loss = max(loss, _minimum_assignment(matrix))
             raw = (
-                _few_cells(8, 15, invert=bool(p))
+                _few_cells(n, 15, invert=bool(p))
                 + (2 - (omitted ^ (15 * p)).bit_count()) * 13
             )
             limits.append(raw - loss)
@@ -128,34 +112,41 @@ def _fifteen(costs: dict[int, tuple[int, int]]) -> None:
         # the smallest possible pair of discounts, in either order.
         a, b = limits
         assert all(
-            max(min(a - x, b - y), min(a - y, b - x)) <= _MAXIMUM for x, y in discounts
+            max(min(a - x, b - y), min(a - y, b - x)) <= maximum for x, y in discounts
         )
 
 
-def verify() -> None:
+def _verify(n: int, maximum: int, previous: int, representatives: int) -> None:
     """Bound every route and assign all sixteen masks for the remaining shapes."""
-    _small_routes(8, _MAXIMUM)
-    assert 4126 + len("w7=z x+input,NOT PRINT.\n") < _MAXIMUM
-    base, *lines = _parameters(8).splitlines()
+    _small_routes(n, maximum)
+    assert previous + len(f"w{n - 1}=z x+input,NOT PRINT.\n") < maximum
+    base, *lines = _parameters(n).splitlines()
     rows = [list(map(int, line.split())) for line in lines]
     costs = {x: (build, capture) for x, _, _, build, capture in rows}
-    _fifteen(costs)
-    data = [[_MAXIMUM, *map(int, base.split()[2:])], *[row[1:] for row in rows]]
+    _fifteen(n, maximum, costs)
+    data = [[maximum, *map(int, base.split()[2:])], *[row[1:] for row in rows]]
     for p in (0, 1):
-        data.extend(_savings(16, p, costs, transfer=True))
-    shapes = list(_representatives())
-    data.append([len(shapes)])
-    payload = "\n".join(" ".join(map(str, row)) for row in [*data, *shapes])
+        data.extend(_savings(n, 16, p, costs, transfer=True))
+    payload = "\n".join(" ".join(map(str, row)) for row in data)
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "census"
-        source = Path(__file__).with_name("eight_census.cpp")
+        source = Path(__file__).with_name("rank_census.cpp")
         subprocess.run(
             ["c++", "-O3", "-std=c++17", str(source), "-o", str(exe)], check=True
         )
         run = subprocess.run(
-            [str(exe)], input=payload + "\n", capture_output=True, text=True, check=True
+            [str(exe), str(n)],
+            input=payload + "\n",
+            capture_output=True,
+            text=True,
+            check=True,
         )
-        assert int(run.stdout) == len(shapes)
+        assert int(run.stdout) == representatives
+
+
+def verify() -> None:
+    """Replay the eight-input bound."""
+    _verify(8, _MAXIMUM, 4126, 16069)
 
 
 if __name__ == "__main__":

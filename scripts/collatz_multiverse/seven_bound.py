@@ -39,8 +39,13 @@ def _small_routes(n: int = 7, maximum: int = 4126) -> None:
         # Line 4+4j holds bit zero of code j. Each even mask leaves a
         # directly needed weight on that line, except at the final code.
         # Across polarities at least count-2 such captures save 33 chars each.
-        if count == 14:
+        if count >= 13:
             total -= 33 * (count - 2)
+        if n == 9 and count >= 13:
+            # Opposite polarities reserve distinct top masks. Their code-zero
+            # frequencies sum to at least the two largest frequencies.
+            slots = 1 << (n - 2)
+            total -= 14 * ((2 * slots + count - 1) // count - 2) + 4
         assert total // 2 < maximum
     for mask in range(1 << n):
         for bias in (0, 1):
