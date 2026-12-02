@@ -3,28 +3,10 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Generator linearity
-
-For truth-table length `T`, target O(T) generation time and emitted size.
-Generation includes input ordering and writing the program. Close a gap with
-an executed, loop-less construction or a language-wide lower bound; measured
-scaling alone does not prove linearity. Preserve totality, execution, and
-workspace contracts.
-
-The [scaling status](proofs/index.md#scaling-status) records current verdicts.
-Edit `[resource_evidence.scaling]` and `[proof_status.audit]` in its
-`language.toml` and run
-`just docs` to update it. Proved limits remain
-evidence, not optimization tasks.
-
-Keep the registry-wide scaling regressions in `tests/proofs/deep/linearity.py`.
-An unresolved bound stays open; it does not authorize removing its regression
-check or weakening a contract.
-
 ## Exact worst-case resource bounds
 
-Close the remaining gaps among the 119 execution, workspace, and scaling
-bounds listed as `at most` at `5e4a72d69`. For each row, prove a tight upper
+Close the 38 execution, workspace, and scaling bounds (25 languages) still
+claimed `at most` in their `language.toml`. For each row, prove a tight upper
 bound across its stated arity range and run a witness that attains it in each
 regime. A proof that covers only some arities leaves the row open.
 
@@ -41,23 +23,15 @@ characters (25,441 against 18,577 at n = 14, measured 2026-11-28). Close
 it with a `sqrt T`-step
 construction no larger than the blocks, or a floor above `sqrt T`.
 
-## Wiki shortlist
+## Wiki intake
 
-*Admission:* refresh the public-implementation check and apply the
-[curation rules](limitations.md#curation). Verify the complete interpreter
-and generator before adding each language.
-
-### Parked
+Screen new Category:Languages pages as they appear on the admission grounds
+in [limitations](limitations.md#curation), with the outside-implementation
+check across every revision. Every page through 2026-12-02 is screened,
+uncategorized articles included. One passed and is parked:
 
 - [BitPush](https://esolangs.org/w/index.php?oldid=174603): the only branch
   is an input bit executed as an opcode (0 jumps, 1 inserts and continues).
   With the halting block's parity as the answer, 14 of the 16 two-input
   tables were reached; XOR and XNOR were not, for any block 0 up to 18 bits
   or block 1 up to 13 bits. Revisit with an XOR gadget.
-
-## Wiki intake
-
-Screen new Category:Languages pages as they appear on the admission grounds
-in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Every page through 2026-12-02 is screened,
-uncategorized articles included.

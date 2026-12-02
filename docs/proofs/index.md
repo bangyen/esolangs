@@ -679,8 +679,8 @@ the minority answer only, then default to the other, through n = 4.
 ## Scaling status
 
 These verdicts describe shipped generators and exemptions from the measured
-size regression. Open generator-linearity work lives in the
-[roadmap](../roadmap.md#generator-linearity).
+size regression. The `O(T)` target and how a gap closes are in
+[limitations](../limitations.md#scaling).
 
 <!-- SCALING-STATUS:START -->
 

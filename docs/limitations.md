@@ -220,7 +220,10 @@ the generated program. A generator guarantees its size class, not its
 constant. The [optimization criteria](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping)
 cover constant-factor changes. Execution measurements exclude
 loading and use the worst sampled parity row. A sub-10 ms run does not
-establish an exponent.
+establish an exponent. Every generator targets `O(T)` generation time
+and emitted size; a gap closes only with an executed construction or a
+language-wide lower bound, never with measured scaling, and the registry-wide
+regression in `tests/proofs/deep/linearity.py` stays.
 
 - Circuit Diagram loading is dominated by parsing super-linear area (the
   default's area is bounded by the H-tree pool, `~5.4k T` cells, at every n >= 9).
