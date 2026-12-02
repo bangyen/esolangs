@@ -30,6 +30,7 @@ regime. A proof that covers only some arities leaves the row open.
 
 Track results in the [generator ledger](proofs/index.md#generator-ledger).
 Update the owning `language.toml` and run `just docs` as each proof lands.
+The [historical SStack proof](proofs/sstack-size.md) covers its retired generator.
 
 ## Cyclic tag execution floor
 
