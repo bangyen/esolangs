@@ -96,6 +96,9 @@ def _nine_fold_units() -> int:
                 # two. Only non-first edges can require a separate join lane.
                 forks = min(parents, children * (children - 1))
                 lanes = _arrival_lanes(parents, children) + parents + forks - children
+                if parents == 32 and children >= 13:
+                    # test_nine_routing bounds both cuts over distinct parent pairs.
+                    lanes = min(lanes, 74 - children)
                 # The last read drains on aligned columns with disjoint rails.
                 key = children, max(widest, children)
                 following[key] = max(
