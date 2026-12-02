@@ -12,19 +12,21 @@ sharing_exempt = "no names or jumps outside a loop: code runs once per place it 
 version = 1
 archive_context = {}
 
-[ablations.leaves_20261201]
+[ablations.last_level_answer_20261202]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 12651, unit = "chars" }
+source = { value = 11203, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-01
+audited = 2026-12-02
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
-notes = "one-branch leaves spin on the input byte 1 left on top (k c y z r), others on a duplicated literal (k c g y z r): 12651 chars against 14413 for a uniform k c y k 1 z r leaf (n=10 random 1847); 784 against 892 at n=6"
+notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired."
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -32,7 +34,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 281
+size = 237
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -41,7 +43,7 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 12651
+size = 11203
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -66,9 +68,9 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 witnesses = "esolangs.languages.kxgxyo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Two steps a level (a, z); a zero-branch leaf takes three (k g y) to its
-# z, a one-branch leaf two; then z r returns to the same state, the first
-# exact repeat.  Parity reads every input and ends on a zero-branch leaf.
+# Two steps a level (a, z); a leaf takes three (k g y) to its z, and a
+# 01 last-level node, a k x g y, as many as a z k g y; then z r returns to
+# the same state, the first exact repeat.  Parity reads every input.
 expression = "2n + 5"
 exact = true
 arities = [1, 2, 3, 5, 6]
@@ -88,10 +90,15 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-# A full tree (parity) has T-1 nodes of 6 chars with separators and T/2
-# leaves of each kind, 11 and 13 chars with separators, less the last
-# separator; a fold only shrinks it.
-expression = "18*2^n-7"
+# Per token with its separator: a constant leaf 13 (k 48 g y z r) after
+# its reads (2 each), a 01 last-level node 17, a 10 one 32 (a z, two
+# leaves, r), so a level-2 node peaks at 6+32+17 = 55 and A(k+1) =
+# 6+2A(k) since two distinct subtables tie: 61*2^(k-2)-6, less the last
+# separator.  Parity reaches it; at n = 1 the worst is 10, 31.
+cases = [
+    { through = 1, expression = "31" },
+    { expression = "61*2^(n-2)-7" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
@@ -99,11 +106,11 @@ unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 73 }
+"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 60 }
 "00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 58 }
-"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 107 }
-"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 65 }
-"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 137 }
-"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 281 }
-"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 221 }
-"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 73 }
+"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 96 }
+"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 54 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 115 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 237 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 184 }
+"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 75 }

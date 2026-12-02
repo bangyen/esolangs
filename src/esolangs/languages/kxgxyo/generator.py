@@ -7,15 +7,15 @@ an empty loop on a nonzero top (``z r``), ending the run by an exact
 repeat.  Hence no ``r`` closing a node is ever reached and the zero test
 is never run on a zero that is read again, so the answers do not depend
 on whether ``z`` pops the zero it skips on (the page leaves it open).
-A leaf on a one-branch spins on the input byte 1 still on top (``k 49 y
-z r``); any other leaf pushes its own nonzero value (``k 48 g y z r``).
-A constant subtable reads the inputs it ignores (output follows the last
-read) and is then a leaf; a node whose halves agree reads its input
-untested.
+A leaf pushes its own nonzero value (``k 48 g y z r``).  A last-level
+node whose halves are ``01`` answers its input: it prints 48 plus the
+byte read and spins on that (``a k 48 x g y z r``).  A constant subtable
+reads the inputs it ignores (output follows the last read) and is then a
+leaf; a node whose halves agree reads its input untested.
 
 Size:
-    18T - 7 chars at most for n>=1, reached by every full tree; n=4 parity:
-    281 chars, n=10 random 1847: 12,651 chars.
+    61T/4 - 7 chars at most for n>=2, reached by parity (31 at n=1, by
+    ``10``); n=4 parity: 237 chars, n=10 random 1847: 11,203 chars.
 
 Decisions:
     Repeated subtrees are not shared: kxgxyo has no names or jumps
@@ -33,27 +33,30 @@ def kxgxyo(truth_table: str) -> str:
     ids = subtree_ids(truth_table)
     out: list[str] = []
 
-    def node(depth: int, k: int, *, on_one: bool) -> None:
+    def node(depth: int, k: int) -> None:
         sub = ids[depth][k]
         if sub < 2:
             # Output follows the last read, so a constant subtable reads the
-            # inputs it ignores; a read covers the one-branch's byte 1.
+            # inputs it ignores.
             out.extend("a" * (n - depth))
-            digit = 48 + sub
-            spin_on_input = on_one and depth == n
-            out.append(f"k {digit} y z r" if spin_on_input else f"k {digit} g y z r")
+            out.append(f"k {48 + sub} g y z r")
             return
         zero, one = ids[depth + 1][2 * k], ids[depth + 1][2 * k + 1]
         out.append("a")
         if zero == one:
-            node(depth + 1, 2 * k, on_one=False)
+            node(depth + 1, 2 * k)
+            return
+        if depth == n - 1 and (zero, one) == (0, 1):
+            # The byte just read is the answer.  Higher up, reading the
+            # ignored inputs would bury it under their bytes.
+            out.append("k 48 x g y z r")
             return
         out.append("z")
-        node(depth + 1, 2 * k + 1, on_one=True)
+        node(depth + 1, 2 * k + 1)
         out.append("r")
-        node(depth + 1, 2 * k, on_one=False)
+        node(depth + 1, 2 * k)
 
-    node(0, 0, on_one=False)
+    node(0, 0)
     return " ".join(out)
 
 
