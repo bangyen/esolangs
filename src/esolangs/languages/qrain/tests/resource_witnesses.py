@@ -5,6 +5,20 @@ from itertools import permutations, product
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n == 10:
+        arcs = ["".join(pair) for pair in permutations("d69be8", 2)]
+        pairs = []
+        # Four coprime strides keep consecutive octets distinct across passes.
+        for j, step in enumerate((1, 7, 11, 13)):
+            pairs.append("d7")
+            for i in range(len(arcs)):
+                arc = arcs[(i * step + j) % len(arcs)]
+                if arc != "d8" or j == 0:
+                    pairs.append(arc)
+            pairs.append("69be"[j] + "7")
+            if j:
+                pairs.append("87")
+        return ("".join(f"{int(pair, 16):08b}" for pair in pairs),)
     if n == 9:
         arcs = ["".join(pair) for pair in permutations("d69be8", 2)]
         # Reverse the second pass to keep adjacent pairs of octets distinct.

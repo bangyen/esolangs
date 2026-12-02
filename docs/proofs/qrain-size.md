@@ -123,3 +123,22 @@ of the selected ordered pair and fill the other 62 slots with two copies
 of the 31 most expensive remaining pairs. The resulting bound is 6,916.
 The registered witness covers all directed edges between six digits twice
 except one edge, then adds five edges incident to a seventh digit.
+
+**Ten inputs.** The same slot count with 256 slots and 128 ordered pairs
+gives 13,857 before the pair refinement. Apply the nine-input refunds,
+reserving all $r$ copies of the selected ordered pair when necessary.
+After reservation only the other ordered pairs may occupy the remaining
+slots. The execution allowance still fits with at most eight stages.
+The integer checks leave only $c=41,k=0,r=4$ with the two price-31
+types (7 and d) forming the selected pair.
+
+Take the six types comprising $w$ and the five types priced 43, 43, 40,
+40 and 32. Their internal ordered edges have capacity $30\cdot4=120$.
+The internal edges incident to $w$ have capacity 40, of which at most
+37 are used: four copies from its degree of 41 go to the other price-31
+type. Hence at most 117 pairs are internal. The 11 other pairs contribute
+at least 11 outside endpoints, each priced at most 31. After the 41
+copies of $w$, at most 204 endpoints can use the five higher prices.
+Filling in decreasing price order gives 13,627 after sharing. Four
+passes over the internal arcs attain equality: omit d8 on three passes
+and insert the eleven external arcs listed by the witness construction.
