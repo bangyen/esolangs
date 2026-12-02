@@ -154,3 +154,23 @@ def test_a_stack_mentioned_twice_is_rejected() -> None:
             ),
             ScriptedIO(),
         )
+
+
+def test_mixed_input_reaches_peak_workspace() -> None:
+    from esolangs import Language
+    from esolangs.languages.stackflow.proof_formulas import workspace_terms
+    from scripts.benchmark import WrittenState
+
+    language = Language("StackFlow")
+    template = language.generate("00100010011001011011000111110101")
+    peaks = []
+    for bits in ("00000", "11011", "11111"):
+        source = language.instantiate(template, list(map(int, bits))).source
+        machine = _Machine(source, ScriptedIO())
+        written = WrittenState(machine.workspace_snapshot())
+        while not machine.halted:
+            machine.step()
+            written.sample(machine.workspace_snapshot())
+        peaks.append(written.bits)
+    assert peaks == [23, 29, 26]
+    assert workspace_terms(5, template.source)["W"] == max(peaks)

@@ -76,15 +76,15 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# At most n + 2 symbols on stack 1, 2n + 1 on stack 2, 2n on the input
-# stacks, one on the halt stack and n on the output stack, each id below
-# 2^n + 3; the stack to pop next; the pending "b\n".
-expression = "(6n+4)bl(2^n+3)+bl(n+4)+16"
-exact = false
+# Each decision pops its own symbol, pushes both children, then pops one
+# input. Until consumed, every input can take its wider ID independently.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.stackflow.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} per generated diagram. W maximizes the stack payload over both branches" }
 
 [resource_evidence.scaling]
 # Under 2^n nodes, each a rule of at most 4n + 42 chars on each of the two
