@@ -62,6 +62,15 @@ and generator before adding each language.
   halts at `00` or leaves the cell pair at `10`. From `10`, every two-bit
   command preserves `10` or halts at `00`. I/O and pointer movement require
   three-bit commands and are unreachable. Revisit if the startup rules change.
+- [BitPush](https://esolangs.org/w/index.php?oldid=174603): the only branch
+  is an input bit executed as an opcode (0 jumps, 1 inserts and continues).
+  With the halting block's parity as the answer, 14 of the 16 two-input
+  tables were reached; XOR and XNOR were not, for any block 0 up to 18 bits
+  or block 1 up to 13 bits. Revisit with an XOR gadget.
+- [Brainqueue](https://esolangs.org/w/index.php?oldid=182435): an integer
+  queue with loops on the front. Whether cut moves or copies, and where dup
+  places its copy, are unstated, and a decision tree over a rolled queue may
+  port from a collected queue language.
 
 ## Wiki intake
 
@@ -80,6 +89,8 @@ unchanged.
 
 Articles with no category were never pooled either; the deltas took only
 new ones. On 2026-12-02, Special:UncategorizedPages listed 913 main-namespace
-articles, 702 of them not subpages. 386 of those appear in no screen. Many
-are languages (ADDJZ, AcroScript, BitPush, Brainqueue), and the rest are
-programs, concepts and junk. Screen them in batches.
+articles, 702 of them not subpages, and the 386 in no screen were screened.
+BitPush and Binary Minsky machine passed the screen and Brainqueue was
+parked. Binary Minsky machine failed: a pass that restarts fails again at the
+same command with its registers doubled, so a halting program never branches
+(checked on all 5,005,084 restarting programs to length 11).
