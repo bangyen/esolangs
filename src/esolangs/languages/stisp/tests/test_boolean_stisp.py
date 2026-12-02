@@ -120,3 +120,29 @@ def _check_constants() -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Stisp")
+
+
+def test_packed_price_fits_the_private_tree_witness() -> None:
+    from esolangs.languages.stisp._packed import PackedLookup
+
+    for n in range(21, 1024):
+        rows = 1
+        while 2 * rows + rows.bit_length() <= n:
+            rows *= 2
+        total = 1 << n
+        blocks = total // rows
+        lower = 15 * total // 52 + 2 * blocks - 3
+        if rows == 16:
+            lower = max(lower, (5 * 65536 - 40000) * blocks // 65536 + 3 * (blocks - 1))
+        assert PackedLookup.tail(n).size() <= lower
+
+
+def test_packed_address_wraps_between_input_bits() -> None:
+    from esolangs.languages.stisp.tests.resource_witnesses import resource_tables
+
+    lang = esolangs.Language("Stisp")
+    table = resource_tables(6)[-1]
+    template = lang.generate(table, width=3)
+    for row, answer in enumerate(table):
+        program = lang.instantiate(template, [int(bit) for bit in f"{row:06b}"])
+        assert run("Stisp", program, timeout=5).output == answer

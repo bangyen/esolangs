@@ -17,14 +17,15 @@ a variable, then a variable default. For AND:
 A bottom-up cost rule inlines cheap private nodes and names shared ones.
 Each literal head carries at most 2n atom bytes, matching the input frames'
 16n-bit payload. Written workspace is at most 32n bits before the halt dump.
-There are O(T/n) distinct nodes, so their O(n)-character representations
-also build in O(T) time.
+From six inputs the diagram races a fixed-length lookup. At six through
+nine inputs a nested list selects a unary map. Larger tables decode a
+fixed-width mask. The mask list and pending frames fit in 4n atom bytes.
 
 Size:
     Through n = 4, equations for the k <= T/2 minority rows race the
     diagram at (2n + 9)k + 2n + 15 chars (9k + 15 at n = 1).
-    Otherwise O(T) text: one or two equations a node of the reduced diagram;
-    n=4 parity: 139 chars, n=10 random 1847: 1,964 chars.
+    From six inputs the fixed lookup length is the attained worst case;
+    n=4 parity: 139 chars, n=10 random 1847: 1,766 chars.
     Constants match the input list once: 2n+15 chars (15 at n=1), one rewrite
     plus the halt dump, and at most 8n+8 written bits before the dump.
 
@@ -48,6 +49,7 @@ from esolangs.generation.template import (
     TemplateToken,
     layout_fragments,
 )
+from esolangs.languages.stisp._packed import PackedLookup, small_lookup
 from esolangs.languages.stisp.descriptor import PAIR
 
 #: Each input is one atom, ``0`` or ``1``, inside its frame.
@@ -149,6 +151,14 @@ def _layout(truth_table: str) -> TemplateLayout:
     walk = layout_fragments(
         (prefix + equations + _DRAIN + heads[diagram.root], *("->s[", _INPUT, "]") * n)
     )
+    if 6 <= n <= 9:
+        return min(
+            walk, small_lookup(truth_table, n), key=lambda layout: len(layout.source)
+        )
+    if n >= 10:
+        packed = PackedLookup.tail(n)
+        if packed.size() < len(walk.source):
+            return packed.emit(truth_table)
     if n > _ROW_RULES_TO:
         return walk
     rows = _row_rules(truth_table, n)
