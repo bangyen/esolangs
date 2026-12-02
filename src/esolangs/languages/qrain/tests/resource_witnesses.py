@@ -75,12 +75,22 @@ def _fifteen_input_size_table() -> str:
     )
 
 
+def _sixteen_input_size_table() -> str:
+    """Double the octet counts while keeping the thirty-two-row blocks distinct."""
+    table = _fifteen_input_size_table()
+    blocks = [table[i : i + 16] for i in range(0, len(table), 16)]
+    return "".join(a + b for a, b in zip(blocks, blocks[1:] + blocks[:1], strict=True))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
-    if n == 15:
-        return (_fifteen_input_size_table(),)
-    if n == 14:
-        return (_fourteen_input_size_table(),)
+    large_witnesses = {
+        14: _fourteen_input_size_table,
+        15: _fifteen_input_size_table,
+        16: _sixteen_input_size_table,
+    }
+    if n in large_witnesses:
+        return (large_witnesses[n](),)
     if n in (12, 13):
         (table,) = resource_tables(n - 1)
         arcs = [table[i : i + 8] for i in range(0, len(table), 8)]

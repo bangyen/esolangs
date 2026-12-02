@@ -208,3 +208,25 @@ source upper bound of 428,689.
 Replay with `uv run --with scipy python scripts/qrain/fifteen_bound.py`.
 The witness pairs the degree sequence with a fixed permutation of its
 sixteen-row blocks. It emits 428,689 characters.
+
+**Sixteen inputs.** With 16,384 four-row slots, sharing a larger residual
+in the single-definition form gives at most 842,699. The octet screen
+bounds the remaining single and double definitions at 857,251. At least
+seven copies of the selected sixteen-row block save 290 characters.
+For one through six copies, apply the degree inequalities with 8,192
+octets. Each integer certificate is affine in the selected four-row
+degree, the missing-slot count and the selected octet multiplicity,
+so the same certificate can cover multiple profiles.
+
+For the three-, four- and five-copy profiles still above the witness,
+charge both octets of the repeated sixteen-row block. If neither is the
+selected octet, both pay their bodies. Otherwise reserve the selected
+octet and the required copies of the sibling, then price that sibling's
+four-row slots. Incomplete siblings use a missing-slot surrogate, whose
+copies count against the same missing-slot budget. These checks cap the
+size at 856,998.
+
+The witness pairs each sixteen-row block of the fifteen-input witness
+with its cyclic successor. All 2,048 larger blocks are distinct, and
+the emitted program has 856,998 characters. Replay the bound with
+`uv run --with scipy python scripts/qrain/fifteen_bound.py 16`.

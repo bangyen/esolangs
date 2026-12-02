@@ -116,5 +116,6 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         107392,
         214519,
         428689,
+        856998,
     )
     return {"F": maxima[n - 1] if 1 <= n <= len(maxima) else 0}

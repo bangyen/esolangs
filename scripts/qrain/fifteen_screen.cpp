@@ -1,9 +1,11 @@
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <iostream>
+#include <string>
 #include <vector>
 using namespace std;
-constexpr int N = 8192, M = N / 2, F = 164072;
+int N, M, F;
 const int price[] = {0,  18, 27, 15, 23, 11, 43, 31,
                      32, 43, 20, 40, 20, 31, 40, 8};
 struct Rank {
@@ -60,8 +62,12 @@ int bound(int a, int c, int k, int r, int stop) {
   }
   return best;
 }
-int main() {
-  int best = 428681;
+int main(int argc, char **argv) {
+  const int arity = argc == 3 ? stoi(argv[1]) : 15;
+  N = 1 << (arity - 2);
+  M = N / 2;
+  F = 15 * arity + 7 + 20 * N;
+  int best = argc == 3 ? stoi(argv[2]) : 428681;
   for (w = 1; w < 15; w++) {
     for (auto &op : opts)
       op.clear();
@@ -116,8 +122,10 @@ int main() {
             int save = (21 + price[a]) * (r - 1) - r - 3;
             int u = min(b, base + pre[slots - r] + r * price[a]) - save;
             if (u > best) {
-              int v = max(u - 10 * (r - 1),
-                          min(u, bound(a, c, k, r, best + save) - save));
+              // The verifier reserves the selected octet with w as one
+              // endpoint.
+              assert(u - 10 * (r - 1) <= best);
+              int v = min(u, bound(a, c, k, r, best + save) - save);
               if (v > best)
                 cout << v << " " << w << " " << a << " " << c << " " << k << " "
                      << r << endl;
