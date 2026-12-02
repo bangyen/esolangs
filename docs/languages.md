@@ -39,6 +39,7 @@ Most are the first implementation of a language.
 
 Languages that move a pointer or beam across a 2D grid.
 
+- [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) ([code](../src/esolangs/languages/two_d_reverse/interpreter.py))
 - [A Painter Ant](https://esolangs.org/wiki/A_Painter_Ant) ([code](../src/esolangs/languages/a_painter_ant/interpreter.py))
 - [Alight](https://esolangs.org/wiki/Alight) ([code](../src/esolangs/languages/alight/interpreter/__init__.py))
 - [B-tapemark](https://esolangs.org/wiki/B-tapemark) ([code](../src/esolangs/languages/b_tapemark/interpreter.py))

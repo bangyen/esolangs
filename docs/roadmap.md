@@ -46,21 +46,6 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 [curation rules](limitations.md#curation). Verify the complete interpreter
 and generator before adding each language.
 
-### Candidates
-
-The 2026-12-01 uncategorized screen admitted one still to build. It has
-no outside implementation in any revision. It passed an executed probe
-the same day: a scratch interpreter and an each-input-once generator gave 0
-wrong rows on every table through n = 3 plus sampled larger ones, a broken
-generator was caught, and every reading whose flip changes answers is
-settled by a page quote or example.
-
-- [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) (rev. 68872):
-  reversible mirror grid; `@` halting is settled only by examples.
-  Reversibility forbids merging paths, so the generator is a decision tree
-  (2^(n+1) - 1 rows) and needs `sharing_exempt` or a merge keyed on a
-  stored bit.
-
 ### Parked
 
 - [VLLL](https://esolangs.org/w/index.php?oldid=205076): the first command
