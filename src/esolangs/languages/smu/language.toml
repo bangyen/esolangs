@@ -44,6 +44,7 @@ archive_context = { audited = "2026-10-29" }
 [ablations.four_row_dictionary_20261202]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
+rows = [0, 341, 682, 1023]
 source = { value = 1237, unit = "chars" }
 budget = 30
 band = "fast"
