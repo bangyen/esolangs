@@ -62,3 +62,24 @@ def test_commands(code: str, out: str) -> None:
 def test_programs_outside_the_commands_are_rejected(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
+
+
+@pytest.mark.parametrize("table", ["10110000", "01001111", "10001000"])
+def test_workspace_attained_on_each_layout(table: str) -> None:
+    from esolangs import Language
+    from esolangs.languages.two_d_reverse.proof_formulas import workspace_terms
+    from scripts.benchmark import WrittenState
+
+    language = Language("2D-Reverse")
+    template = language.generate(table)
+    peak = 0
+    for row, answer in enumerate(table):
+        source = language.instantiate(template, list(map(int, f"{row:03b}"))).source
+        machine = _Machine(source, ScriptedIO())
+        written = WrittenState(machine.workspace_snapshot())
+        while not machine.halted:
+            machine.step()
+            written.sample(machine.workspace_snapshot())
+        assert machine.io.getvalue().splitlines()[0] == f"{answer} 0"
+        peak = max(peak, written.bits)
+    assert workspace_terms(3, template.source)["W"] == peak

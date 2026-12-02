@@ -62,41 +62,64 @@ labels = ["parameterized lookup"]
 qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1, swapped for a complemented table"
 
 [resource_evidence]
+witnesses = "esolangs.languages.two_d_reverse.tests.resource_witnesses:resource_tables"
 version = 2
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 
 [resource_evidence.execution]
-# P = 2^ceil(n/2) bounds the table's B rows, 2P its A columns, and rows
-# are at most R + 1 <= 6P + 3n + 6 cells: the input row, B serpentine rows
-# and turns, the return column, the index line, block detours of at most
-# A + 4n and 2B cells, and the exit.
-expression = "(2^ceil(n/2)+2)(6*2^ceil(n/2)+3n+7)+6*2^ceil(n/2)+4n+10"
-exact = false
+# For m essential inputs, B=2^max(1,floor((m-2)/2)) serpentine rows and
+# A=2^m/B columns. The right turn is the maximum of the input width 2n+5,
+# index width 3+n+2m+A, and A+2p for p ones on the densest stored row.
+# At most half the table is stored. With B=2 and A>1 a full row would
+# make every horizontal input inessential, so p<=A-1. Otherwise p<=A.
+# The witness starts with this densest row, then one extra cell when B>=4.
+# All inputs are essential, and row zero takes the four-command one exit.
+#
+# The input row costs R-2; writing costs B(R+1)+1 plus B-1 turns.
+# The return column costs 2B+1. The index line costs R+1 plus two per
+# tested input and at most 2(B-1) extra vertical steps (all zero).
+# The exit and dump add at most five. R, B and m are nondecreasing
+# with essential count, so the maximum is at m=n.
+expression = "(B+2)*R+6B+2n+3"
+source_terms = { names = ["B", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B rows turn at column R" }
 
 [resource_evidence.workspace]
-# At most T/2 stored cells in memory 2, each two coordinates of at most
-# n + 2 bits together and a value of 3; n + 2 cells in memory 1; the
-# program and memory pointers, heading, and the 8-char dump pending.
-expression = "(T/2)(n+6)+(n+2)(bl(n)+6)+6n+120"
-exact = false
+# W prices the source's stored cells. Memory 2 peaks when the last stored
+# cell is written. Memory 1 retains all set input marks, plus the larger
+# of its writing scratch cell and its final swapped cell and output mark.
+# Both memory pointers reach their widest writing coordinates together
+# at the far side of the last table row. Only the exit can exceed them.
+# Maximize their joint price over addressed cells, setting ignored inputs
+# to one. The program pointer reaches both width maxima on its return.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.two_d_reverse.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. W prices the written cells and pointer peaks over input rows" }
 
 [resource_evidence.scaling]
-# At most 3B + 6 rows (serpentine, input row, index line and its blocks)
-# of at most 6P + 3n + 8 chars and a newline.
-expression = "(3*2^ceil(n/2)+6)(6*2^ceil(n/2)+3n+9)"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# Through the index line, 2B+2 source rows reach the return column R+1.
+# The next row's length is <=1+n+2m+A. Only the vertical detours extend
+# farther: the deepest one reaches all B/2 remaining rows. Their width
+# is <=2+n-m+3V, V=log2(B), with ignored inputs before the tested ones.
+# Count the intervening newlines. As m rises with V fixed, A doubles:
+# its increase >=B/2 covers the one-column loss on these final B/2 rows.
+# If V rises, A stays fixed and both their width and count increase.
+# Thus m=n attains the maximum. Constants use at most 2n+3 chars.
+expression = "(2B+2)*(R+3)+1+3n+A+B*(3+3V)/2"
+source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. A columns, B rows and V vertical inputs" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 82, "1" = 82, "2" = 82, "3" = 82, "4" = 80, "5" = 80, "6" = 80, "7" = 83 }, source_units = 134 }
