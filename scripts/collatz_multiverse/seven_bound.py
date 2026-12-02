@@ -16,9 +16,9 @@ from esolangs.languages.collatz_multiverse.generator import (
 from .cell_bounds import _few_cells
 
 
-def _parameters() -> str:
+def _parameters(n: int = 7) -> str:
     base = [
-        _few_cells(7, count, invert=invert)
+        _few_cells(n, count, invert=invert)
         for count in (15, 16)
         for invert in (False, True)
     ]
@@ -33,25 +33,25 @@ def _parameters() -> str:
     return "\n".join(rows)
 
 
-def _small_routes() -> None:
+def _small_routes(n: int = 7, maximum: int = 4126) -> None:
     for count in range(1, 15):
-        total = sum(_few_cells(7, count, invert=p) for p in (False, True))
+        total = sum(_few_cells(n, count, invert=p) for p in (False, True))
         # Line 4+4j holds bit zero of code j. Each even mask leaves a
         # directly needed weight on that line, except at the final code.
         # Across polarities at least count-2 such captures save 33 chars each.
         if count == 14:
             total -= 33 * (count - 2)
-        assert total // 2 < 4126
-    for mask in range(128):
+        assert total // 2 < maximum
+    for mask in range(1 << n):
         for bias in (0, 1):
             table = "".join(
-                str(((row & mask).bit_count() ^ bias) & 1) for row in range(128)
+                str(((row & mask).bit_count() ^ bias) & 1) for row in range(1 << n)
             )
-            assert len(collatz_multiverse(table)) < 4126
+            assert len(collatz_multiverse(table)) < maximum
     for bit in ("0", "1"):
         other = str(1 - int(bit))
-        for table in (bit + other * 127, other * 127 + bit):
-            assert len(collatz_multiverse(table)) < 4126
+        for table in (bit + other * ((1 << n) - 1), other * ((1 << n) - 1) + bit):
+            assert len(collatz_multiverse(table)) < maximum
 
 
 def verify() -> None:
