@@ -12,17 +12,10 @@ regime. A proof that covers only some arities leaves the row open.
 
 Track results in the [generator ledger](proofs/index.md#generator-ledger).
 Update the owning `language.toml` and run `just docs` as each proof lands.
-The [historical SStack proof](proofs/sstack-size.md) covers its retired generator.
 
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
 check across every revision. Every page through 2026-12-02 is screened,
-uncategorized articles included. One passed and is parked:
-
-- [BitPush](https://esolangs.org/w/index.php?oldid=174603): the only branch
-  is an input bit executed as an opcode (0 jumps, 1 inserts and continues).
-  With the halting block's parity as the answer, 14 of the 16 two-input
-  tables were reached; XOR and XNOR were not, for any block 0 up to 18 bits
-  or block 1 up to 13 bits. Revisit with an XOR gadget.
+uncategorized articles included.
