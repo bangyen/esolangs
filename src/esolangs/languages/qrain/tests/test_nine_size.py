@@ -1,7 +1,7 @@
 """Four-row slot and ordered-pair bounds; see docs/proofs/qrain-size.md."""
 
 from functools import cache
-from itertools import permutations
+from itertools import accumulate, permutations
 
 import pytest
 
@@ -9,8 +9,12 @@ from .test_five_size import _size
 
 
 @cache
-def _edges(adjusted: tuple[int, ...], w: int, forced: int | None) -> list[int]:
-    return sorted(
+def _pair_prices(
+    prices: tuple[int, ...], w: int, cap: int, selected_price: int, forced: int | None
+) -> tuple[list[int], int, int, int, int]:
+    adjusted = [min(price, cap) for price in prices]
+    adjusted[w] = selected_price
+    edges = sorted(
         (
             adjusted[i] + adjusted[j]
             for i, j in permutations(range(1, 15), 2)
@@ -18,10 +22,24 @@ def _edges(adjusted: tuple[int, ...], w: int, forced: int | None) -> list[int]:
         ),
         reverse=True,
     )
+    bad_price = 8 + max(adjusted)
+    better = sum(price >= bad_price for price in edges)
+    forced_price = (
+        0
+        if forced is None
+        else selected_price + (8 if forced == 0 else adjusted[forced])
+    )
+    return (
+        list(accumulate(edges, initial=0)),
+        better,
+        bad_price,
+        forced_price,
+        sum(prices) - sum(adjusted),
+    )
 
 
 def _adjusted_pairs(
-    prices: list[int],
+    prices: tuple[int, ...],
     w: int,
     c: int,
     missing: int,
@@ -32,61 +50,65 @@ def _adjusted_pairs(
     forced: int | None = None,
 ) -> int:
     """Refund adjusted endpoint prices after bounding the heaviest pair slots."""
-    adjusted = [min(price, cap) for price in prices]
-    adjusted[w] = selected_price
-    edges = _edges(tuple(adjusted), w, forced)
+    prefix, better, bad_price, forced_price, refund = _pair_prices(
+        prices, w, cap, selected_price, forced
+    )
     reserved = 0 if forced is None else repeats
     slots = pairs - reserved
     if forced == 0:
         missing -= repeats
-    bad_price = 8 + max(adjusted)
-    # Each missing pair replaces only a cheaper intact pair.
-    intact = slots
-    intact = min(intact, len(edges) * repeats)
-    while (
-        slots - intact < missing
-        and intact
-        and edges[(intact - 1) // repeats] < bad_price
-    ):
-        intact -= 1
-    full, extra = divmod(intact, repeats)
+    # Missing octets can only improve on the cheaper intact octets.
+    bad = min(missing, max(0, slots - better * repeats))
+    full, extra = divmod(slots - bad, repeats)
+    if full + (extra > 0) >= len(prefix):
+        return 0  # Too few distinct intact pairs to fill these slots.
     charge = (
-        sum(edges[:full]) * repeats
-        + (edges[full] * extra if extra else 0)
-        + (slots - intact) * bad_price
+        prefix[full] * repeats + (prefix[full + 1] - prefix[full]) * extra
+        if extra
+        else prefix[full] * repeats
     )
-    if forced is not None:
-        charge += repeats * (adjusted[w] + (8 if forced == 0 else adjusted[forced]))
-    return charge + c * (sum(prices) - sum(adjusted))
+    return charge + bad * bad_price + reserved * forced_price + c * refund
 
 
-@pytest.mark.parametrize(("n", "maximum"), [(9, 6916), (10, 13627), (11, 27034)])
+@pytest.mark.parametrize(
+    ("n", "maximum"), [(9, 6916), (10, 13627), (11, 27034), (12, 53825), (13, 107392)]
+)
 def test_ordered_pair_bound(n: int, maximum: int) -> None:
     slots = 1 << (n - 2)
     pairs = slots // 2
     framing = 15 * n + 7 + 20 * slots
-    prices = [_size(3, i, 7, 7, None) for i in range(16)]
+    prices = tuple(_size(3, i, 7, 7, None) for i in range(16))
     for c in range(2, pairs + 1):
         for w in range(1, 15):
-            pool = sorted([prices[i] for i in range(1, 15) if i != w] * c, reverse=True)
-            pool.extend([8] * slots)
+            ordered = sorted((prices[i] for i in range(1, 15) if i != w), reverse=True)
+            full, extra = divmod(slots - c, c)
             base = framing + c + prices[w]
+            if (
+                full < len(ordered)
+                and base + c * sum(ordered[:full]) + extra * ordered[full] <= maximum
+            ):
+                continue
+            pool = [price for price in ordered for _ in range(c)]
+            pool.extend([8] * max(0, slots - c - len(pool)))
+            prefix = list(accumulate(pool[: slots - c], initial=0))
             for missing in range(slots + 1 - c):
-                single = base + 8 * missing + sum(pool[: slots - c - missing])
+                single = base + 8 * missing + prefix[slots - c - missing]
                 if single <= maximum:
                     break  # Each missing slot displaces a price of at least eight.
                 for r in range(1, (c + 1) // 2 + 1):
                     if r > 1 and single - 29 * (r - 1) + r + 3 <= maximum:
-                        continue
+                        break
                     base_pair = framing + c - (c - 1) * prices[w]
-                    bound = min(
-                        single,
-                        base_pair
-                        + min(
-                            _adjusted_pairs(prices, w, c, missing, r, pairs, t, t)
-                            for t in (31, 34, 35, 38, 40, 43)
-                        ),
-                    )
+                    bound = single
+                    minimum_body = 29 if r <= missing else 32
+                    saving = minimum_body * (r - 1) - r - 3 if r > 1 else 0
+                    for cap in (40, 32, 35, 31, 34, 38, 43):
+                        charge = _adjusted_pairs(
+                            prices, w, c, missing, r, pairs, cap, cap
+                        )
+                        bound = min(bound, base_pair + charge)
+                        if bound - saving <= maximum:
+                            break
                     if r == 1:
                         assert bound <= maximum
                         continue
@@ -106,18 +128,10 @@ def test_ordered_pair_bound(n: int, maximum: int) -> None:
                     for a in range(1, 15):
                         if a == w:
                             continue
-                        reduced = pool.copy()
-                        for _ in range(r):
-                            reduced.remove(prices[a])
                         available = slots - c - missing - r
                         if available < 0:
                             continue
-                        forced = (
-                            base
-                            + 8 * missing
-                            + r * prices[a]
-                            + sum(reduced[:available])
-                        )
+                        forced = base + 8 * missing + r * prices[a] + prefix[available]
                         upper = min(forced, bound) - (21 + prices[a]) * (r - 1) + r + 3
                         if upper <= maximum:
                             continue

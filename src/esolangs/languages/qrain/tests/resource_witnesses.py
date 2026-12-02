@@ -6,6 +6,19 @@ from math import gcd
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n in (12, 13):
+        (table,) = resource_tables(n - 1)
+        arcs = [table[i : i + 8] for i in range(0, len(table), 8)]
+        first = arcs[0]
+        arcs.sort(key=lambda arc: (arc != first, arc))
+        # The coprime stride doubles each degree without duplicating a 16-row block.
+        offset = len(arcs) // 32
+        return (
+            "".join(
+                arc + arcs[((2 * offset + 1) * i + offset) % len(arcs)]
+                for i, arc in enumerate(arcs)
+            ),
+        )
     if n == 11:
         arcs = ["".join(pair) for pair in permutations("d69be8", 2)]
         pairs = []

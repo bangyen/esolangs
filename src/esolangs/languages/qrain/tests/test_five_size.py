@@ -128,7 +128,17 @@ def _payload(slots: int, prices: list[int], copies: int) -> int:
 
 @pytest.mark.parametrize(
     ("n", "expected"),
-    [(5, 536), (6, 981), (7, 1849), (8, 3570), (9, 7004), (10, 13857), (11, 27541)],
+    [
+        (5, 536),
+        (6, 981),
+        (7, 1849),
+        (8, 3570),
+        (9, 7004),
+        (10, 13857),
+        (11, 27541),
+        (12, 54894),
+        (13, 109592),
+    ],
 )
 def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
     """Count retained four-row slots and displaced parent tours."""
@@ -153,10 +163,17 @@ def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
                 )
             else:
                 payload = _payload(retained, prices, removed + 1)
-                if n in (8, 9, 10, 11):
+                if n in (8, 9, 10, 11, 12, 13):
                     assert (
                         overhead + payload
-                        <= {8: 3552, 9: 6764, 10: 13627, 11: 27034}[n]
+                        <= {
+                            8: 3552,
+                            9: 6764,
+                            10: 13627,
+                            11: 27034,
+                            12: 53825,
+                            13: 107392,
+                        }[n]
                     )
             peak = max(peak, overhead + payload)
     assert peak == expected

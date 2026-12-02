@@ -156,3 +156,15 @@ For equality, traverse the 30 internal ordered arcs on d69be8 eight times.
 Omit four copies of d8 and one of de. Add eight copies of d7, four of e7,
 and three each of 67, 97 and b7. The eight coprime strides modulo 30 order
 these arcs so that the adjacent octet pairs are distinct.
+
+**Twelve inputs.** For 1,024 slots, the single-definition count is 54,894.
+The same ordered-pair inequalities for 512 octets give 53,825. The budget
+covers at most ten dispatch stages. Sort the 256 octets of the eleven-input
+witness, placing d7 first. Pair each octet at index $i$ with the octet at
+$(17i+8)\bmod256$. This doubles every octet multiplicity, and all 256
+sixteen-row blocks are distinct. The resulting program attains the bound.
+
+**Thirteen inputs.** Doubling to 2,048 slots gives 109,592 before the pair
+refinement and 107,392 after it. Up to eleven stages fit the command budget.
+Apply the same construction to the twelve-input octets using
+$(33i+16)\bmod512$. The 512 ordered pairs are distinct and attain 107,392.
