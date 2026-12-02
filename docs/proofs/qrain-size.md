@@ -142,3 +142,17 @@ copies of $w$, at most 204 endpoints can use the five higher prices.
 Filling in decreasing price order gives 13,627 after sharing. Four
 passes over the internal arcs attain equality: omit d8 on three passes
 and insert the eleven external arcs listed by the witness construction.
+
+**Eleven inputs.** With 512 slots the single-definition count is 27,541.
+Apply the ordered-pair count to 256 octets. If a repeated incomplete octet
+contains $w$, reserve its $r$ copies at $q_w+8$ each. At most $k-r$ of
+the remaining octets are incomplete. Otherwise its charged body is at
+least $20+8+8$, so each removed copy saves at least 36. As before,
+the degree of $w$ is exact, so its adjusted price can lie on either
+side of the cap. The integer pair counts give at most 27,034, with the
+command allowance covering up to nine dispatch stages.
+
+For equality, traverse the 30 internal ordered arcs on d69be8 eight times.
+Omit four copies of d8 and one of de. Add eight copies of d7, four of e7,
+and three each of 67, 97 and b7. The eight coprime strides modulo 30 order
+these arcs so that the adjacent octet pairs are distinct.

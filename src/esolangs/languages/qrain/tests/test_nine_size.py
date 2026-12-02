@@ -1,10 +1,23 @@
-"""Nine- and ten-input slot and ordered-pair bounds; see docs/proofs/qrain-size.md."""
+"""Four-row slot and ordered-pair bounds; see docs/proofs/qrain-size.md."""
 
+from functools import cache
 from itertools import permutations
 
 import pytest
 
 from .test_five_size import _size
+
+
+@cache
+def _edges(adjusted: tuple[int, ...], w: int, forced: int | None) -> list[int]:
+    return sorted(
+        (
+            adjusted[i] + adjusted[j]
+            for i, j in permutations(range(1, 15), 2)
+            if (i, j) != (w, forced)
+        ),
+        reverse=True,
+    )
 
 
 def _adjusted_pairs(
@@ -21,24 +34,33 @@ def _adjusted_pairs(
     """Refund adjusted endpoint prices after bounding the heaviest pair slots."""
     adjusted = [min(price, cap) for price in prices]
     adjusted[w] = selected_price
-    edges = sorted(
-        (
-            adjusted[i] + adjusted[j]
-            for i, j in permutations(range(1, 15), 2)
-            if (i, j) != (w, forced)
-        ),
-        reverse=True,
-    )
+    edges = _edges(tuple(adjusted), w, forced)
     reserved = 0 if forced is None else repeats
     slots = pairs - reserved
-    candidates = edges[:slots] * repeats + [8 + max(adjusted)] * missing
-    charge = sum(sorted(candidates, reverse=True)[:slots])
+    if forced == 0:
+        missing -= repeats
+    bad_price = 8 + max(adjusted)
+    # Each missing pair replaces only a cheaper intact pair.
+    intact = slots
+    intact = min(intact, len(edges) * repeats)
+    while (
+        slots - intact < missing
+        and intact
+        and edges[(intact - 1) // repeats] < bad_price
+    ):
+        intact -= 1
+    full, extra = divmod(intact, repeats)
+    charge = (
+        sum(edges[:full]) * repeats
+        + (edges[full] * extra if extra else 0)
+        + (slots - intact) * bad_price
+    )
     if forced is not None:
-        charge += repeats * (adjusted[w] + adjusted[forced])
+        charge += repeats * (adjusted[w] + (8 if forced == 0 else adjusted[forced]))
     return charge + c * (sum(prices) - sum(adjusted))
 
 
-@pytest.mark.parametrize(("n", "maximum"), [(9, 6916), (10, 13627)])
+@pytest.mark.parametrize(("n", "maximum"), [(9, 6916), (10, 13627), (11, 27034)])
 def test_ordered_pair_bound(n: int, maximum: int) -> None:
     slots = 1 << (n - 2)
     pairs = slots // 2
@@ -68,8 +90,19 @@ def test_ordered_pair_bound(n: int, maximum: int) -> None:
                     if r == 1:
                         assert bound <= maximum
                         continue
-                    if r <= missing:
-                        assert bound - 29 * (r - 1) + r + 3 <= maximum
+                    if r <= missing and bound - 29 * (r - 1) + r + 3 > maximum:
+                        # Without w the two slots cost at least eight each.
+                        assert bound - 36 * (r - 1) + r + 3 <= maximum
+                        charged = min(
+                            _adjusted_pairs(
+                                prices, w, c, missing, r, pairs, t, t + offset, 0
+                            )
+                            for t in (31, 32, 35, 40, 42)
+                            for offset in (-1, 0, 1)
+                        )
+                        assert base_pair + charged - 29 * (r - 1) + r + 3 <= maximum
+                    if bound - 32 * (r - 1) + r + 3 <= maximum:
+                        continue
                     for a in range(1, 15):
                         if a == w:
                             continue
@@ -94,8 +127,16 @@ def test_ordered_pair_bound(n: int, maximum: int) -> None:
                             _adjusted_pairs(
                                 prices, w, c, missing, r, pairs, t, prices[w] + boost, a
                             )
-                            for t in (31, 35, 40, 42)
-                            for boost in (0, 4, 8, 12)
+                            for t in (31, 32, 35, 40, 42)
+                            for boost in (
+                                0,
+                                4,
+                                8,
+                                12,
+                                t - prices[w],
+                                t - 1 - prices[w],
+                                t + 1 - prices[w],
+                            )
                         )
                         if (
                             base_pair + charged - (21 + prices[a]) * (r - 1) + r + 3

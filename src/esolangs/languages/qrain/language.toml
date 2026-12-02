@@ -85,17 +85,17 @@ cases = [
     { through = 2, expression = "44n+9" },
     { through = 4, expression = "135n-230" },
     { through = 6, expression = "445n-1689" },
-    { through = 7, expression = "1849" },
-    { through = 8, expression = "3552" },
+    { through = 8, expression = "1703n-10072" },
     { through = 9, expression = "6916" },
     { through = 10, expression = "13627" },
+    { through = 11, expression = "27034" },
     { expression = "⌊(267T+808)/20⌋+15n" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤10)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤11)" }
 
 [semantic_evidence]
 version = 1

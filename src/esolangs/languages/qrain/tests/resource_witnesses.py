@@ -1,10 +1,26 @@
 """Witness tables for Qrain's finite resource maxima."""
 
 from itertools import permutations, product
+from math import gcd
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n == 11:
+        arcs = ["".join(pair) for pair in permutations("d69be8", 2)]
+        pairs = []
+        strides = (s for s in range(1, len(arcs)) if gcd(s, len(arcs)) == 1)
+        for j, step in enumerate(strides):
+            pairs.append("d7")
+            for i in range(len(arcs)):
+                arc = arcs[(i * step + j) % len(arcs)]
+                if (arc == "d8" and j < 4) or (arc == "de" and j == 0):
+                    continue
+                pairs.append(arc)
+            pairs.append("69be"[j % 4] + "7")
+            if j < 5:
+                pairs.append("69bee"[j] + "7")
+        return ("".join(f"{int(pair, 16):08b}" for pair in pairs),)
     if n == 10:
         arcs = ["".join(pair) for pair in permutations("d69be8", 2)]
         pairs = []
