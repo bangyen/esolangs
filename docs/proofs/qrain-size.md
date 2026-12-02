@@ -91,3 +91,35 @@ Thus the form competes and its size is at most $3570-27$.
 For equality take all ordered pairs of distinct digits in 769be8 and
 subdivide two edges through d. The registered construction retains ten
 copies of each original digit and emits 3,552 characters.
+
+**Nine inputs.** The single-definition count gives 7,004. Only a four-row
+definition can exceed 6,916. Its multiplicity $c$ bounds every live type's
+degree. Among the 128 original slots let $k$ be constant or missing, each
+charged eight. Reserve these before filling the other slots at their degree
+caps. Let $r$ be the maximum multiplicity of a live eight-row block, or one
+if none repeats. The picker's span comparison gives $2(r-1)\le c-1$.
+
+Each intact octet is an ordered pair of distinct nonconstant types, usable
+at most $r$ times. At most $k$ octets contain a constant or missing slot.
+For any price cap $t\ge8$, put $q_i=\min(p_i,t)$ except $q_w=t$ for the
+selected type. Charge an incomplete octet at $8+\max q_i$. Take the top
+64 charges, refund $c\sum_i(p_i-q_i)$, subtract $(c-1)p_w$, and add
+$2702+c$. This and the reserved-slot count bound the same single-form
+charge. An entirely absent octet also fits its incomplete-pair charge.
+
+When $r>1$, sharing the selected octet saves $(r-1)$ copies of its
+charged body for $r+3$ added characters. An incomplete selected octet
+requires $k\ge r$ and is charged at least $20+8+1=29$. Otherwise one
+endpoint $a$ differs from $w$: reserve $r$ copies of $a$ at its price
+before filling the other slots. The body costs at least $21+p_a$, or
+ten more if its other child also emits a tour. Shallower definitions
+only reduce this accounting. The eight-input command argument applies
+with $n=9$ and at most seven dispatch stages.
+
+The integer checks in test_nine_size.py leave only $c=21,k=0,r=2$ with
+a selected pair containing $w$. For these cases, charge $w$ at $p_w+8$,
+cap other prices at 40 and use the same degree refund. Reserve both copies
+of the selected ordered pair and fill the other 62 slots with two copies
+of the 31 most expensive remaining pairs. The resulting bound is 6,916.
+The registered witness covers all directed edges between six digits twice
+except one edge, then adds five edges incident to a seventh digit.

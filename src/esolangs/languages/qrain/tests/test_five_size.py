@@ -126,7 +126,9 @@ def _payload(slots: int, prices: list[int], copies: int) -> int:
     return sum(used) + 8 * (slots - len(used))
 
 
-@pytest.mark.parametrize(("n", "expected"), [(5, 536), (6, 981), (7, 1849), (8, 3570)])
+@pytest.mark.parametrize(
+    ("n", "expected"), [(5, 536), (6, 981), (7, 1849), (8, 3570), (9, 7004)]
+)
 def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
     """Count retained four-row slots and displaced parent tours."""
     slots = 1 << (n - 2)
@@ -150,8 +152,8 @@ def test_tour_multiplicity_maximum(n: int, expected: int) -> None:
                 )
             else:
                 payload = _payload(retained, prices, removed + 1)
-                if n == 8:
-                    assert overhead + payload <= 3552
+                if n in (8, 9):
+                    assert overhead + payload <= (3552 if n == 8 else 6764)
             peak = max(peak, overhead + payload)
     assert peak == expected
     # Above seven inputs the total excess over a price of 167/5 is 162/5.

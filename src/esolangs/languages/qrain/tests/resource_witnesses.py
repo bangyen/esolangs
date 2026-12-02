@@ -5,6 +5,12 @@ from itertools import permutations, product
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n == 9:
+        arcs = ["".join(pair) for pair in permutations("d69be8", 2)]
+        # Reverse the second pass to keep adjacent pairs of octets distinct.
+        pairs = ["d7", *arcs, "67", "97", "b7", "d7"]
+        pairs.extend(pair for pair in reversed(arcs) if pair != "8d")
+        return ("".join(f"{int(pair, 16):08b}" for pair in pairs),)
     if n == 8:
         pairs = ["".join(pair) for pair in permutations("769be8", 2)]
         # Subdivide two edges through d, preserving all six original degrees.
