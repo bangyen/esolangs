@@ -72,7 +72,16 @@ def _adjusted_pairs(
 
 @pytest.mark.parametrize(
     ("n", "maximum"),
-    [(9, 6916), (10, 13627), (11, 27034), (12, 53825), (13, 107392), (14, 214519)],
+    [
+        (9, 6916),
+        (10, 13627),
+        (11, 27034),
+        (12, 53825),
+        (13, 107392),
+        # Up to 5.03 s per w locally; a71e87990's unsplit thirteen-input case
+        # hit the 30 s hard stop on CI (6 s locally).
+        pytest.param(14, 214519, marks=pytest.mark.slow),
+    ],
 )
 @pytest.mark.parametrize("w", range(1, 15))
 def test_ordered_pair_bound(n: int, maximum: int, w: int) -> None:
