@@ -15,7 +15,9 @@ form stays a candidate on every fitting path.
 
 Size:
     O(T) characters, O(T) word-RAM build work; n=10 parity: 80 chars,
-    n=10 random 1847: 1,810 chars. Root constants: 1/7 chars and 3/8 steps.
+    n=10 random 1847: 1,100 chars. Root constants: 1/7 chars and 3/8 steps.
+    From eight inputs a fixed-size mask lookup races the default expression
+    ([ablations.mask_lookup_20261202]).
     Naming only the nodes whose sharing
     shortens halved it (from 3,728) and runs 8-14% fewer steps from n=8;
     at n=4 to 6, where the inline form was shortest, it trades 17-39% more
@@ -46,6 +48,7 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.fargo._lookup import best_lookup, lookup
 from esolangs.runtime._program import Program
 
 __all__ = ["fargo"]
@@ -383,10 +386,13 @@ def fargo(truth_table: str, width: int | None = None) -> str:
         return _constant_program(truth_table[0])
     expression, packed = _expression_program(truth_table, n)
     compact = expression.compact
-    # Naming only the nodes sharing shortens (``[ablations.profitability_packing]``);
-    # it is never longer than the inline or the one-node-per-line form, so
-    # without a width it is the whole race (``[ablations.default_race]``).
+    # Profitability packing dominates the other expression layouts without
+    # a width constraint ([ablations.default_race]).
     if width is None:
+        if n >= 8:
+            size, bits = best_lookup(n)
+            if size < len(packed):
+                return lookup(truth_table, n, bits)
         return packed
     shared = _definition_program(expression)
     fitting = [

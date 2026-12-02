@@ -261,3 +261,57 @@ def test_finite_resource_maxima(n: int) -> None:
         size_reached |= check_size_bound(name, n, table, program)
     assert commands_reached
     check_exact_size(name, n, reached=size_reached)
+
+
+def test_mask_calls_attain_the_eager_resource_prices() -> None:
+    from esolangs.languages.fargo.interpreter import _Machine
+    from esolangs.languages.fargo.proof_formulas import execution_terms, workspace_terms
+    from esolangs.runtime.io import ScriptedIO
+    from scripts.benchmark import WrittenState
+    from scripts.docs.evidence import construction_boundaries
+
+    before, after = construction_boundaries("Fargo")["mask_lookup"]
+    earlier = before.table()
+    assert boolean.fargo(earlier) == _expression_program(earlier, before.arity)[1]
+    table = after.table()
+    source = str(esolangs.generate("Fargo", table).source)
+    assert len(source) == 544
+    frames = workspace_terms(8, source)["F"]
+    for answer in "01":
+        io = ScriptedIO(str(table.index(answer)))
+        machine = _Machine(source, io)
+        written = WrittenState(machine.workspace_snapshot())
+        steps = 0
+        while not machine.halted:
+            machine.step()
+            written.sample(machine.workspace_snapshot())
+            steps += 1
+        assert io.getvalue().strip() == answer
+        assert steps == execution_terms(8, source)["E"]
+        assert written.bits == frames + 2 + int(answer)
+
+
+def test_paired_mask_lower_bound_covers_the_finite_bridge() -> None:
+    from esolangs.languages.fargo._lookup import best_lookup
+
+    for n in range(16, 32):
+        blocks = (1 << n) // 16
+        assert best_lookup(n)[0] <= (8 * 2048 - 1368) * blocks // 2048 - 7
+
+
+def test_latin1_dictionary_selects_relative_complements() -> None:
+    from esolangs.languages.fargo._lookup import lookup, lookup_size
+    from esolangs.languages.fargo.interpreter import _Machine, _prepare_source
+    from esolangs.runtime.io import ScriptedIO
+
+    table = f"{random.Random(420).getrandbits(512):0512b}"
+    source = lookup(table, 9, 16)
+    assert source.encode("latin-1").decode("latin-1") == source
+    assert len(source) == lookup_size(9, 16)
+    image = _prepare_source(source)
+    for row in (0, 1, 16, 31, 128, 255, 256, 511):
+        io = ScriptedIO(str(row))
+        machine = _Machine(image, io)
+        while not machine.halted:
+            machine.step()
+        assert io.getvalue().strip() == table[row]
