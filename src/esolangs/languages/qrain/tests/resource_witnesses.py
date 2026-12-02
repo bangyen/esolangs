@@ -32,8 +32,53 @@ def _fourteen_input_size_table() -> str:
     )
 
 
+def _fifteen_input_size_table() -> str:
+    """Pair octets and place the selected sixteen-row repeat first."""
+    counts = {a + b: 117 for a, b in permutations("6789be", 2)}
+    counts.update(dict.fromkeys(("7d", "d6", "d9", "db", "ed"), 117))
+    counts["d8"] = 1
+    counts = dict(sorted(counts.items()))
+    repeated = ("7d", "78")
+    for arc in repeated:
+        counts[arc] -= 2
+    pairs = [repeated] * 2
+    while any(counts.values()):
+        first = max(counts, key=counts.__getitem__)
+        used: Counter[str] = Counter()
+        for _ in range(counts.pop(first)):
+            second = max(
+                (
+                    arc
+                    for arc in counts
+                    if used[arc] < (2 if {first, arc} == set(repeated) else 4)
+                ),
+                key=counts.__getitem__,
+            )
+            assert counts[second] > 0
+            counts[second] -= 1
+            pair = first, second
+            if used[second] >= 2 or pair == repeated:
+                pair = second, first
+            pairs.append(pair)
+            used[second] += 1
+
+    def permute(index: int) -> int:
+        # Odd multipliers and right xor shifts permute the eleven-bit indices.
+        index = (3 * index) & 2047
+        index = ((index ^ (index >> 5)) * 0x5BD1) & 2047
+        index = ((index ^ (index >> 7)) * 0x9E37) & 2047
+        return index ^ (index >> 3)
+
+    assert len(pairs) == 2048
+    return "".join(
+        f"{int(arc, 16):08b}" for i in range(len(pairs)) for arc in pairs[permute(i)]
+    )
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
+    if n == 15:
+        return (_fifteen_input_size_table(),)
     if n == 14:
         return (_fourteen_input_size_table(),)
     if n in (12, 13):

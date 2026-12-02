@@ -82,20 +82,15 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Four-row prices and the sharing allowance are derived in docs/proofs/qrain-size.md.
 cases = [
-    { through = 2, expression = "44n+9" },
-    { through = 4, expression = "135n-230" },
-    { through = 6, expression = "445n-1689" },
-    { through = 8, expression = "1703n-10072" },
-    { through = 10, expression = "6711n-53483" },
-    { through = 12, expression = "26791n-267667" },
-    { through = 14, expression = "107127n-1285259" },
+    { through = 15, expression = "F" },
     { expression = "⌊(267T+808)/20⌋+15n" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+source_terms = { names = ["F"], provider = "esolangs.languages.qrain.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤14)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤15)" }
 
 [semantic_evidence]
 version = 1

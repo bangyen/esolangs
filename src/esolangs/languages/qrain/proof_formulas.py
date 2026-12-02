@@ -96,3 +96,25 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Return the sum of component peaks on a maximizing feasible route."""
     return {"W": _peaks(n, program)[1]}
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Return the finite maximum proved in docs/proofs/qrain-size.md."""
+    maxima = (
+        53,
+        97,
+        175,
+        310,
+        536,
+        981,
+        1849,
+        3552,
+        6916,
+        13627,
+        27034,
+        53825,
+        107392,
+        214519,
+        428689,
+    )
+    return {"F": maxima[n - 1] if 1 <= n <= len(maxima) else 0}

@@ -181,3 +181,30 @@ degree and pair each of its occurrences with the highest-degree available
 neighbor. Use each neighbor at most twice, reversing direction on the
 second use. Starting the resulting sequence at a d7 arc selects the
 required shared definitions. The witness emits 214,519 characters.
+
+**Fifteen inputs.** The single-definition count for selections above the
+four-row level gives at most 421,478. For four-row selections the ordered
+octet screen has 4,096 octets. The next sharing stage prices sixteen-row
+blocks with maximum multiplicity $h$. With $h>1$ it fits the command budget
+by the same telescoping allowance and saves at least $50(h-1)-h-3$ in
+the padded count. The charged root costs twenty, at most one child has a
+one-character activation, and the other octet costs at least 29. This
+becomes 53 for two copies when there are fewer than two missing slots,
+or when every missing slot belongs to the selected octet. With fully live
+octets, reserving the actual other child gives its exact padded charge.
+
+To constrain octet degrees, take a set $G$ of $g$ distinct octet types.
+At most $hg(g-1)$ sixteen-row blocks have both children in $G$. Each
+outside type supplies at most $2hg$ cross endpoints and no more than its
+degree. Thus for any disjoint set $H$ of outside types,
+$2\sum_G d + \sum_H d \le 4096+2hg(g-1)+2hg|H|$.
+The incomplete selected octet has its own degree variable. Other
+incomplete octets can contribute to the unbounded outside endpoint
+allowance. For fixed degrees and multiplicities the verification rounds
+solver-proposed multipliers to integers, then re-evaluates each constraint
+and each variable's interval using integer arithmetic. This gives a
+source upper bound of 428,689.
+
+Replay with `uv run --with scipy python scripts/qrain/fifteen_bound.py`.
+The witness pairs the degree sequence with a fixed permutation of its
+sixteen-row blocks. It emits 428,689 characters.
