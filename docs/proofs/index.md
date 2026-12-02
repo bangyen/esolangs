@@ -73,20 +73,26 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   setup and rendering add a machine-bounded cost, including on a cold
   build. The bound uses the fixed machine and word size.
 
-  The source-dependent execution and workspace formulas in the
-  [generator ledger](#generator-ledger) also give linear upper bounds
-  in `T` at every supported arity.
+  Through sixteen inputs, every nonconstant follows its arity’s fixed
+  instruction sequence up to dispatch. At two through sixteen inputs a
+  table and row attain the longest stub. At one input, exhausting all
+  eight table/row combinations gives 8,844 commands. In the packed
+  decoder, row 84,982 of seed 68002 attains the 9,075-command graph bound.
 
-  - **Execution is at most `2T + 18,172` commands.** The prefix count
-    `E` fits within the source length, at most `2T + 13,340` by the
-    ledger's size cases. The tail allowance `J` is at most 200 with short
-    stubs, 124 with full stubs, and `9,075 − 4,243 = 4,832` with the packed
-    decoder. Thus `E + J ≤ 2T + 18,172`.
-  - **Workspace is at most `22T + 1,144,730` bits.** The initial store has
-    59,049 words of at most 16 bits each, so `B ≤ 944,784`.
-    Prefix writes satisfy `W ≤ E`, the stub flag `F` is at most one,
-    and `bl(n) ≤ 5` for `n ≤ 17`. The ledger's workspace formula is
-    therefore at most `944,784 + 11(E + J) + 54`.
+  Constant one attains the workspace maximum at every supported arity,
+  from 639,391 bits at one input to 639,401 at seventeen. The short
+  constant source leaves most memory to the interpreter’s fill recurrence.
+  Both input glyphs occupy six bits, and the rotation after the reads
+  overwrites the accumulator. One trace per constant therefore gives
+  every component’s peak width for every row.
+
+  For nonconstants, charge seven bits per source glyph. Through fourteen
+  inputs all answer cells precede the last two glyphs, so all tables share
+  the same fill. Beyond fourteen, charge sixteen bits per unfilled word.
+  Add one bit per instruction encryption and sixteen per possible data
+  write, plus 49 bits for the registers and stop flag and `bl(n)` for the
+  input cursor. [The arity checks](../../src/esolangs/languages/malbolge/tests/test_workspace_maximum.py)
+  compare this ceiling with the executed constant witness at all seventeen arities.
 
 - Line: <a id="line-workspace"></a> An inline tree over `m` kept inputs
   has at most `2^(m+1)-1` stroke frames. It writes at most `n` bit
@@ -451,7 +457,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | kxgxyo | tree | each input is a byte 0 or 1; a node `a z <one> r <zero>` enters its one-branch on a nonzero byte and never leaves it, since without subtraction a nonzero top never returns to zero; each leaf prints its digit and spins in `z r`, so no answer depends on whether `z` pops the zero it skips on; constant subtables are leaves and equal halves read their input untested | linear: worst 18*2^n-7 characters | proved | poly n: worst 2n + 5 steps | poly n: worst 2n+15+bl(n) bits |
 | LaserFuck | finite lookup | weighted arms select one of `2**n` prewritten cells, cleaned in one sweep | linear: worst max(T,3)(12n+32) (n=1..6), 3(11T+52n+3) (n≥7) cells; tree then lookup | proved | linear: worst C*(n+491+X) + (1-C)*(T+296n+682 + min(1,max(0,n-6))*(10T-240n-680)) steps seed 2. C constant, X +x. Other headings add at most 2 | linear: worst 8n+27 (n=5..6), 12T+n+7+2bl(n) (n≥7) bits |
 | Line | tree | small loaded trees and projected inline readers preserve totality and physical input order; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback | linear: worst pixels from n=6: 5896000, 12756800, 23976000, 50190400 at n=6..9, then 400(960·2^⌊(n−10)/2⌋−2)(272·2^⌊(n−9)/2⌋−2) | proved | poly n: worst 5n (n=1..5), 3n+3 (n≥6) commands by default, with balanced layouts retaining the first bound | poly n: worst 10 (n=1), 2n+1+bl(3n-2)+bl(n-1)+bl(2n-1)+(n*bl(n-1)-2^bl(n-1)+2) (n=2..5), 2n+3+bl(n-1)+bl(2n-1)+(n*bl(n-1)-2^bl(n-1)+2) (n≥6) bits bits by default ([proof](#line-workspace)) |
-| Malbolge | exception | positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound)) | linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n≥16) characters | proved | unmeasured: worst M commands. M counts the prefix and longest reachable stub through 16 inputs, then 9075 | poly n: at most B+E+10W+J*(1+10F)+49+bl(n) bits. W prefix writes, F marks a following stub |
+| Malbolge | exception | positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound)) | linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n≥16) characters | proved | unmeasured: worst M commands. M counts the prefix and longest reachable stub through 16 inputs, then 9075 | poly n: worst K bits. K counts the larger constant program’s peak component widths |
 | Markont | parameterized tree | each input is a resting BUY at 9 or none on its symbol, set to 5 above a BUY at 1; a node's SELL at 1 trades at 9 or 1, so exactly one of its level's blocks Xi > 8 and Xi < 2 runs; that block crosses only the pending order the node left on the child it selects, raising that child above 6; one block is active at a time after init, the lo blocks' start-up runs leave the book empty, and no program places a MARKET order | T log T: at most (2^n-1)(102+9n)+16n^2+207n+58 characters | proved | linear: at most 4*2^n+13n+8 steps | linear: at most 66*2^n+n^2+137n+77 bits |
 | moar cheese :3 | parameterized lookup | the queue holds pairs of answers; doubling calls count dequeues while each input keeps one half, then the last bit decodes the remaining pair; a symmetric table drops one popcount entry per 1 | linear: worst 2T+20n+104 characters, n=3..10; at most at n=1, 2 | proved | linear: worst 12 (n=1), 2n^2+11n+17 (n=2..3), 3T+13n-4 (n≥4) commands | linear: worst 87 (n=1), 148 (n=2), 178 (n=3), 4T+9n+75+bl(T/2+n+8)+2bit_stride(15,1,n-2)+bit_stride(n+13,1,3)+bit_stride(n+18,1,3) (n≥4) bits; packed queue, definitions and call frames |
 | Modulous | linear lookup | pair literal for asymmetric inputs; O(n)-source symmetric count reader retained; default exact maxima, split literals pay extra pushes/cursor bits | linear: worst 68 (n=1), 6T+28n+21 (n=2..4), 3T+28n+144 (n=5), T/2+48n+157+power2_digits_sum(n-1) (n≥6) characters | proved | linear: worst 4D+7J+P*(2n+3)+(1-D-J-P)*(T+3n+2+min(1,max(0,n-4))*(4-T/2)+min(1,max(0,n-5))*(2T+2n-37)+min(1,n-1)*max(0,S-1)) commands. D, J and P mark the direct, branch and discard readers. S counts literal pushes | linear: worst A*(9+bl(M))+P*(7+bl(2n+3)+bl(2n-1)+bl(n))+(1-A-P)*(13max(0,2-n)+min(1,n-1)*(6T+2-3T*min(1,max(0,n-4))+(n-1)*min(1,max(0,n-5))+bl(max(M,T+3n+2+min(1,max(0,n-4))*(12-T/2)+min(1,max(0,n-5))*(3n+3-T/2)))+bl(2n-1)+bl(n))) bits. A selects the one-input integer reader, P the discard reader and M counts tokens |
@@ -507,7 +513,7 @@ Symbols the formula cells use:
 - **Decleq:** D = exact size from the unfolded four-row layout.
 - **Grapheme:** B = bit width of the largest minimal leading-one lift modulo 2^T; D = digits(2^T).
 - **INTERCAL:** S = emitted DO/PLEASE statements, including GIVE UP, independent of wrapping.
-- **Malbolge:** B = the initial memory bits, source cells and fill; E = executed main-prefix commands; J = a bound on commands after the main prefix.
+- **Malbolge:** K = the sum of peak register, memory, halt and input-cursor widths for constant one; M = the maximum commands across tables and rows.
 - **ROTfuck:** E = selected rotation and layout command bound, including raw digit walks and comment or constant loop allowances.
 - **S*bleq:** A = extra decimal address widths of the packed decoder.
 - **Smallfuck:** P = band-five prefix ceiling over continuation cells.
