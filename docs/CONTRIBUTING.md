@@ -27,37 +27,22 @@ run the underlying scripts:
 are subcommands of `scripts/new_language.py`.
 [Scripts reference](../scripts/README.md) maps the other recipes.
 
-| Command | Use |
-| --- | --- |
-| `just test-quick` | inner loop |
-| `just test` | required before committing; branch-scoped gate |
-| `just test-full` | whole tree and slow tests; release-scale changes |
-| `just test-py` | pytest, including weekly probes when selected; also scheduled in CI |
-| `just examples` / `just docs` | regenerate committed examples / generated documentation |
+`just test` is required before committing; `just --list` lists the other
+targets.
 
 Audit archives and replays pin earlier commits. Use a full Git checkout;
 extend a shallow clone with `git fetch --unshallow`.
 
-The gate checks generated docs, pre-commit, mypy, pytest, dead definitions,
-size baselines, deep proofs and exception leaks. Generated docs, dead
-definitions, size baseline, construction witnesses, deep proofs and exception
-leaks run in CI, not in `just test` or `test-full`; run one locally with
-`uv run python scripts/verify/gate.py --only "<step>"`. Delete unused helpers or move test-only
-helpers under `tests/`. Tests enforce a 1,200-line file cap, fewer than
-3,000 shared non-contract cases, language-package cases averaging at most 60
-per language (400 in any one), and test code below its source: `tests/` +
-`src/**/tests` < `src`, `tests/tooling` < `scripts`. Per-language oracle and
-accounting modules count apart under a ceiling that only drops.
+Some gate steps run in CI only; `uv run python scripts/verify/gate.py
+--list` names them and `--only "<step>"` runs one. Delete unused helpers or
+move test-only helpers under `tests/`. `tests/tooling/test_file_sizes.py`
+enforces the file and test-count budgets.
 
 Tests have scheduling bands: fast (default), medium, slow and weekly. Every
 run retains hard hang deadlines. `just test-costs` checks the existing 1 s
 fast and 5 s medium cost bounds separately, serially and without coverage;
 the dedicated weekly serial cost jobs record environment, timings and completion.
 Correctness runs retain all selected witnesses without cost-band failures.
-
-The Brainfuck/Boolfuck/Subleq cost/fault pilot (0.80–1.08 s/cohort) retained
-independent oracles and rejected inert checks. One injected output-fault class
-is insufficient replacement evidence for the independent checks.
 
 Make focused commits with short imperative subjects. CI checks wheels on
 Linux, macOS and Windows, including examples, CLI I/O, PNG execution and
@@ -79,14 +64,8 @@ language (user ruling, 2026-10-29).
 
 A spec that precludes generation qualifies only through the fame threshold
 under Curation in [limitations](limitations.md). Interpreter-only entries
-show `int` in `esolangs list --details`.
-
-- Deadfish qualifies as interpreter-only.
-- HQ9+ qualifies as interpreter-only.
-- Nope. qualifies as interpreter-only.
-
-Curation governs removal independently. Generator audits do not remove
-languages; stalled rows remain open on the [roadmap](roadmap.md).
+show `int` in `esolangs list --details`. Curation governs removal
+independently; generator audits do not remove languages.
 
 ## Layout
 
@@ -167,20 +146,15 @@ Start from `src/esolangs/runtime/_template.py`. Every interpreter:
   (`grapheme/interpreter.py`).
   Choose backing storage per interpreter. Require equivalent traces, isolated
   captures and resource peaks, plus native, cycle-snapshot and accounting
-  timings under the existing 0.9 gate: Brainfuck's mutable tape reached 2.38x
-  native but 0.54x with cycle snapshots, Boolfuck's immutable set the reverse
-  (3.74x / 0.47x), so both keep their stores.
+  timings under the existing 0.9 gate.
 - Follows explicit spec rules. Examples resolve omissions only consistently
   with those rules; internal consistency does not establish author intent.
   Record contradictions, justify interpretations of conflicting rules, and
   document and test deviations. Documentation does not make a deviation
   conformant. Record spec gaps in the docstring; never define away invalid
   operations.
-- Provides `__main__` calling `run(data, IO())`.
-
-- A Painter Ant receives whole source.
-- B-tapemark receives whole source.
-- EGL receives whole source.
+- Provides `__main__` calling `run(data, IO())`; A Painter Ant, B-tapemark
+  and EGL receive whole source.
 
 The interpreter module docstring is `describe().spec`: prose, then
 `Commands:`, `Input/output:`, `Errors:`, `Decisions:`. `Errors:` names public
@@ -251,13 +225,6 @@ Other size optimizations must meet all these rules:
   at most four named reorder candidates, no search, O(T) size and generation
   (`tests/proofs/deep/linearity.py`). Interpreter leniency, truncated keywords
   and missing operands cannot buy size savings.
-
-B-tapemark's strip-width rule retains its separately approved exception:
-area falls 46.8% at n=8, 22.1% at n=12 and 12.5% at n=14 despite tending to
-zero. We accept n=8 costs of +23.9% commands, +15.4% written workspace and
-+57.0% text for that footprint reduction. One extra closed-form candidate
-needs no search, frozen table or arity cap. Correctness, exact resource bounds
-and linear construction still apply; the exception covers only this rule.
 
 Execution optimizations need 5% fewer commands summed over every row of the
 three-input tables, with no table slower or larger. Choose by size, then
@@ -350,10 +317,8 @@ Generated programs follow `LANGUAGE`'s `BooleanContract`: by default, one
 for constant or ignored-input tables. `input_shape="char_stream"` uses bare
 characters and also covers byte-packed stdin: each bit is byte `'0'` (0x30)
 or `'1'` (0x31). A low-bit-first reader must consume the other seven bits
-before the next input. `answer_mode` covers state-dump and termination answers.
-
-- Boolfuck packs input bits into bytes.
-- Smu packs input bits into bytes.
+before the next input (Boolfuck and Smu pack bits into bytes). `answer_mode`
+covers state-dump and termination answers.
 
 Contract tests must check answers and consumption together, including asymmetric
 rows that expose input permutations. Fixed-frame readers leave a following record

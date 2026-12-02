@@ -51,17 +51,10 @@ languages show `"template"` in the list and `None` in `describe()`.
 
 `encode-inputs` and `read-answer` wrap `run` for one input row:
 
-- LaserFuck:
-
-  ```bash
-  esolangs generate LaserFuck 0110 > prog.txt
-  esolangs encode-inputs LaserFuck 10 | esolangs run LaserFuck prog.txt | esolangs read-answer LaserFuck  # prints 1
-  ```
-- Modulous:
-
-  ```bash
-  esolangs generate Modulous 0110 > modulous.txt
-  ```
+```bash
+esolangs generate LaserFuck 0110 > prog.txt
+esolangs encode-inputs LaserFuck 10 | esolangs run LaserFuck prog.txt | esolangs read-answer LaserFuck  # prints 1
+```
 
 ## Run XOR
 
@@ -79,17 +72,15 @@ result = esolangs.run("brainfuck", row.program, stdin=row.stdin).unwrap()
 assert esolangs.read_answer("brainfuck", result.output) == "1"
 ```
 
-One kind of language needs a different call:
+Piet returns an image source:
 
-- Piet returns an image source:
-
-  ```python
-  raster = esolangs.generate("Piet", table)
-  assert isinstance(raster.source, esolangs.Raster)
-  raster.source.to_png()  # PNG I/O needs esolangs[image] (Pillow)
-  stdin = esolangs.encode_inputs("Piet", [0, 1])
-  assert esolangs.read_answer("Piet", esolangs.run("Piet", raster, stdin=stdin).unwrap().output) == "1"
-  ```
+```python
+raster = esolangs.generate("Piet", table)
+assert isinstance(raster.source, esolangs.Raster)
+raster.source.to_png()  # PNG I/O needs esolangs[image] (Pillow)
+stdin = esolangs.encode_inputs("Piet", [0, 1])
+assert esolangs.read_answer("Piet", esolangs.run("Piet", raster, stdin=stdin).unwrap().output) == "1"
+```
 
 ### Saving and loading artifacts
 
@@ -155,31 +146,6 @@ or `prepared.make_vm(stdin=...)` for fresh IO, machine state and randomness on
 each invocation. In-process runtime plans retain parsed data for native and
 stepped runs, binding fresh randomness for each invocation. Other hooks may still parse during machine construction.
 Isolated workers prepare their own source.
-These language-owned plans retain parsed source:
-
-- Subleq: initial memory image.
-- Decleq: initial memory image.
-- S*bleq: initial memory image.
-- Freestajlo: resolved instructions and source end.
-- Thue: rewrite rules and initial text.
-- Befunge: validated initial playfield.
-- brainfuck: source loop map and a lazily compiled native view.
-- Boolfuck: source loop map.
-- Monotonic Boolfuck: source loop map.
-- Bitwise Cyclic Tag: program bits, initial data and source offsets.
-- Cyclic tag: productions, initial queue and source offsets.
-- NQ: instructions with guard targets compiled for the selected dialect.
-- HQ9+ with headers: compiled instructions and workspace size.
-- REFRACTRAN: initial integer and fractions.
-- Retrograde: commands and paired braces.
-- SendStuff: expanded commands and their targets.
-- Back: padded source grids.
-- Fish: initial codebox with per-run writes.
-- Super SNUSP and LaserFuck: grid and entry points.
-- Clockwise: padded source and input detection.
-- A Painter Ant: normalized instructions for periodic execution.
-- Qrain, Smallfuck, Unsquare, Dimensional and FALSE: source and jump targets.
-- EGL: validated dimensions, commands and loop targets.
 
 `Language` also binds `instantiate`, which checks the owner and table; `template.fill(bits)` needs no catalog.
 
@@ -313,11 +279,9 @@ Catch the builtin base when a caller already does: a `ProgramError` is a
 Build language-specific stdin for a generated Boolean program with
 `encode_inputs`:
 
-- Taglate:
-
-  ```python
-  esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
-  ```
+```python
+esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
+```
 
 <!-- INPUT-SHAPES:START -->
 
