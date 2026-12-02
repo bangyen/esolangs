@@ -1,0 +1,17 @@
+[[spec_triggers]]
+program = ""
+stdin = "1 x"
+expect = "HaltError"
+claim = "an input token that is not a natural"
+
+[[spec_triggers]]
+program = "-q"
+stdin = ""
+expect = "ProgramError"
+claim = "a character other than a command or whitespace"
+
+[[spec_triggers]]
+program = "[-"
+stdin = ""
+expect = "ProgramError"
+claim = "an unmatched bracket"

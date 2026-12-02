@@ -291,7 +291,7 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 101 languages.
+The collection has 102 languages.
 
 <!-- COLLECTION-SIZE:END -->
 

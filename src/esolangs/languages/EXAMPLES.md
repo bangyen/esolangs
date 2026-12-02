@@ -72,6 +72,7 @@ don't edit by hand.
 | `kxgxyo/kxgxyo.txt` | kxgxyo | `0001` | `01` | '\x00\x01' | '0' |
 | `laserfuck/laserfuck.txt` | LaserFuck | `0001` | `01` | 01 | '0' |
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
+| `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
 | `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'C 1\nA 5\nB 5\nD 0\nE 1\nF 0\nO 0\n' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
@@ -142,6 +143,7 @@ don't edit by hand.
 - **intercal** -- INTERCAL READ OUT prints a lone overbar for zero and I for one
 - **kxgxyo** -- Bytes 0/1 encode inputs; the program prints its answer, then spins in a loop that only an exact repeat ends.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
+- **lorry** -- Lorry's inputs are its initial depots 1..n and its output the final depots; the generator leaves the answer in depot 1
 - **malbolge** -- the answer is one character and is printed with no newline
 - **markont** -- The page has no I/O; every last trade price is printed at exit, and the generated programs leave O's at 0 or 1
 - **moar-cheese-3** -- Inputs are embedded as n or y; the final queue is the answer.

@@ -77,6 +77,7 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
         "LaserFuck",
         "Back",
         "Stisp",
+        "Lorry",
     }
 )
 

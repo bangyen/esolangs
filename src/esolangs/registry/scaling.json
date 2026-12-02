@@ -50,6 +50,7 @@
   "kxgxyo": "linear: worst 18*2^n-7 characters",
   "laserfuck": "linear: worst max(T,3)(12n+32) (n=1..6), 3(11T+52n+3) (n\u22657) cells; tree then lookup",
   "line": "linear: worst pixels from n=6: 5896000, 12756800, 23976000, 50190400 at n=6..9, then 400(960\u00b72^\u230a(n\u221210)/2\u230b\u22122)(272\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
+  "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "T log T: at most (2^n-1)(102+9n)+16n^2+207n+58 characters",
   "moar_cheese_3": "linear: worst 2T+20n+104 characters, n=3..10; at most at n=1, 2",

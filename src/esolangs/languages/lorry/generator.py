@@ -1,0 +1,138 @@
+"""Lorry Boolean program generator: a unary row-index lookup run from depot 0.
+
+Depot 0's fuel is infinite, so every test starts and ends there: ``'-'*2k``
+then ``'>'*k``, ``-``, ``'<'*k`` leaves exactly ``x_k`` in the tank back
+home, and ``[`` enters iff it is 1 with the tank empty again.  The
+essential inputs build the row index in depot 1: Horner doubling (through
+scratch depot ``n+1``) over the leading ones, then one multiply and unary
+weights for the rest.  A nested chain of ``-->-<[`` steps, one per index up to
+the table's last change, decrements the index while it is positive and
+adjusts the answer in depot 2 by ``t[j] - t[j-1]``; depot 1 is then
+drained (unless the chain reached the last index) and the answer moved there.
+
+Size:
+    O(n^2) prefix plus at most 17 chars per row; n=4 parity: 320 chars;
+    n=10 random 1847: 13,605 chars
+
+Decisions:
+    The index split is the closed-form cheapest: all-unary weights cost
+    2^(n+1) chars but no loop, each Horner stage 12n+38, so unary wins
+    through n = 7.  At n = 8 random 1847: 3,751 chars against 3,847
+    all-unary and 4,183 all-doubling.  A decision tree refuelling at a
+    staged hub was about 20 times larger.
+"""
+
+from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.projection import essential_inputs
+from esolangs.generation.requests import GenerationRequest
+from esolangs.runtime._program import Program
+
+#: From home with an empty tank: add one to depot 1 / depot 2, take one
+#: from depot 2, and test-and-decrement depot 1 (``[`` enters iff it was
+#: positive).  Each returns home with the tank empty.
+_INC1, _INC2, _DEC2, _STEP = "--->+<", "----->>+<<", "---->>-<<+", "-->-<["
+#: A loop at home emptying depot 1 one unit per pass.
+_DRAIN = "-[-->-<]"
+
+
+def _test(k: int) -> str:
+    """Leave exactly depot ``k``'s 0/1 value in the tank, back at depot 0."""
+    return "-" * (2 * k) + ">" * k + "-" + "<" * k
+
+
+def _add(k: int, w: int) -> str:
+    """Add ``w`` times input ``k`` to depot 1 (``k == 1`` drains it first)."""
+    return _test(k) + "[" + "-" * (w + 2) + ">" + "+" * w + "<" + "]"
+
+
+def _plan(n: int, essential: list[int]) -> int:
+    """Return how many leading essential inputs Horner doubling folds.
+
+    0 means every input adds its weight in unary.  The cost of each split is
+    a closed form in the inputs' depots, so the shortest prefix is chosen
+    without building the candidates.
+    """
+    e, s = len(essential), n + 1
+
+    def unary() -> int:
+        if essential == [1]:
+            return 0
+        return sum(4 * k + 2 * (1 << (e - 1 - i)) + 7 for i, k in enumerate(essential))
+
+    def horner(m: int) -> int:
+        j = e - m
+        cost = 0 if essential[0] == 1 else 4 * essential[0] + 9
+        cost += sum(12 * s + 26 + 4 * k + 9 for k in essential[1:m])
+        if j:
+            cost += 12 * s + 22 + 2 * (1 << j)
+        return cost + sum(
+            4 * k + 2 * (1 << (e - 1 - i)) + 7
+            for i, k in enumerate(essential)
+            if i >= m
+        )
+
+    best, plan = unary(), 0
+    for m in range(2, e + 1):
+        if horner(m) < best:
+            best, plan = horner(m), m
+    return plan
+
+
+def _prefix(n: int, essential: list[int]) -> str:
+    """Leave the essential inputs' row index in depot 1, depot 2 empty."""
+    s, e = n + 1, len(essential)
+    # An ignored input in depot 1 or 2 would corrupt the index or the
+    # answer: drain it into the tank and burn it with `[]`.
+    prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
+    m = _plan(n, essential)
+    if not m:
+        if essential == [1]:
+            return prefix
+        return prefix + "".join(
+            _add(k, 1 << (e - 1 - i)) for i, k in enumerate(essential)
+        )
+    double = "-->-<[" + "-" * (2 * s + 2) + ">" * s + "++" + "<" * s + "-->-<]"
+    back = _test(s) + "[" + _INC1 + _test(s) + "]"
+    for i, k in enumerate(essential[:m]):
+        if i:
+            prefix += double + back
+        if k != 1:
+            prefix += _test(k) + "[" + _INC1 + "]"
+    if m < e:
+        w = 1 << (e - m)
+        prefix += "-->-<[" + "-" * (2 * s + w) + ">" * s + "+" * w + "<" * s + "-->-<]"
+        prefix += back
+        prefix += "".join(
+            _add(k, 1 << (e - 1 - i)) for i, k in enumerate(essential) if i >= m
+        )
+    return prefix
+
+
+def lorry(truth_table: str) -> str:
+    """Build a Lorry program leaving ``truth_table[row]`` in depot 1."""
+    n = _validate_truth_table(truth_table)
+    essential = [k + 1 for k in essential_inputs(truth_table, n)]
+    prefix = _prefix(n, essential)
+    # The table over the essential inputs, first essential most significant.
+    t = []
+    for index in range(1 << len(essential)):
+        row = 0
+        for i, k in enumerate(essential):
+            if index >> (len(essential) - 1 - i) & 1:
+                row |= 1 << (n - k)
+        t.append(int(truth_table[row]))
+    changes = [j for j in range(1, len(t)) if t[j] != t[j - 1]]
+    last = changes[-1] if changes else 0
+    chain = ""
+    for j in range(last, 0, -1):
+        step = t[j] - t[j - 1]
+        chain = _STEP + (_INC2 if step > 0 else _DEC2 if step < 0 else "") + chain + "]"
+    head = _INC2 if t[0] else ""
+    # A chain reaching the last index leaves the index at 0 already.
+    drain = "" if last == len(t) - 1 else _DRAIN
+    return prefix + head + chain + drain + _test(2) + "[" + _INC1 + "]"
+
+
+def lorry_request(request: GenerationRequest) -> Program:
+    """Emit source through a typed backend request."""
+    return lorry(request.table)

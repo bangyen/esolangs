@@ -47,20 +47,6 @@ construction no larger than the blocks, or a floor above `sqrt T`.
 [curation rules](limitations.md#curation). Verify the complete interpreter
 and generator before adding each language.
 
-### Candidates
-
-- [Lorry](https://esolangs.org/w/index.php?oldid=98960): a tape machine
-  where every move and loop pass burns fuel from the head's tank, and an
-  empty tank is the only conditional. Inputs and the answer are depots.
-  Every test runs from depot 0, whose fuel is infinite: drain depot k so
-  the tank holds exactly the bit back home, and `[` enters iff it is 1.
-  Doubling loops fold the inputs into the row index in depot 1, and a
-  nested chain of `-->-<[` steps, one per index up to the table's last
-  change, adjusts the answer at each change. It was correct on every table
-  to n = 4 and on random tables to n = 11, at 13,795 chars for a random
-  n = 10 table and 19,145 for the largest (a change at every index, 178,238
-  steps).
-
 ### Parked
 
 - [VLLL](https://esolangs.org/w/index.php?oldid=205076): the first command
@@ -88,7 +74,7 @@ outside-implementation check across every revision.
 Category:Implemented pages with no external link on any revision, no
 embedded interpreter source and no implementation subpage were screened on
 2026-12-02 (136 after dropping Brainfuck equivalents and Joke languages).
-Three passed the screen. Lorry is a candidate; Or+3 and Shinjusō failed in
+Three passed the screen. Lorry was admitted; Or+3 and Shinjusō failed in
 probes because Bitwise Cyclic Tag and Thue constructions port to them
 unchanged.
 

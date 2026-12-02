@@ -1,0 +1,125 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-02T23:00:00+00:00
+
+[catalogue]
+folding_constant = "a lookup chain, not a tree: a constant run costs one 6-char step and its bracket per index with no update, and a trailing constant run is dropped"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.split_prefix_20261202]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 3751, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.lorry.generator:lorry_request"
+notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point: 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 320
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.lorry.generator:lorry_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 13605
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.lorry.generator:lorry_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/lorry/tests/test_lorry.py::test_page_addition_example",
+    "src/esolangs/languages/lorry/tests/test_lorry.py::test_moves_and_transfers_need_fuel",
+    "src/esolangs/languages/lorry/tests/test_lorry.py::test_left_at_depot_zero_keeps_fuel",
+    "src/esolangs/languages/lorry/tests/test_lorry.py::test_depot_zero_is_infinite_and_empty_depots_give_nothing",
+]
+
+[proof_status]
+labels = ["linear lookup"]
+qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain of index decrements, one per row up to the table's last change, adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.lorry.generator:lorry_request"
+witnesses = "esolangs.languages.lorry.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# Row 1...1 runs the prefix's Q steps (proof_formulas.py).  Under
+# 1010...1011 all 2^n-2 chain levels run with an update (17 each), the
+# drain takes the index's last unit (14), the head 10 and the answer
+# move 17.  A change at every index would fold to one input; a longer
+# drain costs 6 a unit against 17 a level.
+cases = [
+    { through = 1, expression = "37" },
+    { expression = "17*2^n+7+Q" },
+]
+source_terms = { names = ["Q"], provider = "esolangs.languages.lorry.proof_formulas:step_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "steps"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: Q prefix steps" }
+
+[resource_evidence.workspace]
+# Peaks summed: the instruction index reaches the program length, the
+# pointer depot R, the tank K; the tape V bits (depot 1 at n bits beside
+# n one-bit depots, or with Horner depot 1 and the scratch reaching 2n-1
+# bits together while the multiplied index moves back); the dump flag one
+# bit.  At n = 1 the pointer reaches 2, the tank 5 and the tape three
+# one-bit depots.
+cases = [
+    { through = 1, expression = "15" },
+    { expression = "bl(17*2^n+1+P)+bl(R)+bl(K)+V+1" },
+]
+source_terms = { names = ["P", "K", "R", "V"], provider = "esolangs.languages.lorry.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: P prefix chars, peak depot R, tank K, tape V" }
+
+[resource_evidence.scaling]
+# P prefix chars (proof_formulas.py).  With every input read, at most
+# 2^n-2 changes: 1010...1011 puts one on each of 2^n-2 levels (17 each),
+# so the 8-char drain stays, beating a last-index change with one level
+# fewer of updates by one; head 10, answer move 17.  At n = 1, 10 is 44.
+cases = [
+    { through = 1, expression = "44" },
+    { expression = "17*2^n+1+P" },
+]
+source_terms = { names = ["P"], provider = "esolangs.languages.lorry.proof_formulas:size_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: P prefix chars" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 46, "1" = 60, "2" = 69, "3" = 83, "4" = 87, "5" = 101, "6" = 110, "7" = 135 }, source_units = 135 }
+"00001100" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 46, "3" = 46, "4" = 72, "5" = 72, "6" = 83, "7" = 83 }, source_units = 90 }
+"00110110" = { commands_by_row = { "0" = 46, "1" = 60, "2" = 86, "3" = 100, "4" = 107, "5" = 138, "6" = 147, "7" = 158 }, source_units = 165 }
+"0110" = { commands_by_row = { "0" = 32, "1" = 63, "2" = 72, "3" = 83 }, source_units = 90 }
+"01101001" = { commands_by_row = { "0" = 46, "1" = 77, "2" = 86, "3" = 103, "4" = 124, "5" = 141, "6" = 150, "7" = 175 }, source_units = 175 }
+"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 95, "2" = 104, "3" = 121, "4" = 142, "5" = 159, "6" = 168, "7" = 199, "8" = 198, "9" = 215, "10" = 224, "11" = 255, "12" = 262, "13" = 293, "14" = 302, "15" = 313 }, source_units = 320 }
+"1101001101101101" = { commands_by_row = { "0" = 81, "1" = 95, "2" = 107, "3" = 138, "4" = 145, "5" = 159, "6" = 185, "7" = 199, "8" = 201, "9" = 232, "10" = 241, "11" = 258, "12" = 279, "13" = 293, "14" = 305, "15" = 330 }, source_units = 330 }
+"11111110" = { commands_by_row = { "0" = 63, "1" = 77, "2" = 86, "3" = 100, "4" = 104, "5" = 118, "6" = 127, "7" = 138 }, source_units = 145 }
