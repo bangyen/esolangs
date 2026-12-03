@@ -104,6 +104,18 @@ def _rule_size(caps: list[int], split: int = -1, least: int = 0) -> int:
 
 def size_terms(n: int, _: str) -> dict[str, int]:
     """Bound copies and child mentions jointly where internal pairs run out."""
+    # The finite-name estimate first beats the diagram estimate at 417.
+    # Reading an essential input requires at least one named node.
+    if n >= 417:
+        supply = sum(88**width for width in range(1, 64))
+        reads = min(n, supply)
+        digits = len(str(reads + 4))
+        # Two copies per node except the root; at most 63 characters per
+        # name, including the root in the initial stack (one already priced).
+        rules = (2 * supply - 1) * (39 + 3 * 63 + digits)
+        fixed = 252 + 62 + 85 * reads + 4 * n + 2 * (reads + 3)
+        headings = 2 * (reads + 4) * (digits - 1)
+        return {"S": fixed + headings + 4 * (26 + 2 * digits) + rules}
     caps = level_caps(n)
     rules = _rule_size(caps)
     for h in range(1, n - 1):

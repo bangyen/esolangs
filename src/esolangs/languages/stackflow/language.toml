@@ -109,7 +109,11 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # Balancing each level's spelling counts maximizes the optimal naming
 # cost. Count first and repeated parent pairs separately when internal
 # pairs run out. test_size_proof prices the cyclic witness through n=414;
-# at n=415 its node count exceeds the 63-letter name supply.
+# at n=415 its node count exceeds the 63-letter name supply N. Once
+# n>N every projection has an ignored input. Putting all ignored slots
+# below the first read admits every missing stack-2 leaf halt and keeps
+# the output filler. The maximum for each projection then adds exactly
+# four characters per further input, including constant projections.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }
 exact = [
@@ -143,7 +147,7 @@ exact = [
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=414. S prices rule copies and symbol frequencies" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=414. S prices symbol frequencies and caps rules by the name supply" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }
