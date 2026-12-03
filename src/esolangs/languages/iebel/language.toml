@@ -63,14 +63,22 @@ construction = "esolangs.languages.iebel.generator:iebel_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.iebel.generator:iebel_request"
+witnesses = "esolangs.languages.iebel.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "3n + 2"
-exact = false
-arities = [2, 3, 6]
-first = 2
+# Setup and output/halt take two commands each. Each input costs at
+# most three. At depths zero and one a distinct-child node always gets
+# a fall-through: at most one earlier node has claimed a child.
+# A singleton reads once. Constants take at most n+2 commands.
+cases = [
+    { through = 1, expression = "6" },
+    { expression = "3n+2" },
+]
+exact = true
+arities = [1, 2, 3, 6]
+first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 expression = "n + 274 + min(1,n-1)"
