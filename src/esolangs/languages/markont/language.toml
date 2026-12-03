@@ -106,15 +106,17 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices peak order-book, price and control storage over input rows" }
 
 [resource_evidence.scaling]
-# Names of at most n letters.  A node block is at most 68 + 6n chars and
-# its child's sweeps 34 + 3n; each level's hi and lo blocks 66 + 6n; init
-# 58 + 5n + (45 + 4n)n; each of at most n leaves 57 + 3n.
-expression = "(2^n-1)(102+9n)+16n^2+207n+58"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# Through n=5 every reachable symbol fits in one letter. Price each
+# layer by its distinct parent pairs, swept children and optional one
+# leaf; the witness covers the children before filling the remaining
+# pairs in descending cost. Later layers use their capped name widths.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "characters"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=5. S prices distinct nodes and swept children" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 26, "1" = 27, "2" = 27, "3" = 28, "4" = 36, "5" = 37, "6" = 46, "7" = 51 }, source_units = 782 }
