@@ -64,6 +64,7 @@ scale = 1
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence]
+witnesses = "esolangs.languages.creativescript_v2.tests.resource_witnesses:resource_tables"
 version = 2
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
@@ -76,20 +77,34 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-expression = "3T + n + 6 + bl(6n+5) + bl(n)"
-exact = false
+# Immediately before division on the last row, N and p take T bits each,
+# q and t take T/2+1 each, one and two take three, and the inputs take n.
+# At n=1 the first add writes p directly and leaves t=1. A projection
+# has at most n input variables (including scratch z), smaller powers
+# and fewer commands. The cursor consumes 2n-1 characters in either case.
+cases = [
+    { through = 1, expression = "16" },
+    { expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
+]
+exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "⌈T/3⌉ + 70n + 62"
-exact = false
-arities = [1, 2, 3, 6]
+# Compare nonconstant programs with the same physical inputs. Each
+# essential index k contributes 65+2digits(k) characters including its
+# read; ignoring it takes six. A full-support table with only row zero
+# false attains the largest nonconstant literal (2^T-2) and every index.
+# Constants use 6n+6. The 47 fixed characters include the shorter first
+# multiply stage and the omitted final square.
+expression = "digits(2^T-2)+65n+2digits_sum(n)+47"
+exact = true
+arities = [1, 2, 3, 6, 11]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: one literal" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [semantic_evidence]
 version = 1

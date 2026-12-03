@@ -25,7 +25,7 @@
   "collatz_multiverse": "linear: worst 864+445(n-3) (n=3..4), 2082 (n=5), 3412 (n=6), 4126 (n=7), 5238 (n=8), 7427 (n=9), 11685 (n=10), 32(T/4)+F+1210 (n=11..12), 33(T/4)+F+112 (n\u226513) characters",
   "combientiem": "linear: worst 13C+n+33 (n=1..2), 11C+n+39 (n\u22653) characters among emitted programs. C caps distinct nodes by printable names. Excess nodes exhaust names",
   "container": "linear: at most 164 (n=1), 72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T) (n=2..5), 1013 (n=6), 1644 (n=7), 2904 (n=8), 72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T) (n\u22659) characters; exact n\u22648",
-  "creativescript_v2": "linear: at most \u2308T/3\u2309 + 70n + 62 characters: one literal",
+  "creativescript_v2": "linear: worst digits(2^T-2)+65n+2digits_sum(n)+47 characters",
   "cyclic_tag": "linear: worst 3T + 2n + 1 (n=1..4), T+2^floor((n+2)/3)*(2^floor((n+2)/3)+1)/2+3*2^floor((n+2)/3)+3*2^(n-floor((n+2)/3))+2n+5 (n\u22655) characters: weighted padding, then blocks",
   "decleq": "linear: at most 108 (n=1), 148 (n=2), 196 (n=3), 269 (n=4), D (n=5..18), 2(3\u2308(n+18)/3\u2309)+17n+12residuals_without_constants(n)+16+digits(3\u2308(n+18)/3\u2309)+2digits(n+17)+(2residuals_without_constants(n)+5)max(2,digits(3\u2308(n+18)/3\u2309+6n+6residuals_without_constants(n)+9))+3max(2,digits(3\u2308(n+18)/3\u2309+6n+6residuals_without_constants(n)+12))+3 (n\u226519) characters; exact n\u226418",
   "dimensional": "linear: worst 2T + 20n + 42 characters: two per entry",

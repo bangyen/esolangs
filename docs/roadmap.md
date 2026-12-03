@@ -5,7 +5,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 15 scaling bounds (15 languages) still
+Close the 16 scaling bounds (16 languages) still
 claimed `at most` in their `language.toml`. For each row, prove a tight upper
 bound across its stated arity range and run a witness that attains it in each
 regime. A proof that covers only some arities leaves the row open.
