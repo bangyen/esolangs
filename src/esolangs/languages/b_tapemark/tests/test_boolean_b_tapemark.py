@@ -58,6 +58,19 @@ def test_each_dialect_answers_its_own_programs() -> None:
                 )
 
 
+def test_eight_input_and_counts_zeros() -> None:
+    """Unit weights reach the nine answer marks under both swap readings."""
+
+    language = esolangs.Language("B-tapemark")
+    table = "0" * 255 + "1"
+    for dialect in ("new", "old"):
+        settings = language.settings(swap_marker=dialect)
+        source = language.generate(table, settings=settings).source
+        assert len(source) == 604
+        for row, expected in enumerate(table):
+            assert execute(source, f"{row:08b}", dialect) == (expected, 8)
+
+
 def test_a_default_program_is_not_claimed_under_the_old_dialect() -> None:
     """The readings are not interchangeable: ``0110`` hangs under ``old``."""
     machine = _Machine(tools.b_tapemark("0110"), ScriptedIO("00"), swap_marker="old")

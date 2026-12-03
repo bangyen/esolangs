@@ -5,6 +5,8 @@
 old_folded_run_segments = { tables = [{ arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_b_tapemark.py::test_folded_copy_and_runs_keep_the_walk[1-1]" }
 unbounded_closed_form_admission = { tables = [{ arity = 3, rule = "dense" }], benchmark = false, test = "test_boolean_b_tapemark.py::test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms" }
 
+eight_input_and_count = { tables = [{ arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_b_tapemark.py::test_eight_input_and_counts_zeros" }
+
 [deep_arities]
 execution = 7
 workspace = 7
@@ -19,6 +21,7 @@ qualification = "the blank grid is the table, one mark per row copied by `*`; a 
 definitions = ["B = 8 + coordinate bits per program cell, plus a widest-coordinate mark per * or - cell"]
 
 [generator_sizes]
+"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 424, "1" = 419, "128" = 419, "255" = 384 }, source_units = 604 }
 "00000001" = { commands_by_row = { "0" = 201, "1" = 192, "2" = 190, "3" = 181, "4" = 184, "5" = 175, "6" = 173, "7" = 164 }, source_units = 416 }
 "00001100" = { commands_by_row = { "0" = 147, "1" = 142, "2" = 140, "3" = 135, "4" = 138, "5" = 133, "6" = 131, "7" = 126 }, source_units = 344 }
 "00110110" = { commands_by_row = { "0" = 201, "1" = 192, "2" = 190, "3" = 181, "4" = 184, "5" = 175, "6" = 173, "7" = 164 }, source_units = 416 }
@@ -52,6 +55,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.eight_input_and_20261203]
+kind = "measurement"
+witness = { arity = 8, rule = "and" }
+source = { value = 770, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "Reuse the narrow copy and branch stages with unit weights and nine answers. Area falls from 6426 to 770 cells, source from 5185 to 604 chars, steps from 2527 to 424, and workspace from 35281 to 5567 bits on the default dialect. Both dialects passed all rows. Parity retains the exact bounds."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -68,6 +82,14 @@ archive_context = {  }
 
 [evidence]
 version = 1
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 604
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 
 [[evidence.anchors]]
 arity = 10
@@ -92,6 +114,8 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 witnesses = "esolangs.languages.b_tapemark.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
+# The bounded AND route is smaller in all three resources; parity still
+# attains the existing exact bounds at eight inputs.
 provider = "esolangs.languages.b_tapemark.tests.formulas:_steps"
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]

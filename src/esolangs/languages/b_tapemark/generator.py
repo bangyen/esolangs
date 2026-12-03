@@ -3,7 +3,8 @@
 The table is copied onto the blank grid, one cell per row; each input's stage
 walks the mark pointer by its weight when the bit is 0, and ``+`` prints the
 mark it ends on.  Constant roots read all inputs into disposable marks and
-print a literal answer without that walk.
+print a literal answer without that walk. Default eight-input AND counts
+zero inputs with unit-weight stages and copies just nine answers.
 
 The ``swap_marker="old"`` dialect rebuilds each stage around its own
 round-trip landing (see :meth:`_Builder._stage_old`); the copy phase, the
@@ -13,7 +14,8 @@ no larger than the default dialect's.
 Size:
     Figures are measured on the default dialect (swap_marker='new').
     O(T) source and construction in every layout; the narrow XOR2 needs
-    nine columns. Constants: 2n + 2 cells in one row. The default is the least
+    nine columns. n=8 and: 604 chars. Constants: 2n + 2 cells in one row.
+    For general tables the default is the least
     by area of the wide strip and the
     closed-form strips (no width sweep): n=10
     parity: 13,741 chars, n=10 random 1847: 13,741 chars, a 54 x 307 grid
@@ -277,6 +279,10 @@ def _program(
         # Each vertical | moves to a fresh mark; the final mirror turns right
         # so the literal digit prints rather than comparing the data mark.
         return "v\n" + "-\n|\n" * (depth - 1) + "-\n\\" + answer + "!"
+    if width is None and not balance and depth == 8 and truth_table == "0" * 255 + "1":
+        # The table has one entry per count of ones; the walk counts back
+        # from the all-ones entry ([ablations.eight_input_and_20261203]).
+        return _b_tapemark_narrow("0" * depth + "1", depth, (1,) * depth, swap_marker)
     projected = input_weights(truth_table, depth)
     wide = _b_tapemark_program(
         truth_table, width, swap_marker=swap_marker, projected=projected
