@@ -1,4 +1,6 @@
-"""Unary's peak written state: the programs a nine-command budget admits."""
+"""Resource maxima over the programs Unary's nine-command budget admits."""
+
+from esolangs.languages.unary import COMMANDS
 
 bl = int.bit_length
 
@@ -18,3 +20,18 @@ def workspace(n: int, _: str) -> int:
     decision tree or the AND chain, 4n - 2 or 5n - 2 commands.
     """
     return max(t + bl(n) + bl(n + k) for k, t in _SHAPES if n + k <= 9)
+
+
+def source_size(n: int, _: str) -> int:
+    """Encode the longest admitted command word, breaking ties by octal order."""
+    if n == 2:
+        word = ",>,[<[]]"
+    elif 3 <= n <= 5:
+        word = "," * (n - 1) + ">,<" + ("+" if n < 5 else "") + "[]"
+    else:
+        suffix = "-[]" if n in (1, 6) else "[]" if n == 7 else ""
+        word = "," * n + suffix
+    count = 1
+    for command in word:
+        count = 8 * count + COMMANDS.index(command)
+    return count

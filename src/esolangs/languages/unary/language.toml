@@ -117,7 +117,15 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {unit} past n={previous}: {formula}", formula = "tape and cursor peaks among admitted nine-command shapes" }
 
 [resource_evidence.scaling]
-qualitative = { growth = "2**T", evidence = "lower bound", text = "worst source length at least 2**T - 1; zero-count encoding" }
+# Each command appends one octal digit to a leading 1. Every nine-command word fits; ten exceeds
+# 256 Mi characters. The admitted shapes and maximal words are derived in
+# docs/limitations.md#unary.
+provider = "esolangs.languages.unary.tests.formulas:source_size"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+first = 1
+unit = "characters"
+description = { growth = "2**T", evidence = "lower bound", claim = "worst", formula = "U", template = "{claim} {formula} {unit} among admitted tables at n=1..9. Covering every table requires at least 2**T - 1 characters in the worst case" }
 
 [semantic_evidence]
 version = 1

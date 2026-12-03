@@ -280,9 +280,8 @@ individual maxima cannot all occur together. Exact fenced ranges and
 current formulas live in the ledger. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
-- SMU's scaling maximum is unresolved past n=16. The exhibited family
-  has 98,929 pair slots at n=21 for 131,072 places. A rule for the per-arity
-  optimum or a successor family would reopen it.
+- SMU's packed dictionary attains the size ceiling from ten inputs.
+  [All-arity size proof](proofs/smu-size.md).
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. All-one inputs attain each named mask's two-bit peak. Its
   arity-only formulas give conservative ceilings.
@@ -619,6 +618,30 @@ one reading. These are those choices.
   seven-command `-[>,<-]` encodes 3,082,847 zeros and consumes exactly 255
   inputs using an independent byte counter; all-zero, all-255 and alternating
   streams halt after 1,277 commands and preserve the following byte.
+
+  On admitted tables, the longest command word gives the greatest zero
+  count. Ties compare octal digits in `><+-.,[]` order. The AND guard costs
+  `5n-2` commands, so only its two-input form fits. Every other table
+  with at least two essential inputs uses the decision scaffold. Its read
+  prefix costs `4n-2` commands and even at two inputs the scaffold takes
+  the total past nine. Constants cost n or n+3
+  commands. A last-input projection costs n+2, an earlier one n+4;
+  negation adds one. Of equal-length earlier projections, delaying the
+  move to the penultimate input gives the largest encoding (comma exceeds
+  right). At n=1 and n=6 constant one beats last-input negation (minus
+  exceeds plus). The maxima by input count are:
+
+  | Inputs | Maximizing table | Expanded characters |
+  | ---: | --- | ---: |
+  | 1 | Constant one | 6,903 |
+  | 2 | AND | 27,452,351 |
+  | 3 | Negated penultimate input | 28,594,871 |
+  | 4 | Negated penultimate input | 229,921,463 |
+  | 5 | Penultimate input | 230,066,807 |
+  | 6 | Constant one | 230,087,415 |
+  | 7 | Last input | 230,087,543 |
+  | 8 | Constant zero | 28,760,941 |
+  | 9 | Constant zero | 230,087,533 |
 
   The eight-command AND guard `,>,[<[]]` emits 27,452,351 zeros. All four
   rows execute: three halt, 11 cycles, and each consumes two inputs. The
