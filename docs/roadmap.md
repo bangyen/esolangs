@@ -15,15 +15,22 @@ Update the owning `language.toml` and run `just docs` as each proof lands.
 
 ## Outside-implementation conformance
 
-Blind reimplementations cover first implementations only, so the 21 classic
-generator languages (Befunge, Bitwise Cyclic Tag, Boolfuck, Brainfuck,
-Chicken, Cyclic tag, FALSE, Fish, FRACTRAN, INTERCAL, Malbolge, Piet,
-Shakespeare, ///, Smallfuck, Subleq, Thue, Unary, Underload, Unlambda,
-Whitespace) have no recorded run on an outside interpreter. Run each
-generated corpus through the canonical outside interpreter and diff the
-answers, with a faulted copy as the positive control. Fix a generator form it
-rejects; state a reading it resolves differently in the Decisions. Each
-install is a download: name it and get an OK first.
+Run the generated corpus on a canonical outside interpreter and diff the
+answers, with a faulted copy as a positive control. Fix any generator form
+the interpreter rejects and record differing readings in the Decisions.
+Each install is a download: name it and get an OK first.
+
+Befunge, Boolfuck, Brainfuck, and /// each matched stdout on 3,144 cases
+at `9cb04f952`, with all four faulted programs detected. The corpus covered all truth tables
+through three inputs and 64 sampled four-input tables, with every row run.
+The outside runtimes were [bef 2.25](https://github.com/catseye/Befunge-93),
+[Hughes's impl2](https://samuelhughes.com/boof/impl2.cpp),
+[Müller's bfi](https://aminet.net/package/dev/lang/brainfuck-2), and
+[Mota's Slashes](https://github.com/CarlosLunaMota/Slashes).
+
+Still open: Bitwise Cyclic Tag, Chicken, Cyclic tag, FALSE, Fish,
+FRACTRAN, INTERCAL, Malbolge, Piet, Shakespeare, Smallfuck, Subleq, Thue,
+Unary, Underload, Unlambda, Whitespace.
 
 ## Canonical rules for lookup generators
 
