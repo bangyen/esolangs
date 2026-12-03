@@ -206,6 +206,34 @@ def _level_price_ceiling(n: int, supply: int) -> int:
     return base if peak is None else min(base, peak)
 
 
+def _group_prices(
+    pool: list[int], ends: list[int], width: int, *, reserve_peak: bool
+) -> tuple[list[int], int, int, int]:
+    """Return scaled group prices, their intercept and the excess peak charge."""
+    scale = lcm(*(b - a for a, b in pairwise(ends)))
+    means = []
+    for a, b in pairwise(ends):
+        excess = sum(b - max(a, threshold) for threshold in pool if threshold < b)
+        means.append(excess * (scale // (b - a)))
+    intercept = debt = 0
+    if reserve_peak and len(ends) > 3:
+        # Price the last partial cycle of integer mentions at its own mean.
+        count = ends[1]
+        cycles, rest = divmod(2 * count + 4 * width, count)
+        if rest:
+            scale *= rest
+            means = [v * rest for v in means]
+            partial = sum(max(0, rest - threshold) for threshold in pool) * (
+                scale // rest
+            )
+            intercept = cycles * count * (means[0] - partial)
+            debt = 4 * (bisect_left(pool, count) * scale - partial)
+            means[0] = partial
+    if reserve_peak:
+        means[:-2] = reversed(means[:-2])
+    return means, scale, intercept, debt
+
+
 def _level_group_bound(
     n: int, supply: int, width: int, *, reserve_peak: bool
 ) -> int | None:
@@ -228,13 +256,9 @@ def _level_group_bound(
         # small layers. Reserve its short names first, still below the peak.
         sizes = [b - a for a, b in pairwise(ends[:-1])]
         ends = [0, *accumulate(reversed(sizes)), end, supply]
-    scale = lcm(*(b - a for a, b in pairwise(ends)))
-    means = []
-    for a, b in pairwise(ends):
-        excess = sum(b - max(a, threshold) for threshold in pool if threshold < b)
-        means.append(excess * (scale // (b - a)))
-    if reserve_peak:
-        means[:-2] = reversed(means[:-2])
+    means, scale, intercept, debt = _group_prices(
+        pool, ends, width, reserve_peak=reserve_peak
+    )
     edges = []
     child_extra = 0
     for height, extra in enumerate(means, 1):
@@ -298,6 +322,9 @@ def _level_group_bound(
         score = charge * supply
         previous = 0
         stops = {supply, width, *cap, *(1 << i for i in range(supply.bit_length()))}
+        for count in cap:
+            if count * count < supply:
+                stops.update((count * count, min(supply, count * count + 4 * count)))
         for stop in sorted(stops):
             first = bisect_left(cap, stop) + 1
             last = reads - (stop - 1).bit_length()
@@ -306,6 +333,13 @@ def _level_group_bound(
             gain = prefix_sum(positive, last - 1, sums) - prefix_sum(
                 positive, first - 1, sums
             )
+            if first < last and first > 1:
+                children = cap[first - 2]
+                both = children * children
+                leaves = int(stop > both) + int(stop > both + 4 * children)
+                band = bisect_right(starts, first) - 1
+                discount = 2 * leaves * means[min(first - 2, len(means) - 1)] * span
+                gain -= min(positive[band], discount)
             residual = gain - charge
             # Through a known peak at least one occupied run pays the
             # extra vertex, even when the resulting surplus is negative.
@@ -317,12 +351,12 @@ def _level_group_bound(
 
     score = threshold_score(*cutoff(0), forced=False)
     if reserve_peak:
-        cost = (upper_extra - means[-2]) * (6 * supply + 1)
+        cost = (upper_extra - means[-2]) * (6 * supply + 1) + debt * width
         score = max(score, threshold_score(*cutoff(-(-cost // width)), forced=True))
     fixed = 252 + 4 * n + 85 * reads + 2 * (reads + 3)
     fixed += 2 * (_decimal_sum(reads + 4) - reads - 4)
     fixed += 4 * (26 + 2 * len(str(reads + 4)))
-    return fixed + (upper_extra + edges[-1] // 2 + score) // scale
+    return fixed + (intercept + upper_extra + edges[-1] // 2 + score) // scale
 
 
 def _finite_ceiling(n: int, supply: int, extra: int) -> int:

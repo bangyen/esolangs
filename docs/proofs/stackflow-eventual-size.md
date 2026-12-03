@@ -307,3 +307,23 @@ vertex. Their eligible intervals are nested, so each threshold above
 W loses at least as much as at W. This pays for the possible increase
 in spelling. The sum forced only through W therefore covers larger
 peaks. Take the greater of the two cases.
+
+For the first reserved group of c names, let A(t) sum the excess widths
+of the shortest t names. With M integer mentions, balanced frequencies
+maximize the sorted spelling cost: transferring one mention from a more
+frequent name to a less frequent one can only increase the minimum over
+name assignments. Thus the cost is at most qA(c)+A(r) for M=qc+r.
+At peak P the group has at most 2c+4P mentions from definitions and
+parent rules (a root's initial mention uses its spare definition slot).
+Divide 2c+4W by c to obtain q and r. For r>0 use slope v=A(r)/r and
+intercept q(A(c)−cv). Before qc this line dominates the mean-width
+bound. From qc to qc+r it dominates the convex partial sum by its chord.
+Beyond that point each mention costs at most the group's largest excess
+width L, so add 4(L−v) to the loss required per unit of peak above W.
+
+With c possible internal children and two literals, at most c² distinct
+ordered pairs have two internal children and at most 4c have one.
+Each pair supplies at most two rules. Price two internal mentions per
+rule through threshold c², one through c²+4c, and zero thereafter.
+Only the lowest eligible edge can cross these thresholds. Taking its
+positive surplus after the discount preserves the option to omit it.
