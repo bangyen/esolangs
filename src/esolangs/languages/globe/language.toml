@@ -26,6 +26,8 @@ notes = "compact four-row decoder: 769 chars, previously 797 against 1378 unpack
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1

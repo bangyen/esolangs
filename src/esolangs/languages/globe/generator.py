@@ -86,18 +86,13 @@ def _decode(
     blocks: _Blocks, table: list[int], depth: int
 ) -> tuple[list[str], list[str]]:
     """Return the table's symbols and the decode rules of levels depth..1."""
-    counts: dict[int, int] = {}
-    for block in table:
-        counts[block] = counts.get(block, 0) + 1
-    present, by_depth = list(counts), []
+    present, by_depth = list(dict.fromkeys(table)), []
     for _ in range(depth):
         fresh = [block for block in present if not blocks.plain(block)]
         by_depth.append(fresh)
         present = list(dict.fromkeys(h for b in present for h in blocks.halves[b]))
-    # The table's most frequent blocks take the shortest letters.
-    order = sorted(by_depth[0] if depth else [], key=lambda b: -counts[b])
     names: dict[int, str] = {0: "X", 1: "Y"}
-    for block in order + [b for fresh in by_depth[1:] for b in fresh]:
+    for block in [b for fresh in by_depth for b in fresh]:
         names.setdefault(block, _fresh(len(names) - 2))
 
     def name(block: int) -> str:
