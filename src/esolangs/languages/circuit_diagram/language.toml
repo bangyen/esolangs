@@ -146,6 +146,7 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 version = 2
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 corpus = "esolangs.languages.circuit_diagram.tests.resource_witnesses:resource_corpus"
+witnesses = "esolangs.languages.circuit_diagram.tests.resource_witnesses:small_area_tables"
 
 [resource_evidence.execution]
 expression = "G"
@@ -166,23 +167,15 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants" }
 
 [resource_evidence.scaling]
-# The race charges complete folds and their atomic definitions. Its winner
-# fits the pool. A leaf has k=7 inputs when n is odd and k=8 when even.
-# With G=14+3(2^(k-2)-1)+k gates, the leaf side rounds 4G+10k+59 down
-# to a multiple of eight. Adding 16k+72 yields 768 or 1176 before each
-# pair of prefix levels doubles the side. The final port margin is 8n+8.
-# Through ten inputs, charge high inverse rails against absent octets and
-# freed column groups against adjacent pair boundaries (circuit-diagram-sharing.md).
-cases = [
-    { through = 9, expression = "638397" },
-    { through = 10, expression = "2169725" },
-    { expression = "((1176-408(n-2⌊n/2⌋))·2^(n-4-⌊n/2⌋)-8n-64)^2" },
-]
-exact = false
-arities = [9, 10, 11]
-first = 9
+# The exact large-arity regime and the explicit tags are proved in
+# docs/proofs/circuit-diagram-sharing.md. The finite list names replay points.
+expression = "F"
+source_terms = { names = ["F"], provider = "esolangs.languages.circuit_diagram.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 17, 19, 20]
+arities = [1, 2, 3, 4, 5, 8, 9, 10, 11]
+first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; exact for n≤4, n=17 and every n≥19" }
 
 [semantic_evidence]
 version = 1

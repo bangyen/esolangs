@@ -20,7 +20,7 @@
   "caballo": "linear: worst 33T/4 + n - 4 characters past n = 1: parity",
   "chicken": "linear: worst 366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8) (n=1..5), 2769 (n=6), 366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8) (n\u22657) characters characters",
   "circlefuck": "linear: worst T+52n+10 (n=1..2), T+34n+27+(\u2308n/7\u2309-1)(149(\u2308n/7\u2309-2)+4(n-7\u2308n/7\u2309+79))/2 (n\u22653) characters: table, clamped reads, digit-cell walks",
-  "circuit_diagram": "linear: at most 638397 (n=9), 2169725 (n=10), ((1176-408(n-2\u230an/2\u230b))\u00b72^(n-4-\u230an/2\u230b)-8n-64)^2 (n\u226511) cells",
+  "circuit_diagram": "linear: at most F cells; exact for n\u22644, n=17 and every n\u226519",
   "clockwise": "linear: worst 25T + 40n + 20 cells past n = 1",
   "collatz_multiverse": "linear: worst 864+445(n-3) (n=3..4), 2082 (n=5), 3412 (n=6), 4126 (n=7), 5238 (n=8), 7427 (n=9), 11685 (n=10), 32(T/4)+F+1210 (n=11..12), 33(T/4)+F+112 (n\u226513) characters",
   "combientiem": "linear: worst 13C+n+33 (n=1..2), 11C+n+39 (n\u22653) characters among emitted programs. C caps distinct nodes by printable names. Excess nodes exhaust names",

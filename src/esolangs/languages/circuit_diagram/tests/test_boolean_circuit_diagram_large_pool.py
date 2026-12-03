@@ -12,6 +12,8 @@ from esolangs.languages.circuit_diagram.generator.hpool import (
     _compact_pool_layout,
     _large_pool_layout,
 )
+from esolangs.languages.circuit_diagram.proof_formulas import pool_side, scaling_terms
+from esolangs.languages.circuit_diagram.tests.resource_witnesses import tagged_pool
 from esolangs.languages.circuit_diagram.tests.test_boolean_circuit_diagram_pool import (
     _execute,
 )
@@ -26,6 +28,8 @@ def test_large_pool_area_is_table_independent_and_fits_its_floor(n) -> None:
     parity_model = _large_pool_layout(parity(n))
     assert dense_model.bounds() == parity_model.bounds()
     height, width = dense_model.bounds()
+    side = pool_side(n)
+    assert (height, width) == (side - 12, side - 10)
     assert _large_pool_layout(dense(n), ceiling=height * width) is not None
     assert _large_pool_layout(dense(n), ceiling=height) is None
 
@@ -208,3 +212,28 @@ def test_large_pool_parks_an_ignored_input_port() -> None:
     # The tenth port is read and dropped: each row's bit holds for both of its values.
     full = "".join(table[row >> 1] for row in range(1 << 10))
     _execute(full, model.render(), [0, 1, 2, 511, 512, 1022, 1023])
+
+
+@pytest.mark.parametrize("n", [17, 18, 19, 20])
+def test_tagged_pool_class_cutoff(n: int) -> None:
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.circuit_diagram.generator.hpool import _atom_inputs
+
+    table = tagged_pool(n)
+    atom = 1 << _atom_inputs(n)
+    words = {table[start : start + atom] for start in range(0, len(table), atom)}
+    assert len(words - {"0" * atom}) == len(table) // atom
+    assert (len(words) > 4 * atom) == (n != 18)
+    assert table[-2:] == "01"
+    assert len(essential_inputs(table, n)) == n
+    if n != 18:
+        width = 16
+        blocks = len(table) // (2 * width)
+        assert 45 * blocks**2 > scaling_terms(n, "")["F"]
+
+
+@pytest.mark.slow
+def test_exact_four_input_rectangle() -> None:
+    from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
+
+    check_exhaustive_four_input_size("Circuit Diagram")

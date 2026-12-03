@@ -1,8 +1,8 @@
 # Complete residual sharing in Circuit Diagram
 
 Let a truth table have length $T=2^n$, indexed most significant input first.
-The default generator measures emitted ASCII characters, including spaces
-and newlines. Rectangle cells are reported separately. This proof concerns
+The default generator ranks layouts by rectangle cells, then by emitted ASCII
+characters including spaces and newlines. This proof concerns
 unconstrained default generation; an explicit width retains the existing
 complete shared fold and banding rules.
 
@@ -19,13 +19,12 @@ its output. The physical input ports remain in their original read order.
 
 Both interval models survive until final selection. A prefix H-layout
 or a bounded cofactor bank supplies the existing linear-size fallback.
-The generator renders that fallback, counts each complete model exactly,
-and renders a complete model only when its character count is no greater.
+The generator compares the fallback and both complete models by rectangle
+area and emitted character count before rendering the winner.
 A complete model wins a fallback tie; the first complete model in the fixed
 order wins subsequent ties. There is no order search or node-count cutoff.
 
-If the fallback wins, both complete drawings are strictly larger in
-emitted characters. This is a per-table instance of the average-larger
+If the fallback wins, both complete drawings rank strictly behind it. This is a per-table instance of the average-larger
 canonical exemption in [Contributing](../CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping).
 It is not an assertion that every possible physical embedding is larger.
 
@@ -165,6 +164,91 @@ for n in (9, 10):
                 areas.append(width * height)
     print(max(areas))  # 638397, 2169725 rectangle cells
 ```
+
+## Exact rectangle area
+
+The maxima at one through four inputs are 6, 345, 1,924 and 4,047 cells.
+Enumerating every table gives 2, 2, 16 and 384 maximizers. The four-input
+table `0001000001000110` attains 4,047. At five through eight the race
+includes a primitive fold with at most $G=14+3(2^{n-2}-1)+n$ gates. The
+ten nontrivial two-input functions require at most fourteen gates in total.
+Every higher residual uses at most three, and each selector one inverse.
+Charging six columns and four rows per gate plus the ports and output
+bounds each dimension by $2n+6G+8$.
+
+For $n=17$ and every $n\ge19$, let $k=7$ for odd $n$ and $k=8$ for even
+$n$, with $a_7=768$ and $a_8=1176$. Put
+$S=a_k2^{(n-k)/2}-8n-64$. The exact maximum is **$(S-12)(S-10)$ cells**.
+
+**Upper bound.** For $m>8$ essential inputs the pool starts at leaf side
+$L=584$ or $976$ and sets $D_r=2D_{r-2}+16r+8$ at successive arities.
+Including the physical port margin, its side is
+$8n+8+D_m=8n+8+a_k2^{(m-k)/2}-16m-72$, using the parity of $m$.
+It increases with $m$: the positive exponential term alternately grows
+by factors $1176/768$ and $1536/1176$, more than covering the sixteen
+cells subtracted per input. Its maximum is therefore $S$.
+A projection with at most eight essential inputs uses at most 211
+primitive gates and both dimensions fit $2n+6(211)+8$, below $S-12$
+from eleven inputs. Direct ports and the four-column parity ladder fit too.
+
+Use local coordinates in each $L$-square leaf. Its prefix AND sits at
+$(L-16,8)$, and a mixed atom has a footer AND at $(L-12,L-16)$. The
+outgoing footer junction occupies column $L-11$. Its lower input is at
+row $L-15$, and the route underneath it reaches row $L-13$.
+The atom begins at $(8,8k+8)$, and its dimensions are bounded by
+$L-8k-48$ by the atom gate and stride bounds. All other leaf terminals
+are at the prefix site or on the literal tracks above the footer. Between
+leaves, the prefix and return gates and their pins occupy the central
+routing bands; input ports lie in the outer margin. An orthogonal route
+stays between its endpoints except for the two-row detour under a target.
+Thus the rightmost possible occupied column is $S-11$ and the lowest row
+is $S-13$, both reached by a mixed bottom-right leaf. Coordinates start
+at zero. This gives the displayed rectangle ceiling for every $n\ge11$.
+
+**Attainment.** Take the least power of two $w$ such that
+$w+\log_2 w\ge n$, and set $B=2^{n-1}/w$. In the left half list the
+$w$-bit words $2j+1$ for $0\le j<B$; in the right half swap the two
+words in each consecutive pair. The words fit since $2B\le2^w$.
+They distinguish every block-index bit; the singleton first word depends
+on every suffix bit and rules out parity. The last word ends in `01`,
+so the bottom-right atom is mixed (when an atom contains several words,
+their distinct bits also make it mixed).
+
+The bank candidate refuses more than $4\cdot2^k$ nonzero atom classes.
+If $w<2^k$, an atom contains an even number of distinct words. No
+right-half atom can occur on the left, since the sibling order is reversed.
+All $2^{n-k}$ atoms are then distinct and nonzero. This exceeds the limit
+at 17 and from 19 onward. If $w\ge2^k$, each word's last atom alone takes
+$\min(B,2^{2^k-1})$ distinct odd values, again above the limit.
+
+For either complete fold, the left and right halves contain $B$ distinct
+ordered sibling pairs in total. They all depend on the same pair selector,
+so none can fold away or be introduced at another depth. Left-first
+postorder therefore keeps every nontrivial word's output live until at
+least the right half. At most $2\log_2 w+1$ words are bare selector rails
+or constants (at most one word is constant). Writing
+$J=B-2\log_2 w-1$, the live outputs require at least $6(J-1)$ columns:
+each occupies its own six-column gate group until its last read. Building
+them takes at least $4J$ rows. The pair nodes add at least $6(B-2)$ rows
+from atomic muxes, since only the two pairs containing a constant could
+use a cheaper gate. Complementing every word preserves these counts.
+
+Here $B\ge4096$ and $2\log_2 w+2<B/6$ at 17 and from 19 onward
+($w<2n$ and the ratio $2^n/n^2$ is increasing). The two dimension lower
+bounds give at least $5B$ columns and $9B$ rows, hence $45B^2$ cells.
+At 17 and 19, $w=16$ and this exceeds the pool ceiling directly. From
+20 onward $B>2^n/(4n)$, so $45B^2>5403\cdot2^n$ already at 20 and
+the inequality persists. The pool is smaller than this since
+$a_k^2/2^k\le5403$. Both folds therefore lose and the pool attains
+the bound. At 18 the bank class count reaches its admission limit exactly;
+this argument leaves that arity open.
+
+The 17-input public replay kept five of every eight 128-row atoms of the
+tagged table and set the others to zero. Its 640 nonzero classes exclude
+the bank; the two folds measured 757,518,030 and 758,898,327 cells.
+The emitted pool occupied 593,653,224 cells (582,840,236 characters).
+Six native rows, including both outputs and rows in both halves, settled
+in 26 generations.
 
 ## Executed evidence
 
