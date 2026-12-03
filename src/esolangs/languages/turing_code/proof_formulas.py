@@ -211,14 +211,40 @@ def packing_plan(n: int) -> tuple[int, int, int, int] | None:
     return _packing_at(n, last, last) or _packing_at(n, last - 1, last)
 
 
+def packing_interval(depth: int) -> tuple[int, int, int] | None:
+    """Inclusive arity interval and child band certifying a full packed dictionary."""
+    if depth < 7:
+        return None
+    length = 1 << depth
+    masks = 1 << length
+    children = 1 << (length // 2)
+    child_width = _digits(children + 1)
+    child_chars = children + _digits_through(children + 1) - 2
+    band = children
+    # Reserve a quarter-character per top tape entry for the dictionary.
+    # If a uniform child tape falls short, repeat only the widest children.
+    if 8 * child_chars < children * (4 * (_digits(masks + 1) + 1) + 1):
+        wide = children + 2 - 10 ** (child_width - 1)
+        band = 1 << (wide.bit_length() - 1)
+    if band * band < children:
+        return None
+    suffix = _uniform_suffix(masks, band)
+    capacity = suffix * (suffix // band) * (band - 1)
+    first = length + 2 * depth + 6
+    last = min(2 * length, depth + (capacity + masks // 2).bit_length())
+    return (first, last, band) if first <= last else None
+
+
 def _packing_at(n: int, depth: int, last: int) -> tuple[int, int, int, int] | None:
     length = 1 << depth
     masks = 1 << length
     children = 1 << (length // 2)
-    digits = _digits(masks + 1)
-    if 5 * length // 4 <= n <= 3 * length // 2 and masks**2 >= 10 ** (2 * digits - 1):
-        return depth, children, (1 << (n - depth - 1)) - masks // 2, 0
+    if depth == last:
+        interval = packing_interval(depth)
+        if interval is not None and interval[0] <= n <= interval[1]:
+            return depth, interval[2], (1 << (n - depth - 1)) - masks // 2, 0
 
+    digits = _digits(masks + 1)
     rows = 1 << n
     cells = rows // (2 * length)
     price = _packed_cost(n, depth)

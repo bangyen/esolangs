@@ -161,7 +161,8 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # At 139..141 the depth-seven crossings additionally account for pairs
 # with two missing digits. The proof and indexed witnesses cover both regimes.
 # At larger depths uniform child ranks attain the full price on infinitely
-# many intervals. At adjacent-depth crossings, transition_plan prices a
+# many intervals. The packing_interval certificate leaves O(log² N) input
+# counts through N outside its intervals (turing-code-size.md). At adjacent-depth crossings, transition_plan prices a
 # balanced suffix of distinct wide-wide pairs and complete decoder halves.
 # The balanced witness at smaller arities balances both ways of halving the next level's distinct
 # blocks, saturating every earlier price. At that next level all lower
@@ -201,7 +202,7 @@ exact = [
 arities = [1, 2, 3, 4, 5, 6, 7, 10, 12, 13, 14, 15, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=4119, and on further packing intervals" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=4119 and on packing intervals covering all but O(log² N) arities up to N" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }

@@ -223,7 +223,7 @@ size 36+2n+`_packed_cost(n, d)`. The first intervals guaranteed by this logarith
 Doubling shifts the binary expansion of log₁₀2 by one place, and
 this irrational number has infinitely many one bits. Rationality
 would imply an equality between positive powers of two and ten.
-The implementation tests B²≥10²ʷ⁻¹ with w the decimal width of B.
+The integer interval below also covers this range.
 
 **Construction.** Put H=√B. Emit the entire alphabet first, starting
 with diagonals to fix child-rank order. Select a power-of-two band of
@@ -320,6 +320,57 @@ the following depth. Those C/2 entries are distinct because the prefix
 pairs consecutive ranks and the second cycle excludes that offset.
 The stopping comparison uses only the new top rules and remains valid
 when the decoder splits its children on a different bit.
+
+## How many input counts remain outside the packing intervals?
+
+For every sufficiently large $L=2^d$, the full depth-$d$ price is exact
+from $L+2d+6$ through at least $2L-O(d)$. Summing over dyadic intervals
+leaves $O((\log N)^2)$ input counts through $N$ outside the proof.
+For a specific depth, `packing_interval(d)` gives integer endpoints
+without an asymptotic cutoff. At depths 12 and 13 they are 4,126–8,192
+and 8,224–16,377.
+
+Put $B=2^L$, $H=2^{L/2}$ and let $w(A)$ be the decimal width of $A+1$.
+Write $W(A)=A+2-10^{w(A)-1}$ for the number of widest codes in
+$2,\ldots,A+1$. Let $u$ be the mean width of the $H$ child codes,
+including their comma. Use the full band $h=H$ if
+$2u\ge w(B)+1+1/4$. Otherwise take the largest power of two
+$h\le W(H)$. Require $h^2\ge H$ so that each aligned band balances
+every grandchild. Round $\min(W(B),h(h-1))$ down to a multiple $X$ of
+$h$. The offset construction supplies $F=X(X/h)(h-1)$ distinct pairs
+after the $B/2$ prefix pairs. The interval consists of the $n$ satisfying
+
+$$L+2d+6\le n\le2L,\qquad 2^{n-d-1}\le B/2+F.$$
+
+Here $T=2^n\ge64L^2B$. The depth-$d$ tape costs at most
+$(w(B)+1)T/L$, and its dictionary costs less than $14LB$ as above.
+With the full band, the preceding tape's surplus over that tape ceiling
+is at least $T/(4L)$. With the restricted band all child codes after
+the prefix have maximum width. The first $2B$ child entries lose
+at most $LB$ digits. Since $w(B)\le2w(H)$, that tape's surplus is at
+least $T/L-LB$. Either pays the dictionary. At depth $j\le d-2$ the
+uniform tape price above is at least $(\log_{10}2+32/(9L))T$, while
+$w(B)+1\le L\log_{10}2+2$. The unpacked tape also fits this comparison.
+At the next depth all $C=T/(2L)$ names are distinct, with mean width
+at least $w(B)-2$ because $C\ge B$. Their two top rules alone cost at
+least $(2w(B)+8)C$, enough to stop the race. Depth $d$ is compulsory
+and $d+1$ optional throughout the interval. Projection saves at least
+$(w(B)+1)T/(2L)$ when depth $d$ still fits. Otherwise the unpacked
+cost is at most $265+LB$. In either case the $2n+51$ skip allowance fits.
+
+To bound the omitted endpoints, put $q=\lfloor v\log_{10}2\rfloor$
+for $v=L$ or $L/2$. The positive linear form
+$v\log 2-q\log 10$ exceeds $v^{-c}$ for some fixed $c$ and sufficiently
+large $v$. The two logarithms are fixed, their coefficients are at most
+$v$, and powers of two and ten cannot coincide. This is the direct
+specialization of [Matveev's logarithm bound, Corollary 2.3](https://www.mathnet.ru/eng/im314).
+Consequently $W(2^v)/2^v\ge1-\exp(-(v\log 2-q\log 10))$
+is bounded below by an inverse polynomial in $v$. Thus $h$ is at
+least $H/L^{O(1)}$, eventually exceeding $\sqrt H$, and
+$X\ge B/L^{O(1)}$ even after rounding down by less than $h$.
+It follows that $F\ge B^2/L^{O(1)}$, giving the claimed upper endpoint.
+The estimate concerns coverage. The exact source length at each
+certified arity still comes from the integer dictionary price.
 
 ## Balanced witnesses at adjacent-depth crossings
 

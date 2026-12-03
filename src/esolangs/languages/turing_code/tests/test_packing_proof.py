@@ -4,12 +4,14 @@ from collections import Counter
 from itertools import product
 
 from esolangs.languages.turing_code.proof_formulas import (
+    _digits,
     _digits_through,
     _packed_cost,
     _pair_peak,
     _pair_thresholds,
     _partial_cost,
     full_depth,
+    packing_interval,
     size_and_inputs,
     three_depth_plan,
     transition_plan,
@@ -261,6 +263,43 @@ def test_uniform_packing_intervals() -> None:
         depth, _ = packing
         assert size_and_inputs(n) == (36 + 2 * n + _packed_cost(n, depth), n)
     assert uniform_packing(271) is None
+
+
+def test_packing_interval_endpoints_and_child_prices() -> None:
+    for depth, first, last in (
+        (7, 148, 256),
+        (9, 536, 1021),
+        (12, 4126, 8192),
+        (13, 8224, 16377),
+    ):
+        interval = packing_interval(depth)
+        assert interval is not None
+        lo, hi, band = interval
+        assert (lo, hi) == (first, last)
+        length = 1 << depth
+        masks = 1 << length
+        children = 1 << (length // 2)
+        wide = masks + 2 - 10 ** (_digits(masks + 1) - 1)
+        suffix = min(wide, band * (band - 1)) // band * band
+        capacity = suffix * (suffix // band) * (band - 1)
+        if hi < 2 * length:
+            assert (1 << (hi - depth)) - masks // 2 > capacity
+        for n in (lo, hi):
+            assert uniform_packing(n) == (depth, band)
+            cells = 1 << (n - depth - 1)
+            assert cells - masks // 2 <= capacity
+            price = _packed_cost(n, depth)
+            child_sum = _digits_through(children + 1) - 2
+            band_sum = _digits_through(children + 1) - _digits_through(
+                children + 1 - band
+            )
+            child_tape = (
+                4 * cells
+                + 2 * children * child_sum
+                + (4 * cells - 2 * masks) // band * band_sum
+            )
+            assert child_tape > price
+            assert 12 * cells + 2 * (_digits_through(cells + 1) - 2) > price
 
 
 def test_uniform_tape_has_distinct_pairs_and_balanced_children() -> None:
