@@ -64,6 +64,7 @@ labels = ["parameterized tree"]
 qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed"
 
 [resource_evidence]
+witnesses = "esolangs.languages.stackflow.tests.resource_witnesses:resource_tables"
 version = 2
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
@@ -89,15 +90,19 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} per generated diagram. W maximizes the stack payload over both branches" }
 
 [resource_evidence.scaling]
-# Under 2^n nodes, each a rule of at most 4n + 42 chars on each of the two
-# continuation stacks (names of at most n chars from an 88-char pool); at
-# most n + 5 stack definitions of 70 chars and 4n chars of input slots.
-expression = "2^(n+1)(4n+42)+74n+350"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# At height h there are at most min(T/2^h, 2^(2^h)-2) internal nodes.
+# Each continuation stack receives at most one child per parent. Heights
+# with 2^h >= n/2 sum to <=4T/n nodes by positions; below them the mask
+# counts at least double each level and sum to <=2 sqrt(T). Thus O(T/n)
+# rules of O(n) characters suffice. Through n=8 every name is one letter.
+# Cyclic pairs cover both sides; fill remaining parents with unused pairs.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=8. S counts distinct subtables and incoming edges" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }
