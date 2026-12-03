@@ -33,6 +33,17 @@ class TestLaserFuck:
         assert len(hanging) < len(natural)
 
     @pytest.mark.medium
+    def test_eight_input_and_tree(self) -> None:
+        """The default eight-input AND uses the measured smaller grid."""
+
+        language = esolangs.Language("LaserFuck")
+        (witness,) = construction_boundaries(language.name)["eight_input_and_tree"]
+        table = witness.table()
+        artifact = language.generate(table)
+        assert artifact.source == boolean._laserfuck_pool(table, None)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+
+    @pytest.mark.medium
     def test_weighted_table_executes_every_row(self) -> None:
         """The default route computes dense tables at every initial heading."""
         module = importlib.import_module("esolangs.languages.laserfuck.generator")
@@ -70,8 +81,7 @@ class TestLaserFuck:
         execution = bounds["execution"].formula
         workspace = bounds["workspace"].formula
 
-        for n in (7, 8):
-            table = "0" * ((1 << n) - 1) + "1"
+        for n, table in ((7, "0" * 127 + "1"), (8, "1" + "0" * 255)):
             program = boolean.laserfuck(table)
             for heading in range(4):
                 stream = ScriptedIO("1" * n + "Q")
@@ -81,7 +91,7 @@ class TestLaserFuck:
                 machine.step()
                 written.sample(machine.workspace_snapshot())
                 assert written.bits == workspace(n, program)
-                assert stream.getvalue() == "1"
+                assert stream.getvalue() == table[-1]
                 assert stream.reads == n
                 assert stream.input_char() == ord("Q")
 

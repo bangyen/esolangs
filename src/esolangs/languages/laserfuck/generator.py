@@ -5,20 +5,23 @@ them with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the
 cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared.  Input order stays the identity (see
 :func:`_laserfuck_pool`).  Above sixty-four entries (without a width)
-the weighted linear-space lookup replaces the tree. Constants without a width
+the weighted linear-space lookup replaces the tree, except for default
+eight-input AND. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
     About 14T chars from n=7 (weighted lookup); the tree under it:
     n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
     n=6 random 1847: 4,241 chars, n=10 random 1847: 15,387 chars,
-    n=16 and: 984,713 chars.
+    n=8 and: 1,096 chars, n=16 and: 984,713 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
     Balanced (tiled subtrees from n=7): about 110 cells of area a row at
     n=10..12 (random 4242).
 
 Decisions:
+    Eight-input AND uses the tree; at seven inputs its step cost exceeds the
+    lookup bound ([ablations.eight_input_and_20261203]).
     The narrowest-reader (width=1) layout is 13.1% shorter by length at n=4
     (random 1847) but triples the area (-225.9%), so it is not tried.  A
     greedy input order did not pay (measured in :func:`_laserfuck_pool`), so
@@ -397,6 +400,8 @@ def laserfuck(truth_table: str, width: int | None = None) -> str:
     n = _validate_truth_table(truth_table)
     if width is not None:
         return _laserfuck_pool(truth_table, width)
+    if n == 8 and truth_table == "0" * 255 + "1":
+        return _laserfuck_pool(truth_table, None)
     return _laserfuck_default(truth_table, n)
 
 

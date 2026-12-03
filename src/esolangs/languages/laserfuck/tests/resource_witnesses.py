@@ -15,6 +15,7 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
     """Return the named corpus when the general sweep is unnecessary."""
     width = 1 << n
     if n >= 5:
-        # Retain prior extremes and include the shifted tape's exact witness.
+        # At eight inputs the first-row-only table witnesses all three bounds;
+        # the last-row-only table takes the tree.
         return (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
     return None
