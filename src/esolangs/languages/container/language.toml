@@ -13,7 +13,8 @@ admitted = 2021-05-18T21:49:00-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table is the prefix sum of its own steps, summed against a row counter that is live for one tick"
+qualification = "the tree and threshold sum race packed word differences. A one-tick prefix selects the word and the low inputs select its answer"
+definitions = ["P = [packed word and decoder price](container-size.md)", "E = scheduled exit tick", "W = container and exit-code peaks"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 296 }
@@ -26,7 +27,7 @@ qualification = "the table is the prefix sum of its own steps, summed against a 
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 297 }
 
 [catalogue]
-sharing_exempt = "the shared tree races a threshold sum, one line per table step with no subtable drawn, which wins most tables from n=3 (repeated B C C B tables included)"
+sharing_exempt = "the shared tree races a threshold sum and packed word differences, both of which can emit repeated subtables without tree nodes"
 
 [ablations]
 archive_refs = [
@@ -80,56 +81,53 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.container.generator:container_request"
 
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 2557
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.container.generator:container_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.container.generator:container_request"
 witnesses = "esolangs.languages.container.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "2n+2-2C"
-source_terms = { names = ["C"], provider = "esolangs.languages.container.proof_formulas:execution_terms" }
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.container.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 7]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks the threshold route in default layouts" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts through the scheduled exit tick" }
 
 [resource_evidence.workspace]
-expression = "P + 2bl(n)"
-source_terms = { names = ["P"], provider = "esolangs.languages.container.proof_formulas:workspace_terms" }
+expression = "W + 2bl(n)"
+source_terms = { names = ["W"], provider = "esolangs.languages.container.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts container and exit-code peaks" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts container and exit-code peaks" }
 
 [resource_evidence.scaling]
-# The threshold maximum uses the cheapest missing transition at row 1
-# and at most half its transitions are negative (rounded up). Full
-# alternation projects to one input. At n=6 a second missing transition
-# removes at least seven chars without adding a negative, capping that
-# family at 1010. The one-defect census attains 1013 at row 62.
-# At n=7 the first four omitted steps bound all four-or-more-defect
-# tables below 1644. The pruned census checks the remaining three families.
-# At n=8, seven defects already make the threshold shorter than 2904.
-# The tree bound counts dyadic blocks with interior defects, charging
-# dirty relays to the child references they suppress. It excludes up
-# to five defects. Exact tree prices for the remaining six-defect
-# profiles cap the default race at 2904.
-# The threshold envelope prices one-letter variable names through n=25.
 cases = [
     { through = 1, expression = "164" },
-    { through = 5, expression = "72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T)" },
-    { through = 6, expression = "1013" },
-    { through = 7, expression = "1644" },
-    { through = 8, expression = "2904" },
-    { expression = "72+59n+13T/2+digits_sum(2n+1)+digits_sum(2n)+digits_sum(2n+2)/2+digits(2n-1)+4digits(2n)+power2_digits_sum(n)+digits_sum(T)" },
+    { through = 2, expression = "239" },
+    { through = 3, expression = "334" },
+    { through = 4, expression = "465" },
+    { through = 5, expression = "633" },
+    { expression = "P" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+source_terms = { names = ["P"], provider = "esolangs.languages.container.tests.source_size:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤8" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. P prices the packed lookup" }
 
 [semantic_evidence]
 version = 1
@@ -138,3 +136,15 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/container/tests/oracle_checks.py::check_raw_container",
 ]
+
+[ablations.packed_words_20261203]
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 2557 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.container.generator:container_request"
+notes = "The default reuses the balanced word decoder, projecting unused inputs and limiting the selected word to fewer than 8n bits. On 24 seeded tables per arity, signed word differences save 22% at eight inputs, 54% at ten and 93% at eighteen. Across all 1024 rows of the ten-input seed, source drops from 5728 to 2557 characters, ticks rise from 22 to 54 and peak workspace rises from 417 to 618 bits. At ten inputs parity keeps the 2241-character tree. The three-input corpus still uses 78589 characters and 16352 ticks."

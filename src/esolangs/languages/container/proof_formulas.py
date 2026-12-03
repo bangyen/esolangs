@@ -10,9 +10,10 @@ from esolangs.languages.container.interpreter import (
 )
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Identify the threshold route among default tree and threshold builds."""
-    return {"C": int(program.startswith("T="))}
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """The EXIT rule fires on the tick after its time threshold."""
+    ticks = 2 * n if program.startswith("T=") else int(program.rsplit(">=", 1)[1]) + 1
+    return {"E": ticks}
 
 
 def _width(value: int) -> int:
@@ -50,4 +51,4 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
             )
         else:
             pending.append((_advance(state, updated, None), peak))
-    return {"P": maximum}
+    return {"W": maximum}

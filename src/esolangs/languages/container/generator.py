@@ -1,20 +1,20 @@
-"""Container Boolean program generator: a tick-timed tree, or a threshold sum.
+"""Generate Container programs with a timed tree, threshold sum or packed lookup.
 
-Constants use a two-state pulse and countdown. Otherwise the shorter of two
-programs ships.  In the tree, the empty container reads
+Constants use a two-state pulse and countdown. Otherwise the shortest
+tree, threshold sum or packed lookup ships.  In the tree, the empty container reads
 one bit per pulse and a pruned, shared tree of containers survives bit by bit
 to a leaf that adds its entry to ``OUT`` at tick ``2n`` (see
 :func:`_container_tree`).  In the threshold sum, each bit latches into its own
 container and one gate dip adds the binary weights to a row counter, so
 ``OUT`` is a prefix sum with one line per step in the table
-(:func:`_container_threshold`, halting in ``2n + 2`` ticks).  Balanced output
-adds a third route, :func:`_container_blocks`, with ``O(sqrt T)`` lines
-and ``2n + 2S + 2`` ticks for its ``S``-row blocks.
+(:func:`_container_threshold`, halting in ``2n + 2`` ticks). The packed lookup selects
+a word by its signed differences and decodes one bit in ``2n + 2S + 2`` ticks.
+The block size ``S`` is linear in n.
 
 Size:
     Tree up to 2**n lines in the worst case, threshold one line per table
     step; n=8 constant zero: 88 chars; n=6 random 1847: 790 chars,
-    n=10 parity: 2,241 chars.
+    n=10 parity: 2,241 chars, n=10 random 1847: 2,557 chars.
 """
 
 from collections.abc import Iterable, Iterator, Sequence
@@ -364,7 +364,11 @@ def _container_threshold(truth_table: str) -> str:
     tilings it was kept for ([ablations.mirror_race]) (retirement candidate #12).
     """
     n = _validate_truth_table(truth_table)
-    weights, truth_table = input_weights(truth_table, n)
+    weights, projected = input_weights(truth_table, n)
+    return _threshold_program(n, weights, projected)
+
+
+def _threshold_program(n: int, weights: Sequence[int], truth_table: str) -> str:
     base, steps = _threshold_steps(truth_table)
 
     identifiers = _free_names(_RESERVED)
@@ -527,14 +531,21 @@ def _program(
             "PRINT:\n1 T<=0\nEXIT:\n1 T<=0"
         )
         return program if width is None else _narrow_rules(program, width)
-    # The tree wins projections and structured tables, the
-    # threshold most other tables from n=3: 26 of the 256 n=3 tables keep the
-    # tree, ties included (it halts two ticks sooner).
+    # The shorter-running construction wins equal lengths.
     tree = _container_tree(truth_table, share=True)
-    threshold = _container_threshold(truth_table)
+    weights, projected = input_weights(truth_table, n)
+    threshold = _threshold_program(n, weights, projected)
     program = min(tree, threshold, key=len)
     if balance:
         return balance_container(truth_table, program, threshold=threshold)
+    if n >= 4:
+        low = sum(weight != 0 for weight in weights[-block_bits(n) :])
+        lookup = _packed_program(n, weights, low, _words(projected, 1 << low))
+        # A narrow delta can expand into exponentially many single-unit rules.
+        if len(lookup) < len(program) and (
+            width is None or grid_width(lookup) <= width
+        ):
+            return lookup
     if width is None or grid_width(program) <= width:
         return program
     narrow = _narrow_rules(program, width)
@@ -552,6 +563,15 @@ def _block_word(table: str, block: int, size: int) -> int:
     return int(table[block * size : (block + 1) * size], 2)
 
 
+def block_bits(n: int) -> int:
+    """Cap the decoder at fewer than 8n ticks' worth of bit positions."""
+    return min(max(1, (n - 2) // 2), (4 * n - 1).bit_length())
+
+
+def _words(table: str, size: int) -> Iterator[int]:
+    return (_block_word(table, h, size) for h in range(len(table) // size))
+
+
 def _container_blocks(table: str) -> str:
     """Build a program with ``O(sqrt T)`` lines: blocks of ``S = 2**s`` rows.
 
@@ -566,7 +586,16 @@ def _container_blocks(table: str) -> str:
     """
     n = _validate_truth_table(table)
     s = max(1, (n - 2) // 2)
-    size, blocks = 1 << s, 1 << (n - s)
+    weights = [1 << k for k in reversed(range(n))]
+    return _packed_program(n, weights, s, _words(table, 1 << s))
+
+
+def _packed_program(
+    n: int, weights: Sequence[int], s: int, words: Iterator[int]
+) -> str:
+    """Select the word by prefix sums, then decode its low-input position."""
+    size = 1 << s
+    blocks = 1 << sum(w >= size for w in weights)
     identifiers = _free_names(_RESERVED)
     gate, high, low, word, thr, fin = (next(identifiers) for _ in range(6))
     latches = [next(identifiers) for _ in range(n)]
@@ -581,20 +610,26 @@ def _container_blocks(table: str) -> str:
         f"2 T>={2 * n}",
         f"-1 T>={2 * n + 1}",
     ]
-    # The balanced caller starts at n=4, where n-s >= 3.
     lines.append(f"{high}:")
-    lines += [f"{1 << (n - s - 1 - k)} {latches[k]}>={gate}" for k in range(n - s)]
+    lines += [
+        f"{w // size} {latch}>={gate}"
+        for w, latch in zip(weights, latches, strict=True)
+        if w >= size
+    ]
     lines.append(f"-{blocks} T>={2 * n + 1}")  # live for tick 2n + 1 only
     lines.append(f"{low}:")
-    lines += [f"{2 << (n - 1 - k)} {latches[k]}>={gate}" for k in range(n - s, n)]
-    lines.append(f"-1 T>={2 * n + 1}")
-    words = [_block_word(table, h, size) for h in range(blocks)]
-    lines.append(f"{word}={words[0]}:")
     lines += [
-        f"{words[h] - words[h - 1]} {high}>={h}"
-        for h in range(1, blocks)
-        if words[h] != words[h - 1]
+        f"{2 * w} {latch}>={gate}"
+        for w, latch in zip(weights, latches, strict=True)
+        if 0 < w < size
     ]
+    lines.append(f"-1 T>={2 * n + 1}")
+    previous = next(words)
+    lines.append(f"{word}={previous}:")
+    for h, value in enumerate(words, 1):
+        if value != previous:
+            lines.append(f"{value - previous} {high}>={h}")
+        previous = value
     lines.append(f"{thr}={1 << (size - 1)}:")
     for i, name in enumerate(stages):
         lines += [
