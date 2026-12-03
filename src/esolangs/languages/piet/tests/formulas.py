@@ -224,11 +224,6 @@ def bit_zeros(n: int) -> int:
     return max(range(2, (1 << n) - 1), key=lambda z: (_bits(n, z, (1 << n) - 1), z))
 
 
-@cache
-def _written_at(n: int) -> int:
-    return _bits(n, bit_zeros(n), (1 << n) - 1)
-
-
 def zeros(n: int) -> int:
     """The last z whose shipped area is the worst."""
     shipped = {z: min(_strip(n, z), _packed(n, z)) for z in range(2, (1 << n) - 1)}
@@ -270,11 +265,6 @@ def _projected_steps(inputs: int) -> int:
 
 def _chunk_count(n: int) -> int:
     return ((1 << n) + 2) // 3
-
-
-def workspace_terms(n: int, _: object) -> dict[str, int]:
-    """Price the packed stack and cursor below four inputs."""
-    return {"B": _written_at(n)}
 
 
 def _chunk_table(values: list[int], n: int) -> str:
@@ -323,5 +313,5 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return distinct witnesses for native area, command and workspace bounds."""
     if n < 2:
         return ()
-    kinds = ("area", "steps", "bits") if n <= 7 else ("area", "steps")
+    kinds = ("area", "steps", "bits")
     return tuple(dict.fromkeys(resource_witness(n, kind) for kind in kinds))
