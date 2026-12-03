@@ -320,3 +320,75 @@ the following depth. Those C/2 entries are distinct because the prefix
 pairs consecutive ranks and the second cycle excludes that offset.
 The stopping comparison uses only the new top rules and remains valid
 when the decoder splits its children on a different bit.
+
+## Balanced witnesses at adjacent-depth crossings
+
+Let k be the maximizing pair count from the adjacent-depth bound, C the
+number of pairs on tape, and B=2ᴸ the alphabet of L-row words at depth d.
+Write t for the number of short ranks and g=B−t for the wide ranks.
+As at 139–141, introduce the t short ranks in consecutive pairs, then the
+g wide diagonals. Fill the k distinct pairs with wide-wide off-diagonals,
+mixed pairs and next-widest pairs, using the cheapest available first.
+Place the wide-wide off-diagonals last. The certificate checks the two
+prices at this count against the adjacent-depth bound.
+
+Let H=√B. Recursively number words so that rank sH+i interleaves
+child word i and the same word XOR s, taking bits least significant
+first. The initial H diagonals establish the child rank order, and
+each aligned group of H ranks visits every child once on each side.
+The wide ranks contain at least √H complete groups. Their consecutive
+shifts s cover every low half of a shift, so the first L/2 bits of these
+words attain every value: choose the left child's low half, then the
+shift's low half to give the desired right child's low half. All g²
+wide-wide pairs occur, so their decoder halves cover the complete
+L-row dictionary. The certificate checks its non-bit child codes have
+one common decimal width.
+
+Choose a power of two h between H and g. Place the h(h−1) off-diagonals
+of the final h ranks at the end of the wide-wide rectangle. When these
+all fit in the widest codes for the k pairs, repeating only them attains
+the full partial dictionary price. All input bits are essential because the
+prefix contains every L-row word and its first short word occurs once.
+
+Repeat only the final h(h−1) pair names. For odd k, first repeat the
+start of this suffix to align the prefix. Then apply the independent
+group and index offsets with group size h, omitting index offset one.
+The consecutive prefix pairs and the odd wrap use that omitted offset.
+When the offset capacity suffices, all C/2 names at depth d+2 are distinct.
+
+**One widest pair name.** The suffix may instead use one fewer digit.
+After the alignment, emit F fresh pairs of suffix names, omitting both
+the zero offset and offsets advancing the index by one. Then repeat the
+final suffix name for the rest of the tape. Its diagonal first appears
+in this terminal run, so depth d+2 has r=⌈k/2⌉+F+1 names. Set F so
+the possible loss of 2F+(k mod 2) digits leaves the middle-depth price
+at least the crossing price. The final suffix name pairs the two largest
+L-row ranks. These are complementary words at every depth: their group
+shift is all ones and their left children are the preceding depth's two
+largest ranks. Descending either word therefore uses only the two largest
+ranks at each earlier depth, both of maximum width.
+
+In both cases let r count depth-(d+2) names, Z the sum of the widths
+of codes 2 through r+1, and w the width of r+1. Each top rule references
+a child of code at least r+2, and all tape repeats use the last name.
+The top rules and tape alone cost at least
+(12+2·digits(r+2))r+3Z+C/2+(C/2−r)w. When this reaches the preceding
+depth's upper price, the generator stops.
+
+At each shallower depth j the tape alphabet has A entries. Let D be
+their total digit deficit and w their maximum width including the comma.
+One depth-(d+1) cell expands to e=2^(d+1−j) entries. Completing the
+distinct prefix to all B² pairs gives a deficit at most eB²D/A,
+since the full alphabet is uniform. Each complete group of h repeat
+positions on either side visits all final h ranks in both child slots.
+These ranks are a union of aligned H-groups, so every shallower tape
+alphabet is uniform. The repeats therefore lose at most
+e(C−k)D/A plus ew(2h+1) for the alignment cell and final incomplete
+group. Subtract these losses from eCw. The certificate checks this tape
+price alone meets the crossing price at every earlier depth.
+A smaller input projection fits the larger of the depth-d price for
+n−1 and the unpacked price for L+d−1, plus its input-skip charges.
+
+This certifies 271, 523–529, 1039–1043, 2067–2069 and 4119 inputs.
+Only 1042 and 2067 need the terminal diagonal in these ranges. Together
+with the uniform certificates, every arity through 4119 is covered except 272.

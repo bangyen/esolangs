@@ -1,6 +1,8 @@
 """Sweep lengths and peak live tape payload for the generated layouts."""
 
 from decimal import Decimal
+from math import isqrt
+from typing import NamedTuple
 
 from esolangs.languages.turing_code.interpreter import _parse
 
@@ -295,11 +297,95 @@ def _uniform_suffix(masks: int, band: int) -> int:
     return min(band * (band - 1), wide) // band * band
 
 
+class Crossing(NamedTuple):
+    """A priced witness with an optional limit on fresh pairs before the tail."""
+
+    depth: int
+    pairs: int
+    band: int
+    fresh: int | None
+    price: int
+
+
+def transition_plan(n: int) -> Crossing | None:
+    """Certify an adjacent-depth crossing and the subsequent stopping price."""
+    if n < 142:
+        return None
+    depth = full_depth(n) - 1
+    length = 1 << depth
+    masks = 1 << length
+    cells = 1 << (n - depth - 1)
+    price, count = _pair_peak(n, depth)
+    narrow = 10 ** (_digits(masks + 1) - 1) - 2
+    wide = masks - narrow
+    medium = 9 * (narrow + 2) // 10
+    excess = count - wide**2 - narrow // 2
+    both_medium = max(0, excess - 2 * medium * wide)
+    if excess < 0 or both_medium > medium * (medium - 2):
+        return None
+    lower_count = sum(1 << (1 << j) for j in range(1, depth + 1))
+    deep = _partial_cost(cells, count, lower_count)
+    if _digits(count + 2) != _digits(count + lower_count + 2):
+        return None
+    if min(_packed_cost(n, depth) - excess - both_medium, deep) != price:
+        return None
+    children = 1 << (length // 2)
+    if wide < children * isqrt(children):
+        return None
+    width = _digits(count + 1)
+    top = cells // 2
+    for loss in (0, 1):
+        usable = count + 2 - 10 ** (width - 1 - loss)
+        band = 1 << (min(wide, isqrt(usable)).bit_length() - 1)
+        if band < children:
+            continue
+        suffix = band * (band - 1)
+        capacity = suffix * (band - 1) ** 2
+        fresh = None
+        names = top
+        if loss:
+            # Reserve the last pair name for the constant tail. The other
+            # repeats can each lose one digit from the middle-depth price.
+            prefix = (count + 1) // 2
+            fresh = min(
+                capacity - suffix, top - prefix - 1, (deep - price - count % 2) // 2
+            )
+            if fresh < 0:
+                continue
+            names = prefix + fresh + 1
+        elif (cells - count) // 2 > capacity:
+            continue
+        widths = _digits_through(names + 1) - 2
+        following = (12 + 2 * _digits(names + 2)) * names + 3 * widths
+        following += top + (top - names) * _digits(names + 1)
+        if following >= deep:
+            break
+    else:
+        return None
+    for j in range(depth):
+        alphabet = 1 << (1 << j)
+        width = 1 + _digits(alphabet + 1)
+        entries = 1 << (depth + 1 - j)
+        # The prefix is a subset of all ordered pairs. Complete repeat
+        # groups are uniform. Charge every leftover group entry its full width.
+        loss = (masks**2 + cells - count) * _uniform_deficit(alphabet, alphabet)
+        lower = ((cells - 2 * band - 1) * width * alphabet - loss) * entries
+        if lower < price * alphabet:
+            return None
+    projected = max(265 + length * masks, _packed_cost(n - 1, depth))
+    if projected + 2 * n + 51 >= price:
+        return None
+    return Crossing(depth, count, band, fresh, price)
+
+
 def size_and_inputs(n: int) -> tuple[int, int]:
     """Maximum size and the projected input count that attains it."""
     packing = uniform_packing(n)
     if packing is not None:
         return 36 + 2 * n + _packed_cost(n, packing[0]), n
+    transition = transition_plan(n)
+    if transition is not None:
+        return 36 + 2 * n + transition.price, n
     return max(
         (
             36

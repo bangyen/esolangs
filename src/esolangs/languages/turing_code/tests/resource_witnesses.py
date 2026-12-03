@@ -5,12 +5,14 @@ import random
 
 from esolangs.languages.turing_code.generator import _reversed_order
 from esolangs.languages.turing_code.proof_formulas import (
+    _digits,
     _packed_cost,
     _pair_peak,
     _uniform_suffix,
     full_depth,
     packing_plan,
     size_and_inputs,
+    transition_plan,
 )
 
 
@@ -250,7 +252,7 @@ def _transition_pair(rank: int, narrow: int, wide: int, count: int) -> tuple[int
         return narrow + rank, narrow + rank
     rank -= wide
     extra = count - wide**2 - narrow // 2
-    first_medium = (narrow + 2) // 10 - 2
+    first_medium = max(0, (narrow + 2) // 10 - 2)
     medium = narrow - first_medium
     for flipped in (False, True):
         mixed = min(extra, medium * wide)
@@ -363,12 +365,64 @@ def _uniform_word(
     return bytes(48 + (ranks[j % 2][j // 2 % 2] >> (j // 4) & 1) for j in range(length))
 
 
+def _crossing_mask(depth: int, rank: int) -> int:
+    """Interleave a child word with its translate by the group number."""
+    if depth == 0:
+        return rank
+    half = 1 << (depth - 1)
+    shift, child = divmod(rank, 1 << half)
+    left = _crossing_mask(depth - 1, child)
+    right = left ^ shift
+    return sum(((left >> j & 1) + 2 * (right >> j & 1)) << (2 * j) for j in range(half))
+
+
+def _band_word(
+    depth: int, pos: int, count: int, band: int, fresh: int | None = None
+) -> bytes:
+    """Return the word at a tape position of the crossing witness."""
+    length = 1 << depth
+    masks = 1 << length
+    narrow = 10 ** (_digits(masks + 1) - 1) - 2
+    wide = masks - narrow
+    pair, side = divmod(pos, 2)
+    suffix = band * (band - 1)
+    if pair >= count:
+        offset = pair - count - count % 2
+        if offset < 0:
+            pair = count - suffix
+        elif fresh is not None and offset >= 2 * fresh:
+            pair = count - 1
+        else:
+            # When the terminal diagonal is reserved, omit offset zero.
+            if fresh is not None:
+                offset += 2 * suffix
+            pair = count - suffix + _group_offset(offset, suffix, band)
+    off_start = count - wide * (wide - 1)
+    if pair < off_start:
+        rank = _transition_pair(pair, narrow, wide, count)[side]
+    else:
+        rank = narrow + _ranked_pair(wide + pair - off_start, (wide - band, band))[side]
+    word = _crossing_mask(depth, rank)
+    return bytes(48 + (word >> i & 1) for i in range(length))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     packing = packing_plan(n)
     if packing is not None:
         depth, band, available, start = packing
         order = _reversed_order(n - depth)
         words = [_uniform_word(depth, pos, band, available, start) for pos in order]
+        return (
+            b"".join(
+                bytes(block[j] for block in words) for j in range(1 << depth)
+            ).decode(),
+        )
+    transition = transition_plan(n)
+    if transition is not None:
+        depth, count, band, fresh, _ = transition
+        words = [
+            _band_word(depth, i, count, band, fresh) for i in _reversed_order(n - depth)
+        ]
         return (
             b"".join(
                 bytes(block[j] for block in words) for j in range(1 << depth)

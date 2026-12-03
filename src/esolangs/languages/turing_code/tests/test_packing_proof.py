@@ -11,9 +11,11 @@ from esolangs.languages.turing_code.proof_formulas import (
     _partial_cost,
     full_depth,
     size_and_inputs,
+    transition_plan,
     uniform_packing,
 )
 from esolangs.languages.turing_code.tests.resource_witnesses import (
+    _band_word,
     _five_level_word,
     _four_level_word,
     _offset_rank,
@@ -290,3 +292,53 @@ def test_second_uniform_cycle_preserves_child_balance() -> None:
     children = Counter(word[side::2] for word in tape[256:] for side in (0, 1))
     assert len(children) == band
     assert set(children.values()) == {192}
+
+
+def test_balanced_crossing_prices() -> None:
+    for n in (271, *range(523, 530), 1039, 1040, 1041, 1043, 2068, 2069):
+        plan = transition_plan(n)
+        assert plan is not None
+        assert plan.depth == full_depth(n) - 1
+        assert plan.fresh is None
+    plan = transition_plan(271)
+    assert plan is not None
+    assert size_and_inputs(271) == (36 + 2 * 271 + plan.price, 271)
+    for n in (1042, 2067):
+        plan = transition_plan(n)
+        assert plan is not None
+        assert plan.fresh is not None
+    assert transition_plan(272) is None
+
+
+def test_crossing_band_decoder_and_alignment() -> None:
+    # 16 four-bit words, eight wide codes. Four wide ranks in the final band.
+    count, band = 68, 4
+    prefix = [_band_word(2, i, count, band) for i in range(2 * count)]
+    tape = prefix + [_band_word(2, i, count, band) for i in range(2 * count, 280)]
+    pairs = list(zip(tape[::2], tape[1::2], strict=True))
+    assert len(set(pairs[:count])) == count
+    assert set(pairs[count:]) <= set(pairs[count - band * (band - 1) : count])
+    assert len(set(zip(pairs[::2], pairs[1::2], strict=True))) == len(pairs) // 2
+    assert len({a[:2] + b[:2] for a, b in pairs[:count]}) == 16
+    for j in range(0, 2 * band, 2):
+        block = pairs[count + j * band : count + (j + 2) * band]
+        for side in (0, 1):
+            children = Counter(
+                w[t::2] for pair in block[side::2] for w in pair for t in (0, 1)
+            )
+            assert len(children) == 4
+            assert len(set(children.values())) == 1
+
+
+def test_single_widest_crossing_tape() -> None:
+    count, band, fresh = 99, 8, 36
+    tape = [_band_word(2, i, count, band, fresh) for i in range(512)]
+    pairs = list(zip(tape[::2], tape[1::2], strict=True))
+    groups = list(zip(pairs[::2], pairs[1::2], strict=True))
+    names = (count + 1) // 2 + fresh + 1
+    assert len(set(pairs[:count])) == count
+    assert len(set(groups[:names])) == names
+    assert set(groups[names:]) == {groups[names - 1]}
+    assert set(pairs[count:]) <= set(pairs[count - band * (band - 1) : count])
+    child_order = list(dict.fromkeys(w[i::2] for w in tape for i in (0, 1)))
+    assert {w[i::2] for w in pairs[-1] for i in (0, 1)} == set(child_order[-2:])
