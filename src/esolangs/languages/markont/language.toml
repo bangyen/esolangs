@@ -12,16 +12,18 @@ archive_context = {}
 [ablations.probe_20261202]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 1358, unit = "chars" }
+source = { value = 1394, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "a BUY at 1 rested under each input makes a node's probe one SELL: 1358 chars against 1394 for SELL-then-BUY probes (n=4 parity); 2044 against 2104 at n=6 parity"
+notes = "a node probes its input with a SELL then a BUY at 1: 1394 chars (n=4 parity). A BUY at 1 rested under each input made the probe one SELL (1358 here), saving 6.36% and 7.15% over 200 random tables at n=7, 8 and 8.64% at n=12; it was retired. Dropping the lo sweep's BUY saves 8.85/9.25/9.71/9.85% at n=7/8/10/12 and 10.0-10.1% only from n=14"
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -29,7 +31,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1358
+size = 1394
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -38,7 +40,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 29038
+size = 31642
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -66,9 +68,9 @@ construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
 # At child depth d the sweep has at most c=min(2^d,2^(2^(n-d))-1)
-# nonzero symbols, C their sum. Start init with all n input BUYs counted:
-# 4n+7 steps including the root, halt and print. The node costs <=6, or
-# <=5 on the last bit. A high sweep costs <=3+c; a low sweep <=3+2c
+# nonzero symbols, C their sum. Init costs 3n+7 steps including the
+# root, halt and print. The node costs <=7, its probe a SELL then a BUY,
+# or <=6 on the last bit. A high sweep costs <=3+c; a low sweep <=3+2c
 # minus its missing input BUY. Either contributes <=2+2c since c>=1.
 # A direct equal-child trade costs just 5. The final one-leaf costs 5.
 #
@@ -91,7 +93,7 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C sums the maximum nonzero children at each depth" }
 
 [resource_evidence.workspace]
-# The book starts with both input bids. Charge every branch's reserved
+# The book starts with each input's bid at 9. Charge every branch's reserved
 # SELL at 9 and BUY at 7, then the probe and its chosen sweep. Unmatched
 # high sweeps add bids; each low-sweep nonmatch self-crosses. Read zeros
 # omit one initial bid, and untested ones maximize storage. The two
@@ -119,11 +121,11 @@ unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=22. S prices distinct nodes and swept children" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 26, "1" = 27, "2" = 27, "3" = 28, "4" = 36, "5" = 37, "6" = 46, "7" = 51 }, source_units = 782 }
-"00001100" = { commands_by_row = { "0" = 26, "1" = 27, "2" = 27, "3" = 28, "4" = 41, "5" = 42, "6" = 36, "7" = 37 }, source_units = 610 }
-"00110110" = { commands_by_row = { "0" = 43, "1" = 44, "2" = 46, "3" = 47, "4" = 53, "5" = 58, "6" = 56, "7" = 51 }, source_units = 1101 }
-"0110" = { commands_by_row = { "0" = 36, "1" = 41, "2" = 40, "3" = 35 }, source_units = 672 }
-"01101001" = { commands_by_row = { "0" = 52, "1" = 57, "2" = 56, "3" = 51, "4" = 56, "5" = 51, "6" = 50, "7" = 55 }, source_units = 1015 }
-"0110100110010110" = { commands_by_row = { "0" = 68, "1" = 73, "2" = 72, "3" = 67, "4" = 72, "5" = 67, "6" = 66, "7" = 71, "8" = 72, "9" = 67, "10" = 66, "11" = 71, "12" = 66, "13" = 71, "14" = 70, "15" = 65 }, source_units = 1358 }
-"1101001101101101" = { commands_by_row = { "0" = 67, "1" = 68, "2" = 70, "3" = 75, "4" = 59, "5" = 60, "6" = 62, "7" = 63, "8" = 71, "9" = 76, "10" = 74, "11" = 69, "12" = 64, "13" = 65, "14" = 67, "15" = 72 }, source_units = 1555 }
-"11111110" = { commands_by_row = { "0" = 34, "1" = 35, "2" = 35, "3" = 36, "4" = 46, "5" = 47, "6" = 55, "7" = 50 }, source_units = 1001 }
+"00000001" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 35, "5" = 36, "6" = 46, "7" = 51 }, source_units = 782 }
+"00001100" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 40, "5" = 41, "6" = 35, "7" = 36 }, source_units = 598 }
+"00110110" = { commands_by_row = { "0" = 42, "1" = 43, "2" = 45, "3" = 46, "4" = 53, "5" = 58, "6" = 56, "7" = 51 }, source_units = 1125 }
+"0110" = { commands_by_row = { "0" = 36, "1" = 41, "2" = 40, "3" = 35 }, source_units = 684 }
+"01101001" = { commands_by_row = { "0" = 52, "1" = 57, "2" = 56, "3" = 51, "4" = 56, "5" = 51, "6" = 50, "7" = 55 }, source_units = 1039 }
+"0110100110010110" = { commands_by_row = { "0" = 68, "1" = 73, "2" = 72, "3" = 67, "4" = 72, "5" = 67, "6" = 66, "7" = 71, "8" = 72, "9" = 67, "10" = 66, "11" = 71, "12" = 66, "13" = 71, "14" = 70, "15" = 65 }, source_units = 1394 }
+"1101001101101101" = { commands_by_row = { "0" = 66, "1" = 67, "2" = 70, "3" = 75, "4" = 58, "5" = 59, "6" = 61, "7" = 62, "8" = 71, "9" = 76, "10" = 74, "11" = 69, "12" = 63, "13" = 64, "14" = 67, "15" = 72 }, source_units = 1603 }
+"11111110" = { commands_by_row = { "0" = 32, "1" = 33, "2" = 33, "3" = 34, "4" = 45, "5" = 46, "6" = 55, "7" = 50 }, source_units = 1001 }

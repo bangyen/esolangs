@@ -1,10 +1,10 @@
 """Markont template: one block per decision node, crossed in by sweeps.
 
 Input i is ``BUY<x>Xi LIMIT9``: a resting BUY at 9 when the bit is 1.  The
-init block sets every Xi to 5 and rests a BUY at 1 under each input, then
-activates the root.  A node's block deactivates its own symbol, leaves a
-SELL at 9 on its one-child and a BUY at 7 on its zero-child, and probes its
-input: ``SELL1Xi LIMIT1`` takes the highest BUY, 9 if the bit is 1, else 1.
+init block sets every Xi to 5, then activates the root.  A node's block
+deactivates its own symbol, leaves a SELL at 9 on its one-child and a BUY at
+7 on its zero-child, and probes its input: ``SELL1Xi LIMIT1`` takes the
+highest BUY (9 if the bit is 1), else rests and ``BUY1Xi LIMIT1`` trades at 1.
 Level i's hi block (Xi > 8) BUYs at 9 on every child symbol of the level,
 crossing only the pending SELL; its lo block (Xi < 2) SELLs then BUYs at 1,
 crossing only the pending BUY (7) and otherwise trading with itself (1).
@@ -16,7 +16,7 @@ equal children activates the child without reading its input.  Each node
 is one block, so equal subtables share by name.
 
 Size:
-    n=4 parity: 1,358 chars; n=10 random 1847: 29,038 chars.
+    n=4 parity: 1,394 chars; n=10 random 1847: 31,642 chars.
 """
 
 import re
@@ -120,7 +120,7 @@ def _parts(truth_table: str) -> list[str | InputSlot]:
     head = _trade(init, 1)
     parts: list[str | InputSlot] = [f"when({init}<1){{{head}"]
     for x in inputs:
-        parts += [f"{_trade(x, 5)}{_order('BUY', x, 1)}BUY", _INPUT, f"{x} LIMIT9"]
+        parts += [f"{_trade(x, 5)}BUY", _INPUT, f"{x} LIMIT9"]
     root = ids[0][0]
     parts.append((activate(0, root) or "BUY0O LIMIT0") + "}")
     for depth in range(n):
@@ -137,7 +137,7 @@ def _parts(truth_table: str) -> list[str | InputSlot]:
                         name = ref(depth + 1, child)
                         body += _order(side, name, price)
                         children[name] = None
-                body += _order("SELL", x, 1)
+                body += _order("SELL", x, 1) + _order("BUY", x, 1)
             parts.append(f"when({me}>6){{{body}}}")
         if children:
             hi = "".join(_order("BUY", c, 9) for c in children)

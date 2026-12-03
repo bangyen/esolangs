@@ -44,8 +44,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     root = blocks[0][3][-1][0][1]
     # One bit per price, two empty market counts per book, two halt flags,
     # and two extra price bits per input set to 5. Init starts with every
-    # input BUY present: one bid at 1 and one at 9 cost seven bits.
-    fixed = 3 * symbols + 9 * n + 2
+    # input's bid at 9 present: five bits.
+    fixed = 3 * symbols + 7 * n + 2
     if root not in nodes:
         one = bool(blocks[0][3][-1][1])
         return {"W": fixed + 2 * one + active + cursors[0]}
@@ -77,15 +77,18 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
                 (tail, balance, max(peak, balance + 5), zeros, active, cursor)
             )
         else:
-            children = {buy: child for (buy, child, _), _ in orders[2:-1]}
+            # The probe is the closing SELL and BUY at 1 on the input.
+            children = {buy: child for (buy, child, _), _ in orders[2:-2]}
             high, low = children.get(False), children.get(True)
             balance += 5 * (high is not None) + 4 * (low is not None)
             peak = max(peak, balance)
             for low_bit, target in ((False, high), (True, low)):
                 sweep = sweeps[tail, low_bit]
-                start = balance - (2 if low_bit else 5)
-                # The probe took a bid, then the reset transiently bids at 5.
-                top = max(peak, start + 4)
+                # The probe's SELL takes the bid at 9 and its BUY rests a
+                # two-bit bid at 1, or the SELL rests at 1 and the BUY takes
+                # it. Then the reset transiently bids at 5.
+                start = balance - (0 if low_bit else 3)
+                top = max(peak, start + 4, balance + 2 * low_bit)
                 if low_bit:
                     # A match replaces bid 7 by bid 1. Other SELL/BUY pairs
                     # cost two transient bits, already covered by the reset.
@@ -157,11 +160,14 @@ def _priciest(prices: Counter[int], count: int) -> int:
 def _pair_prices(widths: Counter[int], probe: int, leaf: int) -> Counter[int]:
     prices: Counter[int] = Counter()
     for left, count in widths.items():
-        prices[24 + probe + left] += count  # zero, child
-        prices[23 + probe + left] += count  # child, zero
+        # An unequal pair probes with SELL then BUY at 1: 11 + probe each.
+        prices[35 + 2 * probe + left] += count  # zero, child
+        prices[34 + 2 * probe + left] += count  # child, zero
         prices[23 + 2 * left] += count - int(left == leaf)  # equal internal children
         for right, other in widths.items():
-            prices[35 + probe + left + right] += count * (other - int(left == right))
+            prices[46 + 2 * probe + left + right] += count * (
+                other - int(left == right)
+            )
     return prices
 
 
@@ -204,7 +210,7 @@ def _size_bound(n: int) -> int:
         return own + pairs + sweeps + leaf * (58 + 3 * last)
 
     setup = 56 + 3 * name_width(n + 1) + 2 * name_width(root)
-    setup += sum(count * (45 + 4 * w) for w, count in _width_counts(1, n).items())
+    setup += sum(count * (34 + 3 * w) for w, count in _width_counts(1, n).items())
     upper = sum(
         layer(d, p, c, leaf=True, relaxed=True)
         for d, (p, c) in enumerate(pairwise(caps))
