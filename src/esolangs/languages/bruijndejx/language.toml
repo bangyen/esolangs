@@ -83,10 +83,11 @@ cases = [
     { through = 12, expression = "5T/4+107-32⌊n/12⌋" },
     { through = 16, expression = "11T/16+2635" },
     { through = 18, expression = "25T/32-6482" },
-    { expression = "5T+23" },
+    { expression = "S" },
 ]
+source_terms = { names = ["S"], provider = "esolangs.languages.bruijndejx.proof_formulas:size_terms" }
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact(n≤18)" }

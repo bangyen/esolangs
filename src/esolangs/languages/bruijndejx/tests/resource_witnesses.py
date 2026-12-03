@@ -2,7 +2,7 @@
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Reach the exhaustive source-size maxima."""
+    """Attain the proved maxima through eighteen inputs."""
     size = (
         "10",
         "1110",
@@ -24,7 +24,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         if n >= 8:
             paired = [b + paired[(i + 1) % len(paired)] for i, b in enumerate(paired)]
         return ("".join(paired),)
-    if 13 <= n <= 18:
+    if 13 <= n <= 20:
         blocks = [f"{value:08b}" for value in range(256)]
         paired = [block + blocks[(i + 1) % 256] for i, block in enumerate(blocks)]
         # Twenty smaller residuals are named first. Give the next 31 exactly

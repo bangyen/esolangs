@@ -1,7 +1,9 @@
-"""Exact workspace of the generated decision tree."""
+"""Size and workspace of the generated decision tree."""
 
 from collections import defaultdict
+from itertools import pairwise
 
+from esolangs.languages.bruijndejx.generator import _name_length
 from esolangs.languages.bruijndejx.interpreter import _PRIM, _advance, _parse
 
 type _Triple = tuple[int, int, int]
@@ -61,3 +63,40 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
             next_term, next_env, args = cells[args]
             pending.append(((next_term, next_env, 0), peak))
     return {"P": maximum}
+
+
+def size_terms(n: int, _: str) -> dict[str, int]:
+    """Price shared declarations against the number of distinct child edges."""
+    caps = []
+    masks = 4
+    for height in range(1, n + 1):
+        positions = 1 << (n - height)
+        caps.append(min(positions, masks))
+        masks = min(positions, masks * masks)
+    issued = 0
+    widths = []
+    for children, parents in pairwise(caps):
+        issued += min(children, parents)
+        widths.append(_name_length(issued - 1))
+
+    # With c children, p parents and s shared names, named edges number
+    # at most 2p-c+s. Each costs w+1, each declaration w+2. Substituting
+    # s <= p-|p-c| leaves (4w+5)p-(w+1)c-(2w+3)|p-c|.
+    # Sum this over count thresholds: p, c become bits and |p-c| counts
+    # thresholds where the bits differ. Maximize at each threshold.
+    total = 46  # Both headers and six three-char leaves across all two-row bodies.
+    previous = 0
+    for threshold in sorted(set(caps)):
+        absent = 0
+        present = 2 if caps[0] >= threshold else None
+        for cap, width in zip(caps[1:], widths, strict=True):
+            same = 3 * width + 4
+            take = absent + 2 * (width + 1)
+            if present is not None:
+                take = max(take, present + same)
+                absent = max(absent, present - same)
+            present = take + 2 if cap >= threshold else None
+        best = absent if present is None else max(absent, present)
+        total += (threshold - previous) * best
+        previous = threshold
+    return {"S": min(total, 5 * (1 << n) + 23)}
