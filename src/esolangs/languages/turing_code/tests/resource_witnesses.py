@@ -3,6 +3,7 @@
 import itertools
 import random
 
+from esolangs.languages.turing_code.generator import _reversed_order
 from esolangs.languages.turing_code.proof_formulas import (
     _packed_cost,
     full_depth,
@@ -70,10 +71,54 @@ def _skewed(m: int) -> str:
     return "".join(map(str, rows))
 
 
+def _wide_pairs(m: int) -> str:
+    """Construct tapes with long codes and many distinct blocks at competing depths."""
+    wide = [(8 + i, 8 + (i + shift) % 8) for shift in range(8) for i in range(8)]
+    pairs = [(i, i + 1) for i in range(0, 8, 2)] + wide
+    count = 1 << (m - 3)
+    if m == 12:
+        pairs.append((0, 8))
+        pairs.extend(itertools.islice(itertools.cycle(wide[4:]), count - len(pairs)))
+    elif m == 13:
+        pairs[12:12] = [(i // 8, 8 + i % 8) for i in range(31)]
+        # Code 100 is the only three-digit tape code. Pair it both ways
+        # with cheaper codes so that packing once more costs extra rules.
+        top = wide[-1]
+        pairs.append(top)
+        for other in wide[8:-1]:
+            pairs.extend((other, top, top, other))
+        pairs.extend([top] * (count - len(pairs)))
+    elif m == 14:
+        mixed = [(i // 8, 8 + i % 8) for i in range(64)]
+        mixed.extend((8 + i % 8, i // 8) for i in range(36))
+        pairs[12:12] = mixed
+        wide = wide[8:]
+        for j in range(count - len(pairs)):
+            shift = (j % 2) * (1 + j // (2 * len(wide)))
+            pairs.append(wide[(j // 2 + shift) % len(wide)])
+    else:
+        pairs = [(i, j) for i in range(16) for j in range(16) if min(i, j) < 8]
+        pairs.extend(wide)
+        # At 15 keep both masks wide. From 16 every three-digit
+        # pair is available. Cycle offsets twice to inhibit deeper packing.
+        alphabet = wide if m == 15 else pairs[98:]
+        size = len(alphabet)
+        square = size**2
+        for j in range((count - len(pairs)) // 4):
+            for code in (j % square, (j + 1 + j // square) % square):
+                offset, index = divmod(code, size)
+                pairs.extend((alphabet[index], alphabet[(index + offset) % size]))
+    masks = [mask for pair in pairs for mask in pair]
+    order = _reversed_order(m - 2)
+    return "".join(str(masks[pos] >> bit & 1) for bit in range(4) for pos in order)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     _, m = size_and_inputs(n)
     tables = [parity, _balanced(m) * (1 << (n - m))]
-    if full_depth(m) >= 2:
+    if 12 <= m <= 22:
+        tables.append(_wide_pairs(m) * (1 << (n - m)))
+    elif full_depth(m) >= 2:
         tables.append(_skewed(m) * (1 << (n - m)))
     return tuple(tables)

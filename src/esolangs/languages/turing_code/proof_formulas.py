@@ -105,6 +105,36 @@ def full_depth(m: int) -> int:
     return depth
 
 
+def _pair_ceiling(m: int) -> int:
+    """Price depths two and three jointly by the distinct eight-row blocks."""
+    base = _packed_cost(m, 2)
+    cells = 1 << (m - 3)
+
+    def prices(pairs: int) -> tuple[int, int]:
+        # The first four pairs use only narrow masks. After all 64
+        # wide-wide pairs, each extra pair needs another narrow occurrence.
+        shallow = base - max(0, pairs - 68)
+        digits = len(str(pairs + 22))  # 16 masks, 4 lower blocks, 2 bits
+        fixed = 265 + 6 * (digits - 1)
+        lower = 20 * (18 + 4 * digits) + 4 * (1 + digits) + 32 * digits
+        widths = _digits_through(pairs + 1) - 2
+        top = pairs * (12 + 2 * digits) + 2 * widths
+        tape = cells + widths + (cells - pairs) * len(str(pairs + 1))
+        return shallow, fixed + lower + top + tape
+
+    # The shallow price decreases and the deep price increases. Their
+    # minimum peaks on one side of the first crossing or at an endpoint.
+    low, high = 1, min(256, cells)
+    while low < high:
+        mid = (low + high) // 2
+        shallow, deep = prices(mid)
+        if deep < shallow:
+            low = mid + 1
+        else:
+            high = mid
+    return max(min(prices(low)), min(prices(max(1, low - 1))))
+
+
 def size_and_inputs(n: int) -> tuple[int, int]:
     """Maximum size and the projected input count that attains it."""
     return max(
@@ -113,7 +143,10 @@ def size_and_inputs(n: int) -> tuple[int, int]:
             + 2 * n
             + 2 * (n - m)
             + 51 * (m < n)
-            + min(_packed_cost(m, d) for d in range(full_depth(m) + 1)),
+            + min(
+                _pair_ceiling(m) if d == 2 else _packed_cost(m, d)
+                for d in range(full_depth(m) + 1)
+            ),
             m,
         )
         for m in range(1, n + 1)

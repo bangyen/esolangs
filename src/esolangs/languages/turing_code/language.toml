@@ -105,10 +105,32 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # Complete each dictionary by appending absent codes to its level:
 # earlier references never narrow. Tape codes follow first appearance:
 # each once, then every other cell on the widest. The race visits every
-# depth whose alphabet fits. From n=10 a random fill over the widest
-# depth-2 or depth-3 codes keeps the next level's pairs distinct; at
-# n=12..15 every fill tried lets deeper packing pay (best 0.7-7.5% under).
-# The witness balances both ways of halving the next level's distinct
+# depth whose alphabet fits. A random fill over the widest
+# codes suffices at n=10,11. At n=15..22 list all 256 mask pairs once,
+# then cycle offsets between wide tape codes twice to keep deeper packing costly.
+# At 12 inputs equality at depth two needs all 16 masks. Codes 2..9
+# must appear just once, before any repeats or wider codes. Thus the
+# first four adjacent pairs use up all eight narrow codes and the rest
+# allow only 8² wide pairs. At depth three, complete to 68 top codes,
+# 16 masks and four pairs. Lower codes have at most two digits. The
+# fixed rules cost 271, the lower levels at most 116+480, and the top
+# rules 12*68+2*(2*68-8)+4*68. Tape costs at most 3*512-8.
+# Total 3739 is below 3755 at depth two, before the common header.
+# One extra narrow occurrence reaches 3754 and preserves all inputs.
+# At 13 inputs, beating 6827-31 requires at most 38 narrow occurrences,
+# giving at most 64+38-4=98 pairs. All top tape codes then have at
+# most two digits. Even at 98 codes the depth-three price is only 6193:
+# fixed and lower rules 277+136+576, top 12*98+2*188+6*98, tape 3*1024-8.
+# At 14 inputs let u count occurrences of codes 2..9. At depth two
+# the same full-dictionary price is at most 12971-(u-8). To exceed
+# 12871 needs u<=107. The first four pairs are all narrow, so at most
+# 64+107-4=167 distinct pairs reach depth three. Codes 2..168 cost
+# 395 digits together. Lower codes need at most three digits. The
+# fixed and lower rules cost at most 277+136+576; top rules at most
+# 12*167+2*395+6*167. Tape costs at most 4*2048-106 (8 one-digit and
+# 90 two-digit codes precede the first three-digit code). Total 12871.
+# The witness spends 100 extra narrow occurrences and ties this ceiling.
+# The balanced witness at smaller arities balances both ways of halving the next level's distinct
 # blocks, saturating every earlier price. At that next level all lower
 # dictionaries remain full. In sorted order the two old entries paired
 # with new code i have codes <= 2i+1 (hence at most one more digit).
@@ -117,11 +139,11 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # at most one write, shorter than any full one-input dictionary.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]
-arities = [1, 2, 3, 4, 5, 6, 7, 10, 16]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+arities = [1, 2, 3, 4, 5, 6, 7, 10, 12, 13, 14, 15, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=11 and at n=16. S prices full dictionaries and first-appearance tape codes" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=22. S prices full dictionaries and first-appearance tape codes" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
