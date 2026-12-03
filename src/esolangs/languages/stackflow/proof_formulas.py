@@ -1,6 +1,8 @@
 """Emitted rule counts and peak stack payload for StackFlow diagrams."""
 
+from collections import Counter
 from functools import cache
+from itertools import pairwise
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.stackflow.interpreter import _flat, _Image
@@ -59,22 +61,35 @@ def level_caps(n: int) -> list[int]:
 def size_terms(n: int, _: str) -> dict[str, int]:
     """Bound rule copies by distinct subtables and incoming edges per side."""
     caps = level_caps(n)
-    rank = 0
-    width, capacity, end = 1, 88, 88
-    widths = []
-    for nodes in reversed(caps):
-        rank += nodes
-        while rank > end:
-            width += 1
-            capacity *= 88
-            end += capacity
-        widths.append(width)
-    widths.reverse()
-    rules = 0
-    for h, nodes in enumerate(caps, 1):
-        copies = 1 if h == n else 2 * min(nodes, caps[h])
-        child = widths[h - 2] if h > 1 else 1
-        rules += copies * (39 + widths[h - 1] + 2 * child + len(str(h + 2)))
+    copies = [2 * min(c, p) for c, p in pairwise(caps)] + [1]
+    rules = sum(r * (42 + len(str(h + 2))) for h, r in enumerate(copies, 1))
+    frequencies: Counter[int] = Counter()
+    for h, nodes in enumerate(caps):
+        incoming = 1  # initial root
+        if h + 1 < n:
+            parents = copies[h + 1]
+            # Two copies per pair; C² pairs spell two internal children,
+            # 4C pairs spell one (either bit leaf on either side).
+            both = min(parents, 2 * nodes * nodes)
+            incoming = 2 * both + min(parents - both, 8 * nodes)
+        # Pad to the level cap, then balance the spelling counts. Moving
+        # one use from a common name to a rarer one can only raise the
+        # minimum naming cost, even when names from all levels compete.
+        count, extra = divmod(copies[h] + incoming, nodes)
+        frequencies[count] += nodes - extra
+        frequencies[count + 1] += extra
+    width, left, capacity = 1, 88, 88
+    for count in sorted(frequencies, reverse=True):
+        names = frequencies[count]
+        while names:
+            take = min(left, names)
+            rules += take * count * (width - 1)
+            names -= take
+            left -= take
+            if not left:
+                width += 1
+                capacity *= 88
+                left = capacity
     # Four fixed stacks (63, 59, 59, 71 chars), n input stacks (85),
     # n slots, separators, and two occurrences of each heading number.
     fixed = 252 + 89 * n + 2 * (n + 3)

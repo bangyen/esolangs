@@ -17,7 +17,7 @@ popping an added stack holding only a halt symbol.
 Size:
     One rule per node per continuation stack it is pushed onto, about 45
     chars each, and one stack definition per read input.
-    n=4 parity: 1,207 chars; n=10 random 1847: 13,724 chars.
+    n=4 parity: 1,207 chars; n=10 random 1847: 13,444 chars.
 """
 
 from collections.abc import Iterator
@@ -113,7 +113,17 @@ def _layout(truth_table: str) -> TemplateLayout:
     for sub in order:
         for stack, child in zip((1, 2), kids[sub], strict=True):
             on.setdefault(child, set()).add(stack)
-    name = dict(zip(order, _names(), strict=False)) | {bit: bit for bit in "01"}
+    ranked = order
+    if len(order) > len(_POOL):
+        # Each copied rule spells its own name and both children. The root
+        # also occurs in the initial stack. See [ablations.frequency_names_20261202].
+        counts = {sub: len(on[sub]) + int(sub == table) for sub in order}
+        for sub, children in kids.items():
+            for child in children:
+                if child in counts:
+                    counts[child] += len(on[sub])
+        ranked = sorted(order, key=counts.__getitem__, reverse=True)
+    name = dict(zip(ranked, _names(), strict=False)) | {bit: bit for bit in "01"}
 
     rules: dict[int, list[str]] = {1: ["`h`: halt"], 2: ["`h`: halt"]}
     for bit in "01":

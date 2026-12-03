@@ -23,6 +23,17 @@ audited = 2026-12-02
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "rules only on the stacks a node is pushed onto, constant subtables as leaves at any depth: 5069 chars against 8039 for a quasi-reduced diagram with every rule on both continuation stacks (n=8 random 1847); 13724 against 24278 at n=10"
 
+[ablations.frequency_names_20261202]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 13444, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+notes = "Minimal symbol spelling: count occurrences when names span widths and assign shortest names first by frequency. Exchanging an inverted pair never increases size; 13444 chars against 13724 in diagram order. Both spellings total 202526 chars and 13440 row commands at n=3."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -43,7 +54,7 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 13724
+size = 13444
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
@@ -94,15 +105,16 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # Each continuation stack receives at most one child per parent. Heights
 # with 2^h >= n/2 sum to <=4T/n nodes by positions; below them the mask
 # counts at least double each level and sum to <=2 sqrt(T). Thus O(T/n)
-# rules of O(n) characters suffice. Through n=8 every name is one letter.
-# Cyclic pairs cover both sides; fill remaining parents with unused pairs.
+# rules of O(n) characters suffice. The most frequent names are shortest.
+# Balancing each level's spelling counts maximizes the optimal naming
+# cost. Complete and partial cyclic shifts attain it through n=19.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=8. S counts distinct subtables and incoming edges" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=19. S prices rule copies and symbol frequencies" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }
