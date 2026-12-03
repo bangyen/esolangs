@@ -104,7 +104,7 @@ exact = [1, 2]
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1..2. K bounds crossed pairs and B bounds address width" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1..2. K bounds crossings, B address width" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11571, "1" = 11571, "2" = 11571, "3" = 11571, "4" = 11656, "5" = 11656, "6" = 11741, "7" = 11791 }, source_units = 2563 }

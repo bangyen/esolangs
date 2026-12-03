@@ -106,3 +106,19 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
             else:
                 assert machine.halted
                 assert io.getvalue() == str(g._LEAVES.index(code))
+
+
+def test_source_length_limits_path_crossings() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        workspace_terms,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
+        resource_tables,
+    )
+
+    _, largest, crossed = resource_tables(5)
+    for table, expected in ((largest, 0), (crossed, 2)):
+        assert workspace_terms(5, yayimhere_like_esolang_ii(table))["K"] == expected
