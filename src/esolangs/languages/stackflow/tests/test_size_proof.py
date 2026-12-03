@@ -291,3 +291,62 @@ def test_level_price_across_first_name_width_threshold() -> None:
     ceiling = _level_price_ceiling(len(sizes), sum(sizes))
     assert len(stackflow(_cyclic_table(sizes))) == 7553
     assert ceiling == 7606
+
+
+def _flat_plateau_rules(sizes: list[int], start: int, stop: int) -> int:
+    """Price a cyclic plateau after omitting up to two leaf pairs."""
+    width = sizes[start]
+    doubles = 2 * sizes[stop] - width
+    counts = Counter({2: sum(sizes[stop:]) + width - doubles, 4: doubles})
+    # Spread the double definitions on alternate cycle edges at the
+    # top transition; every further equal-width layer has six mentions.
+    quotient, extra = divmod(2 * doubles, width)
+    counts[4 + quotient] += width - extra
+    counts[5 + quotient] += extra
+    counts[6] += (stop - start - 2) * width
+    children = sizes[start - 1]
+    assert children <= width <= children**2
+    quotient, extra = divmod(2 * width, children)
+    counts[2 + 2 * quotient] += children - extra
+    counts[4 + 2 * quotient] += extra
+    for nodes in sizes[: start - 1]:
+        counts[2 + 4 * (nodes + 2)] += nodes
+    assert sum(counts.values()) == sum(sizes)
+
+    copies = [2 * min(c, p) for c, p in pairwise(sizes)] + [1]
+    rules = sum(r * (42 + len(str(h + 2))) for h, r in enumerate(copies, 1))
+    threshold = 0
+    for width in range(1, 63):
+        threshold += 88**width
+        if threshold >= sum(sizes):
+            break
+        skip = threshold
+        for frequency, nodes in sorted(counts.items(), reverse=True):
+            taken = min(skip, nodes)
+            rules += (nodes - taken) * frequency
+            skip -= taken
+    return rules
+
+
+def test_plateau_rounding_moves_leaf_pairs() -> None:
+    sizes = [2, 12, 47, 47, 47, 32, 16, 8, 4, 2, 1]
+    assert _flat_plateau_rules(sizes, 2, 5) + 1391 == len(
+        stackflow(_cyclic_table(sizes))
+    )
+    supply = sum(88**i for i in range(1, 64))
+    for n in (416, 418, 422, 428, 432, 440, 452, 478, 496):
+        width = _required_width(n, supply)
+        sizes = [min(cap, width) for cap in level_caps(n)]
+        start = sizes.index(width)
+        stop = start + sizes.count(width)
+        excess = sum(sizes) - supply
+        assert 0 < excess <= 2
+        previous = sizes.copy()
+        for i in range(start, start + excess):
+            previous[i] -= 1
+        sizes[start - 1] -= excess
+        witness = _flat_plateau_rules(sizes, start, stop)
+        assert witness == _rule_size(sizes)
+        assert witness > _rule_size(previous)
+        if n == 416:
+            assert witness - _rule_size(previous) == 220

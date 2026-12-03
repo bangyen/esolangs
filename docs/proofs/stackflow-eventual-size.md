@@ -256,3 +256,25 @@ eligible interval. Within a constant-price band this ratio is monotone,
 so only band boundaries and the whole interval need pricing. The
 threshold sum likewise changes only at mask capacities and powers of
 two. Both sums use integer arithmetic even at unmaterializable arities.
+
+**Rounding the plateau.** When the clipped capacities exceed S by one
+or two names, the bottom of a full mask family offers another place to
+remove them. Its last two pairs are (0,1) and (1,0); neither mentions an
+internal child. Omit the required pairs there and leave the entire
+plateau at its peak width. At 416 inputs both the old and new profiles
+attain the maximum rule count. The new profile attains a source length
+220 characters above the ceiling for the old profile.
+
+To price the lower edge of the plateau, pad each name to two definitions
+and each distinct parent to two rule copies. With c names and p parents
+the padded frequencies are even; their sum is at most twice c plus
+twice the internal mentions among p ordered pairs. Balance the counts
+in pairs before assigning widths. For the cyclic witness the w parents
+at the bottom of the plateau are all doubly defined. Their shifts give
+each child either ⌊2w/c⌋ or ⌈2w/c⌉ incoming mentions per copy, attaining
+this bound when c≤w≤c². The even-then-odd ordering balances the upper
+edge. The complete mask layers below keep all their internal references.
+
+The symbolic histogram certifies a larger fixed-profile maximum this
+way at arities 416, 418, 422, 428, 432, 440, 452, 478 and 496. Comparison
+with the unrestricted ceiling still has to account for other profiles.

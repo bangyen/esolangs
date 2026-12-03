@@ -87,9 +87,13 @@ def _rule_size(caps: list[int], split: int = -1, least: int = 0) -> int:
         # one use from a common name to a rarer one can only raise the
         # minimum naming cost, even when names from all levels compete.
         slots = 1 << (n - h - 1)
+        if h + 1 < n:
+            # Giving each name two definitions and every distinct parent
+            # two copies makes all padded frequencies even. Each pair
+            # then contributes once per copy to each internal child.
+            slots = min(slots, nodes + _mentions(caps[h + 1], nodes))
         if copies[h] + incoming >= 2 * slots:
-            # Each occurrence supports at most one definition and one
-            # incoming mention. Balance integer occurrences before doubling.
+            # Both bounds balance integer counts before doubling.
             count, extra = divmod(slots, nodes)
             frequencies[2 * count] += nodes - extra
             frequencies[2 * count + 2] += extra
