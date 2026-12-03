@@ -156,7 +156,9 @@ def test_clipped_cyclic_width_attains_the_copy_limit() -> None:
         assert len(definitions) == 2 * (supply - width) + 1
 
 
-def _cyclic_table(sizes: list[int]) -> str:
+def _cyclic_table(
+    sizes: list[int], interface: tuple[int, list[tuple[int, int]]] | None = None
+) -> str:
     children = ["01", "10"]
     for i, (count, parents) in enumerate(pairwise(sizes)):
         if i and sizes[i - 1] == count and parents < count:
@@ -164,9 +166,14 @@ def _cyclic_table(sizes: list[int]) -> str:
             children = children[::2] + children[1::2]
         rows = len(children[0])
         children.extend(("0" * rows, "1" * rows))
+        pairs = (
+            interface[1]
+            if interface is not None and i == interface[0]
+            else islice(_pairs(count, parents), parents)
+        )
         children = [
             "".join(a + b for a, b in zip(children[left], children[right], strict=True))
-            for left, right in islice(_pairs(count, parents), parents)
+            for left, right in pairs
         ]
     (table,) = children
     return table
@@ -193,3 +200,63 @@ def test_plateau_crosses_three_character_names() -> None:
     second = (7755 - 72) * 6 + 34 * 5 + 30 * 4 + 93 * 2
     third = 93 * 2 + 3 * 4
     assert _rule_size(sizes) == base + second + third
+
+
+def test_first_capped_spelling() -> None:
+    n = 415
+    caps = level_caps(n)
+    children, slots = caps[7:9]
+    short = sum(88**width for width in range(1, 63))
+    excess = sum(caps) - short - 88**63
+    full = _rule_size(caps)
+    caps[8] = slots - short
+    threshold = _rule_size(caps)
+    caps[8] = slots - excess
+    rules = _rule_size(caps)
+    assert 0 < short < excess < slots // 2
+    assert threshold == rules
+    assert full - 86 * (excess - short) < rules
+
+    shifts, remainder = divmod(slots, children)
+    # Exclude zero, half-turn, and both orientations of the partial shift.
+    opposite = -(-excess // children)
+    assert 0 < remainder < children
+    assert 2 * opposite + 1 <= shifts < children - 4
+    # Independent witness histogram: every mask below the interface is
+    # fully covered; the balanced interface receives two mentions per edge.
+    counts = Counter({2: sum(caps[9:]) + caps[8] - excess, 4: excess})
+    for count in caps[:7]:
+        counts[2 + 4 * (count + 2)] += count
+    uses, extra = divmod(2 * slots, children)
+    counts[2 + uses] += children - extra
+    counts[3 + uses] += extra
+    assert sum(counts.values()) == short + 88**63
+    digits = 0
+    capacity = 0
+    for width in range(1, 63):
+        capacity += 88**width
+        skip = capacity
+        for frequency, count in sorted(counts.items(), reverse=True):
+            used = min(skip, count)
+            digits += frequency * (count - used)
+            skip -= used
+    copies = [2 * min(c, p) for c, p in pairwise(caps)] + [1]
+    assert rules == digits + sum(
+        r * (42 + len(str(h + 2))) for h, r in enumerate(copies, 1)
+    )
+    fixed = 252 + 89 * n + 2 * (n + 3) + 4 * (26 + 2 * len(str(n + 4)))
+    fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
+    assert size_terms(n, "")["S"] == fixed + rules
+
+
+def test_compressed_reverse_pairs_attain_spelling() -> None:
+    sizes = level_caps(10)
+    sizes[2] -= 10
+    shifts = (1, -1, 3, -3, 4, -4, 5, -5, 6)
+    pairs = [(i, (i + shift) % 14) for shift in shifts for i in range(14)]
+    pairs.extend([(0, 2), (1, 3)])
+    removed = {(b, a) for a, b in pairs[:10]}
+    table = _cyclic_table(sizes, (1, [pair for pair in pairs if pair not in removed]))
+    assert len(stackflow(table)) == 13992
+    assert _rule_size(sizes) + 1298 == 13992
+    assert len(_diagram(table)[0]) == sum(sizes)

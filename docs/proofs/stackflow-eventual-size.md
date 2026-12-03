@@ -185,3 +185,43 @@ Thus both levels attain their total mention allowances. Their sixteen
 names fit among the 88 shortest, even after balancing within each
 level, since every other name has at most six mentions. This proves
 attainment across every name-width threshold.
+
+**First arity above the name supply.** At 415 inputs the nine-input
+level has L positions and the eight-input level has c distinct
+nonconstant masks. Write D for the excess of the sum of the level
+capacities over S, and Q for the supply of names shorter than 63.
+Clip the nine-input level to w=L−D, leaving every other level full.
+
+For the upper bound first allow up to L−Q names at this level and
+full capacity elsewhere. Its L occurrences supply at most two
+mentions each. For any cap between w and L−Q, balancing occurrences
+gives at least Q names with four mentions and all others two.
+Increasing the cap splits a four into two twos. The Q most frequent
+names can still have the same frequencies, and all remaining mentions
+cost width 63 in the ceiling, including any padding beyond S names.
+Rule counts and every other level's mention allowances are unchanged.
+The ceiling at L−Q therefore equals the clipped price.
+
+If the nine-input level is wider than L−Q, its excess over w is at
+least D−Q. The peak-width inequality forces at least 2(D−Q) missing
+rule copies relative to the clipped diagram. The full capacities also
+have this same maximum copy count because only the two adjacent
+narrower levels determine the copies at the peak and immediately
+below it. Each missing rule costs at least 43 characters. Subtracting
+86(D−Q) from the full-capacity ceiling puts this case below the
+clipped price, as checked by the integer certificate.
+
+To attain that price, write L=qc+r. Take q distinct complete cyclic
+shifts on the c children and r pairs (i,i+r mod c), 0≤i<r. The
+partial shift balances the endpoint counts. Include ⌈D/c⌉ opposite
+shift pairs among the complete shifts, avoiding zero, the half-turn,
+and the partial shift and its reverse. The certificate checks there
+is room for these shifts and a spare complete one. Choose D pairs
+of reversed edges. Replace each pair by one orientation defined on
+both stacks. This preserves its two mentions of each endpoint and
+leaves exactly w distinct parents. Put the D retained orientations
+first: the partial cyclic shift at the next level places exactly
+those names on both stacks. The spare complete shift keeps all c
+children defined on both stacks. The eight-input names now have
+balanced mention counts, the nine-input names have frequencies two
+and four, and all other levels attain the full cyclic counts.

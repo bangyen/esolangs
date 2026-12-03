@@ -100,7 +100,7 @@ def _rule_size(caps: list[int], split: int = -1, least: int = 0) -> int:
         names = frequencies[count]
         while names:
             take = min(left, names)
-            rules += take * count * (width - 1)
+            rules += take * count * (min(width, 63) - 1)
             names -= take
             left -= take
             if not left:
@@ -138,6 +138,10 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         # Padding to the first exact arity adds at least four per input.
         return {"S": min(ceiling, _finite_ceiling(n, supply, extra))}
     caps = level_caps(n)
+    if n == 415:
+        # Only the nine-input level overflows. Reversed pairs compressed
+        # into double definitions attain this clipped price (StackFlow proof).
+        caps[8] -= sum(caps) - sum(88**width for width in range(1, 64))
     rules = _rule_size(caps)
     for h in range(1, n - 1):
         cap, half = caps[h], caps[h + 1]
