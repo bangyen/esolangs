@@ -14,14 +14,14 @@ folding_constant = "a constant table prints its bit; any other is one literal, w
 folds_without_tree = true
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 43, "5" = 43, "6" = 43, "7" = 43 }, source_units = 90 }
+"00000001" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37 }, source_units = 79 }
 "00001100" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 89 }
 "00110110" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 43, "5" = 43, "6" = 43, "7" = 43 }, source_units = 89 }
-"0110" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31 }, source_units = 81 }
-"01101001" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 43, "5" = 43, "6" = 43, "7" = 43 }, source_units = 90 }
-"0110100110010110" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 55, "3" = 55, "4" = 55, "5" = 55, "6" = 55, "7" = 55, "8" = 55, "9" = 55, "10" = 55, "11" = 55, "12" = 55, "13" = 55, "14" = 55, "15" = 55 }, source_units = 101 }
+"0110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27 }, source_units = 73 }
+"01101001" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37 }, source_units = 79 }
+"0110100110010110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 47, "3" = 47, "4" = 47, "5" = 47, "6" = 47, "7" = 47, "8" = 47, "9" = 47, "10" = 47, "11" = 47, "12" = 47, "13" = 47, "14" = 47, "15" = 47 }, source_units = 83 }
 "1101001101101101" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 55, "3" = 55, "4" = 55, "5" = 55, "6" = 55, "7" = 55, "8" = 55, "9" = 55, "10" = 55, "11" = 55, "12" = 55, "13" = 55, "14" = 55, "15" = 55 }, source_units = 102 }
-"11111110" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 43, "5" = 43, "6" = 43, "7" = 43 }, source_units = 89 }
+"11111110" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37 }, source_units = 78 }
 
 [ablations]
 archive_refs = [
@@ -59,7 +59,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 101
+size = 83
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
@@ -92,15 +92,16 @@ construction = "esolangs.languages.whitespace.generator:whitespace_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
+witnesses = "esolangs.languages.whitespace.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The popcount route removes the two squaring instructions per call.
 # The power and heap keys are at most 2^n, and the literal has at most
-# n+1 bits. A full-essential table with ones only at both endpoints
-# still attains all three bounds.
+# n+1 bits. Parity with row 1 flipped attains all three bounds; every
+# one-input table counts, which ends at 14 commands.
 # One inline step, or n calls each executing mark, nine steps and return.
 cases = [
-    { through = 1, expression = "16" },
+    { through = 1, expression = "14" },
     { expression = "12n+7" },
 ]
 exact = true
@@ -117,7 +118,7 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # 5*(2**n-U) >= 2q+2 dominates that cost. One essential input instead
 # needs <=10+bl(2n+14)+bl(2n) bits; constants also stay below this.
 cases = [
-    { through = 1, expression = "15" },
+    { through = 1, expression = "14" },
     { expression = "5T-3+bl(n+17)+bl(n+2)+bl(2n)" },
 ]
 exact = true
@@ -127,12 +128,13 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}, stack, heap and cursors" }
 
 [resource_evidence.scaling]
-# AND attains: one inline step at n=1, otherwise the shared step.
+# One minus row 1 attains from n=2 with the shared step; every
+# one-input table counts in one inline step, 58 characters.
 # With m>=2 essential inputs, L <= 2**m-4m+8n+70; convexity puts
 # the maximum at m=2 or n, and 2**n-4n+4 >= 0 for n>=2.
 # One essential bit costs 8n+57; constants cost at most 7n+12.
 cases = [
-    { through = 1, expression = "65" },
+    { through = 1, expression = "58" },
     { expression = "T+4n+70" },
 ]
 exact = true

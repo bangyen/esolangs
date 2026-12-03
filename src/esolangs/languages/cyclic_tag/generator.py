@@ -16,18 +16,20 @@ production: the inputs are deleted unread, then the literal answer.
 From five essential inputs the shorter of that and :func:`_blocks` ships:
 the a = floor((m + 2)/3) high inputs pad to one of D = 2^a blocks, and the
 low ones delay its read so one of its B payload bits meets the only
-appending production.
+appending production.  The pointer passes one production a row, so a constant
+or repeated span has no subtree to fold or share: at n=8 a constant half or a
+repeated quarter costs 1.00x random.
 
 Size:
     3T + 2n + 1 chars at most through n = 4.  Blocks take
     T + D(D + 1)/2 + 3D + 3B + 2n + 5, about T + T^(2/3), in
     n + 3 + D + 2B steps in the worst case.
-    Parity and AND count set bits from seven inputs: n=8 parity: 41 chars,
+    Symmetric tables count set bits from two inputs: n=8 parity: 41 chars,
     n=8 and: 40 chars, n=16 and: 72 chars.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, parity_and_outputs
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -91,7 +93,7 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments((",", *(_INPUT,) * n, bit))
-    if (outputs := parity_and_outputs(truth_table, n)) is not None:
+    if (outputs := counted_outputs(truth_table, n)) is not None:
         return _padded([1] * n, outputs, n)
     direct = _direct(truth_table, n)
     used = essential_inputs(truth_table, n)

@@ -20,7 +20,7 @@ costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 Size:
     O(T) cells, T=2**n over all inputs; n=8 random 1847: 6,223 chars,
     n=10 random 1847: 23,967 chars, n=12 random 1847: 94,703 chars.
-    The count route takes 15n² + 45n + 50 cells from seven inputs:
+    Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells:
     n=8 parity: 1,333 chars, n=8 and: 1,335 chars.
 """
 
@@ -31,7 +31,7 @@ from typing import NamedTuple
 
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, parity_and_outputs
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -65,14 +65,15 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
     total = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _constant_ring(total, bit)
-    if (outputs := parity_and_outputs(truth_table, total)) is not None:
+    used = essential_inputs(truth_table, total)
+    if len(used) == 1:
+        # A projection's ring beats counting; every one-input table is symmetric.
+        return _coordinate_ring(total, used[0], truth_table[0])
+    if (outputs := counted_outputs(truth_table, total)) is not None:
         indexed = "".join(a + b for a, b in pairwise(outputs))
         counted = _clockwise_flat(indexed, [_READS] * total, 0, count_ones=True)
         if width is None or grid_width(counted) <= width:
             return counted
-    used = essential_inputs(truth_table, total)
-    if len(used) == 1:
-        return _coordinate_ring(total, used[0], truth_table[0])
     return _Lookup(truth_table, total, used).render(width)
 
 

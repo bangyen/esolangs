@@ -27,7 +27,7 @@ from tests.support.divergence import diverges, terminates
 from tests.support.execution import run_observed
 from tests.support.generator_support import CHECK
 from tests.support.reference import REFERENCE
-from tests.support.witness_tables import parity
+from tests.support.witness_tables import asymmetric, parity
 
 # Every boolean generator can build two-input XOR.
 TABLE = "0110"
@@ -306,7 +306,8 @@ def test_width_honouring_layout_meets_any_width_it_can(name: str) -> None:
     example = replace(EXAMPLE_BY_ID[name], scale=1)
     tables = _HONOUR_TABLES
     if name == "inject":
-        tables = {**tables, "parity5": parity(5)}
+        # A random table takes the halving, which bands; parity takes the tree.
+        tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "thue":
         tables = {**tables, "parity4": parity(4)}
     for label, table in tables.items():
@@ -339,7 +340,8 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
         # Parity now fits every tested width; keep a non-affine banding probe.
         tables = {**tables, "nonaffine4": "0011011001011001"}
     if name == "inject":
-        tables = {**tables, "parity5": parity(5)}
+        # A random table takes the halving, which bands; parity takes the tree.
+        tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "thue":
         tables = {**tables, "parity4": parity(4)}
     widths = (1, *_HONOUR_WIDTHS) if name == "container" else _HONOUR_WIDTHS
@@ -446,8 +448,9 @@ def _check_text_balancer_accepts_compressed_source(tmp_path: Path) -> None:
     declaration = LANGUAGES["Thue"]
     stock = esolangs.Language(declaration.name)
     backend = declaration.backend
-    # Below six inputs the default is already balanced; parity reads all six.
-    table = "".join(str(row.bit_count() & 1) for row in range(64))
+    # Below six inputs the default is already balanced; this reads all six
+    # and, unlike parity, does not count set bits.
+    table = asymmetric(6)[0]
     original = stock.generate(table).source
     balanced = stock.generate(table, balance=True).source
     assert isinstance(original, str)

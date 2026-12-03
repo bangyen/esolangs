@@ -14,8 +14,8 @@ backlinks = 90
 labels = ["tree"]
 qualification = "shared trees and formulas split in input order; a conditional packet tree uses a signed 32-bit multiplication to extract the answer"
 
-[generator_sizes]
 # Formula xor uses a literal mask, costing one character and one command.
+[generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 24 }
 "00001100" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 20 }
 "00110110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 31 }

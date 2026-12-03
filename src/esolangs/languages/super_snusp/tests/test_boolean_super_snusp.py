@@ -301,4 +301,4 @@ def _check_stacked_operands() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 11236
+    assert three_input_corpus_size("Super SNUSP") == 11174

@@ -4,7 +4,7 @@
 [construction_boundaries]
 tree_to_halving_lookup_cutoff = { tables = [{ arity = 4, rule = "dense" }, { arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_halving_lookup_executes_wide_rows" }
 
-structured_tree = { tables = [{ arity = 5, rule = "parity" }, { arity = 8, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_structured_tree_executes_all_rows" }
+shared_tree_race = { tables = [{ arity = 5, rule = "parity" }, { arity = 8, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_shared_tree_wins_structured_tables" }
 
 [curation]
 backlinks = 4
@@ -43,7 +43,7 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.structured_tree_20261203]
+[ablations.shared_tree_race_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
 source = { value = 565, unit = "chars" }
@@ -52,7 +52,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.inject.generator:inject_request"
-notes = "Route full parity and AND at n=5..8 through the existing tree with no added runtime state. At n=8 the tree cuts parity and AND from 917 to 565 and 376 chars. Their worst commands are 63 and 62 versus 82, and written bits are 4459 and 2974 versus 7190. Every row in the bounded selector fits the existing limits; dense halving retains the exact witnesses."
+notes = "From n=5 race the existing shared tree against the halving lookup by characters, with no added runtime state; both build in O(T). At n=8 the tree cuts parity and AND from 917 to 565 and 376 chars, and wins 299 of 526 structured and symmetric probe tables at n=8. Random tables keep the halving, which retains the exact witnesses."
 
 [audits]
 blind_reimplementation = 2026-10-30

@@ -21,7 +21,7 @@ Size:
     random 1847: 203 chars, n=10 random 1847: 735 chars, n=10 and: 193 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
-    Parity and AND count set bits from seven inputs: n=8 parity: 154 chars,
+    Symmetric tables count set bits from two inputs: n=8 parity: 154 chars,
     n=8 and: 154 chars.
 
 Decisions:
@@ -39,7 +39,7 @@ from string import ascii_letters
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.lookup import constant_output, parity_and_outputs
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import _residual_ids, essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -210,10 +210,8 @@ def _render(
         if limit is None or n > 3 or grid_width(constant) <= limit:
             return constant
     counted = None
-    if tables is None and (outputs := parity_and_outputs(truth_table, n)) is not None:
+    if (outputs := counted_outputs(truth_table, n)) is not None:
         counted = _count_ones(outputs, n)
-        if limit is None or grid_width(counted) <= limit:
-            return counted
     if tables is None:
         tables = _tables(truth_table)
     layouts = [_thue_layout(*layout, width) for layout in tables]

@@ -10,8 +10,8 @@ command then a label opening a block.  A guarded block is entered by drifting
 in, so each leaf jumps over an escape block spanning every remaining
 executable line (the clause-1 landing line executes) into the inert tail;
 blocks may overlap, so each leaf has its own escape label. Above n=4 the
-default halves one table string with ``inject`` regexes, except for full parity
-and AND from five through eight inputs, which use the shared tree.
+shared tree races a halving of one table string with ``inject`` regexes, by
+characters; both build in O(T).
 
 Size:
     O(T) at n<=4 tree, O(T) halving above;
@@ -25,8 +25,8 @@ Decisions:
     (jumps run forward only): n=4, all 65,536 tables, none longer
     ([ablations.subtree_sharing]).  At n=5 the shared tree is 1.01x the halving lookup,
     so the n<=4
-    crossover stays for general tables. The default layout keeps the tree
-    for full parity and AND at n=5..8 ([ablations.structured_tree_20261203]).
+    crossover stays for random tables; the tree, which folds constant and
+    repeated subtrees, wins structured ones ([ablations.shared_tree_race_20261203]).
     A node whose halves agree is passed over.
     Counted regex repetition uses the spec-permitted optional Python feature
     ([ablations.counted_repetition]).
@@ -34,7 +34,6 @@ Decisions:
 
 import string
 
-from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.projection import WeightedLookup, input_weights
@@ -207,19 +206,15 @@ def _program(
     if constant:
         # [ablations.constant_table_audit_20261101]: one scratch block, inert tail.
         program = "readto a\n" * n + f"send z\nz;\n{truth_table[0]}\nz;\na;\na;"
-    elif len(truth_table) <= 16 or (
-        5 <= n <= 8
-        and width is None
-        and not balance
-        and (
-            parity_bias(truth_table) == 0
-            or (truth_table.endswith("1") and truth_table.count("1") == 1)
-        )
-    ):
+    elif len(truth_table) <= 16:
         program = _inject_ordered(truth_table, n)
     else:
         lookup = input_weights(truth_table, n)
         program = _inject_halving(lookup)
+        if not balance:
+            # The shared tree folds constant and repeated subtrees; it builds
+            # in O(T) and wins on structured tables, the halving on random.
+            program = min(program, _inject_ordered(truth_table, n), key=len)
     if balance:
         return _balance(program, lookup or input_weights(truth_table, n))
     if width is None or constant:

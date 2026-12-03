@@ -3,13 +3,15 @@
 The table is copied onto the blank grid, one cell per row; each input's stage
 walks the mark pointer by its weight when the bit is 0, and ``+`` prints the
 mark it ends on.  Constant roots read all inputs into disposable marks and
-print a literal answer without that walk. Default eight-input AND counts
-zero inputs with unit-weight stages and copies just nine answers.
+print a literal answer without that walk. A symmetric table also races a
+counted layout: unit-weight stages address one of n + 1 copied answers.
 
 The ``swap_marker="old"`` dialect rebuilds each stage around its own
 round-trip landing (see :meth:`_Builder._stage_old`); the copy phase, the
 climb and the tail are shared, and on the measured corpus its programs are
-no larger than the default dialect's.
+no larger than the default dialect's.  The walk addresses one copied cell a
+row, so a constant or repeated span has no subtree to fold or share: at n=8 a
+constant half or a repeated quarter costs 1.00x random.
 
 Size:
     Figures are measured on the default dialect (swap_marker='new').
@@ -17,9 +19,9 @@ Size:
     nine columns. n=8 and: 604 chars. Constants: 2n + 2 cells in one row.
     For general tables the default is the least
     by area of the wide strip and the
-    closed-form strips (no width sweep): n=10
-    parity: 13,741 chars, n=10 random 1847: 13,741 chars, a 54 x 307 grid
-    against the strip's 93 x 3,086 (6,809 chars of ragged rows).
+    closed-form strips (no width sweep): n=10 random 1847: 13,741 chars,
+    a 54 x 307 grid against the strip's 93 x 3,086 (6,809 chars of ragged
+    rows). The counted layout wins every symmetric table: n=10 parity: 748 chars.
     ``balance`` snakes the copy and the weight runs into strips
     (:func:`_b_tapemark_folded`): n=6 random 202 -> 118 on a side, n=10
     3086 -> 243; the stages' seven rows apiece floor the height.
@@ -33,7 +35,7 @@ from math import isqrt
 
 from esolangs.generation.grid import grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import WeightedLookup, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -279,10 +281,6 @@ def _program(
         # Each vertical | moves to a fresh mark; the final mirror turns right
         # so the literal digit prints rather than comparing the data mark.
         return "v\n" + "-\n|\n" * (depth - 1) + "-\n\\" + answer + "!"
-    if width is None and not balance and depth == 8 and truth_table == "0" * 255 + "1":
-        # The table has one entry per count of ones; the walk counts back
-        # from the all-ones entry ([ablations.eight_input_and_20261203]).
-        return _b_tapemark_narrow("0" * depth + "1", depth, (1,) * depth, swap_marker)
     projected = input_weights(truth_table, depth)
     wide = _b_tapemark_program(
         truth_table, width, swap_marker=swap_marker, projected=projected
@@ -290,6 +288,10 @@ def _program(
     if width is not None:
         return wide
     candidates = [wide, *_closed_forms(truth_table, swap_marker, projected=projected)]
+    if (outputs := counted_outputs(truth_table, depth)) is not None:
+        # Unit-weight stages address the answer by count of ones, so a
+        # symmetric table copies depth + 1 answers instead of 2**depth.
+        candidates.append(_b_tapemark_narrow(outputs, depth, (1,) * depth, swap_marker))
     # The closed forms and wide strip compete by area. See [ablations.area_default].
     default = min(candidates, key=grid_rank)
     return min(default, *candidates, key=balance_score) if balance else default

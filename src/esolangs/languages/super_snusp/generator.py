@@ -9,7 +9,7 @@ Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
     n=2 parity: 16 chars, n=16 and: 136 chars, n=16 parity: 136 chars.
-    Parity and AND count set bits from seven inputs: n=8 parity: 78 chars,
+    Symmetric tables count set bits: n=8 parity: 78 chars,
     n=8 and: 78 chars.
 
 Decisions:
@@ -26,7 +26,7 @@ from math import isqrt
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import parity_and_outputs
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -74,7 +74,7 @@ class _Lookup(NamedTuple):
 
 def _lookup_plan(truth_table: str, n: int) -> _Lookup:
     """Prepare the row reader and the shorter decimal polarity."""
-    outputs = parity_and_outputs(truth_table, n)
+    outputs = counted_outputs(truth_table, n)
     if outputs is None:
         weights, projected = input_weights(truth_table, n)
         read = "*>,%{<+$"

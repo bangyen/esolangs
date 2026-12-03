@@ -2,6 +2,8 @@
 
 from math import isqrt
 
+from esolangs.languages.b_tapemark.proof_formulas import workspace
+
 _STAGE = (
     "|/    \\",
     "*\\-|\\ 0",
@@ -109,9 +111,12 @@ def _steps(n: int, _: str) -> int:
     """E: the longest all-zero row over the essential counts m (T > n entries).
 
     Fewer essential inputs mean fewer table entries but still a stage each
-    for the ignored ones, so maximize over the essential counts.
+    for the ignored ones, so maximize over the essential counts.  A
+    symmetric table may take the counted narrow layout, whose longest row
+    is 50n + 24 commands (n + 1 answers, unit stages); it wins at n <= 2.
     """
-    return max(_steps_for(n, m) for m in range(1, n + 1) if 1 << m > n)
+    positional = max(_steps_for(n, m) for m in range(1, n + 1) if 1 << m > n)
+    return max(positional, 50 * n + 24)
 
 
 def _bits(v: int) -> int:
@@ -268,7 +273,7 @@ def _tail(
     return peak
 
 
-def _workspace(n: int, _: str) -> int:
+def _model_workspace(n: int) -> int:
     """Peak configuration plus input cursor; see b-tapemark-workspace.md."""
     t = 1 << n
     _, c, r, _ = min(_candidates(n, n), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
@@ -290,3 +295,11 @@ def _workspace(n: int, _: str) -> int:
         for digit in "01":
             worst = max(worst, marks + _tail(cells, (n + 1, top), (x, y0 - 2), digit))
     return grid + table + worst + n.bit_length()
+
+
+def _workspace(n: int, program: str) -> int:
+    """W from n = 2; at n = 1 the program-cell bound B, which holds for every n.
+
+    At n = 1 every nonconstant table counts, and the counted layout exceeds W.
+    """
+    return _model_workspace(n) if n >= 2 else workspace(n, program)

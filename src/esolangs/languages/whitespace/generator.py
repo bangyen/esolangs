@@ -3,12 +3,14 @@
 The stack holds the packed table and ``p = 2**index``. Each essential input
 updates ``p`` to ``p*p*(1+x)``; division by p exposes the answer bit. Repeated
 input steps share one subroutine; ignored inputs are read into heap 0.
+The packed literal has no subtrees to fold or share: at n=8 a constant half
+or a repeated quarter costs 1.00x random.
 
 Size:
-    O(T) characters and O(n) commands; n=4 parity: 101 chars,
+    O(T) characters and O(n) commands; n=4 parity: 83 chars,
     n=8 random 1847: 357 chars. Constants: 7n+11+b chars, 2n+3 commands,
     b the answer. Workspace is O(T): heap addresses are powers of two.
-    Parity and AND count set bits from seven inputs: n=8 parity: 103 chars,
+    Symmetric tables count set bits: n=8 parity: 103 chars,
     n=8 and: 104 chars.
 
 Decisions:
@@ -21,7 +23,7 @@ Decisions:
 from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import parity_and_outputs
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -64,7 +66,7 @@ def whitespace(truth_table: str) -> str:
     """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
-    outputs = parity_and_outputs(truth_table, n)
+    outputs = counted_outputs(truth_table, n)
     indexed = outputs if outputs is not None else read_at(truth_table, essential, n)
     table = int(indexed[::-1], 2)
     if not essential:

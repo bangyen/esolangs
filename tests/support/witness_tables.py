@@ -61,3 +61,20 @@ def split_residuals(n: int) -> int:
 def second_last_zero(n: int) -> str:
     """Return the table whose only zero is the penultimate row."""
     return "1" * ((1 << n) - 2) + "01"
+
+
+def asymmetric(n: int) -> tuple[str, ...]:
+    """Parity, zero, one and AND with row 1 flipped: positional, never counted.
+
+    Flipping one of the n one-input rows breaks symmetry, so lookups that count
+    set inputs on symmetric tables still build their positional walk here.
+    """
+    if n < 2:
+        return ()
+    rest = (1 << n) - 2
+    return (
+        parity(n)[0] + "0" + parity(n)[2:],
+        "01" + "0" * rest,
+        "10" + "1" * rest,
+        "01" + "0" * (rest - 1) + "1",
+    )

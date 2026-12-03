@@ -7,23 +7,23 @@ from esolangs.generation import helpers
 from esolangs.generation.lookup import (
     change_points,
     constant_output,
+    counted_outputs,
     majority_bias,
     packed_cells,
-    parity_and_outputs,
     prefix_counts,
     symmetric_outputs,
 )
 from tests.support.witness_tables import parity
 
 
-def test_qualified_profiles_cover_the_whole_table():
-    assert parity_and_outputs(parity(6), 6) is None
-    for n in (7, 11):
+def test_counted_profiles_skip_constants_and_cover_the_whole_table():
+    assert counted_outputs("0" * 64, 6) is None
+    for n in (2, 7, 11):
         table = parity(n)
-        assert parity_and_outputs(table, n) == ("01" * n)[: n + 1]
+        assert counted_outputs(table, n) == ("01" * n)[: n + 1]
         flipped = table[:-2] + str(1 - int(table[-2])) + table[-1]
-        assert parity_and_outputs(flipped, n) is None
-        assert parity_and_outputs("0" * ((1 << n) - 1) + "1", n) == "0" * n + "1"
+        assert counted_outputs(flipped, n) is None
+        assert counted_outputs("1" * ((1 << n) - 1) + "0", n) == "1" * n + "0"
 
 
 def test_symmetry_is_invariant_under_every_input_permutation():

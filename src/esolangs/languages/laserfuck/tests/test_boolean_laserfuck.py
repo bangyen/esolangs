@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs.generation.grid import grid_area
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.laserfuck import generator as boolean
@@ -33,15 +34,18 @@ class TestLaserFuck:
         assert len(hanging) < len(natural)
 
     @pytest.mark.medium
-    def test_eight_input_and_tree(self) -> None:
-        """The default eight-input AND uses the measured smaller grid."""
+    def test_sparse_tables_race_the_tree(self) -> None:
+        """Sparse tables take the smaller tree; the row gate never skips it."""
 
         language = esolangs.Language("LaserFuck")
-        (witness,) = construction_boundaries(language.name)["eight_input_and_tree"]
-        table = witness.table()
-        artifact = language.generate(table)
-        assert artifact.source == boolean._laserfuck_pool(table, None)
-        assert_saved_rows(language, artifact, table, range(len(table)))
+        for witness in construction_boundaries(language.name)["sparse_tree_race"]:
+            n, table = witness.arity, witness.table()
+            artifact = language.generate(table)
+            assert artifact.source == boolean._laserfuck_pool(table, None)
+            assert_saved_rows(language, artifact, table, range(len(table)))
+            # The gate's bound: every tree path ends in a 2n+1-cell leaf run.
+            tree = boolean._laserfuck_pool(table, None)
+            assert grid_area(tree) >= boolean._tree_rows(table, n) * (2 * n + 1)
 
     @pytest.mark.medium
     def test_weighted_table_executes_every_row(self) -> None:
@@ -73,24 +77,22 @@ class TestLaserFuck:
                     for heading in range(4):
                         assert run_laserfuck(program, bits, heading) == table[combo]
 
-        from checks.certification.resource_evidence import resource_bounds
         from esolangs.languages.laserfuck.interpreter import _Machine
         from esolangs.runtime.randomness import FirstDraw
 
-        bounds = resource_bounds("LaserFuck")
-        execution = bounds["execution"].formula
-        workspace = bounds["workspace"].formula
-
-        for n, table in ((7, "0" * 127 + "1"), (8, "1" + "0" * 255)):
-            program = boolean.laserfuck(table)
+        # The lookup's own maxima; the default sends these sparse tables to
+        # the smaller tree.
+        for n, table, bits in ((7, "0" * 127 + "1", 1556), (8, "1" + "0" * 255, 3094)):
+            program = module._laserfuck_weighted(table)
+            assert boolean.laserfuck(table) != program
             for heading in range(4):
                 stream = ScriptedIO("1" * n + "Q")
                 machine = _Machine(program.splitlines(), stream, FirstDraw(heading))
                 commands, written = measure_run(machine)
-                assert commands == execution(n, program) + 2 * (heading in (1, 2))
+                assert commands == 11 * (1 << n) + 56 * n + 2 + 2 * (heading in (1, 2))
                 machine.step()
                 written.sample(machine.workspace_snapshot())
-                assert written.bits == workspace(n, program)
+                assert written.bits == bits
                 assert stream.getvalue() == table[-1]
                 assert stream.reads == n
                 assert stream.input_char() == ord("Q")

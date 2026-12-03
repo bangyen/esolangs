@@ -7,15 +7,16 @@ def projected_parity(n: int, mask: int) -> str:
 
 
 def positional_witness(n: int) -> str:
-    """Flip parity at row zero to retain the full positional layout."""
-    return "1" + projected_parity(n, (1 << n) - 1)[1:]
+    """Flip parity at row one: asymmetric, so the full positional layout stays."""
+    table = projected_parity(n, (1 << n) - 1)
+    return table[0] + "0" + table[2:]
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """At six inputs the compact slot boundary rewards ignoring the first input."""
     if n == 6:
-        return (projected_parity(n, 31),)
-    return (positional_witness(n),) if n >= 8 else ()
+        return (projected_parity(n, 31), positional_witness(n))
+    return (positional_witness(n),) if n >= 2 else ()
 
 
 def large_size_tables(n: int) -> tuple[str, ...] | None:

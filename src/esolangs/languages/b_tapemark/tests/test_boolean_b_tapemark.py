@@ -9,6 +9,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_area
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark import generator as tools
@@ -29,7 +30,7 @@ from tests.support.generator_support import (
     assert_constant_roots,
     assert_saved_rows,
 )
-from tests.support.witness_tables import witnesses
+from tests.support.witness_tables import asymmetric, witnesses
 
 
 def execute(program: str, bits: str, swap_marker: str = "new") -> tuple[str, int]:
@@ -58,11 +59,12 @@ def test_each_dialect_answers_its_own_programs() -> None:
                 )
 
 
-def test_eight_input_and_counts_zeros() -> None:
-    """Unit weights reach the nine answer marks under both swap readings."""
+def test_symmetric_tables_count_set_inputs() -> None:
+    """Unit weights reach the n + 1 answer marks under both swap readings."""
 
     language = esolangs.Language("B-tapemark")
-    table = "0" * 255 + "1"
+    (witness,) = construction_boundaries(language.name)["counted_layout"]
+    table = witness.table()
     for dialect in ("new", "old"):
         settings = language.settings(swap_marker=dialect)
         source = language.generate(table, settings=settings).source
@@ -125,6 +127,8 @@ def test_size_does_not_depend_on_the_table() -> None:
     sizes: dict[int, set[int]] = {}
     for bits in product("01", repeat=8):
         table = "".join(bits)
+        if counted_outputs(table, 3) is not None:
+            continue  # symmetric tables race the counted layout
         count = len(essential_inputs(table, 3))
         sizes.setdefault(count, set()).add(len(tools.b_tapemark(table)))
     assert all(len(group) == 1 for group in sizes.values()), sizes
@@ -274,7 +278,9 @@ def test_narrow_weighted_arms_and_fitting_layouts() -> None:
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """Its stage, crossing no ``|``."""
-    assert_an_ignored_input_costs("B-tapemark", 5, 201)
+    # Exactly one set input with row 1 cleared: asymmetric, so positional.
+    inner = "".join(str(int(row.bit_count() == 1 and row != 1)) for row in range(32))
+    assert_an_ignored_input_costs("B-tapemark", 5, 201, inner=inner)
 
 
 def test_render_is_the_bounding_box() -> None:
@@ -355,6 +361,8 @@ def test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms() -> Non
         table = "".join(rng.choice("01") for _ in range(1 << bits))
         strip, chosen = _b_tapemark_program(table), tools.b_tapemark(table)
         layouts = [strip, *_closed_forms(table)]
+        if (outputs := counted_outputs(table, bits)) is not None:
+            layouts.append(_b_tapemark_narrow(outputs, bits, (1,) * bits))
         assert grid_area(chosen) == min(map(grid_area, layouts))
         assert chosen == strip or grid_area(chosen) < grid_area(strip)
         assert _evaluate("B-tapemark", chosen, inputs=bits) == table
@@ -386,7 +394,7 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
 
 
 def test_area_oriented_fold_executes_every_five_input_row() -> None:
-    table = "".join(str(row.bit_count() & 1) for row in range(32))
+    table = asymmetric(5)[0]
     program = tools.b_tapemark(table)
     assert grid_area(program) == 1750
     for row in range(32):

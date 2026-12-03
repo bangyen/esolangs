@@ -61,14 +61,20 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
     for n in (1, 2, 3, 4, 8):
         rows = 2**n
         size = 13 * rows // 2 + 2 * n + 3
-        assert len(boolean.bitwise_cyclic_tag("1" * (rows - 1) + "0")) == size
+        # A zero second-last row leaves the table asymmetric from two inputs.
+        table = "1" * (rows - 2) + "01"
+        assert len(boolean.bitwise_cyclic_tag(table)) == size
         assert len(boolean.bitwise_cyclic_tag("0" * rows)) < size
 
 
 def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
     """Linear in the table, wrapping only to eat a 0 answer, ending on its row."""
     for n in (1, 2, 3, 6):
-        rows, table, counts = 2**n, _parity(n), []
+        # Flipping row 1 keeps the positional lookup from two inputs.
+        table = _parity(n)
+        if n > 1:
+            table = table[0] + str(1 - int(table[1])) + table[2:]
+        rows, counts = 2**n, []
         for row in range(rows):
             machine = BctMachine(_bct_program(table, row), ScriptedIO(""))
             previous, steps = -1, 0

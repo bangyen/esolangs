@@ -5,7 +5,7 @@
 four_column_fallback_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_laserfuck.py::TestLaserFuck::test_a_narrow_width_beats_the_old_floor" }
 tree_to_weighted_lookup = { tables = [{ arity = 6, rule = "dense" }, { arity = 7, rule = "dense" }], benchmark = false, test = "test_boolean_laserfuck.py::TestLaserFuck::test_weighted_table_executes_every_row" }
 
-eight_input_and_tree = { tables = [{ arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_eight_input_and_tree" }
+sparse_tree_race = { tables = [{ arity = 7, rule = "and" }, { arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_sparse_tables_race_the_tree" }
 
 [deep_arities]
 # The weighted route starts at n = 7 (75 -> 1,493 bits on parity), so the
@@ -23,6 +23,7 @@ qualification = "weighted arms select one of `2**n` prewritten cells, cleaned in
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 3020, "1" = 3020, "128" = 3025, "255" = 3059 }, source_units = 1096 }
+"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 2728, "1" = 2728, "64" = 2733, "127" = 2762 }, source_units = 886 }
 "00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
 "00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
 "00110110" = { commands_by_row = { "0" = 1562, "1" = 1562, "2" = 1566, "3" = 1566, "4" = 1568, "5" = 1572, "6" = 1573, "7" = 1575 }, source_units = 406 }
@@ -58,7 +59,7 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-18" }
 
-[ablations.eight_input_and_20261203]
+[ablations.tree_race_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "and" }
 source = { value = 1152, unit = "cells" }
@@ -68,7 +69,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "Reuse the existing tree for default eight-input AND without added runtime state. Grid area falls from 9705 to 1152 cells, steps from 3266 to 3059 at seed 2, and workspace from 3095 to 90 bits. The seven-input tree takes 2762 steps against its 1802-step ceiling."
+notes = "From n=7 race the existing tree against the weighted lookup by area, building it only when rows*(2n+1) is below the lookup area, so generation stays O(T). No added runtime state. AND at n=8 falls from 9705 to 1152 cells and 3095 to 90 bits; n=16 AND from 984713 to 3568 chars. The tree takes up to T+296n+682 steps (2762 for AND at n=7 against the lookup 1802), so execution, workspace and area are upper bounds from n=7."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -126,7 +127,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 984713
+size = 3568
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -155,13 +156,16 @@ corpus = "esolangs.languages.laserfuck.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 # The constant ring takes ten steps a pass and skips its final reflection.
-expression = "C*(n+491+X) + (1-C)*(T+296n+682 + min(1,max(0,n-6))*(10T-240n-680))"
+# From n=7 the default races the tree against the weighted lookup by
+# area, so the bound is the larger route bound: the tree's T+296n+682
+# at seven and eight inputs, the lookup's 11T+56n+2 beyond.
+expression = "C*(n+491+X)+(1-C)*(T+296n+682+min(1,max(0,n-6))*max(0,10T-240n-680))"
 source_terms = { names = ["C", "X"], provider = "esolangs.languages.laserfuck.proof_formulas:execution_terms" }
-exact = true
+exact = [5, 6]
 arities = [5, 6, 7, 8]
 first = 5
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} seed 2. C constant, X +x. Other headings add at most 2" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} seed 2, exact n≤6. C constant, X +x. Other headings add at most 2" }
 
 [resource_evidence.workspace]
 # For a weighted table of S projected rows and selected row k, the sweep
@@ -170,33 +174,36 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the normalized input ones each save a bit in the swept input band.
 # The pre-sweep tape is smaller at n=8. Projected S <= 128 cannot reach
 # the full table peak. For S=256 the bound increases with k and loses
-# one bit per nonselected one. Selecting the tree for AND removes its
-# unique 3095-bit case. First-row-only at k=255 attains 3094 instead.
+# one bit per nonselected one. The tree wins AND, removing its unique
+# 3095-bit case. From n=7 sparse tables take the tree, whose tape holds
+# n+1 cells, so the lookup bound stays an upper bound but is not reached.
 cases = [
     { through = 6, expression = "8n+27" },
     { through = 7, expression = "12T+n+7+2bl(n)" },
     { through = 8, expression = "3094" },
     { expression = "12T+n+7+2bl(n)" },
 ]
-exact = true
+exact = [5, 6]
 arities = [5, 6, 7, 8]
 first = 5
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤6" }
 
 [resource_evidence.scaling]
 # N = max(T, 3)(12n + 32) to n = 6, then 3(11T + 52n + 3).
 #
 # The tree's worst is parity ending on a one: every node distinct.
+# From n=7 the lookup's widest table has one set row, which the tree
+# now wins; the area race keeps the lookup bound as an upper bound.
 cases = [
     { through = 6, expression = "max(T,3)(12n+32)" },
     { expression = "3(11T+52n+3)" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; tree then lookup" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤6; tree, then the smaller of tree and lookup" }
 
 [semantic_evidence]
 version = 1

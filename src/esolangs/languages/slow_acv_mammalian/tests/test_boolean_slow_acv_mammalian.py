@@ -146,7 +146,7 @@ class TestSlowAcvMammalian:
         """A constant table consumes all ``n`` inputs."""
 
         assert boolean.constant_output is constant_output
-        for table in ("0000", "1111", "0110"):
+        for table in ("0000", "1111", "0010"):
             program = boolean.slow_acv_mammalian(table)
             assert program.split().count("ACCEPT") == 2  # one per input
             io_obj = ScriptedIO("0\n" * 8)
@@ -261,7 +261,7 @@ class TestSlowAcvMammalian:
         """Each run visits its selected leaf and falls off the shared print tail."""
         from esolangs.languages.slow_acv_mammalian.generator import _LEAF_UNIT, _weights
 
-        table = "01101001"
+        table = "00101001"  # parity with row 1 flipped keeps the positional leaves
         program = boolean.slow_acv_mammalian(table)
         # The table leads, behind the jump from the empty machine.
         span = _LEAF_UNIT * len(table)
@@ -283,7 +283,8 @@ class TestSlowAcvMammalian:
 
     def test_the_emitted_size_is_pinned_and_linear(self) -> None:
         """Pin both I/O dialects including the in-range print tail."""
-        tables = ("01", "0110", "01101001")
+        # Row 1 flipped: symmetric tables from two inputs count set inputs.
+        tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
         assert sizes == [62_806, 73_794, 84_904]
         sizes = [

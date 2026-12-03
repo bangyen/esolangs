@@ -17,12 +17,14 @@ no-op because the accumulator, a token address, exceeds every array here.
 Every address is solved, none searched: the leaf table sits first, behind
 a jump sized against its own end (:func:`_emit`); an arm merges at its
 chunk window's end (:func:`_merge_address`); ballast is a division
-(:func:`_ballast`).
+(:func:`_ballast`).  The banked weight addresses one leaf slot a row, so a
+constant or repeated span has no subtree to fold or share: at n=8 a constant
+half or a repeated quarter costs 1.00x random.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 260,455 chars, n=12 random 1847: 583,406 chars.
-    From eight inputs parity and AND reuse one eight-token weight:
+    From two inputs symmetric tables reuse one eight-token weight:
     n=8 parity: 138,910 chars, n=8 and: 138,910 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
@@ -35,7 +37,7 @@ Decisions:
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
-from esolangs.generation.lookup import constant_output, parity_and_outputs
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.slow_acv_mammalian._banking import (
@@ -516,7 +518,8 @@ def _program_255(truth_table: str, n: int, io_modulus: int) -> str:
 
 def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
     """Cell modulus 256: the weighted chain into a flat leaf table."""
-    if n >= 8 and (outputs := parity_and_outputs(truth_table, n)) is not None:
+    # Every one-input table is symmetric; there the positional leaf is 32 shorter.
+    if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         tokens, base = _emit([_LEAF_UNIT] * n, [_COUNT_POOL] * n, io_modulus=io_modulus)
         for count, entry in enumerate(outputs):
             _place_leaf(tokens, base + count * _LEAF_UNIT, entry, _LEAF_UNIT)

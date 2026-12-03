@@ -8,6 +8,7 @@ from esolangs.languages.b_tapemark.proof_formulas import workspace
 from esolangs.languages.b_tapemark.tests.formulas import _workspace
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
+from tests.support.witness_tables import asymmetric
 
 
 def _native_peak(source: str, table: str, n: int, row: int) -> int:
@@ -28,10 +29,12 @@ def test_small_layouts(n: int) -> None:
     for value in range(1 << width):
         table = f"{value:0{width}b}"
         source = language.generate(table).source
-        maximum = max(
-            maximum, *(_native_peak(source, table, n, row) for row in range(width))
-        )
-    assert maximum == _workspace(n, "")
+        peak = max(_native_peak(source, table, n, row) for row in range(width))
+        # One input: every nonconstant table counts, bounded by B, not W.
+        assert peak <= _workspace(n, source)
+        maximum = max(maximum, peak)
+    if n == 2:
+        assert maximum == _workspace(n, "")
 
 
 @pytest.mark.parametrize("n", range(3, 9))
@@ -66,7 +69,8 @@ def test_projected_ceiling_before_asymptotic_cutoff() -> None:
 @pytest.mark.parametrize("n", [9, 10])
 def test_folded_workspace_witness(n: int) -> None:
     width = 1 << n
-    table = "".join(str(i.bit_count() % 2) for i in range(width))
+    # Parity with row 1 flipped: the full lookup, since it does not count.
+    table = asymmetric(n)[0]
     source = Language("B-tapemark").generate(table).source
     peaks = [_native_peak(source, table, n, row) for row in (0, width - 2, width - 1)]
     assert peaks[0] < max(peaks[1:]) == _workspace(n, "")

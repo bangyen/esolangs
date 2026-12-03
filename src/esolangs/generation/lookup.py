@@ -60,17 +60,11 @@ def symmetric_outputs(table: str, n: int) -> str | None:
     return outputs
 
 
-def parity_and_outputs(table: str, n: int) -> str | None:
-    """Return the qualified parity or AND profile for a large lookup."""
-    if n < 7:
+def counted_outputs(table: str, n: int) -> str | None:
+    """Return the popcount profile of a nonconstant symmetric table, or None."""
+    if constant_output(table) is not None:
         return None
-    if table.endswith("1") and table.count("1") == 1:
-        return "0" * n + "1"
-    if table.startswith("01101001"):
-        profile = symmetric_outputs(table, n)
-        if profile == ("01" * (n + 1))[: n + 1]:
-            return profile
-    return None
+    return symmetric_outputs(table, n)
 
 
 def packed_cells(

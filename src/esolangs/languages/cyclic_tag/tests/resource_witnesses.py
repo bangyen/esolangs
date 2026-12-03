@@ -1,5 +1,7 @@
 """Named witnesses for the generated resource bounds."""
 
+from tests.support.witness_tables import asymmetric
+
 
 # A single interior one retains the full positional source maximum.
 # At n=7 the execution and workspace formulas are attained only by a
@@ -7,7 +9,7 @@
 # (64+n+3 steps, 536 written bits) where the blocks run shorter.
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
-    tables = ("01" + "0" * ((1 << n) - 2),) if n >= 2 else ()
+    tables = asymmetric(n)
     if n == 7:
         tables += (("0" * 63 + "1") * 2,)
     return tables

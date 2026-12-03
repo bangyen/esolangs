@@ -5,7 +5,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 14 scaling bounds still labelled `at most`. Three other scaling
+Close the 15 scaling bounds still labelled `at most`. Three other scaling
 bounds are labelled `worst` over a finite range: Bleh, S*bleq and Subleq.
 
 Derive exact emitted sizes for Nandypants and REFRACTRAN,

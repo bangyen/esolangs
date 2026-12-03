@@ -52,7 +52,8 @@ def _check_constants() -> None:
         table = witness.table()
         artifact = language.generate(table)
         rules = artifact.source.partition(",")[0].split(";")
-        assert rules[witness.arity] == ("1" if witness.arity == 2 else "10")
+        # AND counts set inputs: its n + 1 answers take the marker from n=5.
+        assert rules[witness.arity] == ("1" if witness.arity == 4 else "10")
         assert_saved_rows(language, artifact, table, range(len(table)))
 
     for n, bit, _options, template in constant_artifacts("Cyclic tag", range(1, 13)):
@@ -96,7 +97,7 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
         )
         for n in (2, 3)
     ]
-    assert totals == [211, 6721]
+    assert totals == [197, 6588]
     from esolangs.languages.cyclic_tag import generator
 
     assert not hasattr(generator, "_program")
