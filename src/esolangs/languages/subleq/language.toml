@@ -7,7 +7,7 @@ backlinks = 82
 [proof_status]
 labels = ["finite lookup"]
 qualification = "shared direct-jump residual DAG or packed-table decoder; unused byte-I/O targets are zero"
-definitions = ["B = program image bits", "P = cursor ceiling", "G = tree flag", "C = constant flag", "M = essential inputs", "I = ignored last read flag", "D = chunk-pointer growth", "A = offset-copy width in workspace, packed cells in scaling"]
+definitions = ["B = program image bits", "P = cursor ceiling", "G = tree flag", "C = constant flag", "M = essential inputs", "I = ignored last read flag", "D = chunk-pointer growth", "A = offset-copy width in workspace, packed source ceiling in scaling"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 15, "5" = 15, "6" = 16, "7" = 15 }, source_units = 150 }
@@ -100,13 +100,17 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-expression = "min(A,H)"
+cases = [
+    { through = 8, expression = "min(A,H)" },
+    { expression = "A" },
+]
 source_terms = { names = ["A", "H"], provider = "esolangs.languages.subleq.tests.formulas:scaling_terms" }
-exact = [9, 10, 11, 12, 13, 14]
+# Finite witness checks. The numbered-block proof covers every n >= 25.
+exact = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 9
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. A packed, H shared tree, exact n=9..14" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. Smaller arities use a tree ceiling" }
 
 [semantic_evidence]
 version = 1

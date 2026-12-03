@@ -1,0 +1,62 @@
+"""Check the two packed source maxima across the finite and numbered-block regimes."""
+
+import pytest
+
+from esolangs.generation.projection import essential_inputs
+from tests.proofs._packed_subtract import (
+    block_width,
+    forced_ones,
+    packed_chars,
+)
+from tests.proofs._witness_builders import _sbleq_worst
+
+
+def _finite_tree_floor(table: str) -> int:
+    """Charge surviving 16..256-row tests and their distinct explicit targets."""
+    octets = bytes(int(table[i : i + 8], 2) for i in range(0, len(table), 8))
+    tests = 0
+    targets = [0, 0]
+    for width in (2, 4, 8, 16, 32):
+        words = {octets[i : i + width] for i in range(0, len(octets), width)}
+        half = width // 2
+        split = [(w[:half], w[half:]) for w in words if w[:half] != w[half:]]
+        tests += len(split)
+        for side in (0, 1):
+            children = {int.from_bytes(pair[side], "big") for pair in split}
+            cut = 1 << (2 * width)
+            targets[side] += sum(word // cut != word % cut for word in children)
+    count = min(targets)
+    return 6 * tests - 1 + sum(count - 10**j for j in range(1, len(str(count))))
+
+
+@pytest.mark.medium
+def test_finite_packed_witnesses() -> None:
+    for n in range(13, 25):
+        table = _sbleq_worst(n)
+        assert len(essential_inputs(table, n)) == n
+        full, tail = divmod(len(table), n)
+        low = 10 ** (len(str((1 << n) - 1)) - 1)
+        assert all(int(table[i : i + n][::-1], 2) >= low for i in range(0, full * n, n))
+        assert table[full * n :] == "1" * tail
+        assert _finite_tree_floor(table) >= max(
+            packed_chars(n, direct=d) for d in (True, False)
+        )
+
+
+def _numbered_tree_floor(n: int) -> int:
+    width = block_width(n)
+    blocks = (1 << n) // width
+    assert blocks >= 128
+    middle = 30 * (blocks // 32)
+    bits = ((blocks - 1).bit_length() + 3) // 4
+    relays_missed = n * (1 << (2 * bits))
+    charged = 3 * middle - 30 - relays_missed
+    return charged * (5 + len(str(blocks // 32 - 2))) - 1
+
+
+def test_numbered_block_inequalities() -> None:
+    for n in (16, *range(25, 256)):
+        assert _numbered_tree_floor(n) >= max(
+            packed_chars(n, direct=d) for d in (True, False)
+        )
+    assert all(32 * forced_ones(n) <= n for n in range(256, 4096))

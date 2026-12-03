@@ -297,8 +297,10 @@ measurements, witnesses and reopening conditions for the older audits.
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. All-one inputs attain each named mask's two-bit peak. Its
   arity-only formulas give conservative ceilings.
-- S*bleq's source bound was attained at n=26–28 in one-off builds. The
-  n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
+- Subleq attains its packed source ceiling for every n≥9 and S*bleq for
+  every n≥11. Numbered blocks force both tree orientations past that ceiling.
+  S*bleq's n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
+  [Packed source-size proof](proofs/packed-subtract-size.md)
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,

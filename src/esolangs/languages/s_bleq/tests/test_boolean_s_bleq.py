@@ -14,6 +14,7 @@ from esolangs.languages.s_bleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
+from tests.proofs._packed_subtract import numbered_table, packed_chars
 from tests.proofs._witness_builders import _sbleq_worst
 from tests.proofs.execution import tables as _tables
 from tests.support import event_io
@@ -243,3 +244,11 @@ def test_packed_execution_bound_recognizes_the_emitted_cells() -> None:
             peak = max(peak, steps)
         if n <= 6:
             assert peak == bound
+
+
+def test_numbered_blocks_attain_the_packed_ceiling() -> None:
+    table = numbered_table(16)
+    program = boolean.s_bleq(table)
+    assert len(program) == packed_chars(16, direct=False)
+    for row in (0, 16):
+        assert run_sbleq(program, list(f"{row:016b}")) == table[row]

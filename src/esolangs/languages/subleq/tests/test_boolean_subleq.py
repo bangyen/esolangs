@@ -9,6 +9,7 @@ from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
+from tests.proofs._packed_subtract import numbered_table, packed_chars
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_falloff, assert_oisc_constants, count_steps
 
@@ -114,3 +115,11 @@ def _check_io_targets() -> None:
     assert io.getvalue() == table[row]
     assert io.reads == n
     assert written.bits == workspace(n, program)
+
+
+def test_numbered_blocks_attain_the_packed_ceiling() -> None:
+    table = numbered_table(16)
+    program = subleq(table)
+    assert len(program) == packed_chars(16, direct=True)
+    for row in (0, 16):
+        assert _execute_count(program, f"{row:016b}")[0] == table[row]
