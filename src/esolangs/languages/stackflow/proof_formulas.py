@@ -4,6 +4,7 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from functools import cache
 from itertools import accumulate, pairwise
+from math import lcm
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.stackflow.interpreter import _flat, _Image
@@ -195,27 +196,33 @@ def _required_width(reads: int, supply: int) -> int:
 def _level_price_ceiling(n: int, supply: int) -> int:
     """Charge each name once across the nested level-width thresholds."""
     reads = min(n, supply)
-    # Reserve names bottom-up. All nodes up to each height fit in the
-    # shortest pool prefix of the indicated width. Frequency sorting
-    # costs at most this assignment; leaves need no extra characters.
-    pool = list(accumulate(88**width for width in range(1, 64)))
-    longest = bisect_left(pool, supply)
-    masks, cap, total, child_extra = 4, [], 0, 0
-    edges = []
+    # Reserve widths bottom-up and permute names within each group.
+    # Its mean width bounds optimal spelling however uses are distributed.
+    pool: list[int] = list(accumulate(88**width for width in range(1, 64)))
+    masks, cap = 4, []
     while masks - 2 < supply:
         cap.append(masks - 2)
-        total += cap[-1]
-        extra = min(longest, bisect_left(pool, total))
-        edges.append(2 * (42 + len(str(len(cap) + 2)) + extra + 2 * child_extra))
-        child_extra = extra
         masks *= masks
-    edges.append(2 * (42 + len(str(len(cap) + 3)) + longest + 2 * child_extra))
+    ends = [0, *(v for v in accumulate(cap) if v < supply), supply]
+    scale = lcm(*(b - a for a, b in pairwise(ends)))
+    means = []
+    for a, b in pairwise(ends):
+        excess = sum(b - max(a, threshold) for threshold in pool if threshold < b)
+        means.append(excess * (scale // (b - a)))
+    edges = []
+    child_extra = 0
+    for height, extra in enumerate(means, 1):
+        edges.append(
+            2 * ((42 + len(str(height + 2))) * scale + extra + 2 * child_extra)
+        )
+        child_extra = extra
+    upper_extra = means[-1]
     starts = list(range(1, len(edges) + 1))
     height = len(edges) + 1
     while height <= reads:
         starts.append(height)
         digits = len(str(height + 2))
-        edges.append(2 * (42 + digits + 3 * longest))
+        edges.append(2 * ((42 + digits) * scale + 3 * upper_extra))
         height = 10**digits - 2
 
     def prefix_sum(prices: list[int], end: int, sums: list[int]) -> int:
@@ -270,7 +277,7 @@ def _level_price_ceiling(n: int, supply: int) -> int:
     fixed = 252 + 4 * n + 85 * reads + 2 * (reads + 3)
     fixed += 2 * (_decimal_sum(reads + 4) - reads - 4)
     fixed += 4 * (26 + 2 * len(str(reads + 4)))
-    return fixed + longest + edges[-1] // 2 + score // span
+    return fixed + (upper_extra + edges[-1] // 2 + score // span) // scale
 
 
 def _finite_ceiling(n: int, supply: int, extra: int) -> int:

@@ -282,3 +282,12 @@ def test_width_threshold_price() -> None:
         threshold = _level_price_ceiling(n, names)
         assert threshold < _finite_ceiling(n, names, extra)
         assert size_terms(n, "")["S"] == threshold
+
+
+def test_level_price_across_first_name_width_threshold() -> None:
+    sizes = [2, 14, 26, 27, 16, 8, 4, 2, 1]
+    # 16 bottom names occupy one-character slots. The remaining 84
+    # names share 72 one-character slots and 12 two-character slots.
+    ceiling = _level_price_ceiling(len(sizes), sum(sizes))
+    assert len(stackflow(_cyclic_table(sizes))) == 7553
+    assert ceiling == 7606

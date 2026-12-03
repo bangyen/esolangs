@@ -227,9 +227,15 @@ balanced mention counts, the nine-input names have frequencies two
 and four, and all other levels attain the full cyclic counts.
 
 **Pricing competing levels.** Assign names from the bottom level upward.
-At height h, the total mask capacity through h bounds the longest name
-needed there, with the overall name supply as a cap. Frequency sorting
-can only shorten this assignment. Let g(h) price two rules at height h
+Give each bottom level a consecutive group of names up to its mask
+capacity, and pool the remaining levels when these capacities would
+exhaust S. Permuting each group's names uniformly makes the expected
+price of every mention its group's mean width. Both ends of the actual
+rank interval are at most the reserved endpoints, even when a level
+uses fewer names or the diagram stops early. Its mean therefore fits
+the reserved mean. Frequency sorting costs at most this expectation.
+The sum of extra widths between ranks a+1 and b is
+Σ max(0,b−max(a,Q)), over all cumulative name-width thresholds Q. Let g(h) price two rules at height h
 using these widths for the parent and both children and the decimal
 width of its read stack.
 
