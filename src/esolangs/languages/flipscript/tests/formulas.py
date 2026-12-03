@@ -2,28 +2,7 @@
 
 from decimal import Decimal
 
-_EXACT_SIZES = (
-    64,
-    114,
-    197,
-    303,
-    517,
-    916,
-    1374,
-    2254,
-    4059,
-    7650,
-    14631,
-    22588,
-    37703,
-    68423,
-    129863,
-    252743,
-    505159,
-    1013063,
-    2016322,
-    4001441,
-)
+_EXACT_SIZES = (64, 114, 197, 303, 517, 367, 450, 625, 940)
 
 
 def _odd_digits(end: int, digits: int) -> int:
@@ -51,5 +30,13 @@ def _jump_ceiling(n: int) -> int:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Use the finite maxima through twenty, then the layer ceiling."""
-    return {"F": _EXACT_SIZES[n - 1] if n <= len(_EXACT_SIZES) else _jump_ceiling(n)}
+    """Price the fixed decoder and banks, or the large-arity diagram ceiling."""
+    if n <= 9:
+        return {"F": _EXACT_SIZES[n - 1]}
+    if n <= 62:
+        banks = 1 << (n - 9)
+        high_read = len("num X=input\nnum H=H*2+X\n")
+        return {
+            "F": 1190 + (n - 10) * high_read + (banks - 2) * 206 + len(str(banks)) - 1
+        }
+    return {"F": _jump_ceiling(n)}

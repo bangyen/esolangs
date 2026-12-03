@@ -172,3 +172,60 @@ def test_wide_jumps_fill_every_layer(n: int) -> None:
     assert len(program) <= _jump_ceiling(n)
     for row in (table.index("0"), table.index("1"), len(table) // 3, len(table) - 1):
         assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
+
+
+def test_packed_witness_attains_the_race() -> None:
+    from esolangs.languages.flipscript.generator import flipscript
+    from esolangs.languages.flipscript.tests.formulas import scaling_terms
+    from esolangs.languages.flipscript.tests.resource_witnesses import packed_witness
+
+    for n in range(6, 16):
+        table = packed_witness(n)
+        program = flipscript(table)
+        assert len(program) == scaling_terms(n, "")["F"]
+        for row in (0, 47, 48, len(table) - 1):
+            assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
+    lower = 0
+    for h in range(56):
+        parents = 1 << h
+        digits = parents
+        cut = 10
+        while cut < 2 * parents:
+            digits += parents - cut // 2
+            cut *= 10
+        lower += 24 * parents + digits
+        if h + 7 >= 16:
+            assert lower >= scaling_terms(h + 7, "")["F"]
+
+
+def test_even_bank_jumps_at_binary64_boundary() -> None:
+    from esolangs.languages.flipscript.generator import flipscript
+    from esolangs.languages.flipscript.tests.resource_witnesses import packed_witness
+
+    # Exercise the emitted VM expressions at the far bank without allocating its prefix.
+    lines = flipscript(packed_witness(10)).splitlines()
+    dispatch = lines.index("jump H+1*2")
+    banks = 1 << 53
+    for high in (
+        0,
+        1,
+        banks // 2 - 1,
+        banks // 2,
+        banks // 2 + 1,
+        banks - 2,
+        banks - 1,
+    ):
+        for jumps, expected in (
+            ([lines[dispatch]], 2 * (high + 1)),
+            (
+                [lines[dispatch - 1].replace("=2-", f"={banks}-"), "jump J"],
+                2 * (banks - high),
+            ),
+        ):
+            vm = _Machine(
+                "\n".join(["start(0)", f"num H={high}", *jumps]), ScriptedIO()
+            )
+            while not vm.halted:
+                before = vm.ind
+                vm.step()
+            assert vm.ind - before == expected

@@ -1,10 +1,83 @@
 # Flipscript's worst-case source size
 
-Let $W(n)$ be the maximum number of emitted characters and $T=2^n$.
-The finite maxima are exact through 20 inputs. For every larger $n$ the
-ledger ceiling $F(n)$ satisfies $0\le F(n)-W(n)=O(T/n)$. The worst size
-per truth-table row has lower limit $\tfrac32\log_{10}2$ and upper limit
-$\tfrac52\log_{10}2$ (about 0.452 and 0.753 characters).
+Let $W(n)$ be the maximum emitted length and $T=2^n$. The exact maxima
+at one through nine inputs are 64, 114, 197, 303, 517, 367, 450, 625 and
+940 characters. For $10\le n\le62$, with $G=2^{n-9}$ banks,
+
+$$
+W(n)=1190+24(n-10)+206(G-2)+\operatorname{digits}(G)-1.
+$$
+
+At larger mathematical arities the generator uses the diagram ceiling below.
+The cutoff comes from the guest's binary64 addressing. The proof beyond
+that cutoff prices source text only.
+
+## Packed lookup
+
+The generator races the diagram against a lookup for six or more inputs.
+The lookup reads every physical input and uses at least six positions,
+including every essential one. For $r$ retained bits let $g=\min(r,9)$.
+The high $r-g$ bits select a bank. Of the $g$ low bits, the first $g-4$
+give $y$. Dividing $y$ by three gives a word index and a remainder.
+The last four bits give an offset $b$. Repeated squaring and multiplication
+by $1+x$ on input bit $x$ compute $2^b$. Multiplying by the remainder's
+factor $1,2^{16},2^{32}$ selects the bit within a 48-bit word.
+
+Flag $i$ equals one when the word index is at most $i$. For a power of
+two $m$ covering all indices, the decoder forms $s=\text{index}+m-1-i$.
+It computes $1+((s\bmod m)-s)/m$. In the left-to-right word expression,
+multiplication by zero discards earlier differences. Subsequent differences
+telescope to the selected word after adding the last literal. Every partial
+sum is a word or a difference of two words and fits binary64 exactly.
+Power-of-two division preserves the selected bit, which the decoder floors
+and reduces modulo two.
+
+Two unused lines, one on either side of the banks, make the entry and
+return distances $2(H+1)$ and $2(G-H)$. Here $0\le H<G\le2^{53}$.
+The guest computes the sum or difference first and then doubles it exactly.
+The diagram may win only when its line differences are also exactly representable.
+
+## Attaining the price
+
+A bank uses 48-bit words and a final word of 16 or 32 bits. Differences
+cost at most 15 decimal digits. Each signed term adds a sign, a multiplication
+and a one-letter flag. A leading negative difference needs an extra
+`0-` in place of an unsigned first term. At six inputs a negative first
+difference has at most five digits, so a positive 15-digit difference wins.
+Dropping a zero difference or a zero final literal only shortens the line.
+Including `num W=`, the maximum word-line lengths at $g=6,7,8,9$ are
+29, 54, 103 and 198. The full 512-row bank costs 206 with its return and
+line separators. At ten inputs the fixed text and two banks cost 1,190.
+Each additional high input adds 24 characters and the bank count literal
+grows by its decimal width. Dropping a retained input saves at least the
+12 characters needed for its discarded read, including across the first
+bank boundary. Hence full support maximizes this ceiling for $n\ge6$.
+
+In each bank use high bits `011` and `111` on alternating full words,
+and `111` on the short word. Adjacent full words differ by more than
+$3\cdot2^{45}>10^{14}$, and the final difference is at least
+$3\cdot2^{45}-(2^{32}-1)>10^{14}$. The short literal
+has its full decimal width. This attains every word-line maximum.
+Only the last three positions of any aligned 16 rows can be reserved.
+Encode the aligned 128-row block number in its first free positions.
+There are 104 free positions and at most 55 tag bits. Make the first
+block's weight odd with a spare bit. Each block is nonconstant, the tags
+distinguish all blocks, and odd weight forces every suffix input to matter.
+
+For $6\le n\le15$, `packed_witness` and direct generation check the
+diagram is at least as long. From 16 through 62, at each depth $h=0$
+through $n-7$ the $P=2^h$ distinct nonconstant nodes each cost at least
+24 characters plus the decimal width of their zero offset. Counting
+backwards, those offsets are at least $1,3,\ldots,2P-1$. The sum across
+these depths exceeds the packed price throughout this finite interval
+(27,328 versus 27,292 at 16). The same table therefore attains the race.
+
+Every packed path runs the decoder and one word line. Each discarded read
+costs one command. The full-support witness realizes the longest path,
+which exceeds the diagram's $2n+3$ commands throughout this range. At
+halt the line and input cursors reach $R$ and $2n$. Each one-letter
+numeric variable costs 96 bits, and the three indexed names cost an extra
+byte each. Packed paths reach halt with all their variables live.
 
 ## Counting the emitted jumps
 
@@ -90,6 +163,6 @@ Along any subsequence where $r$ tends to a positive limit, $u\to1$.
 When $r\to0$, every limit of $u$ lies in $[1,2]$. The lower endpoint
 for $W/T$ is attained in the limit with $p=2^{L+\lfloor\sqrt L\rfloor}$,
 and the upper with $p=2^{L-1}$. The exact finite maximum above 20
-inputs remains open. At 21 inputs the emitted witness has 6,370,395
+inputs of the diagram alone remains open. At 21 inputs its emitted witness has 6,370,395
 characters against a ceiling of 6,573,083. At 22 the figures are
 10,668,282 and 10,964,027.
