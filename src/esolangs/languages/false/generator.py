@@ -244,12 +244,10 @@ def _expression(
     2 chars).  The body is a Boolean formula over the stored bits,
     split in physical order over the table projected onto its essential
     inputs. Equal halves drop the input. A constant half gives a literal,
-    AND or OR, and complementary nonconstant halves use xor (``+b&``).
+    AND or OR, and complementary nonconstant halves use xor (``+1&``).
     Other pairs take ``A x;[%B]?``. Variable letters are
-    the inputs' own positions.  In the combines a bare letter is a
-    variable reference, whose integer is its index -- ``a`` is the
-    constant 0 and ``b`` the constant 1 -- so ``+b&`` folds a
-    fetch into a sum's parity.
+    the inputs' own positions. The xor masks with a literal so it also works
+    when variable references are string keys.
 
     Each combine leaves a bit because reads store bits, and the conditional
     selects between two bit-valued bodies. ``flip_out`` builds the complement
@@ -319,7 +317,7 @@ class _OrderedExpression:
         if b_constant:
             return (ka, fetch + "|" if b[0] == "1" else invert + "&")
         if b == _complement(a):
-            return (ka, fetch + "+b&")
+            return (ka, fetch + "+1&")
         return (ka, fetch + "[%", kb, "]?")
 
     def text(

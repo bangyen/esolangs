@@ -37,6 +37,13 @@ def test_false_tests_the_low_bit_and_splits_every_node() -> None:
     assert sum(len(false(f"{value:08b}")) for value in range(256)) == 7686
 
 
+def test_false_xor_uses_a_literal_mask() -> None:
+    """Osgood's interpreter represents variable references as string keys."""
+
+    assert "+1&" in false("0110")
+    assert "+b&" not in false("0110")
+
+
 @pytest.mark.medium
 def test_false_stores_repeated_halves_and_skips_equal_ones() -> None:
     """The reduced diagram cuts both totals and lengthens no table."""

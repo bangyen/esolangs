@@ -525,7 +525,7 @@ one reading. These are those choices.
   the reference's own cat loop, which tests `^` against `-1`, a crash.
   This interpreter gives bare variable references their numeric index in
   bitwise operations. Ian Osgood's JavaScript interpreter pushes a string
-  key, so the generated parity idiom `+b&` yields 0 there.
+  key. The generator uses the literal mask `+1&` for both readings.
 - Subleq input replaces the destination byte and falls through. Oleg
   Mazonka's `sqrun` adds the input to the destination and conditionally
   branches. Generated programs that reuse the input cell distinguish these

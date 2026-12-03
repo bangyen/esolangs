@@ -20,7 +20,7 @@ answers, with a faulted copy as a positive control. Fix any generator form
 the interpreter rejects and record differing readings in the Decisions.
 Each install is a download: name it and get an OK first.
 
-The corpus at `9cb04f952` ran every row of every truth table through
+The corpus, first run at `9cb04f952`, covers every row of every truth table through
 three inputs and 64 sampled four-input tables. Each completed comparison
 detected a faulted program.
 
@@ -29,6 +29,7 @@ detected a faulted program.
   Boolfuck ([impl2](https://samuelhughes.com/boof/impl2.cpp)),
   Brainfuck ([bfi](https://aminet.net/package/dev/lang/brainfuck-2)),
   Cyclic tag ([wiki Python runner](https://esolangs.org/wiki/Talk:Bitwise_Cyclic_Tag#CT_in_python_3)),
+  FALSE ([Osgood](https://www.quirkster.com/iano/js/false-js.html)),
   Fish ([fishr](https://github.com/noirotm/fishr)),
   FRACTRAN ([Richard Assar](https://github.com/richardassar/FRACTRAN)),
   INTERCAL ([C-INTERCAL 0.25](https://github.com/graue/esofiles/tree/master/intercal/impl), Roman-numeral value),
@@ -41,12 +42,12 @@ detected a faulted program.
   Underload ([stringie](https://github.com/graue/esofiles/tree/master/underload/impl)),
   Unlambda ([irori](https://github.com/irori/unlambda)),
   and Whitespace ([Whitespace-JS](https://github.com/susisu/Whitespace-JS)).
+- Replacing FALSE's parity mask with a literal resolved all 292 differences.
 - Unary matched the halt outcome on all 36 admitted rows through two inputs
   with [Hakerh400's decoder](https://github.com/Hakerh400/esolangs/tree/master/src/langs/unary)
   and Müller's bfi. Nine two-input tables hit the generator's source cap.
 - Still open after comparison: Chicken (14 blank-program cases with
   [None1](https://github.com/none-None1/Interpret-Esolangs-Online)),
-  FALSE (292 cases with [Osgood](https://www.quirkster.com/iano/js/false-js.html)),
   and Subleq (1,234 cases with [Mazonka's sqrun](https://github.com/davidar/subleq/blob/master/thirdparty/sqrun.cpp)).
   See the [Specification decisions](limitations.md#specification-decisions).
 
