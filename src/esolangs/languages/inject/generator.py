@@ -9,12 +9,14 @@ bare ``skip`` inside a block loops back), so every escape is a ``skip``-family
 command then a label opening a block.  A guarded block is entered by drifting
 in, so each leaf jumps over an escape block spanning every remaining
 executable line (the clause-1 landing line executes) into the inert tail;
-blocks may overlap, so each leaf has its own escape label.  Above n=4 it
-halves one table string with ``inject`` regexes instead (linear regex text).
+blocks may overlap, so each leaf has its own escape label. Above n=4 the
+default halves one table string with ``inject`` regexes, except for full parity
+and AND from five through eight inputs, which use the shared tree.
 
 Size:
     O(T) at n<=4 tree, O(T) halving above;
-    n=8 constant zero: 92 chars; n=4 random 1847: 262 chars,
+    n=8 constant zero: 92 chars; n=8 parity: 565 chars, n=8 and: 376 chars;
+    n=4 random 1847: 262 chars,
     n=10 random 1847: 1,851 chars, n=12 random 1847: 5,093 chars.
 
 Decisions:
@@ -23,13 +25,16 @@ Decisions:
     (jumps run forward only): n=4, all 65,536 tables, none longer
     ([ablations.subtree_sharing]).  At n=5 the shared tree is 1.01x the halving lookup,
     so the n<=4
-    crossover stays.  A node whose halves agree is passed over.
+    crossover stays for general tables. The default layout keeps the tree
+    for full parity and AND at n=5..8 ([ablations.structured_tree_20261203]).
+    A node whose halves agree is passed over.
     Counted regex repetition uses the spec-permitted optional Python feature
     ([ablations.counted_repetition]).
 """
 
 import string
 
+from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.projection import WeightedLookup, input_weights
@@ -202,7 +207,15 @@ def _program(
     if constant:
         # [ablations.constant_table_audit_20261101]: one scratch block, inert tail.
         program = "readto a\n" * n + f"send z\nz;\n{truth_table[0]}\nz;\na;\na;"
-    elif len(truth_table) <= 16:
+    elif len(truth_table) <= 16 or (
+        5 <= n <= 8
+        and width is None
+        and not balance
+        and (
+            parity_bias(truth_table) == 0
+            or (truth_table.endswith("1") and truth_table.count("1") == 1)
+        )
+    ):
         program = _inject_ordered(truth_table, n)
     else:
         lookup = input_weights(truth_table, n)

@@ -96,6 +96,18 @@ class TestInject:
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
             assert run_inject(program, bits) == table[row] + "\n"
 
+    def test_structured_tree_executes_all_rows(self) -> None:
+        """The default request selects the shared tree for the qualified families."""
+
+        language = esolangs.Language("Inject")
+        for n in range(5, 9):
+            parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
+            conjunction = "0" * ((1 << n) - 1) + "1"
+            for table in (parity, conjunction):
+                artifact = language.generate(table)
+                assert artifact.source == boolean._inject_ordered(table, n)
+                assert_saved_rows(language, artifact, table, range(len(table)))
+
     @pytest.mark.parametrize("width", [1, 40, 80])
     def test_chunked_lookup_executes_every_row(self, width: int) -> None:
         """Leaf escapes join one postlude without losing the selected chunk."""

@@ -4,6 +4,8 @@
 [construction_boundaries]
 tree_to_halving_lookup_cutoff = { tables = [{ arity = 4, rule = "dense" }, { arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_halving_lookup_executes_wide_rows" }
 
+structured_tree = { tables = [{ arity = 5, rule = "parity" }, { arity = 8, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_structured_tree_executes_all_rows" }
+
 [curation]
 backlinks = 4
 admitted = 2026-09-01T10:54:08-04:00
@@ -41,6 +43,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.structured_tree_20261203]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 565, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.inject.generator:inject_request"
+notes = "Route full parity and AND at n=5..8 through the existing tree with no added runtime state. At n=8 the tree cuts parity and AND from 917 to 565 and 376 chars. Their worst commands are 63 and 62 versus 82, and written bits are 4459 and 2974 versus 7190. Every row in the bounded selector fits the existing limits; dense halving retains the exact witnesses."
+
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
@@ -68,6 +81,22 @@ scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
 
 [[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 565
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.inject.generator:inject_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 376
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.inject.generator:inject_request"
+
+[[evidence.anchors]]
 arity = 10
 rule = "random"
 seed = 1847
@@ -90,6 +119,8 @@ version = 2
 construction = "esolangs.languages.inject.generator:inject_request"
 
 [resource_evidence.execution]
+# The bounded structured tree stays under these ceilings on every row.
+# Dense halving still attains the exact bounds.
 expression = "9n+10 - C*(8n+3)"
 source_terms = { names = ["C"], provider = "esolangs.languages.inject.proof_formulas:execution_terms" }
 exact = true
