@@ -10,10 +10,11 @@ from tempfile import TemporaryDirectory
 
 from esolangs.artifacts import ProgramArtifact
 from esolangs.compressed import CompressedText
+from esolangs.exceptions import UnknownLanguageError
 from esolangs.generation.examples import BOOLEAN_EXAMPLES, BooleanExample
 from esolangs.portable import to_file
 from esolangs.raster import Raster
-from esolangs.registry import LANGUAGES, canonical_id
+from esolangs.registry import LANGUAGES, canonical_id, resolve
 from esolangs.runtime._program import Program
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -172,10 +173,19 @@ def _same_program(
     return existing == encoded
 
 
+def _directory(stem: str) -> str:
+    """Return the package directory of the language ``stem`` names."""
+    name = stem.replace("-", " ")
+    try:
+        return LANGUAGES[resolve(name)].id
+    except UnknownLanguageError:
+        return canonical_id(name)
+
+
 def write_set(name: str) -> None:
     """Write one example directory from its generators, reporting each file."""
     for stem, generated in SETS[name]():
-        directory = LANGUAGES_DIR / canonical_id(stem.replace("-", " "))
+        directory = LANGUAGES_DIR / _directory(stem)
         directory.mkdir(parents=True, exist_ok=True)
         suffix = LANGUAGES[generated.language].source_suffix
         path = directory / f"{stem}{suffix}"

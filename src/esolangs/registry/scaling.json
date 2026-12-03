@@ -56,6 +56,7 @@
   "nandypants": "linear: \u0398(T / log T) blocks of O(log T) digits",
   "nybbleist": "linear: worst 14 (n=1), 3T/4+9n+13+(4n-1)ceil(bl(2n-2)/4)-2(16^ceil(bl(2n-2)/4)-16)/15-max(1,ceil(bl(2n-4)/4))+2ceil(bl(2n)/4) (n\u22652) characters characters; exact hex widths for packed selectors",
   "obrainfuck": "linear: worst 4T + 52n + 47 characters",
+  "one_866_025_4037": "linear: worst 8T - 3 characters: 3 a node, 5 a leaf; a skip is never longer",
   "one_i": "linear: worst 9T/2 - 6 characters past n = 1: six a node",
   "painfuck": "linear: at most 236 (n=4), 469 (n=5), 910 (n=6), 1661 (n=7), 3132 (n=8), 6189 (n=9), 31T/2+3n-21 (n\u226510) characters; exact n=4..9; n\u226415",
   "piet": "linear: worst 18 (n=1), 114 (n=2), 159 (n=3), 3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2)) (n\u22654) codels",

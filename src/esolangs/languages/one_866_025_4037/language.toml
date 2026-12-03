@@ -1,0 +1,98 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 3
+admitted = 2026-12-03T13:34:20+00:00
+
+[proof_status]
+labels = ["tree"]
+qualification = "a node is ? over its two halves, which ? reads a bit to choose; a node whose halves agree reads it through the page's W as W?X; a leaf prints its bit and returns `kk, a head with too few arguments"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.halves_agree_skip_20261203]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 1965, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+notes = "W?X for a node whose halves agree: 1965 chars against 2045 for the plain tree (n=8 random 1847), 8013 against 8189 at n=10; 221 against 2045 on an n=8 table reading only its first input; never larger, as W costs 15 chars against a second copy of at least 13"
+
+[catalogue]
+sharing_exempt = "no names: a K'OQR term can bind a repeated subtree only by abstraction, whose combinators wrap every node above it; W shares only the two halves of one node"
+folding_ignored_read = "a read is itself the branch: ? reads on every path, so an ignored input keeps a read node per path below it, and a K'OQR term cannot name the subtree they share"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 125
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "parity"
+size = 8189
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+witnesses = "esolangs.languages.one_866_025_4037.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+expression = "8n - 5"
+exact = true
+arities = [1, 2, 3, 6]
+first = 1
+unit = "rewrites"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: eight a skip level, then a read, the output and the halt" }
+
+[resource_evidence.workspace]
+expression = "32T + 30"
+exact = true
+arities = [4, 5, 6]
+first = 4
+unit = "bits"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}" }
+
+[resource_evidence.scaling]
+expression = "8T - 3"
+exact = true
+arities = [1, 2, 3, 6]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 3 a node, 5 a leaf; a skip is never longer" }
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_the_truth_machine_prints_1_forever_on_input_1",
+    "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_a_bare_bit_head_prints_before_halting",
+    "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_the_infinite_loop_prints_nothing_and_keeps_running",
+    "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_w_reads_a_bit_and_continues_with_its_argument",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
+"00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
+"00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
+"0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 29 }
+"01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
+"0110100110010110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 125 }
+"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 125 }
+"11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
