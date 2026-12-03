@@ -46,10 +46,12 @@ detected a faulted program.
 - Unary matched the halt outcome on all 36 admitted rows through two inputs
   with [Hakerh400's decoder](https://github.com/Hakerh400/esolangs/tree/master/src/langs/unary)
   and Müller's bfi. Nine two-input tables hit the generator's source cap.
-- Still open after comparison: Chicken (14 blank-program cases with
-  [None1](https://github.com/none-None1/Interpret-Esolangs-Online)),
-  and Subleq (1,234 cases with [Mazonka's sqrun](https://github.com/davidar/subleq/blob/master/thirdparty/sqrun.cpp)).
-  See the [Specification decisions](limitations.md#specification-decisions).
+- Chicken matched all 3,144 answers with [None1's runner](https://github.com/none-None1/Interpret-Esolangs-Online)
+  forced into Chicken mode. Its auto-detection misreads 14 blank programs.
+- Subleq matched all 3,144 answers with [howerj's runner](https://github.com/howerj/subleq),
+  appending a halt to 28 constant rows that fall off the loaded image.
+  [Mazonka's sqrun](https://github.com/davidar/subleq/blob/master/thirdparty/sqrun.cpp)
+  differs on 1,234 rows under its additive input rule.
 
 ## Canonical rules for lookup generators
 

@@ -529,7 +529,8 @@ one reading. These are those choices.
 - Subleq input replaces the destination byte and falls through. Oleg
   Mazonka's `sqrun` adds the input to the destination and conditionally
   branches. Generated programs that reuse the input cell distinguish these
-  rules.
+  rules. `howerj/subleq` uses replacement input and fixed memory. Append
+  `0 0 -1` when a generated constant falls off the loaded image.
 - FRACTRAN has no I/O in the language, so this package reads the starting
   value from the source's first token and prints the value the run stops on.
   Prime-power products (`2^3*5` is 40) abbreviate starting values that would
