@@ -97,14 +97,14 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 1, expression = "181526" },
     { through = 2, expression = "191527" },
-    { expression = "(10499+136n+506K)*B+62323+796n+2277K+(n+1)bl(n)-2^bl(n)" },
+    { expression = "P" },
 ]
-source_terms = { names = ["K", "B"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
-exact = [1, 2]
+source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
+exact = [1, 2, 12]
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1..2. K bounds crossings, B address width" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1,2,12. P prices first-branch address widths" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11571, "1" = 11571, "2" = 11571, "3" = 11571, "4" = 11656, "5" = 11656, "6" = 11741, "7" = 11791 }, source_units = 2563 }

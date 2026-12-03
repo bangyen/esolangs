@@ -106,6 +106,15 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
             else:
                 assert machine.halted
                 assert io.getvalue() == str(g._LEAVES.index(code))
+                assert (
+                    sum(
+                        address < machine._source_nodes
+                        for node in added
+                        if node.op in ("^", "repeat")
+                        for address in (node.first, node.second)
+                    )
+                    >= 4368
+                )
 
 
 def test_source_length_limits_path_crossings() -> None:
@@ -113,7 +122,7 @@ def test_source_length_limits_path_crossings() -> None:
         yayimhere_like_esolang_ii,
     )
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        workspace_terms,
+        _source_limits,
     )
     from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
         resource_tables,
@@ -121,4 +130,56 @@ def test_source_length_limits_path_crossings() -> None:
 
     _, largest, crossed = resource_tables(5)
     for table, expected in ((largest, 0), (crossed, 2)):
-        assert workspace_terms(5, yayimhere_like_esolang_ii(table))["K"] == expected
+        length = len(yayimhere_like_esolang_ii(table))
+        assert (
+            max(c for c, size in enumerate(_source_limits(5)) if length <= size + 2)
+            == expected
+        )
+
+
+def test_twelve_input_workspace_witness() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        _workspace_bound,
+        workspace_terms,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
+        resource_tables,
+    )
+    from scripts.benchmark import WrittenState
+
+    _, largest, longest = resource_tables(11)
+    table = longest + largest
+    code = yayimhere_like_esolang_ii(table)
+    io = ScriptedIO(chr(0) + chr(1) * 11)
+    machine = _Machine(code, io)
+    meter = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        meter.sample(machine.workspace_snapshot())
+    assert io.getvalue() == table[2047]
+    assert meter.bits == workspace_terms(12, code)["P"] == 390647
+    # The proof is monotone in the supplied length up to the generator maximum.
+    assert _workspace_bound(12, 4458 * 512 - 67) == meter.bits
+
+
+def test_plain_root_copies_wrapper_address() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+
+    code = "^" + g._BEFORE + "a" + g._BETWEEN + "m" + g._AFTER + "i"
+    for bit, child in enumerate("am"):
+        machine = _Machine(code, ScriptedIO(chr(bit)))
+        while machine._nodes[machine._head].op not in ("a", "m"):
+            machine.step()
+        assert machine._nodes[machine._head].op == child
+        assert (
+            sum(
+                address == 0
+                for node in machine._nodes[machine._source_nodes :]
+                if node.op in ("^", "repeat")
+                for address in (node.first, node.second)
+            )
+            == 4
+        )
