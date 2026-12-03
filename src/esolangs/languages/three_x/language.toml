@@ -122,19 +122,25 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # octet allowance. A terminal right child saves over three even after
 # clearing the guard. Otherwise all four octets must cost >=86 to
 # beat 547. Just two masks qualify; their sixteen tuples emit <=546.
+# At n=6 the same 982 budget leaves at most nine for octet deficits
+# to beat 972. A missing split or terminal upper child saves more.
+# The first octet enters with result one. Across all 136640 surviving
+# tuples the race emits <=957. The witness attains 972 at deficit ten.
+# At every larger arity the first octet saves at least two (85 vs 87).
 cases = [
     { through = 1, expression = "52" },
     { through = 2, expression = "102" },
     { through = 3, expression = "181" },
     { through = 4, expression = "314" },
     { through = 5, expression = "547" },
-    { expression = "61T/8+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+5" },
+    { through = 6, expression = "972" },
+    { expression = "61T/8+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+3" },
 ]
-exact = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=1..5" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=1..6" }
 
 [semantic_evidence]
 version = 1

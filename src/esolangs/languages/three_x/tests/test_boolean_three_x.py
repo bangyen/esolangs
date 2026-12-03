@@ -213,10 +213,9 @@ def test_three_x_keys_fit_their_bound() -> None:
         assert state_bits(_evaluate(_constant(i - 1)), {}) <= _key(i), i
 
 
-def test_plain_octet_body_ceiling() -> None:
-    largest = 0
-    contenders = set()
-    for mask, state, top in itertools.product(range(256), ("", "0", "1"), _Top):
+def _octet_prices(states: tuple[str, ...]) -> dict[str, int]:
+    prices: dict[str, int] = {}
+    for mask, state, top in itertools.product(range(256), states, _Top):
         emitter = _Emitter(f"{mask:08b}", [0, 1, 2], ())
         emitter.top = top
         emitter.build(0, 8, 0, (state,))
@@ -229,13 +228,50 @@ def test_plain_octet_body_ceiling() -> None:
             else:
                 assert piece.kind is _Kind.BIT
                 cost += len(_constant(3 - piece.depth))
-        largest = max(largest, cost)
-        if cost >= 86:
-            contenders.add(f"{mask:08b}")
-    assert largest == 87
+        octet = emitter.table
+        prices[octet] = max(cost, prices.get(octet, 0))
+    return prices
+
+
+def test_plain_octet_body_ceiling() -> None:
+    prices = _octet_prices(("", "0", "1"))
+    assert max(prices.values()) == 87
+    assert max(_octet_prices(("1",)).values()) == 85
+    contenders = [octet for octet, price in prices.items() if price >= 86]
     assert len(contenders) == 2
     finalists = itertools.product(contenders, repeat=4)
     assert max(len(boolean.three_x("".join(parts))) for parts in finalists) == 546
+
+
+@pytest.mark.slow
+def test_six_input_octet_ceiling() -> None:
+    first = _octet_prices(("1",))
+    rest = _octet_prices(("", "0", "1"))
+
+    def candidates(prefix: str, budget: int):
+        if len(prefix) == 64:
+            yield prefix
+            return
+        for octet, cost in (rest if prefix else first).items():
+            loss = 87 - cost
+            if loss > budget:
+                continue
+            table = prefix + octet
+            # Equal halves fold away at least one whole octet allowance.
+            if any(
+                len(table) % (2 * width) == 0
+                and table[-2 * width : -width] == table[-width:]
+                for width in (8, 16, 32)
+            ):
+                continue
+            yield from candidates(table, budget - loss)
+
+    # Beating 972 leaves at most nine characters of the 982 budget unused.
+    count = longest = 0
+    for table in candidates("", 9):
+        count += 1
+        longest = max(longest, len(boolean.three_x(table)))
+    assert (count, longest) == (136640, 957)
 
 
 @pytest.mark.parametrize(

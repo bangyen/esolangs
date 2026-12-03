@@ -20,4 +20,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (table,)
     if n == 5:
         return ("01101001" + "10011000" * 2 + "10001001",)
+    if n == 6:
+        return (f"{0x6998898686699889:064b}",)
     return ()
