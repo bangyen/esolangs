@@ -16,13 +16,13 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 797, unit = "chars" }
+source = { value = 769, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-11-29
+audited = 2026-12-02
 construction = "esolangs.languages.globe.generator:globe_request"
-notes = "row blocks decoded in their own levels: 797 chars against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
+notes = "compact four-row decoder: 769 chars, previously 797 against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -42,7 +42,7 @@ construction = "esolangs.languages.globe.generator:globe_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 797
+size = 769
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -87,16 +87,16 @@ unit = "bits"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} per generated layout" }
 
 [resource_evidence.scaling]
-# Once a depth is guaranteed to be accepted, each later depth saves at
-# least one more character of table and decoder rules. Maximize the full
-# source over these depths and every number of essential inputs.
+# From ten essential inputs the compact four-row candidate always runs.
+# The octet witness fills its dictionary and stops the greedy route at
+# that same depth; see tests/resource_witnesses.py.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.globe.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=12. S counts packed cells, decoder rules and control states" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S counts packed cells, decoder rules and control states" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 173 }

@@ -17,7 +17,7 @@ odd, the state change prints its ``0`` or ``1``.
 Size:
     O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
     while that shrinks the program: O(T);
-    n=4 parity: 208 chars, n=10 random 1847: 797 chars
+    n=4 parity: 208 chars, n=10 random 1847: 769 chars
 
 Decisions:
     One state per level filters in one step: the screen's read, then
@@ -118,7 +118,7 @@ def _decoder(depth: int) -> str:
     return "D" + _level(depth - 1)
 
 
-def _layout(truth_table: str, chunks: int = 0) -> TemplateLayout:
+def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
     """Lay out the program; ``chunks`` > 0 seeds the table through rules.
 
     That many rule lines carry the table instead of the header: the
@@ -143,6 +143,7 @@ def _layout(truth_table: str, chunks: int = 0) -> TemplateLayout:
     table = [int(row) for row in rows]
     depth, string = 0, ["XY"[row] for row in table]
     decoding: list[str] = []
+    four_rows: tuple[list[str], list[str]] | None = None
     # Deepen while it shrinks the program; each depth halves the table, so
     # the attempts cost O(T) together.
     while depth < len(used):
@@ -154,16 +155,42 @@ def _layout(truth_table: str, chunks: int = 0) -> TemplateLayout:
         if len("".join(string)) - len("".join(packed)) <= cost:
             break
         depth, table, string, decoding = depth + 1, deeper, packed, rules
-    states = [f"S{_level(k)}" for k in range(len(used))]
+        if depth == 2 and chunks is None:
+            four_rows = string, rules
+
+    m = len(used)
+    body = _body(m, depth, string, decoding, chunks or 0)
+    if four_rows is not None:
+        # Four-row blocks use only fourteen fresh symbols. Their second
+        # decoder fits in E; compare complete bodies, including transitions.
+        cells, rules = four_rows
+        compact_rules = ["E" + r[2:] if r.startswith("D₀") else r for r in rules]
+        candidate = _body(m, 2, cells, compact_rules, 0, compact=True)
+        if len(candidate) < len(body):
+            body = candidate
+    tokens.append(body)
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
+
+
+def _body(
+    m: int,
+    depth: int,
+    string: list[str],
+    decoding: list[str],
+    chunks: int,
+    *,
+    compact: bool = False,
+) -> str:
+    states = [f"S{_level(k)}" for k in range(m)]
     for j in range(depth):
-        states[len(used) - 1 - j] = _decoder(depth - j)
+        states[m - 1 - j] = "E" if compact and depth - j == 2 else _decoder(depth - j)
     rules = [*decoding, f"I0:{states[-1]}{_ZERO}", "S₋1X:@1", "S₋1Y:@1"]
     if chunks:
-        tokens.append(_SEED + _level(len(used) + 1) + f" {_SOW}\n")
-        rules = [*_sow(string, chunks, len(used) + 1), *rules]
+        header = _SEED + _level(m + 1) + f" {_SOW}\n"
+        rules = [*_sow(string, chunks, m + 1), *rules]
     else:
-        tokens.append("".join(string) + " I\n")
-    for k in reversed(range(len(used))):
+        header = "".join(string) + " I\n"
+    for k in reversed(range(m)):
         here, after = states[k], states[k - 1] if k else "F"
         rules += (
             f"{here}0B{_level(k)}:B{_level(k)}@1",
@@ -171,8 +198,7 @@ def _layout(truth_table: str, chunks: int = 0) -> TemplateLayout:
             f"{here}1:{after}",
         )
     rules += ("F0Y:Y@1", "F0:$!", "F1:$+!")
-    tokens.append("\n".join(rules) + "\n")
-    return layout_fragments(tokens, char=TEMPLATE_CHAR)
+    return header + "\n".join(rules) + "\n"
 
 
 #: The balanced route's seed symbols (``A`` past the input levels) and the
@@ -213,9 +239,12 @@ def globe_balance_request(request: BalanceRequest) -> TemplateLayout:
     carry the table instead.
     """
     best = request.template_source()
-    header = len(best.source.split("\n", 1)[0])
     if constant_output(request.table) is not None:
         return best
+    greedy = _layout(request.table, 0)
+    header = max(len(p.source.split("\n", 1)[0]) for p in (best, greedy))
+    if balance_score(greedy.source) < balance_score(best.source):
+        best = greedy
     k = 1
     while k <= header:
         layout = _layout(request.table, k)

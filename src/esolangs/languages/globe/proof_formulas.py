@@ -53,18 +53,26 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Bound the header, transition rules and strictly shrinking packed table."""
+    """Price the largest complete source, including subscripts and decoder rules."""
     widths = [0, *(len(str(i)) for i in range(n))]
     sums = [0]
     for width in widths:
         sums.append(sums[-1] + width)
+    if n >= 10:
+        # At m>=10 both packings are reached: the table savings are 2^(m-1)
+        # and 2^(m-2), against at most 24 and 192 characters of rules.
+        # The compact four-row body costs at most 168 rule chars. Replacing
+        # an ignored input by an essential one adds a filter and doubles
+        # the cells; its input subscript was already m. For m<10 even the
+        # largest such layout fits in 603 + 2(n-9) chars.
+        return {"S": 93 + 19 * n + 3 * sums[n] + 5 * sums[n - 2] + (1 << (n - 2)) + 168}
     best = n + 59  # Constant one, including its print.
     for m in range(1, n + 1):
         # With m essential inputs, depth one adds at most two rule pairs
         # of 12 chars each. Depth two adds at most twelve pairs of 14
         # plus the two lower pairs of 12. All fourteen names are one char.
-        first = 2 if m >= 10 else int(m >= 6)
-        packed = (1 << (m - first)) + (0, 24, 192)[first]
+        first = int(m >= 6)
+        packed = (1 << (m - first)) + 24 * first
         fixed = 94 + n + 18 * m + 3 * sums[m] + (n - m) * widths[m]
         for depth in range(first, m + 1):
             # Filter and decoder subscripts each start at zero. Every state
