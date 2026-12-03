@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 14 scaling bounds still labelled `at most`. Bleh's worst source size
+Close the 15 scaling bounds still labelled `at most`. Bleh's worst source size
 is proved over a finite range.
 
-Derive exact emitted sizes for Nandypants and REFRACTRAN,
-whose ledger entries currently bound node counts or asymptotic growth.
+Derive exact emitted sizes for REFRACTRAN, whose ledger currently bounds
+asymptotic growth.
 For each open row, prove the maximum across its stated arity range and
 run a witness that attains it in each regime.
 

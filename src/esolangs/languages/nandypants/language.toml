@@ -10,6 +10,8 @@ bf_derivative = true
 labels = ["tree"]
 qualification = "the first bit of each input byte is read into b and branched on, the other seven are discarded at the head of the next block; equal subtables share one block, laid out in topological chains so every jump is a forward odd label, and a constant subtable reads its remaining bits and prints the answer byte"
 
+definitions = ["S = [label-chain character ceiling](nandypants-size.md)"]
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 85 }
 "00001100" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 45, "3" = 45, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 84 }
@@ -99,7 +101,19 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: R tokens, C marks the constant prefix" }
 
 [resource_evidence.scaling]
-qualitative = { growth = "linear", text = "Θ(T / log T) blocks of O(log T) digits" }
+cases = [
+    { through = 1, expression = "50" },
+    { through = 2, expression = "74" },
+    { through = 3, expression = "120" },
+    { through = 4, expression = "176" },
+    { expression = "S" },
+]
+source_terms = { names = ["S"], provider = "esolangs.languages.nandypants.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤4, additive gap O(T/n) thereafter" }
 
 [semantic_evidence]
 version = 1
