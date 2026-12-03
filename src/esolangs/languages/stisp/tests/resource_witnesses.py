@@ -3,21 +3,18 @@
 from itertools import product
 from random import Random
 
-from tests.proofs._witness_builders import _diagram_witness
 from tests.proofs._witnesses import _unequal_first
 
 
-def _other_witnesses(n: int) -> tuple[str, ...]:
-    """Return additional truth tables for the resource ledger."""
-    return (
-        *((_unequal_first(n),) if n >= 2 else ()),
-        *_diagram_witness("stisp", n, 7, "workspace_witness", bottom=1),
-    )
+def workspace_witness(n: int) -> str:
+    """Select AND or its complement on the suffix, giving the root 2n atoms."""
+    prefix = (1 << (n - 1)) - 1
+    return "0" * prefix + "1" + "1" * prefix + "0"
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return attaining tables for the resource ledger."""
-    other = _other_witnesses(n)
+    other = (workspace_witness(n),) + ((_unequal_first(n),) if n >= 2 else ())
     if n == 3:
         table = "".join(
             str(int(d ^ (a and b))) for a, b, d in product((False, True), repeat=3)
