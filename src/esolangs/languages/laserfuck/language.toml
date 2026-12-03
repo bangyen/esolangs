@@ -19,7 +19,8 @@ bf_derivative = true
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "weighted arms select one of `2**n` prewritten cells, cleaned in one sweep"
+qualification = "above six inputs the pruned tree races a three-row weighted lookup"
+definitions = ["A = maximum grid area at the [tree/lookup crossing](laserfuck-race.md)", "E = longest seed-2 execution", "W = peak written bits"]
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 3020, "1" = 3020, "128" = 3025, "255" = 3059 }, source_units = 1096 }
@@ -155,55 +156,28 @@ witnesses = "esolangs.languages.laserfuck.tests.resource_witnesses:resource_tabl
 corpus = "esolangs.languages.laserfuck.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
-# The constant ring takes ten steps a pass and skips its final reflection.
-# From n=7 the default races the tree against the weighted lookup by
-# area, so the bound is the larger route bound: the tree's T+296n+682
-# at seven and eight inputs, the lookup's 11T+56n+2 beyond.
-expression = "C*(n+491+X)+(1-C)*(T+296n+682+min(1,max(0,n-6))*max(0,10T-240n-680))"
-source_terms = { names = ["C", "X"], provider = "esolangs.languages.laserfuck.proof_formulas:execution_terms" }
-exact = [5, 6]
-arities = [5, 6, 7, 8]
-first = 5
+provider = "esolangs.languages.laserfuck.proof_formulas:execution"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} seed 2, exact n≤6. C constant, X +x. Other headings add at most 2" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} at seed 2. Other headings add up to two", formula = "E" }
 
 [resource_evidence.workspace]
-# For a weighted table of S projected rows and selected row k, the sweep
-# peaks at 9S+3k-1-popcount(k)-q tape bits, with q ones outside k. The
-# prefix costs at most four bits per cell, the swept suffix five, and
-# the normalized input ones each save a bit in the swept input band.
-# The pre-sweep tape is smaller at n=8. Projected S <= 128 cannot reach
-# the full table peak. For S=256 the bound increases with k and loses
-# one bit per nonselected one. The tree wins AND, removing its unique
-# 3095-bit case. From n=7 sparse tables take the tree, whose tape holds
-# n+1 cells, so the lookup bound stays an upper bound but is not reached.
-cases = [
-    { through = 6, expression = "8n+27" },
-    { through = 7, expression = "12T+n+7+2bl(n)" },
-    { through = 8, expression = "3094" },
-    { expression = "12T+n+7+2bl(n)" },
-]
-exact = [5, 6]
-arities = [5, 6, 7, 8]
-first = 5
+provider = "esolangs.languages.laserfuck.proof_formulas:workspace"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤6" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
 
 [resource_evidence.scaling]
-# N = max(T, 3)(12n + 32) to n = 6, then 3(11T + 52n + 3).
-#
-# The tree's worst is parity ending on a one: every node distinct.
-# From n=7 the lookup's widest table has one set row, which the tree
-# now wins; the area race keeps the lookup bound as an upper bound.
-cases = [
-    { through = 6, expression = "max(T,3)(12n+32)" },
-    { expression = "3(11T+52n+3)" },
-]
-exact = [1, 2, 3, 4, 5, 6]
+provider = "esolangs.languages.laserfuck.proof_formulas:area"
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤6; tree, then the smaller of tree and lookup" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. From seven inputs the maximum straddles the tree/lookup crossing", formula = "A" }
 
 [semantic_evidence]
 version = 1

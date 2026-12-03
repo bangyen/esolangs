@@ -149,7 +149,7 @@ def _quassaunt_stack(n: int) -> str:
 def _laserfuck_worst(n: int) -> tuple[str, ...]:
     """The tree's: nodes all distinct, the all-ones row ending on a one.
 
-    Past six, retain old extremes; last-onehot attains the new tape peak.
+    Past six, retain the single-positive and single-negative lookup controls.
     """
     width = 1 << n
     if n < 7:

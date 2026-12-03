@@ -5,7 +5,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 15 scaling bounds still labelled `at most`. Bleh's worst source size
+Close the 14 scaling bounds still labelled `at most`. Bleh's worst source size
 is proved over a finite range.
 
 Derive exact emitted sizes for Nandypants and REFRACTRAN,

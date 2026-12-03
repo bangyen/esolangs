@@ -46,7 +46,7 @@
   "intercal": "linear: at most 64 (n=1), 102 (n=2), 177 (n=3), 265 (n=4), 24T+2weighted_decimal_sum(n)+11n+digits_sum(n+1)+2digits(n+1)+4\u230a(n+7)/5\u230b+13 (n=5), F (n\u22656) characters; exact n=1..4",
   "kiss": "linear: worst 7T-5 characters: 5 a node, 2 a leaf",
   "kxgxyo": "linear: worst 31 (n=1), 61*2^(n-2)-7 (n\u22652) characters characters",
-  "laserfuck": "linear: at most max(T,3)(12n+32) (n=1..6), 3(11T+52n+3) (n\u22657) cells, exact n\u22646; tree, then the smaller of tree and lookup",
+  "laserfuck": "linear: worst A cells. From seven inputs the maximum straddles the tree/lookup crossing",
   "line": "linear: worst pixels from n=6: 5896000, 12756800, 23976000, 50190400 at n=6..9, then 400(960\u00b72^\u230a(n\u221210)/2\u230b\u22122)(272\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
