@@ -1,0 +1,106 @@
+# B-tapemark workspace
+
+The default generator attains its maximum on a lookup using all `n`
+inputs. Any such table has the same geometry and control flow, except
+eight-input AND, which uses its own nine-entry layout. Parity is a
+witness at every arity. Write `T = 2^n`.
+
+## Counting the peak
+
+A configuration costs eight bits per grid mark, both coordinate widths
+per mark and per pointer, and the swap, heading and halt flags. A
+coordinate costs its absolute bit length (at least one), plus a sign bit
+when negative. The input cursor contributes `bl(n)` independently.
+The start arrow occupies no program cell.
+
+[The formula](../../src/esolangs/languages/b_tapemark/tests/formulas.py)
+charges the winning layout's cells once. Copy strips and folded runs
+repeat at stride two in y. Summing coordinate widths over their intervals
+prices a whole run at once. The data copy adds `T` marks on row `2n+1`,
+from the start column `x0` westward.
+
+At entry to stage `s` (zero-based), the data pointer is at
+`x = x0-T+s+a`, `y = 1+2s`. Here `a` is the sum of the weights of
+earlier zero bits. The stage writes its digit at `(x,y)` and two control
+marks (a backslash and a percent sign) at `(x,y+1)` and
+`(x+1,y+1)`. Its weight is `w = T/2^(s+1)`, so `0 ≤ a ≤ T-2w`.
+The zero arm walks east by `w`; both arms advance one column and two rows.
+The final westward walk selects the answer byte. Its value affects only
+the character printed.
+
+For a fixed final bit, all last-stage paths are horizontal translates on
+the data grid. Their furthest east excursion from the entry is two
+columns (weight one and the common advance). Earlier marks have offset
+zero or one. At either sort of point the sum of the two extreme x
+coordinates is at most `2(x0+n+2)-T`. When this is nonpositive the
+leftmost coordinate has greatest charged width, including its sign.
+Thus an all-one prefix simultaneously maximizes the widths of the
+earlier marks and every last-stage position in a folded layout.
+
+At nine inputs the winning fold starts at `x0=40`. For `n≥10` every
+candidate fold has strip width `c ≤ 6n+2√T` by the generator's three
+width formulas. Thus `2(x0+n+2) ≤ 40n+12√T+12 < T`, using
+`x0=n+4+3c`. The last inequality holds at ten and its right side
+doubles faster than either term thereafter. In a wide layout the start
+is at `3T+n+3` and every data x stays positive, including the final
+westward walk; the all-zero prefix maximizes the widths instead.
+
+No earlier stage can win at `n≥9`. Before the last stage at least its
+three marks are missing, while all existing marks fit the extreme prefix.
+Each missing mark costs at least `8+n+bl(n)` on that prefix: its absolute
+x is at least `T/2` and its y is at least `2n-1`. The two pointers and
+flags together cost at most `2n+2bl(n)+17`. Indeed the program area is
+at most the wide rectangle `(3T+n+14)(9n+3)`, and the data coordinates
+have magnitudes at most `3T+3n+12` and `2n+5` by the copy and stage
+walks. This overhead is smaller than the three missing marks alone.
+The formula walks the final stage for both last bits on the extreme
+prefix. Through eight inputs it checks all prefixes; running every row
+of the full parity layout verifies the peak against the native machine.
+
+## Excluding projections
+
+Put `t=T/2`. Every proper projection copies at most `t` entries and its
+weights sum to at most `t-1`. At `n≥9` every fold width is at least
+eight and every run length at least twelve. The copy uses three marks
+per entry, the stage runs one per unit of weight. There are at most
+four connectors per copy strip and at most six extra marks per complete
+fold of a weight. The fixed stencil, climb, turns and exit together
+cost at most `50n+10` marks. Hence the program has at most
+`5t+50n+14` marks and the data grid at most `t+3n`. These bounds also
+cover constants.
+
+Let `A = bl((3t+n+14)(9n+3))+1` and
+`D = bl(3t+3n+12)+bl(2n+5)+2`. The generator can always take the
+wide rectangle, giving the program coordinate-width sum at most `A`.
+A single-strip fold wider than the projected table has a wider bounding
+box than the wide layout and at least as many rows. Every winning copy
+therefore starts at most `3t+n+4` columns from the origin. Copying moves
+west; the stages add at most the sum of the weights and one per input.
+The climb and stages stay within `2n+5` rows on the data grid. Thus
+the data coordinate-width sum is at most `D`. A projection costs at most
+
+```
+(5t+50n+14)(8+A) + (t+3n)(8+D) + A+D+4+bl(n).
+```
+
+[The arithmetic check](../../src/esolangs/languages/b_tapemark/tests/test_workspace.py)
+compares this with the attained full-layout value for every `n=9..127`.
+At nine the comparison is 52,462 versus 65,522 bits. Through eight, a
+parity table on each essential subset represents its entire geometry.
+The program-cell bound excludes every proper subset from three through
+eight. It also excludes the special AND layout. At one and two
+inputs every table and row can be run directly.
+
+For `n≥128` the displayed upper bound is below `4nT`. Both `8+A` and
+`8+D` are at most `n+bl(n)+15 ≤ 5n/4`, and the number of marks plus
+three allowances for pointers, flags and cursor is at most
+`3T+53n+17 < 3.01T`.
+
+The full program already contains at least `4T-1` distinct cells from
+the copy and runs. Fewer than `T/16` nonnegative coordinate pairs
+have combined width below `L=n-ceil(log2 n)-4`: at combined width
+`s` there are at most `(s-1)2^s` pairs, and summing below `L` gives
+less than `L·2^L ≤ T/16`. Thus at least `3.9T` program marks cost
+`8+L ≥ 15n/16` bits each. Of the `T` distinct data columns at least
+three quarters have absolute x at least `T/8`, costing at least
+`n-2` bits each. These two contributions exceed `4nT`.

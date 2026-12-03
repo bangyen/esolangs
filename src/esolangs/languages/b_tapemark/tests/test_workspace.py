@@ -1,0 +1,72 @@
+"""Certificates for the full lookup's peak written configuration."""
+
+import pytest
+
+from esolangs import Language
+from esolangs.languages.b_tapemark.interpreter import _Machine
+from esolangs.languages.b_tapemark.proof_formulas import workspace
+from esolangs.languages.b_tapemark.tests.formulas import _workspace
+from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import measure_run
+
+
+def _native_peak(source: str, table: str, n: int, row: int) -> int:
+    io = ReadFirstIO(f"{row:0{n}b}", expected=n)
+    machine = _Machine(source, io)
+    _, written = measure_run(machine, limit=(15 << n) + 33 * n + 11)
+    assert machine.halted
+    assert io.getvalue() == table[row]
+    assert io.reads == n
+    return written.bits
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_small_layouts(n: int) -> None:
+    language = Language("B-tapemark")
+    width = 1 << n
+    maximum = 0
+    for value in range(1 << width):
+        table = f"{value:0{width}b}"
+        source = language.generate(table).source
+        maximum = max(
+            maximum, *(_native_peak(source, table, n, row) for row in range(width))
+        )
+    assert maximum == _workspace(n, "")
+
+
+@pytest.mark.parametrize("n", range(3, 9))
+def test_small_projected_layouts(n: int) -> None:
+    language = Language("B-tapemark")
+    width = 1 << n
+    full = _workspace(n, "")
+    for mask in range(width - 1):
+        table = "".join(str((row & mask).bit_count() % 2) for row in range(width))
+        assert workspace(n, language.generate(table).source) < full
+    if n == 8:
+        assert workspace(n, language.generate("0" * (width - 1) + "1").source) < full
+
+
+def test_projected_ceiling_before_asymptotic_cutoff() -> None:
+    for n in range(9, 128):
+        t = 1 << (n - 1)
+        program_xy = ((3 * t + n + 14) * (9 * n + 3)).bit_length() + 1
+        data_xy = (3 * t + 3 * n + 12).bit_length() + (2 * n + 5).bit_length() + 2
+        ceiling = (
+            (5 * t + 50 * n + 14) * (8 + program_xy)
+            + (t + 3 * n) * (8 + data_xy)
+            + program_xy
+            + data_xy
+            + 4
+            + n.bit_length()
+        )
+        assert ceiling < _workspace(n, ""), n
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [9, 10])
+def test_folded_workspace_witness(n: int) -> None:
+    width = 1 << n
+    table = "".join(str(i.bit_count() % 2) for i in range(width))
+    source = Language("B-tapemark").generate(table).source
+    peaks = [_native_peak(source, table, n, row) for row in (0, width - 2, width - 1)]
+    assert peaks[0] < max(peaks[1:]) == _workspace(n, "")
