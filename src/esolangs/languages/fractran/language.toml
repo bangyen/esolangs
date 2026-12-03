@@ -92,7 +92,19 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. B sums input prime widths, P is state prime width, C selects constants, V their value" }
 
 [resource_evidence.scaling]
-qualitative = { growth = "linear", text = "worst C = Σ_{d<n} min(2^d,2^2^(n-d)-2^2^(n-d-1)) states, O(log T) digits" }
+cases = [
+    { through = 1, expression = "14" },
+    { through = 2, expression = "40" },
+    { through = 3, expression = "74" },
+    { through = 4, expression = "138" },
+    { expression = "D+2n(I+3)+C*(4D+I+5)" },
+]
+source_terms = { names = ["C", "D", "I"], provider = "esolangs.languages.fractran.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6, 8, 10]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤4, additive gap O(T/n) thereafter" }
 
 [semantic_evidence]
 version = 1

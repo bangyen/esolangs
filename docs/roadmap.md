@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 13 scaling bounds still labelled `at most`. Four other scaling
+Close the 14 scaling bounds still labelled `at most`. Four other scaling
 bounds are labelled `worst` over a finite range: Bleh, Boolfuck, S*bleq
 and Subleq.
 
-Derive exact emitted sizes for FRACTRAN, Nandypants and REFRACTRAN,
+Derive exact emitted sizes for Nandypants and REFRACTRAN,
 whose ledger entries currently bound node counts or asymptotic growth.
 For each open row, prove the maximum across its stated arity range and
 run a witness that attains it in each regime.

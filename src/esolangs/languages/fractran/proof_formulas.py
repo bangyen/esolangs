@@ -1,4 +1,8 @@
-"""Executed command and snapshot-bit bounds."""
+"""Bounds on emitted characters and written workspace."""
+
+from decimal import Decimal
+
+from esolangs.generation.decision import saturated_residual_levels
 
 
 def _constant_answer(p: str) -> int | None:
@@ -14,9 +18,20 @@ def _constant_answer(p: str) -> int | None:
 
 def _diagram_cap(n: int) -> int:
     """The maximal internal-state count: each depth's unequal-halves cap."""
-    return sum(
-        min(1 << d, (1 << (1 << (n - d))) - (1 << (1 << (n - d - 1)))) for d in range(n)
-    )
+    height = saturated_residual_levels(n)
+    # In the saturated suffix, the unequal-half counts telescope.
+    return (1 << (n - height)) + (1 << (1 << height)) - 3
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Bound the decimal widths of a state prime and an input prime."""
+    states = _diagram_cap(n)
+
+    def width(count: int) -> int:
+        # Rosser and Schoenfeld (3.13), with the first five primes checked directly.
+        return Decimal(2 * count * count.bit_length()).adjusted() + 1
+
+    return {"C": states, "D": width(1 + n + states), "I": width(1 + n)}
 
 
 def _primes(count: int) -> list[int]:

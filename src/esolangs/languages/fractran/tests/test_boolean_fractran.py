@@ -212,3 +212,27 @@ def _check_native_constants() -> None:
             peak = max(peak, written.bits)
         assert len(sizes) == 1
         assert peak == workspace(n, template.source)
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
+def test_exhaustive_size(n: int) -> None:
+    from tests.proofs.test_scaling_formulas import check_exhaustive_size
+
+    check_exhaustive_size("FRACTRAN", n)
+
+
+@pytest.mark.parametrize("n", [5, 6, 10, 11, 13, 15])
+def test_paired_words_reach_every_state(n: int) -> None:
+    from esolangs.languages.fractran.proof_formulas import scaling_terms
+    from esolangs.languages.fractran.tests.resource_witnesses import paired_words
+    from tests.support.generator_support import assert_saved_rows
+
+    table = paired_words(n)
+    language = esolangs.Language("FRACTRAN")
+    program = language.generate(table)
+    # The first denominator tests the input, the second names the state.
+    fractions = program.source.split()[1:]
+    count = scaling_terms(n, "")["C"]
+    assert len({f.split("/")[1] for f in fractions[1 : 2 * count : 2]}) == count
+    assert all(f.startswith("1/") for f in fractions[2 * count :])
+    assert_saved_rows(language, program, table, (0, table.index("1"), len(table) - 1))
