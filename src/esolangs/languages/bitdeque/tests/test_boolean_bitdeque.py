@@ -236,8 +236,28 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                     assert io.getvalue() == bit
                     if not options:
                         assert steps + 1 == 3 * n + 3 + int(bit)
-                        assert written.bits == workspace(n, template.source)
+                        cursor = 3 * n + 2 + int(bit)
+                        assert written.bits == n + 2 + cursor.bit_length()
+                        assert written.bits <= workspace(n, template.source)
     assert three_input_corpus_size("Bitdeque") == 54_914
+
+
+@pytest.mark.parametrize("n", [4, 5, 6, 11, 12, 13])
+def test_pointer_witness_attains_command_count(n: int) -> None:
+    from esolangs.languages.bitdeque.interpreter import _Machine
+    from esolangs.languages.bitdeque.proof_formulas import _tree_units
+    from esolangs.languages.bitdeque.tests.resource_witnesses import _pointer_table
+
+    table = _pointer_table(n)
+    language = esolangs.Language("Bitdeque")
+    template = language.generate(table)
+    program = language.instantiate(template, [0] * n)
+    machine = _Machine(program.source, ScriptedIO())
+    assert machine.size == 4 * n + 21 + 2 * _tree_units(n)
+    while not machine.halted:
+        machine.step()
+    assert machine.ind == machine.size
+    assert machine.deq == (int(table[0]),)
 
 
 @pytest.mark.medium

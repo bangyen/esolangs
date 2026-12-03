@@ -1,6 +1,6 @@
 """Written-workspace bounds, including post-halt finalization."""
 
-from esolangs.generation.decision import saturated_residual_levels
+from esolangs.generation.decision import residual_count_bound, saturated_residual_levels
 
 
 def _tree_units(n: int) -> int:
@@ -19,12 +19,11 @@ def _tree_units(n: int) -> int:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Expose the shared tree count used in the workspace proof."""
+    """Bound address spelling separately from the EJECT and INVERT tokens."""
+    nodes = residual_count_bound(n, include_constants=False) - 2 if n >= 3 else 0
+    return {"S": _tree_units(n), "N": nodes}
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Price the largest attainable command cursor at this arity."""
     return {"S": _tree_units(n)}
-
-
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Identify a constant reader or use the shared tree count."""
-    if not program.startswith("GOTO "):
-        return {"C": 1, "I": int(program.split()[-2] == "INVERT"), "S": 0}
-    return {"C": 0, "I": 0, "S": _tree_units(n)}
