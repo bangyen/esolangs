@@ -224,12 +224,17 @@ def _level_group_bound(
         end = ends[-2] + width
         if longest == 0 or not pool[longest - 1] <= end < supply:
             return None
-        ends.insert(-1, end)
+        # The last mask layer supplies many more child mentions than the
+        # small layers. Reserve its short names first, still below the peak.
+        sizes = [b - a for a, b in pairwise(ends[:-1])]
+        ends = [0, *accumulate(reversed(sizes)), end, supply]
     scale = lcm(*(b - a for a, b in pairwise(ends)))
     means = []
     for a, b in pairwise(ends):
         excess = sum(b - max(a, threshold) for threshold in pool if threshold < b)
         means.append(excess * (scale // (b - a)))
+    if reserve_peak:
+        means[:-2] = reversed(means[:-2])
     edges = []
     child_extra = 0
     for height, extra in enumerate(means, 1):
@@ -265,18 +270,27 @@ def _level_group_bound(
     # bottom and the binary branching limit at the top (heights start at 1).
     low = bisect_left(cap, width) + 1
     high = reads - (width - 1).bit_length()
-    span = high - low + 1
-    sums = subtotals(edges)
-    full = prefix_sum(edges, high - 1, sums)
-    charge = full - prefix_sum(edges, low - 1, sums)
-    # Constant-price bands need only their endpoints to maximize the
-    # average over suffixes of this interval.
-    for start in starts:
-        if low < start <= high:
-            length = high - start + 1
-            value = full - prefix_sum(edges, start - 1, sums)
-            if value * span > charge * length:
-                charge, span = value, length
+    bands = sorted(
+        (
+            (edge, min(high, right) - max(low, left))
+            for edge, left, right in zip(
+                edges, starts, [*starts[1:], reads + 1], strict=True
+            )
+            if min(high, right) > max(low, left)
+        ),
+        reverse=True,
+    )
+
+    def cutoff(loss: int) -> tuple[int, int]:
+        # At the peak, lambda - sum(max(edge-lambda, 0)) must cover loss.
+        # Start with the extra vertex and include each dearer edge band.
+        charge, span = loss, 1
+        for edge, length in bands:
+            if edge * span <= charge:
+                break
+            charge += edge * length
+            span += length
+        return charge, span
 
     def threshold_score(charge: int, span: int, *, forced: bool) -> int:
         positive = [max(0, span * edge - charge) for edge in edges]
@@ -301,18 +315,10 @@ def _level_group_bound(
             previous = stop
         return score // span
 
+    score = threshold_score(*cutoff(0), forced=False)
     if reserve_peak:
-        wide_charge = edges[bisect_right(starts, low) - 1]
-        # Edge prices are nondecreasing, so every edge in this interval
-        # is at least the charge and its positive part needs no clipping.
-        penalty = (high - low + 1) * wide_charge - (
-            full - prefix_sum(edges, low - 1, sums)
-        )
-        if penalty * width < (upper_extra - means[-2]) * (6 * supply + 1):
-            return None
-    score = threshold_score(charge, span, forced=False)
-    if reserve_peak:
-        score = max(score, threshold_score(wide_charge, 1, forced=True))
+        cost = (upper_extra - means[-2]) * (6 * supply + 1)
+        score = max(score, threshold_score(*cutoff(-(-cost // width)), forced=True))
     fixed = 252 + 4 * n + 85 * reads + 2 * (reads + 3)
     fixed += 2 * (_decimal_sum(reads + 4) - reads - 4)
     fixed += 4 * (26 + 2 * len(str(reads + 4)))

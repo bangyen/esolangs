@@ -251,9 +251,10 @@ than edges. Zero also covers an empty selection. Add the root,
 initial name, headings, input stacks and leaf rules separately.
 
 Any nonnegative λ gives an upper bound. At the least feasible peak
-width, use the greatest edge price per vertex among suffixes of the
-eligible interval. Within a constant-price band this ratio is monotone,
-so only band boundaries and the whole interval need pricing. The
+width, choose λ so that the eligible positive edge surpluses sum to λ.
+Start with one vertex and add constant-price edge bands in descending
+price order while their price exceeds the current average. Each added
+edge supplies one more vertex. The
 threshold sum likewise changes only at mask capacities and powers of
 two. Both sums use integer arithmetic even at unmaterializable arities.
 
@@ -281,7 +282,11 @@ with the unrestricted ceiling still has to account for other profiles.
 
 **Reserving names at the peak.** Let W be the least width required
 to use the supply. After the bottom mask levels, reserve W names for
-the next level if that group exhausts the shorter widths. Price it
+the next level if that group exhausts the shorter widths. Within the
+bottom mask levels, reserve names from the largest mask family down:
+at 416 inputs, a height-eight name has over 10^45 mentions, whereas a
+height-one name has 18. Any fixed reservation order bounds frequency
+sorting by the same mean-width argument. Price the peak group
 at its mean, and all later levels at the longest width. The usual
 threshold sum then bounds diagrams of peak at most W.
 
@@ -293,13 +298,12 @@ only move the group toward shorter names. At most 6S+1 mentions use
 names in the entire program. Thus the nominal price can underestimate
 spelling by at most d(6S+1)(P−W)/W.
 
-In the second threshold sum take λ equal to the first eligible edge
-price at width W. Every threshold through P must contain a vertex,
-so keep its residual even when negative. At W the edge prices are all
-at least λ. If the eligible interval has L levels, the loss there is
-Lλ minus the sum of its edge prices. Higher thresholds have nested
-eligible intervals, so their losses are at least as great. When this
-loss is at least d(6S+1)/W, every additional occupied threshold pays
-for its possible spelling increase. The sum forced only through W
-already bounds all diagrams of larger peak. Take the greater of the
-two cases. The charged calculation uses a common integer denominator.
+In the second threshold sum require a loss of at least d(6S+1)/W at
+width W. Start the edge-band average with this loss on the extra
+vertex, rounded upward in the common integer scale. At the final
+average λ, subtracting the positive edge surpluses from λ leaves
+exactly the starting loss. All thresholds through P must contain a
+vertex. Their eligible intervals are nested, so each threshold above
+W loses at least as much as at W. This pays for the possible increase
+in spelling. The sum forced only through W therefore covers larger
+peaks. Take the greater of the two cases.

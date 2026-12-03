@@ -370,4 +370,4 @@ def test_peak_group_covers_both_width_regimes() -> None:
     fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
     witness = fixed + _flat_plateau_rules(sizes, 8, 11)
     gap = size_terms(n, "")["S"] - witness
-    assert 0 <= gap * 10**42 < 181 * witness
+    assert 0 <= gap * 10**52 < 207 * witness
