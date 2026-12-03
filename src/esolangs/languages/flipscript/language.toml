@@ -81,9 +81,8 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} for R source lines" }
 
 [resource_evidence.scaling]
-# At most sum_k min(2^k, 2^2^(n-k)) nodes, O(T/n), of 25 chars plus two
-# offsets of O(n) digits; that count stays under 17T + 64 for n <= 63 and
-# its ratio to T only falls after.  Random tables measure 3.6T at n = 18.
+# Beyond n=20, price first-encounter jumps by layer. The constructive gap
+# is O(T/n) characters (docs/proofs/flipscript-size.md).
 # At n=5, canonicalize the eight four-row blocks by equality, fixing
 # both constant blocks. Each of 94,828 patterns fixes the first three
 # layers and the last two-row order and constant read debts give at most
@@ -119,16 +118,13 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # decimal left-offset widths separately. Reserve slots in descending
 # order of required left address. For the only competing contexts,
 # price the exceptional thirty-two-row parents in encounter order.
-cases = [
-    { through = 20, expression = "F" },
-    { expression = "17T+64" },
-]
+expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤20" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact for n≤20, within O(T/n) characters thereafter" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }

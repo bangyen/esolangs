@@ -148,3 +148,27 @@ def test_a_jump_past_the_file_halts() -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Flipscript")
+
+
+def test_jump_ceiling_covers_known_maxima() -> None:
+    from esolangs.languages.flipscript.tests.formulas import _EXACT_SIZES, _jump_ceiling
+
+    assert all(_jump_ceiling(n) >= size for n, size in enumerate(_EXACT_SIZES, 1))
+
+
+@pytest.mark.parametrize("n", [11, 12])
+def test_wide_jumps_fill_every_layer(n: int) -> None:
+    from esolangs.generation.helpers import subtree_ids
+    from esolangs.languages.flipscript.generator import flipscript
+    from esolangs.languages.flipscript.tests.formulas import _jump_ceiling
+    from esolangs.languages.flipscript.tests.resource_witnesses import _wide_jump_table
+
+    # At 11 inputs the list reuses both children, at 12 it introduces mostly pairs.
+    table = _wide_jump_table(n)
+    for depth, layer in enumerate(subtree_ids(table)[:-1]):
+        rows = 1 << (n - depth)
+        assert len(set(layer) - {0, 1}) == min(1 << depth, (1 << rows) - 2)
+    program = flipscript(table)
+    assert len(program) <= _jump_ceiling(n)
+    for row in (table.index("0"), table.index("1"), len(table) // 3, len(table) - 1):
+        assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]

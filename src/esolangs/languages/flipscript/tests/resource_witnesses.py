@@ -1,7 +1,8 @@
 """Witnesses for the finite source maxima."""
 
+from collections.abc import Iterator
 from heapq import heappop, heappush
-from itertools import chain, product
+from itertools import chain, islice, product
 
 
 def _ordered_pairs(count: int) -> list[tuple[int, int]]:
@@ -99,8 +100,37 @@ def _saturated_pairs(count: int, debt: int) -> list[tuple[int, int]]:
     return pairs
 
 
+def _wide_jump_table(n: int) -> str:
+    """Fill the last complete mask layer, pairing distant first-encounter ranks."""
+    rows = 2
+    parents = 1 << (n - 2)
+    while (1 << (2 * rows)) - 2 <= parents:
+        rows *= 2
+        parents //= 2
+    masks = (1 << rows) - 2
+    words = [f"{mask:0{rows}b}" for mask in range(1, masks + 1)]
+
+    def pairs() -> Iterator[tuple[int, int]]:
+        if masks > parents:
+            # Introduce two fresh masks until the remaining slots need one each.
+            fresh = 2 * (masks - parents)
+            yield from ((i, i + 1) for i in range(0, fresh, 2))
+            yield from ((i, 0) for i in range(fresh, masks))
+        else:
+            yield (0, 1)
+            yield from ((i, 0) for i in range(2, masks))
+            for gap in range(masks - 2, 0, -1):
+                for left in range(1, masks - gap):
+                    yield left, left + gap
+                    yield left + gap, left
+
+    return "".join(words[a] + words[b] for a, b in islice(pairs(), parents))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Reach the exhaustive source-size maxima."""
+    """Reach the finite maxima, then realize all level capacities with wide jumps."""
+    if n > 20:
+        return (_wide_jump_table(n),)
     size = (
         "10",
         "1001",
