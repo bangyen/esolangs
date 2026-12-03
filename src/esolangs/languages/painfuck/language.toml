@@ -8,17 +8,17 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "native numeric reads feed a flag-dispatched tree; known-zero children omit their dead flag, and one result cell is printed"
+qualification = "streaming branches read and halt at a leaf; shared residuals and affine sums cover structured tables"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 20, "5" = 20, "6" = 26, "7" = 33 }, source_units = 33 }
-"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 39, "5" = 39, "6" = 35, "7" = 35 }, source_units = 45 }
-"00110110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 36, "3" = 36, "4" = 42, "5" = 49, "6" = 51, "7" = 57 }, source_units = 86 }
-"0110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 21, "3" = 28 }, source_units = 28 }
-"01101001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 27, "3" = 34, "4" = 34, "5" = 41, "6" = 49, "7" = 49 }, source_units = 41 }
-"0110100110010110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 33, "3" = 40, "4" = 40, "5" = 47, "6" = 55, "7" = 55, "8" = 47, "9" = 54, "10" = 62, "11" = 62, "12" = 70, "13" = 70, "14" = 78, "15" = 86 }, source_units = 54 }
-"1101001101101101" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 58, "3" = 65, "4" = 67, "5" = 67, "6" = 64, "7" = 64, "8" = 68, "9" = 75, "10" = 68, "11" = 74, "12" = 56, "13" = 56, "14" = 66, "15" = 73 }, source_units = 184 }
-"11111110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 25, "5" = 25, "6" = 31, "7" = 37 }, source_units = 37 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 14 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 15 }
+"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }
+"0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 7, "3" = 7 }, source_units = 10 }
+"01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 7, "7" = 7 }, source_units = 24 }
+"0110100110010110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 9, "7" = 9, "8" = 11, "9" = 11, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 11, "15" = 11 }, source_units = 52 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 9, "9" = 9, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 9, "15" = 9 }, source_units = 47 }
+"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 17 }
 
 [ablations]
 archive_refs = [
@@ -68,7 +68,7 @@ construction = "esolangs.languages.painfuck.generator:painfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 10156
+size = 2834
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
@@ -79,11 +79,11 @@ construction = "esolangs.languages.painfuck.generator:painfuck_request"
 witnesses = "esolangs.languages.painfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Inline and direct chains are bounded by 22n, and bank admission
-# bounds a whole program by floor((3n²+3)/4)+20n+4. Both are below
-# the affine maximum past n=4. At n=4 the only possible banks have
-# two distinct repeated four-row blocks ABBA. Depth one can't repeat
-# after equal halves fold. Exhaust the 182 ordered nonconstant A,B.
+# The streaming suffix takes at most nine commands, plus one early halt.
+# Each preceding level adds at most two. Through n=4 the stream wins for
+# every nonconstant table; see docs/proofs/painfuck-size.md.
+# Inline and direct chains fit 22n, and bank admission bounds a whole
+# program by floor((3n²+3)/4)+20n+4, both below the affine maximum from n=5.
 # With k retained inputs, put their ones first. The transfer loops
 # then cost 8min(i,k) for each prefix i=1..n-1 and the final loop
 # costs 8floor((k+1)/2) with bias one. The fixed cost is 5n+4+n-k.
@@ -91,18 +91,18 @@ witnesses = "esolangs.languages.painfuck.tests.resource_witnesses:resource_table
 # The witness keeps k>=n-1. Both parity residuals at each relevant
 # depth after the root require at least 12 chars per two-sided node,
 # so the 2k-3 required nodes alone beat the affine spelling from n=5.
+# The streaming parity tree has 2^(n-2) tails of at least five chars.
 cases = [
     { through = 1, expression = "5" },
-    { through = 2, expression = "32" },
-    { through = 3, expression = "62" },
-    { through = 4, expression = "91" },
+    { through = 2, expression = "9" },
+    { through = 4, expression = "2n+6" },
     { expression = "4n²+8n+5-6floor(n/2)" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; affine transfer loops above four inputs" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, affine transfer loops above four inputs" }
 
 [resource_evidence.workspace]
 expression = "P + bl(L) + bl(2n-1) + bl(n)"
@@ -114,59 +114,18 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P prices tape, pointer and loop peaks" }
 
 [resource_evidence.scaling]
-# At n=5 price each 16-row half in both inline polarities, including
-# its return move from the last emitted branch. Pair those prices
-# at the root and take the cheaper polarity. Equal or constant halves
-# cost at most 269. Of the other tables, 6,402 can exceed 469 inline.
-# The shipped generator emits at most 469 for each.
-# At n=6 exceptional upper nodes leave at most three live 16-row
-# quarters, costing <=900 inline. For full upper nodes, count live
-# four-row residuals after sibling folding. A disjoint-mask quarter
-# product with one repeatable residual caps both polarities at 910
-# after taking their minimum. With multiple repeated residuals, the
-# ranked bank costs <=151 commands; banks at depths 2 and 3 emit
-# <=815 characters. At depth 4, five or more marker occurrences
-# cost <=902. Otherwise every residual occurs <=2 times. Charging
-# 16 per 0110 or 1001 leaves a paired quarter price <=392, so the
-# cheaper inline polarity costs <=79+floor((4*392+64+5)/2)=897.
-# At n=7 the quarter product caps the single-repeat case at 1661
-# with distinct eight-row residuals. A larger inline price forces
-# 16 copies of 0110 or 1001; repeated eighths then admit a mixed
-# or ranked bank that lowers the price. For multiple four-row
-# repeats, bound the admitted ranked bank by marker counts and
-# integer charges on live patterns. Depth 4 banks with exactly
-# two definitions have distinct unshared eighths, so charge each
-# ordinary body at most once. The native witness attains 1661.
-# At n=8 at most one repeated four-row residual gives <=3032
-# inline. Otherwise the ranked bank is admitted and definitions
-# at depths 2..5 fit below 3132 by marker counts and live-pattern
-# charges. For depth 6 price actual markers inside each quarter,
-# cap nonselected counts by the second ranked count, and bound the
-# shorter polarity by integer weighted prices. The direct join
-# saves six characters when all sixteen quarters are live.
-# A table of distinct eighths makes all three bank choices agree
-# and attains 3132.
-# At n=9 paired banks through depth 6 emit <=6189 by marker
-# multiplicities and live-pattern charges. At depth 7 exact marker
-# prices leave two cases at 6190, with 15 copies each of 0010 and
-# 1110. Both polarities would have to emit exactly 6190. The
-# near-equality quarters have normal length parity equal to the
-# count of 0110, 1001 and the second selected word. Each occurs
-# 15 times, contradicting the required even normal quarter sum.
+# A streamed four-row tail costs at most ten characters. A split costs
+# four, including the one arm's halt. The balanced pair family also
+# forces each competing flag bank above this size (docs/proofs/painfuck-size.md).
 cases = [
-    { through = 4, expression = "236" },
-    { through = 5, expression = "469" },
-    { through = 6, expression = "910" },
-    { through = 7, expression = "1661" },
-    { through = 8, expression = "3132" },
-    { through = 9, expression = "6189" },
-    { expression = "31T/2+3n-21" },
+    { through = 1, expression = "5" },
+    { expression = "7T/2-4" },
 ]
-exact = [4, 5, 6, 7, 8, 9]
-arities = [4, 5, 6, 7, 8, 9, 10]
-first = 4
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
+first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=4..9; n≤15" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, streaming decision tree" }
 
 [semantic_evidence]
 version = 1
@@ -186,10 +145,22 @@ tests = [
 kind = "measurement"
 audited = 2026-11-05
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 45 }
+source = { unit = "chars", value = 15 }
 scale = 1
 budget = 10
 band = "fast"
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
 seed = 0
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Reuse the public validated arity when checking affine form. Whole constants already returned, so a successful affine form cannot have all-zero coefficients. No private helper contract or emitted program changes."
+
+[ablations.streaming_tree]
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 2834 }
+seed = 0
+scale = 1
+budget = 10
+band = "fast"
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
+notes = "Read at each split and halt on the one arm. Signed two-bit conjunctions route a discarded read to scratch. At n=12 shared majority costs 2705 chars against 8639 streamed. Affine sums keep parity linear. Dense seeds 1847..1854 saved 71.1% at n=7, 71.3% at n=8, 71.2% at n=12. All three-input tables total 18147 to 4666 characters."
