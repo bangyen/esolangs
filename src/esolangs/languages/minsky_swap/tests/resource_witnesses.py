@@ -17,4 +17,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tables: tuple[str, ...] = ()
     tables += (second_last_zero(n),)
     tables += _named_witnesses(n)
+    if n >= 2:
+        tables += ("10" * ((1 << (n - 1)) - 1) + "11",)
     return tables

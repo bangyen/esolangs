@@ -108,33 +108,31 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: unary index or ignored-tail macros; dump follows" }
 
 [resource_evidence.workspace]
-# Bound registers, pointer, full code cursor and post-halt dump latch.
-# Held scratch uses two bits, the index at most m-1. A tail macro uses
-# three scratch bits but has m<=n-1; zero index still costs one bit.
-# Thus registers plus pointer need n+2 bits from n=3, n+3 below it.
-# The symmetric path needs <=3+bl(n), and constants need less.
+# See docs/proofs/minsky-swap-resources.md for the four-input crossover.
 cases = [
     { through = 2, expression = "n+4+bl(max(T+6n+12,16n+4))" },
-    { expression = "n+3+bl(max(T+6n+12,16n+4))" },
+    { through = 3, expression = "12" },
+    { through = 4, expression = "13" },
+    { expression = "n+3+bl(T+6n+12)" },
 ]
-exact = [1, 2, 3, 6]
-arities = [1, 2, 3, 6]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; equality at n=1,2,3,6: registers, pointer, cursor and dump latch" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# The ignored-tail reader attains the ceiling through n=5. From n=6 the
-# command ceiling is T+6n+12, and each jump target uses its digit width.
+# D sums the decimal widths of the n-1 distinct stage targets.
 cases = [
     { through = 5, expression = "40n+11" },
-    { expression = "5T/2+6n+19+(8n-1)(digits(T+6n+13)+1)" },
+    { expression = "5T/2+8n+23+7digits(T+6n+13)+2D" },
 ]
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5]
+source_terms = { names = ["D"], provider = "esolangs.languages.minsky_swap.tests.formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; attained through n=5" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. D sums stage target widths" }
 
 [semantic_evidence]
 version = 1
