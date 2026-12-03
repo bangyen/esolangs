@@ -307,3 +307,31 @@ def test_small_workspace_maxima(n: int, bits: str) -> None:
         meter.sample(machine.workspace_snapshot())
     assert io.getvalue() == table[int(bits, 2)] == "0"
     assert meter.bits == workspace_terms(n, source)["P"]
+
+
+def test_counted_bounds_cover_their_slowest_eight_input_row() -> None:
+    """The n=8 counted row that outgrew the tree's workspace maximum."""
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        execution_terms,
+        workspace_terms,
+    )
+    from scripts.benchmark import WrittenState
+
+    profile = "100111010"
+    table = "".join(profile[row.bit_count()] for row in range(256))
+    source = yayimhere_like_esolang_ii(table)
+    io = ScriptedIO(chr(0) + chr(1) * 7)
+    machine = _Machine(source, io)
+    meter = WrittenState(machine.workspace_snapshot())
+    steps = 0
+    while not machine.halted:
+        machine.step()
+        steps += 1
+        meter.sample(machine.workspace_snapshot())
+    terms = workspace_terms(8, source)
+    assert io.getvalue() == "1"
+    assert steps <= 15239 + 279 * 8 + execution_terms(8, source)["V"]
+    assert terms["P"] < meter.bits == 399053 <= terms["Q"]

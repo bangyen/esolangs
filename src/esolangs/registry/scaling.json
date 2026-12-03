@@ -94,5 +94,5 @@
   "unlambda": "linear: worst 284 (n=4), 552 (n=5), 575T/32 - 21 (n\u22656) characters from n=4",
   "unsquare": "linear: worst T+T/2^max(0,\u230a(n-3)/2\u230b)+16\u00b72^max(0,\u230a(n-3)/2\u230b)+10(n-max(0,\u230a(n-3)/2\u230b))+10 characters",
   "whitespace": "linear: worst 58 (n=1), T+4n+70 (n\u22652) characters, one literal and shared step",
-  "yayimhere_like_esolang_ii": "linear: worst 691 (n=1), 1449 (n=2), 2708*2^(n-3)-67 (n\u22653) characters"
+  "yayimhere_like_esolang_ii": "linear: worst 691 (n=1), 1125 (n=2), 2708*2^(n-3)-67 (n\u22653) characters"
 }
