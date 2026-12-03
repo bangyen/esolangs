@@ -31,5 +31,5 @@ the generator docstring.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Every page through 2026-12-02 is screened,
+check across every revision. Every page through 2026-12-03 is screened,
 uncategorized articles included.
