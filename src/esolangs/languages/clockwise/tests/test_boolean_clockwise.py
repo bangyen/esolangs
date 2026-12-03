@@ -141,10 +141,18 @@ class TestClockwise:
 
     def test_size_is_linear_in_the_table(self) -> None:
         """Six band rows over a doubling chain laid flat: both linear, so size is."""
-        sizes = [len(boolean.clockwise(parity(n))) for n in (5, 7, 9)]
+        sizes = [len(boolean.clockwise("1" + parity(n)[1:])) for n in (5, 7, 9)]
         rise = (sizes[2] - sizes[1]) / (sizes[1] - sizes[0])
         assert 3.5 < rise < 4.4, sizes
         assert sizes[2] / 2**9 < 30, sizes
+
+
+def test_counted_lookup_preserves_each_input() -> None:
+    for table in (parity(8), "0" * 255 + "1"):
+        program = boolean.clockwise(table)
+        assert len(program.splitlines()) * max(map(len, program.splitlines())) == 1370
+        for row, expected in enumerate(table):
+            assert run_clockwise(program, row_bits(row, 8)) == expected
 
 
 @pytest.mark.medium

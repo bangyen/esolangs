@@ -88,6 +88,22 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 138910
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 138910
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -143,10 +159,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 #   <=14.45L+63972n+159400+15U
 #   <=65.1*2^n+63972n+159400 for every projected set with n>=17.
 #
-# The fully essential witness has at least 2L+8194 tokens, since its W
+# The count layout has L=8(n+1) and one pool. Its aligned DIGEST costs
+# at most 258 tokens, within the 514-token raise allowance above. For
+# n>=17 it obeys the projected bounds on L and U (it places n+1 leaves).
+# At n=8..16 both counted tables stay below the finite maxima.
+#
+# The fully essential positional witness has at least 2L+8194 tokens, since its W
 # window contains at least L tokens and the program has twice the prefix
 # plus 8194 tokens. Every token costs at least five including separator.
-# So full parity has at least 79.6875*2^n+40659 chars, strictly greater
+# So parity with row zero flipped has at least 79.6875*2^n+40659 chars, strictly greater
 # at n=17, and the advantage increases (14.5875*2^n>63972) thereafter.
 # The constant construction is linear and shorter.
 #
@@ -155,7 +176,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # reads used, instruction position and complete emitted machine state have
 # identical continuations. The maximum prefix length in each class suffices;
 # keep its projection mask as a witness. The final sizes 983858, 1781661,
-# 3361259 and 6522496 exactly match emitted full parity. For 4..12 the
+# 3361259 and 6522496 match the emitted positional witness. For 4..12 the
 # direct exhaustive masks independently give the same maxima where the
 # methods overlap. For 1..3 the ledger already has an exhaustive census.
 provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:source_size"

@@ -90,11 +90,29 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 1333
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 1335
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 
 [resource_evidence.execution]
+# Each count stage uses no more groups than the positional stage and puts
+# its bias increment on the existing return route.
 expression = "16T + 22n + 2"
 exact = true
 arities = [2, 3, 5]
@@ -103,14 +121,24 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the pointer's path to the last row" }
 
 [resource_evidence.workspace]
-expression = "57n + 54 + bl(5*2^n+8n+3)"
+# A full positional return reaches accumulator 2^n only when the last
+# entry prints 1 and all preceding entries are zero. Earlier 1 entries
+# reset the accumulator. From n=7 that AND table takes the count route,
+# whose accumulator is bounded by 2n. Every remaining route fits in n
+# accumulator bits. A full positional table with ones only at the two
+# endpoints still attains the other component peaks and the n-bit peak.
+cases = [
+    { through = 6, expression = "57n + 54 + bl(5*2^n+8n+3)" },
+    { expression = "57n + 53 + bl(5*2^n+8n+3)" },
+]
 exact = true
-arities = [3, 6]
+arities = [3, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: 7n-character queue" }
 
 [resource_evidence.scaling]
+# The count route occupies five rows of 3n^2 + 9n + 10 columns.
 # 25T + 40n + 20: five rows of 5T + 8n + 4 columns, every input essential.
 #
 # Width 5 * 2^k + 7(n - t) + k + 4 for k essential inputs, t trailing, over

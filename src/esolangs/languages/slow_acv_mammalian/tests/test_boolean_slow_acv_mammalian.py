@@ -28,6 +28,7 @@ from esolangs.languages.slow_acv_mammalian.generator import (
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
 from esolangs.languages.slow_acv_mammalian.proof_formulas import source_size
 from esolangs.languages.slow_acv_mammalian.tests.resource_witnesses import (
+    positional_witness,
     projected_parity,
 )
 from esolangs.languages.slow_acv_mammalian.wrapping import (
@@ -41,7 +42,7 @@ from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
-from tests.support.witness_tables import row_bits, witnesses
+from tests.support.witness_tables import parity, row_bits, witnesses
 
 
 def _check_table(source: str, table: str, **settings: object) -> None:
@@ -1080,6 +1081,19 @@ def test_balancing_an_empty_program_returns_it() -> None:
     assert _balance_mammalian("") == ""
 
 
+@pytest.mark.medium
+@pytest.mark.parametrize("io_modulus", [255, 256])
+@pytest.mark.parametrize("leapfrog_resume", ["after", "at"])
+def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -> None:
+    language = esolangs.Language("SLOW ACV MAMMALIAN")
+    settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
+    for table in (parity(8), "0" * 255 + "1"):
+        program = language.generate(table, settings=settings)
+        assert len(program.source) == (138910 if io_modulus == 255 else 121137)
+        for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
+            assert program.evaluate(row_bits(row, 8)).answer == table[row]
+
+
 @pytest.mark.parametrize("n", [1, 2, 3])
 def test_exhaustive_small_source_size(n: int) -> None:
     check_exhaustive_size("SLOW ACV MAMMALIAN", n)
@@ -1097,7 +1111,13 @@ def test_size_over_essential_input_sets(n: int) -> None:
     """The layout and leaf width are invariant within each essential set."""
     limit = 1 << n
     assert max(
-        len(boolean.slow_acv_mammalian(projected_parity(n, mask)))
+        len(
+            boolean.slow_acv_mammalian(
+                positional_witness(n)
+                if mask == limit - 1
+                else projected_parity(n, mask)
+            )
+        )
         for mask in range(1, limit)
     ) == source_size(n, "")
 

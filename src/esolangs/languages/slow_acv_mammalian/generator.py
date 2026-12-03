@@ -22,6 +22,8 @@ chunk window's end (:func:`_merge_address`); ballast is a division
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 260,455 chars, n=12 random 1847: 583,406 chars.
+    From eight inputs parity and AND reuse one eight-token weight:
+    n=8 parity: 138,910 chars, n=8 and: 138,910 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -33,10 +35,11 @@ Decisions:
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, parity_and_outputs
 from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.slow_acv_mammalian._banking import (
+    _COUNT_POOL,
     _POOLS,
     _PRINT,
     _W_STEP,
@@ -241,7 +244,7 @@ def _prologue(st: _Sums, pairs: Sequence[tuple[int, int]], base: int) -> list[st
     the leaf table, and the weights only push it along.
     """
     tokens: list[str] = []
-    for weight, pool in pairs:
+    for weight, pool in dict.fromkeys(pairs):
         tokens += _build_pool(st, weight, pool)
     tokens += _route(st, _W)
     tokens += _w_raise(st, base - st.nw)
@@ -334,7 +337,8 @@ def _chain_bound(weight: int, pool: int | None, io_modulus: int) -> int:
     # Greedy chunks bank at least 238 for at most 17 tokens; two exact
     # chunks of at most 257 close the raise.
     raise_ = 17 * -(-max(0, weight - 2 * byte) // 238) + 514
-    body = 3 if pool is not None else raise_
+    # The reusable pool may align its head with up to 255 seeds.
+    body = 3 if pool is not None and pool != _COUNT_POOL else raise_
     start = 47 + body + 256 + 257 - 63 - byte
     if start + 4 + 4 <= byte:
         return 0
@@ -512,6 +516,11 @@ def _program_255(truth_table: str, n: int, io_modulus: int) -> str:
 
 def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
     """Cell modulus 256: the weighted chain into a flat leaf table."""
+    if n >= 8 and (outputs := parity_and_outputs(truth_table, n)) is not None:
+        tokens, base = _emit([_LEAF_UNIT] * n, [_COUNT_POOL] * n, io_modulus=io_modulus)
+        for count, entry in enumerate(outputs):
+            _place_leaf(tokens, base + count * _LEAF_UNIT, entry, _LEAF_UNIT)
+        return " ".join(tokens)
     # The weights and pools are laid out over the essential inputs; an
     # ignored one's node banks 0 with no pool, so it reads and the leaf rows
     # it would split coincide, holding equal entries.
@@ -605,11 +614,15 @@ def _with_leaves(
     for row, entry in enumerate(truth_table):
         if row:
             banked += deltas[n - (row & -row).bit_length()]
-        start = base + banked
-        out[start : start + unit] = _leaf(int(entry), unit=unit)
-        if out[start - 1] == "SEED":
-            out[start - 1] = "SPRINT"
+        _place_leaf(out, base + banked, entry, unit)
     return out
+
+
+def _place_leaf(tokens: list[str], start: int, entry: str, unit: int) -> None:
+    """Write an answer leaf and its resume guard."""
+    tokens[start : start + unit] = _leaf(int(entry), unit=unit)
+    if tokens[start - 1] == "SEED":
+        tokens[start - 1] = "SPRINT"
 
 
 def _constant_read(bit: str, inputs: int) -> str:
