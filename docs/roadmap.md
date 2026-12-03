@@ -13,6 +13,18 @@ regime. A proof that covers only some arities leaves the row open.
 Track results in the [generator ledger](proofs/index.md#generator-ledger).
 Update the owning `language.toml` and run `just docs` as each proof lands.
 
+## Outside-implementation conformance
+
+Blind reimplementations cover first implementations only, so the 21 classic
+generator languages (Befunge, Bitwise Cyclic Tag, Boolfuck, Brainfuck,
+Chicken, Cyclic tag, FALSE, Fish, FRACTRAN, INTERCAL, Malbolge, Piet,
+Shakespeare, ///, Smallfuck, Subleq, Thue, Unary, Underload, Unlambda,
+Whitespace) have no recorded run on an outside interpreter. Run each
+generated corpus through the canonical outside interpreter and diff the
+answers, with a faulted copy as the positive control. Fix a generator form it
+rejects; state a reading it resolves differently in the Decisions. Each
+install is a download: name it and get an OK first.
+
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
