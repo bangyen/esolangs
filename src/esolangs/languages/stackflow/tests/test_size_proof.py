@@ -1,11 +1,12 @@
 """Price the cyclic witness by its symbol histogram beyond materializable sizes."""
 
 from collections import Counter
-from itertools import islice, pairwise
+from itertools import islice, pairwise, product
 
 from esolangs.languages.stackflow.generator import _POOL, _diagram, stackflow
 from esolangs.languages.stackflow.proof_formulas import (
     _finite_ceiling,
+    _level_price_ceiling,
     _required_width,
     _rule_size,
     level_caps,
@@ -260,3 +261,24 @@ def test_compressed_reverse_pairs_attain_spelling() -> None:
     assert len(stackflow(table)) == 13992
     assert _rule_size(sizes) + 1298 == 13992
     assert len(_diagram(table)[0]) == sum(sizes)
+
+
+def test_width_threshold_price() -> None:
+    # Every feasible five-input profile with 15 names fits the threshold
+    # ceiling even if its levels trade width against read-stack digits.
+    n, supply = 5, 15
+    ceiling = _level_price_ceiling(n, supply)
+    fixed = 252 + 89 * n + 2 * (n + 3) + 4 * (26 + 2)
+    prices = [
+        fixed + _rule_size(list(sizes))
+        for sizes in product(*(range(1, cap + 1) for cap in level_caps(n)))
+        if sum(sizes) <= supply
+        and all(c <= 2 * p and p <= (c + 2) ** 2 - 2 for c, p in pairwise(sizes))
+    ]
+    assert max(prices) <= ceiling
+    names = sum(88**width for width in range(1, 64))
+    extra = sum((width - 1) * 88**width for width in range(1, 64))
+    for n in (416, 500, 1000):
+        threshold = _level_price_ceiling(n, names)
+        assert threshold < _finite_ceiling(n, names, extra)
+        assert size_terms(n, "")["S"] == threshold

@@ -1,8 +1,9 @@
 """Emitted rule counts and peak stack payload for StackFlow diagrams."""
 
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from functools import cache
-from itertools import pairwise
+from itertools import accumulate, pairwise
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.stackflow.interpreter import _flat, _Image
@@ -136,7 +137,13 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         if n >= reads - 6:
             return {"S": ceiling}
         # Padding to the first exact arity adds at least four per input.
-        return {"S": min(ceiling, _finite_ceiling(n, supply, extra))}
+        return {
+            "S": min(
+                ceiling,
+                _finite_ceiling(n, supply, extra),
+                _level_price_ceiling(n, supply),
+            )
+        }
     caps = level_caps(n)
     if n == 415:
         # Only the nine-input level overflows. Reversed pairs compressed
@@ -183,6 +190,87 @@ def _required_width(reads: int, supply: int) -> int:
             names -= masks - 2
             masks *= masks
     return -(-names // levels)
+
+
+def _level_price_ceiling(n: int, supply: int) -> int:
+    """Charge each name once across the nested level-width thresholds."""
+    reads = min(n, supply)
+    # Reserve names bottom-up. All nodes up to each height fit in the
+    # shortest pool prefix of the indicated width. Frequency sorting
+    # costs at most this assignment; leaves need no extra characters.
+    pool = list(accumulate(88**width for width in range(1, 64)))
+    longest = bisect_left(pool, supply)
+    masks, cap, total, child_extra = 4, [], 0, 0
+    edges = []
+    while masks - 2 < supply:
+        cap.append(masks - 2)
+        total += cap[-1]
+        extra = min(longest, bisect_left(pool, total))
+        edges.append(2 * (42 + len(str(len(cap) + 2)) + extra + 2 * child_extra))
+        child_extra = extra
+        masks *= masks
+    edges.append(2 * (42 + len(str(len(cap) + 3)) + longest + 2 * child_extra))
+    starts = list(range(1, len(edges) + 1))
+    height = len(edges) + 1
+    while height <= reads:
+        starts.append(height)
+        digits = len(str(height + 2))
+        edges.append(2 * (42 + digits + 3 * longest))
+        height = 10**digits - 2
+
+    def prefix_sum(prices: list[int], end: int, sums: list[int]) -> int:
+        if not end:
+            return 0
+        band = bisect_right(starts, end) - 1
+        return sums[band] + (end - starts[band] + 1) * prices[band]
+
+    def subtotals(prices: list[int]) -> list[int]:
+        return [
+            0,
+            *accumulate(
+                (b - a) * price
+                for (a, b), price in zip(pairwise(starts), prices[:-1], strict=True)
+            ),
+        ]
+
+    # At width j the nonempty levels lie between the mask limit at the
+    # bottom and the binary branching limit at the top (heights start at 1).
+    width = _required_width(reads, supply)
+    low = bisect_left(cap, width) + 1
+    high = reads - (width - 1).bit_length()
+    span = high - low + 1
+    sums = subtotals(edges)
+    full = prefix_sum(edges, high - 1, sums)
+    charge = full - prefix_sum(edges, low - 1, sums)
+    # Constant-price bands need only their endpoints to maximize the
+    # average over suffixes of this interval.
+    for start in starts:
+        if low < start <= high:
+            length = high - start + 1
+            value = full - prefix_sum(edges, start - 1, sums)
+            if value * span > charge * length:
+                charge, span = value, length
+
+    # Scale the per-name charge by span to retain exact integer arithmetic.
+    positive = [max(0, span * edge - charge) for edge in edges]
+    sums = subtotals(positive)
+    score = charge * supply
+    previous = 0
+    for stop in sorted({supply, *cap, *(1 << i for i in range(supply.bit_length()))}):
+        low = bisect_left(cap, stop) + 1
+        high = reads - (stop - 1).bit_length()
+        if high < low:
+            break
+        # Every occupied run pays for one more vertex than edges.
+        gain = prefix_sum(positive, high - 1, sums) - prefix_sum(
+            positive, low - 1, sums
+        )
+        score += (stop - previous) * max(0, gain - charge)
+        previous = stop
+    fixed = 252 + 4 * n + 85 * reads + 2 * (reads + 3)
+    fixed += 2 * (_decimal_sum(reads + 4) - reads - 4)
+    fixed += 4 * (26 + 2 * len(str(reads + 4)))
+    return fixed + longest + edges[-1] // 2 + score // span
 
 
 def _finite_ceiling(n: int, supply: int, extra: int) -> int:

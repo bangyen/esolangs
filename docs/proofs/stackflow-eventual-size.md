@@ -225,3 +225,28 @@ those names on both stacks. The spare complete shift keeps all c
 children defined on both stacks. The eight-input names now have
 balanced mention counts, the nine-input names have frequencies two
 and four, and all other levels attain the full cyclic counts.
+
+**Pricing competing levels.** Assign names from the bottom level upward.
+At height h, the total mask capacity through h bounds the longest name
+needed there, with the overall name supply as a cap. Frequency sorting
+can only shorten this assignment. Let g(h) price two rules at height h
+using these widths for the parent and both children and the decimal
+width of its read stack.
+
+For each integer j≥1, keep the levels with at least j names. Two
+adjacent retained levels h and h+1 contribute g(h) to the ceiling:
+summing over j prices 2min(c,p) rules for adjacent counts c,p.
+Charge λ per retained level. Over all j these charges total at most
+λS. For one threshold the eligible heights are an interval, bounded
+by mask count below and binary branching above. The residual price
+of a nonempty selection is at most the sum of positive g(h)−λ on
+its eligible edges, minus one more λ: every run has one more vertex
+than edges. Zero also covers an empty selection. Add the root,
+initial name, headings, input stacks and leaf rules separately.
+
+Any nonnegative λ gives an upper bound. At the least feasible peak
+width, use the greatest edge price per vertex among suffixes of the
+eligible interval. Within a constant-price band this ratio is monotone,
+so only band boundaries and the whole interval need pricing. The
+threshold sum likewise changes only at mask capacities and powers of
+two. Both sums use integer arithmetic even at unmaterializable arities.
