@@ -113,12 +113,94 @@ def _wide_pairs(m: int) -> str:
     return "".join(str(masks[pos] >> bit & 1) for bit in range(4) for pos in order)
 
 
+def _wide_mask_pairs(m: int) -> str:
+    """Spend the narrow mask occurrences on distinct sixteen-row blocks."""
+    wide = [(8 + i, 8 + (i + shift) % 8) for shift in range(8) for i in range(8)]
+    masks = [(i, j) for i in range(16) for j in range(16) if min(i, j) < 8] + wide
+    if m == 23:
+        pairs = [(i, i + 1) for i in range(0, 98, 2)]
+        wide_pairs = [
+            (98 + i, 98 + (i + shift) % 158) for shift in range(158) for i in range(158)
+        ]
+        pairs.extend(wide_pairs[:158])
+        pairs.extend((8 + i // 158, 98 + i % 158) for i in range(8327))
+        pairs.extend(wide_pairs[158:])
+        repeat = pairs[9998:]
+    else:
+        pairs = [(i, i + 1) for i in range(0, 256, 2)]
+        initial = set(pairs)
+        unused = (
+            pair
+            for pair in itertools.product(range(256), repeat=2)
+            if pair not in initial
+        )
+        cheapest = sorted(
+            unused, key=lambda pair: sum((i < 98) + (i < 8) for i in pair)
+        )
+        chosen = cheapest[: 64751 - len(pairs)]
+        pairs.extend(pair for pair in chosen if min(pair) < 98)
+        pairs.extend(pair for pair in chosen if min(pair) >= 98)
+        repeat = pairs[-20000:]
+        pairs.append(repeat[0])
+    count = 1 << (m - 4)
+    for j in range((count - len(pairs)) // 2):
+        pairs.extend(
+            (repeat[j % len(repeat)], repeat[(j + 1 + j // len(repeat)) % len(repeat)])
+        )
+    blocks = bytearray(v for pair in pairs for i in pair for v in masks[i])
+    order = _reversed_order(m - 2)
+    return bytes(
+        48 + (blocks[i] >> bit & 1) for bit in range(4) for i in order
+    ).decode()
+
+
+def _four_level_tape(m: int) -> str:
+    """Use every sixteen-row block, then distinct pairs of the longest codes."""
+    first = [(i, i + 1) for i in range(0, 256, 2)]
+    initial = set(first)
+    late = []
+    for i, j in itertools.product(range(256), repeat=2):
+        if (i, j) not in initial:
+            (late if min(i, j) >= 8 and max(i, j) >= 98 else first).append((i, j))
+    words = []
+    for a, b in itertools.chain(first, late):
+        masks = (*divmod(a, 16), *divmod(b, 16))
+        words.append(
+            bytes(
+                48 + (masks[index] >> bit & 1)
+                for bit in range(4)
+                for index in (0, 2, 1, 3)
+            )
+        )
+
+    length = len(late)
+    # Offset one already pairs consecutive names in the prefix. Leave
+    # the last pair unused so the next group starts on a pair boundary.
+    available = length * (length - 2) - 1
+    count = ((1 << (m - 4)) - len(words)) // 2
+    tape = list(range(len(words)))
+    for pos in range(count):
+        rank = pos
+        if pos >= available:
+            j, side = divmod(pos - available, 2)
+            half = available // 2
+            rank = half + (j + side * (2 + j // half)) % half
+        offset, index = divmod(rank, length)
+        tape.extend((len(first) + index, len(first) + (index + 2 + offset) % length))
+    arranged = [words[tape[i]] for i in _reversed_order(m - 4)]
+    return b"".join(bytes(word[j] for word in arranged) for j in range(16)).decode()
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     _, m = size_and_inputs(n)
     tables = [parity, _balanced(m) * (1 << (n - m))]
     if 12 <= m <= 22:
         tables.append(_wide_pairs(m) * (1 << (n - m)))
+    elif m in (23, 24):
+        tables.append(_wide_mask_pairs(m) * (1 << (n - m)))
+    elif 25 <= m <= 42:
+        tables.append(_four_level_tape(m) * (1 << (n - m)))
     elif full_depth(m) >= 2:
         tables.append(_skewed(m) * (1 << (n - m)))
     return tuple(tables)

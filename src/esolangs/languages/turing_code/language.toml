@@ -130,6 +130,37 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # 12*167+2*395+6*167. Tape costs at most 4*2048-106 (8 one-digit and
 # 90 two-digit codes precede the first three-digit code). Total 12871.
 # The witness spends 100 extra narrow occurrences and ties this ceiling.
+# At depth three the full tape already loses 106 digits to first
+# appearances. Each distinct pair beyond 158²+49 costs another narrow
+# occurrence: the first 98 cells use only narrow codes. Also four
+# distinct one-digit pairs are needed to introduce the first seven codes;
+# price remaining pairs in order of digit deficit. At 23 inputs the
+# depth-four price through 33339 pairs is at most 4192791, then depth
+# three costs at most 4192792. At 24 the split is 64750 pairs with
+# prices 8343671 and 8343672. The witnesses attain the latter price
+# at each split, before the common header of 36+2n characters.
+# At n=25..42 depth four costs 6T/16+2077367, below 7T/16.
+# List every sixteen-row word once. First pair consecutive byte ranks
+# to set their order. Put the remaining pairs whose ranks are >=8
+# and include one >=98 last: 53325 pairs. Repeat only these five-digit
+# names. The complete prefix averages over 2.5 digits per byte, and
+# each repeated pair costs at least five digits. Depth three's tape
+# alone costs >=7T/16. Shallower tapes cost >=T/2. Every input is
+# essential: the complete dictionary uses every internal bit, and each
+# of its initial short tape codes occurs only once.
+# Pair the late names at cyclic offsets 2..53324. The prefix has only
+# consecutive pairs, so all depth-five entries are distinct through
+# n=36. Their two rules each cost at least 14 characters together,
+# giving >=7T/16. At n=37..42 use A=53325*53323-1 such pairs, then
+# pair their upper half at cyclic offsets starting at two. Depth five
+# now has k>=A names. Digits of their codes sum to >=10k-1111111110.
+# The children each use ten digits; every repeated tape code uses ten.
+# Rules plus tape cost >=52A+11T/32-3333333330, above depth four
+# even at 42, where the difference is smallest. All T/64 depth-six
+# entries are distinct: the prefix pairs successive depth-five codes
+# and the new offsets are distinct and less than half the alphabet.
+# At depth six and beyond, these entries each retain two decode rules;
+# their names average at least eight digits, so they cost >=28T/64.
 # The balanced witness at smaller arities balances both ways of halving the next level's distinct
 # blocks, saturating every earlier price. At that next level all lower
 # dictionaries remain full. In sorted order the two old entries paired
@@ -139,11 +170,11 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # at most one write, shorter than any full one-input dictionary.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]
 arities = [1, 2, 3, 4, 5, 6, 7, 10, 12, 13, 14, 15, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=22. S prices full dictionaries and first-appearance tape codes" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=42. S prices full dictionaries and first-appearance tape codes" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
