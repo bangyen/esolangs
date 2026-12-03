@@ -350,3 +350,24 @@ def test_plateau_rounding_moves_leaf_pairs() -> None:
         assert witness > _rule_size(previous)
         if n == 416:
             assert witness - _rule_size(previous) == 220
+
+
+def test_peak_group_covers_both_width_regimes() -> None:
+    # All 215 names fit with peak 72. Moving one name out of the full
+    # two-input mask level makes the competing peak larger.
+    ceiling = _level_price_ceiling(10, 215)
+    for low, peak, expected in ((14, 72, 13900), (13, 73, 13814)):
+        sizes = [2, low, peak, 64, 32, 16, 8, 4, 2, 1]
+        assert len(stackflow(_cyclic_table(sizes))) == expected <= ceiling
+    assert ceiling == 13900
+
+    n = 416
+    supply = sum(88**width for width in range(1, 64))
+    width = _required_width(n, supply)
+    sizes = [min(cap, width) for cap in level_caps(n)]
+    sizes[7] -= sum(sizes) - supply
+    fixed = 252 + 89 * n + 2 * (n + 3) + 4 * (26 + 2 * len(str(n + 4)))
+    fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
+    witness = fixed + _flat_plateau_rules(sizes, 8, 11)
+    gap = size_terms(n, "")["S"] - witness
+    assert 0 <= gap * 10**42 < 181 * witness

@@ -198,6 +198,17 @@ def _required_width(reads: int, supply: int) -> int:
 
 
 def _level_price_ceiling(n: int, supply: int) -> int:
+    """Price the unrestricted diagram and the first wide level separately."""
+    width = _required_width(min(n, supply), supply)
+    base = _level_group_bound(n, supply, width, reserve_peak=False)
+    assert base is not None
+    peak = _level_group_bound(n, supply, width, reserve_peak=True)
+    return base if peak is None else min(base, peak)
+
+
+def _level_group_bound(
+    n: int, supply: int, width: int, *, reserve_peak: bool
+) -> int | None:
     """Charge each name once across the nested level-width thresholds."""
     reads = min(n, supply)
     # Reserve widths bottom-up and permute names within each group.
@@ -208,6 +219,12 @@ def _level_price_ceiling(n: int, supply: int) -> int:
         cap.append(masks - 2)
         masks *= masks
     ends = [0, *(v for v in accumulate(cap) if v < supply), supply]
+    if reserve_peak:
+        longest = bisect_left(pool, supply)
+        end = ends[-2] + width
+        if longest == 0 or not pool[longest - 1] <= end < supply:
+            return None
+        ends.insert(-1, end)
     scale = lcm(*(b - a for a, b in pairwise(ends)))
     means = []
     for a, b in pairwise(ends):
@@ -246,7 +263,6 @@ def _level_price_ceiling(n: int, supply: int) -> int:
 
     # At width j the nonempty levels lie between the mask limit at the
     # bottom and the binary branching limit at the top (heights start at 1).
-    width = _required_width(reads, supply)
     low = bisect_left(cap, width) + 1
     high = reads - (width - 1).bit_length()
     span = high - low + 1
@@ -262,26 +278,45 @@ def _level_price_ceiling(n: int, supply: int) -> int:
             if value * span > charge * length:
                 charge, span = value, length
 
-    # Scale the per-name charge by span to retain exact integer arithmetic.
-    positive = [max(0, span * edge - charge) for edge in edges]
-    sums = subtotals(positive)
-    score = charge * supply
-    previous = 0
-    for stop in sorted({supply, *cap, *(1 << i for i in range(supply.bit_length()))}):
-        low = bisect_left(cap, stop) + 1
-        high = reads - (stop - 1).bit_length()
-        if high < low:
-            break
-        # Every occupied run pays for one more vertex than edges.
-        gain = prefix_sum(positive, high - 1, sums) - prefix_sum(
-            positive, low - 1, sums
+    def threshold_score(charge: int, span: int, *, forced: bool) -> int:
+        positive = [max(0, span * edge - charge) for edge in edges]
+        sums = subtotals(positive)
+        score = charge * supply
+        previous = 0
+        stops = {supply, width, *cap, *(1 << i for i in range(supply.bit_length()))}
+        for stop in sorted(stops):
+            first = bisect_left(cap, stop) + 1
+            last = reads - (stop - 1).bit_length()
+            if last < first:
+                break
+            gain = prefix_sum(positive, last - 1, sums) - prefix_sum(
+                positive, first - 1, sums
+            )
+            residual = gain - charge
+            # Through a known peak at least one occupied run pays the
+            # extra vertex, even when the resulting surplus is negative.
+            if not forced or stop > width:
+                residual = max(0, residual)
+            score += (stop - previous) * residual
+            previous = stop
+        return score // span
+
+    if reserve_peak:
+        wide_charge = edges[bisect_right(starts, low) - 1]
+        # Edge prices are nondecreasing, so every edge in this interval
+        # is at least the charge and its positive part needs no clipping.
+        penalty = (high - low + 1) * wide_charge - (
+            full - prefix_sum(edges, low - 1, sums)
         )
-        score += (stop - previous) * max(0, gain - charge)
-        previous = stop
+        if penalty * width < (upper_extra - means[-2]) * (6 * supply + 1):
+            return None
+    score = threshold_score(charge, span, forced=False)
+    if reserve_peak:
+        score = max(score, threshold_score(wide_charge, 1, forced=True))
     fixed = 252 + 4 * n + 85 * reads + 2 * (reads + 3)
     fixed += 2 * (_decimal_sum(reads + 4) - reads - 4)
     fixed += 4 * (26 + 2 * len(str(reads + 4)))
-    return fixed + (upper_extra + edges[-1] // 2 + score // span) // scale
+    return fixed + (upper_extra + edges[-1] // 2 + score) // scale
 
 
 def _finite_ceiling(n: int, supply: int, extra: int) -> int:

@@ -278,3 +278,28 @@ edge. The complete mask layers below keep all their internal references.
 The symbolic histogram certifies a larger fixed-profile maximum this
 way at arities 416, 418, 422, 428, 432, 440, 452, 478 and 496. Comparison
 with the unrestricted ceiling still has to account for other profiles.
+
+**Reserving names at the peak.** Let W be the least width required
+to use the supply. After the bottom mask levels, reserve W names for
+the next level if that group exhausts the shorter widths. Price it
+at its mean, and all later levels at the longest width. The usual
+threshold sum then bounds diagrams of peak at most W.
+
+For a larger peak P, at most P−W additional names enter the reserved
+group. If the longest name exceeds the group's mean by d characters,
+its actual mean can exceed the reserved mean by at most d(P−W)/W:
+extra names have at most the longest width, and unused bottom slots
+only move the group toward shorter names. At most 6S+1 mentions use
+names in the entire program. Thus the nominal price can underestimate
+spelling by at most d(6S+1)(P−W)/W.
+
+In the second threshold sum take λ equal to the first eligible edge
+price at width W. Every threshold through P must contain a vertex,
+so keep its residual even when negative. At W the edge prices are all
+at least λ. If the eligible interval has L levels, the loss there is
+Lλ minus the sum of its edge prices. Higher thresholds have nested
+eligible intervals, so their losses are at least as great. When this
+loss is at least d(6S+1)/W, every additional occupied threshold pays
+for its possible spelling increase. The sum forced only through W
+already bounds all diagrams of larger peak. Take the greater of the
+two cases. The charged calculation uses a common integer denominator.
