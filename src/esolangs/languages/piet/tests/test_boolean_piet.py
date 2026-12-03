@@ -147,6 +147,15 @@ def _codels(program: Raster) -> int:
     return len(program.rows) * len(program.rows[0])
 
 
+@pytest.mark.parametrize(("n", "maximum"), [(1, 18), (2, 114), (3, 159)])
+def test_small_area_maxima(n: int, maximum: int) -> None:
+    rows = 1 << n
+    assert (
+        max(_codels(generate(f"{value:0{rows}b}")) for value in range(1 << rows))
+        == maximum
+    )
+
+
 def test_retained_lookup_is_the_smaller_of_strip_and_fold() -> None:
     """The strip wins a tie, a fold only by strictly less area; folds from n=5."""
     from esolangs.languages.piet.generator import _generate, _smallest

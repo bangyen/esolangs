@@ -282,12 +282,6 @@ def workspace_terms(n: int, _: object) -> dict[str, int]:
     return {"B": _written_at(n)}
 
 
-def scaling_terms(n: int, _: object) -> dict[str, int]:
-    """Price the worst selected packed layout below four inputs."""
-    z = zeros(n)
-    return {"A": min(_strip(n, z), _packed(n, z))}
-
-
 def _chunk_table(values: list[int], n: int) -> str:
     return "".join(str((value >> j) & 1) for value in values for j in range(3))[
         : 1 << n
