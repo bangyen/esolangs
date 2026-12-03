@@ -250,12 +250,12 @@ def test_uniform_packing_intervals() -> None:
             price = _packed_cost(n, depth)
             assert size_and_inputs(n) == (36 + 2 * n + price, n)
             assert 12 * cells + 2 * (_digits_through(cells + 1) - 2) > price
-    for n in (*range(142, 263), *range(273, 516)):
+    for n in (*range(142, 271), *range(273, 523)):
         packing = uniform_packing(n)
         assert packing is not None
         depth, _ = packing
         assert size_and_inputs(n) == (36 + 2 * n + _packed_cost(n, depth), n)
-    assert uniform_packing(263) is None
+    assert uniform_packing(271) is None
 
 
 def test_uniform_tape_has_distinct_pairs_and_balanced_children() -> None:
@@ -277,3 +277,16 @@ def test_biased_uniform_tape_balances_grandchildren() -> None:
     assert len(quarters) == 4
     assert set(quarters.values()) == {1024}
     assert len(set(zip(tape[::2], tape[1::2], strict=True))) == 512
+
+
+def test_second_uniform_cycle_preserves_child_balance() -> None:
+    band, available, start = 8, 128, 32
+    tape = [_uniform_word(3, i, band, available, start) for i in range(1024)]
+    pairs = list(zip(tape[::2], tape[1::2], strict=True))
+    prefix = 128 + available
+    assert len(set(pairs[:prefix])) == prefix
+    assert set(pairs[prefix:]) <= set(pairs[128 + start : prefix])
+    assert len(set(zip(pairs[::2], pairs[1::2], strict=True))) == 256
+    children = Counter(word[side::2] for word in tape[256:] for side in (0, 1))
+    assert len(children) == band
+    assert set(children.values()) == {192}

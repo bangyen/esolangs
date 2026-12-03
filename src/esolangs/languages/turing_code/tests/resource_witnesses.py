@@ -9,8 +9,8 @@ from esolangs.languages.turing_code.proof_formulas import (
     _pair_peak,
     _uniform_suffix,
     full_depth,
+    packing_plan,
     size_and_inputs,
-    uniform_packing,
 )
 
 
@@ -330,7 +330,20 @@ def _six_level_word(m: int, pos: int) -> bytes:
     return bytes(itertools.chain.from_iterable(zip(*words, strict=True)))
 
 
-def _uniform_word(depth: int, pos: int, band: int) -> bytes:
+def _group_offset(pos: int, size: int, band: int) -> int:
+    """Pair ranks by independent offsets, reserving consecutive prefix pairs."""
+    j, side = divmod(pos, 2)
+    shift, slot = divmod(j, size)
+    group, index = divmod(slot, band)
+    group_shift, inner_shift = divmod(shift, band - 1)
+    inner_shift += int(inner_shift > 0)
+    group = (group + side * group_shift) % (size // band)
+    return group * band + (index + side * inner_shift) % band
+
+
+def _uniform_word(
+    depth: int, pos: int, band: int, available: int | None = None, start: int = 0
+) -> bytes:
     """Interleave a balanced pair of cyclic child words at this tape position."""
     length = 1 << depth
     alphabet = 1 << length
@@ -338,14 +351,12 @@ def _uniform_word(depth: int, pos: int, band: int) -> bytes:
     rank = pos
     if pos >= alphabet:
         suffix = _uniform_suffix(alphabet, band)
-        j, side = divmod(pos - alphabet, 2)
-        shift, slot = divmod(j, suffix)
-        group, i = divmod(slot, band)
-        group_shift, inner_shift = divmod(shift, band - 1)
-        # Prefix pairs of consecutive ranks advance by one within a group.
-        inner_shift += int(inner_shift > 0)
-        group = (group + side * group_shift) % (suffix // band)
-        rank = alphabet - suffix + group * band + (i + side * inner_shift) % band
+        offset = pos - alphabet
+        if available is not None and offset >= 2 * available:
+            pair, side = divmod(offset - 2 * available, 2)
+            repeated = _group_offset(pair, available - start, band)
+            offset = 2 * (start + repeated) + side
+        rank = alphabet - suffix + _group_offset(offset, suffix, band)
     left, right = _ranked_pair(rank, (children - band, band))
     grandchildren = 1 << (length // 4)
     ranks = [_ranked_pair(child, (grandchildren,)) for child in (left, right)]
@@ -353,11 +364,11 @@ def _uniform_word(depth: int, pos: int, band: int) -> bytes:
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    packing = uniform_packing(n)
+    packing = packing_plan(n)
     if packing is not None:
-        depth, band = packing
+        depth, band, available, start = packing
         order = _reversed_order(n - depth)
-        words = [_uniform_word(depth, pos, band) for pos in order]
+        words = [_uniform_word(depth, pos, band, available, start) for pos in order]
         return (
             b"".join(
                 bytes(block[j] for block in words) for j in range(1 << depth)

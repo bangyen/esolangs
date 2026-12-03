@@ -297,4 +297,26 @@ capacity and alignment, checking the projection charges, and pricing
 the next depth's top rules. With C distinct names those rules spell
 codes 2 through C+1 twice and every child has code at least C+2. If
 this already exceeds the depth-d price the race stops. The integer
-certificate covers every arity from 142 to 262 and from 273 to 515.
+certificate also allows a second offset cycle, covering every arity
+from 142 to 270 and from 273 to 522.
+
+**Repeated pairs.** Let A count the distinct pairs produced after the
+complete prefix. Truncate the first offset cycle at a multiple of 2h.
+The next packing now has k=B/2+A names. Round the start of its widest
+suffix upward to an h-rank boundary among those A entries. Cycle pairs
+of these suffix ranks using independent group and within-group offsets
+as before. The added tape entries occur in complete groups of h on
+both sides. Each group expands to complete permutations of the child
+band, so the shallower tape prices still apply. The certificate checks
+that the suffix has room for every required offset without repetition.
+
+Write w for the width of k+1 and D for the total deficit of the k names.
+The next packing costs at least (12+4w)k+(w+1)C−3D in top rules and
+tape. If the witness depth is the last compulsory depth, exceeding its
+price ends the race. The certificate also tries the preceding depth.
+In that case it caps A by binary search so that the partial dictionary
+upper price at the compulsory depth is less than the top rule price at
+the following depth. Those C/2 entries are distinct because the prefix
+pairs consecutive ranks and the second cycle excludes that offset.
+The stopping comparison uses only the new top rules and remains valid
+when the decoder splits its children on a different bit.

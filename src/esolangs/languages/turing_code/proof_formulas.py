@@ -195,16 +195,26 @@ def _uniform_deficit(masks: int, last: int) -> int:
 
 
 def uniform_packing(n: int) -> tuple[int, int] | None:
-    """Certify the last compulsory depth and a balanced suffix of child ranks."""
+    """Certified depth and child band, when the complete dictionary wins."""
+    plan = packing_plan(n)
+    return None if plan is None else (plan[0], plan[1])
+
+
+def packing_plan(n: int) -> tuple[int, int, int, int] | None:
+    """Return depth, child band, distinct first-cycle pairs and repeat start."""
     if n < 142:
         return None
-    depth = full_depth(n)
+    last = full_depth(n)
+    return _packing_at(n, last, last) or _packing_at(n, last - 1, last)
+
+
+def _packing_at(n: int, depth: int, last: int) -> tuple[int, int, int, int] | None:
     length = 1 << depth
     masks = 1 << length
     children = 1 << (length // 2)
     digits = _digits(masks + 1)
     if 5 * length // 4 <= n <= 3 * length // 2 and masks**2 >= 10 ** (2 * digits - 1):
-        return depth, children
+        return depth, children, (1 << (n - depth - 1)) - masks // 2, 0
 
     rows = 1 << n
     cells = rows // (2 * length)
@@ -220,28 +230,64 @@ def uniform_packing(n: int) -> tuple[int, int] | None:
             < price
         ):
             return None
-    if (
-        12 * cells
-        + 2 * (_digits_through(cells + 1) - 2)
-        + 2 * cells * _digits(cells + 2)
-        <= price
-    ):
-        return None
-    # The prefix exposes every child uniformly. Repeats expose only the
-    # last band. A power-of-two band keeps all grandchild ranks balanced.
     prefix_loss = (2 * children - 1) * _uniform_deficit(children, children)
-    wide = children - (10 ** (_digits(children + 1) - 1) - 2)
-    for band in (children, 1 << (wide.bit_length() - 1)):
-        if band < 1 << (length // 4):
-            continue
-        suffix = _uniform_suffix(masks, band)
-        pairs = cells - masks // 2
-        if pairs % band or pairs > suffix * (suffix // band) * (band - 1):
-            continue
+    previous = _packed_cost(n, depth - 1) - prefix_loss
+
+    def balanced(exponent: int) -> bool:
+        band = 1 << exponent
         loss = (4 * cells - 2 * masks) // band * _uniform_deficit(children, band)
-        if _packed_cost(n, depth - 1) - prefix_loss - loss >= price:
-            return depth, band
-    return None
+        return previous - loss >= price
+
+    # Enlarging the band can only reduce its mean width. Keep the largest
+    # feasible band to retain as many balanced child ranks as possible.
+    low, high = length // 4, length // 2
+    if not balanced(low):
+        return None
+    while low < high:
+        mid = (low + high + 1) // 2
+        if balanced(mid):
+            low = mid
+        else:
+            high = mid - 1
+    band = 1 << low
+    suffix = _uniform_suffix(masks, band)
+    pairs = cells - masks // 2
+    capacity = suffix * (suffix // band) * (band - 1)
+    steps = min(pairs, capacity) // (2 * band)
+    if depth < last:
+        top = cells // 2
+        following = (12 + 2 * _digits(top + 2)) * top + 2 * (
+            _digits_through(top + 1) - 2
+        )
+        lower_count = sum(1 << (1 << j) for j in range(1, depth + 1))
+        # Leave enough headroom for the next compulsory packing to stop.
+        low, high = 0, steps
+        while low < high:
+            mid = (low + high + 1) // 2
+            if (
+                _partial_cost(cells, masks // 2 + mid * 2 * band, lower_count)
+                < following
+            ):
+                low = mid
+            else:
+                high = mid - 1
+        steps = low
+    if not steps:
+        return None
+    available = steps * 2 * band
+    count = masks // 2 + available
+    width = _digits(count + 1)
+    start = max(0, 10 ** (width - 1) - 2 - masks // 2)
+    start = -(-start // band) * band
+    repeat = available - start
+    extra = cells - count
+    if extra and (repeat <= 0 or extra // 2 > repeat * (repeat // band) * (band - 1)):
+        return None
+    deficit = _uniform_deficit(count, count)
+    deeper = (12 + 4 * width) * count + (width + 1) * cells - 3 * deficit
+    if deeper <= price:
+        return None
+    return depth, band, available, start
 
 
 def _uniform_suffix(masks: int, band: int) -> int:
