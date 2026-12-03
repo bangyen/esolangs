@@ -5,7 +5,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Each witness and its complement: the 0 leaf is the slower one."""
     tables = _tables(n)
     flip = str.maketrans("01", "10")
-    return tables + tuple(t.translate(flip) for t in tables)
+    witnesses = tables + tuple(t.translate(flip) for t in tables)
+    if n == 3:
+        return (*witnesses, "01000110")
+    return witnesses
 
 
 def _tables(n: int) -> tuple[str, ...]:

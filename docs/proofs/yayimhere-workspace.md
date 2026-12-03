@@ -1,5 +1,10 @@
 # Yayimhere-like esolang II workspace
 
+At three inputs the maximum is 272669 bits, attained by 01000110 on
+row 000. Enumerate the 256 eight-bit tables, generate each program and
+run all eight rows to halt, sampling WrittenState initially and after
+every step. All 2048 outputs agree with the selected table entries.
+
 For even `n≥80` let `k=n/2−1`, `b=n+8`, and
 `I=(n+1)bl(n)−2^bl(n)+2`. The maximum is
 `(14287+389n)b+79299+3869n/2+I` bits.
