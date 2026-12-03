@@ -109,7 +109,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, n=1..10" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, n=1..10" }
 
 [catalogue]
 folding_constant_local = "input_weights"  # no essential input: the answer byte and bare inputs
