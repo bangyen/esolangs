@@ -124,23 +124,20 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: C drains, S counts symmetrically" }
 
 [resource_evidence.scaling]
-# The finite three-input maximum, then the inherited upper envelopes.
-#
-# Zero-child pruning lowers the exhaustive n=3 maximum to 162, reached by
-# parity with row 6 flipped. Larger arities retain their old nonexact caps;
-# the unchanged normalized gate route supplies the envelope from n=9.
+# Below nine inputs one changed parity octet attains the plain tree maximum
+# less three. Above it both routes admit a common integer crossing.
 cases = [
-    { through = 2, expression = "35T/2+2n²+12n-23" },
-    { through = 3, expression = "162" },
-    { through = 7, expression = "35T/2+2n²+12n-23" },
-    { through = 8, expression = "35T/2+2n²+12n-11" },
-    { expression = "85T/8+2n²+10n+39" },
+    { through = 1, expression = "38" },
+    { through = 2, expression = "79" },
+    { through = 8, expression = "61T/4+2n²+12n-14" },
+    { expression = "S" },
 ]
-exact = [3]
-arities = [3, 4, 5, 6, 7, 8]
-first = 3
+source_terms = { names = ["S"], provider = "esolangs.languages.boolfuck.tests.source_size:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
+first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} (n=3 attained)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. S prices the tree/gate crossing" }
 
 [semantic_evidence]
 version = 1

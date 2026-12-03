@@ -13,7 +13,7 @@
   "bitwise_cyclic_tag": "linear: worst 13T/2+2n+3 characters: seven per two-row cell, reads six a unit",
   "bleh": "linear: worst B-A-P-R characters, n=3..23; at most beyond",
   "blindfolded_arithmetic": "linear: worst 3T + 6\u2308T/3\u2309 + 48n + 47 characters: six an instruction",
-  "boolfuck": "linear: worst 162 (n=3), 35T/2+2n\u00b2+12n-23 (n=4..7), 35T/2+2n\u00b2+12n-11 (n=8), 85T/8+2n\u00b2+10n+39 (n\u22659) characters (n=3 attained)",
+  "boolfuck": "linear: worst 38 (n=1), 79 (n=2), 61T/4+2n\u00b2+12n-14 (n=3..8), S (n\u22659) characters. S prices the tree/gate crossing",
   "brainfuck": "linear: at most 109 (n=1), 186 (n=2), 286 (n=3), 434 (n=4), 35T/2 + 55n + 25 (n\u22655) characters, exact through n=4",
   "brainif": "linear: at most 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), S (n=5..25), max(28n+770,52N+840+A+2digits(4N+54)) (n\u226526) characters; exact n\u226425",
   "bruijndejx": "linear: worst 20n+3 (n=1..2), 32n-34 (n=3..4), 132 (n=5), 2T+72-112\u230an/8\u230b (n=6..8), 5T/4+107-32\u230an/12\u230b (n=9..12), 11T/16+2635 (n=13..16), 25T/32-6482 (n=17..18), S (n\u226519) characters",
