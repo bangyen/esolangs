@@ -1,9 +1,11 @@
-"""The shift-register term of Forbin's seven-input block ceiling."""
+"""The shift-register cost at the bounding block width."""
+
+from bisect import bisect_left
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Price a register whose live prefix halves at each shift."""
-    depth = min(n, 7)
+    depth = min(n, 3 + bisect_left((4, 7, 9, 11), n))
     block = 1 << depth
     high = n - depth
     # Cell names start at index n+2. Each live prefix pays one extra
@@ -21,4 +23,4 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         + max(0, n - max(high, 51))
         + shift_extras
     )
-    return {"G": register}
+    return {"D": depth, "G": register}

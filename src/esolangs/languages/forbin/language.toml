@@ -105,16 +105,19 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for n ≤ 48: constant C and loop state G" }
 
 [resource_evidence.scaling]
-# The seven-input block route bounds the size before the race. G
-# prices the shift register. Above the 52 one-letter names, the longest
-# selector and table names use two letters.
-expression = "16n+2+max(0,n-51)+G+2^max(0,n-7)(24+min(1,max(0,n-50))+2^(min(n,7)+1))+max(0,2^max(0,n-7)-2^51)"
-source_terms = { names = ["G"], provider = "esolangs.languages.forbin.tests.formulas:scaling_terms" }
-exact = [2, 3, 12, 13]
-arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
-first = 2
+# D selects a block width; G prices its shift register. See the block
+# and sharing argument in docs/proofs/forbin-size.md.
+cases = [
+    { through = 1, expression = "88" },
+    { through = 4, expression = "16n+2+G+2^(n-D)(24+2^(D+1))+10max(0,n-3)" },
+    { expression = "16n+2+max(0,n-51)+G+2^(n-D)(24+min(1,max(0,n-50))+2^(D+1))+max(0,2^(n-D)-2^51)" },
+]
+source_terms = { names = ["D", "G"], provider = "esolangs.languages.forbin.tests.formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, n=2..134" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=20; n≤134" }
 
 [semantic_evidence]
 version = 1
