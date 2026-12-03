@@ -1,6 +1,7 @@
 """Price the cyclic witness by its symbol histogram beyond materializable sizes."""
 
 from collections import Counter
+from itertools import islice, pairwise
 
 from esolangs.languages.stackflow.generator import _POOL, _diagram, stackflow
 from esolangs.languages.stackflow.proof_formulas import (
@@ -9,7 +10,10 @@ from esolangs.languages.stackflow.proof_formulas import (
     level_caps,
     size_terms,
 )
-from esolangs.languages.stackflow.tests.resource_witnesses import resource_tables
+from esolangs.languages.stackflow.tests.resource_witnesses import (
+    _pairs,
+    resource_tables,
+)
 
 
 def _witness_size(n: int) -> int:
@@ -129,3 +133,33 @@ def test_level_width_forces_single_definitions() -> None:
             assert len(definitions) <= ceiling
             if table == parity:
                 assert len(definitions) == ceiling
+
+
+def test_clipped_cyclic_width_attains_the_copy_limit() -> None:
+    # The nine-input case binds the bottom again after clipping the top.
+    for n, supply in ((7, 36), (8, 63), (9, 100), (10, 180)):
+        width = _required_width(n, supply)
+        sizes = [min(cap, width) for cap in level_caps(n)]
+        plateau = [i for i, count in enumerate(sizes) if count == width]
+        for i in plateau[: sum(sizes) - supply]:
+            sizes[i] -= 1
+        children = ["01", "10"]
+        for count, parents in pairwise(sizes):
+            rows = len(children[0])
+            children.extend(("0" * rows, "1" * rows))
+            children = [
+                "".join(
+                    a + b for a, b in zip(children[left], children[right], strict=True)
+                )
+                for left, right in islice(_pairs(count, parents), parents)
+            ]
+        (table,) = children
+        nodes, kids = _diagram(table)
+        definitions = {(table, 0)} | {
+            (child, side)
+            for pair in kids.values()
+            for side, child in enumerate(pair)
+            if child in kids
+        }
+        assert len(nodes) == supply
+        assert len(definitions) == 2 * (supply - width) + 1

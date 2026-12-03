@@ -123,3 +123,24 @@ levels whose binary branching caps fall below it. If these levels can
 hold A names and m levels remain, M≤A+mw. Shorter diagrams fit by
 padding with empty levels above the root. Thus w+(S−M)≥⌈(S−A)/m⌉,
 which bounds the rule count even if some of the S names go unused.
+
+**Attaining the rule count.** For 415≤n≤S/2, let w be the least width
+for which the level capacities clipped to w sum to at least S. Such a
+width exists because the capacities already sum to more than S at 415
+and grow with n. The root has one name, so w≥3. Starting at the bottom
+of the plateau of width w, lower successive levels by one until the
+sum is S. Minimality of w leaves at least one level at width w.
+The profile remains unimodal. Adjacent levels of c children and p
+parents still satisfy c≤2p and p≤(c+2)²−2: across the modified part
+both widths are w or w−1, and lowering the bottom edge of the plateau
+preserves the two inequalities with its smaller neighbor.
+
+Begin with 01 and 10. At each level use the first p ordered pairs in
+the cyclic witness. If p≥c, a complete cyclic shift places every
+child on both stacks. If p<c, the partial shift places c distinct
+children on 2p distinct child/stack pairs. Each level has an unequal
+pair, so every input is essential. This gives 2min(c,p) rule copies
+below each parent level and one at the root. Summing along the
+unimodal profile gives exactly 2S−2w+1 copies. This settles the rule
+count throughout this interval. Name frequencies and read-stack
+widths also contribute to the character maximum.

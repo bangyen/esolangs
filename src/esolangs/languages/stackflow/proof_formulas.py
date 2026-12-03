@@ -157,20 +157,19 @@ def size_terms(n: int, _: str) -> dict[str, int]:
 
 
 def _required_width(reads: int, supply: int) -> int:
-    """Lower bound on peak width when the diagram uses the name supply."""
+    """Least peak width consistent with the root and subtable capacities."""
     levels, names = reads, supply
-    masks = 4
-    while (masks - 2) * levels < names:
-        # The last level has two nonconstant masks, the next fourteen.
-        names -= masks - 2
+    top, masks = 1, 4
+    # Removing a narrow level raises the remaining average. Either end
+    # can become binding again, so always peel the narrower one first.
+    while min(top, masks - 2) * levels < names:
         levels -= 1
-        masks *= masks
-    top = 1
-    while top * levels < names:
-        # From the root only twice as many names can occur one level down.
-        names -= top
-        levels -= 1
-        top *= 2
+        if top <= masks - 2:
+            names -= top
+            top *= 2
+        else:
+            names -= masks - 2
+            masks *= masks
     return -(-names // levels)
 
 
