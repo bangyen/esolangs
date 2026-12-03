@@ -77,17 +77,25 @@ def test_finite_name_ceiling_prices_copies_and_reads_together() -> None:
     supply = sum(len(_POOL) ** width for width in range(1, 64))
     n = supply + 1
     digits = len(str(supply + 4))
-    k = supply // 2 + 1
-    copies = 2 * supply - 3
+    # A singleton root, then pairs of swapped children, then a singleton
+    # tail. Pair the first tail node with a constant on each side, and
+    # alternate sides down the tail so that all four leaf rules occur.
+    tail = 10**40 - 3
+    k = (supply + tail + 1) // 2
+    copies = 3 * supply - 2 * k - 1
     extra = sum((w - 1) * len(_POOL) ** w for w in range(1, 64))
-    # Both k+2 and k+4 have the maximum width here. At each decimal
-    # threshold, discount the shorter headings (1..k+4) and reads (3..k+2).
-    short = sum(10**w - 1 for w in range(1, digits))
-    bound = 252 + 4 * n + 4 * (26 + 2 * digits) + k * (85 + 2 * digits)
-    bound += 6 + 8 * (digits - 1) + copies * (42 + digits)
-    bound += (3 * copies + 1) * extra // supply - 3 * short + 2 * (digits - 1)
-    read_discount = short - 2 * (digits - 1)
-    clipped = sum(10**w - 1 for w in range(1, digits - 61)) - 2 * (digits - 62)
-    bound -= 3 * read_discount - 4 * clipped - 3 * 183
-    assert size_terms(n, "")["S"] == bound
+
+    def digit_sum(end: int) -> int:
+        return sum(end - 10**j + 1 for j in range(len(str(end))))
+
+    witness = 252 + 4 * n + 4 * (26 + 2 * digits) + 85 * k + 2 * (k + 3)
+    witness += 2 * (digit_sum(k + 4) - k - 4)
+    # Rule counts by height: one up to tail-1, two at tail, four above,
+    # then two and one at the top. Names missing uses from the six-use
+    # baseline all fall in the longest-width band.
+    witness += 42 * copies + 4 * (digit_sum(k + 2) - 2)
+    witness -= 3 * (digit_sum(tail + 1) - 2) + 2 * len(str(tail + 2)) + 5 * digits
+    witness += 6 * extra - (4 * tail + 11) * 62
+    bound = size_terms(n, "")["S"]
+    assert bound - witness == 764
     assert size_terms(n + 1, "")["S"] == bound + 4

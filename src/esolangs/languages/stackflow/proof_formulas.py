@@ -122,13 +122,14 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         digits = len(str(reads + 4))
         extra: int = sum((width - 1) * 88**width for width in range(1, 64))
 
-        def price(k: int, *, four_rules: bool) -> int:
+        def price(k: int, *, four_rules: bool, limit: int = 2 * supply) -> int:
             # The root and the first two names below it each lack a copy
             # (or follow the single child until the first fork). Each double
             # needs a left edge from a multi-node level. Its last such level
             # has at most one double below it, wasting at least one edge.
             # A chain, including a diagram of fewer than three nodes, fits S.
             copies = max(supply, min(2 * supply - 3, 3 * supply - 2 * k - 1))
+            copies = min(copies, limit)
             # Most frequent names receive the shortest widths. Their mean
             # extra width per mention is at most the unweighted pool mean.
             spelling = (3 * copies + 1) * extra // supply
@@ -162,6 +163,18 @@ def size_terms(n: int, _: str) -> dict[str, int]:
             # still nondecreasing. The price also still increases in copies:
             # the pool mean adds over 180 characters per three mentions.
             ceiling = min(ceiling, max(price(k, four_rules=True) for k in endpoints))
+        if reads == supply:
+            # Split at a rule count high enough for missing mentions to fit
+            # in the width-63 band. The smaller-count price changes slope
+            # where the declining copy ceiling crosses this limit.
+            limit = 2 * supply - supply // 8
+            cross = (3 * supply - 1 - limit) // 2
+            sparse = max(
+                price(k, four_rules=True, limit=limit)
+                for k in (0, cross, cross + 1, reads)
+            )
+            dense = max(_dense_price(k, supply, extra) for k in endpoints)
+            ceiling = min(ceiling, max(sparse, dense))
         return {"S": fixed + ceiling}
     caps = level_caps(n)
     rules = _rule_size(caps)
@@ -188,3 +201,28 @@ def size_terms(n: int, _: str) -> dict[str, int]:
     fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
     leaves = (2 if n == 1 else 4) * (26 + len(str(n + 4)) + len(str(n + 3)))
     return {"S": fixed + leaves + rules}
+
+
+def _dense_price(k: int, supply: int, extra: int) -> int:
+    """Price the full-supply regime when fewer than supply/8 copies are missing."""
+    copies = min(2 * supply - 3, 3 * supply - 2 * k - 1)
+    missing = 2 * supply - copies
+    # For L singleton levels and U singly defined names, each singleton
+    # parent contributes one single child, or two when it forks. Count
+    # the root separately. A nonforking singleton spells a leaf, and a
+    # terminal singleton spells two. Thus leaf mentions >= 2L-U+1.
+    # Pad to supply names and balance frequencies. Six uses per name cost
+    # 6*extra. Removing scarce uses deducts 62 each: at most 4*missing
+    # need be removed in this bound, fewer than the 88**63 longest names.
+    spelling = 6 * extra + 62 * (3 * copies - 6 * supply)
+    # Clip the decimal discount at 82.5 digits. At most 2L+U rule
+    # slots are missing and at most three per level. Combining their
+    # cost with the leaf discount leaves at most (3*82.5-62)*U.
+    # This clip balances two rule losses against one extra input stack.
+    last = min(k + 2, 10**40 - 1)
+    twice_short = 81 * (last - 2) - 2 * _decimal_sum(last) + 4
+    read_discount = 123 * k - _decimal_sum(k + 2) + 2
+    rules = 165 * copies + spelling - 4 * read_discount
+    rules += (3 * twice_short + 371 * missing) // 2
+    headings = 2 * (_decimal_sum(k + 4) - k - 4)
+    return rules + 85 * k + 2 * (k + 3) + headings
