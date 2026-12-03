@@ -39,29 +39,48 @@ when a second pass is needed. The seven-input build again wins.
 
 ## Shared blocks at larger arities
 
-Consider the four-, five- and six-input block builds separately. Put B=2^D,
-L=2^(n−D), and choose the smallest w with 52^w≥2L+n+B+9. The tree has
-fewer than 2L nodes, and the fixed identifiers and five reserved words
-fit in the remaining allowance. Thus a call costs at most c=w+11 and a
-definition wrapper costs at most a=w+4, including newlines. An input
-name has at most two letters through n=134. A guard and closing brace
-therefore cost at most 15. Write g=max(15,a).
+Consider each raced width D separately. Put B=2^D and L=2^(n−D).
+For a maximum allocated name width w, a call costs at most c=w+11
+and a definition wrapper costs at most a=w+4, including newlines.
+A guard and closing brace cost at most b=14 below n=52 or 15 thereafter.
+Write g=max(b,a).
 
 Give a subtree with l leaf positions a budget of lc+(l−1)g. A constant
 call fits even at a leaf. For an internal node reached once, splitting
 the budget pays its guard and both child budgets. When reached k≥2
 times, only one copy is expanded. The other k−1 budgets pay all k
 calls and the wrapper because each internal budget is at least 2c+a.
-At leaf level charge calls to the c allowance. Pay separately for the
-body and wrapper of each distinct nonconstant block, at most
-min(L,2^B−2) bodies of at most 2B+11+a characters each. This also pays
-for unshared literal leaves. Projection only reduces the tree depth
-and the number of blocks; with fewer than D essential inputs a single
-shorter literal fits the same allowance.
+In fact every repeated internal node leaves at least g−a unused:
+its second expansion budget is at least 2c+g.
+
+Cut the tree at height h, from D through seven. Above the cut use the
+subtree budgets with 2^(n−h) positions. Below and including the cut,
+height j has at most min(2^(n−j),2^(2^j)−2) distinct nonconstant
+bodies. Each body is emitted once. Charge it a wrapper, and either
+2B+11 for a literal at j=D or b+2c for its guard and child calls.
+An inline child is paid from its own body allowance. A projected tree
+with fewer levels fits these same counts; below D it has at most
+one shorter literal.
+
+Let S be the number of identifiers shorter than w (the sum of 52^i for
+1≤i<w). At most n+B+9 are reserved or belong to the fixed program.
+Every remaining shorter identifier has named a repeated subtree. If
+this number of repeats exceeds the total distinct-body allowance below
+and including the cut, each excess repeat saves at least g−a above it.
+Minimize over cuts. Maximize that bound over feasible w: S must be
+less than 2L+n+B+9 since the entire tree has fewer than 2L nodes.
 
 Outside the tree, the reads cost at most 17n+8. The register has
 at most 9B+12D+21 characters from the register count above. Both
 printers, main and separators fit within the remaining allowance in
 17n+12B+50D+200. Constants fit there as well. Taking the least of
-these three ceilings and the seven-input ceiling gives the ledger bound.
-It is strictly below the seven-input ceiling at every n=24..134.
+the five resulting ceilings and the literal-tree ceiling bounds the race.
+The new ceiling is strictly below the literal-tree ceiling throughout
+n=23..134.
+
+At n=23 the ceiling is 18,080,863 characters. An executed table reaches
+17,754,205.
+First emit all pairs (i,i+1 modulo 65536) as sixteen-bit words. Then
+use the last 512 words as a cyclic list, emitting every pair at forward
+offset j for j=2..385, in increasing starting-index order for each j.
+The exact maximum remains open.

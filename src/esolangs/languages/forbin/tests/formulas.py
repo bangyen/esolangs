@@ -3,26 +3,45 @@
 from bisect import bisect_left
 
 
-def _shared_ceiling(n: int, depth: int) -> int:
-    """Charge a block body once and budget each incoming tree edge."""
-    block = 1 << depth
-    leaves = 1 << max(0, n - depth)
-    # Two nodes per leaf suffice for the tree. Reserve the fixed names
-    # and the five keywords before bounding a shared name's length.
-    width = 1
-    while 52**width < 2 * leaves + n + block + 9:
-        width += 1
+def _tree_ceiling(n: int, depth: int, width: int, shared_names: int) -> int:
+    """Bound the tree at each cut for this maximum identifier width."""
     call = width + 11
     wrapper = width + 4
-    branch = max(15, wrapper)
-    distinct = min(leaves, (1 << block) - 2)
-    setup = 17 * n + 12 * block + 50 * depth + 200
-    return (
-        setup
-        + leaves * call
-        + (leaves - 1) * branch
-        + distinct * (2 * block + 11 + wrapper)
-    )
+    guard = 14 + (n >= 52)
+    branch = max(guard, wrapper)
+    bodies = distinct = 0
+    ceilings = []
+    for height in range(depth, max(depth, min(n, 7)) + 1):
+        positions = 1 << max(0, n - height)
+        patterns = min(positions, (1 << (1 << height)) - 2)
+        distinct += patterns
+        body = 2 * (1 << depth) + 11 if height == depth else guard + 2 * call
+        bodies += patterns * (body + wrapper)
+        # A repeated node above the cut leaves at least this much of its
+        # second expansion budget after paying for both calls and its wrapper.
+        repeats = max(0, shared_names - distinct)
+        ceilings.append(
+            bodies
+            + positions * call
+            + (positions - 1) * branch
+            - repeats * (branch - wrapper)
+        )
+    return min(ceilings)
+
+
+def _shared_ceiling(n: int, depth: int) -> int:
+    """Maximize over the feasible identifier widths for this build."""
+    block = 1 << depth
+    leaves = 1 << max(0, n - depth)
+    fixed_names = n + block + 9  # fixed identifiers and reserved keywords
+    shorter = 0
+    width = 1
+    ceilings = []
+    while shorter < 2 * leaves + fixed_names:
+        ceilings.append(_tree_ceiling(n, depth, width, max(0, shorter - fixed_names)))
+        shorter += 52**width
+        width += 1
+    return 17 * n + 12 * block + 50 * depth + 200 + max(ceilings)
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
@@ -48,5 +67,5 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
     return {
         "D": depth,
         "G": register,
-        "H": min(_shared_ceiling(n, d) for d in (4, 5, 6)),
+        "H": min(_shared_ceiling(n, d) for d in range(3, 8)),
     }
