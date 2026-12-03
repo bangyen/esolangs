@@ -488,7 +488,9 @@ BitPush passed the 2026-12-02 screen but is deferred: its only branch is an
 input bit executed as an opcode (0 jumps, 1 inserts and continues). With the
 halting block's parity as the answer, 14 of the 16 two-input tables were
 reached; XOR and XNOR were not, for any block 0 up to 18 bits or block 1 up
-to 13 bits. An XOR gadget would revive it.
+to 13 bits. With the first bit of block 1 at halt as the answer, block 0
+`1011011011111 x2 1` and block 1 `x1 011011111` compute x1 XOR x2: on
+x1 = 0 the run halts with `x2` still first, on x1 = 1 it negates it.
 [BitPush revision 174603](https://esolangs.org/w/index.php?title=BitPush&oldid=174603)
 
 The detailed optimization, scaling and curation audits are archived at
