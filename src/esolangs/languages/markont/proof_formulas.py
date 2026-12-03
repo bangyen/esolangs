@@ -209,8 +209,6 @@ def _size_bound(n: int) -> int:
         layer(d, p, c, leaf=True, relaxed=True)
         for d, (p, c) in enumerate(pairwise(caps))
     )
-    if n > 20:
-        return setup + upper
     # A feasible path in the profile maximization supplies its lower bound.
     # Each missing parent loses at least 36 chars of body and one distinct
     # pair of at least 25 chars. All other terms fit their relaxed layers.
@@ -218,11 +216,24 @@ def _size_bound(n: int) -> int:
         layer(d, p, c, leaf=c < 2 * p) for d, (p, c) in enumerate(pairwise(caps))
     )
     missing = (upper - saturated) // 61
+    # Every missing child position propagates down a doubling level.
+    # Work backward from the last level: two edges per remaining parent
+    # must cover at least the next level's minimum node count.
+    floors = [0] * len(caps)
+    for d in reversed(range(n)):
+        floors[d] = max(caps[d] - missing, (floors[d + 1] + 1) // 2)
+    if n > 22:
+        for d, (p, c) in enumerate(pairwise(caps)):
+            if floors[d] == p and floors[d + 1] == c and c == 2 * p:
+                upper -= layer(d, p, c, leaf=True, relaxed=True) - layer(
+                    d, p, c, leaf=False
+                )
+        return setup + upper
     scores = {1: 0}
     for d, cap in enumerate(caps[1:]):
         following: dict[int, int] = {}
         for parents, score in scores.items():
-            for nodes in range(max(0, cap - missing), min(2 * parents, cap) + 1):
+            for nodes in range(floors[d + 1], min(2 * parents, cap) + 1):
                 price = max(
                     layer(d, parents, nodes, leaf=leaf) for leaf in (False, True)
                 )
