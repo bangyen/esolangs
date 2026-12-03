@@ -3,6 +3,7 @@
 from dataclasses import replace
 from types import MappingProxyType
 
+from esolangs.languages.algebraic_programming_language._lookup import lookup_size
 from esolangs.languages.algebraic_programming_language.interpreter import (
     _advance,
     _Machine,
@@ -51,3 +52,9 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
             state, _output = _advance(state, machine.lines)
     # Each global has a one-character name and a one-bit value.
     return {"P": maximum, "D": len(machine.lines)}
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Price the exhaustive small maximum or the fixed-length lookup."""
+    finite = (21, 29, 44, 80)
+    return {"F": finite[n - 1] if n <= len(finite) else lookup_size(n)}

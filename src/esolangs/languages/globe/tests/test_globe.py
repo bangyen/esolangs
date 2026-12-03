@@ -122,3 +122,41 @@ def test_the_counter_above_255_aborts() -> None:
 def test_malformed_programs_raise(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
+
+
+def test_ignored_slots_can_widen_the_table_symbols() -> None:
+    from esolangs import Language
+    from esolangs.languages.globe.proof_formulas import workspace_terms
+    from scripts.benchmark import WrittenState
+
+    language = Language("Globe")
+    template = language.generate("0101" * 4)
+    peaks = []
+    for row in ([0, 0, 0, 1], [0, 1, 1, 1]):
+        source = language.instantiate(template, row).source
+        machine = _Machine(source, ScriptedIO())
+        written = WrittenState(machine.workspace_snapshot())
+        while not machine.halted:
+            machine.step()
+            written.sample(machine.workspace_snapshot())
+        peaks.append(written.bits)
+    assert peaks[0] < peaks[1] == workspace_terms(4, template.source)["W"]
+
+
+def test_decode_can_widen_the_live_string() -> None:
+    from random import Random
+
+    from esolangs import Language
+    from esolangs.languages.globe.proof_formulas import workspace_terms
+    from scripts.benchmark import WrittenState
+
+    language = Language("Globe")
+    table = f"{Random(0).getrandbits(64):064b}"
+    template = language.generate(table)
+    machine = _Machine(language.instantiate(template, [0] * 6).source, ScriptedIO())
+    written = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        written.sample(machine.workspace_snapshot())
+    # The initial string costs 126 bits, its decoded symbols cost 140.
+    assert written.bits == workspace_terms(6, template.source)["W"] == 149

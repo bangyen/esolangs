@@ -1,0 +1,1 @@
+"""Bruijndejx generator proofs."""

@@ -5,6 +5,8 @@ from itertools import product
 from tests.proofs._witness_builders import _collatz_chars_worst
 from tests.proofs._witnesses import _collatz_worst
 
+from .formulas import size_witness
+
 
 def _other_witnesses(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
@@ -31,4 +33,28 @@ def resource_tables(n: int) -> tuple[str, ...]:
             *other,
             table,
         )
+    if n == 5:
+        return (*other, "11000100011011100011000110011011")
+    if n == 6:
+        # All sixteen masks, with the two pad positions chosen for both polarities.
+        return (
+            *other,
+            "1111100001001100001010100110111000011001010111010011101101110000",
+        )
+    if n == 7:
+        return (
+            *other,
+            "0001100000000101011111110101001100101000111111110000011010110000"
+            "0011110011100011101001010001110101111111011101001000100101110000",
+        )
+    if n == 8:
+        return (
+            *other,
+            "0101101001111100110101101000101111100001000001011111100010100010"
+            "1011000000011011010101010111000010111101010011011100010100000111"
+            "0000100101001100100110010100011001100111011110001101100001011110"
+            "1100011000010010000111101001110111010111010011001000111000111000",
+        )
+    if n >= 9:
+        return (*other, size_witness(n))
     return other

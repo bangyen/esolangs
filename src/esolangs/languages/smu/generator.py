@@ -21,11 +21,13 @@ reach is a macro of its own when that is shorter: defined once, named at
 each use.
 
 Size:
-    O(T) worst case, at most 7T+150 chars; O(n) steps, one run per input
-    bit.  n=10 parity: 280 chars, n=10 and: 238 chars, n=10
-    random 1847: 1,250 chars. Constants: n=8: 106 chars; 55n-1 commands.
+    O(T) worst case; from ten inputs a four-row dictionary caps the source.
+    O(n) steps, one run per input bit.  n=10 parity: 280 chars, n=10 and: 238 chars,
+    n=10 random 1847: 1,237 chars. Constants: n=8: 106 chars; 55n-1 commands.
 
 Decisions:
+    Four-row tokens absorb the two most frequent nonempty gaps
+    ([ablations.four_row_dictionary_20261202]).
     Inlining a kept macro never saves: its test only gets easier as its
     uses multiply.
 
@@ -37,6 +39,7 @@ Decisions:
 """
 
 from collections import Counter
+from functools import cache
 from string import ascii_letters
 
 from esolangs.generation.decision import decision_layers
@@ -72,6 +75,65 @@ def _name(index: int) -> str:
     return f"{digits or ''}{_LETTERS[letter]}"
 
 
+# Each dictionary token includes the parentheses around its four-row subtree.
+# The remaining gap after block i is h copies of "n)" then h opens, where
+# h counts trailing zeroes in i+1. Absorb the two common nonempty gaps.
+_PACKED_PRELUDE = "".join(
+    "0" + c if c in "knzo" else c
+    for c in _SKIP + _NODE + _FINAL_NODE + "".join(_LEAVES)
+)
+
+
+@cache
+def _packed_frame(n: int) -> tuple[str, tuple[str, ...], str]:
+    depth = n - 2
+    parts = [_PACKED_PRELUDE]
+    for mask in range(16):
+        a, b, c, d = ("0" + "zo"[int(bit)] for bit in f"{mask:04b}")
+        name = ascii_letters[mask]
+        body = f"((({a})({b})0u)(({c})({d})0u)0n)"
+        parts.append(name + body + name)
+        for height in (1, 2):
+            token = ascii_letters[16 * height + mask]
+            parts.append(token + name + "0n)" * height + "(" * height + token)
+
+    gaps = ["", "", ""]
+    for height in range(3, depth):
+        token = ascii_letters[45 + height] if height <= 6 else f"{height}G"
+        body = "0n)" * 3 + "(((" if height == 3 else "0n)" + gaps[-1] + "("
+        parts.append(token + body + token)
+        gaps.append(token)
+    parts.append("(" * (depth - 1))
+    return "".join(parts), tuple(gaps), "0n" + ")0n" * (depth - 1)
+
+
+def packed_size(n: int) -> int:
+    """Return the four-row dictionary size at n >= 10."""
+    start, gaps, end = _packed_frame(n)
+    slots = 1 << (n - 2)
+    return (
+        len(start)
+        + slots
+        + sum(len(gap) * (slots >> (height + 1)) for height, gap in enumerate(gaps))
+        + len(end)
+    )
+
+
+def _packed(table: str, n: int) -> str:
+    start, gaps, end = _packed_frame(n)
+    parts = [start]
+    for offset in range(0, len(table), 4):
+        mask = int(table[offset : offset + 4], 2)
+        after = offset // 4 + 1
+        height = (after & -after).bit_length() - 1 if offset + 4 < len(table) else 0
+        if height <= 2:
+            parts.append(ascii_letters[16 * height + mask])
+        else:
+            parts.extend((ascii_letters[mask], gaps[height]))
+    parts.append(end)
+    return "".join(parts)
+
+
 def smu(truth_table: str) -> str:
     """Return a Smu program printing ``truth_table``'s row for its input bytes."""
     n = _validate_truth_table(truth_table)
@@ -90,6 +152,13 @@ def smu(truth_table: str) -> str:
             + ")0v"
             + close * (n - 1)
         )
+    shared = _shared_tree(truth_table, n)
+    if n >= 10 and packed_size(n) < len(shared):
+        return _packed(truth_table, n)
+    return shared
+
+
+def _shared_tree(truth_table: str, n: int) -> str:
     diagram = decision_layers(truth_table)
     kids: dict[tuple[int, int], tuple[tuple[int, int], ...]] = {}
     text: dict[tuple[int, int], str] = {}

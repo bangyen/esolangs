@@ -3,11 +3,14 @@
 The input digit compares against Church 1 by swapping two continuations.
 The selected continuation carries its sibling and the preceding unused
 arguments forward. Each leaf emits one digit and places those arguments
-and the remaining input beyond Church 257. Every node emits fixed-size
+and the remaining input beyond Church 257. The leaf numerals are
+spelled closed-form: a numeral m applied to n is n^m, so 257 is
+succ(16^2), 49 is 7^2 and 50 is 2*5^2. Every node emits fixed-size
 syntax, so both construction time and output size are linear in T.
 
 Size:
-    Linear in T. n=4 parity: 5,417 chars.
+    69 chars per node, 34 per skip, 497 per crossed pair, 331 or 289 per
+    leaf; at most 2708*2^(n-3) - 67 from n=3. n=4 parity: 3,393 chars.
 """
 
 from esolangs.generation.helpers import subtree_ids
@@ -66,11 +69,14 @@ _TWO = _app(_W, _B)
 _DOUBLE = _app(_C, _B, _TWO)
 
 
-def _numeral(value: int) -> _Term:
-    if value == 1:
-        return "i"
-    doubled = _app(_DOUBLE, _numeral(value // 2))
-    return _app(_SUCC, doubled) if value % 2 else doubled
+# Closed-form spellings: a numeral m n is n^m, so 2^2 = 4, 4^2 = 16, 16^2 = 256.
+_FOUR = _app(_TWO, _TWO)
+_STOP = _app(_SUCC, _app(_TWO, _app(_TWO, _FOUR)))  # 257
+_FIVE = _app(_SUCC, _FOUR)
+_DIGITS = (
+    _app(_TWO, _app(_SUCC, _app(_DOUBLE, _app(_SUCC, _TWO)))),  # 7^2 = 49
+    _app(_B, _TWO, _app(_TWO, _FIVE)),  # 2 * 5^2 = 50
+)
 
 
 def _branch(child: _Term) -> _Term:
@@ -87,9 +93,7 @@ def _node(left: _Term, right: _Term) -> _Term:
 
 
 def _leaf(bit: int) -> str:
-    output = _app(
-        _PAIR, _numeral(49 + bit), _app(_PAIR, _numeral(257), _app("stream", "junk"))
-    )
+    output = _app(_PAIR, _DIGITS[bit], _app(_PAIR, _STOP, _app("stream", "junk")))
     return "".join(_tokens(_lambda(output, "junk", "stream")))
 
 

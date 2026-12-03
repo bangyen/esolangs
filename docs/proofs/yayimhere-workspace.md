@@ -1,0 +1,135 @@
+# Yayimhere-like esolang II workspace
+
+For even `n≥80` let `k=n/2−1`, `b=n+8`, and
+`I=(n+1)bl(n)−2^bl(n)+2`. The maximum is
+`(14287+389n)b+79299+3869n/2+I` bits.
+
+Use the maximum-size right subtree of height n−1. On the left take the
+complement of the maximum-execution path construction: k crossed pairs
+with constant siblings down to a plain 10 selector. Input zero followed
+by ones takes the left branch, all k 11 routes and leaf zero. Reverse
+parsing puts the right subtree's root above `128·2^n`; its interior is
+never read. All addresses copied from the left subtree, its enclosing
+selector or the runtime graph have width b, except four references to the
+wrapper's final i at zero. The left witness has length at most
+`600(n+1)^2`: each crossed pair adds 497 characters and a skipped
+constant of length at most `331+34n`. The wrapper, right sibling and
+runtime allocations still leave the last address below `256·2^n`.
+The root passes fresh stream and junk nodes to the child. A crossed
+fragment reaches 13 argument references; head and tail each reach b
+bits. The fragment costs and input-index sum therefore attain the formula.
+
+Put `R=14813+136n+506k` and `D=81686+796n+2277k+I`. The witness costs
+`(R−20)b+D−110`. The global source maximum and runtime allocations fit
+b+1 bits. With fewer than k crossings even a full-width price of
+`(R−506)(b+1)+D−2277` falls short by `97n−7746` bits.
+
+At maximum crossings the path has exactly two single-input selectors,
+at least one of them after its last crossing. Unrestricted unwrapped
+size at height h satisfies `S(h)≤340·2^h+100` by the size ledger.
+At maximum crossings, use `114·2^h+1000(h+1)` at odd heights and
+`230·2^h+1000(h+1)` at even heights. Induct from the leaf and one-bit
+cases. An odd height above one must cross, adding 497 and an unrestricted
+sibling of height h−2. At even height an ordinary root can instead add
+69 and an unrestricted sibling of height h−1 to an odd maximum-crossing
+child. These bounds include skips. Thus all graph references fit b bits.
+For each threshold below the additive source and graph terms are less
+than `5000(n+1)`, below `2^n` for n≥80.
+
+An ordinary zero route has the witness discount. A skip saves at least
+`78b+432`. An ordinary one route enters a right child at low addresses:
+its odd maximum-crossing source coefficient is at most 114/2, so its
+addresses fit b−1 bits. Its leaf copies at least 7035 source references,
+and every crossed fragment at least 409. These savings exceed the
+`16b+114` needed beyond the four wrapper references. If the graph width
+itself is only b−1, saving R bits suffices.
+
+A crossed root also stores the four wrapper references on every route.
+If the next node crosses again, the entire source coefficient is at most
+`340/4+(340+230)/16<128`, so b−1 bits suffice. Otherwise the selected
+child starts with a single-input selector. A skip or ordinary zero gives
+at least the witness discount. On an ordinary one, the selected right
+subtree's addresses are below the possible root sibling of height n−2
+plus an odd maximum-crossing child of height n−3. Their coefficient is
+at most `340/4+114/8<128`. The leaf and the remaining k−1 crossed
+fragments thus save at least `7035+409(k−1)>16b+114`. This exhausts
+the paths.
+
+For odd n≥7 put k=(n−3)/2, b=n+9 and use R,D above with this k.
+The maximum is (R−36)b+D−248. Take two ordinary zero routes, then k
+crossed 11 routes and a final ordinary one reaching leaf zero. Start
+with table 10. At each crossed extension use A B B A, with B the
+maximum-size sibling (01 at height one). For the two ordinary extensions
+use A B. The maximum-size sibling has two maximum-size halves at these
+heights. The selected child's halves cannot be their reversal: the
+crossed construction has smaller size than a maximum-size tree, as
+does its first ordinary extension. The height-three crossed table
+10010110 differs from the maximum-size sibling 00010110.
+
+The first two right siblings occupy (2708/8)(1/2+1/4)·2^n−138
+characters. Their right roots and adjacent selector suffixes fit b−1
+bits and exceed the b−2 threshold. The first crossed sibling adds
+(2708/8)·2^(n−4)−69, putting its root and the remaining path above
+the b-bit threshold. The two ordinary zero routes save 32b+228;
+four wrapper references save 4b−4. Each ordinary zero route also
+copies twelve addresses at the right sibling and adjacent suffix,
+saving twelve further bits (multiplicities 3,3,3,2,1).
+All other copied addresses have width b. The crossed fragment attains
+the argument peak as in the even construction.
+
+Fewer than k crossings cost at most (R−506)b+D−2277. With k+1
+crossings the odd-height source coefficient 114 bounds the graph width
+by b−2, giving (R+506)(b−2)+D+2277. Their deficits are 470b+2029 and
+236n+21717 respectively. For n≥17 the additive allowance 5000(n+1)
+is below 2^n. At k crossings a graph of width at most b−1 costs
+at most R(b−1)+D, also below the witness. A crossed root has source
+coefficient at most 2·340/4. An ordinary root followed by a crossing
+has coefficient at most 340/2+2·340/8=255. Both fit b−1 bits, including
+allocation overhead as above. A skip anywhere saves at least 78b+432.
+
+Only two leading ordinary selectors remain. If either selects one, the
+remaining crossed path lies in a right subtree. Its highest address
+has coefficient at most 340/2 at the root, or 340/2+114/4 at the
+second selector. Saving one bit on each of at least 7035+409k source
+references exceeds 36b+248. If both select zero, the two right siblings
+and adjacent suffixes lie below the b-bit threshold even at maximum
+size. Their 24 copied references and the ordinary-zero and wrapper
+discounts give the claimed ceiling.
+
+For n=7,9,11,13,15 evaluate the same size recurrence directly. All
+graphs fit b bits. The full-width k+1 ceilings fall below the witness
+by 6086, 5780, 24313, 24785, 25257 bits respectively. A crossed root
+fits b−1 bits. For an ordinary root followed by a crossing the source
+lengths are at most 32093, 124593, 493309, 1966889, 7859925. All source
+addresses then fit b−1 bits, saving at least 7035 leaf bits. For an
+ordinary one at either of the first two selectors, the selected path
+ends below S(n−1)+S_k(n−2)+140, also below 2^(b−1); S_k is the size
+ceiling at k crossings. Two leading zero routes have both right roots
+and their adjacent suffixes below S(n−1)+S(n−2)+140 < 2^(b−1).
+
+For even n≥10 the maximum is the larger of the even formula above and
+(R−36)b+D−248 with k=n/2−2 and b=n+9. Partition by crossing count.
+At k+1 the even maximum-crossing proof above applies: it only needs
+5000(n+1)<2^n. At k or fewer use the odd proof with the new k.
+There are now four single-input selectors on a k-crossing path. After
+two ordinary roots the selected child has even height and one extra
+single before the final read, so use coefficient 230 in place of 114.
+The ordinary-one address bound 340/2+230/4 remains below 256.
+All other estimates at k or fewer are independent of parity.
+
+For attainment, insert an ordinary one above the first crossed selector
+of the odd construction: its left sibling is a maximum-size tree, its
+right child is the crossed construction. The first two zero routes
+still save exactly 24 short address bits. In reverse parsing their right
+siblings put the third selector's right subtree above
+(2708/8)(1/2+1/4)·2^n−138. Its first crossed sibling adds
+(2708/8)·2^(n−5)−69, placing its root, the selected path and the third
+selector's copied addresses above 256·2^n. The extra one route thus
+has the full-width cost.
+
+At n=10,12,14,16 the full-width k+1 ceilings already fall below the
+two-zero witness by 5374, 5068, 4762, 4456 bits. For k crossings the
+crossed root fits b−1 bits. Ordinary-then-crossed source sizes are at
+most 254577, 1013245, 4046633, 16178901 respectively, all below the
+b-bit threshold. The same finite sibling bounds as for odd n finish
+the ordinary cases.

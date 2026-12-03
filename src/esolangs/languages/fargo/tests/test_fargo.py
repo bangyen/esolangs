@@ -156,6 +156,7 @@ class TestSyntax:
         assert defs["dbl"].params == ("x",)
         assert defs["dbl"].code == (">", "x")
         assert calls == [("%", "1", "dbl", "1"), ("$",)]
+        assert run_program("first x ^ x 1\nsecond y first y\n% 0 second 0\n$") == "1"
 
     def test_user_function_is_called_with_its_arguments(self) -> None:
         # The parameters must precede the first defined name: ``pick & x y``

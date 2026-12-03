@@ -49,3 +49,225 @@ def test_catalog_links_to_the_full_wiki_title() -> None:
         "https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_"
         "%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!"
     )
+
+
+def test_selector_fragment_costs_compose_with_opaque_children() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+    from esolangs.languages.yayimhere_like_esolang_ii.interpreter import _Node
+
+    # a/m mark children; y is junk. Reaching a child with this stack is
+    # precisely the entry condition for another fragment at the next input.
+    cases = (
+        (g._BEFORE + "a" + g._BETWEEN + "m" + g._AFTER, 1, "am", (124, 139)),
+        (g._SKIP_BEFORE + "a" + g._SKIP_AFTER, 1, "aa", (54, 54)),
+        (g._CROSSED + "am", 2, "amma", (758, 773, 759, 774)),
+        (g._LEAVES[0], 0, "", (15242,)),
+        (g._LEAVES[1], 0, "", (15141,)),
+    )
+    allocations = ((62, 70), (31, 31), (384, 392, 385, 393), (7705,), (7669,))
+    # Exclude input indices, whose widths depend on preceding fragments.
+    limits = ((136, 795), (58, 363), (778, 3867), (14798, 81491), (14724, 81206))
+    for (code, n, children, costs), nodes, (refs, fixed) in zip(
+        cases, allocations, limits, strict=True
+    ):
+        for row, cost in enumerate(costs):
+            bits = [int(x) for x in f"{row:0{n}b}"] if n else []
+            io = ScriptedIO("".join(map(chr, bits)))
+            machine = _Machine(code, io)
+            junk = machine._add(_Node("y"))
+            machine._args.append(junk)
+            initial = len(machine._nodes)
+            for _ in range(cost):
+                assert len(machine._args) <= 13
+                assert not any(machine._force)
+                assert machine._head != junk
+                assert machine._nodes[machine._head].op not in ("a", "m")
+                assert not machine.halted
+                machine.step()
+            assert len(machine._nodes) - initial == nodes[row]
+            added = machine._nodes[initial:]
+            addresses = 2 * sum(node.op in ("^", "repeat") for node in added)
+            fields = sum(
+                8 * len(node.op)
+                + 2
+                + (max(1, node.payload.bit_length()) if node.op != "input" else 0)
+                for node in added
+            )
+            assert addresses <= refs
+            assert fields - addresses <= fixed
+            if n == 2:
+                assert (
+                    sum(
+                        address < machine._source_nodes
+                        for node in added
+                        if node.op in ("^", "repeat")
+                        for address in (node.first, node.second)
+                    )
+                    >= 409
+                )
+            assert machine._bytes == bits
+            if children:
+                assert machine._nodes[machine._head].op == children[row]
+                pair, stream, _unused = machine._args
+                assert pair == machine._pair
+                assert machine._nodes[stream] == _Node("input", payload=n)
+                assert machine._tail is None
+                assert not machine._force
+            else:
+                assert machine.halted
+                assert io.getvalue() == str(g._LEAVES.index(code))
+                assert (
+                    sum(
+                        address < machine._source_nodes
+                        for node in added
+                        if node.op in ("^", "repeat")
+                        for address in (node.first, node.second)
+                    )
+                    >= 7035
+                )
+
+
+def test_source_length_limits_path_crossings() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        _source_limits,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
+        resource_tables,
+    )
+
+    _, largest, crossed = resource_tables(5)[:3]
+    for table, expected in ((largest, 0), (crossed, 2)):
+        length = len(yayimhere_like_esolang_ii(table))
+        assert (
+            max(c for c, size in enumerate(_source_limits(5)) if length <= size + 2)
+            == expected
+        )
+
+
+def test_twelve_input_workspace_witness() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        _workspace_bound,
+        workspace_terms,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
+        resource_tables,
+    )
+    from scripts.benchmark import WrittenState
+
+    _, largest, longest = resource_tables(11)[:3]
+    # Flipped so the path ends at the heavier 0 leaf.
+    table = (longest + largest).translate(str.maketrans("01", "10"))
+    code = yayimhere_like_esolang_ii(table)
+    io = ScriptedIO(chr(0) + chr(1) * 11)
+    machine = _Machine(code, io)
+    meter = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        meter.sample(machine.workspace_snapshot())
+    assert io.getvalue() == table[2047]
+    # 434 bits under the bound after pricing the four wrapper references.
+    assert meter.bits == 481651
+    assert workspace_terms(12, code)["P"] == 482085
+    # The proof is monotone in the supplied length up to the generator maximum.
+    assert _workspace_bound(12, 2708 * 512 - 67) >= 482085
+
+
+@pytest.mark.parametrize(("crossed", "children"), [(False, "am"), (True, "amma")])
+def test_root_copies_wrapper_address(*, crossed: bool, children: str) -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+
+    root = (
+        g._CROSSED + "am" if crossed else g._BEFORE + "a" + g._BETWEEN + "m" + g._AFTER
+    )
+    for row, child in enumerate(children):
+        bits = chr(row // 2) + chr(row % 2) if crossed else chr(row)
+        machine = _Machine("^" + root + "i", ScriptedIO(bits))
+        while machine._nodes[machine._head].op not in ("a", "m"):
+            machine.step()
+        assert machine._nodes[machine._head].op == child
+        assert (
+            sum(
+                address == 0
+                for node in machine._nodes[machine._source_nodes :]
+                if node.op in ("^", "repeat")
+                for address in (node.first, node.second)
+            )
+            == 4
+        )
+
+
+def test_even_workspace_witness_with_opaque_siblings() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        _even_maximum,
+    )
+
+    n = 100
+    pairs = n // 2 - 1
+    plain = g._BEFORE + g._LEAVES[1] + g._BETWEEN + g._LEAVES[0] + g._AFTER
+    path = g._CROSSED * pairs + plain + "a" * pairs
+    code = "^" + g._BEFORE + path + g._BETWEEN + "a" + g._AFTER + "i"
+    io = ScriptedIO(chr(0) + chr(1) * (n - 1))
+    machine = _Machine(code, io)
+
+    # The full right sibling sets the width of every nonzero address on
+    # the selected path. Opaque markers leave the reductions unchanged.
+    def width(address: int) -> int:
+        return n + 8 if address else 1
+
+    head = arguments = tail = 0
+    while not machine.halted:
+        assert not any(machine._force)
+        head = max(head, width(machine._head))
+        arguments = max(arguments, sum(map(width, machine._args)))
+        if machine._tail is not None:
+            tail = max(tail, width(machine._tail))
+        machine.step()
+    graph = sum(
+        8 * len(op)
+        + max(1, payload.bit_length())
+        + (width(left) + width(right) if op in ("^", "repeat") else 2)
+        for op, left, right, payload in machine._nodes[machine._source_nodes :]
+    )
+    assert io.getvalue() == "0"
+    assert graph + head + arguments + tail + len(machine._bytes) == _even_maximum(n)
+
+
+@pytest.mark.parametrize(("prefix", "expected"), [("00", 359438), ("001", 379291)])
+def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        _two_zero_maximum,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
+        resource_tables,
+    )
+    from scripts.benchmark import WrittenState
+
+    table = "10"
+    for route in "XX" + prefix[::-1]:
+        height = len(table).bit_length() - 1
+        sibling = "01" if height == 1 else resource_tables(height)[1]
+        if route == "X":
+            table = table + sibling + sibling + table
+        elif route == "0":
+            table += sibling
+        else:
+            table = sibling + table
+    bits = prefix + "11111"
+    io = ScriptedIO("".join(chr(int(bit)) for bit in bits))
+    machine = _Machine(yayimhere_like_esolang_ii(table), io)
+    meter = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        meter.sample(machine.workspace_snapshot())
+    assert io.getvalue() == table[int(bits, 2)] == "0"
+    assert meter.bits == _two_zero_maximum(len(bits), 2) == expected

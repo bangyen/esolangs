@@ -9,6 +9,7 @@ cuts on, exactly as in the parent module.
 
 import importlib
 import random
+from itertools import islice, product
 
 
 # language-owners: ["Malbolge"]
@@ -40,11 +41,8 @@ def _brainif_worst(n: int) -> str:
         cover = [(2 * j, (2 * j + 1) % a) for j in range((a + 1) // 2)]
         seen = set(cover)
         listed = list(dict.fromkeys(cover))
-        for x in range(a):
-            for y in range(a):
-                if len(listed) < counts[d] and (x, y) not in seen:
-                    seen.add((x, y))
-                    listed.append((x, y))
+        remaining = (pair for pair in product(range(a), repeat=2) if pair not in seen)
+        listed.extend(islice(remaining, counts[d] - len(listed)))
         pairs.append(listed[: counts[d]])
         a = counts[d]
     seq = [0]

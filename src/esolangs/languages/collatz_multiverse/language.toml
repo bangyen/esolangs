@@ -131,21 +131,27 @@ unit = "bits"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: R registers, A and D arrays" }
 
 [resource_evidence.scaling]
-# Q prices the unhosted constant closure. The decoder uses the
-# largest popcounts of its distinct codes, and the read and address
-# lines include each index's decimal digits. Endpoint and affine routes
-# fit this four-row envelope.
+# F prices the unhosted constants and address phase; higher_bound.py proves the two tail regimes.
 cases = [
-    { through = 3, expression = "864" },
-    { through = 4, expression = "1309" },
-    { expression = "411+31(T/4)+((T/4)-3)min(1,max(0,(T/4)-3))+76min(16,(T/4))+13(min(1,(T/4))+min(5,(T/4))+min(11,(T/4))+min(15,(T/4)))+23n+digits_sum(n)+Q+39max(0,n-3)+2digits_sum(max(0,n-3))+power2_digits_sum(max(1,n-2))-1+2(digits(max(0,n-3))+max(0,3-n)+digits(n-2)+digits(n-1))" },
+    { through = 4, expression = "864+445(n-3)" },
+    # scripts/collatz_multiverse/cell_bounds.py prices four-row mask multisets.
+    { through = 5, expression = "2082" },
+    { through = 6, expression = "3412" },
+    # seven_bound.py prices fewer masks analytically and enumerates the 15/16-mask histograms.
+    { through = 7, expression = "4126" },
+    # eight_bound.py prices both polarities over the same mask assignment.
+    { through = 8, expression = "5238" },
+    { through = 9, expression = "7427" },
+    { through = 10, expression = "11685" },
+    { through = 12, expression = "32(T/4)+F+1210" },
+    { expression = "33(T/4)+F+112" },
 ]
-source_terms = { names = ["Q"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
-exact = [3, 4]
-arities = [3, 4, 5, 6, 7]
+source_terms = { names = ["F"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
+exact = true
+arities = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=3..4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

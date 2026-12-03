@@ -1,5 +1,6 @@
 """Exact execution and workspace for generated Forþ scope dispatch."""
 
+from esolangs.languages.for_thorn._scopes import _prepare_source
 from esolangs.languages.for_thorn.interpreter import (
     _advance,
     _finalize,
@@ -10,8 +11,15 @@ from esolangs.runtime._linked_stack import values
 from esolangs.runtime.io import IO
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
+def execution_terms(n: int, program: str) -> dict[str, int]:
     """Price the longest scope path after the fixed setup and reads."""
+    if program.startswith("0{") or program.endswith("(0*+2/0)+2%68*+."):
+        frames, leaves = _lookup_blocks(program)
+        leaf_start, _ = leaves[0]
+        b = program.index("*", leaf_start) - leaf_start - 2
+        k = b.bit_length() + 1
+        h = len(frames) - 1
+        return {"E": 8 * h + 7 * b + 6 * k + 15 + 4 * (n - h - k)}
     if program.startswith(",;"):
         return {"E": len(program) + 1}
 
@@ -50,6 +58,22 @@ def _width(value: int) -> int:
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Price scope definitions and joint operand and frame peaks."""
+    if program.startswith("0{") or program.endswith("(0*+2/0)+2%68*+."):
+        lengths, leaves = _lookup_blocks(program)
+        leaf_start, _ = leaves[0]
+        b = program.index("*", leaf_start) - leaf_start - 2
+        k = b.bit_length() + 1
+        payload = max(
+            sum(_width(int(digit, 16)) for digit in program[start : start + b])
+            for start, _ in leaves
+        )
+        h = len(lengths) - 1
+        stack = payload + 2 * h + k + 6
+        scopes = 2 + 16 * lengths[1] if h else 0
+        frames = sum(8 * size + _width(size) + 1 for size in lengths[:-1])
+        leaf = lengths[-1]
+        frames += 8 * leaf + _width(leaf - 8) + 1 + 52
+        return {"P": stack + scopes + frames}
     if program.startswith(",;"):
         # One live frame. The false literal briefly pushes 8, while the
         # true literal's two sevens fit in the width of its final byte.
@@ -94,3 +118,22 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         else:
             pending.append((_advance(ready), operands, frames))
     return {"P": maximum}
+
+
+def _lookup_blocks(program: str) -> tuple[list[int], list[tuple[int, int]]]:
+    """Read each leaf once. Both child scopes have the same encoded length."""
+    ends = _prepare_source(program).ends
+    assert ends is not None
+    blocks = [(0, len(program))]
+    lengths = [len(program)]
+    while program.startswith("0{", blocks[0][0]):
+        children: list[tuple[int, int]] = []
+        for start, _ in blocks:
+            middle = ends[start + 1]
+            children.extend(
+                ((start + 2, middle - 1), (middle + 2, ends[middle + 1] - 1))
+            )
+        blocks = children
+        start, stop = blocks[0]
+        lengths.append(stop - start)
+    return lengths, blocks

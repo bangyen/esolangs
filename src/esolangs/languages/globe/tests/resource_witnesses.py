@@ -1,6 +1,20 @@
-"""Witnesses for Globe's exact execution bound."""
+"""Tables attaining the execution and source-size bounds."""
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Parity: every input is essential, so n levels run between I and F."""
-    return ("".join(str(row.bit_count() & 1) for row in range(1 << n)),)
+    rows = 1 << n
+    parity = "".join(str(row.bit_count() & 1) for row in range(rows))
+    if n < 6:
+        return (parity,)
+    if n >= 11:
+        # At depth three all 240 unequal-half octets need distinct names.
+        # The repeated 00110011 has equal halves (0101), named only after
+        # those 240. It therefore takes two chars, just like two four-row
+        # cells. At most 64 chars are saved on the original 256 octets;
+        # even the top decoder rules alone cost more than 192 + 64.
+        alphabet = "".join(f"{i:08b}" for i in range(256))
+        return parity, alphabet + "00110011" * (rows // 8 - 256)
+    # An odd stride cycles through the octets. Offset each subsequent
+    # cycle so its leading input remains essential after projection.
+    octets = "".join(f"{(73 * i + (i >> 8)) % 256:08b}" for i in range(rows // 8))
+    return parity, octets

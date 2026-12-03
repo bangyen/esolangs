@@ -15,13 +15,18 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1370, unit = "chars" }
+source = { value = 1379, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-29
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
-notes = "row blocks decoded by the first inputs: 1370 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8; the screen's forward decision graph took 9554 and its per-input string sweep 4572"
+notes = "row blocks decoded by the first inputs: 1379 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8; the screen's forward decision graph took 9554 and its per-input string sweep 4572"
+
+[audits]
+blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -35,10 +40,18 @@ scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
 
 [[evidence.anchors]]
+arity = 6
+rule = "parity"
+size = 409
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.turing_code.generator:turing_code_request"
+
+[[evidence.anchors]]
 arity = 10
 rule = "random"
 seed = 1847
-size = 1370
+size = 1379
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -62,38 +75,53 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 witnesses = "esolangs.languages.turing_code.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# n essential inputs over N = 2^(n-d) cells: each input 2N+2(n-1-i)+5
-# steps, then R, C's sweep, the end and the print: n^2+4n+(2n+1)N+3.
-# Parity attains it while it stays unpacked (n <= 5); inessential inputs
-# and packing only shorten it.
-expression = "n^2+4n+(2n+1)·2^n+3"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# A live input at tape position i costs 2N+2(M-i-1)+5 steps for
+# N table cells and marker position M. Ignored inputs cost two steps
+# each. Cleanup and print cost N+3. Every row takes these same trips.
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.turing_code.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts table and input cells crossed by each sweep" }
 
 [resource_evidence.workspace]
-# A = bl(2n+2^n+1), the last address's width.  At most 2^(n-d) table
-# cells, each a number below 2^(2^d+1); at most 2n+2 input, marker and
-# end cells, none over 8 bits; the state's 8 bits and the head's.
-expression = "2^n(bl(2n+2^n+1)+4)+(2n+2)(bl(2n+2^n+1)+8)+bl(2n+2^n+1)+8"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# A decode pass can widen a cell's code. For each feasible input prefix,
+# charge the live undecoded suffix and update the table one cell at a
+# time from left to right. All unread inputs can simultaneously be 2,
+# maximizing their bit widths. Once decoding finishes, later filters
+# only erase cells. The maximum tape charge and the final head width
+# are attained on the same run, independently of the unread suffix.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.turing_code.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. W prices the widest live tape, head and state" }
 
 [resource_evidence.scaling]
-# Blocks are packed only when the program shrinks, so the unpacked
-# program bounds it: 2^(m+1)+2n+301 chars for m essential inputs, and a
-# marker per inessential one adds 2(n-m)+51; m = n-1 and m = n both fit.
-expression = "2^(n+1)+2n+354"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# Complete each dictionary by appending absent codes to its level:
+# earlier references never narrow. Tape codes follow first appearance:
+# each once, then every other cell on the widest. The race visits every
+# depth whose alphabet fits. From n=10 a random fill over the widest
+# depth-2 or depth-3 codes keeps the next level's pairs distinct; at
+# n=12..15 every fill tried lets deeper packing pay (best 0.7-7.5% under).
+# The witness balances both ways of halving the next level's distinct
+# blocks, saturating every earlier price. At that next level all lower
+# dictionaries remain full. In sorted order the two old entries paired
+# with new code i have codes <= 2i+1 (hence at most one more digit).
+# Two new rules each repeat i and more than cover those two digits
+# and the lost comma. Constant programs use only two erase rules and
+# at most one write, shorter than any full one-input dictionary.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]
+arities = [1, 2, 3, 4, 5, 6, 7, 10, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=11 and at n=16. S prices full dictionaries and first-appearance tape codes" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }

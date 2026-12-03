@@ -1,0 +1,65 @@
+"""Tests for the Lorry interpreter."""
+
+import pytest
+
+from esolangs.exceptions import HaltError
+from esolangs.languages.lorry.interpreter import run
+from esolangs.runtime.io import ScriptedIO
+
+
+def _run(code: str, stdin: str = "") -> str:
+    io = ScriptedIO(stdin)
+    run(code, io)
+    return io.getvalue()
+
+
+@pytest.mark.parametrize(("x", "y"), [(0, 0), (0, 3), (2, 0), (3, 4)])
+def test_page_addition_example(x: int, y: int) -> None:
+    # The page: "-[----->>-<+<]->-<" computes f(x,y) = x+y.  Re-testing `[`
+    # after `]` jumps back gets (0, 3) wrong.
+    assert _run("-[----->>-<+<]->-<", f"{x}\n{y}\n").split()[0] == str(x + y)
+
+
+def test_empty_loop_burns_the_whole_tank() -> None:
+    # `[` enters with 1 burnt, then each `]` burns one until the tank is dry.
+    assert _run("-----[]>+", "") == "0\n"
+
+
+def test_moves_and_transfers_need_fuel() -> None:
+    assert _run(">+", "5") == "5\n"  # empty tank: nothing moves
+    assert _run("--->+", "5") == "6\n"
+    assert _run("<<", "") == "0\n"  # no fuel, and depot 0 has no left
+
+
+def test_left_at_depot_zero_keeps_fuel() -> None:
+    # `<` at depot 0 burns nothing, so the one unit still carries the lorry.
+    assert _run("-<>", "") == "0\n"
+    assert _run("--<>+", "") == "1\n"
+
+
+def test_depot_zero_is_infinite_and_empty_depots_give_nothing() -> None:
+    assert _run("-+-+-+-->-+", "0") == "1\n"  # `-` on empty depot 1 adds none
+    assert _run("--->--<<+", "1 7") == "0 7\n"
+
+
+def test_dump_covers_every_reached_depot() -> None:
+    assert _run("", "") == "0\n"
+    assert _run("----->>>", "1") == "1 0 0\n"
+
+
+def test_input_must_be_naturals() -> None:
+    with pytest.raises(HaltError):
+        _run("", "1 -2")
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [("+x", "no command 'x'"), ("[", "unmatched"), ("]", "unmatched")],
+)
+def test_malformed_programs_are_rejected(code: str, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _run(code)
+
+
+def test_whitespace_is_ignored() -> None:
+    assert _run("- - -\n>\t+", "0") == "1\n"

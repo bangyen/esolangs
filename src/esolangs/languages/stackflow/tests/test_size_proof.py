@@ -1,0 +1,73 @@
+"""Price the cyclic witness by its symbol histogram beyond materializable sizes."""
+
+from collections import Counter
+
+from esolangs.languages.stackflow.generator import _POOL, stackflow
+from esolangs.languages.stackflow.proof_formulas import level_caps, size_terms
+from esolangs.languages.stackflow.tests.resource_witnesses import resource_tables
+
+
+def _witness_size(n: int) -> int:
+    caps = level_caps(n)
+    # The lower levels contain every nonconstant mask. Higher up, every
+    # position is a distinct node with one definition and one incoming use.
+    boundary = next(i for i, c in enumerate(caps) if c == 1 << (n - i - 1)) - 1
+    masks, parents = caps[boundary : boundary + 2]
+    upper = sum(caps[boundary + 1 :])
+    counts = Counter({2: upper})
+    rules = [2 * c for c in caps[:boundary]]
+    rules += [2 * min(masks, parents), *caps[boundary + 1 :]]
+    if parents >= masks:
+        # Each complete shift covers both sides. The partial shift spells
+        # consecutive residues 0..2r-1 modulo masks, hence floor/ceil counts.
+        assert parents <= masks * masks
+        uses, rem = divmod(2 * parents, masks)
+        counts[2 + uses] += masks - rem
+        counts[3 + uses] += rem
+    else:
+        # The half-cycle overlaps on its first two names. Each appears on
+        # both stacks and has two incoming uses; all other names appear once.
+        assert 2 * parents == masks + 2
+        counts[4] += 2
+        counts[2] += masks - 2
+
+    for height, c in enumerate(caps[:boundary]):
+        # Every ordered pair except the two constant masks occurs above.
+        # A particular internal name appears c+2 times on each side.
+        if height + 1 == boundary and parents < masks:
+            # One copy of each pair, plus the repeated first shift pairs
+            # (0,1) and (1,2): four additional uses across three names.
+            uses = 2 + 2 * (c + 2)
+            counts[uses] += c - 3
+            counts[uses + 1] += 2
+            counts[uses + 2] += 1
+        else:
+            counts[2 + 4 * (c + 2)] += c
+
+    # At each width threshold, count every use beyond the shortest names
+    # once more. All levels read their input and both leaves have both rules.
+    size = 252 + 89 * n + 2 * (n + 3)
+    size += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
+    size += 4 * (26 + len(str(n + 3)) + len(str(n + 4)))
+    size += sum(r * (42 + len(str(h + 2))) for h, r in enumerate(rules, 1))
+    capacity = threshold = len(_POOL)
+    while threshold < sum(caps):
+        skip = threshold
+        for frequency in sorted(counts, reverse=True):
+            covered = min(skip, counts[frequency])
+            size += frequency * (counts[frequency] - covered)
+            skip -= covered
+        capacity *= len(_POOL)
+        threshold += capacity
+    return size
+
+
+def test_cyclic_spelling_through_name_supply() -> None:
+    supply = sum(len(_POOL) ** width for width in range(1, 64))
+    assert sum(level_caps(414)) <= supply < sum(level_caps(415))
+    for n in range(8, 415):
+        witness = _witness_size(n)
+        assert witness == size_terms(n, "")["S"], n
+        if n <= 12:
+            (table,) = resource_tables(n)
+            assert len(stackflow(table)) == witness

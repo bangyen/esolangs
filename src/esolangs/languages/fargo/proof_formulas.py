@@ -1,43 +1,53 @@
 """Resource proofs for generated straight-line Boolean expressions."""
 
+from esolangs.languages.fargo._lookup import best_lookup
 from esolangs.languages.fargo.interpreter import _prepare_source
 
 
 def workspace_terms(_: int, program: str) -> dict[str, int]:
     """Compute peak continuation bits for the default emitted program."""
-    definitions: dict[str, int] = {}
-    frames = 0
-    for line in program.splitlines():
-        tokens = line.split()
-        name = tokens.pop(0) if tokens[0].isalpha() else ""
-        # Token text, function name and one-bit result are live throughout.
-        fixed = 8 * (len(name) + sum(map(len, tokens))) + 1
+    defs, calls = _prepare_source(program)
+    sizes: dict[str, int] = {}
+    arities = {"%": 2, "@": 1, "^": 2, "&": 2, "|": 2, "$": 0}
+
+    def price(tokens: tuple[str, ...], name: str, params: tuple[str, ...]) -> int:
+        # Every bound parameter and the result occupy one bit on every row.
+        fixed = (
+            8 * (len(name) + sum(map(len, tokens)) + sum(map(len, params)))
+            + len(params)
+            + 1
+        )
         peak = fixed + 1
-        pending: list[tuple[int, int]] = []
         bits = 0
-        for position, token in enumerate(tokens, 1):
-            frame = fixed + position.bit_length()
-            if token in definitions:
-                peak = max(peak, frame + bits + definitions[token])
-            if token in "%@&|^" and len(token) == 1:
-                arity = 1 if token == "@" else 2
-                pending.append((arity, 0))
-                bits += 8 + arity.bit_length()
+        pending: list[tuple[str, int, int, int]] = []
+        for pos, token in enumerate(tokens, 1):
+            base = fixed + pos.bit_length()
+            if arities.get(token, 0):
+                count = arities[token]
+                cost = 8 * len(token) + count.bit_length()
+                pending.append((token, count, 0, cost))
+                bits += cost
             else:
-                # A literal or a returned value supplies one argument.
-                # Completed calls deliver their own one-bit result immediately.
+                if token in sizes:
+                    peak = max(peak, base + bits + sizes[token])
                 while pending:
-                    arity, supplied = pending.pop()
-                    if supplied + 1 < arity:
-                        pending.append((arity, supplied + 1))
+                    op, count, used, cost = pending.pop()
+                    if used + 1 < count:
+                        pending.append((op, count, used + 1, cost))
                         bits += 1
                         break
-                    bits -= 8 + arity.bit_length() + supplied
-            peak = max(peak, frame + bits)
-        if name:
-            definitions[name] = peak
-        else:
-            frames = max(frames, peak)
+                    # A full call leaves the pending stack before its callee starts.
+                    bits -= cost + used
+                    if op in sizes:
+                        peak = max(peak, base + bits + sizes[op])
+            peak = max(peak, base + bits)
+        assert not pending
+        return peak
+
+    for name, definition in defs.items():
+        arities[name] = len(definition.params)
+        sizes[name] = price(definition.code, name, definition.params)
+    frames = max(price(call, "", ()) for call in calls)
     # Input is loaded before sampling. Only the false literal leaves output
     # untouched on every row, and it has one top-level call instead of two.
     return {"F": frames, "D": int(program == "$")}
@@ -56,3 +66,9 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
     for name, definition in definitions.items():
         cost[name] = 1 + tokens_cost(definition.code)
     return {"E": sum(2 + tokens_cost(call) for call in calls)}
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Small exact expression maxima, followed by the shortest fixed lookup."""
+    finite = (14, 24, 51, 91, 149, 254, 398)
+    return {"F": finite[n - 1] if n <= len(finite) else best_lookup(n)[0]}

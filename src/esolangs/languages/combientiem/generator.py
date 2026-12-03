@@ -1,20 +1,20 @@
 """Combientièm template: named nodes that rebind the input characters.
 
 Every non-constant subtable of the quasi-reduced decision diagram gets a
-character c whose Interp entry is ``Na<zero>DNb<one>D``: interpreting c
-rebinds ``a`` and ``b`` to its two children.  The program defines every node
+character c whose Interp entry is ``Nb<one>DNa<zero>D``: interpreting c
+rebinds ``a`` and ``b`` to its two children.  With more than five
+definitions, macros u and v spell ``Na`` and ``Nb``.  The program defines every node
 (quoting each inner ``D`` with ``L``), then names the root, then lists the
 inputs, ``a`` for 0 and ``b`` for 1.  Each input character expands to the
 child the previous node bound to it.  A constant subtable at any depth is a
-leaf ``NaDNbDNQ<bit>D``: it empties ``a`` and ``b``, so the remaining inputs
+leaf ``NbDNaDNQ<bit>D``: it empties ``a`` and ``b``, so the remaining inputs
 do nothing, and leaves the current definition, printed at exit, ``0`` or
-``1``.  A bit whose leaves all sit on the last level has no inputs after
-them, so its leaf skips the emptying.  Each node is defined once, so equal
-subtables share by name.
+``1``.  Each node is defined once, so equal subtables share by name.
 
 Size:
-    13 chars per internal node, 8 or 16 per leaf bit used, plus n + 1;
-    n=4 parity: 112 chars; n=10 random 1847: 3,085 chars.
+    11 chars per internal node and 14 per leaf bit used, plus 10 for the
+    macros and n + 1 (13 and 16 without macros);
+    n=4 parity: 120 chars; n=10 random 1847: 2,623 chars.
 """
 
 import unicodedata
@@ -73,28 +73,26 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
             if node > 1 and (depth, node) not in nodes:
                 nodes[depth, node] = (below[2 * k], below[2 * k + 1])
     # A leaf above the last level must also empty ``a`` and ``b`` so the
-    # inputs left after it do nothing; that form also serves the last level,
-    # so each bit gets one leaf, short only if it never appears early.
-    early: dict[int, bool] = {}
-    if ids[0][0] < 2:
-        early[ids[0][0]] = n > 0
-    for (depth, _), children in nodes.items():
-        for c in children:
-            if c < 2:
-                early[c] = early.get(c, False) or depth + 1 < n
-    names = iter(_names(len(nodes) + len(early)))
-    leaf = {bit: next(names) for bit in sorted(early)}
+    # inputs left after it do nothing; each bit gets one such leaf.
+    bits = {ids[0][0]} if ids[0][0] < 2 else set()
+    for children in nodes.values():
+        bits.update(c for c in children if c < 2)
+    # Macros u, v for ``Na``, ``Nb`` cost 10 chars and save 2 per definition.
+    macros = len(nodes) + len(bits) > 5
+    names = iter(_names(len(nodes) + len(bits) + 2 * macros))
+    u, v = (next(names), next(names)) if macros else ("Na", "Nb")
+    leaf = {bit: next(names) for bit in sorted(bits)}
     name = {key: next(names) for key in nodes}
 
     def ref(depth: int, node: int) -> str:
         return leaf[node] if node < 2 else name[depth, node]
 
-    defs = [
-        f"N{leaf[bit]}{'NaLDNbLD' if early[bit] else ''}NQ{bit}LDD"
-        for bit in sorted(early)
-    ]
+    # Inside a definition a macro is stored unexpanded and expands when the
+    # definition is interpreted.
+    defs = [f"N{u}NaD", f"N{v}NbD"] if macros else []
+    defs += [f"N{leaf[bit]}{v}LD{u}LDNQ{bit}LDD" for bit in sorted(bits)]
     defs += [
-        f"N{name[depth, node]}Na{ref(depth + 1, zero)}LDNb{ref(depth + 1, one)}LDD"
+        f"N{name[depth, node]}{v}{ref(depth + 1, one)}LD{u}{ref(depth + 1, zero)}LDD"
         for (depth, node), (zero, one) in nodes.items()
     ]
     units: list[str | InputSlot] = [*defs, ref(0, ids[0][0]), *[_INPUT] * n]

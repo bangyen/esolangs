@@ -6,9 +6,9 @@ backlinks = 5
 admitted = 2020-07-13T15:19:36-04:00
 
 [proof_status]
-labels = ["parameterized lookup"]
-qualification = "head/tail discards leave the indexed entry in the deque"
-definitions = ["S = nodes and repeated zero-edge pointers before the final level"]
+labels = ["parameterized tree"]
+qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; a leaf drains the deque and leaves its answer"
+definitions = ["N = maximum nodes before the final level. S also counts repeated zero-edge pointers. D deducts short literal addresses"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 23, "7" = 21 }, source_units = 178 }
@@ -90,39 +90,48 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 witnesses = "esolangs.languages.bitdeque.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "7n + 10"
+cases = [
+    { through = 1, expression = "16" },
+    { through = 2, expression = "20" },
+    { expression = "7n + 10" },
+]
 exact = true
-arities = [5, 6]
-first = 3
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: prelude, load 2n, four a level, leaf n + 8" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# The post-halt dump and register add two bits to the deque and token cursor.
-expression = "n+2+bl(C*(3n+2+I)+(1-C)*(4n+27+2S))"
-source_terms = { names = ["C", "I", "S"], provider = "esolangs.languages.bitdeque.proof_formulas:workspace_terms" }
+# At halt the cursor equals the filled program length. The arity-wide
+# maximum and its pointer-placement witness are proved in bitdeque-size.md.
+cases = [
+    { through = 1, expression = "7" },
+    { through = 2, expression = "9" },
+    { expression = "n+2+bl(4n+21+2S)" },
+]
+source_terms = { names = ["S"], provider = "esolangs.languages.bitdeque.proof_formulas:workspace_terms" }
 exact = true
-arities = [3, 4, 5, 6]
-first = 3
+arities = [1, 2, 3, 4, 5, 6, 7]
+first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks constants, I marks their inversion and S is the shared tree count" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # S counts the general nodes and repeated zero-edge pointers.
-# The largest GOTO operand fits the digit width of 4n+26+2S.
+# The largest GOTO operand fits the digit width of 4n+20+2S.
 cases = [
     { through = 1, expression = "98" },
     { through = 2, expression = "155" },
     { through = 3, expression = "266" },
     { through = 4, expression = "372" },
-    { expression = "93+20n+digits(4n+26+2S)+2max(37,23+2digits(4n+26+2S))+(13+digits(4n+26+2S))S" },
+    { expression = "126+20n+4digits(4n+20+2S)+(13+digits(4n+20+2S))S-N-D" },
 ]
-source_terms = { names = ["S"], provider = "esolangs.languages.bitdeque.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
+source_terms = { names = ["N", "S", "D"], provider = "esolangs.languages.bitdeque.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤4: shared-tree token bound" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤5" }
 
 [semantic_evidence]
 version = 1

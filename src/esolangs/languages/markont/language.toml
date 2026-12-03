@@ -1,0 +1,131 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-02T12:00:00+00:00
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.probe_20261202]
+kind = "measurement"
+witness = { arity = 4, rule = "parity" }
+source = { value = 1394, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "a node probes its input with a SELL then a BUY at 1: 1394 chars (n=4 parity). A BUY at 1 rested under each input made the probe one SELL (1358 here), saving 6.36% and 7.15% over 200 random tables at n=7, 8 and 8.64% at n=12; it was retired. Dropping the lo sweep's BUY saves 8.85/9.25/9.71/9.85% at n=7/8/10/12 and 10.0-10.1% only from n=14"
+
+[audits]
+blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 1394
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.markont.generator:markont_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 31642
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.markont.generator:markont_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/markont/tests/test_markont.py::test_page_example_ends_at_four",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_a_trade_is_at_the_resting_orders_price",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_a_sell_takes_the_highest_crossed_buy",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_a_buy_takes_the_lowest_crossed_sell",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_crossing_a_market_order_halts",
+]
+
+[proof_status]
+labels = ["parameterized tree"]
+qualification = "each input is a resting BUY at 9 or none on its symbol, set to 5 above a BUY at 1; a node's SELL at 1 trades at 9 or 1, so exactly one of its level's blocks Xi > 8 and Xi < 2 runs; that block crosses only the pending order the node left on the child it selects, raising that child above 6; one block is active at a time after init, the lo blocks' start-up runs leave the book empty, and no program places a MARKET order"
+
+[resource_evidence]
+witnesses = "esolangs.languages.markont.tests.resource_witnesses:resource_tables"
+version = 2
+construction = "esolangs.languages.markont.generator:markont_request"
+
+[resource_evidence.execution]
+# At child depth d the sweep has at most c=min(2^d,2^(2^(n-d))-1)
+# nonzero symbols, C their sum. Init costs 3n+7 steps including the
+# root, halt and print. The node costs <=7, its probe a SELL then a BUY,
+# or <=6 on the last bit. A high sweep costs <=3+c; a low sweep <=3+2c
+# minus its missing input BUY. Either contributes <=2+2c since c>=1.
+# A direct equal-child trade costs just 5. The final one-leaf costs 5.
+#
+# For n>=6 take the largest k with 2^k<=n-k. At that boundary all
+# N=2^(2^k)-1 nonzero masks fit. There are P=2^(n-k-1) upper pairs.
+# If P<N then 2P=N+1: two half-cycles cover every mask. Otherwise
+# walk all left masks cyclically and shift right by 1+i//N. Each pair
+# is unequal and distinct: by maximality of k, P<=(N+1)^2/2<=N(N-1).
+# All larger blocks are thus distinct and unequal at each split. Below
+# the boundary, every nonzero child occurs in an unequal parent (pair
+# it with zero). Every sweep attains c. The first mask is all ones
+# except row one: the all-zero path has two nonzero children until its
+# final 10 pair. Each low sweep and the final leaf realize the bound.
+expression = "12n+11+2C"
+source_terms = { names = ["C"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C sums the maximum nonzero children at each depth" }
+
+[resource_evidence.workspace]
+# The book starts with each input's bid at 9. Charge every branch's reserved
+# SELL at 9 and BUY at 7, then the probe and its chosen sweep. Unmatched
+# high sweeps add bids; each low-sweep nonmatch self-crosses. Read zeros
+# omit one initial bid, and untested ones maximize storage. The two
+# block-cursor peaks and the initial active set are priced on the same
+# feasible path. The root trade attains the maximum price widths.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.markont.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices peak order-book, price and control storage over input rows" }
+
+[resource_evidence.scaling]
+# Number nodes by level and bound each name by its rank with earlier
+# levels full. Price distinct ordered pairs by both child widths, deduct
+# mandatory references to narrower children, and maximize over reachable
+# level counts. The saturation witness attains that bound through n=22.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+arities = [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 17, 20]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=22. S prices distinct nodes and swept children" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 35, "5" = 36, "6" = 46, "7" = 51 }, source_units = 782 }
+"00001100" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 40, "5" = 41, "6" = 35, "7" = 36 }, source_units = 598 }
+"00110110" = { commands_by_row = { "0" = 42, "1" = 43, "2" = 45, "3" = 46, "4" = 53, "5" = 58, "6" = 56, "7" = 51 }, source_units = 1125 }
+"0110" = { commands_by_row = { "0" = 36, "1" = 41, "2" = 40, "3" = 35 }, source_units = 684 }
+"01101001" = { commands_by_row = { "0" = 52, "1" = 57, "2" = 56, "3" = 51, "4" = 56, "5" = 51, "6" = 50, "7" = 55 }, source_units = 1039 }
+"0110100110010110" = { commands_by_row = { "0" = 68, "1" = 73, "2" = 72, "3" = 67, "4" = 72, "5" = 67, "6" = 66, "7" = 71, "8" = 72, "9" = 67, "10" = 66, "11" = 71, "12" = 66, "13" = 71, "14" = 70, "15" = 65 }, source_units = 1394 }
+"1101001101101101" = { commands_by_row = { "0" = 66, "1" = 67, "2" = 70, "3" = 75, "4" = 58, "5" = 59, "6" = 61, "7" = 62, "8" = 71, "9" = 76, "10" = 74, "11" = 69, "12" = 63, "13" = 64, "14" = 67, "15" = 72 }, source_units = 1603 }
+"11111110" = { commands_by_row = { "0" = 32, "1" = 33, "2" = 33, "3" = 34, "4" = 45, "5" = 46, "6" = 55, "7" = 50 }, source_units = 1001 }

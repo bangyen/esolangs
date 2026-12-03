@@ -171,12 +171,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # With G=14+3(2^(k-2)-1)+k gates, the leaf side rounds 4G+10k+59 down
 # to a multiple of eight. Adding 16k+72 yields 768 or 1176 before each
 # pair of prefix levels doubles the side. The final port margin is 8n+8.
-expression = "((1176-408(n-2⌊n/2⌋))·2^(n-4-⌊n/2⌋)-8n-64)^2"
+# Through ten inputs, charge high inverse rails against absent octets and
+# freed column groups against adjacent pair boundaries (circuit-diagram-sharing.md).
+cases = [
+    { through = 9, expression = "638397" },
+    { through = 10, expression = "2169725" },
+    { expression = "((1176-408(n-2⌊n/2⌋))·2^(n-4-⌊n/2⌋)-8n-64)^2" },
+]
 exact = false
 arities = [9, 10, 11]
 first = 9
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: H-tree pool caps it" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

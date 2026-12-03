@@ -16,6 +16,12 @@ SCRIPT = REPO_ROOT / "scripts" / "verify" / "scope.py"
 load_script = partial(load, SCRIPT)
 
 
+@pytest.fixture(autouse=True)
+def _no_push_base(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pre-push hook exports ``VERIFY_BASE``; the mocks assume it unset."""
+    monkeypatch.delenv("VERIFY_BASE", raising=False)
+
+
 # 2.9s over 6 tests: shells out to git.
 @pytest.mark.medium
 class TestChangedFiles:
@@ -111,6 +117,19 @@ def test_empty_branch_diff_does_not_fall_back_to_previous_commit() -> None:
         assert scope.changed_files() == ["src/esolangs/generation/vandevelo.py"]
     assert run.call_count == 2
     assert run.call_args_list[0].args[0][-1] == "main...HEAD"
+
+
+def test_push_base_is_diffed_before_main(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On ``main``, ``main...HEAD`` is empty: every push ran the whole tree."""
+    scope = load_script()
+    monkeypatch.setenv("VERIFY_BASE", "abc123")
+    responses = [
+        subprocess.CompletedProcess([], 0, stdout=b"docs/usage.md\0", stderr=""),
+        subprocess.CompletedProcess([], 0, stdout=b"", stderr=""),
+    ]
+    with mock.patch.object(scope.subprocess, "run", side_effect=responses) as run:
+        assert scope.changed_files() == ["docs/usage.md"]
+    assert run.call_args_list[0].args[0][-1] == "abc123...HEAD"
 
 
 def test_missing_branch_refs_still_fall_back_to_previous_commit() -> None:

@@ -110,6 +110,62 @@ The fixed seven/eight-input atoms and unchanged H recurrence keep emission
 and construction linear. This candidate minimizes enclosing-square shape;
 its emitted text can be larger than the default's.
 
+## Nine- and ten-input rectangle ceilings
+
+The default race includes the natural fold. Put $P=2^{n-3}$, its number
+of aligned eight-row slots. Let $P-s$ be the number of distinct eight-row
+residuals that emit a gate. Let $h$ count inverse selector rails used by
+nodes covering sixteen or more rows. Each such selector has a nonconstant
+parent with a constant child. Pick one occurrence per level. Their constant
+intervals are disjoint, since nesting would put a nonconstant parent inside
+a constant interval. Their distinct power-of-two sizes remove at least
+$m=2^h-1$ octet slots.
+
+There are at most $P-1$ gates above octets. Each uses one six-column group
+and at most six rows. Four-row residuals cost at most eight ordinary gates
+and two atomic muxes (ten groups and 44 rows). Three low selector inverses
+cost twelve rows. Each high inverse costs four rows and one group. The
+ports take $2n$ rows and columns, the mux definition adds 23 rows and
+spans 31 columns, and three columns cover the starting offset and output.
+
+To count group reuse, partition the octets into adjacent pairs. At each
+of the $P/2-1$ boundaries inspect the preceding pair’s last octet and the
+next pair’s first. Discard boundaries where either endpoint fails to emit
+a globally unique octet gate. The endpoint slots are disjoint. An absent
+gate costs one slot and a gate occurring $r>1$ times spoils at most
+$r\le2(r-1)$ slots. Thus at most $2s-m$ boundaries are discarded.
+
+The remaining endpoints emit in left-first postorder. The preceding
+octet’s only parent releases its group. Discard at most ten more boundaries
+where a new four-row gate is allocated between the two octet allocations.
+If no allocation in a surviving interval reused a group, the preceding
+octet took a fresh rightmost group. Its released group is to the right of
+every operand of the next octet: its rails were allocated before the walk,
+and its four-row operands were already present. The allocator must reuse
+a group for that next octet. These allocation intervals are disjoint, so
+at least $R=\max(0,P/2-1-10-2s+m)$ groups are reused.
+
+With ignored inputs the projected fold has at most $P/2$ octet slots and
+$P/2-1$ higher nodes. Even without recycling, charging all $n$ inverse
+rails fits both ceilings below. The constant, projection and parity
+drawings fit directly. For all-essential tables, the following integer
+calculation bounds the product of width and height for each profile.
+
+```python
+for n in (9, 10):
+    p = 1 << (n - 3)
+    areas = []
+    for s in range(p + 1):
+        for h in range(n - 2):
+            missing = (1 << h) - 1
+            if missing <= s:
+                reused = max(0, p // 2 - 1 - 10 - 2 * s + missing)
+                width = 12*p + 2*n + 75 - 6*(s - h + reused)
+                height = 12*p + 2*n + 73 - 6*s + 4*h
+                areas.append(width * height)
+    print(max(areas))  # 638397, 2169725 rectangle cells
+```
+
 ## Executed evidence
 
 The following large-layout measurements predate native mux nodes.

@@ -2,6 +2,7 @@ language,boolean_backend,workspace,workspace_model
 !dragon!eater!67!loves!eating!children!,yes,owned-adapter,dragon-eater-v1
 ///,yes,owned-adapter,slashes-v1
 1 + i,yes,owned-adapter,one-i-v2
+2D-Reverse,yes,owned-adapter,two-d-reverse-v1
 3x,yes,owned-adapter,three-x-v1
 6-5,yes,owned-adapter,six-five-v1
 A Painter Ant,yes,owned-adapter,a-painter-ant-v2
@@ -10,6 +11,7 @@ Alight,yes,owned-adapter,alight-v1
 artppeice,yes,owned-adapter,artppeice-v1
 B-tapemark,yes,owned-adapter,b-tapemark-v1
 Back,yes,owned-adapter,back-v2
+Backstroke,yes,owned-adapter,backstroke-v1
 Befunge,yes,owned-adapter,befunge-v1
 BFStack,yes,owned-adapter,bfstack-v1
 Bifunge,yes,owned-adapter,bifunge-v1
@@ -55,7 +57,9 @@ Kiss,yes,owned-adapter,kiss-v1
 kxgxyo,yes,owned-adapter,kxgxyo-v1
 LaserFuck,yes,owned-adapter,laserfuck-v2
 Line,yes,owned-adapter,line-v1
+Lorry,yes,owned-adapter,lorry-v1
 Malbolge,yes,owned-adapter,malbolge-v1
+Markont,yes,owned-adapter,markont-v1
 Modulous,yes,owned-adapter,modulous-v1
 Monotonic Boolfuck,yes,inherited-adapter,monotonic-boolfuck-v1
 moar cheese :3,yes,owned-adapter,moar-cheese-3-v1
@@ -81,6 +85,7 @@ SLOW ACV MAMMALIAN,yes,owned-adapter,slow-acv-mammalian-v1
 Smallfuck,yes,owned-adapter,smallfuck-v2
 Smu,yes,owned-adapter,smu-v1
 Sonata,yes,owned-adapter,sonata-v1
+StackFlow,yes,owned-adapter,stackflow-v1
 Stisp,yes,owned-adapter,stisp-v1
 Subleq,yes,owned-adapter,subleq-v1
 Suffolk,yes,owned-adapter,suffolk-v1

@@ -1,6 +1,8 @@
 """Written-workspace bounds, including post-halt finalization."""
 
-from esolangs.generation.decision import saturated_residual_levels
+from decimal import Decimal
+
+from esolangs.generation.decision import residual_count_bound, saturated_residual_levels
 
 
 def _tree_units(n: int) -> int:
@@ -19,12 +21,24 @@ def _tree_units(n: int) -> int:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Expose the shared tree count used in the workspace proof."""
+    """Bound address spelling separately from the EJECT and INVERT tokens."""
+    nodes = residual_count_bound(n, include_constants=False) - 2 if n >= 3 else 0
+    units = _tree_units(n)
+    digits = Decimal(4 * n + 20 + 2 * units).adjusted() + 1
+    # Both bottom masks mention each literal. Every complete parent layer
+    # adds all ordered pairs with that literal on exactly one side.
+    references = 2 + sum(
+        2 * ((1 << (1 << h)) - 1) for h in range(1, saturated_residual_levels(n))
+    )
+    first = max(0, digits - 1 - Decimal(4 * n + 6).adjusted())
+    second = max(0, digits - 1 - Decimal(7 * n + 10).adjusted())
+    # One missing body can remove a mention of both literals. Its saved
+    # body charge must cover the two discounts even at very wide addresses.
+    second = min(second, 12 + digits - first)
+    discount = (references - 1) * first + references * second
+    return {"S": units, "N": nodes, "D": discount}
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Price the largest attainable command cursor at this arity."""
     return {"S": _tree_units(n)}
-
-
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Identify a constant reader or use the shared tree count."""
-    if not program.startswith("GOTO "):
-        return {"C": 1, "I": int(program.split()[-2] == "INVERT"), "S": 0}
-    return {"C": 0, "I": 0, "S": _tree_units(n)}

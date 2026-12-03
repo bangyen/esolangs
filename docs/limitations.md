@@ -118,8 +118,10 @@ govern these experiments. Circuit Diagram's four reorder candidates saved
 8.48% of area at n=7, and its smaller-area balance layout took 524 s at
 n=14. FRACTRAN's literal guards saved 6.8% at n=14 and fell back to integer
 scans when their factors outgrew the prime index. Forbin and EGL saved a
-declining share because they trimmed fixed setup. See the archived
-measurements for the other trials.
+declining share because they trimmed fixed setup. Cyclic tag's blocks run in
+about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
+`a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
+n = 14 (2026-11-28). See the archived measurements for the other trials.
 
 ### Searches
 
@@ -220,7 +222,10 @@ the generated program. A generator guarantees its size class, not its
 constant. The [optimization criteria](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping)
 cover constant-factor changes. Execution measurements exclude
 loading and use the worst sampled parity row. A sub-10 ms run does not
-establish an exponent.
+establish an exponent. Every generator targets `O(T)` generation time
+and emitted size; a gap closes only with an executed construction or a
+language-wide lower bound, never with measured scaling, and the registry-wide
+regression in `tests/proofs/deep/linearity.py` stays.
 
 - Circuit Diagram loading is dominated by parsing super-linear area (the
   default's area is bounded by the H-tree pool, `~5.4k T` cells, at every n >= 9).
@@ -291,13 +296,11 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 97 languages.
+The collection has 102 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
 Its floor is 31. Deadfish, HQ9+ and Nope. are interpreter-only.
-The 2D screen admitted Alight and Super SNUSP and rejected Pinyin.
-Screening data is in `a7b3f7abd:docs/limitations.md`.
 
 ### How a language is admitted
 
@@ -307,8 +310,9 @@ include redirect links across all namespaces, and deduplicate by page ID.
 Pause at least three seconds between requests.
 
 The cutoff is policy, not a measured popularity boundary: 60 from 2026-10-01,
-lowered to 50 on 2026-10-28, where it admits every language in Morr's and
-Kneusel's selections (below). The page must describe an esolang: Forth (57)
+lowered to 50 on 2026-10-28, where it admits every language in
+[Morr's](https://blinry.org/esolangs/esolangs.pdf) and
+[Kneusel's](https://nostarch.com/strange-code) selections. The page must describe an esolang: Forth (57)
 and C++ draw backlinks as influences, and models with no syntax (Tag
 system 54, Turing machine) are not languages.
 Record resolved title, date and count; missing data means unassessed
@@ -329,20 +333,10 @@ date as `admitted` in `[curation]`, and a known outside implementation as
 member whose outside implementation predates its admission. A first
 implementation also needs a generator: interpreter-only is the fame
 route's alone. Its inputs must arrive as the Boolean contract's fixed
-per-bit strings: Tamerlane, whose rewrites need driver-built queries, was
-screened out on 2026-11-17. Numlist was screened out on 2026-11-29: a uniform,
-spaceless pair changes one instruction, and the pointer is its only state,
-so each input is one branching-program node and XOR is out of reach. The
-2026-12-01 reserve screen kept one of twelve: XMLfuck, FastBrain,
-Brainfive, Brаinfuck and 诗(PSTF) run brainfuck constructions, Gridify
-respells Befunge, Methylmercury and Helo PkmnQ give S as a fixed
-combinator macro, and NoGolfersLand, ASCII @ and You wait here translate
-script or register-machine commands directly. kxgxyo, admitted the same
-day, has no subtraction, so a branch, once entered, is never left.
-!dragon!eater!67!loves!eating!children!, also admitted that day, has no
-I/O: inputs are template setters and the start queue is dumped at halt;
-its generator never emits `:`, whose copy-or-share reading the page
-leaves open.
+per-bit strings (Tamerlane's rewrites need driver-built queries). Binary
+Minsky machine's only branch, a restart, never halts: each pass fails at
+the same command with its registers doubled (all 5,005,084 restarting
+programs to length 11).
 
 A route admits a language only when its specification fixes the core
 semantics. 3D Brainfuck was removed on 2026-10-06: its page never says how
@@ -401,20 +395,6 @@ The rules above govern membership. The `bf_derivative` field in
 `[curation]` records the wiki category. A rule change lands with its
 membership diff in one commit. See retired criteria and counterexamples in `a7b3f7abd:docs/limitations.md`.
 
-### Recognition sources
-
-The reference selections are [Kneusel](https://nostarch.com/strange-code),
-[Morr](https://blinry.org/esolangs/esolangs.pdf),
-[LMU](https://cs.lmu.edu/~ray/notes/esolangs/) and the
-[Esolang featured archive](https://esolangs.org/w/index.php?title=Esolang:Featured_languages&oldid=161213).
-Admission uses the backlink method above.
-
-### Backlink counts
-
-The fame audit recorded 2,057 Brainfuck backlinks and 58 for Whitespace.
-Whitespace was readmitted when the gate dropped from 60 to 50. Individual
-admission records are in each language's `language.toml`.
-
 ### Removed languages
 
 | Ground | Languages |
@@ -435,15 +415,6 @@ was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
 [first implementation](https://github.com/bangyen/esolangs/commit/6bce16af6dc7e9677982d098d5d7d012baa644eb)
 at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
-Bytemap, removed on 2026-09-27 for undefined byte order, division faults
-and 8bpp images, was readmitted on 2026-11-17: no example depends on byte
-order (ruled big-endian, grid order), a zero divisor halts, and the image
-format is the page's optional alternative to its hex text. It was
-removed again on 2026-11-30 under the command rule above.
-
-Minifuck's removed generator counted non-commands in skip offsets. Under
-command-only offsets, all 258 corpus rows diverged. Its replacement could
-ground the smaller routes, but the stored route remained blocked.
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
@@ -463,6 +434,9 @@ above 271 inputs. Both can return with an uncapped linear construction.
   The alternate marker offset depends on both turn headings, so the
   experimental common layout used a cancelling lane and an intercept.
   Its wide prototype worked under both readings at about 30% larger size.
+  Its strip-width rule has an approved exception to the size bar: area
+  falls 46.8% at n=8 and 12.5% at n=14, for +23.9% commands and +57.0%
+  text at n=8. It is one closed-form candidate: no search, table or cap.
 - Quassaunt rejects the separate `%%Multithread` extension.
 - SendStuff implements the base language; its separate extended version
   adds `/` commands, node sets, fragments and strings.
@@ -509,6 +483,19 @@ Since `P >= T-2`, the emitted source has a quadratic lower bound.
 An unrolled decrement scan matches it with at most `3(T-1)+1` triplets
 and `O(T)` unary address width.
 [Flump revision 141132](https://esolangs.org/w/index.php?title=Flump&oldid=141132)
+
+BitPush passed the 2026-12-02 screen but is deferred: its only branch is an
+input bit executed as an opcode (0 jumps, 1 inserts and continues). With the
+halting block's parity as the answer, 14 of the 16 two-input tables were
+reached; XOR and XNOR were not, for any block 0 up to 18 bits or block 1 up
+to 13 bits. With the first bit of block 1 at halt as the answer, block 0
+`1011011011111 x2 1` and block 1 `x1 011011111` compute x1 XOR x2: on
+x1 = 0 the run halts with `x2` still first, on x1 = 1 it negates it. That
+halt jumps to block -1, which the page never defines. The gadget does not
+compose: each input is embedded once and copies only by re-running its
+block, a block replays from its front so a loop cannot walk a static table,
+and each block a bit moves triples it, so half-selection costs about 6^n.
+[BitPush revision 174603](https://esolangs.org/w/index.php?title=BitPush&oldid=174603)
 
 The detailed optimization, scaling and curation audits are archived at
 `48a5fb666:docs/limitations.md`.

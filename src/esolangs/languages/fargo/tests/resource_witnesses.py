@@ -1,5 +1,29 @@
 """Named witnesses for the generated resource bounds."""
 
+from random import Random
+
+from esolangs.generation.anf import anf_coefficients
+
+
+def _paired_masks(n: int) -> str:
+    """Distinct unequal pairs of nonconstant ANF blocks, uniform on either side."""
+    rows = 16
+    blocks = (1 << n) // rows
+    while blocks // 2 > (1 << (rows - 2)) * ((1 << (rows - 2)) - 1):
+        rows *= 2
+        blocks //= 2
+    count = min(1 << (rows - 2), blocks // 2)
+
+    def mask(index: int) -> str:
+        value = (1 << (rows - 1)) | ((index % count) << 1)
+        return f"{value:0{rows}b}"[::-1]
+
+    coefficients = "".join(
+        mask(i) + mask(i + 1 + i // count) for i in range(blocks // 2)
+    )
+    # The Boolean Möbius transform is its own inverse.
+    return bytes(48 + bit for bit in anf_coefficients(coefficients)).decode()
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional cases in the order used for resource measurement."""
@@ -19,4 +43,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 6:
         # 322 commands: shared names run their bodies per reference, past 5T + 1.
         tables += ("1000001000110001000001001111000100000100010100000110010000011000",)
+    if 8 <= n < 16:
+        return (format(Random(1847).getrandbits(1 << n), f"0{1 << n}b"),)
+    if n >= 16:
+        return (_paired_masks(n),)
     return tables

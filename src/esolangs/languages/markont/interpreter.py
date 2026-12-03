@@ -1,0 +1,293 @@
+"""Interpreter for Markont.
+
+A program is a sequence of ``when ( S > k ) { ... }`` or ``when ( S < k )
+{ ... }`` blocks of orders ``BUY|SELL count S MARKET`` or ``... LIMIT p``.
+The state is the order book, a multiset of resting orders, and each
+symbol's last trade price, initially 0.  A block is active while its
+symbol's last trade price compares with its number as stated.  A step
+either chooses an active block or places one copy of the current
+instruction's order; the run ends when no block is active.
+
+Placing an order A that crosses resting orders (opposite side, same
+symbol, and a MARKET order or a BUY price at least the SELL price) deletes
+A and B, the crossed order with the highest price (A a SELL) or lowest (A
+a BUY), and sets the symbol's last trade price to B's price.  If any
+crossed order is a MARKET order, the program halts.  An order that
+crosses nothing rests in the book.
+
+Input/output:
+    No input.  At exit each symbol's last trade price is printed as a
+    ``SYMBOL PRICE`` line, symbols in order of first appearance.
+
+Errors:
+    ProgramError: a program outside the page's grammar.
+
+Decisions:
+    * The page has no I/O, so the final last trade prices are this
+      package's output.
+    * The page leaves the active block to choose arbitrary; this package
+      takes the first in program order.
+    * Tokens need no whitespace where a letter run, digit run or bracket
+      already ends one: ``BUY1A LIMIT5`` is ``BUY 1 A LIMIT 5``.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from typing import Any
+
+from esolangs.exceptions import ProgramError
+from esolangs.languages.markont.lifecycle import CAPABILITIES
+from esolangs.runtime import persistent
+from esolangs.runtime._drive import drive
+from esolangs.runtime._entry import script_main
+from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._machine import RuntimePlan
+from esolangs.runtime._program import RunnerProgram
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.io import IO, _BufferedOutput
+
+#: An order: BUY?, symbol index and price, None for MARKET.
+type _Order = tuple[bool, int, int | None]
+#: An instruction: the order and its copy count.
+type _Instr = tuple[_Order, int]
+#: A block: symbol index, ``<``?, number and instructions.
+type _Block = tuple[int, bool, int, tuple[_Instr, ...]]
+#: Resting LIMIT orders on one side as ascending ``(price, count)`` pairs.
+type _Side = tuple[tuple[int, int], ...]
+#: One symbol's book: BUY and SELL LIMIT sides, MARKET BUY and SELL counts.
+type _Book = tuple[_Side, _Side, int, int]
+#: The current instruction ``(block, instruction, copies left)``, or None.
+type _Pc = tuple[int, int, int] | None
+#: Last trade prices, books, active block indices, pc and whether halted.
+type _State = tuple[
+    persistent.Chunked[int], persistent.Chunked[_Book], frozenset[int], _Pc, bool
+]
+
+
+class _Image:
+    """The parsed program: symbols, blocks and the blocks testing each symbol."""
+
+    def __init__(self, source: str) -> None:
+        self.symbols: list[str] = []
+        index: dict[str, int] = {}
+        tokens: list[str] = re.findall(r"[a-z]+|[A-Z]+|\d+|\S", source)
+        at = 0
+
+        def take(pattern: str) -> str:
+            nonlocal at
+            if at >= len(tokens) or not re.fullmatch(pattern, tokens[at]):
+                found = tokens[at] if at < len(tokens) else "end of program"
+                raise ProgramError(f"expected {pattern}, found {found!r}")
+            at += 1
+            return tokens[at - 1]
+
+        def symbol() -> int:
+            name = take("[A-Z]+")
+            if name not in index:
+                index[name] = len(self.symbols)
+                self.symbols.append(name)
+            return index[name]
+
+        blocks: list[_Block] = []
+        while at < len(tokens):
+            take("when")
+            take(r"\(")
+            sym, less, num = symbol(), take("[<>]") == "<", int(take(r"\d+"))
+            take(r"\)")
+            take(r"\{")
+            instrs: list[_Instr] = []
+            while at < len(tokens) and tokens[at] != "}":
+                buy = take("BUY|SELL") == "BUY"
+                count = int(take(r"\d+"))
+                s = symbol()
+                limit = take("MARKET|LIMIT") == "LIMIT"
+                instrs.append(((buy, s, int(take(r"\d+")) if limit else None), count))
+            take("}")
+            blocks.append((sym, less, num, tuple(instrs)))
+        self.blocks = tuple(blocks)
+        by_symbol: list[list[int]] = [[] for _ in self.symbols]
+        for b, block in enumerate(self.blocks):
+            by_symbol[block[0]].append(b)
+        self.by_symbol = tuple(map(tuple, by_symbol))
+
+
+def _active(block: _Block, price: int) -> bool:
+    _, less, num, _ = block
+    return price < num if less else price > num
+
+
+def _initial(image: _Image) -> _State:
+    count = len(image.symbols)
+    active = frozenset(b for b, block in enumerate(image.blocks) if _active(block, 0))
+    empty: _Book = ((), (), 0, 0)
+    return (
+        persistent.chunked([0] * count),
+        persistent.chunked([empty] * count),
+        active,
+        None,
+        False,
+    )
+
+
+def _add(side: _Side, price: int, delta: int) -> _Side:
+    """Return ``side`` with ``delta`` more orders at ``price``."""
+    out = [(p, c) for p, c in side if p != price]
+    count = dict(side).get(price, 0) + delta
+    if count:
+        out.append((price, count))
+    return tuple(sorted(out))
+
+
+def _place(state: _State, image: _Image, order: _Order) -> _State:
+    """Place one order: trade with the best crossed order, halt, or rest."""
+    prices, books, active, pc, halted = state
+    buy, s, price = order
+    bids, asks, market_bids, market_asks = persistent.get(books, s)
+    if market_asks if buy else market_bids:
+        return (prices, books, active, pc, True)
+    if buy:
+        crossed = [p for p, _ in asks if price is None or p <= price]
+        best = crossed[0] if crossed else None
+    else:
+        crossed = [p for p, _ in bids if price is None or p >= price]
+        best = crossed[-1] if crossed else None
+    if best is None:
+        if price is None:
+            book = (bids, asks, market_bids + buy, market_asks + (not buy))
+        elif buy:
+            book = (_add(bids, price, 1), asks, market_bids, market_asks)
+        else:
+            book = (bids, _add(asks, price, 1), market_bids, market_asks)
+        return (prices, persistent.put(books, s, book), active, pc, halted)
+    if buy:
+        book = (bids, _add(asks, best, -1), market_bids, market_asks)
+    else:
+        book = (_add(bids, best, -1), asks, market_bids, market_asks)
+    on = frozenset(b for b in image.by_symbol[s] if _active(image.blocks[b], best))
+    active = (active - frozenset(image.by_symbol[s])) | on
+    return (
+        persistent.put(prices, s, best),
+        persistent.put(books, s, book),
+        active,
+        pc,
+        halted,
+    )
+
+
+def _next(image: _Image, block: int, instr: int) -> _Pc:
+    """Return the first instruction from ``instr`` on with copies to place."""
+    instrs = image.blocks[block][3]
+    while instr < len(instrs):
+        if instrs[instr][1]:
+            return (block, instr, instrs[instr][1])
+        instr += 1
+    return None
+
+
+def _advance(state: _State, image: _Image) -> _State:
+    """Choose a block, or place one copy of the current instruction's order."""
+    prices, books, active, pc, halted = state
+    if pc is None:
+        if not active:
+            return (prices, books, active, pc, True)
+        return (prices, books, active, _next(image, min(active), 0), halted)
+    block, instr, left = pc
+    prices, books, active, _, halted = _place(
+        state, image, image.blocks[block][3][instr][0]
+    )
+    pc = (block, instr, left - 1) if left > 1 else _next(image, block, instr + 1)
+    return (prices, books, active, pc, halted)
+
+
+def _dump(state: _State, image: _Image) -> str:
+    prices = persistent.flatten(state[0])
+    return "".join(f"{s} {p}\n" for s, p in zip(image.symbols, prices, strict=True))
+
+
+_WORKSPACE_MODEL = WorkspaceModel(
+    "markont-v1",
+    ("prices", "book", "active", "pc", "halted", "printed", "input_cursor"),
+)
+
+
+class _Machine:
+    """The order book, last trade prices and the running block."""
+
+    def __init__(self, code: str | _Image, io: IO) -> None:
+        self.image = _Image(code) if isinstance(code, str) else code
+        self.state: _State = _initial(self.image)
+        self.io = io
+        self._writer = _BufferedOutput()
+        self.printed = False
+
+    @property
+    def halted(self) -> bool:
+        """Whether the run has ended and the prices are printed."""
+        return self.printed
+
+    def _view(self) -> tuple[object, ...]:
+        prices, books, active, pc, halted = self.state
+        return (
+            persistent.flatten(prices),
+            persistent.flatten(books),
+            tuple(sorted(active)),
+            pc,
+            halted,
+        )
+
+    def workspace_snapshot(self) -> WorkspaceSnapshot:
+        """Capture logical workspace independently of cycle keys and backing storage."""
+        prices, books, active, pc, halted = self._view()
+        accepted = self._writer.accepted
+        return _WORKSPACE_MODEL.capture(
+            prices=prices,
+            book=books,
+            active=active,
+            pc=pc,
+            halted=halted,
+            printed=(
+                WorkspaceVariant("pending_output", (self.printed, accepted))
+                if accepted
+                else self.printed
+            ),
+            input_cursor=self.io.progress(),
+        )
+
+    def snapshot(self) -> tuple[object, ...]:
+        """Return all mutable state, rendered flat so hashing never recurses."""
+        boundary = (*self._view(), self.printed, self.io.progress())
+        accepted = self._writer.accepted
+        return (*boundary, accepted) if accepted else boundary
+
+    def step(self) -> None:
+        """Choose a block or place one order; at exit print the prices."""
+        if self.halted:
+            return
+        if self.state[4]:
+            self._writer.write(self.io, _dump(self.state, self.image))
+            self.printed = True
+        else:
+            self.state = _advance(self.state, self.image)
+
+
+def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
+    """Parse once; allocate state per invocation."""
+    image = _Image(require_text_source(source, options, "markont"))
+    return RuntimePlan(lambda io: _Machine(image, io), lambda io: _execute(image, io))
+
+
+def _execute(code: str | _Image, io: IO) -> CompletionReport:
+    """Run the program and print its last trade prices."""
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+
+
+def run(code: str, io: IO) -> None:
+    """Run the program and print its last trade prices."""
+    _execute(code, io)
+
+
+if __name__ == "__main__":
+    script_main(run)

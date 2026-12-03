@@ -10,7 +10,7 @@ backlinks = 130
 [proof_status]
 labels = ["exception"]
 qualification = "positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound))"
-definitions = ["B = the initial memory bits, source cells and fill", "E = executed main-prefix commands", "J = a bound on commands after the main prefix"]
+definitions = ["K = the sum of peak register, memory, halt and input-cursor widths for constant one", "M = the maximum commands across tables and rows"]
 
 [proof_status.audit]
 totality = "Exception"
@@ -104,23 +104,22 @@ arities = [17]
 bands = { "17" = "medium" }
 
 [resource_evidence.execution]
-expression = "E+J"
-source_terms = { names = ["E", "J"], provider = "esolangs.languages.malbolge.proof_formulas:execution_terms" }
+expression = "M"
+source_terms = { names = ["M"], provider = "esolangs.languages.malbolge.proof_formulas:worst_execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula} {unit}. E is the executed main prefix and J bounds the remaining commands" }
+description = { growth = "unmeasured", claim = "worst", template = "{claim} {formula} {unit}. M counts the prefix and longest reachable stub through 16 inputs, then 9075" }
 
 [resource_evidence.workspace]
-# Memory includes fill past short source. Each stub step may write one cell.
-expression = "B+E+10W+J*(1+10F)+49+bl(n)"
-source_terms = { names = ["B", "E", "W", "J", "F"], provider = "esolangs.languages.malbolge.proof_formulas:workspace_terms" }
-exact = false
+expression = "K"
+source_terms = { names = ["K"], provider = "esolangs.languages.malbolge.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}. W prefix writes, F marks a following stub" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. K counts the larger constant program’s peak component widths" }
 
 [resource_evidence.scaling]
 # The continuation page raises arities twelve through fourteen.

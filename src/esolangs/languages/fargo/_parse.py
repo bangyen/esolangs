@@ -74,14 +74,14 @@ def _parse_definition(
     gathered parameter count as defined.
     """
     params: list[str] = []
-    known = set(defs) | {name}
+    local = {name}
     index = 0
     for index, token in enumerate(rest):  # noqa: B007 - the cursor is the result
         bare = _bare_name(token)
-        if bare in builtins or bare in known or _is_literal(bare):
+        if bare in builtins or bare in defs or bare in local or _is_literal(bare):
             break
         params.append(token)
-        known.add(bare)
+        local.add(bare)
     else:
         index = len(rest)
     return _Def(name, tuple(params), tuple(rest[index:]))

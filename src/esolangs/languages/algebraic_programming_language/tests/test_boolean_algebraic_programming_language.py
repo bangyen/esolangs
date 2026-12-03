@@ -250,7 +250,7 @@ class TestAlgebraicProgrammingLanguageShapes:
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
             (three, 18201, 8592),
-            (five_input_sample(), 47399, 20863),
+            (five_input_sample(), 47399, 13195),
         ):
             inline = [
                 len(_apl_tree_ordered(t, tuple(range(len(t).bit_length() - 1))))
@@ -391,11 +391,12 @@ def test_parity_source_at_most_doubles_per_input() -> None:
 
 
 @pytest.mark.medium
-def test_default_reuses_emitted_frames() -> None:
+def test_default_beats_shared_frames_on_tiled_table() -> None:
     table = corpus(8)["tiled"]
     plain = _apl_reduced_ordered(table, tuple(range(8)))
     program = boolean.algebraic_programming_language(table)
-    assert (len(plain), len(program)) == (1019, 341)
+    shared = boolean._apl_shared_ordered(table, tuple(range(8)))
+    assert (len(plain), len(shared), len(program)) == (1019, 341, 178)
     assert (
         execute(
             "Algebraic Programming Language",

@@ -282,12 +282,21 @@ def _index(equations: list[_Equation]) -> Mapping[tuple[str, int], _Bucket]:
         groups.setdefault((eq.block, len(eq.args)), []).append(eq)
     index = {}
     for group, eqs in groups.items():
-        keys = {_key(eq.head) for eq in eqs} - {None}
-        by_key = {
-            key: tuple(eq for eq in eqs if _key(eq.head) in (key, None)) for key in keys
+        keyed = [(_key(eq.head), eq) for eq in eqs]
+        by_key: dict[str | None, list[_Equation]] = {
+            key: [] for key, _ in keyed if key is not None
         }
+        default = []
+        for key, eq in keyed:
+            if key is None:
+                default.append(eq)
+                for candidates in by_key.values():
+                    candidates.append(eq)
+            else:
+                by_key[key].append(eq)
         index[group] = _Bucket(
-            MappingProxyType(by_key), tuple(eq for eq in eqs if _key(eq.head) is None)
+            MappingProxyType({key: tuple(rows) for key, rows in by_key.items()}),
+            tuple(default),
         )
     return MappingProxyType(index)
 

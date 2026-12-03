@@ -85,3 +85,44 @@ def test_comments_and_escapes() -> None:
 def test_malformed_programs_raise(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
+
+
+def test_decode_widens_the_live_tape() -> None:
+    from random import Random
+
+    from esolangs import Language
+    from esolangs.languages.turing_code.proof_formulas import workspace_terms
+    from scripts.benchmark import WrittenState
+
+    language = Language("Turing Code")
+    table = f"{Random(5).getrandbits(128):0128b}"
+    template = language.generate(table)
+    source = language.instantiate(template, [1] * 7).source
+    machine = _Machine(source, ScriptedIO())
+    written = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        written.sample(machine.workspace_snapshot())
+    # Mid-decode, the live tape costs one more bit than its initial contents.
+    assert written.bits == 579
+    assert workspace_terms(7, template.source)["W"] == written.bits
+
+
+def test_four_row_blocks_can_win_after_a_pair_tie() -> None:
+    from esolangs import Language
+
+    # All four pair types make the first packing tie at 441 chars.
+    # Two four-row masks still save sixteen characters at the next depth.
+    table = "".join(
+        str(((5, 6)[suffix.bit_count() % 2] >> bit) & 1)
+        for bit in range(4)
+        for suffix in range(16)
+    )
+    language = Language("Turing Code")
+    template = language.generate(table)
+    assert len(template.source) == 425
+    for row, expected in enumerate(table):
+        io = ScriptedIO()
+        source = language.instantiate(template, list(map(int, f"{row:06b}"))).source
+        run(source, io)
+        assert io.getvalue().strip() == ("[1]" if expected == "1" else "[]")

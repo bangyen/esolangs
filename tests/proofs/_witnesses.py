@@ -546,6 +546,11 @@ _WITNESS_BAND = {
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "weekly",
+    ("BrainIf", 25): "weekly",  # Same seven-digit pair regime as 23.
+    ("BrainIf", 24): "weekly",
+    ("BrainIf", 23): "slow",
+    ("BrainIf", 22): "slow",  # 10.03 s for the full scaling corpus.
+    ("BrainIf", 21): "slow",  # 5.31 s for the full scaling corpus.
     ("Bleh", 18): "medium",
     ("Bleh", 21): "weekly",
     ("Bleh", 22): "weekly",

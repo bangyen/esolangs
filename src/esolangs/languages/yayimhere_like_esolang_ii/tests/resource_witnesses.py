@@ -1,6 +1,25 @@
-"""Finite resource witnesses for the selector."""
+"""Parity and cyclic triples of maximum-size subtrees."""
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return the parity table, which forces every input."""
-    return ("".join(str(row.bit_count() & 1) for row in range(1 << n)),)
+    """Each witness and its complement: the 0 leaf is the slower one."""
+    tables = _tables(n)
+    flip = str.maketrans("01", "10")
+    return tables + tuple(t.translate(flip) for t in tables)
+
+
+def _tables(n: int) -> tuple[str, ...]:
+    parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
+    longest = "01" if n % 2 else "0001"
+    for _ in range((n - 1) // 2):
+        longest = longest + "0" * (2 * len(longest)) + longest
+    if n == 1:
+        return parity, "10"
+    if n == 2:
+        return parity, longest, "1001"
+    # Distinct one-hot left halves share a parity right half. No pair
+    # reverses the other's halves, initially or around the directed cycle.
+    a, b, c = (left + "0110" for left in ("0001", "0010", "0100"))
+    for _ in range(3, n):
+        a, b, c = a + b, b + c, c + a
+    return parity, a, longest

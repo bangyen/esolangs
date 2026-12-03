@@ -10,7 +10,7 @@ admitted = 2026-10-20T08:45:53-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "through four inputs minority-row equations may match the input list once; otherwise n input frames consume once each; heads are named atoms or bounded literal pairs selected by native pattern equations"
+qualification = "through four inputs minority-row equations may match the input list once; from six inputs the diagram races a fixed-size packed lookup; heads are named atoms or bounded literal pairs selected by native pattern equations"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
@@ -67,7 +67,7 @@ construction = "esolangs.languages.stisp.generator:stisp_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1964
+size = 1766
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stisp.generator:stisp_request"
@@ -87,10 +87,11 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: one frame an input, or one in all" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: the diagram consumes one frame per input" }
 
 [resource_evidence.workspace]
-# Frames and head each fit in 16n bits, plus the rendered flag. All atoms are ASCII.
+# Diagram frames and head each fit in 2n bytes. Packed frames use b+k+3+2d
+# bytes, leaving the balance of 4n bytes for the mask list.
 expression = "32n+1-C*(24n-8)"
 source_terms = { names = ["C"], provider = "esolangs.languages.stisp.proof_formulas:workspace_terms" }
 exact = [1, 2, 3, 4, 5, 6, 7]
@@ -100,18 +101,31 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks one-frame sources. Exact through n=7" }
 
 [resource_evidence.scaling]
-cases = [
-    { through = 3, expression = "81" },
-    { through = 4, expression = "142" },
-    { through = 5, expression = "223" },
-    { expression = "F+28" },
-]
+# The shorter route cannot exceed the fixed lookup. Explicit witnesses
+# attain it at n=6..20. Above that let r be the largest power of two with
+# r*2^r<=T, M=T/r. The witness uses each r-row mask M/2^r times. Its
+# aligned pairs are distinct and unequal, hence so are all upper halves.
+# Each of their M-1 private nodes costs at least three punctuation chars,
+# inline or named, plus both child heads. Distinct boundary masks have
+# distinct heads since they receive the same remaining frames.
+# At z=1/11 the sum of z^length over decimal words is 10. Head weights
+# sum to <=11 by induction: a literal pair contributes at most 11^2*z^3.
+# AM-GM gives average boundary length >=r*log_11(2)-1, so the diagram
+# costs at least T*log_11(2)+2M-3. At r=16 only decimal heads below
+# 10000 can use fewer than five chars, giving mean >=5-40000/65536.
+# Integer substitution through n=1023 uses log_11(2)>15/52.
+# Beyond that w=2^column>n/2 (doubling w would exceed the head budget).
+# The 16-bit tile costs 4 chars per mask plus at most n/5.9+2b+15 chars
+# per tile including prefix maps, b=floor(log2 n), since 62^10>2^59.
+# Tiles therefore cost <0.276T. Decoder, selector and stack together
+# cost <3 million + 10n^3 <0.001T. The witness exceeds their sum.
+expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.stisp.tests.formulas:scaling_terms" }
-exact = [3, 4, 5]
-arities = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-first = 3
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=3..5" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. F gives the finite maxima through five inputs and the packed lookup length thereafter" }
 
 [semantic_evidence]
 version = 1

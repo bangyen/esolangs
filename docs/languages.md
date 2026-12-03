@@ -39,6 +39,7 @@ Most are the first implementation of a language.
 
 Languages that move a pointer or beam across a 2D grid.
 
+- [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) ([code](../src/esolangs/languages/two_d_reverse/interpreter.py))
 - [A Painter Ant](https://esolangs.org/wiki/A_Painter_Ant) ([code](../src/esolangs/languages/a_painter_ant/interpreter.py))
 - [Alight](https://esolangs.org/wiki/Alight) ([code](../src/esolangs/languages/alight/interpreter/__init__.py))
 - [B-tapemark](https://esolangs.org/wiki/B-tapemark) ([code](../src/esolangs/languages/b_tapemark/interpreter.py))
@@ -67,6 +68,7 @@ Languages that use a stack for data manipulation.
 - [Pilas](https://esolangs.org/wiki/Pilas) ([code](../src/esolangs/languages/pilas/interpreter.py))
 - [Quassaunt](https://esolangs.org/wiki/Quassaunt) ([code](../src/esolangs/languages/quassaunt/interpreter.py))
 - [Smu](https://esolangs.org/wiki/Smu) ([code](../src/esolangs/languages/smu/interpreter.py))
+- [StackFlow](https://esolangs.org/wiki/StackFlow) ([code](../src/esolangs/languages/stackflow/interpreter.py))
 - [Unsquare](https://esolangs.org/wiki/Unsquare) ([code](../src/esolangs/languages/unsquare/interpreter.py))
 - [kxgxyo](https://esolangs.org/wiki/kxgxyo) ([code](../src/esolangs/languages/kxgxyo/interpreter.py))
 
@@ -92,6 +94,7 @@ Languages that operate on a tape (similar to Turing machines).
 - [Circlefuck](https://esolangs.org/wiki/Circlefuck) ([code](../src/esolangs/languages/circlefuck/interpreter.py))
 - [Dimensional](https://esolangs.org/wiki/Dimensional) ([code](../src/esolangs/languages/dimensional/interpreter.py))
 - [Line](https://esolangs.org/wiki/Line) ([code](../src/esolangs/languages/line/interpreter/__init__.py))
+- [Lorry](https://esolangs.org/wiki/Lorry) ([code](../src/esolangs/languages/lorry/interpreter.py))
 - [Monotonic Boolfuck](https://esolangs.org/wiki/Monotonic_Boolfuck) ([code](../src/esolangs/languages/monotonic_boolfuck/interpreter.py))
 - [Nandypants](https://esolangs.org/wiki/Nandypants) ([code](../src/esolangs/languages/nandypants/interpreter.py))
 - [Painfuck](https://esolangs.org/wiki/Painfuck) ([code](../src/esolangs/languages/painfuck/interpreter.py))
@@ -133,6 +136,7 @@ Languages that store data in named variables the program declares.
 
 Languages that don't fit into the above categories.
 
+- [Backstroke](https://esolangs.org/wiki/Backstroke) ([code](../src/esolangs/languages/backstroke/interpreter.py))
 - [Bleh](https://esolangs.org/wiki/Bleh) ([code](../src/esolangs/languages/bleh/interpreter.py))
 - [BracketOnly](https://esolangs.org/wiki/BracketOnly) ([code](../src/esolangs/languages/bracketonly/interpreter.py))
 - [Bruijndejx](https://esolangs.org/wiki/Bruijndejx) ([code](../src/esolangs/languages/bruijndejx/interpreter.py))
@@ -143,6 +147,7 @@ Languages that don't fit into the above categories.
 - [HQ9+ with headers](https://esolangs.org/wiki/HQ9+_with_headers) ([code](../src/esolangs/languages/hq9_with_headers/interpreter.py))
 - [Hot](https://esolangs.org/wiki/Hot) ([code](../src/esolangs/languages/hot/interpreter.py))
 - [Kiss](https://esolangs.org/wiki/Kiss) ([code](../src/esolangs/languages/kiss/interpreter.py))
+- [Markont](https://esolangs.org/wiki/Markont) ([code](../src/esolangs/languages/markont/interpreter.py))
 - [Parenthesys](https://esolangs.org/wiki/Parenthesys) ([code](../src/esolangs/languages/parenthesys/interpreter.py))
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))

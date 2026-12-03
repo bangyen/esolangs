@@ -6,10 +6,12 @@ from esolangs.languages.malbolge.descriptor import (
     _PACKED_COMMAND_BOUND as _PACKED_COMMAND_BOUND,
 )
 from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX, MAX_INPUTS
+from esolangs.languages.malbolge.generator.constant import _constant_program
 from esolangs.languages.malbolge.generator.core import _ENTRY, _hub_layout, _stub_builds
 from esolangs.languages.malbolge.generator.digits import (
     _D_FLOOR,
     _SHORT_MAX,
+    _digits_program,
     _full_layout,
     _hubs,
     _longest_stub,
@@ -72,12 +74,51 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
     return {"E": prefix, "J": longest if stub else 0}
 
 
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Measure loaded memory and the main prefix's writes."""
-    _, writes, stub = _main(program)
-    return {
-        "B": sum(word.bit_length() for word in _initial_memory(program)),
-        **execution_terms(n, program),
-        "W": writes,
-        "F": stub,
-    }
+@cache
+def _worst_commands(n: int) -> int:
+    if n == 1:
+        # Exhaust all four tables: the longest stub belongs to a constant
+        # pair, which takes the separate constant generator at this arity.
+        return 8844
+    if n == MAX_INPUTS:
+        # The decoder graph bounds every path; seed 68002 row 84982 attains it.
+        return _PACKED_COMMAND_BOUND
+    # Only answer cells depend on the table. Every nonconstant executes the
+    # same main instruction sequence up to dispatch, and every label can occur.
+    # Constant sources halt within their first 88 instructions.
+    source = _digits_program("10" * (1 << (n - 1)), n)
+    return sum(execution_terms(n, source).values())
+
+
+def worst_execution_terms(n: int, _: str) -> dict[str, int]:
+    """Return the largest command count over every table and input row."""
+    return {"M": _worst_commands(n)}
+
+
+@cache
+def _constant_workspace(n: int, bit: int) -> int:
+    """Sum peak component widths along the constant program's fixed path."""
+    memory = list(_initial_memory(_constant_program(n, bit)))
+    bits = sum(word.bit_length() or 1 for word in memory)
+    memory_peak = bits
+    a_peak = c_peak = d_peak = 0
+    state = 0, 0, 0, False
+    while not state[3]:
+        # Both input digits occupy six bits. The rotation after the reads
+        # replaces the accumulator before its value can affect any write.
+        state, changes, _ = _advance(state, memory, 48)
+        a, c, d, _ = state
+        a_peak = max(a_peak, a)
+        c_peak = max(c_peak, c)
+        d_peak = max(d_peak, d)
+        for address, value in changes:
+            bits += (value.bit_length() or 1) - (memory[address].bit_length() or 1)
+            memory[address] = value
+        memory_peak = max(memory_peak, bits)
+    # Halt writes the one-bit stop flag; the cursor consumes all n digits.
+    return memory_peak + sum(x.bit_length() for x in (a_peak, c_peak, d_peak, n)) + 1
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Return the larger constant footprint; the nonconstant envelope fits below it."""
+    return {"K": max(_constant_workspace(n, bit) for bit in (0, 1))}

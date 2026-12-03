@@ -1,0 +1,5 @@
+[[spec_triggers]]
+program = "Stack 2\n-------\n\nInitial contents: `h`\n\nRules:\n\n* `h`: halt"
+stdin = ""
+expect = "ProgramError"
+claim = "a stack number out of sequence"

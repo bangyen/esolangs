@@ -32,10 +32,112 @@ def _fourteen_input_size_table() -> str:
     )
 
 
+def _fifteen_input_size_table() -> str:
+    """Pair octets and place the selected sixteen-row repeat first."""
+    counts = {a + b: 117 for a, b in permutations("6789be", 2)}
+    counts.update(dict.fromkeys(("7d", "d6", "d9", "db", "ed"), 117))
+    counts["d8"] = 1
+    counts = dict(sorted(counts.items()))
+    repeated = ("7d", "78")
+    for arc in repeated:
+        counts[arc] -= 2
+    pairs = [repeated] * 2
+    while any(counts.values()):
+        first = max(counts, key=counts.__getitem__)
+        used: Counter[str] = Counter()
+        for _ in range(counts.pop(first)):
+            second = max(
+                (
+                    arc
+                    for arc in counts
+                    if used[arc] < (2 if {first, arc} == set(repeated) else 4)
+                ),
+                key=counts.__getitem__,
+            )
+            assert counts[second] > 0
+            counts[second] -= 1
+            pair = first, second
+            if used[second] >= 2 or pair == repeated:
+                pair = second, first
+            pairs.append(pair)
+            used[second] += 1
+
+    def permute(index: int) -> int:
+        # Odd multipliers and right xor shifts permute the eleven-bit indices.
+        index = (3 * index) & 2047
+        index = ((index ^ (index >> 5)) * 0x5BD1) & 2047
+        index = ((index ^ (index >> 7)) * 0x9E37) & 2047
+        return index ^ (index >> 3)
+
+    assert len(pairs) == 2048
+    return "".join(
+        f"{int(arc, 16):08b}" for i in range(len(pairs)) for arc in pairs[permute(i)]
+    )
+
+
+def _sixteen_input_size_table() -> str:
+    """Double the octet counts while keeping the thirty-two-row blocks distinct."""
+    table = _fifteen_input_size_table()
+    blocks = [table[i : i + 16] for i in range(0, len(table), 16)]
+    return "".join(a + b for a, b in zip(blocks, blocks[1:] + blocks[:1], strict=True))
+
+
+def _seventeen_input_size_table() -> str:
+    """Pair octets at multiplicity seven, then pair the resulting blocks once."""
+    seed = _fifteen_input_size_table()
+    octets = Counter(seed[i : i + 8] for i in range(0, len(seed), 8))
+    degrees = {arc: 4 * count for arc, count in sorted(octets.items())}
+    selected = f"{0x7D:08b}", f"{0x78:08b}"
+    for arc in selected:
+        degrees[arc] -= 7
+    pairs = [selected] * 7
+    while any(degrees.values()):
+        left = max(degrees, key=degrees.__getitem__)
+        used: Counter[str] = Counter()
+        for _ in range(degrees.pop(left)):
+            right = max(
+                (
+                    arc
+                    for arc in degrees
+                    if used[arc] < (7 if {left, arc} == set(selected) else 14)
+                ),
+                key=degrees.__getitem__,
+            )
+            assert degrees[right] > 0
+            degrees[right] -= 1
+            pair = left, right
+            pairs.append(
+                (right, left) if used[right] >= 7 or pair == selected else pair
+            )
+            used[right] += 1
+
+    counts = dict(Counter("".join(pair) for pair in pairs))
+    blocks: list[str] = []
+    while counts:
+        left = max(counts, key=counts.__getitem__) if blocks else "".join(selected)
+        used.clear()
+        for _ in range(counts.pop(left)):
+            right = max(
+                (word for word in counts if used[word] < 2), key=counts.__getitem__
+            )
+            assert counts[right] > 0
+            blocks.extend((right, left) if used[right] else (left, right))
+            used[right] += 1
+            counts[right] -= 1
+        counts = {word: count for word, count in counts.items() if count}
+    return "".join(blocks)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return maximizers for execution, workspace and source size."""
-    if n == 14:
-        return (_fourteen_input_size_table(),)
+    large_witnesses = {
+        14: _fourteen_input_size_table,
+        15: _fifteen_input_size_table,
+        16: _sixteen_input_size_table,
+        17: _seventeen_input_size_table,
+    }
+    if n in large_witnesses:
+        return (large_witnesses[n](),)
     if n in (12, 13):
         (table,) = resource_tables(n - 1)
         arcs = [table[i : i + 8] for i in range(0, len(table), 8)]

@@ -16,13 +16,18 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 797, unit = "chars" }
+source = { value = 769, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-11-29
+audited = 2026-12-02
 construction = "esolangs.languages.globe.generator:globe_request"
-notes = "row blocks decoded in their own levels: 797 chars against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
+notes = "compact four-row decoder: 769 chars, previously 797 against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
+
+[audits]
+blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -39,7 +44,7 @@ construction = "esolangs.languages.globe.generator:globe_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 797
+size = 769
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -73,28 +78,27 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# The string never grows: at most n inputs and 2^n rows, each a symbol
-# id below 2n+2+2^n (A and B per input, X, Y, and fresh blocks, at most
-# one per distinct block, T in all).  States number at most n+2; the
-# counter reaches 49.
-expression = "(n+2^n)bl(2n+1+2^n)+bl(n+2)+9"
-exact = false
+# Decode halves are independent essential bits. Later filters only delete
+# cells. Ignored slots share a subscript and may introduce a second ID.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.globe.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} per generated layout" }
 
 [resource_evidence.scaling]
-# Blocks are packed only when the program shrinks, so the unpacked
-# program bounds it.  A level subscript has at most digits(n) chars: an
-# input n(1+D), the header 2^n+3 more, I 53+D, the two filters 16, a
-# level 18+7D, F 21.
-expression = "2^n+n(19+8digits(n))+digits(n)+93"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# From ten essential inputs the compact four-row candidate always runs.
+# The octet witness fills its dictionary and stops the greedy route at
+# that same depth; see tests/resource_witnesses.py.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.globe.proof_formulas:size_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S counts packed cells, decoder rules and control states" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 173 }
