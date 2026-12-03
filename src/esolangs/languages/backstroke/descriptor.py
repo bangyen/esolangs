@@ -58,7 +58,7 @@ LANGUAGE = LanguageDeclaration(
         "is the answer",
     ),
     example=Example(
-        expected="[(0) 1 2] [1 5 6 (0) 2 3 4] [1 (0) 2 3 4] [(0) 2 1] [1 (0)] "
+        expected="[(0) 1 2] [1 5 6 (0) 2 3 4] [1 (0)] [(0) 2 1] [1 (0)] "
         "[(0) 1] [1 2 (0)] [(0) 1] [(0) 1] [(0) 1 2]\n"
     ),
 )

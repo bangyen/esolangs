@@ -16,16 +16,18 @@ archive_context = {}
 [ablations.halving_20261202]
 kind = "measurement"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { value = 1113, unit = "chars" }
+source = { value = 1011, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "routers halving the table: 1113 chars against 27836 for a multiplexer whose gates pull operands out of an n + 2^n storage block (n=6 random 1847); 355 against 2154 at n=4"
+notes = "routers halving the table: 1011 chars against 27836 for a multiplexer whose gates pull operands out of an n + 2^n storage block (n=6 random 1847); 318 against 2154 at n=4"
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -33,7 +35,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 361
+size = 324
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -42,7 +44,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 13893
+size = 13553
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -102,11 +104,11 @@ unit = "characters"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. S sums router digits, input slots and entries" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 195 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 6, "7" = 7 }, source_units = 149 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 201 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 105 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 201 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 361 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 365 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 207 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 177 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 6, "7" = 7 }, source_units = 131 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 183 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 99 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 183 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 324 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 328 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 189 }

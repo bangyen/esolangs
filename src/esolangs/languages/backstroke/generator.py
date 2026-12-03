@@ -15,15 +15,16 @@ nothing, and the table is projected onto the inputs it reads; a constant
 table is one entry.
 
 Size:
-    3 instructions per input and one entry per row read; B_i lists
+    3 instructions per input and one entry per row read; A_i is
+    ``[1 (0)]`` and B_i lists
     2^(k-1) + 3(n-1-i) + 2 entries, k the inputs read from i on.
-    n=4 parity: 361 chars; n=10 random 1847: 13,893 chars.
+    n=4 parity: 324 chars; n=10 random 1847: 13,553 chars.
 """
 
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
-from esolangs.generation.wrap import balance_score
+from esolangs.generation.token_balance import balanced_token_width
 from esolangs.languages.backstroke.descriptor import ONE, PAIR, ZERO
 
 _INPUT = InputSlot(3, PAIR)
@@ -55,7 +56,7 @@ def _units(truth_table: str) -> list[tuple[str | InputSlot, ...]]:
         low = list(range(2 + len(deeper), 2 + len(deeper) + (1 << left)))
         units += [
             ("[(0) ", _INPUT, "]"),
-            (_instruction([1, 0, *deeper]),),
+            (_instruction([1, 0]),),
             (_instruction([1, *low, 0, *deeper]),),
         ]
     units += [(ONE if bit == "1" else ZERO,) for bit in table]
@@ -83,13 +84,7 @@ def backstroke_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def backstroke_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarest layout over line widths."""
-    best = request.template_source()
-    length = len(best.source)
-    for width in range(16, length):
-        layout = _layout(request.table, width)
-        if balance_score(layout.source) < balance_score(best.source):
-            best = layout
-        if width * width > 4 * length:
-            break
-    return best
+    """The squarest layout: one closed-form line width over the instructions."""
+    request.template_source()  # balancing contract: plain text raises TypeError
+    sizes = ["x" * sum(map(len, unit)) for unit in _units(request.table)]
+    return _layout(request.table, balanced_token_width(sizes, " "))

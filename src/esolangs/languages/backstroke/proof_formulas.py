@@ -15,17 +15,18 @@ def size_terms(n: int, _: str) -> dict[str, int]:
     """Price both router permutations, the inputs and all but one long entry."""
     total = 10 * n + 10 * (1 << n) - 3
     for remaining in range(n):
-        low = 2 + 3 * remaining
-        high = low + (1 << remaining)
-        total += low + high + 8 + _digits(low) + _digits(high)
+        # The low router is always ``[1 (0)]``: two entries.
+        high = 2 + 3 * remaining + (1 << remaining)
+        total += 2 + high + 8 + _digits(2) + _digits(high)
     return {"S": total}
 
 
 def workspace_terms(n: int, _: str) -> dict[str, int]:
     """Price the permuted tape, final pointer and two written flags."""
     rows = 1 << n
-    fresh = 2 * n + 2
-    router_bits = sum(i.bit_length() for i in range(2, fresh))
+    # Every A_i is ``[1 (0)]``: ID 2 in n cells, then one ID per B_i.
+    fresh = n + 3
+    router_bits = 2 * n + sum(i.bit_length() for i in range(3, fresh))
 
     def price(row: int, prefix: int, zero: int, one: int) -> int:
         # A single one followed by zeros makes the larger zero ID prevalent.
@@ -38,7 +39,7 @@ def workspace_terms(n: int, _: str) -> dict[str, int]:
         price(rows - 1, n + router_bits, (fresh + 1).bit_length(), fresh.bit_length()),
     )
     for j in range(1, n):
-        second = 2 * j + 2
+        second = j + 3
         width = second.bit_length()
         routers = router_bits + fresh.bit_length() - width
         prefix = routers + j + (n - j) * width
