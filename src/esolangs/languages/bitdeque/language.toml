@@ -8,7 +8,7 @@ admitted = 2020-07-13T15:19:36-04:00
 [proof_status]
 labels = ["parameterized tree"]
 qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; a leaf drains the deque and leaves its answer"
-definitions = ["N = maximum nodes before the final level. S also counts repeated zero-edge pointers"]
+definitions = ["N = maximum nodes before the final level. S also counts repeated zero-edge pointers. D deducts short literal addresses"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 23, "7" = 21 }, source_units = 178 }
@@ -124,9 +124,9 @@ cases = [
     { through = 2, expression = "155" },
     { through = 3, expression = "266" },
     { through = 4, expression = "372" },
-    { expression = "126+20n+4digits(4n+20+2S)+(13+digits(4n+20+2S))S-N" },
+    { expression = "126+20n+4digits(4n+20+2S)+(13+digits(4n+20+2S))S-N-D" },
 ]
-source_terms = { names = ["N", "S"], provider = "esolangs.languages.bitdeque.proof_formulas:scaling_terms" }
+source_terms = { names = ["N", "S", "D"], provider = "esolangs.languages.bitdeque.proof_formulas:scaling_terms" }
 exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1

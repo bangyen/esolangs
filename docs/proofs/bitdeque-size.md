@@ -59,3 +59,34 @@ the bottom bodies. Deduct $13+d$ for the fresh zero literal. This gives
 $126+20n+4d+(13+d)S-N$. Direct bottom forms cost 67 characters together
 and use at most one literal, yielding a smaller bound for $n\ge3$.
 At five inputs the witness emits 564 characters and attains the bound.
+
+### Short literal addresses
+
+In the general form the first literal starts by address $4n+6$. The tree
+starts at $2n+6$ and its first descent costs at most two commands per input.
+Before the other literal appears, no nonconstant subtree has finished.
+Every such subtree reaches both outputs. Only the active path, the first
+literal body and repeated zero pointers to it can precede the second
+literal. Charging four commands per active node plus $n+4$ for the first
+literal gives address $7n+10$.
+
+At the caps, each literal occurs on $R$ edges counted as follows. Start
+with the two bottom masks. For each fully saturated parent layer with
+$C$ internal children, add $2C+2$. Either side may contain the literal,
+paired with any internal child or the other literal. A missing parent
+can remove at most one of these edges per literal. The same holds for
+a missing bottom mask. Other layers need contribute no edges to this count.
+
+Let $a$ and $b$ be the nonnegative digit savings for the first and second
+literal relative to $d$, capped so $a+b\le12+d$ by reducing $b$.
+Deduct $D=(R-1)a+Rb$ from the character bound. The first literal falls
+through once. If the second also falls through, the extra missing pointer
+saves $13+d$, covering its lost digit saving. Reducing a general layer's
+population saves at least $12+d$ per missing body after the neighboring
+pointer allowances are combined. Each absent bottom mask saves its body
+allowance of $23+2d$. Either saving covers both lost digit deductions.
+
+In direct form at least one literal is absent above the bottom, forcing at
+least $R-2$ missing general bodies. Before these missing bodies are counted,
+its bound is already $4n-11+3d$ below the general bound. This difference
+and the saved bodies cover $D$ since $a+2b\le3d$ and $a+b\le12+d$.

@@ -1,6 +1,7 @@
 """Named witnesses for the generated resource bounds."""
 
-from itertools import islice, product
+from collections.abc import Iterator
+from itertools import islice
 
 from tests.proofs._witnesses import _bitdeque_tokens, _bitdeque_worst
 
@@ -8,6 +9,15 @@ from tests.proofs._witnesses import _bitdeque_tokens, _bitdeque_worst
 def _named_witnesses(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     return (_bitdeque_worst(n), _bitdeque_tokens(n)) if n >= 3 else ()
+
+
+def _late_pairs(order: list[int]) -> Iterator[tuple[int, int]]:
+    """Use both directions between late targets before admitting an earlier one."""
+    for index, target in enumerate(order):
+        for previous in order[:index]:
+            yield previous, target
+            yield target, previous
+        yield target, target
 
 
 def _pointer_table(n: int) -> str:
@@ -29,7 +39,7 @@ def _pointer_table(n: int) -> str:
         used = set(pairs)
         rest = (
             (i, j)
-            for i, j in product(order, repeat=2)
+            for i, j in _late_pairs(order)
             if (i, j) not in used and not (i == j >= children)
         )
         pairs.extend(islice(rest, parents - len(pairs)))

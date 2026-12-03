@@ -10,7 +10,7 @@
   "bfstack": "linear: worst 7T + 54n + 46 (n=3..8), 2333T/256 - 62 (n\u22659) characters",
   "bifunge": "linear: worst 8*2^\u230an/2\u230b*(15n+18*2^\u2308n/2\u2309) text cells; one rectangular tree and an input strip",
   "bit_tilde": "linear: worst 3T+19n+115 characters past n = 3: minority planting",
-  "bitdeque": "linear: at most 98 (n=1), 155 (n=2), 266 (n=3), 372 (n=4), 126+20n+4digits(4n+20+2S)+(13+digits(4n+20+2S))S-N (n\u22655) characters, exact n\u22645",
+  "bitdeque": "linear: at most 98 (n=1), 155 (n=2), 266 (n=3), 372 (n=4), 126+20n+4digits(4n+20+2S)+(13+digits(4n+20+2S))S-N-D (n\u22655) characters, exact n\u22645",
   "bitwise_cyclic_tag": "linear: worst 13T/2+2n+3 characters: seven per two-row cell, reads six a unit",
   "bleh": "linear: worst B-A-P-R characters, n=3..23; at most beyond",
   "blindfolded_arithmetic": "linear: worst 3T + 6\u2308T/3\u2309 + 48n + 47 characters: six an instruction",
