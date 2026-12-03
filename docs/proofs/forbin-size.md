@@ -98,24 +98,31 @@ after emitting its children. At that point any byte or block it could
 have referenced belongs to those x types or the two constants. Thus
 at least P=max(0,K−x−((x+2)²−2)) short shared nodes lie above the pair
 cut, and at least Q=max(0,P−((x+2)⁴−2)) lie above the next level.
-Their expansion saving is at least (g−a)P+2(c+g)Q: a four-position
-budget exceeds a two-position budget by 2(c+g). This replaces the
+Let p and q be the actual counts above the pair and quadruple cuts.
+Their expansion saving is at least (g−a)p+2(c+g)q: a four-position
+budget exceeds a two-position budget by 2(c+g). The p−q quadruple
+bodies each emit two children at the pair cut. A short call saves at
+least one character; an inline child saves its call allowance. These
+children range over at most (x+2)² types. Reserve two calls per type
+already charged to name spelling. At least 2max(0,p−q−(x+2)²)
+additional characters are saved. Decreasing the expansion coefficient
+of q by two lets us drop q inside this maximum; substituting P and Q
+then gives a lower bound on the total saving. This replaces the
 earlier repeat deduction at this cut. Minimize the sum with (2M−2)x
-over x=0..M−2. Between the two crossings where P and Q reach zero,
-the expression is concave, so integer endpoints suffice.
+over x=0..M−2. Between the square, doubled-square and fourth-power
+crossings the expression is concave, so integer endpoints suffice.
 
-Minimize over cuts. Maximize that bound over feasible w: S must be
-less than 2L+n+B+9 since the entire tree has fewer than 2L nodes.
-
-Outside the tree, the reads cost at most 17n+8. The register has
-at most 9B+12D+21 characters from the register count above. Both
-printers, main and separators fit within the remaining allowance in
-17n+12B+50D+200. Constants fit there as well. Taking the least of
-the five resulting ceilings and the literal-tree ceiling bounds the race.
+Outside the tree, count main, the reads, the register, both printers
+and their separators. Their full-support length is
+16n+64+max(0,n−51)+G plus one for each two-letter printer. Projection
+only shortens these lines, and constants also fit. For the short-name
+count only reserved words shorter than w consume slots below w.
+Taking the least of the five resulting ceilings and the literal-tree
+ceiling bounds the race.
 The new ceiling is strictly below the literal-tree ceiling throughout
 n=23..134.
 
-At n=23 the ceiling is 17,868,869 characters. An executed table reaches
+At n=23 the ceiling is 17,864,385 characters. An executed table reaches
 17,862,841. Order the bytes as 0,255,1,…,254. For each byte y in turn
 list the sixteen-bit words (x,y) for preceding bytes x, then (y,x) for
 x up to and including y. Pair each listed word with its cyclic

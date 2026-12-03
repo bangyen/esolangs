@@ -16,14 +16,15 @@ def _allocation_savings(
         return (
             (2 * children - 2) * x
             + (branch - wrapper) * above_pairs
-            + 2 * (call + branch) * above_quads
+            + (2 * (call + branch) - 2) * above_quads
+            + 2 * max(0, above_pairs - alphabet**2)
         )
 
     # Each piece is concave. Check the domain ends and both sides of
-    # the square and fourth-power crossings (alphabet = x+2).
+    # the square, doubled-square and fourth-power crossings (alphabet = x+2).
     root = isqrt(shared_names)
     candidates = {0, children - 2}
-    for crossing in (root, isqrt(root)):
+    for crossing in (root, isqrt(shared_names // 2), isqrt(root)):
         candidates.update(
             min(children - 2, max(0, crossing - offset)) for offset in range(5)
         )
@@ -42,7 +43,9 @@ def _tree_ceiling(n: int, depth: int, width: int, shared_names: int) -> int:
         positions = 1 << max(0, n - height)
         patterns = min(positions, (1 << (1 << height)) - 2)
         distinct += patterns
-        body = 2 * (1 << depth) + 11 if height == depth else guard + 2 * call
+        body = (
+            2 * (1 << depth) + 10 + (n >= 51) if height == depth else guard + 2 * call
+        )
         bodies += patterns * (body + wrapper)
         if height > depth:
             children = 1 << (1 << (height - 1))
@@ -72,19 +75,25 @@ def _shared_ceiling(n: int, depth: int) -> int:
     ceilings = []
     spelling_savings = 0
     while shorter < 2 * leaves + fixed_names:
-        shared_names = max(0, shorter - fixed_names)
+        reserved = sum(
+            len(word) < width for word in ("for", "in", "main", "out", "return")
+        )
+        shared_names = max(0, shorter - (n + block + 4 + reserved))
         # Each exhausted width band saves a character in the definition
         # and at least two calls for every shorter shared identifier.
         spelling_savings += 3 * shared_names
         ceilings.append(_tree_ceiling(n, depth, width, shared_names) - spelling_savings)
         shorter += 52**width
         width += 1
-    return 17 * n + 12 * block + 50 * depth + 200 + max(ceilings)
+    # The fixed lines include both printers. Projection only shortens
+    # the bit names, register and read targets.
+    printers = int(n + block + 2 >= 52) + int(n + block + 3 >= 52)
+    setup = 16 * n + 64 + max(0, n - 51) + printers + _register_size(n, min(n, depth))
+    return setup + max(ceilings)
 
 
-def scaling_terms(n: int, _: str) -> dict[str, int]:
+def _register_size(n: int, depth: int) -> int:
     """Price a register whose live prefix halves at each shift."""
-    depth = min(n, 3 + bisect_left((4, 7, 9, 11), n))
     block = 1 << depth
     high = n - depth
     # Cell names start at index n+2. Each live prefix pays one extra
@@ -92,7 +101,7 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
     short = max(0, 50 - n)
     first = min(depth + 1, max(1, short.bit_length()))
     shift_extras = 2 * block - (1 << first) - (depth - first + 1) * short
-    register = (
+    return (
         19
         + (n >= 51)
         + (n >= 50)
@@ -102,8 +111,13 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         + max(0, n - max(high, 51))
         + shift_extras
     )
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Price the register and the shared subtree bounds."""
+    depth = min(n, 3 + bisect_left((4, 7, 9, 11), n))
     return {
         "D": depth,
-        "G": register,
+        "G": _register_size(n, depth),
         "H": min(_shared_ceiling(n, d) for d in range(3, 8)),
     }
