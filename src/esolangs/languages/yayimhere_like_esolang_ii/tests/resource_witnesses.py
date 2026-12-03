@@ -8,6 +8,16 @@ def resource_tables(n: int) -> tuple[str, ...]:
     witnesses = tables + tuple(t.translate(flip) for t in tables)
     if n == 3:
         return (*witnesses, "01000110")
+    if 4 <= n <= 6:
+        path = "10010110"  # Cross 10 and 01, then reach output zero on 111.
+        sibling = _tables(3)[1]
+        if n == 6:
+            path = path + sibling + sibling + path
+        else:
+            path += sibling
+        if n >= 5:
+            path += _tables(n - 1)[1]
+        return (*witnesses, path)
     return witnesses
 
 

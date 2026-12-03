@@ -5,6 +5,25 @@ row 000. Enumerate the 256 eight-bit tables, generate each program and
 run all eight rows to halt, sampling WrittenState initially and after
 every step. All 2048 outputs agree with the selected table entries.
 
+At four inputs the maximum is 289391 bits, attained by 1001011000010110
+on row 0111. For every table and row, record the sequence of emitted
+selectors on the selected path, the bits each consumes, and the output
+leaf. Within each such group record the vector of unentered sibling
+lengths in path order (one per ordinary or crossed selector). Retain
+one representative of each componentwise maximal vector.
+
+The 1048576 pairs give 768 groups and 832 representatives. Run each
+representative to halt with WrittenState. Check the output and that the
+head never enters any unselected sibling's source interval. Each source
+character is one reverse-allocated node. Shortening a sibling can only
+lower addresses outside it and at its root, and all runtime addresses
+move down by the total removed length. The correspondence on these
+addresses is injective. Starting from the wrapper, each reduction thus
+reads the same opcode, preserves address equality, and writes the same
+node kinds and payloads with componentwise no larger references. The
+same registers change and the same input is consumed. Each component's
+peak bits can only decrease. This covers every discarded vector.
+
 For even `n≥80` let `k=n/2−1`, `b=n+8`, and
 `I=(n+1)bl(n)−2^bl(n)+2`. The maximum is
 `(14287+389n)b+79299+3869n/2+I` bits.
@@ -138,3 +157,45 @@ crossed root fits b−1 bits. Ordinary-then-crossed source sizes are at
 most 254577, 1013245, 4046633, 16178901 respectively, all below the
 b-bit threshold. The same finite sibling bounds as for odd n finish
 the ordinary cases.
+
+At five and six inputs extend the retained representatives at height
+n−1 by skip or ordinary selectors (both input bits), or at height n−2
+by a crossed selector (all four input pairs). Use the same enumeration
+as at four inputs for the height-three base. Each unentered sibling can
+now have maximum size: the three distinct maximum-size cyclic trees in
+resource_witnesses have the required height (at least three). An
+ordinary node excludes only the selected table and its swapped halves.
+A crossed node excludes only the selected table, since the maximum-size
+sibling is nonconstant. The chosen selector therefore emits as specified.
+This extends the componentwise dominance proof to every table at the
+next height, with 4032 and 19456 representatives respectively.
+
+Use lower bounds 312548 and 330321. First apply _workspace_bound to
+each representative's source length, retaining 2752 and 11904.
+For p ordinary, s skipped and c crossed selectors, let B be the bit
+length of the wrapped source length plus 7709+70p+31s+393c−1. Price
+15+14798+136p+58s+778c references at B bits, plus
+195+81491+795p+363s+3867c+n bits and the input indices (at most
+16 and 15 bits respectively). At least 7035 references are in the
+selected leaf; cap their width at the bit length of its last address
+plus one. Running the remaining 80 and 256 representatives gives the
+stated maxima. The five-input witness joins the four-input witness's
+first eight rows to a maximum-size right sibling at height three,
+then appends a maximum-size sibling at height four, taking row 00111.
+At six inputs use a zero route into two crossed 11 routes and a final
+ordinary one; choose the maximum-size unselected sibling at each level.
+
+At eight inputs the two-zero witness costs 379291 bits. The k=2 argument
+for even arities applies: the crossed-root and ordinary-then-crossed
+unwrapped size ceilings are 42923 and 64587, and the two ordinary right
+siblings with suffix allowance have size at most 64994, below 65536.
+Only the k+1=3 crossing case needs a sharper price. Its unwrapped source
+is at most 59599. At leaf entry there are at most 60924 nodes, counting
+the wrapper, four initial nodes, two ordinary selectors and three crossed
+pairs. Price every reference at 16 bits initially. Run each opaque leaf
+as in the fragment test, relocating its first fresh node to 60924.
+Only 2365 graph references for zero and 2328 for one then need a 17th
+bit. Earlier allocations can only lower these counts. Allow 15 further
+bits for the head, tail and arguments. The 16-bit ceiling
+(14813+136·8+506·3)16+81686+796·8+2277·3+22, plus 2365+15,
+is 375991 bits, below the witness.

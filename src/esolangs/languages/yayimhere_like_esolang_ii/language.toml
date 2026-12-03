@@ -111,14 +111,17 @@ cases = [
     { through = 1, expression = "240169" },
     { through = 2, expression = "258009" },
     { through = 3, expression = "272669" },
+    { through = 4, expression = "289391" },
+    { through = 5, expression = "312548" },
+    { through = 6, expression = "330321" },
     { expression = "P" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 7]
+exact = true
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1,2,3,7, and n≥9" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 15475, "1" = 15475, "2" = 15475, "3" = 15475, "4" = 15560, "5" = 15560, "6" = 15645, "7" = 15559 }, source_units = 1593 }

@@ -61,16 +61,14 @@ def _workspace_bound(n: int, length: int) -> int:
     return peak
 
 
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Price the root cases at this program's length."""
-    bound = _workspace_bound(n, len(program))
-    if n % 2 and n >= 7:
-        bound = min(bound, _two_zero_maximum(n, (n - 3) // 2))
-    elif n >= 10:
-        # See docs/proofs/yayimhere-workspace.md for the attaining path.
-        maximum = max(_even_maximum(n), _two_zero_maximum(n, n // 2 - 2))
-        bound = min(bound, maximum)
-    return {"P": bound}
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Return the all-table workspace maximum; P is used from seven inputs."""
+    if n <= 6:
+        return {"P": (240169, 258009, 272669, 289391, 312548, 330321)[n - 1]}
+    maximum = _two_zero_maximum(n, (n - 3) // 2)
+    if n % 2 == 0:
+        maximum = max(maximum, _even_maximum(n))
+    return {"P": maximum}
 
 
 def _even_maximum(n: int) -> int:
