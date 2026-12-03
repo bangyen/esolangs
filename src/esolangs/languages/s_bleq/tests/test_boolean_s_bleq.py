@@ -200,6 +200,26 @@ def test_answer_routes_jump_to_loaded_instructions(build) -> None:
         assert io.reads == 3
 
 
+@pytest.mark.parametrize("n", range(1, 20))
+def test_parity_attains_tree_execution_bound(n: int) -> None:
+    table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
+    program = boolean.s_bleq(table)
+    # The root takes the non-fallthrough edge, then every shared fallthrough.
+    longest = 0
+    for first, rest in (("1", "0"), ("0", "1")):
+        row = first + rest * (n - 1)
+        io = ScriptedIO(row)
+        machine = _Machine(program, io)
+        steps = 0
+        while not machine.halted:
+            machine.step()
+            steps += 1
+            assert steps <= 3 * n + 3
+        assert io.getvalue() == table[int(row, 2)]
+        longest = max(longest, steps)
+    assert longest == 3 * n + 3
+
+
 def test_packed_execution_bound_recognizes_the_emitted_cells() -> None:
     from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.s_bleq.proof_formulas import _packed_steps

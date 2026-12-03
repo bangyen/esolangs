@@ -102,6 +102,17 @@ bands = { "21" = "slow", "22" = "weekly", "23" = "weekly", "24" = "weekly", "25"
 
 [resource_evidence.execution]
 # Tree: an entry jump, n reads and at most n tests and n-1 relays, then print and halt.
+# Parity attains all n-1 relays in either polarity. Below the root each level
+# has two complementary residuals. From the second-placed residual its
+# fallthrough needs a relay to the second-placed child (including the leaf).
+# Take the root's branch and then fall through at every test.
+# The race keeps a tree through n=18 by direct check. Above that, the plain
+# parity tree has n reads, 2n-1 tests, n-1 relays and four leaf instructions.
+# Even with one target cell per test or relay, its compact image has fewer
+# than 24n+40 cells. Each takes at most n characters including its separator
+# (addresses below 24n+40, signed literals at least -49). The packed image
+# needs ceil(2^n/n) chunk cells alone. At n=19, n^2(24n+40) < 2^n and
+# the left side grows by at most (20/19)^3 per input, preserving the gap.
 # Packed global envelope: 8T+(7n+5)(⌊T/n⌋-1)+26n-7, attained with the last full chunk all ones.
 expression = "E+(1-K)*(3n+3)"
 source_terms = { names = ["K", "E"], provider = "esolangs.languages.s_bleq.proof_formulas:execution_terms" }
@@ -109,7 +120,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "instructions"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} through n=9, at most beyond. Packed route K costs E" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} on trees, attained by parity. Packed route K costs E" }
 
 [resource_evidence.workspace]
 expression = "P + bl(R) + bl(n)"
