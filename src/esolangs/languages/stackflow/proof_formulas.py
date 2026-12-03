@@ -102,6 +102,16 @@ def _rule_size(caps: list[int], split: int = -1, least: int = 0) -> int:
     return rules
 
 
+def _decimal_sum(last: int) -> int:
+    """Total decimal digits from one through last."""
+    total = 0
+    threshold = 1
+    while threshold <= last:
+        total += last - threshold + 1
+        threshold *= 10
+    return total
+
+
 def size_terms(n: int, _: str) -> dict[str, int]:
     """Bound copies and child mentions jointly where internal pairs run out."""
     # The finite-name estimate first beats the diagram estimate at 417.
@@ -110,23 +120,29 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         supply: int = sum(88**width for width in range(1, 64))
         reads = min(n, supply)
         digits = len(str(reads + 4))
-        # With k essential levels, at most 2*(supply-k) nodes belong
-        # to levels containing multiple nodes. A singleton parent cannot
-        # spell the same child on both sides: its input would be ignored.
-        # Each doubly defined child needs a left edge from a multi-node
-        # parent level, and each parent supplies only one such edge.
-        rule = 39 + 3 * 63 + digits
-        per_read = 85 + 2 + 2 * (digits - 1)
+        extra: int = sum((width - 1) * 88**width for width in range(1, 64))
 
-        def variable(k: int) -> int:
-            copies = supply + min(supply - 1, 2 * (supply - k))
-            return copies * rule + k * per_read
+        def price(k: int) -> int:
+            # The root and the first two names below it each lack a copy
+            # (or follow the single child until the first fork). Each double
+            # needs a left edge from a multi-node level. Its last such level
+            # has at most one double below it, wasting at least one edge.
+            # A chain, including a diagram of fewer than three nodes, fits S.
+            copies = max(supply, min(2 * supply - 3, 3 * supply - 2 * k - 1))
+            # Most frequent names receive the shortest widths. Their mean
+            # extra width per mention is at most the unweighted pool mean.
+            spelling = (3 * copies + 1) * extra // supply
+            # Each essential level spells its own read stack at least once.
+            rules = copies * (42 + digits) - k * digits + _decimal_sum(k + 2) - 2
+            headings = 2 * (_decimal_sum(k + 4) - k - 4)
+            return rules + spelling + 85 * k + 2 * (k + 3) + headings
 
-        # The slope changes sign at (supply+1)/2; price its two neighbors.
-        middle = (supply + 1) // 2
-        peak = max(variable(min(reads, middle)), variable(min(reads, middle + 1)))
-        fixed = 252 + 62 + 4 * n + 6 + 8 * (digits - 1)
-        return {"S": fixed + 4 * (26 + 2 * digits) + peak}
+        # Before rounding the spelling cost, each side of the copy-count
+        # breakpoint is convex (decimal sums have nondecreasing increments).
+        # Taking the floor preserves the endpoint upper bound.
+        middle = min(reads, supply // 2 + 1)
+        fixed = 252 + 4 * n + 4 * (26 + 2 * digits)
+        return {"S": fixed + max(price(0), price(middle), price(reads))}
     caps = level_caps(n)
     rules = _rule_size(caps)
     for h in range(1, n - 1):
