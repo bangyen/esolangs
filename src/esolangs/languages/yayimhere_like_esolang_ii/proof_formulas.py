@@ -57,10 +57,21 @@ def _workspace_bound(n: int, length: int) -> int:
             price(pairs, 34 + child, 78, 432, length),
         )
     for pairs, child in enumerate(grandchildren, start=1):
-        peak = max(peak, price(pairs, 497 + grandchildren[0] + child, 0, 0, length))
+        peak = max(peak, price(pairs, 497 + grandchildren[0] + child, 4, -4, length))
     return peak
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Price the root cases at this program's length."""
-    return {"P": _workspace_bound(n, len(program))}
+    bound = _workspace_bound(n, len(program))
+    if n >= 100 and n % 2 == 0:
+        # See docs/proofs/yayimhere-workspace.md for the attaining path.
+        bound = min(bound, _even_maximum(n))
+    return {"P": bound}
+
+
+def _even_maximum(n: int) -> int:
+    """Exact workspace at even arities from one hundred."""
+    width = n.bit_length()
+    indices = (n + 1) * width - (1 << width) + 2
+    return (14287 + 389 * n) * (n + 8) + 79299 + 3869 * (n // 2) + indices

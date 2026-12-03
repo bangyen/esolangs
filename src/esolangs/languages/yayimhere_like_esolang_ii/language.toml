@@ -117,7 +117,7 @@ exact = [1, 2]
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1,2. P prices first-branch address widths" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1,2 and even n≥100" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 15475, "1" = 15475, "2" = 15475, "3" = 15475, "4" = 15560, "5" = 15560, "6" = 15645, "7" = 15559 }, source_units = 1593 }

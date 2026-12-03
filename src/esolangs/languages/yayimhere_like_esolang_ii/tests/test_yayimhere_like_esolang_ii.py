@@ -95,6 +95,16 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
             )
             assert addresses <= refs
             assert fields - addresses <= fixed
+            if n == 2:
+                assert (
+                    sum(
+                        address < machine._source_nodes
+                        for node in added
+                        if node.op in ("^", "repeat")
+                        for address in (node.first, node.second)
+                    )
+                    >= 409
+                )
             assert machine._bytes == bits
             if children:
                 assert machine._nodes[machine._head].op == children[row]
@@ -161,19 +171,23 @@ def test_twelve_input_workspace_witness() -> None:
         machine.step()
         meter.sample(machine.workspace_snapshot())
     assert io.getvalue() == table[2047]
-    # 510 bits under the bound since the closed-form leaves (8674252ea).
+    # 434 bits under the bound after pricing the four wrapper references.
     assert meter.bits == 481651
-    assert workspace_terms(12, code)["P"] == 482161
+    assert workspace_terms(12, code)["P"] == 482085
     # The proof is monotone in the supplied length up to the generator maximum.
-    assert _workspace_bound(12, 2708 * 512 - 67) >= 482161
+    assert _workspace_bound(12, 2708 * 512 - 67) >= 482085
 
 
-def test_plain_root_copies_wrapper_address() -> None:
+@pytest.mark.parametrize(("crossed", "children"), [(False, "am"), (True, "amma")])
+def test_root_copies_wrapper_address(*, crossed: bool, children: str) -> None:
     from esolangs.languages.yayimhere_like_esolang_ii import generator as g
 
-    code = "^" + g._BEFORE + "a" + g._BETWEEN + "m" + g._AFTER + "i"
-    for bit, child in enumerate("am"):
-        machine = _Machine(code, ScriptedIO(chr(bit)))
+    root = (
+        g._CROSSED + "am" if crossed else g._BEFORE + "a" + g._BETWEEN + "m" + g._AFTER
+    )
+    for row, child in enumerate(children):
+        bits = chr(row // 2) + chr(row % 2) if crossed else chr(row)
+        machine = _Machine("^" + root + "i", ScriptedIO(bits))
         while machine._nodes[machine._head].op not in ("a", "m"):
             machine.step()
         assert machine._nodes[machine._head].op == child
@@ -186,3 +200,40 @@ def test_plain_root_copies_wrapper_address() -> None:
             )
             == 4
         )
+
+
+def test_even_workspace_witness_with_opaque_siblings() -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        _even_maximum,
+    )
+
+    n = 100
+    pairs = n // 2 - 1
+    plain = g._BEFORE + g._LEAVES[1] + g._BETWEEN + g._LEAVES[0] + g._AFTER
+    path = g._CROSSED * pairs + plain + "a" * pairs
+    code = "^" + g._BEFORE + path + g._BETWEEN + "a" + g._AFTER + "i"
+    io = ScriptedIO(chr(0) + chr(1) * (n - 1))
+    machine = _Machine(code, io)
+
+    # The full right sibling sets the width of every nonzero address on
+    # the selected path. Opaque markers leave the reductions unchanged.
+    def width(address: int) -> int:
+        return n + 8 if address else 1
+
+    head = arguments = tail = 0
+    while not machine.halted:
+        assert not any(machine._force)
+        head = max(head, width(machine._head))
+        arguments = max(arguments, sum(map(width, machine._args)))
+        if machine._tail is not None:
+            tail = max(tail, width(machine._tail))
+        machine.step()
+    graph = sum(
+        8 * len(op)
+        + max(1, payload.bit_length())
+        + (width(left) + width(right) if op in ("^", "repeat") else 2)
+        for op, left, right, payload in machine._nodes[machine._source_nodes :]
+    )
+    assert io.getvalue() == "0"
+    assert graph + head + arguments + tail + len(machine._bytes) == _even_maximum(n)
