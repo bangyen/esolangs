@@ -282,6 +282,14 @@ measurements, witnesses and reopening conditions for the older audits.
 
 - SMU's packed dictionary attains the size ceiling from ten inputs.
   [All-arity size proof](proofs/smu-size.md).
+- IEBEL's worst emitted size is 47, 74, 138 and 208 characters at one
+  through four inputs. For a linear lower bound at every larger arity,
+  take the smallest power of two `w` with `m = 2^n / w ≤ 2^w` and
+  concatenate the `w`-bit words 0 through `m-1`. The `m-1` prefix
+  decisions have distinct children at each level, so each emits a read
+  and a conditional jump to its own target. Those lines alone cost at
+  least `12(m-1) + Σ digits(i)` characters, summing from 2 through `m`.
+  Since `w < 2n`, this is Ω(2^n).
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. All-one inputs attain each named mask's two-bit peak. Its
   arity-only formulas give conservative ceilings.

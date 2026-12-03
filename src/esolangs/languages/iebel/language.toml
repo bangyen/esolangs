@@ -89,7 +89,23 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-qualitative = { growth = "linear", text = "one block per distinct subtable, jumps of log T digits" }
+# Two setup lines, at most two print/halt pairs, and one seven-character
+# read per block (newlines included). Each jump is five characters plus
+# its address; even the last line index is at most B+J+5. Drop the final
+# newline. Constants use at most 8n+6, below this bound.
+cases = [
+    { through = 1, expression = "47" },
+    { through = 2, expression = "74" },
+    { through = 3, expression = "138" },
+    { through = 4, expression = "208" },
+    { expression = "41+7B+(5+digits(B+J+5))J" },
+]
+source_terms = { names = ["B", "J"], provider = "esolangs.languages.iebel.tests.formulas:scaling_terms" }
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6, 8, 10]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. Exact through n=4" }
 
 [semantic_evidence]
 version = 1

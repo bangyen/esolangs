@@ -1,8 +1,11 @@
 """Tests for the IEBEL Boolean generator."""
 
+import pytest
+
 import esolangs
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
@@ -58,3 +61,30 @@ def _check_constants() -> None:
                     assert written.bits == 266 + commands.bit_length() + n.bit_length()
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("IEBEL") == 26774
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
+def test_exhaustive_size(n: int) -> None:
+    check_exhaustive_size("IEBEL", n)
+
+
+@pytest.mark.parametrize("n", [5, 6, 10, 15])
+def test_numbered_blocks_force_distinct_jumps(n: int) -> None:
+    from esolangs.languages.iebel.tests.resource_witnesses import numbered_blocks
+
+    table, count = numbered_blocks(n)
+    language = esolangs.Language("IEBEL")
+    program = language.generate(table)
+    targets = {
+        int(target)
+        for a, b, target in map(str.split, program.source.splitlines())
+        if a == "2" and b in {"1", "3"}
+    }
+    assert len(targets) >= count - 1
+    assert len(program.source) >= 12 * (count - 1) + sum(
+        len(str(i)) for i in range(2, count + 1)
+    )
+    width = len(table) // count
+    assert_saved_rows(
+        language, program, table, (0, width, 2 * width - 1, len(table) - 1)
+    )
