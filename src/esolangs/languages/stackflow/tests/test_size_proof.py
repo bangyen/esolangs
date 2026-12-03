@@ -182,3 +182,14 @@ def test_balanced_plateau_attains_spelling_ceiling() -> None:
             fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
             fixed += 4 * (26 + len(str(n + 3)) + len(str(n + 4)))
             assert len(stackflow(_cyclic_table(sizes))) == fixed + _rule_size(sizes)
+
+
+def test_plateau_crosses_three_character_names() -> None:
+    sizes = [2, 14, *([47] * 167), 32, 16, 8, 4, 2, 1]
+    copies = [2 * min(c, p) for c, p in pairwise(sizes)] + [1]
+    base = sum(r * (42 + len(str(h + 2))) for h, r in enumerate(copies, 1))
+    # The shortest names cover 16 bottom names and 72 of the 7755 sixes.
+    # At the next threshold the 96 longest names cover all twos and three fours.
+    second = (7755 - 72) * 6 + 34 * 5 + 30 * 4 + 93 * 2
+    third = 93 * 2 + 3 * 4
+    assert _rule_size(sizes) == base + second + third

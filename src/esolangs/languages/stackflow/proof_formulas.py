@@ -84,6 +84,14 @@ def _rule_size(caps: list[int], split: int = -1, least: int = 0) -> int:
         # Pad to the level cap, then balance the spelling counts. Moving
         # one use from a common name to a rarer one can only raise the
         # minimum naming cost, even when names from all levels compete.
+        slots = 1 << (n - h - 1)
+        if copies[h] + incoming >= 2 * slots:
+            # Each occurrence supports at most one definition and one
+            # incoming mention. Balance integer occurrences before doubling.
+            count, extra = divmod(slots, nodes)
+            frequencies[2 * count] += nodes - extra
+            frequencies[2 * count + 2] += extra
+            continue
         count, extra = divmod(copies[h] + incoming, nodes)
         frequencies[count] += nodes - extra
         frequencies[count + 1] += extra

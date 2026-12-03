@@ -163,3 +163,25 @@ level counts. The 2p−w doubly defined nodes at the last width-w
 level form the chosen prefix. The size certificate generates all 109
 profiles and compares each source length with the rule and spelling
 ceiling plus the stack headings, input slots and leaf rules.
+
+The same construction attains the fixed-profile character maximum with
+any number of width-w levels above three, up to the name supply.
+Each added level contributes w names with six mentions each: two
+definitions and four incoming mentions. Stack numbers are priced at
+their new heights. At the top of the plateau there are only 2p
+subtable occurrences. Each supports at most one definition and one
+incoming mention. Balancing the integer occurrences over w names
+before doubling therefore bounds the spelling price by 2p−w names
+at frequency four and the rest at two. The partial cyclic shift
+attains these frequencies. The level immediately below it attains
+the balanced counts by the even-then-odd ordering. All levels above
+the plateau have frequency two.
+
+At the bottom, all sixteen names on the two smallest levels have at
+least six mentions. The fourteen masks use all ordered pairs except
+the two constant masks. The width-w parents use only internal pairs
+among the fourteen children (14≤w<14²), including a full shift.
+Thus both levels attain their total mention allowances. Their sixteen
+names fit among the 88 shortest, even after balancing within each
+level, since every other name has at most six mentions. This proves
+attainment across every name-width threshold.
