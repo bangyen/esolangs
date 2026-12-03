@@ -35,6 +35,15 @@ For each, apply the canonical constant- and repeated-subtree rules
 ([CONTRIBUTING](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping))
 or state in its docstring the measurement showing they do not apply.
 
+## Distinctive-semantics re-audit
+
+The 66 first implementations admitted before 2026-11-22 passed the
+distinctive-semantics rule ([limitations](limitations.md#how-a-language-is-admitted))
+in one retroactive pass (e181e7171) that kept no per-language reasoning.
+For each, trace a worked example showing the constraint that changes how the
+generator's algorithm is built, and record a one-line verdict. A failure is
+removed with its membership diff in one commit.
+
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
