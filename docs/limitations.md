@@ -523,6 +523,13 @@ one reading. These are those choices.
   non-ASCII `ø`.  `^` answers the spec's `-1` at end of input, which
   the shell reaches by catching the port's `EOFError`: raising instead made
   the reference's own cat loop, which tests `^` against `-1`, a crash.
+  This interpreter gives bare variable references their numeric index in
+  bitwise operations. Ian Osgood's JavaScript interpreter pushes a string
+  key, so the generated parity idiom `+b&` yields 0 there.
+- Subleq input replaces the destination byte and falls through. Oleg
+  Mazonka's `sqrun` adds the input to the destination and conditionally
+  branches. Generated programs that reuse the input cell distinguish these
+  rules.
 - FRACTRAN has no I/O in the language, so this package reads the starting
   value from the source's first token and prints the value the run stops on.
   Prime-power products (`2^3*5` is 40) abbreviate starting values that would
@@ -575,6 +582,9 @@ one reading. These are those choices.
   if blank or a decimal integer, and only decimal `&#N;` unescapes. The
   stack array as an operand, a non-index store address and a load from an
   `undefined` source raise `HaltError`.
+  A blank line is opcode 0 in Chicken. None1's combined interpreter
+  auto-selects MiniChicken when the source contains no `chicken` token, so
+  a blank-line program returns `NaN` there.
 - Shakespeare's word lists are the SPL 1.2.1 lists as carried by shakespearelang
   1.0.0 (the original tarball was unfetchable), in `words.toml`; the
   Python package is a cross-check only. At most two characters stand on

@@ -20,17 +20,35 @@ answers, with a faulted copy as a positive control. Fix any generator form
 the interpreter rejects and record differing readings in the Decisions.
 Each install is a download: name it and get an OK first.
 
-Befunge, Boolfuck, Brainfuck, and /// each matched stdout on 3,144 cases
-at `9cb04f952`, with all four faulted programs detected. The corpus covered all truth tables
-through three inputs and 64 sampled four-input tables, with every row run.
-The outside runtimes were [bef 2.25](https://github.com/catseye/Befunge-93),
-[Hughes's impl2](https://samuelhughes.com/boof/impl2.cpp),
-[Müller's bfi](https://aminet.net/package/dev/lang/brainfuck-2), and
-[Mota's Slashes](https://github.com/CarlosLunaMota/Slashes).
+The corpus at `9cb04f952` ran every row of every truth table through
+three inputs and 64 sampled four-input tables. Each completed comparison
+detected a faulted program.
 
-Still open: Bitwise Cyclic Tag, Chicken, Cyclic tag, FALSE, Fish,
-FRACTRAN, INTERCAL, Malbolge, Piet, Shakespeare, Smallfuck, Subleq, Thue,
-Unary, Underload, Unlambda, Whitespace.
+- All 3,144 answers matched for Befunge ([bef 2.25](https://github.com/catseye/Befunge-93)),
+  Bitwise Cyclic Tag ([CosmicMan08](https://esolangs.org/wiki/Talk:Bitwise_Cyclic_Tag#Python_Interpreter)),
+  Boolfuck ([impl2](https://samuelhughes.com/boof/impl2.cpp)),
+  Brainfuck ([bfi](https://aminet.net/package/dev/lang/brainfuck-2)),
+  Cyclic tag ([wiki Python runner](https://esolangs.org/wiki/Talk:Bitwise_Cyclic_Tag#CT_in_python_3)),
+  Fish ([fishr](https://github.com/noirotm/fishr)),
+  FRACTRAN ([Richard Assar](https://github.com/richardassar/FRACTRAN)),
+  INTERCAL ([C-INTERCAL 0.25](https://github.com/graue/esofiles/tree/master/intercal/impl), Roman-numeral value),
+  Malbolge ([Olmstead](https://github.com/esovm/malbolge-1)),
+  Piet ([npiet 1.3f](https://www.bertnase.de/npiet/)),
+  Shakespeare ([shakespearelang](https://github.com/zmbc/shakespearelang)),
+  /// ([Slashes](https://github.com/CarlosLunaMota/Slashes)),
+  Smallfuck ([sf2tab](https://catseye.tc/node/Smallfuck.html)),
+  Thue ([esofiles](https://github.com/graue/esofiles/tree/master/thue/impl)),
+  Underload ([stringie](https://github.com/graue/esofiles/tree/master/underload/impl)),
+  Unlambda ([irori](https://github.com/irori/unlambda)),
+  and Whitespace ([Whitespace-JS](https://github.com/susisu/Whitespace-JS)).
+- Unary matched the halt outcome on all 36 admitted rows through two inputs
+  with [Hakerh400's decoder](https://github.com/Hakerh400/esolangs/tree/master/src/langs/unary)
+  and Müller's bfi. Nine two-input tables hit the generator's source cap.
+- Still open after comparison: Chicken (14 blank-program cases with
+  [None1](https://github.com/none-None1/Interpret-Esolangs-Online)),
+  FALSE (292 cases with [Osgood](https://www.quirkster.com/iano/js/false-js.html)),
+  and Subleq (1,234 cases with [Mazonka's sqrun](https://github.com/davidar/subleq/blob/master/thirdparty/sqrun.cpp)).
+  See the [Specification decisions](limitations.md#specification-decisions).
 
 ## Canonical rules for lookup generators
 
