@@ -15,16 +15,18 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1370, unit = "chars" }
+source = { value = 1379, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-29
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
-notes = "row blocks decoded by the first inputs: 1370 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8; the screen's forward decision graph took 9554 and its per-input string sweep 4572"
+notes = "row blocks decoded by the first inputs: 1379 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8; the screen's forward decision graph took 9554 and its per-input string sweep 4572"
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -49,7 +51,7 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1370
+size = 1379
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -101,8 +103,11 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 
 [resource_evidence.scaling]
 # Complete each dictionary by appending absent codes to its level:
-# earlier references never narrow. Frequency-ranked header widths peak
-# at equal counts. The race visits every depth whose alphabet fits.
+# earlier references never narrow. Tape codes follow first appearance:
+# each once, then every other cell on the widest. The race visits every
+# depth whose alphabet fits. From n=10 a random fill over the widest
+# depth-2 or depth-3 codes keeps the next level's pairs distinct; at
+# n=12..15 every fill tried lets deeper packing pay (best 0.7-7.5% under).
 # The witness balances both ways of halving the next level's distinct
 # blocks, saturating every earlier price. At that next level all lower
 # dictionaries remain full. In sorted order the two old entries paired
@@ -112,11 +117,11 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # at most one write, shorter than any full one-input dictionary.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]
 arities = [1, 2, 3, 4, 5, 6, 7, 10, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices full dictionaries and frequency-ranked tape codes" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=11 and at n=16. S prices full dictionaries and first-appearance tape codes" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }

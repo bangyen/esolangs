@@ -73,7 +73,7 @@ def _digits_through(last: int) -> int:
 
 
 def _packed_cost(m: int, depth: int) -> int:
-    """Price full dictionaries and equally frequent tape codes at this depth."""
+    """Price full dictionaries and first-appearance tape codes at this depth."""
     if not depth:
         return 265 + (2 << m)
     counts = [1 << (1 << level) for level in range(depth + 1)]
@@ -91,7 +91,10 @@ def _packed_cost(m: int, depth: int) -> int:
         if level < depth:
             rules += 6 * count + 2 * width  # B crosses every lower code.
     cells = 1 << (m - depth)
-    return rules + cells + cells // counts[depth] * widths[depth]
+    # Tape codes follow first appearance: each code once, then every other
+    # cell on the widest, 2 + counts[depth] - 1.
+    widest = len(str(1 + counts[depth]))
+    return rules + cells + widths[depth] + (cells - counts[depth]) * widest
 
 
 def full_depth(m: int) -> int:

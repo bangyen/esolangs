@@ -17,12 +17,12 @@ inessential input is erased unread behind a ``3`` cell.
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks; d
     covers all alphabets that fit, then deepens while the program shrinks: O(T);
-    n=4 parity: 341 chars, n=6 parity: 409 chars, n=10 random 1847: 1,370 chars
+    n=4 parity: 341 chars, n=6 parity: 409 chars, n=10 random 1847: 1,379 chars
 
 Decisions:
     The screen's forward decision graph (n+1 steps) measured 9,554 chars
     at n=10 and its string table swept per input 4,572; size comes first.
-    Blocks decode in their own levels ([ablations.blocks_20261129]: 1370
+    Blocks decode in their own levels ([ablations.blocks_20261129]: 1379
     chars, against 2369 unpacked).
 """
 
@@ -94,10 +94,7 @@ def _program(
     blocks: _Blocks, cells: list[int], depth: int, *, skips: bool
 ) -> tuple[str, str]:
     """Return the table cells and the rules for a tape of depth-``depth`` blocks."""
-    counts: dict[int, int] = {}
-    for block in cells:
-        counts[block] = counts.get(block, 0) + 1
-    levels = [sorted(counts, key=lambda b: -counts[b])]
+    levels = [list(dict.fromkeys(cells))]
     for _ in range(depth):
         below = dict.fromkeys(h for b in levels[-1] for h in blocks.halves[b])
         levels.append(list(below))

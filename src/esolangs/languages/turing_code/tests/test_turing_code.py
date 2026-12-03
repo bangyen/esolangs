@@ -104,7 +104,7 @@ def test_decode_widens_the_live_tape() -> None:
         machine.step()
         written.sample(machine.workspace_snapshot())
     # Mid-decode, the live tape costs one more bit than its initial contents.
-    assert written.bits == 578
+    assert written.bits == 579
     assert workspace_terms(7, template.source)["W"] == written.bits
 
 
