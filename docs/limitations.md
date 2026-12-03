@@ -490,7 +490,11 @@ halting block's parity as the answer, 14 of the 16 two-input tables were
 reached; XOR and XNOR were not, for any block 0 up to 18 bits or block 1 up
 to 13 bits. With the first bit of block 1 at halt as the answer, block 0
 `1011011011111 x2 1` and block 1 `x1 011011111` compute x1 XOR x2: on
-x1 = 0 the run halts with `x2` still first, on x1 = 1 it negates it.
+x1 = 0 the run halts with `x2` still first, on x1 = 1 it negates it. That
+halt jumps to block -1, which the page never defines. The gadget does not
+compose: each input is embedded once and copies only by re-running its
+block, a block replays from its front so a loop cannot walk a static table,
+and each block a bit moves triples it, so half-selection costs about 6^n.
 [BitPush revision 174603](https://esolangs.org/w/index.php?title=BitPush&oldid=174603)
 
 The detailed optimization, scaling and curation audits are archived at

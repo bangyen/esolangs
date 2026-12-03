@@ -20,7 +20,8 @@ in [limitations](limitations.md#curation), with the outside-implementation
 check across every revision. Every page through 2026-12-02 is screened,
 uncategorized articles included.
 
-BitPush has its XOR gadget: read the first bit of block 1 at halt, and a
-24-bit program negates `x2` exactly when `x1` is 1
-([limitations](limitations.md#rejected-and-deferred-candidates)). Build the
-interpreter and a linear generator on that readout.
+BitPush stays deferred: its XOR gadget is a fixed 2-input program, and no
+table construction is known
+([limitations](limitations.md#rejected-and-deferred-candidates)). Admit it on
+an executed O(T) or O(T*n) generator that uses neither block -1 nor cut-off
+instructions.
