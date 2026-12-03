@@ -16,8 +16,8 @@ inessential input is erased unread behind a ``3`` cell.
 
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks; d
-    deepens while that shrinks the program: O(T);
-    n=4 parity: 341 chars, n=10 random 1847: 1,370 chars
+    covers all alphabets that fit, then deepens while the program shrinks: O(T);
+    n=4 parity: 341 chars, n=6 parity: 409 chars, n=10 random 1847: 1,370 chars
 
 Decisions:
     The screen's forward decision graph (n+1 steps) measured 9,554 chars
@@ -184,18 +184,22 @@ def _layout(truth_table: str) -> TemplateLayout:
     cells = [int(row) for row in rows]
     depth = 0
     table, rules = _program(blocks, _bit_reversed(cells, m), 0, skips=skips)
-    # Deepen while it shrinks the program; each depth halves the cells, so
-    # the attempts cost O(T) together.
+    best_table, best_rules = table, rules
+    # Try every block alphabet that can fit on the tape. Past that point
+    # a new level must pay for itself before trying another.
     while depth < m:
         half = len(cells) // 2
         deeper = [blocks.join(cells[i], cells[i + half]) for i in range(half)]
         packed, packed_rules = _program(
             blocks, _bit_reversed(deeper, m - depth - 1), depth + 1, skips=skips
         )
-        if len(packed) + len(packed_rules) >= len(table) + len(rules):
+        length = len(packed) + len(packed_rules)
+        if length < len(best_table) + len(best_rules):
+            best_table, best_rules = packed, packed_rules
+        if (1 << (depth + 1)) > m - depth - 1 and length >= len(table) + len(rules):
             break
         depth, cells, table, rules = depth + 1, deeper, packed, packed_rules
-    tokens.append(f"{_MARK},{table}{_END}]\nset state R\n{rules}")
+    tokens.append(f"{_MARK},{best_table}{_END}]\nset state R\n{best_rules}")
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 

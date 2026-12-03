@@ -106,3 +106,23 @@ def test_decode_widens_the_live_tape() -> None:
     # Mid-decode, the live tape costs one more bit than its initial contents.
     assert written.bits == 578
     assert workspace_terms(7, template.source)["W"] == written.bits
+
+
+def test_four_row_blocks_can_win_after_a_pair_tie() -> None:
+    from esolangs import Language
+
+    # All four pair types make the first packing tie at 441 chars.
+    # Two four-row masks still save sixteen characters at the next depth.
+    table = "".join(
+        str(((5, 6)[suffix.bit_count() % 2] >> bit) & 1)
+        for bit in range(4)
+        for suffix in range(16)
+    )
+    language = Language("Turing Code")
+    template = language.generate(table)
+    assert len(template.source) == 425
+    for row, expected in enumerate(table):
+        io = ScriptedIO()
+        source = language.instantiate(template, list(map(int, f"{row:06b}"))).source
+        run(source, io)
+        assert io.getvalue().strip() == ("[1]" if expected == "1" else "[]")

@@ -61,3 +61,62 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     # cells. Every run reaches the end address and writes a one-character state.
     fixed = sum(_width(i) for i in range(marker, end + 1)) + 8
     return {"W": fixed + best + _width(end) + 8}
+
+
+def _digits_through(last: int) -> int:
+    total = last + 1
+    power = 10
+    while power <= last:
+        total += last - power + 1
+        power *= 10
+    return total
+
+
+def _packed_cost(m: int, depth: int) -> int:
+    """Price full dictionaries and equally frequent tape codes at this depth."""
+    if not depth:
+        return 265 + (2 << m)
+    counts = [1 << (1 << level) for level in range(depth + 1)]
+    # True is code 1. The top alphabet starts at 2, then its children,
+    # with false last. A full level contains every ordered child pair.
+    end = 2 + sum(counts[1:])
+    widths = [1 + len(str(end))]
+    for count in counts[1:]:
+        widths.append(_digits_through(end - 1) - _digits_through(end - count - 1))
+        end -= count
+    rules = 265 + 6 * (widths[0] - 2)
+    for level in range(1, depth + 1):
+        count, width = counts[level], widths[level]
+        rules += 12 * count + 2 * width + 2 * counts[level - 1] * widths[level - 1]
+        if level < depth:
+            rules += 6 * count + 2 * width  # B crosses every lower code.
+    cells = 1 << (m - depth)
+    return rules + cells + cells // counts[depth] * widths[depth]
+
+
+def full_depth(m: int) -> int:
+    """Largest depth whose complete alphabet fits at least once."""
+    depth = 0
+    while 1 << (depth + 1) <= m - depth - 1:
+        depth += 1
+    return depth
+
+
+def size_and_inputs(n: int) -> tuple[int, int]:
+    """Maximum size and the projected input count that attains it."""
+    return max(
+        (
+            36
+            + 2 * n
+            + 2 * (n - m)
+            + 51 * (m < n)
+            + min(_packed_cost(m, d) for d in range(full_depth(m) + 1)),
+            m,
+        )
+        for m in range(1, n + 1)
+    )
+
+
+def size_terms(n: int, _: str) -> dict[str, int]:
+    """Return the attained upper envelope across input projections."""
+    return {"S": size_and_inputs(n)[0]}

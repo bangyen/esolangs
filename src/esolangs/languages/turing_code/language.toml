@@ -38,6 +38,14 @@ scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
 
 [[evidence.anchors]]
+arity = 6
+rule = "parity"
+size = 409
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.turing_code.generator:turing_code_request"
+
+[[evidence.anchors]]
 arity = 10
 rule = "random"
 seed = 1847
@@ -92,15 +100,23 @@ unit = "bits"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. W prices the widest live tape, head and state" }
 
 [resource_evidence.scaling]
-# Blocks are packed only when the program shrinks, so the unpacked
-# program bounds it: 2^(m+1)+2n+301 chars for m essential inputs, and a
-# marker per inessential one adds 2(n-m)+51; m = n-1 and m = n both fit.
-expression = "2^(n+1)+2n+354"
-exact = false
-arities = [1, 2, 3, 4, 5]
+# Complete each dictionary by appending absent codes to its level:
+# earlier references never narrow. Frequency-ranked header widths peak
+# at equal counts. The race visits every depth whose alphabet fits.
+# The witness balances both ways of halving the next level's distinct
+# blocks, saturating every earlier price. At that next level all lower
+# dictionaries remain full. In sorted order the two old entries paired
+# with new code i have codes <= 2i+1 (hence at most one more digit).
+# Two new rules each repeat i and more than cover those two digits
+# and the lost comma. Constant programs use only two erase rules and
+# at most one write, shorter than any full one-input dictionary.
+expression = "S"
+source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 10, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices full dictionaries and frequency-ranked tape codes" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
