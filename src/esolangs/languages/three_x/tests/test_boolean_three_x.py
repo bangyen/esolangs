@@ -13,6 +13,7 @@ from esolangs.languages.three_x.generator import (
     _gain,
     _Kind,
     _shared_blocks,
+    _three_x_build,
     _three_x_emit,
     _three_x_ordered,
     _Top,
@@ -66,37 +67,27 @@ def _evaluate(code: str) -> Fraction:
     return value
 
 
+def _tree(table: str) -> str:
+    n = len(table).bit_length() - 1
+    essential = boolean.essential_inputs(table, n)
+    return _three_x_build(
+        boolean.read_at(table, essential, n), tuple(range(n)), essential, n
+    )
+
+
 class TestThreeX:
-    def test_identity_program_structure(self) -> None:
-        """The 01 table reads a bit and stores it before printing."""
+    def test_stack_lookup_reads_projected_inputs(self) -> None:
         assert_analysis_complement("3x", "read_at")
-        for table in ("01", "0110"):
+        for table in ("01", "0110", "0011", "00010111"):
             program = boolean.three_x(table)
-            assert program.startswith("?")
-            assert program.endswith("!")
-            assert ("(" in program) == (table == "0110")
+            assert program.startswith("3333xv")
+            assert program.count("?") == len(table).bit_length() - 1
+            assert evaluate_generated("3x", table) == table
 
-    def test_reordering_only_shrinks(self) -> None:
-        """No table comes out longer than the identity order's program."""
-        for i in range(256):
-            table = format(i, "08b")
-            identity = _three_x_ordered(table, (0, 1, 2))
-            assert len(boolean.three_x(table)) <= len(identity)
-
-    def test_unimproved_tables_keep_their_emission(self) -> None:
-        """A table no reorder helps emits exactly what it emitted before."""
-        for table in ("01101001", "00000001"):
-            assert boolean.three_x(table) == _three_x_ordered(table, (0, 1, 2))
-
-    def test_reads_stay_in_stream_order(self) -> None:
-        """Only the store target moves, so the input stream is consumed the same."""
-        table = "00010111"
-        for perm in ((0, 1, 2), (2, 1, 0), (1, 2, 0)):
-            program = _three_x_ordered(table, perm)
-            head = program[: program.index("(")] if "(" in program else program
-            assert head.count("?") == 3
-            # the reads are the first thing the program does
-            assert program.startswith("?")
+    def test_race_keeps_shorter_conjunction_tree(self) -> None:
+        table = "0" * 1023 + "1"
+        assert boolean.three_x(table) == _tree(table)
+        assert len(boolean.three_x(table)) == 472
 
     def test_every_input_order_computes_the_table(self) -> None:
         """The permuted build computes the original table on the original stream."""
@@ -123,7 +114,7 @@ class TestThreeX:
 
     def test_uses_input_variables(self) -> None:
         """Each input bit is read into a distinct variable."""
-        program = boolean.three_x("0001")
+        program = _tree("0001")
         assert program.count("?") == 2
         assert "333x" in program  # the constant-0 encoding appears
         assert "3333x3x" in program  # the constant-1 encoding appears
@@ -139,14 +130,14 @@ class TestThreeX:
         """Differing combos share prefix guards instead of repeating them."""
         # top-half n=5: 16 zero-rows all share MSB=0.  A full tree has
         # 31 guard nodes; independent chains would emit 16 * 5 = 80.
-        program = boolean.three_x("0" * 16 + "1" * 16)
+        program = _tree("0" * 16 + "1" * 16)
         assert program.count("(") < 40
 
     def test_deep_names_keep_full_tree_growth_linear(self) -> None:
         """The shortest variable names sit at the most repeated depths."""
         parity7 = "".join(str(i.bit_count() & 1) for i in range(2**7))
         parity8 = "".join(str(i.bit_count() & 1) for i in range(2**8))
-        assert len(boolean.three_x(parity8)) < 2 * len(boolean.three_x(parity7))
+        assert len(_tree(parity8)) < 2 * len(_tree(parity7))
 
     def test_constants_are_distinct_grammar_programs(self) -> None:
         """Every key is a ``3 | C C C x`` program; no two share a value."""
@@ -189,7 +180,7 @@ class TestThreeX:
     def test_bit_copies_replace_a_guarded_pair(self) -> None:
         """A subtree that *is* one of its bits collapses to one write."""
         # The identity on input 1 at n=2: no guard, one copy of the stored bit.
-        program = boolean.three_x("0011")
+        program = _tree("0011")
         assert "(" not in program
 
     def test_repeated_blocks_are_written_once(self) -> None:
@@ -198,7 +189,7 @@ class TestThreeX:
 
         a, b = "0010110111010001", "1101001000101110"
         table = a + a + b + a
-        program = boolean.three_x(table)
+        program = _tree(table)
         plain = _three_x_emit(table, tuple(range(6)), list(range(6)), 6, ())
         assert len(program) < 0.9 * len(plain)
         for combo in range(64):
@@ -213,65 +204,26 @@ def test_three_x_keys_fit_their_bound() -> None:
         assert state_bits(_evaluate(_constant(i - 1)), {}) <= _key(i), i
 
 
-def _octet_prices(states: tuple[str, ...]) -> dict[str, int]:
-    prices: dict[str, int] = {}
-    for mask, state, top in itertools.product(range(256), states, _Top):
-        emitter = _Emitter(f"{mask:08b}", [0, 1, 2], ())
-        emitter.top = top
-        emitter.build(0, 8, 0, (state,))
-        cost = 0
-        for piece in emitter.pieces:
-            if piece.kind is _Kind.TEXT:
-                cost += len(piece.text)
-            elif piece.kind is _Kind.RESULT:
-                cost += 1
-            else:
-                assert piece.kind is _Kind.BIT
-                cost += len(_constant(3 - piece.depth))
-        octet = emitter.table
-        prices[octet] = max(cost, prices.get(octet, 0))
-    return prices
-
-
-def test_plain_octet_body_ceiling() -> None:
-    prices = _octet_prices(("", "0", "1"))
-    assert max(prices.values()) == 87
-    assert max(_octet_prices(("1",)).values()) == 85
-    contenders = [octet for octet, price in prices.items() if price >= 86]
-    assert len(contenders) == 2
-    finalists = itertools.product(contenders, repeat=4)
-    assert max(len(boolean.three_x("".join(parts))) for parts in finalists) == 546
-
-
-@pytest.mark.slow
-def test_six_input_octet_ceiling() -> None:
-    first = _octet_prices(("1",))
-    rest = _octet_prices(("", "0", "1"))
-
-    def candidates(prefix: str, budget: int):
-        if len(prefix) == 64:
-            yield prefix
-            return
-        for octet, cost in (rest if prefix else first).items():
-            loss = 87 - cost
-            if loss > budget:
-                continue
-            table = prefix + octet
-            # Equal halves fold away at least one whole octet allowance.
-            if any(
-                len(table) % (2 * width) == 0
-                and table[-2 * width : -width] == table[-width:]
-                for width in (8, 16, 32)
-            ):
-                continue
-            yield from candidates(table, budget - loss)
-
-    # Beating 972 leaves at most nine characters of the 982 budget unused.
-    count = longest = 0
-    for table in candidates("", 9):
-        count += 1
-        longest = max(longest, len(boolean.three_x(table)))
-    assert (count, longest) == (136640, 957)
+def test_witness_octet_price_floors() -> None:
+    """Relax every key to one character and take the cheapest entering state."""
+    for period, expected in (("1110100", 243), ("0001011", 294)):
+        prices = []
+        for phase in range(7):
+            octet = (period * 2)[phase : phase + 8]
+            costs = []
+            for top, state in itertools.product(_Top, ("", "0", "1")):
+                emitter = _Emitter(octet, [0, 1, 2], ())
+                emitter.top = top
+                emitter.build(0, 8, 0, (state,))
+                costs.append(
+                    sum(
+                        len(p.text) if p.kind is _Kind.TEXT else 1
+                        for p in emitter.pieces
+                    )
+                )
+            prices.append(min(costs))
+        assert sum(prices) == expected
+        assert max(prices) <= 56
 
 
 @pytest.mark.parametrize(
@@ -286,7 +238,7 @@ def test_six_input_octet_ceiling() -> None:
     ],
 )
 def test_block_sharing_sizes(table: str, size: int) -> None:
-    assert len(esolangs.generate("three_x", table).source) == size
+    assert len(_tree(table)) == size
 
 
 def _check_constants() -> None:
@@ -331,14 +283,14 @@ def test_initial_shared_block_and_ignored_inputs_execute(
                 run(program, io)
                 assert (io.getvalue(), io.reads, io.input_num()) == (expected, n, 7)
 
-    shared = boolean.three_x(core)
+    shared = _tree(core)
     monkeypatch.setattr(
         boolean,
         "subtree_ids",
         lambda table: [[0] * (1 << d) for d in range(len(table).bit_length())],
     )
     assert boolean._shared_blocks(core, 5) == ()
-    assert len(boolean.three_x(core)) > len(shared)
+    assert len(_tree(core)) > len(shared)
     assert evaluate_generated("3x", core) == core
 
 

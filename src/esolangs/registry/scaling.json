@@ -83,7 +83,7 @@
   "suffolk": "linear: worst 9T+52n+484+n(n-1)/2 (n=4..6), 289T/32+n\u00b2+70n+352 (n=7..10), (17T+316n+482)/2+234 (n=11..12), (17T+316n+482)/2+226 (n\u226513) characters",
   "super_snusp": "linear: worst digits(2^(T-1))+8n+19 cells: one row",
   "taglate": "linear: worst 3T+12n\u00b2+17n+12 characters past n = 2: nibble leaves",
-  "three_x": "linear: at most 52 (n=1), 102 (n=2), 181 (n=3), 314 (n=4), 547 (n=5), 972 (n=6), 61T/8+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+3 (n\u22657) characters; exact n=1..6",
+  "three_x": "linear: worst 24 (n=1), 40 (n=2), 2T+11n+11 (n\u22653) characters, reverse stack lookup",
   "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n\u22657) characters; pairs pack from n = 7",
   "trml": "linear: worst 148+2n (n=1..5), 146+2T+2n (n\u22656) characters for the largest emitted tree",
   "tubes": "linear: worst 3max(2T, T + 3n + 4) cells",

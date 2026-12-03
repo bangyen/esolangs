@@ -6,18 +6,18 @@ backlinks = 5
 admitted = 2026-08-13T16:00:01-04:00
 
 [proof_status]
-labels = ["tree"]
-qualification = "—"
+labels = ["finite lookup"]
+qualification = "Set inputs pop their row weights from the reversed table. Structured tables can use the shared tree."
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 108, "1" = 108, "2" = 108, "3" = 108, "4" = 118, "5" = 118, "6" = 132, "7" = 132 }, source_units = 132 }
-"00001100" = { commands_by_row = { "0" = 79, "1" = 79, "2" = 79, "3" = 79, "4" = 92, "5" = 92, "6" = 102, "7" = 102 }, source_units = 102 }
-"00110110" = { commands_by_row = { "0" = 112, "1" = 112, "2" = 112, "3" = 112, "4" = 129, "5" = 129, "6" = 142, "7" = 152 }, source_units = 152 }
-"0110" = { commands_by_row = { "0" = 82, "1" = 82, "2" = 92, "3" = 102 }, source_units = 102 }
-"01101001" = { commands_by_row = { "0" = 121, "1" = 121, "2" = 131, "3" = 141, "4" = 140, "5" = 150, "6" = 161, "7" = 181 }, source_units = 181 }
-"0110100110010110" = { commands_by_row = { "0" = 166, "1" = 166, "2" = 176, "3" = 186, "4" = 185, "5" = 195, "6" = 206, "7" = 226, "8" = 194, "9" = 204, "10" = 215, "11" = 235, "12" = 230, "13" = 250, "14" = 272, "15" = 312 }, source_units = 312 }
-"1101001101101101" = { commands_by_row = { "0" = 156, "1" = 156, "2" = 170, "3" = 170, "4" = 167, "5" = 167, "6" = 181, "7" = 181, "8" = 182, "9" = 182, "10" = 209, "11" = 219, "12" = 203, "13" = 203, "14" = 244, "15" = 254 }, source_units = 254 }
-"11111110" = { commands_by_row = { "0" = 99, "1" = 99, "2" = 99, "3" = 99, "4" = 106, "5" = 106, "6" = 116, "7" = 132 }, source_units = 132 }
+"00000001" = { commands_by_row = { "0" = 32, "1" = 38, "2" = 40, "3" = 46, "4" = 41, "5" = 47, "6" = 49, "7" = 55 }, source_units = 55 }
+"00001100" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 33, "3" = 33, "4" = 35, "5" = 35, "6" = 41, "7" = 41 }, source_units = 41 }
+"00110110" = { commands_by_row = { "0" = 35, "1" = 41, "2" = 43, "3" = 49, "4" = 44, "5" = 50, "6" = 52, "7" = 58 }, source_units = 58 }
+"0110" = { commands_by_row = { "0" = 25, "1" = 31, "2" = 33, "3" = 39 }, source_units = 39 }
+"01101001" = { commands_by_row = { "0" = 35, "1" = 41, "2" = 43, "3" = 49, "4" = 44, "5" = 50, "6" = 52, "7" = 58 }, source_units = 58 }
+"0110100110010110" = { commands_by_row = { "0" = 51, "1" = 57, "2" = 59, "3" = 65, "4" = 60, "5" = 66, "6" = 68, "7" = 74, "8" = 62, "9" = 68, "10" = 70, "11" = 76, "12" = 71, "13" = 77, "14" = 79, "15" = 85 }, source_units = 85 }
+"1101001101101101" = { commands_by_row = { "0" = 53, "1" = 59, "2" = 61, "3" = 67, "4" = 62, "5" = 68, "6" = 70, "7" = 76, "8" = 64, "9" = 70, "10" = 72, "11" = 78, "12" = 73, "13" = 79, "14" = 81, "15" = 87 }, source_units = 87 }
+"11111110" = { commands_by_row = { "0" = 36, "1" = 42, "2" = 44, "3" = 50, "4" = 45, "5" = 51, "6" = 53, "7" = 59 }, source_units = 59 }
 
 [catalogue]
 sharing_local = "_three_x_emit"  # defer repeated blocks behind flags
@@ -62,7 +62,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 2351
+size = 2167
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -79,7 +79,7 @@ construction = "esolangs.languages.three_x.generator:three_x_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 9050
+size = 2167
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -107,40 +107,19 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts operand, return and variable peaks" }
 
 [resource_evidence.scaling]
-# Give the result rank zero and the bit at height h rank h (1+3bl(h)
-# characters). The plain tree is always in the race; frequency sorting
-# can only shorten this assignment. An eight-row body costs at most 87
-# across all tables and incoming states. The full-tree budget charged
-# 127 (eight six-character writes and seven guards), saving 40 per octet.
-# Above an octet a split pays its key and three guard characters when
-# the right child ends with a closed guard. Otherwise that child emits
-# at most a write or bit copy (<= 4+3bl(h)), saving the three characters
-# for clearing the guard. Skipping equal halves only drops work.
-# This saves another three per upper split slot. Projection adds just
-# one read per ignored bit; the full-input envelope grows faster.
-# At n=5 the ceiling is 549. A skipped upper split loses an entire
-# octet allowance. A terminal right child saves over three even after
-# clearing the guard. Otherwise all four octets must cost >=86 to
-# beat 547. Just two masks qualify; their sixteen tuples emit <=546.
-# At n=6 the same 982 budget leaves at most nine for octet deficits
-# to beat 972. A missing split or terminal upper child saves more.
-# The first octet enters with result one. Across all 136640 surviving
-# tuples the race emits <=957. The witness attains 972 at deficit ten.
-# At every larger arity the first octet saves at least two (85 vs 87).
+# The stack lookup peaks at T/2+2 ones from three inputs. Its repeated
+# quarters force the competing tree to inline two costly bodies.
+# See docs/proofs/three-x-size.md.
 cases = [
-    { through = 1, expression = "52" },
-    { through = 2, expression = "102" },
-    { through = 3, expression = "181" },
-    { through = 4, expression = "314" },
-    { through = 5, expression = "547" },
-    { through = 6, expression = "972" },
-    { expression = "61T/8+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+3" },
+    { through = 1, expression = "24" },
+    { through = 2, expression = "40" },
+    { expression = "2T+11n+11" },
 ]
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=1..6" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, reverse stack lookup" }
 
 [semantic_evidence]
 version = 1
@@ -149,3 +128,14 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/three_x/tests/oracle_checks.py::check_raw_three_x",
 ]
+
+[ablations.stack_lookup]
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 2167 }
+scale = 1
+budget = 10
+band = "fast"
+construction = "esolangs.languages.three_x.generator:three_x_request"
+notes = "Reverse stack lookup, one guard per essential input. Complementing trades the expensive table digit against four decoder characters. For conjunctions the tree emits O(n) references to O(log n)-length keys (472 chars at n=10). Eight dense seeds 1847..1854, n=7..16: peak saving 76.78% at n=14, then 76.76% at n=15 and n=16. All n=3 tables total 36866 to 14080 chars."

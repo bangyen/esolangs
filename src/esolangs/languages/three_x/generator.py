@@ -1,6 +1,9 @@
-"""3x Boolean program generator: a last-wins decision tree over scaled bits.
+"""3x Boolean program generator: a stack lookup or last-wins decision tree.
 
-Each ``?`` reads one bit, scaled to 3 or 0 and stored under a key from
+The lookup pushes answers in reverse order. A set input discards its row
+weight from the stack using one ``v`` per pair.
+
+In the tree each ``?`` reads one bit, scaled to 3 or 0 and stored under a key from
 ``_constants``; the result variable carries the same encoding and the closing
 ``x`` divides it back to a digit.  A node writes its ``bit == 0`` half
 unguarded and its ``bit == 1`` half inside ``( ... )``, so no branch tests a
@@ -9,8 +12,8 @@ complement; a constant subtree, or one equal to a bit under it, is one write.
 sets a flag in the tree and is written once after it, guarded by that flag.
 
 Size:
-    O(T) for dense tables, O(n) for parity and and; n=10 parity: 2,351 chars,
-    n=10 and: 472 chars, n=10 random 1847: 9,050 chars.
+    Worst 2T+11n+11 chars from three inputs; n=10 parity: 2,167 chars,
+    n=10 and: 472 chars, n=10 random 1847: 2,167 chars.
     Constants: n + 3 chars and n + 1 commands.
 
 Decisions:
@@ -31,7 +34,12 @@ from esolangs.generation.helpers import (
     in_input_order,
     subtree_ids,
 )
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    InputProjection,
+    WeightedLookup,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -154,7 +162,34 @@ def _three_x_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
     if len(essential) < n:
         table = read_at(truth_table, essential, n)
 
-    return _three_x_build(table, perm, essential, n)
+    tree = _three_x_build(table, perm, essential, n)
+    lookup = _stack_lookup(
+        InputProjection(n, tuple(perm[i] for i in essential), table).weighted()
+    )
+    return min(tree, lookup, key=len)
+
+
+def _stack_lookup(projected: WeightedLookup) -> str:
+    """Push the answers, then discard each set input's weight of stack entries."""
+    weights, table = projected
+    ones = table.count("1")
+    # The complemented decoder costs four fewer characters. See
+    # [ablations.stack_lookup] for the measured crossover against the tree.
+    flipped = ones + 5 < len(table) - ones + 9
+    zero, one = ("3", "3^") if flipped else ("3^", "3")
+    payload = table[::-1].translate({ord("0"): zero, ord("1"): one})
+    # Set key 3 to zero before pushing: 3^ is zero and 3 is three.
+    parts = ["3" + _ZERO + "v", payload]
+    for weight in weights:
+        if weight:
+            # v drops two values. At weight one the pair includes the test
+            # bit. Larger weights discard it first. Both guard exits leave zero.
+            drop = "v" if weight == 1 else "3v" + "v" * (weight // 2)
+            parts.append("?(" + drop + _ZERO + ")3v")
+        else:
+            parts.append("?3v")
+    parts.append("3#3x!" if flipped else "3#" + _ZERO + "#x!")
+    return "".join(parts)
 
 
 def _gain(rows: int, uses: int) -> int:
