@@ -7,13 +7,17 @@ the IP through the tree from the last input to the first. Each leaf writes
 its answer byte and halts. Midpoint splits leave each subtree in its own
 rectangle. The final split enters either leaf immediately. The tree area
 is O(T), and the reader adds O(n√T) characters, also O(T). Each cell is
-placed and rendered once.
+placed and rendered once.  A symmetric table instead routes by its
+set-input count through a lattice of (n+1)(n+2)/2 shared nodes
+(:func:`_bifunge_counted`), (2n+1) rows by 16n+25 columns, which is
+smaller from one input.
 
 Size:
-    O(T) characters, n=4 parity: 4,487 chars.
+    O(T) characters, n=4 parity: 2,969 chars (counted).
 """
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
@@ -49,7 +53,43 @@ def _render(grid: list[bytearray]) -> str:
     )
 
 
+def _bifunge_counted(outputs: str, n: int) -> str:
+    """Route by the set-input count through a lattice, one node per count.
+
+    A nonconstant symmetric table reads every input, so the reader pushes n
+    bits along row 0.  Node (d, k), with d bits popped and k of them set,
+    sits at column L+1+d, row n+d-2k: a popped 1 goes up to (d+1, k+1), a 0
+    down to (d+1, k).  Neighbouring nodes share the arrow between them, so
+    paths with equal counts merge.  Leaf k starts at column L+1+n, row
+    2n-2k.
+    """
+    reader = _READ * n
+    start = len(reader) + 1
+    grid = [bytearray(start + n + _LEAF_LENGTH) for _ in range(2 * n + 1)]
+    grid[0][: len(reader)] = bytes(reader)
+    grid[0][len(reader)] = Command.DOWN
+    grid[n][len(reader)] = Command.RIGHT
+    for depth in range(n):
+        for count in range(depth + 1):
+            x, y = start + depth, n + depth - 2 * count
+            grid[y][x] = Command.VERTICAL
+            grid[y - 1][x] = grid[y + 1][x] = Command.RIGHT
+    for count, bit in enumerate(outputs):
+        row = grid[2 * n - 2 * count]
+        row[start + n :] = bytes((_DIGITS[int(bit)], *_TAIL))
+    return _render(grid)
+
+
 def bifunge(truth_table: str) -> str:
+    """Emit a loop-less playfield; symmetric tables race a counted lattice."""
+    tree = _bifunge_tree(truth_table)
+    n = len(truth_table).bit_length() - 1
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        return min(tree, _bifunge_counted(outputs, n), key=len)
+    return tree
+
+
+def _bifunge_tree(truth_table: str) -> str:
     """Emit a loop-less playfield with one halting leaf per table row."""
     inputs = _validate_truth_table(truth_table)
     weights, table = input_weights(truth_table, inputs)

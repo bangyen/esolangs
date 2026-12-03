@@ -21,7 +21,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 4487
+size = 2969
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -33,7 +33,7 @@ archive_context = {}
 [ablations.alternating_tree]
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
-witness = { arity = 4, rule = "parity" }
+witness = { arity = 4, rule = "random", seed = 1847 }
 source = { before = 6272, after = 4224, unit = "cells" }
 budget = 30
 band = "fast"
@@ -45,12 +45,19 @@ notes = "The last vertical split enters either tail in one step. The same layout
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
+witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The input walk reaches the root at distance p+X+Y. Horizontal hops
 # total X-1. Vertical hops and the 17 leaf commands total Y.
 # Adding an essential input decreases p by one and doubles one radius.
-expression = "15n+2*2^⌊n/2⌋+18*2^⌈n/2⌉-1"
+# At n=1 both nonconstant tables are symmetric and take the counted lattice,
+# whose rows all take 18n+18 steps (measured n=1..9); the tree's bound
+# exceeds that from n=1, so it stays the worst case elsewhere.
+cases = [
+    { through = 1, expression = "36" },
+    { expression = "15n+2*2^⌊n/2⌋+18*2^⌈n/2⌉-1" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
@@ -98,11 +105,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
+"00000001" = { commands_by_row = { "0" = 72, "1" = 72, "2" = 72, "3" = 72, "4" = 72, "5" = 72, "6" = 72, "7" = 72 }, source_units = 1861 }
 "00001100" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 85, "5" = 85, "6" = 85, "7" = 85 }, source_units = 1475 }
 "00110110" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
-"0110" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69 }, source_units = 1187 }
-"01101001" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
-"0110100110010110" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 139, "5" = 139, "6" = 139, "7" = 139, "8" = 139, "9" = 139, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 139, "15" = 139 }, source_units = 4487 }
+"0110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 54, "3" = 54 }, source_units = 1009 }
+"01101001" = { commands_by_row = { "0" = 72, "1" = 72, "2" = 72, "3" = 72, "4" = 72, "5" = 72, "6" = 72, "7" = 72 }, source_units = 1861 }
+"0110100110010110" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 90, "3" = 90, "4" = 90, "5" = 90, "6" = 90, "7" = 90, "8" = 90, "9" = 90, "10" = 90, "11" = 90, "12" = 90, "13" = 90, "14" = 90, "15" = 90 }, source_units = 2969 }
 "1101001101101101" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 139, "5" = 139, "6" = 139, "7" = 139, "8" = 139, "9" = 139, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 139, "15" = 139 }, source_units = 4487 }
-"11111110" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
+"11111110" = { commands_by_row = { "0" = 72, "1" = 72, "2" = 72, "3" = 72, "4" = 72, "5" = 72, "6" = 72, "7" = 72 }, source_units = 1861 }
