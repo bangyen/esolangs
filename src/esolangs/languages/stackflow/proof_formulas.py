@@ -122,7 +122,7 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         digits = len(str(reads + 4))
         extra: int = sum((width - 1) * 88**width for width in range(1, 64))
 
-        def price(k: int) -> int:
+        def price(k: int, *, four_rules: bool) -> int:
             # The root and the first two names below it each lack a copy
             # (or follow the single child until the first fork). Each double
             # needs a left edge from a multi-node level. Its last such level
@@ -133,7 +133,20 @@ def size_terms(n: int, _: str) -> dict[str, int]:
             # extra width per mention is at most the unweighted pool mean.
             spelling = (3 * copies + 1) * extra // supply
             # Each essential level spells its own read stack at least once.
-            rules = copies * (42 + digits) - k * digits + _decimal_sum(k + 2) - 2
+            discount = k * digits - _decimal_sum(k + 2) + 2
+            if four_rules:
+                # At most U = 2*M - copies names lack a second copy. Each
+                # singleton level except the last forces one such name below
+                # it; the root supplies the last charge. Thus the total
+                # shortfall below four rules per level is at most 3*U:
+                # two per singleton level, plus one per missing copy.
+                # Clip digit savings at 61 per missing rule; shorter stack
+                # numbers can lose at most four further discounts apiece.
+                cutoff = digits - 61
+                last = min(k + 2, 10 ** (cutoff - 1) - 1)
+                short = (last - 2) * cutoff - _decimal_sum(last) + 2
+                discount = 4 * (discount - short) - 183 * (2 * supply - copies)
+            rules = copies * (42 + digits) - discount
             headings = 2 * (_decimal_sum(k + 4) - k - 4)
             return rules + spelling + 85 * k + 2 * (k + 3) + headings
 
@@ -142,7 +155,14 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         # Taking the floor preserves the endpoint upper bound.
         middle = min(reads, supply // 2 + 1)
         fixed = 252 + 4 * n + 4 * (26 + 2 * digits)
-        return {"S": fixed + max(price(0), price(middle), price(reads))}
+        endpoints = (0, middle, reads)
+        ceiling = max(price(k, four_rules=False) for k in endpoints)
+        if digits >= 64:
+            # Clipping replaces each read width by max(width, cutoff),
+            # still nondecreasing. The price also still increases in copies:
+            # the pool mean adds over 180 characters per three mentions.
+            ceiling = min(ceiling, max(price(k, four_rules=True) for k in endpoints))
+        return {"S": fixed + ceiling}
     caps = level_caps(n)
     rules = _rule_size(caps)
     for h in range(1, n - 1):

@@ -86,5 +86,8 @@ def test_finite_name_ceiling_prices_copies_and_reads_together() -> None:
     bound = 252 + 4 * n + 4 * (26 + 2 * digits) + k * (85 + 2 * digits)
     bound += 6 + 8 * (digits - 1) + copies * (42 + digits)
     bound += (3 * copies + 1) * extra // supply - 3 * short + 2 * (digits - 1)
+    read_discount = short - 2 * (digits - 1)
+    clipped = sum(10**w - 1 for w in range(1, digits - 61)) - 2 * (digits - 62)
+    bound -= 3 * read_discount - 4 * clipped - 3 * 183
     assert size_terms(n, "")["S"] == bound
     assert size_terms(n + 1, "")["S"] == bound + 4
