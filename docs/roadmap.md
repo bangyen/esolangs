@@ -19,9 +19,3 @@ Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
 check across every revision. Every page through 2026-12-02 is screened,
 uncategorized articles included.
-
-BitPush stays deferred: its XOR gadget is a fixed 2-input program, and no
-table construction is known
-([limitations](limitations.md#rejected-and-deferred-candidates)). Admit it on
-an executed O(T) or O(T*n) generator that uses neither block -1 nor cut-off
-instructions.
