@@ -64,18 +64,23 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
         (g._LEAVES[0], 0, "", (11338,)),
         (g._LEAVES[1], 0, "", (11373,)),
     )
-    for code, n, children, costs in cases:
+    allocations = ((62, 70), (31, 31), (384, 392, 385, 393), (5532,), (5549,))
+    for (code, n, children, costs), nodes in zip(cases, allocations, strict=True):
         for row, cost in enumerate(costs):
             bits = [int(x) for x in f"{row:0{n}b}"] if n else []
             io = ScriptedIO("".join(map(chr, bits)))
             machine = _Machine(code, io)
             junk = machine._add(_Node("y"))
             machine._args.append(junk)
+            initial = len(machine._nodes)
             for _ in range(cost):
+                assert len(machine._args) <= 13
+                assert not any(machine._force)
                 assert machine._head != junk
                 assert machine._nodes[machine._head].op not in ("a", "m")
                 assert not machine.halted
                 machine.step()
+            assert len(machine._nodes) - initial == nodes[row]
             assert machine._bytes == bits
             if children:
                 assert machine._nodes[machine._head].op == children[row]

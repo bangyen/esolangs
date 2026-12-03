@@ -83,15 +83,22 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# Each transition allocates at most four nodes, and every reference fits in
-# n+20 bits by the source and execution bounds. The spines store at most
-# one additional reference per step.
-expression = "2000000(n+1)^2"
-exact = false
-arities = [1]
+# Four initial nodes, <=31 per skip, <=70 per plain node, <=393 per
+# crossed pair and <=5549 per leaf. Crossed pairs leave one input.
+# Each node has a tag of <=72 bits and three fields of <=n+20 bits.
+# At most 13 argument references, head and tail accompany the graph.
+# Force frames are empty; n input bytes each hold one bit. Maximum-size
+# sources force three new graph references of width Omega(n) per read.
+cases = [
+    { through = 1, expression = "181526" },
+    { through = 2, expression = "191527" },
+    { expression = "(5553+70n+253floor((n-1)/2))*(132+3n)+15(n+20)+n" },
+]
+exact = [1, 2]
+arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1..2, quadratic worst-case growth" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11571, "1" = 11571, "2" = 11571, "3" = 11571, "4" = 11656, "5" = 11656, "6" = 11741, "7" = 11791 }, source_units = 2563 }
