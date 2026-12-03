@@ -1,95 +1,97 @@
-# FRACTRAN's worst emitted length
+# FRACTRAN’s worst emitted length
 
-Let $T=2^n$ and let $C$ count the maximum number of internal states. The
-worst source length in characters satisfies
+The exact default maxima through four inputs are 14, 40, 74 and 138
+characters, by exhaustive generation. From five inputs the maximum is the
+full-support packed price $S(n)$. It is 212 at five inputs, 1,761 at ten
+and 259,811 at eighteen. [Integer price](../../src/esolangs/languages/fractran/proof_formulas.py)
 
-$$
-W(n)=C\bigl(4n\log_{10}2+\log_{10}(n\log n)\bigr)+O(T/n).
-$$
+## Native layout and price
 
-The ledger gives an integer ceiling $F$ with $0\le F-W=O(T/n)$.
-Exhaustive generation gives 14, 40, 74 and 138 characters at one
-through four inputs. The exact maximum above four remains open.
+Let $T=2^n$. Start with $u=4$ at five and six inputs and $u=n$ thereafter.
+Use $w=u-1$ if $2^u-1$ has more decimal digits than $2^{u-1}$, otherwise
+$w=u$. Thus setting the high bit fills the maximum decimal width of a
+$w$-bit word. In the shortened case both ends of the new range lie in the
+preceding decimal decade, since a factor of four cannot span two powers of ten.
 
-## Counting the fraction text
+Project ignored inputs to unit factors. For $r$ retained inputs, clamp $w$
+to $2^r$. High input primes are converted to powers of 5, and the low input
+sets a power of 25 directly. At row $i$ the exponent of 5 is $2w+1+2i$.
+The first applicable bank, in descending order of its starting row $a$,
+consumes $2(w+a)$ factors of 5 and installs its little-endian word $v$ as
+the exponent of 3. The remaining address $2(i-a)+1$ cannot select another
+bank. At offset $j$, descending from $w-1$, three fractions test the bit
+and address together, clear the address alone, then clear the bit alone.
+Exactly one address is consumed. A set bit there leaves 2, otherwise 1.
 
-Let $h$ be the largest height with $h+2^h\le n$, using zero for one
-input. Write $L=2^h$, $B=2^L$ and $P=T/(2L)$. Each depth has at most
-one state per prefix and one per distinct subtable with unequal halves.
-The position caps above height $h$ sum to $2P-1$. Below and including
-$h$, the unequal-half counts telescope to $B-2$. Thus $C=2P+B-3$.
-For large $n$, $B/2\le P\le B^2/2$, $L=\Theta(n)$ and $C=\Theta(T/n)$.
+Price the full header, input conversions and decoder at their emitted
+lengths. Add one numerator per bank of length $l$, spelling $3^{2^l-1}$
+with unit powers contracted. Bank number $h$ (one-based) adds four
+separator and denominator characters plus the decimal width of $2wh$.
+Summing the widths at powers of ten gives $S$. Projection truncates the
+bank list, shortens its last word, uses smaller input primes and may shorten
+the decoder. Each unit placeholder fits its previous slot. The constant
+header and clears fit too: pair its first prime with 25 and each later
+prime with a packed input prime. The conversions cover their clears and
+the decoder covers the first clear. The default takes the shorter source.
 
-Prime number $k$ has at most $d(k)=\operatorname{digits}(2k\,\mathrm{bl}(k))$
-digits. Put $D=d(1+n+C)$ and $I=d(1+n)$. The starting product costs at
-most $D+n(I+3)$, and clearing all unread inputs costs at most $n(I+3)$.
-The two fractions per state name that state twice, name both children,
-and use an input prime, two spaces, two slashes and a multiplication
-sign. Printing a small product directly only shortens the guard. The
-constant routes also fit the starting-product and cleanup allowances.
-Hence $F=D+2n(I+3)+C(4D+I+5)$ is an upper bound. The prime-width
-estimate follows from (3.13) and direct inspection for $k<6$.
-[Rosser and Schoenfeld, p. 69](https://projecteuclid.org/journals/illinois-journal-of-mathematics/volume-6/issue-1/Approximate-formulas-for-some-functions-of-prime-numbers/10.1215/ijm/1255631807.pdf#page=6)
+## A table attaining the price
 
-## Delaying the short state names
+Set the high bit of every full word and all bits of the short final word.
+To make the diagram expensive, divide the table into aligned blocks of
+$s$ rows, with $s$ a power of two. Let $B=T/s$, $q=w/\gcd(w,s)$ and
+$k=\lceil\log_2 q\rceil$. In block $j$, store $j\bmod q$ in the first $2k$
+positions, doubling each bit. The AND of each pair recovers it even after
+the forced high bits, which are at least three positions apart. The residue
+determines all forced positions in that block. In the remaining free bits
+store $\lfloor j/q\rfloor$. Choose the least $s$ leaving space for both
+fields, $\lceil s/w\rceil$ forced positions and one spare. Use the spare
+to give the first block odd weight, so every suffix input is essential.
+[Witness](../../src/esolangs/languages/fractran/tests/resource_witnesses.py)
 
-For $n\ge3$, take the $H=\sqrt B$ half-words in numerical order. Rank
-all $B$ words by the larger of their two half-word ranks, breaking ties
-as in `paired_words`. The first $j^2$ words contain exactly the ordered
-pairs of the first $j$ half-words. When $P=B/2$, concatenate the words
-in rank order, paired consecutively. Otherwise put $s=P/B$ and emit
-all ordered pairs $(x,x\mathbin{\mathrm{xor}}a)$ for $1\le a\le s$,
-in increasing order of the larger word rank. Every pair is distinct,
-and every word occurs $2P/B$ times. All pairs and all their ancestors
-have unequal halves and are distinct at their depth. All smaller words
-appear, so every unequal-half state is reachable, attaining $C$.
+The short final word can spoil at most two blocks: the tag capacity gives
+$s\ge n-\log_2 s>n/2$ whenever $s<n$, while $w\le n$. All other blocks
+decode to distinct indices. At least $B-4$ blocks are globally unique,
+including at most two constant blocks. An aligned ancestor containing a
+unique block has unequal halves and is unique at its depth. This also
+makes every prefix input essential. At each level at most four ancestors
+have no unique block. A nonconstant block denotes a distinct diagram
+state even if it skips a suffix input. Ancestors test their own, higher
+level. There are therefore at least $N=2B-5-4(n+1)$ distinct states.
 
-The generator assigns primes in left-first postorder. Before it visits
-a word of rank $r\ge2$, every pair confined to the first $m$ words has
-its own state, where $m$ is the largest power of two at most $r$. There
-are $m/2$ such pairs in the consecutive case and
-$m\min(s,m-1)$ in the XOR case. Both are $\Omega(P(r/B)^2)$.
-Before a half-word of rank $j$ appears, only words of rank at least
-$j^2$ can introduce it. Thus its state, when it tests at that level,
-has prime index $\Omega(P(j/H)^4)$ for $j\ge2$.
+Each state prime occurs in two denominators and at least one incoming
+numerator or the header. A combined small guard has at least its state’s
+decimal width. The two spaces and two slashes per state give the lower
+bound $4N+3\sum_{i=1}^N\operatorname{digits}(2i+1)$. At $5\le n\le15$,
+emitting the tagged tables directly reaches $S$. For $16\le n<256$ this
+integer lower bound exceeds $S$ at every arity.
+[Finite checks](../../src/esolangs/languages/fractran/tests/test_boolean_fractran.py)
 
-Against the ceiling width $D$, prime $k$ loses at most
-$O(1+\log((1+n+C)/k))$ digits. Indeed $p_k=\Theta(k\log k)$ by
-(3.12–13) of the cited paper. For $k\ge\sqrt{1+n+C}$ the logarithmic
-factors have bounded ratio, and below that cutoff the rank ratio
-absorbs the extra factor. Summing $\log(b/i)$ over $1\le i\le b$
-costs $O(b)$ by integration. Apply this to the four state names per
-node as follows.
+For $n\ge256$, the first power of two at least
+$n+2\lceil\log_2 n\rceil+6$ suffices for the tag: it is at most $2.2n$,
+hence meets at most three flags, with at most $n$ quotient bits. Thus
+$s\le2.2n$ and $N\ge1.99B$. The largest nine tenths of the state ranks
+have at least $(n-\log_2(12n))\log_{10}2>0.286n$ decimal digits.
+Their three appearances alone cost more than $0.69T$. The packed banks
+cost at most $(T/w+1)(0.302w+0.302(n+2)+8)$: the largest denominator
+exponent is below $4T$. The header, conversions and decoder cost less than
+$10n^2$ (successive primes at most double). Since $w\ge n-1$, the total
+is below $0.65T$. The diagram therefore cannot undercut the tagged lookup.
 
-- Denominators use each state twice. Their total width loss is $O(C)$.
-  Above the word pairs every child state is referenced only once there,
-  giving the same bound for those numerators.
-- The pairs refer to each word rank $2P/B$ times. The rank bound and
-  log sum lose $O(P)$ digits. The $H$ equal-half words can skip to
-  cheaper targets, losing at most $O((P/H)D)$ extra.
-- In the full word alphabet each half-word occurs in at most $2H$ child
-  slots. Its fourth-power rank bound still sums to $O(B)$ lost digits.
-  The $\sqrt H$ equal-half ranks (at large $n$) cost at most
-  $O(H^{3/2}D)$ extra. Charging ranks zero and one their full width
-  in both sums also fits $O(P)$.
-- The remaining levels have $O(H)$ states. Even charging both child
-  slots their full width loses only $O(HD)$. All these error terms
-  fit $O(P)$ since $D=O(\log B)$ and $P\ge B/2$.
+## Commands and written bits
 
-At depths at least $n/2$ an input prime has $I-O(1)$ digits. The
-earlier depths have fewer than $2^{\lceil n/2\rceil}$ states in total.
-Thus guard digit losses also sum to $O(C)$. All guards are factored
-once even the smallest state prime exceeds 256. The unused header
-and cleanup allowance is $O(nI)$. Together these estimates prove the
-additive gap. Since $D=n\log_{10}2+O(1)$ and
-$I=\log_{10}(n\log n)+O(1)$ they give the displayed expansion.
+At packed row $i=a+j$, the high-input conversions cost
+$\operatorname{popcount}(i\mathbin{\gg}1)$. Add one bank selection, one halt,
+one clear per set bit of its word and one extra address clear if bit $j$ is
+zero. Maximizing over rows gives the exact command peak for that source.
+A diagram consumes at most one command per input plus the halt. Constants
+attain this at the all-ones input.
 
-The lower and upper limits of $W/T$ are respectively $4\log_{10}2$
-and $8\log_{10}2$. Up to a vanishing error the ratio is
-$4\log_{10}2\,(n/L)(1+B/(2P))$. If $B/P$ stays bounded away from zero,
-$n/L\to1$. If $B/P\to0$, every limit of $n/L$ lies in $[1,2]$. Taking
-$n=L+h+\lfloor\sqrt L\rfloor$ or $n=L+h$ attains the two endpoints
-as $h$ grows.
-
-At 18 and 19 inputs the emitted witnesses have 971,939 and 1,975,101
-characters. The corresponding ceilings are 1,188,979 and 2,368,639.
+Before bank selection, all-ones inputs maximize both the remaining input
+factors and the address exponent after each conversion prefix. Within a
+bank the largest address is its last one. Clearing a bit only shrinks its
+exponent. Installing the answer factor costs three bits and removes an
+address factor costing at least four. The workspace maximum therefore
+comes from a conversion prefix or bank entry, plus the final print flag.
+For a default diagram the root has the largest state prime and all input
+primes coexist with it initially. A constant starts with its inputs and
+the optional factor of 2. These maxima use the native prime-exponent map.

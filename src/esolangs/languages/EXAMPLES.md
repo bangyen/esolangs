@@ -134,7 +134,7 @@ don't edit by hand.
 - **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
 - **emblema** -- The page has no I/O; both registers print at the halt, and the generated programs leave both at the answer
 - **fargo** -- Fargo reads one number whose bits are the inputs, so the committed input is the row index rather than a bit per line
-- **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents of n primes in the starting value, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
+- **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- Inputs are A or B symbols in the initial string; the program prints the answer as '0' or '1'.
 - **inject** -- send terminates each line, so the answer ends in a newline
 - **intercal** -- INTERCAL READ OUT prints a lone overbar for zero and I for one

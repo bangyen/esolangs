@@ -5,19 +5,10 @@ fixed base unless specified. Detailed derivations and research history are
 archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
 
 - FRACTRAN: <a id="fractran-bound"></a> worst-case Boolean source is `Theta(T)`.
-  The [emitted-character bound](fractran-size.md) is exact through four inputs
-  and within `O(T/n)` characters for all larger arities.
-  The counting floor is `T/log2(15)-O(1)` characters. A shared decision diagram
-  stores `C=sum_d min(2**d, 2**(2**(n-d)))=O(T/log T)` states,
-  at most `C+n+1` primes and `2C+n` fractions. Its first-match rule branches
-  on an input prime; leaf fractions produce the answer and trailing fractions
-  clear unread set inputs. Fractions operate on `O(n log n)`-bit values.
-  The [generator ledger](#generator-ledger) gives the command bound.
-  Distinct row addresses instead cost
-  `Theta(T log T)` text; that is a construction bound, not a language bound.
-  Indexed execution and literal scanning have different costs.
-  Controls: `src/esolangs/languages/fractran/tests/proofs/test_fractran_bound.py`
-  and `src/esolangs/languages/fractran/tests/proof_fractran.py`.
+  The [exact character maximum](fractran-size.md) is the price of the packed
+  exponent lookup from five inputs. A shared decision diagram handles cheap
+  residuals. Both halt at 1 or 2. The counting floor is
+  `T/log2(15)-O(1)` characters.
 - Malbolge: <a id="malbolge-bound"></a> every truth table through seventeen
   inputs has a program. The [source count](#exceptions-and-walls) excludes
   some eighteen-input tables. Through sixteen, the positional fold stores
@@ -444,7 +435,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Fish | finite lookup | the inputs form a Horner index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact | linear: worst 18n+18 (n=2), 15⌈(4n+43)/15⌉+6+⌈T/6⌉ (n=3..45), 2^bl(4n+39+4bl(4n+43))+6+⌈T/6⌉ (n=46..55), 2T (n≥56) cells | proved | poly n: worst 9n+9 (n=2), max(6n+9,4n+43) (n=3..55), 9n+9 (n≥56) commands | poly n: worst 15 (n=1), bl(9n+8)+n+13+bl(n) (n=2), bl(4n+42)+bl(n)+1+max(2max(7,n)+3,bl(15ceil((4n+43)/15))+71) (n=3..45), bl(4n+38+4bl(4n+39+4bl(4n+43)))+bl(n)+2n+4 (n=46..55), 123+bl(n) (n=56..100), n+13+bl(9n+8)+bl(n) (n≥101) bits bits |
 | Flipscript | tree | shorter of the shared decision diagram and a projected lookup with 48-bit words and exactly addressed banks of up to 512 rows | linear: at most F; exact for n≤62, within O(T/n) characters thereafter | proved | poly n: worst E commands: longer of the diagram path and direct bank lookup | poly n: worst V+bl(R)+bl(2n) bits for R source lines |
 | Forbin | finite lookup | the last inputs compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer | linear: worst 88 (n=1), 131 (n=2), 190 (n=3), 256 (n=4), 353 (n=5), P (n≥6) characters. P prices the mask lookup | proved | poly n: worst E commands. E prices the longest route | linear: worst W bits. W counts locals, frame and input counters |
-| FRACTRAN | parameterized tree | the bits are the exponents of `n` primes in the starting value, a decision tree gives equal subtables one state prime, and the first-match rule is the else-branch | linear: at most 14 (n=1), 40 (n=2), 74 (n=3), 138 (n=4), D+2n(I+3)+C*(4D+I+5) (n≥5) characters; exact n≤4, additive gap O(T/n) thereafter | proved | poly n: worst n+1 commands, one per level or unread set bit plus the halt | poly n: worst B+P+n+2+C*(3V-1) bits. B sums input prime widths, P is state prime width, C selects constants, V their value |
+| FRACTRAN | parameterized tree | input exponents select a shared decision diagram or address a bank of packed answers | linear: worst 14 (n=1), 40 (n=2), 74 (n=3), 138 (n=4), S (n≥5) characters. S prices the packed lookup | proved | poly n: worst E commands. E counts diagram levels or bank selection and bit clears, including the halt | poly n: worst W bits. W prices the peak prime-exponent map and the final print flag |
 | Globe | parameterized lookup | every input is an A or B symbol; one level per essential input makes its B odd, so the table's blocks or rows see the bit and keep the half it selects, and the one row left prints from F | linear: worst S characters. S counts packed cells, decoder rules and control states | proved | poly n: worst n + 2 steps | T log T: worst W bits per generated layout |
 | Hot | tree | the table is a tree of Church pairs, equal halves folded to `K`, applied to the bits that one fixed reader stage an input takes from `A` | linear: worst 27T/2 + 73n + 86 characters past n = 1: pairs | proved | poly n: worst 35n+45 - C*(31n+42) rewrites: C marks the constant spine | linear: worst C*(32n+27)+(1-C)*max(88T+232n+235,132T+24n-53)+bl(n) bits. C marks the constant spine |
 | IEBEL | tree | equal subtables share one block, reached by line-number jumps | linear: at most 47 (n=1), 74 (n=2), 138 (n=3), 208 (n=4), 41+7B+(5+digits(B+J+5))J (n≥5) characters. Exact through n=4 | proved | poly n: worst 6 (n=1), 3n+2 (n≥2) commands | poly n: worst n + 274 + min(1,n-1) bits |

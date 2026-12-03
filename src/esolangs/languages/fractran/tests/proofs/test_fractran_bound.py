@@ -13,6 +13,7 @@ from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.languages.fractran.descriptor import PAIR
 from esolangs.languages.fractran.generator import fractran
 from esolangs.languages.fractran.interpreter import _choose, _parse
+from esolangs.languages.fractran.proof_formulas import execution_terms
 from esolangs.languages.fractran.tests.prime_factors import _factor
 from esolangs.languages.fractran.tests.proof_fractran import (
     row_addressed,
@@ -213,11 +214,11 @@ def _pseudo_table(n: int) -> str:
     return "".join(bits)
 
 
-def test_the_shipped_builder_answers_every_row_without_addressing_one() -> None:
-    """Theorem 15: a program does not have to give a row an address."""
+def test_packed_lookup_answers_every_row_with_a_shared_decoder() -> None:
+    """One bank holds several answers and the decoder reaches its step bound."""
     table = _pseudo_table(8)
     worst, _widest = rows(fractran(table), table)
-    assert worst <= 8 + 1, "a run fired more than a fraction a level and a leaf"
+    assert worst + 1 == execution_terms(8, fractran(table))["E"]
     assert len(spelled(fractran(table))) < len(table) // 2
 
 

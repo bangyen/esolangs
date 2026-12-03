@@ -62,7 +62,7 @@ LANGUAGE = LanguageDeclaration(
         answer_mode="dump",
         answer_values=("1", "2"),
         note="FRACTRAN has neither input nor output: the inputs are the "
-        "exponents of n primes in the starting value, and the answer "
+        "exponents in the starting product, and the answer "
         "is the value the run stops on -- 1 for a zero and 2 for a one",
     ),
     example=Example(expected="1"),

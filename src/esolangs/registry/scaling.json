@@ -38,7 +38,7 @@
   "fish": "linear: worst 18n+18 (n=2), 15\u2308(4n+43)/15\u2309+6+\u2308T/6\u2309 (n=3..45), 2^bl(4n+39+4bl(4n+43))+6+\u2308T/6\u2309 (n=46..55), 2T (n\u226556) cells",
   "flipscript": "linear: at most F; exact for n\u226462, within O(T/n) characters thereafter",
   "forbin": "linear: worst 88 (n=1), 131 (n=2), 190 (n=3), 256 (n=4), 353 (n=5), P (n\u22656) characters. P prices the mask lookup",
-  "fractran": "linear: at most 14 (n=1), 40 (n=2), 74 (n=3), 138 (n=4), D+2n(I+3)+C*(4D+I+5) (n\u22655) characters; exact n\u22644, additive gap O(T/n) thereafter",
+  "fractran": "linear: worst 14 (n=1), 40 (n=2), 74 (n=3), 138 (n=4), S (n\u22655) characters. S prices the packed lookup",
   "globe": "linear: worst S characters. S counts packed cells, decoder rules and control states",
   "hot": "linear: worst 27T/2 + 73n + 86 characters past n = 1: pairs",
   "iebel": "linear: at most 47 (n=1), 74 (n=2), 138 (n=3), 208 (n=4), 41+7B+(5+digits(B+J+5))J (n\u22655) characters. Exact through n=4",

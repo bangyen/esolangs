@@ -14,6 +14,7 @@ from esolangs.languages.fractran.descriptor import PAIR as FRACTRAN_PAIR
 from esolangs.languages.fractran.generator import fractran
 from esolangs.languages.fractran.interpreter import _Machine
 from esolangs.languages.fractran.interpreter import run as run_fractran
+from esolangs.languages.fractran.proof_formulas import execution_terms, workspace_terms
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
@@ -21,7 +22,11 @@ from scripts.benchmark import WrittenState
 from tests.generators.reader_support import _TABLES
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import constant_artifacts, evaluate_generated
+from tests.support.generator_support import (
+    constant_artifacts,
+    evaluate_generated,
+    measure_run,
+)
 from tests.support.witness_tables import row_bits as _bits
 from tests.support.witness_tables import witnesses
 
@@ -80,15 +85,16 @@ def _fractran_steps(template: str, n: int) -> int:
 
 
 @pytest.mark.medium
-def test_fractran_runs_a_step_a_level() -> None:
-    """A run fires at most n + 1 fractions; a constant table clears its set inputs."""
+def test_fractran_command_bounds() -> None:
+    """Check the three-input corpus, bank bounds and constant clears."""
     _check_native_constants()
     tables = [format(i, "08b") for i in range(256)]
     assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 7_360
     for n in range(1, 8):
         table = "".join(str((row * row + 1) % 3 & 1) for row in range(2**n))
         # The machine's count includes the step that finds it halted.
-        assert _fractran_steps(boolean.fractran(table), n) <= (n + 1) << n
+        template = boolean.fractran(table)
+        assert _fractran_steps(template, n) <= execution_terms(n, template)["E"] << n
         # One clear per set input, then the halt: 1 + popcount per row.
         constant = _fractran_steps(boolean.fractran("1" * 2**n), n)
         assert constant == 2**n + n * 2 ** (n - 1)
@@ -173,7 +179,7 @@ def test_balanced_width_bounds_stop_below_the_widest_token() -> None:
     table = "0100110000110100000110010110110100111010011101100010000011011111"
     program = esolangs.generate("FRACTRAN", table, balance=True)
     rows = program.source.split("\n")
-    assert (len(program.source), len(rows), max(map(len, rows))) == (431, 16, 30)
+    assert (len(program.source), len(rows), max(map(len, rows))) == (434, 15, 31)
     assert _evaluate("FRACTRAN", program, inputs=6) == table
 
 
@@ -221,18 +227,50 @@ def test_exhaustive_size(n: int) -> None:
     check_exhaustive_size("FRACTRAN", n)
 
 
-@pytest.mark.parametrize("n", [5, 6, 10, 11, 13, 15])
-def test_paired_words_reach_every_state(n: int) -> None:
+@pytest.mark.parametrize("n", range(5, 16))
+def test_tagged_table_attains_the_packed_size(n: int) -> None:
     from esolangs.languages.fractran.proof_formulas import scaling_terms
-    from esolangs.languages.fractran.tests.resource_witnesses import paired_words
+    from esolangs.languages.fractran.tests.resource_witnesses import tagged_table
     from tests.support.generator_support import assert_saved_rows
 
-    table = paired_words(n)
+    table = tagged_table(n)
     language = esolangs.Language("FRACTRAN")
     program = language.generate(table)
-    # The first denominator tests the input, the second names the state.
-    fractions = program.source.split()[1:]
-    count = scaling_terms(n, "")["C"]
-    assert len({f.split("/")[1] for f in fractions[1 : 2 * count : 2]}) == count
-    assert all(f.startswith("1/") for f in fractions[2 * count :])
+    assert len(program.source) == scaling_terms(n, "")["S"]
     assert_saved_rows(language, program, table, (0, table.index("1"), len(table) - 1))
+
+
+def test_projected_zero_unit_and_short_banks() -> None:
+    from scripts.docs.evidence import TableWitness
+
+    seed = TableWitness(6, "random", 1847).table()
+    kept = "0" * 9 + "1" + "0" * 8 + seed[18:63] + "1"
+    table = "".join(kept[((i >> 2) & 0b111000) | ((i >> 1) & 7)] for i in range(512))
+    template = fractran(table)
+    assert template.split()[0].split("*").count("1^$") == 3
+    assert " 3/5^36 1/5^18 " in template
+    peak_steps = peak_bits = 0
+    for row, answer in enumerate(table):
+        code = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * 9, _bits(row, 9))
+        io = ScriptedIO()
+        steps, written = measure_run(_Machine(code, io), limit=24)
+        assert io.getvalue() == str(1 + int(answer))
+        peak_steps = max(peak_steps, steps)
+        peak_bits = max(peak_bits, written.bits)
+    assert peak_steps == execution_terms(9, template)["E"]
+    assert peak_bits == workspace_terms(9, template)["W"]
+
+
+def test_distinct_state_cost_exceeds_the_packed_ceiling() -> None:
+    from esolangs.languages.fractran.proof_formulas import scaling_terms
+    from esolangs.languages.fractran.tests.resource_witnesses import tag_shape
+
+    for n in range(16, 256):
+        size, *_ = tag_shape(n)
+        states = 2 * ((1 << n) // size) - 5 - 4 * (n + 1)
+        cost = 7 * states
+        threshold = 10
+        while threshold <= 2 * states + 1:
+            cost += 3 * (states - threshold // 2 + 1)
+            threshold *= 10
+        assert cost > scaling_terms(n, "")["S"], n

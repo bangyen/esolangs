@@ -6,7 +6,7 @@ backlinks = 65
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the bits are the exponents of `n` primes in the starting value, a decision tree gives equal subtables one state prime, and the first-match rule is the else-branch"
+qualification = "input exponents select a shared decision diagram or address a bank of packed answers"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 3, "2" = 3, "3" = 4, "4" = 3, "5" = 4, "6" = 4, "7" = 4 }, source_units = 54 }
@@ -63,7 +63,7 @@ construction = "esolangs.languages.fractran.generator:fractran_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4397
+size = 1736
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fractran.generator:fractran_request"
@@ -74,22 +74,22 @@ construction = "esolangs.languages.fractran.generator:fractran_request"
 witnesses = "esolangs.languages.fractran.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# The stated execution bound, evaluated for n and the program.
-expression = "n+1"
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.fractran.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 5, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}, one per level or unread set bit plus the halt" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts diagram levels or bank selection and bit clears, including the halt" }
 
 [resource_evidence.workspace]
-expression = "B+P+n+2+C*(3V-1)"
-source_terms = { names = ["B", "P", "C", "V"], provider = "esolangs.languages.fractran.proof_formulas:workspace_terms" }
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.fractran.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. B sums input prime widths, P is state prime width, C selects constants, V their value" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W prices the peak prime-exponent map and the final print flag" }
 
 [resource_evidence.scaling]
 cases = [
@@ -97,14 +97,14 @@ cases = [
     { through = 2, expression = "40" },
     { through = 3, expression = "74" },
     { through = 4, expression = "138" },
-    { expression = "D+2n(I+3)+C*(4D+I+5)" },
+    { expression = "S" },
 ]
-source_terms = { names = ["C", "D", "I"], provider = "esolangs.languages.fractran.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 8, 10]
+source_terms = { names = ["S"], provider = "esolangs.languages.fractran.proof_formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8, 10, 15, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤4, additive gap O(T/n) thereafter" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. S prices the packed lookup" }
 
 [semantic_evidence]
 version = 1
@@ -120,3 +120,15 @@ tests = [
     "src/esolangs/languages/fractran/tests/test_fractran.py::test_the_pointer_is_the_offset_of_the_fraction_about_to_fire",
     "src/esolangs/languages/fractran/tests/test_fractran.py::test_the_final_print_is_its_own_step",
 ]
+
+[ablations.packed_exponents_20261203]
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 1736 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.fractran.generator:fractran_request"
+notes = "One exponent holds the row address and one holds a bank of answers. Packing wins on zero of all 65534 nonconstant four-input tables. On twelve seeds per arity the race saves 39.3% at seven inputs, 50.6% at eight, 70.5% at nineteen and 68.2% at twenty. The diagram retains twenty-input parity at 812 characters against 1015562 packed. Three-input tables total 15524 characters and 7360 commands. Seed 1847 at ten inputs drops from 4397 to 1736 characters; all 1024 rows agree. Peak commands go from 11 to 18 and written bits from 64 to 62."

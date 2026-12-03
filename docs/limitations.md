@@ -231,13 +231,10 @@ regression in `tests/proofs/deep/linearity.py` stays.
 - Circuit Diagram loading is dominated by parsing super-linear area (the
   default's area is bounded by the H-tree pool, `~5.4k T` cells, at every n >= 9).
 
-- FRACTRAN's row-addressing tree costs `Theta(T log T)`, but that is not a
-  language floor. The shipped generator gives equal subtables one state, so
-  it names `O(T / log T)` primes of `O(log T)` digits: `Theta(T)` text, at
-  most `n + 1` fractions fire a run, and at n=12 it emits 3.81 characters
-  per entry versus 23.6 for the tree. The construction and the counting
-  floor are in [fractran](proofs/index.md#fractran-bound) and
-  `src/esolangs/languages/fractran/tests/proof_fractran.py`.
+- FRACTRAN races a shared decision diagram with a packed lookup. Both fit
+  `Theta(T)` worst-case source. The packed maximum is attained from five
+  inputs. Each run uses `O(n)` commands and stores input factors, a row
+  address and at most one bank of answers. [Proof](proofs/fractran-size.md)
 
 #### Sharing repeated subtables
 

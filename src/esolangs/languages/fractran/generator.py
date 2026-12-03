@@ -1,16 +1,8 @@
-"""FRACTRAN Boolean program generator: a tree whose equal subtables share a state.
-
-Each input is the exponent of its own prime in the starting value; a state
-prime is a node, its two fractions test one input and the first-match rule
-is the else-branch.  Sharing makes the tree a reduced decision diagram, at
-most ``min(2**d, 2**2**(n - d))`` states at depth ``d``, ``O(T / log T)``
-in all, each written in ``O(log T)`` digits.  Every base is a prime below the
-text's length, which the interpreter's index factors and buckets by state.
+"""FRACTRAN Boolean programs race a reduced decision diagram and packed exponents.
 
 Size:
-    Worst-case Theta(T) text, at most ``n`` fractions fire a run; n=10 parity: 342
-    chars, n=10 random 1847: 4,397 chars. Constants omit the state prime:
-    at most n+1 commands including the halt; n=8: 71/75 chars.
+    Worst-case Theta(T) text; n=10 parity: 342 chars,
+    n=10 random 1847: 1,736 chars. Constants at n=8 take 71/75 chars.
 """
 
 from __future__ import annotations
@@ -30,9 +22,7 @@ from esolangs.generation.template import TemplateLayout
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fractran.interpreter.index import SMALL_BASE
-
-#: How each input is set: the exponent of its prime in the starting value.
-#: Each exponent occupies one source character.
+from esolangs.languages.fractran.packed import packed
 
 
 @dataclass(frozen=True)
@@ -147,10 +137,7 @@ def _widest(program: str) -> int:
 
 
 def fractran(truth_table: str, width: int | None = None) -> str:
-    """Return a template; narrow tables give the root the smallest state prime.
-
-    Halts at 1 or 2 for zero or one; input-prime exponents are filled by ``PAIR``.
-    """
+    """Return a template halting at 1 or 2 for the selected truth-table bit."""
     return _layout(truth_table, width).source
 
 
@@ -164,13 +151,17 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         )
         return wrap_fractions(layout, width)
     layout = _plain(truth_table, n)
-    if width is None:
-        return layout
-    floor = _widest(layout.source)
-    if floor > width:
+    if width is not None and (floor := _widest(layout.source)) > width:
         narrow = _plain(truth_table, n, small_root=True)
         if _widest(narrow.source) < floor:
             layout = narrow
+    if n >= 5:
+        lookup = packed(truth_table, n, _primes(n + 2)[3:])
+        if len(lookup.source) < len(layout.source) and (
+            width is None
+            or _widest(lookup.source) <= max(width, _widest(layout.source))
+        ):
+            layout = lookup
     return wrap_fractions(layout, width)
 
 
@@ -179,10 +170,24 @@ def fractran_request(request: GenerationRequest) -> TemplateLayout:
     return _layout(request.table, request.width)
 
 
-def fractran_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Return the default or its fractions at the squarest token width."""
-    layout = request.template_source()
+def _balanced(layout: TemplateLayout) -> TemplateLayout:
     tokens = layout.source.split()
     width = balanced_token_width(tokens, " ", minimum=max(map(len, tokens)))
-    fitted = wrap_fractions(layout, width)
-    return min(layout, fitted, key=lambda candidate: balance_score(candidate.source))
+    return wrap_fractions(layout, width)
+
+
+def fractran_balance_request(request: BalanceRequest) -> TemplateLayout:
+    """Compare the supported fraction layouts at their squarest token widths."""
+    layout = request.template_source()
+    best = _balanced(layout)
+    if len(request.table) < 32 or constant_output(request.table) is not None:
+        return best
+
+    # A width request can change the root spelling or exclude a wider packed
+    # header. At five inputs their best sides can differ by three columns.
+    narrow = _layout(request.table, 1)
+    floor = _widest(layout.source)
+    candidates = [best, _balanced(narrow)]
+    if _widest(narrow.source) < floor:
+        candidates.append(_balanced(_layout(request.table, floor - 1)))
+    return min(candidates, key=lambda candidate: balance_score(candidate.source))
