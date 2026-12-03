@@ -9,7 +9,12 @@ from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from tests.proofs._packed_subtract import numbered_table, packed_chars
+from tests.proofs._packed_subtract import (
+    bit_chars,
+    bit_witness,
+    numbered_table,
+    packed_chars,
+)
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_falloff, assert_oisc_constants, count_steps
 
@@ -97,24 +102,25 @@ def _check_io_targets() -> None:
                 output, consumed, _ = _execute_count(program, f"{row:0{n}b}")
                 assert (output, consumed) == (table[row], n)
 
-    # A constructive packed peak retains n=9 coverage without a 512-row trace.
+    # The packed workspace peak and the public command peak need different rows.
     from checks.certification.resource_evidence import resource_bounds
     from tests.proofs._witnesses import _subleq_worst
 
     workspace = resource_bounds("Subleq")["workspace"].formula
 
-    n = 9
-    table = _subleq_worst(n)
-    program = subleq(table)
-    row = ((1 << n) // n - 1) * n + n - 1
-    io = ScriptedIO(f"{row:0{n}b}")
-    machine = _Machine(program, io)
-    written = WrittenState(machine.workspace_snapshot())
-    cap = 8 * (1 << n) + (7 * n + 5) * ((1 << n) // n - 1) + 23 * n - 8
-    count_steps(machine, cap, written=written)
-    assert io.getvalue() == table[row]
-    assert io.reads == n
-    assert written.bits == workspace(n, program)
+    for n in (9, 10):
+        table = _subleq_worst(n)
+        program = packed_decoder(table, direct=True) if n == 9 else subleq(table)
+        row = ((1 << n) // n - 1) * n + n - 1
+        io = ScriptedIO(f"{row:0{n}b}")
+        machine = _Machine(program, io)
+        written = WrittenState(machine.workspace_snapshot())
+        cap = 8 * (1 << n) + (7 * n + 5) * ((1 << n) // n - 1) + 23 * n - 8
+        assert count_steps(machine, cap, written=written) == cap
+        assert io.getvalue() == table[row]
+        assert io.reads == n
+        if n == 9:
+            assert written.bits == workspace(n, program)
 
 
 def test_numbered_blocks_attain_the_packed_ceiling() -> None:
@@ -123,3 +129,13 @@ def test_numbered_blocks_attain_the_packed_ceiling() -> None:
     assert len(program) == packed_chars(16, direct=True)
     for row in (0, 16):
         assert _execute_count(program, f"{row:016b}")[0] == table[row]
+
+
+@pytest.mark.parametrize("n", range(1, 10))
+def test_square_popcount_bit_lookup(n: int) -> None:
+    table = bit_witness(n)
+    program = subleq(table)
+    assert len(program) == bit_chars(n, direct=True)
+    for row, bit in enumerate(table):
+        output, reads, steps = _execute_count(program, f"{row:0{n}b}")
+        assert (output, reads, steps) == (bit, n, 2 * n + row.bit_count() + 4)

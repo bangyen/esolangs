@@ -1,11 +1,11 @@
-"""S*bleq Boolean program generator: a shared branch tree, or a packed decoder.
+"""S*bleq Boolean program generator: a shared branch tree or a projected lookup.
 
-Reads every input once; tables up to 16 rows use the hoisted shared tree,
-larger ones also build the packed decoder and keep the shorter.  A constant
+Reads every input once. Short projections use one cell per output bit;
+larger tables use packed chunks. Either lookup races the shared tree.  A constant
 consumes all inputs before printing.
 
 Size:
-    n=10 random 1847: 2,987 chars, n=10 parity: 477 chars,
+    n=10 random 1847: 2,371 chars, n=10 parity: 477 chars,
     n=10 and: 322 chars. Constants use 7n+7 chars,
     n+1 commands and bl(3n+3)+bl(n) written bits.
 """
@@ -19,19 +19,15 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.packed_decoder import (
+    _packed_nonconstant,
     _sbleq_constant,
-    packed_decoder,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
-#: Tables up to this many rows keep the shared tree; larger ones also try
-#: the packed decoder.
-_TREE_ROWS = 16
-
 
 def s_bleq(truth_table: str) -> str:
-    """Read once, then choose a shared tree or packed decoder.
+    """Read once, then choose a shared tree or projected lookup.
 
     Each branch destroys its input once; value cells never alias indirect
     targets. Constants consume all inputs before printing.
@@ -39,15 +35,10 @@ def s_bleq(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit)
-    if len(truth_table) <= _TREE_ROWS:
-        return _tree(truth_table)
-    packed = packed_decoder(truth_table)
-    # A proved lower bound past the packed length settles the race
-    # without building the tree (see _tree_min_chars).
-    if _tree_min_chars(truth_table, n) > len(packed):
-        return packed
-    tree = _tree(truth_table)
-    return tree if len(tree) < len(packed) else packed
+    lookup = _packed_nonconstant(truth_table, n, direct=False, race_bits=True)
+    if _tree_min_chars(truth_table, n) > len(lookup):
+        return lookup
+    return min(lookup, _tree(truth_table), key=len)
 
 
 def _tree(truth_table: str) -> str:

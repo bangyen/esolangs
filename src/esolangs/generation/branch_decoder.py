@@ -144,3 +144,26 @@ def _direct_tree(instructions: list[tuple[int, int, str, int]], n: int) -> str:
         else:
             cells += [data_base + b, data_base + a, address(arg)]
     return " ".join(map(str, cells))
+
+
+def tree_steps(cells: list[int], n: int, *, direct: bool) -> int:
+    """Longest emitted tree path. Every test consumes a distinct input bit."""
+    from functools import cache
+
+    @cache
+    def visit(pc: int) -> int:
+        if pc < 0 or pc + 2 >= len(cells):
+            return 0
+        if not direct and pc == len(cells) - 3:
+            return 1
+        a, b, target = cells[pc : pc + 3]
+        if (direct and b == -1) or (not direct and a == -3):
+            return 1 + visit(pc + 3)
+        jump = target if direct else cells[target]
+        if a == b == 0:
+            return 1 + visit(jump)
+        return 1 + max(visit(pc + 3), visit(jump))
+
+    reads = 3 * n if direct else n
+    code = cells[2] if direct else cells[3]
+    return 1 + reads + visit(code + 3 * reads)

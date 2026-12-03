@@ -297,8 +297,9 @@ measurements, witnesses and reopening conditions for the older audits.
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. All-one inputs attain each named mask's two-bit peak. Its
   arity-only formulas give conservative ceilings.
-- Subleq attains its packed source ceiling for every n≥9 and S*bleq for
-  every n≥11. Numbered blocks force both tree orientations past that ceiling.
+- Subleq and S*bleq attain their full-support lookup size at every arity.
+  The maximum switches from one cell per bit to packed chunks at n=10
+  and n=11 respectively.
   S*bleq's n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
   [Packed source-size proof](proofs/packed-subtract-size.md)
 

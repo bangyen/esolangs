@@ -1,5 +1,6 @@
 """Executed command and workspace bounds."""
 
+from esolangs.generation.branch_decoder import tree_steps
 from esolangs.generation.packed_decoder import _Assembler, _emit_decode
 from esolangs.languages.s_bleq.interpreter import _advance
 
@@ -63,8 +64,20 @@ def _packed_steps(n: int, cells: list[int]) -> int | None:
 def execution_terms(n: int, program: str) -> dict[str, int]:
     """Identify the packed route and count its worst row."""
     cells = [int(word) for word in program.split()]
+    if cells[0] == -2:
+        return {"K": 1, "E": n + 1}
+    if cells[:3] == [0, 0, 3] and cells[4] == 49:
+        reads = cells[3]
+        # Every retained zero executes its pointer subtraction. Ignored
+        # inputs consume one instruction each, just as retained ones do.
+        m = (len(cells) - reads - 6) // 3 - n
+        return {"K": 1, "E": n + m + 3}
     packed = _packed_steps(n, cells)
-    return {"K": int(packed is not None), "E": packed if packed is not None else 0}
+    if packed is not None:
+        return {"K": 1, "E": packed}
+    if n <= 5:
+        return {"K": 1, "E": tree_steps(cells, n, direct=False)}
+    return {"K": 0, "E": 0}
 
 
 def _width(value: int) -> int:
@@ -164,6 +177,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         memory = _packed_peak(n, cells, base)
     elif cells[0] == -2:
         memory = 0
+    elif cells[:3] == [0, 0, 3] and cells[4] == 49:
+        memory = sum(map(_width, cells))
     else:
         # The complete read block adds six bits per input. The following
         # tests only replace ASCII bytes by narrower values or reset zero.

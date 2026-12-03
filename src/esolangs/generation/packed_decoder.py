@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
+from esolangs.generation.bit_lookup import bit_lookup
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import input_weights
@@ -91,20 +92,32 @@ def packed_decoder(
     return _packed_nonconstant(truth_table, total, direct=direct)
 
 
-def _packed_nonconstant(truth_table: str, total: int, *, direct: bool) -> str:
+def _packed_nonconstant(
+    truth_table: str, total: int, *, direct: bool, race_bits: bool = False
+) -> str:
     weights, projected = input_weights(truth_table, total)
     if any(weights):
         truth_table = projected
     else:
-        weights = (1,) * total
+        weights = tuple(1 << i for i in reversed(range(total)))
     n = sum(map(bool, weights))
+    if race_bits and total <= (9 if direct else 10):
+        # Even the shortest packed payload exceeds the projected bit image
+        # throughout this range (see the packed source-size proof).
+        return bit_lookup(weights, truth_table, direct=direct)
+    packed = _packed_image(truth_table, weights, n, direct=direct)
+    if race_bits and 2 * len(truth_table) < len(packed):
+        return min(packed, bit_lookup(weights, truth_table, direct=direct), key=len)
+    return packed
+
+
+def _packed_image(
+    truth_table: str, weights: Sequence[int], n: int, *, direct: bool
+) -> str:
     chunks = [
         -int(truth_table[start : start + n][::-1], 2)
         for start in range(0, len(truth_table), n)
     ]
-    # The projection is dead once the chunks are cut; at the witness
-    # arities it is a second full table string beside the caller's.
-    del truth_table
     asm = _Assembler()
     _emit_reads(asm, weights, direct=direct)
     loads = _emit_decode(asm, direct=direct)

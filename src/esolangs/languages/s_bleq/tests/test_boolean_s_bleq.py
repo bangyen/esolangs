@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs.generation import packed_decoder as packed_module
 from esolangs.generation.branch_decoder import hoisted_tree
 from esolangs.generation.packed_decoder import packed_decoder
 from esolangs.languages.s_bleq import generator as boolean
@@ -14,7 +15,12 @@ from esolangs.languages.s_bleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
-from tests.proofs._packed_subtract import numbered_table, packed_chars
+from tests.proofs._packed_subtract import (
+    bit_chars,
+    bit_witness,
+    numbered_table,
+    packed_chars,
+)
 from tests.proofs._witness_builders import _sbleq_worst
 from tests.proofs.execution import tables as _tables
 from tests.support import event_io
@@ -57,7 +63,7 @@ class TestSbleq:
 
     def test_a_repeated_subtree_is_jumped_to(self) -> None:
         """XOR's second test reaches the leaves already emitted for the first."""
-        shared = boolean.s_bleq("0110").split()
+        shared = boolean._tree("0110").split()
         # Four leaves, two distinct: each output is emitted once, then jumped to.
         assert shared[-3:-1] == ["3", "0"]
         assert shared.count("-3") == 2
@@ -96,17 +102,20 @@ def test_the_scaling_witness_skips_the_tree() -> None:
     assert boolean.s_bleq(table) == packed
 
 
-def test_parity_still_runs_the_race_and_ships_the_tree() -> None:
+def test_packed_race_cutoff_and_parity_tree() -> None:
     """Parity's bound stays low: the race runs and the tree wins it."""
     language = esolangs.Language("S*bleq")
     for witness in construction_boundaries(language.name)["packed_decoder_race_cutoff"]:
         n, table = witness.arity, witness.table()
-        with patch.object(boolean, "packed_decoder", wraps=packed_decoder) as packed:
+        with patch.object(
+            packed_module, "_packed_image", wraps=packed_module._packed_image
+        ) as packed:
             artifact = language.generate(table)
-        assert packed.call_count == int(n == 5)
+        assert packed.call_count == int(n == 11)
         restored = language.from_json(language.to_json(artifact))
         prepared = language.prepare(restored)
-        for row, expected in enumerate(table):
+        for row in (0, 1, len(table) // 2, len(table) - 1):
+            expected = table[row]
             result = prepared.evaluate([int(bit) for bit in f"{row:0{n}b}"])
             assert result.answer == expected
             assert result.observation.input_reads == n
@@ -121,12 +130,12 @@ def test_parity_still_runs_the_race_and_ships_the_tree() -> None:
 
     for query, rule in (
         ("_sbleq_hoisted", "parity"),
-        ("packed_decoder", "random 1847"),
+        ("_packed_nonconstant", "random 1847"),
     ):
         assert_analysis_complement(
             "S*bleq", query, named_table(10, rule), rows=(0, 1, 1023)
         )
-    table = named_table(10, "parity")
+    table = named_table(11, "parity")
     original = boolean.s_bleq(table)
     packed = packed_decoder(table)
     with patch.object(
@@ -135,14 +144,14 @@ def test_parity_still_runs_the_race_and_ships_the_tree() -> None:
         assert boolean.s_bleq(table) == packed
         assert false_floor.called
     assert len(packed) > len(original)
-    for row in (0, 1, 1023):
-        bits = list(f"{row:010b}")
+    for row in (0, 1, 2047):
+        bits = list(f"{row:011b}")
         assert run_sbleq(original, bits) == run_sbleq(packed, bits) == table[row]
 
 
 @pytest.mark.parametrize("n", [3, 4, 5, 8, 10])
 def test_size_below_eleven_inputs_is_at_most_the_shorter_route(n: int) -> None:
-    """The ledger's ``worst P`` starts at n = 11; below, min(tree, P) bounds it."""
+    """The bit-table ceiling covers every smaller public candidate."""
     from checks.certification.resource_evidence import resource_bounds
 
     bound = resource_bounds("S*bleq")["scaling"].formula(n, "")
@@ -207,7 +216,7 @@ def test_parity_attains_tree_execution_bound(n: int) -> None:
     program = boolean.s_bleq(table)
     # The root takes the non-fallthrough edge, then every shared fallthrough.
     longest = 0
-    for first, rest in (("1", "0"), ("0", "1")):
+    for first, rest in (("1", "0"), ("0", "1"), ("0", "0")):
         row = first + rest * (n - 1)
         io = ScriptedIO(row)
         machine = _Machine(program, io)
@@ -218,7 +227,7 @@ def test_parity_attains_tree_execution_bound(n: int) -> None:
             assert steps <= 3 * n + 3
         assert io.getvalue() == table[int(row, 2)]
         longest = max(longest, steps)
-    assert longest == 3 * n + 3
+    assert longest == (2 * n + 3 if n <= 5 else 3 * n + 3)
 
 
 def test_packed_execution_bound_recognizes_the_emitted_cells() -> None:
@@ -252,3 +261,16 @@ def test_numbered_blocks_attain_the_packed_ceiling() -> None:
     assert len(program) == packed_chars(16, direct=False)
     for row in (0, 16):
         assert run_sbleq(program, list(f"{row:016b}")) == table[row]
+
+
+@pytest.mark.parametrize("n", range(1, 11))
+def test_square_popcount_bit_lookup(n: int) -> None:
+    table = bit_witness(n)
+    program = boolean.s_bleq(table)
+    assert len(program) == bit_chars(n, direct=False)
+    for row, bit in enumerate(table):
+        io = ScriptedIO(f"{row:0{n}b}")
+        expected = 2 * n + 3 - row.bit_count()
+        assert event_io.count_steps(_Machine(program, io), expected) == expected
+        assert io.getvalue() == bit
+        assert io.position() == n

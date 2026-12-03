@@ -1,7 +1,45 @@
-# Packed Subleq and S*bleq source size
+# Subleq and S*bleq source size
 
-The maximum is the full-support packed price for every Subleq arity
-$n\ge9$ and every S*bleq arity $n\ge11$. Both use $T=2^n$ rows.
+Both maxima are attained on full-support tables. With $T=2^n$ rows,
+Subleq uses one cell per bit through nine inputs and S*bleq through ten.
+From the next arity the maximum is the packed decoder size.
+
+## One cell per bit
+
+The lookup stores the complement of each output and subtracts the selected
+cell from ASCII 49. Every literal and its separator cost two characters.
+A direct reader adds the positional weight to the load address on a one.
+An indirect reader starts the pointer at the last row and subtracts the
+weight on a zero. Both consume every physical input once. Dropping a weight
+removes its cells and shortens the reader; all remaining addresses and
+weights can only shrink. Thus `bit_chars`, the sum of the full reader's
+operand widths, separators and $2T$ payload characters, bounds the race.
+
+For each small physical arity $n$ and support $m$, the longest bit lookup
+places all ignored inputs first, maximizing the branch targets in the
+weighted reads. The all-zero payload in the $m$-input packed layout gives
+a lower bound on every competing packed size, even before charging its
+ignored reads. The integer comparison in `test_projected_bit_lookup_dominates_small_packed_headers`
+covers every such pair. The public generators attain the bit price on
+$F(j)=\operatorname{popcount}(j^2)\bmod 2$ at each small arity. The
+tests run every row. For larger full-support tables, the bit lookup exceeds
+the packed ceiling by direct pricing through 255 inputs and by its payload
+alone thereafter, using the $0.315T$ bound below.
+
+A bit lookup with $m$ retained inputs takes at most $n+2m+4$ direct or
+$n+m+3$ indirect instructions. All ones or all zeros respectively attain
+these counts. In direct memory the final byte read grows the temporary by
+five bits. All preceding ones maximize the patched address at that instant;
+it can gain at most one more bit after the temporary shrinks. In indirect
+memory the comparisons and the pointer only shrink, so the initial image
+is the peak. For a small shared tree the longer of the two successor paths
+at each test counts its worst row exactly: no path tests an input twice.
+The direct tree has at most $3n$ read instructions, $n$ tests, $n-1$
+relays, one entry and two leaf instructions. Parity attains all of them
+at seven through nine inputs.
+
+## Packed price
+
 If $H$ counts the header and, for S*bleq, its terminal triple, the price is
 
 $$
@@ -76,7 +114,7 @@ $$
 
 ## Checking the arity ranges
 
-- At $n=9,10$ Subleq's registered witnesses attain the price. At
+- At $n=10$ Subleq's registered witness attains the price. At
   $n=11,12$ both generators attain it on their registered witnesses.
   For $13\le n\le24$, S*bleq's existing modular sequence supplies widest
   chunks and has full support. The finite check counts distinct split

@@ -91,3 +91,50 @@ def numbered_table(n: int) -> str:
     """Materialize the numbered-block witness at an executable arity."""
     width = block_width(n)
     return "".join(numbered_block(n, j, width) for j in range((1 << n) // width))
+
+
+def bit_chars(n: int, *, direct: bool) -> int:
+    """Price each full-support reader and the two characters per bit literal."""
+
+    def digits(x: int) -> int:
+        return len(str(x))
+
+    size = 1 << n
+    if direct:
+        code = 6 + n
+        load = code + 9 * n
+        return (
+            2 * size
+            + 31
+            + digits(code)
+            + digits(load + 9)
+            + sum(
+                18
+                + digits(1 << (n - 1 - i))
+                + digits(code + 9 * (i + 1))
+                + digits(6 + i)
+                + digits(load)
+                for i in range(n)
+            )
+        )
+    code = 5 + 3 * n + size
+    pointer = code + 6 * n + 1
+    return (
+        2 * size
+        + 21
+        + digits(code)
+        + digits(code - 1)
+        + sum(
+            14
+            + digits(1 << (n - 1 - i))
+            + digits(code + 6 * (i + 1))
+            + sum(digits(5 + 3 * i + j) for j in range(3))
+            + digits(pointer)
+            for i in range(n)
+        )
+    )
+
+
+def bit_witness(n: int) -> str:
+    """Square-popcount parity attains the bit-table ceiling at every small arity."""
+    return "".join(str((row * row).bit_count() % 2) for row in range(1 << n))

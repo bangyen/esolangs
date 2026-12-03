@@ -2,8 +2,10 @@
 
 import pytest
 
+from esolangs.generation.bit_lookup import bit_lookup
 from esolangs.generation.projection import essential_inputs
 from tests.proofs._packed_subtract import (
+    bit_chars,
     block_width,
     forced_ones,
     packed_chars,
@@ -60,3 +62,24 @@ def test_numbered_block_inequalities() -> None:
             packed_chars(n, direct=d) for d in (True, False)
         )
     assert all(32 * forced_ones(n) <= n for n in range(256, 4096))
+
+
+def test_projected_bit_lookup_dominates_small_packed_headers() -> None:
+    for direct, cutoff in ((True, 9), (False, 10)):
+        for n in range(1, cutoff + 1):
+            for m in range(1, n + 1):
+                full, rest = divmod(1 << m, m)
+                # Every ignored read enlarges the packed header. Zero literals
+                # save exactly the maximum digit count per chunk (sign included).
+                packed_floor = packed_chars(m, direct=direct) - full * len(
+                    str((1 << m) - 1)
+                )
+                if rest:
+                    packed_floor -= len(str((1 << rest) - 1))
+                weights = (0,) * (n - m) + tuple(1 << i for i in reversed(range(m)))
+                size = len(bit_lookup(weights, "0" * (1 << m), direct=direct))
+                assert size < packed_floor
+                assert size <= bit_chars(n, direct=direct)
+        for n in range(cutoff + 1, 256):
+            raw = bit_chars(n, direct=direct) if n == 10 else 2 * (1 << n)
+            assert raw > packed_chars(n, direct=direct)
