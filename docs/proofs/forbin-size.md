@@ -123,11 +123,18 @@ The new ceiling is strictly below the literal-tree ceiling throughout
 n=23..134.
 
 At n=23 the ceiling is 17,864,385 characters. An executed table reaches
-17,862,841. Order the bytes as 0,255,1,…,254. For each byte y in turn
+17,864,187. Order the bytes as 0,255,1,…,254. For each byte y in turn
 list the sixteen-bit words (x,y) for preceding bytes x, then (y,x) for
 x up to and including y. Pair each listed word with its cyclic
 successor. Finally use the last 512 listed words as a cyclic list,
 emitting every pair at forward offsets 2 through 385, in increasing
 starting-index order for each offset. Reusing the earlier bytes delays
 allocation of the later byte names, whose many calls then cost more.
-The exact maximum remains open.
+Before this word-pair sequence, emit the fourteen nonconstant four-bit
+patterns in increasing order, expanding each bit to eight identical
+bits. Repeat those patterns with a cyclic shift of one, then repeat
+the first two. In the original sequence repeat the 57 consecutive
+pairs beginning at zero-based position 48², immediately after that
+run. Truncate the end to keep 2²³ entries. The two repetitions spend
+one- and two-letter names before the next new byte appears. The exact
+maximum remains open.

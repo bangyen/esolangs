@@ -12,11 +12,21 @@ def _layered_word_table() -> str:
         words.extend(f"{byte:08b}{other:08b}" for other in alphabet[: i + 1])
     prefix = "".join(word + words[(i + 1) % len(words)] for i, word in enumerate(words))
     last = words[-512:]
-    return prefix + "".join(
+    table = prefix + "".join(
         word + last[(i + offset) % len(last)]
         for offset in range(2, 386)
         for i, word in enumerate(last)
     )
+    # Four-byte patterns over the constant bytes consume short identifiers
+    # before the frequently called nonconstant byte functions are named.
+    quads = ["".join(bit * 8 for bit in f"{i:04b}") for i in range(1, 15)]
+    front = "".join(quads + quads[1:] + quads[:1] + quads[:2])
+    # Repeat adjacent word pairs just before the two-letter names run out.
+    # An odd run switches alignment, keeping the enclosing branches distinct.
+    start = 32 * 48**2
+    end = start + 32 * 57
+    extra = table[start:end]
+    return front + table[:end] + extra + table[end : -len(front) - len(extra)]
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
