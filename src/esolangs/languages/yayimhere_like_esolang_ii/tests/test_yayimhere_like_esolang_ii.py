@@ -61,12 +61,12 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
         (g._BEFORE + "a" + g._BETWEEN + "m" + g._AFTER, 1, "am", (124, 139)),
         (g._SKIP_BEFORE + "a" + g._SKIP_AFTER, 1, "aa", (54, 54)),
         (g._CROSSED + "am", 2, "amma", (758, 773, 759, 774)),
-        (g._LEAVES[0], 0, "", (11338,)),
-        (g._LEAVES[1], 0, "", (11373,)),
+        (g._LEAVES[0], 0, "", (15242,)),
+        (g._LEAVES[1], 0, "", (15141,)),
     )
-    allocations = ((62, 70), (31, 31), (384, 392, 385, 393), (5532,), (5549,))
+    allocations = ((62, 70), (31, 31), (384, 392, 385, 393), (7705,), (7669,))
     # Exclude input indices, whose widths depend on preceding fragments.
-    limits = ((136, 795), (58, 363), (778, 3867), (10452, 61934), (10484, 62126))
+    limits = ((136, 795), (58, 363), (778, 3867), (14798, 81491), (14724, 81206))
     for (code, n, children, costs), nodes, (refs, fixed) in zip(
         cases, allocations, limits, strict=True
     ):
@@ -113,7 +113,7 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
                         if node.op in ("^", "repeat")
                         for address in (node.first, node.second)
                     )
-                    >= 4368
+                    >= 7035
                 )
 
 
@@ -128,7 +128,7 @@ def test_source_length_limits_path_crossings() -> None:
         resource_tables,
     )
 
-    _, largest, crossed = resource_tables(5)
+    _, largest, crossed = resource_tables(5)[:3]
     for table, expected in ((largest, 0), (crossed, 2)):
         length = len(yayimhere_like_esolang_ii(table))
         assert (
@@ -150,8 +150,9 @@ def test_twelve_input_workspace_witness() -> None:
     )
     from scripts.benchmark import WrittenState
 
-    _, largest, longest = resource_tables(11)
-    table = longest + largest
+    _, largest, longest = resource_tables(11)[:3]
+    # Flipped so the path ends at the heavier 0 leaf.
+    table = (longest + largest).translate(str.maketrans("01", "10"))
     code = yayimhere_like_esolang_ii(table)
     io = ScriptedIO(chr(0) + chr(1) * 11)
     machine = _Machine(code, io)
@@ -160,9 +161,11 @@ def test_twelve_input_workspace_witness() -> None:
         machine.step()
         meter.sample(machine.workspace_snapshot())
     assert io.getvalue() == table[2047]
-    assert meter.bits == workspace_terms(12, code)["P"] == 390647
+    # 510 bits under the bound since the closed-form leaves (8674252ea).
+    assert meter.bits == 481651
+    assert workspace_terms(12, code)["P"] == 482161
     # The proof is monotone in the supplied length up to the generator maximum.
-    assert _workspace_bound(12, 4458 * 512 - 67) == meter.bits
+    assert _workspace_bound(12, 2708 * 512 - 67) >= 482161
 
 
 def test_plain_root_copies_wrapper_address() -> None:

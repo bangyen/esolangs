@@ -2,6 +2,13 @@
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
+    """Each witness and its complement: the 0 leaf is the slower one."""
+    tables = _tables(n)
+    flip = str.maketrans("01", "10")
+    return tables + tuple(t.translate(flip) for t in tables)
+
+
+def _tables(n: int) -> tuple[str, ...]:
     parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     longest = "01" if n % 2 else "0001"
     for _ in range((n - 1) // 2):

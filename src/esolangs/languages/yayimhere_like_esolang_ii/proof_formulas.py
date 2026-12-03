@@ -5,9 +5,9 @@ def _source_limits(n: int) -> list[int]:
     """Bound unwrapped source length for each possible path crossing count."""
     # Unwrapped source maxima at heights zero, one and two. Each row
     # bounds a path with exactly c crossings; a crossed pair leaves one bit.
-    older, previous = [563], [1195]
+    older, previous = [331], [689]
     for height in range(2, n + 1):
-        maximum = 2459 if height == 2 else (4458 << (height - 3)) - 69
+        maximum = 1447 if height == 2 else (2708 << (height - 3)) - 69
         current = [maximum]
         for crossings in range(1, (height - 1) // 2 + 1):
             # A plain node can carry an unrestricted sibling; this also
@@ -27,23 +27,23 @@ def _source_limits(n: int) -> list[int]:
 def _workspace_bound(n: int, length: int) -> int:
     """Bound workspace by the first selector and its selected child."""
     if n < 3:
-        return 181526 if n == 1 else 191527
+        return 240169 if n == 1 else 258009
 
     children = _source_limits(n - 1)
     grandchildren = _source_limits(n - 2)
-    maximum = (4458 << (n - 3)) - 67
+    maximum = (2708 << (n - 3)) - 67
     index_bits = (n + 1) * n.bit_length() - (1 << n.bit_length()) + 2
 
     def price(
         pairs: int, size: int, refs_saved: int, fixed_saved: int, leaf_end: int
     ) -> int:
         size = min(length, maximum, size + 2)
-        width = (size + 5553 + 70 * n + 253 * pairs - 1).bit_length()
-        refs = 10499 + 136 * n + 506 * pairs - refs_saved
-        fixed = 62321 + 796 * n + 2277 * pairs - fixed_saved
-        # Both leaves copy at least 4368 addresses from their source fragment.
+        width = (size + 7709 + 70 * n + 253 * pairs - 1).bit_length()
+        refs = 14813 + 136 * n + 506 * pairs - refs_saved
+        fixed = 81686 + 796 * n + 2277 * pairs - fixed_saved
+        # Both leaves copy at least 7035 addresses from their source fragment.
         leaf_width = min(size - 1, leaf_end).bit_length()
-        return refs * width + fixed + index_bits - 4368 * (width - leaf_width)
+        return refs * width + fixed + index_bits - 7035 * (width - leaf_width)
 
     peak = 0
     for pairs, child in enumerate(children):

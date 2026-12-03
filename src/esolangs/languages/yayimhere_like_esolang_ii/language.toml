@@ -4,6 +4,8 @@ admitted = 2026-12-01T23:07:03+00:00
 
 [audits]
 blind_reimplementation = 2026-12-01
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -11,7 +13,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 5417
+size = 3393
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -23,13 +25,24 @@ archive_context = {}
 [ablations.crossed]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 5417, unit = "chars" }
+source = { value = 3393, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-01
+audited = 2026-12-02
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "The first two bits choose one of two crossed cofactors, each emitted once."
+notes = "The first two bits choose one of two crossed cofactors, each emitted once: 3393 chars against 5997 without (n=4 parity). On random tables it saves 1.75/1.80/1.55% at n=7/8/9; it stays as the generator's sharing of B C C B tables (test_boolean_sharing_catalogue)"
+
+[ablations.numerals_20261202]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 61599, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-02
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2): 61599 chars against 101109 doubling from 1 (n=8 random 1847); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373)"
 
 [semantic_evidence]
 version = 1
@@ -52,15 +65,15 @@ witnesses = "esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witness
 
 [resource_evidence.scaling]
 # Inside the two wrapper chars, a plain node costs 69, a skip 34, and
-# a crossed pair 497. At height two only 0110 and 1001 reach 2459;
-# next is 1861 (one 1195 and one 597 child). Combining the two maxima
-# skips or crosses, so height three peaks at 69+2459+1861 = 4389.
+# a crossed pair 497. At height two only 0110 and 1001 reach 1447;
+# next is 1123 (one 689 and one 365 child). Combining the two maxima
+# skips or crosses, so height three peaks at 69+1447+1123 = 2639.
 # Thereafter three distinct maxima cycle as AB, BC, CA without a skip
 # or reversal. A plain pair beats 34+M[h-1] and 497+2M[h-2].
 cases = [
-    { through = 1, expression = "1197" },
-    { through = 2, expression = "2461" },
-    { expression = "4458*2^(n-3)-67" },
+    { through = 1, expression = "691" },
+    { through = 2, expression = "1449" },
+    { expression = "2708*2^(n-3)-67" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5]
@@ -74,8 +87,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Skip costs 54; plain at most 139; crossed at most 774 for two bits.
 # A crossed pair needs a nonconstant grandchild, leaving at least one
 # bit. On all ones, 11 selects the repeated first grandchild, so every
-# crossed pair, remaining plain node and the 11373-step leaf attain peak.
-expression = "11374+139n+496floor((n-1)/2)"
+# crossed pair, remaining plain node and the 15242-step 0 leaf attain peak.
+expression = "15243+139n+496floor((n-1)/2)"
 exact = true
 arities = [1, 2, 3]
 first = 1
@@ -84,10 +97,10 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Four initial nodes, <=31 per skip, <=70 per plain node, <=393 per
-# crossed pair and <=5549 per leaf. Crossed pairs leave one input.
+# crossed pair and <=7705 per leaf. Crossed pairs leave one input.
 # Application and repeat nodes store two addresses. Excluding addresses
 # and input indices, the initial graph costs 195 bits. A leaf costs at
-# most 10484 addresses + 62126 bits, a plain node 136 + 795, a crossed
+# most 14798 addresses + 81491 bits, a plain node 136 + 795, a crossed
 # pair 778 + 3867. A skip is cheaper. Charge 15 more addresses for head,
 # tail and arguments. Empty force frames cost zero. Input indices 0..n
 # use (n+1)bl(n)-2^bl(n)+2 bits; n input bytes hold one bit apiece.
@@ -95,23 +108,23 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # right subtree places its fragment addresses above the right subtree
 # in reverse parse order, giving 389n^2+n log2(n)+O(n) bits.
 cases = [
-    { through = 1, expression = "181526" },
-    { through = 2, expression = "191527" },
+    { through = 1, expression = "240169" },
+    { through = 2, expression = "258009" },
     { expression = "P" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
-exact = [1, 2, 12]
+exact = [1, 2]
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1,2,12. P prices first-branch address widths" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; exact n=1,2. P prices first-branch address widths" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 11571, "1" = 11571, "2" = 11571, "3" = 11571, "4" = 11656, "5" = 11656, "6" = 11741, "7" = 11791 }, source_units = 2563 }
-"00001100" = { commands_by_row = { "0" = 11571, "1" = 11571, "2" = 11571, "3" = 11571, "4" = 11691, "5" = 11691, "6" = 11671, "7" = 11671 }, source_units = 1965 }
-"00110110" = { commands_by_row = { "0" = 11641, "1" = 11641, "2" = 11691, "3" = 11691, "4" = 11726, "5" = 11776, "6" = 11776, "7" = 11756 }, source_units = 3793 }
-"0110" = { commands_by_row = { "0" = 11587, "1" = 11637, "2" = 11637, "3" = 11617 }, source_units = 2461 }
-"01101001" = { commands_by_row = { "0" = 12221, "1" = 12271, "2" = 12271, "3" = 12251, "4" = 12257, "5" = 12237, "6" = 12237, "7" = 12287 }, source_units = 2889 }
-"0110100110010110" = { commands_by_row = { "0" = 12345, "1" = 12395, "2" = 12395, "3" = 12375, "4" = 12395, "5" = 12375, "6" = 12375, "7" = 12425, "8" = 12381, "9" = 12361, "10" = 12361, "11" = 12411, "12" = 12361, "13" = 12411, "14" = 12411, "15" = 12391 }, source_units = 5417 }
-"1101001101101101" = { commands_by_row = { "0" = 11800, "1" = 11800, "2" = 11850, "3" = 11900, "4" = 11780, "5" = 11780, "6" = 11830, "7" = 11830, "8" = 11850, "9" = 11900, "10" = 11900, "11" = 11880, "12" = 11830, "13" = 11830, "14" = 11880, "15" = 11930 }, source_units = 7653 }
-"11111110" = { commands_by_row = { "0" = 11606, "1" = 11606, "2" = 11606, "3" = 11606, "4" = 11691, "5" = 11691, "6" = 11776, "7" = 11756 }, source_units = 2563 }
+"00000001" = { commands_by_row = { "0" = 15475, "1" = 15475, "2" = 15475, "3" = 15475, "4" = 15560, "5" = 15560, "6" = 15645, "7" = 15559 }, source_units = 1593 }
+"00001100" = { commands_by_row = { "0" = 15475, "1" = 15475, "2" = 15475, "3" = 15475, "4" = 15459, "5" = 15459, "6" = 15575, "7" = 15575 }, source_units = 1227 }
+"00110110" = { commands_by_row = { "0" = 15545, "1" = 15545, "2" = 15459, "3" = 15459, "4" = 15630, "5" = 15544, "6" = 15544, "7" = 15660 }, source_units = 2275 }
+"0110" = { commands_by_row = { "0" = 15491, "1" = 15405, "2" = 15405, "3" = 15521 }, source_units = 1449 }
+"01101001" = { commands_by_row = { "0" = 16125, "1" = 16039, "2" = 16039, "3" = 16155, "4" = 16025, "5" = 16141, "6" = 16141, "7" = 16055 }, source_units = 1877 }
+"0110100110010110" = { commands_by_row = { "0" = 16249, "1" = 16163, "2" = 16163, "3" = 16279, "4" = 16163, "5" = 16279, "6" = 16279, "7" = 16193, "8" = 16149, "9" = 16265, "10" = 16265, "11" = 16179, "12" = 16265, "13" = 16179, "14" = 16179, "15" = 16295 }, source_units = 3393 }
+"1101001101101101" = { commands_by_row = { "0" = 15568, "1" = 15568, "2" = 15754, "3" = 15668, "4" = 15684, "5" = 15684, "6" = 15598, "7" = 15598, "8" = 15754, "9" = 15668, "10" = 15668, "11" = 15784, "12" = 15598, "13" = 15598, "14" = 15784, "15" = 15698 }, source_units = 4575 }
+"11111110" = { commands_by_row = { "0" = 15374, "1" = 15374, "2" = 15374, "3" = 15374, "4" = 15459, "5" = 15459, "6" = 15544, "7" = 15660 }, source_units = 1509 }
