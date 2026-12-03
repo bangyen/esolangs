@@ -237,3 +237,37 @@ def test_even_workspace_witness_with_opaque_siblings() -> None:
     )
     assert io.getvalue() == "0"
     assert graph + head + arguments + tail + len(machine._bytes) == _even_maximum(n)
+
+
+@pytest.mark.parametrize(("prefix", "expected"), [("00", 359438), ("001", 379291)])
+def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        _two_zero_maximum,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
+        resource_tables,
+    )
+    from scripts.benchmark import WrittenState
+
+    table = "10"
+    for route in "XX" + prefix[::-1]:
+        height = len(table).bit_length() - 1
+        sibling = "01" if height == 1 else resource_tables(height)[1]
+        if route == "X":
+            table = table + sibling + sibling + table
+        elif route == "0":
+            table += sibling
+        else:
+            table = sibling + table
+    bits = prefix + "11111"
+    io = ScriptedIO("".join(chr(int(bit)) for bit in bits))
+    machine = _Machine(yayimhere_like_esolang_ii(table), io)
+    meter = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        meter.sample(machine.workspace_snapshot())
+    assert io.getvalue() == table[int(bits, 2)] == "0"
+    assert meter.bits == _two_zero_maximum(len(bits), 2) == expected

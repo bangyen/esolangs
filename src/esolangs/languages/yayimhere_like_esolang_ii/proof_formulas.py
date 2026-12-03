@@ -64,14 +64,25 @@ def _workspace_bound(n: int, length: int) -> int:
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Price the root cases at this program's length."""
     bound = _workspace_bound(n, len(program))
-    if n >= 100 and n % 2 == 0:
+    if n % 2 and n >= 7:
+        bound = min(bound, _two_zero_maximum(n, (n - 3) // 2))
+    elif n >= 10:
         # See docs/proofs/yayimhere-workspace.md for the attaining path.
-        bound = min(bound, _even_maximum(n))
+        maximum = max(_even_maximum(n), _two_zero_maximum(n, n // 2 - 2))
+        bound = min(bound, maximum)
     return {"P": bound}
 
 
 def _even_maximum(n: int) -> int:
-    """Exact workspace at even arities from one hundred."""
+    """Workspace of the maximum-crossing even witness."""
     width = n.bit_length()
     indices = (n + 1) * width - (1 << width) + 2
     return (14287 + 389 * n) * (n + 8) + 79299 + 3869 * (n // 2) + indices
+
+
+def _two_zero_maximum(n: int, pairs: int) -> int:
+    """Workspace after two ordinary zero routes and full-width remaining routes."""
+    indices = (n + 1) * n.bit_length() - (1 << n.bit_length()) + 2
+    refs = 14813 + 136 * n + 506 * pairs
+    fixed = 81686 + 796 * n + 2277 * pairs + indices
+    return (refs - 36) * (n + 9) + fixed - 248
