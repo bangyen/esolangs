@@ -30,8 +30,16 @@ Errors:
 Decisions:
     * The page names ``k``, ``o``, ``q``, ``r`` as K', O, Q and R without
       defining them; they take Smullyan's definitions above.  The page's own
-      table checks under them: ``\`\`\`rqr`` reduces as B, ``\`kk`` as I,
-      and its truth machine runs.
+      table checks under them: ``\`kk`` reduces as I, ``\`o\`kk`` as M, and
+      its truth machine runs.  The table's B ``\`\`\`rqr`` and K
+      ``\`\`\`rkr`` carry one backtick too many and do not parse;
+      ``\`\`rqr`` and ``\`\`rkr`` reduce as B and K.
+    * Terms are copied, not shared: when O or Q duplicates a term holding
+      ``0`` or ``1``, each copy prints when it reaches the head.  The page
+      does not say; under call-by-need a shared copy would print once.
+      Generated programs never duplicate a term that prints before it is
+      selected, so they answer alike under both (a blind call-by-need
+      reading agreed on every generated row, 2026-12-03).
     * A bare ``0`` or ``1`` head prints its bit before the run ends.  The
       truth machine's 0 branch is a bare ``0``: without this it would print
       nothing on input 0.

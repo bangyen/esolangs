@@ -7,22 +7,22 @@ admitted = 2026-12-03T13:34:20+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "each essential input adds 0 or 2 to an index that a doubling block moves between the registers, so the index is 2^(m-1) + 2 row and never 0 at a block; the other register then counts up by two, and each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit"
+qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; the other register then counts from 2^m by two, and each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.first_input_before_leading_one_20261203]
+[ablations.in_place_doubling_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 989, unit = "chars" }
+source = { value = 854, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "the first essential input adds before the leading +, halving the index offset and the + run that counts past it: 989 chars against 1125 doubling every input (n=8 random 1847), 3697 against 4217 at n=10"
+notes = "{+} doubles a register in place, for the index and for the count's 2^m offset: 854 chars against 989 for the first version, which moved twice the index into the other register with {!++!}*! and ran + to the offset (n=8 random 1847), 3174 against 3697 at n=10; adding the first input before the leading + then saves 6 chars and was dropped"
 
 [catalogue]
 sharing_exempt = "a lookup, not a tree: equality with a counter is the only test, so each row is one counted step and equal subtables sit at different counts"
@@ -34,7 +34,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 109
+size = 102
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -42,7 +42,7 @@ construction = "esolangs.languages.emblema.generator:emblema_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 3697
+size = 3174
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -53,41 +53,47 @@ construction = "esolangs.languages.emblema.generator:emblema_request"
 witnesses = "esolangs.languages.emblema.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# The last input never reaches a block, so rows T - 2 and T - 1 share the
-# doublings of the all-ones prefix, 5V + 5 steps each.  Row T - 2 on a
-# default row scans every row: 2T, M = T/2 - 1 labels, the line end, then
-# the 1 halt line's six.
-cases = [{ through = 1, expression = "22" }, { expression = "31T/2-5n-12" }]
+# Rows T - 2 and T - 1 share the doublings of the all-ones prefix: {+}
+# over V costs 2V + 1, its input 2.  The count reaches 2^m by T steps of +
+# (n <= 3) or by doubling (2T + n - 1).  Row T - 2 on a default row scans
+# every row: 2(T - 1), M = T/2 - 1 tests, the line end, then the 1 halt
+# line's six.
+cases = [
+    { through = 1, expression = "17" },
+    { through = 3, expression = "19T/2-n" },
+    { expression = "21T/2-1" },
+]
 exact = true
-arities = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 5 a doubled count, 5/2 a scanned row" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: doublings, the count, then the rows" }
 
 [resource_evidence.workspace]
 # Per-component peaks: line 2 (the 0 halt line), the position of the last
-# label, both registers at the index 5T/2 - 2 there, r at the last block's
-# 5T/4 - 2, the current register and the printed flag.
+# label or the line end, both registers at the index 3T - 2, r at the last
+# block's 3T/2 - 2, the current register and the printed flag.
 cases = [
     { through = 1, expression = "14" },
-    { expression = "4+bl(3T+10n-9)+2bl(5T/2-2)+bl(5T/4-2)" },
+    { expression = "4+bl(5T/2+5n-1+min(T,3n+1))+2bl(3T-2)+bl(3T/2-2)" },
 ]
 exact = true
-arities = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-# Per essential input 10 chars, then a T/2 - 2 run of + and two chars a
-# row up to the last non-default one, two more for its label; the last
-# row or a tie keeps the total at 3T - 2.  Halt lines 18, the rest 15.
-cases = [{ through = 1, expression = "39" }, { expression = "7T/2+10n+13" }]
+# Five chars per essential input, the count's offset as T pluses or as
+# +{+}...{+}, then two chars a row before the last non-default one and two
+# for each label: 3T - 4 at worst, the last row or a tie.  Halt lines 18,
+# the rest 7.
+expression = "3T+5n+21+min(T,3n+1)"
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 10 an input, then the rows" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 5 an input, then the rows" }
 
 [semantic_evidence]
 version = 1
@@ -103,11 +109,15 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 53, "1" = 53, "2" = 63, "3" = 63, "4" = 83, "5" = 83, "6" = 93, "7" = 94 }, source_units = 67 }
-"00001100" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 42, "5" = 42, "6" = 41, "7" = 41 }, source_units = 50 }
-"00110110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 54, "3" = 57, "4" = 84, "5" = 82, "6" = 95, "7" = 94 }, source_units = 71 }
-"0110" = { commands_by_row = { "0" = 27, "1" = 25, "2" = 38, "3" = 37 }, source_units = 47 }
-"01101001" = { commands_by_row = { "0" = 38, "1" = 56, "2" = 66, "3" = 55, "4" = 86, "5" = 80, "6" = 93, "7" = 96 }, source_units = 71 }
-"0110100110010110" = { commands_by_row = { "0" = 103, "1" = 71, "2" = 84, "3" = 113, "4" = 109, "5" = 133, "6" = 143, "7" = 126, "8" = 159, "9" = 173, "10" = 183, "11" = 176, "12" = 203, "13" = 201, "14" = 214, "15" = 213 }, source_units = 109 }
-"1101001101101101" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 81, "3" = 113, "4" = 106, "5" = 109, "6" = 143, "7" = 143, "8" = 156, "9" = 173, "10" = 183, "11" = 173, "12" = 203, "13" = 203, "14" = 210, "15" = 213 }, source_units = 105 }
-"11111110" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 65, "3" = 65, "4" = 85, "5" = 85, "6" = 95, "7" = 92 }, source_units = 67 }
+"00000001" = { commands_by_row = { "0" = 53, "1" = 53, "2" = 57, "3" = 57, "4" = 65, "5" = 65, "6" = 69, "7" = 70 }, source_units = 64 }
+"00001100" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 38, "5" = 38, "6" = 37, "7" = 37 }, source_units = 50 }
+"00110110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 48, "3" = 51, "4" = 66, "5" = 64, "6" = 71, "7" = 70 }, source_units = 68 }
+"0110" = { commands_by_row = { "0" = 29, "1" = 27, "2" = 34, "3" = 33 }, source_units = 47 }
+"01101001" = { commands_by_row = { "0" = 38, "1" = 56, "2" = 60, "3" = 49, "4" = 68, "5" = 62, "6" = 69, "7" = 72 }, source_units = 68 }
+"0110100110010110" = { commands_by_row = { "0" = 120, "1" = 88, "2" = 95, "3" = 124, "4" = 108, "5" = 132, "6" = 136, "7" = 119, "8" = 134, "9" = 148, "10" = 152, "11" = 145, "12" = 160, "13" = 158, "14" = 165, "15" = 164 }, source_units = 102 }
+"1101001101101101" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 92, "3" = 124, "4" = 105, "5" = 108, "6" = 136, "7" = 136, "8" = 131, "9" = 148, "10" = 152, "11" = 142, "12" = 160, "13" = 160, "14" = 161, "15" = 164 }, source_units = 98 }
+"11111110" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 59, "3" = 59, "4" = 67, "5" = 67, "6" = 71, "7" = 68 }, source_units = 64 }
+
+[audits]
+blind_reimplementation = 2026-12-03
+trick_prototype = 2026-12-03

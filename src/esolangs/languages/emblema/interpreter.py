@@ -38,7 +38,14 @@ Decisions:
       spaces its tokens and never writes either.
     * A block entered with the current register at 0 has no defined count
       (``r`` would pass zero on the first decrement), so it is an error;
-      generated programs never enter one.
+      generated programs never enter one.  Skipping the body is the other
+      reading.
+    * A block ends only when ``r`` "becomes zero": one that ``r`` drives
+      below zero keeps running.  Ending at ``r <= 0`` is the other reading;
+      generated programs never use ``r``.
+    * The current register carries over from line to line.  Generated
+      programs answer alike if each line starts with ``a`` current: a
+      balanced layout swaps back before a break and again after it.
     * The page has no I/O, so the registers printed at the halt are this
       package's output.
     * The page's Minsky example never halts: its doubling snippet leaves a
