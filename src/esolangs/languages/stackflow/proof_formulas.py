@@ -118,64 +118,13 @@ def size_terms(n: int, _: str) -> dict[str, int]:
     # Reading an essential input requires at least one named node.
     if n >= 417:
         supply: int = sum(88**width for width in range(1, 64))
-        reads = min(n, supply)
-        digits = len(str(reads + 4))
         extra: int = sum((width - 1) * 88**width for width in range(1, 64))
-
-        def price(k: int, *, four_rules: bool, limit: int = 2 * supply) -> int:
-            # The root and the first two names below it each lack a copy
-            # (or follow the single child until the first fork). Each double
-            # needs a left edge from a multi-node level. Its last such level
-            # has at most one double below it, wasting at least one edge.
-            # A chain, including a diagram of fewer than three nodes, fits S.
-            copies = max(supply, min(2 * supply - 3, 3 * supply - 2 * k - 1))
-            copies = min(copies, limit)
-            # Most frequent names receive the shortest widths. Their mean
-            # extra width per mention is at most the unweighted pool mean.
-            spelling = (3 * copies + 1) * extra // supply
-            # Each essential level spells its own read stack at least once.
-            discount = k * digits - _decimal_sum(k + 2) + 2
-            if four_rules:
-                # At most U = 2*M - copies names lack a second copy. Each
-                # singleton level except the last forces one such name below
-                # it; the root supplies the last charge. Thus the total
-                # shortfall below four rules per level is at most 3*U:
-                # two per singleton level, plus one per missing copy.
-                # Clip digit savings at 61 per missing rule; shorter stack
-                # numbers can lose at most four further discounts apiece.
-                cutoff = digits - 61
-                last = min(k + 2, 10 ** (cutoff - 1) - 1)
-                short = (last - 2) * cutoff - _decimal_sum(last) + 2
-                discount = 4 * (discount - short) - 183 * (2 * supply - copies)
-            rules = copies * (42 + digits) - discount
-            headings = 2 * (_decimal_sum(k + 4) - k - 4)
-            return rules + spelling + 85 * k + 2 * (k + 3) + headings
-
-        # Before rounding the spelling cost, each side of the copy-count
-        # breakpoint is convex (decimal sums have nondecreasing increments).
-        # Taking the floor preserves the endpoint upper bound.
-        middle = min(reads, supply // 2 + 1)
-        fixed = 252 + 4 * n + 4 * (26 + 2 * digits)
-        endpoints = (0, middle, reads)
-        ceiling = max(price(k, four_rules=False) for k in endpoints)
-        if digits >= 64:
-            # Clipping replaces each read width by max(width, cutoff),
-            # still nondecreasing. The price also still increases in copies:
-            # the pool mean adds over 180 characters per three mentions.
-            ceiling = min(ceiling, max(price(k, four_rules=True) for k in endpoints))
-        if reads == supply:
-            # Split at a rule count high enough for missing mentions to fit
-            # in the width-63 band. The smaller-count price changes slope
-            # where the declining copy ceiling crosses this limit.
-            limit = 2 * supply - supply // 8
-            cross = (3 * supply - 1 - limit) // 2
-            sparse = max(
-                price(k, four_rules=True, limit=limit)
-                for k in (0, cross, cross + 1, reads)
-            )
-            dense = max(_dense_price(k, supply, extra) for k in endpoints)
-            ceiling = min(ceiling, max(sparse, dense))
-        return {"S": fixed + ceiling}
+        tail = 10**40 - 3
+        reads = (supply + tail + 1) // 2
+        if n >= reads:
+            # The attaining diagram uses every name; see the StackFlow proof.
+            return {"S": _tail_maximum(n, supply, extra, reads, tail)}
+        return {"S": _finite_ceiling(n, supply, extra)}
     caps = level_caps(n)
     rules = _rule_size(caps)
     for h in range(1, n - 1):
@@ -203,6 +152,66 @@ def size_terms(n: int, _: str) -> dict[str, int]:
     return {"S": fixed + leaves + rules}
 
 
+def _finite_ceiling(n: int, supply: int, extra: int) -> int:
+    """Relaxed price used to exclude sparse diagrams in the eventual proof."""
+    reads = min(n, supply)
+    digits = len(str(reads + 4))
+
+    def price(k: int, *, four_rules: bool, limit: int = 2 * supply) -> int:
+        # The root and the first two names below it each lack a copy
+        # (or follow the single child until the first fork). Each double
+        # needs a left edge from a multi-node level. Its last such level
+        # has at most one double below it, wasting at least one edge.
+        # A chain, including a diagram of fewer than three nodes, fits S.
+        copies = max(supply, min(2 * supply - 3, 3 * supply - 2 * k - 1))
+        copies = min(copies, limit)
+        # Most frequent names receive the shortest widths. Their mean
+        # extra width per mention is at most the unweighted pool mean.
+        spelling = (3 * copies + 1) * extra // supply
+        # Each essential level spells its own read stack at least once.
+        discount = k * digits - _decimal_sum(k + 2) + 2
+        if four_rules:
+            # At most U = 2*M - copies names lack a second copy. Each
+            # singleton level except the last forces one such name below
+            # it; the root supplies the last charge. Thus the total
+            # shortfall below four rules per level is at most 3*U:
+            # two per singleton level, plus one per missing copy.
+            # Clip digit savings at 61 per missing rule; shorter stack
+            # numbers can lose at most four further discounts apiece.
+            cutoff = digits - 61
+            last = min(k + 2, 10 ** (cutoff - 1) - 1)
+            short = (last - 2) * cutoff - _decimal_sum(last) + 2
+            discount = 4 * (discount - short) - 183 * (2 * supply - copies)
+        rules = copies * (42 + digits) - discount
+        headings = 2 * (_decimal_sum(k + 4) - k - 4)
+        return rules + spelling + 85 * k + 2 * (k + 3) + headings
+
+    # Before rounding the spelling cost, each side of the copy-count
+    # breakpoint is convex (decimal sums have nondecreasing increments).
+    # Taking the floor preserves the endpoint upper bound.
+    middle = min(reads, supply // 2 + 1)
+    fixed = 252 + 4 * n + 4 * (26 + 2 * digits)
+    endpoints = (0, middle, reads)
+    ceiling = max(price(k, four_rules=False) for k in endpoints)
+    if digits >= 64:
+        # Clipping replaces each read width by max(width, cutoff),
+        # still nondecreasing. The price also still increases in copies:
+        # the pool mean adds over 180 characters per three mentions.
+        ceiling = min(ceiling, max(price(k, four_rules=True) for k in endpoints))
+    if reads == supply:
+        # Split at a rule count high enough for missing mentions to fit
+        # in the width-63 band. The smaller-count price changes slope
+        # where the declining copy ceiling crosses this limit.
+        limit = 2 * supply - supply // 8
+        cross = (3 * supply - 1 - limit) // 2
+        sparse = max(
+            price(k, four_rules=True, limit=limit) for k in (0, cross, cross + 1, reads)
+        )
+        dense = max(_dense_price(k, supply, extra) for k in endpoints)
+        ceiling = min(ceiling, max(sparse, dense))
+    return fixed + ceiling
+
+
 def _dense_price(k: int, supply: int, extra: int) -> int:
     """Price the full-supply regime when fewer than supply/8 copies are missing."""
     copies = min(2 * supply - 3, 3 * supply - 2 * k - 1)
@@ -226,3 +235,14 @@ def _dense_price(k: int, supply: int, extra: int) -> int:
     rules += (3 * twice_short + 371 * missing) // 2
     headings = 2 * (_decimal_sum(k + 4) - k - 4)
     return rules + 85 * k + 2 * (k + 3) + headings
+
+
+def _tail_maximum(n: int, supply: int, extra: int, reads: int, tail: int) -> int:
+    """Size of the full-name witness with a singleton root and odd tail."""
+    copies = 3 * supply - 2 * reads - 1
+    stacks = 252 + 4 * n + 85 * reads + 2 * (_decimal_sum(reads + 4) - 1)
+    leaves = 4 * (26 + 246)
+    read_digits = 4 * (_decimal_sum(reads + 2) - 2) - 3 * (_decimal_sum(tail + 1) - 2)
+    read_digits -= 2 * len(str(tail + 2)) + 5 * 123
+    names = 6 * extra - 62 * (4 * tail + 11)
+    return stacks + leaves + 42 * copies + read_digits + names

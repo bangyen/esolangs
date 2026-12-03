@@ -1,0 +1,100 @@
+# StackFlow's eventual maximum
+
+Let S be the supply of names of widths 1 through 63 over 88 symbols,
+and E the sum of their widths minus one per name. Put b=10^40−3 and
+k=(S+b+1)/2. From arity k onward the worst size is the price of the
+following diagram, evaluated by `_tail_maximum`. A leading ignored
+input adds four characters. For any competing table, adding leading
+ignored inputs adds at least four characters each (it can also require
+a halt rule). It therefore suffices to compare sizes after subtracting
+four times the arity, with the full name supply available.
+
+**Construction.** From the root down use one node, (S−b−1)/2 levels
+of two nodes, then b singleton levels. Begin the tail with the
+one-input table 01. Working upwards, alternate pairing the current
+node with a zero on the right and a one on the left. For the first
+two-node level pair the tail root with zero on the right and with one
+on the left. At each remaining paired level use the two swapped orders
+of the preceding pair. Use one order at the root. Each level is
+essential and all four leaf rules appear. The source has
+R=3S−2k−1 rule copies. By height from the bottom, there is one rule
+below b, two at b, four in the interior, two below the root and one
+at the root. Relative to six mentions of every name the histogram
+loses 4b+11 mentions: b+1 names have frequency two, one has three,
+two have four and the rest have six. The deficient names all have
+width 63. These counts give the witness price, including the exact
+decimal lengths of the read stacks and headings.
+
+**Exclude smaller diagrams.** Write M for the actual name count, t
+for the essential arity, L for the number of singleton levels, U=2M−R
+for the singly defined names and K=S/2+1. Use the finite ceiling
+in proof_formulas.py. Its low-copy branch, evaluated at its four
+endpoints, is below the witness; its dense branch is at most 764
+characters above it. The dense price is convex before rounding on
+each side of K. At t=0 and t=10^122 it falls below the witness.
+Hence we may take t≥10^122 and all stack numbers at the top two
+levels have 123 digits.
+
+At the root and the following level there are at most one and two
+rules respectively. Five of the missing slots charged 82.5 apiece
+by the ceiling thus lose no decimal discount at all. Moreover U≥L+1:
+a competitive diagram must fork, each singleton parent except the
+terminal level forces one single child or two at a fork, and the root
+is single. Retaining L in the joint bound saves a further
+(2·82.5−2·62)(U−L)≥41. The remaining gap is at most 311.
+At t=K−1 the dense price is already 331 below its peak; convexity
+excludes t<K. Using U in place of 2S−R saves 371 per unused name.
+At fixed t each rule below the dense ceiling saves 165.5 before
+rounding. Thus M=S and R is at most one below 3S−2t−1.
+
+**Surviving shapes.** For each multi-node level of width p count the
+d doubly defined children it supplies. Put V=sum(p−2) and W=sum(p−d)
+over these levels. A singleton parent supplies no double, so
+R=3S−2t−V−W. W≥1 at the last multi-node level. If any width exceeds
+two, V≥1 and W≥2: either the last such level drops to at most one
+child, or it drops to width two and the last multi-node level incurs
+a separate loss. This contradicts V+W≤2. Hence widths are one or
+two and there are at most two runs of paired levels, each run ending
+with a loss in W. At least one run has length two or more: the dense
+rule threshold requires more than 15S/8 rules, whereas four paired
+levels or fewer allow at most S+8.
+
+Compare with the construction at this same t, with tail b'=2t−S−1
+and L=b'+1. It maximizes the cumulative rules counted from the top:
+the first two levels allow one and two, the rest at most four; also
+each remaining level needs at least one. The construction reaches
+the smaller of these prefix bounds using its maximal total rule
+count. Consequently its base rule size and its sum of read-stack
+digit widths dominate every competitor at t. Its four leaf rules
+also dominate, including any shorter replacement halt rules.
+
+For the name price count deficits below six mentions, ignoring
+surpluses temporarily. If J runs of paired levels end in a singleton,
+the singleton nodes alone lose at least 4L−5J mentions. Except for
+the J immediate children of pairs, each singleton normally has two
+mentions (including the initial root use). At most J have three
+because a preceding singleton had two definitions. The two nodes at
+the first fork lose eight mentions together; any second fork loses
+at least six. The second paired level of a run of length at least
+two loses at least four: its parents are singly defined and supply
+at most four incoming mentions in total. These losses concern
+disjoint nodes. Thus with one run the deficit is at least 4L+7,
+and with two it is at least 4L+8. A name can exceed six mentions
+only at a transition with a multi-node parent and p−d>0: otherwise
+both children occur once on each side. There are at most four such
+names. Give them one-character names and assign enough deficit names
+to width 63 to charge 4L+7 missing mentions. There are enough long
+names because L≤U<S/8 in the dense regime. Frequency sorting only
+lowers this price. Accordingly the spelling cost above one character
+per mention is at most 6E−62(4L+7), attained by the construction
+for b'≥3. For b'=1 its actual deficit is 16 instead of 15; even the
+62 extra characters allowed there fall below the optimum.
+
+**Optimize the tail.** All competitive t and t+4 have 123 digits.
+Relative to b'=1, the gain for odd b'≥3 with j=(b'−1)/2 is
+243j+62−3(D(b'+1)−2)−2(d(b'+2)−1), where d is decimal width and
+D its sum from one. This follows by subtracting the two rule,
+heading and name prices above. Increasing b' by two gains at most
+243−3(d(b'+2)+d(b'+3)), with a further loss of two when d(b'+4)
+increases over d(b'+2). The gain stays positive up to 10^40−3,
+then is negative. This gives the stated maximum.

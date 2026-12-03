@@ -3,7 +3,11 @@
 from collections import Counter
 
 from esolangs.languages.stackflow.generator import _POOL, stackflow
-from esolangs.languages.stackflow.proof_formulas import level_caps, size_terms
+from esolangs.languages.stackflow.proof_formulas import (
+    _finite_ceiling,
+    level_caps,
+    size_terms,
+)
 from esolangs.languages.stackflow.tests.resource_witnesses import resource_tables
 
 
@@ -97,5 +101,7 @@ def test_finite_name_ceiling_prices_copies_and_reads_together() -> None:
     witness -= 3 * (digit_sum(tail + 1) - 2) + 2 * len(str(tail + 2)) + 5 * digits
     witness += 6 * extra - (4 * tail + 11) * 62
     bound = size_terms(n, "")["S"]
-    assert bound - witness == 764
+    assert _finite_ceiling(n, supply, extra) - witness == 764
+    assert bound == witness
+    assert size_terms(k, "")["S"] == witness - 4 * (n - k)
     assert size_terms(n + 1, "")["S"] == bound + 4
