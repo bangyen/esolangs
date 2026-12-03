@@ -104,13 +104,16 @@ class TestInject:
         """The shared tree wins parity and AND by size from five inputs."""
 
         language = esolangs.Language("Inject")
+        witnesses = construction_boundaries(language.name)["shared_tree_race"]
+        tables = [witness.table() for witness in witnesses]
         for n in range(5, 9):
             parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-            conjunction = "0" * ((1 << n) - 1) + "1"
-            for table in (parity, conjunction):
-                artifact = language.generate(table)
-                assert artifact.source == boolean._inject_ordered(table, n)
-                assert_saved_rows(language, artifact, table, range(len(table)))
+            tables += [parity, "0" * ((1 << n) - 1) + "1"]
+        for table in tables:
+            n = len(table).bit_length() - 1
+            artifact = language.generate(table)
+            assert artifact.source == boolean._inject_ordered(table, n)
+            assert_saved_rows(language, artifact, table, range(len(table)))
 
     @pytest.mark.parametrize("width", [1, 40, 80])
     def test_chunked_lookup_executes_every_row(self, width: int) -> None:
