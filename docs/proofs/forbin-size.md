@@ -67,6 +67,14 @@ Let S be the number of identifiers shorter than w (the sum of 52^i for
 Every remaining shorter identifier has named a repeated subtree. If
 this number of repeats exceeds the total distinct-body allowance below
 and including the cut, each excess repeat saves at least g−a above it.
+There is also a spelling saving. A shared name of length j occurs in
+one wrapper and at least two calls. Charging all names at width w
+therefore overcounts it by at least 3(w−j) characters. At each
+threshold i=1..w−1, at least max(0,52+…+52^i−(n+B+9)) shared names
+have length at most i. Subtract three times the sum of these counts.
+The expansion saving above already pays for the wrapper and calls
+at width w, so both deductions apply.
+
 Minimize over cuts. Maximize that bound over feasible w: S must be
 less than 2L+n+B+9 since the entire tree has fewer than 2L nodes.
 
@@ -78,7 +86,7 @@ the five resulting ceilings and the literal-tree ceiling bounds the race.
 The new ceiling is strictly below the literal-tree ceiling throughout
 n=23..134.
 
-At n=23 the ceiling is 18,080,863 characters. An executed table reaches
+At n=23 the ceiling is 17,892,505 characters. An executed table reaches
 17,754,205.
 First emit all pairs (i,i+1 modulo 65536) as sixteen-bit words. Then
 use the last 512 words as a cyclic list, emitting every pair at forward

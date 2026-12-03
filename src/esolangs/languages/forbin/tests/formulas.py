@@ -37,8 +37,13 @@ def _shared_ceiling(n: int, depth: int) -> int:
     shorter = 0
     width = 1
     ceilings = []
+    spelling_savings = 0
     while shorter < 2 * leaves + fixed_names:
-        ceilings.append(_tree_ceiling(n, depth, width, max(0, shorter - fixed_names)))
+        shared_names = max(0, shorter - fixed_names)
+        # Each exhausted width band saves a character in the definition
+        # and at least two calls for every shorter shared identifier.
+        spelling_savings += 3 * shared_names
+        ceilings.append(_tree_ceiling(n, depth, width, shared_names) - spelling_savings)
         shorter += 52**width
         width += 1
     return 17 * n + 12 * block + 50 * depth + 200 + max(ceilings)
