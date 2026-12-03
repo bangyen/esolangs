@@ -107,15 +107,26 @@ def size_terms(n: int, _: str) -> dict[str, int]:
     # The finite-name estimate first beats the diagram estimate at 417.
     # Reading an essential input requires at least one named node.
     if n >= 417:
-        supply = sum(88**width for width in range(1, 64))
+        supply: int = sum(88**width for width in range(1, 64))
         reads = min(n, supply)
         digits = len(str(reads + 4))
-        # Two copies per node except the root; at most 63 characters per
-        # name, including the root in the initial stack (one already priced).
-        rules = (2 * supply - 1) * (39 + 3 * 63 + digits)
-        fixed = 252 + 62 + 85 * reads + 4 * n + 2 * (reads + 3)
-        headings = 2 * (reads + 4) * (digits - 1)
-        return {"S": fixed + headings + 4 * (26 + 2 * digits) + rules}
+        # With k essential levels, at most 2*(supply-k) nodes belong
+        # to levels containing multiple nodes. A singleton parent cannot
+        # spell the same child on both sides: its input would be ignored.
+        # Each doubly defined child needs a left edge from a multi-node
+        # parent level, and each parent supplies only one such edge.
+        rule = 39 + 3 * 63 + digits
+        per_read = 85 + 2 + 2 * (digits - 1)
+
+        def variable(k: int) -> int:
+            copies = supply + min(supply - 1, 2 * (supply - k))
+            return copies * rule + k * per_read
+
+        # The slope changes sign at (supply+1)/2; price its two neighbors.
+        middle = (supply + 1) // 2
+        peak = max(variable(min(reads, middle)), variable(min(reads, middle + 1)))
+        fixed = 252 + 62 + 4 * n + 6 + 8 * (digits - 1)
+        return {"S": fixed + 4 * (26 + 2 * digits) + peak}
     caps = level_caps(n)
     rules = _rule_size(caps)
     for h in range(1, n - 1):

@@ -71,3 +71,15 @@ def test_cyclic_spelling_through_name_supply() -> None:
         if n <= 12:
             (table,) = resource_tables(n)
             assert len(stackflow(table)) == witness
+
+
+def test_finite_name_ceiling_prices_copies_and_reads_together() -> None:
+    supply = sum(len(_POOL) ** width for width in range(1, 64))
+    n = supply + 1
+    digits = len(str(supply + 4))
+    rule = 39 + 3 * 63 + digits
+    fixed = 252 + 62 + 4 * n + 6 + 8 * (digits - 1) + 4 * (26 + 2 * digits)
+    # Supply is even. One more read past the midpoint loses a rule.
+    bound = fixed + (2 * supply - 1) * rule + (supply // 2) * (85 + 2 * digits)
+    assert size_terms(n, "")["S"] == bound
+    assert size_terms(n + 1, "")["S"] == bound + 4
