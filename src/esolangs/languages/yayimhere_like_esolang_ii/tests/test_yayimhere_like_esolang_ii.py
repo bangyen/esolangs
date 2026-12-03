@@ -141,11 +141,11 @@ def test_source_length_limits_path_crossings() -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import (
         yayimhere_like_esolang_ii,
     )
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        _source_limits,
-    )
     from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
         resource_tables,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.workspace_oracle import (
+        _source_limits,
     )
 
     _, largest, crossed = resource_tables(5)[:3]
@@ -162,11 +162,13 @@ def test_twelve_input_workspace_witness() -> None:
         yayimhere_like_esolang_ii,
     )
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        _workspace_bound,
         workspace_terms,
     )
     from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
         resource_tables,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.workspace_oracle import (
+        _workspace_bound,
     )
     from scripts.benchmark import WrittenState
 

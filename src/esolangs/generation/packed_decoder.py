@@ -6,8 +6,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from esolangs.generation.bit_lookup import bit_lookup
-from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.projection import input_weights
 
 
@@ -72,29 +71,18 @@ class _Assembler:
         self.jump(positive)
 
 
-def packed_decoder(
-    truth_table: str,
-    *,
-    direct: bool = False,
+def _packed_nonconstant(
+    truth_table: str, total: int, *, direct: bool, race_bits: bool = False
 ) -> str:
-    """Emit a linear-size packed-table decoder for the variant.
+    """Emit a linear-size packed-table decoder for a nonconstant table.
 
     An ignored input is read into ``TMP``, which the next read overwrites,
     and never joins the index; the table is packed over the rest, so its
-    chunks hold one bit per essential input. Constants read and print a literal.
+    chunks hold one bit per essential input.
     A bank storing each equal payload once (two instructions resolve a
     reference) never won on 30 random tables per n=2..12, either variant, and
     won only parity at n=12 (direct), by 7.4%; it was removed.
     """
-    total = _validate_truth_table(truth_table)
-    if (bit := constant_output(truth_table)) is not None:
-        return _sbleq_constant(total, bit, direct=direct)
-    return _packed_nonconstant(truth_table, total, direct=direct)
-
-
-def _packed_nonconstant(
-    truth_table: str, total: int, *, direct: bool, race_bits: bool = False
-) -> str:
     weights, projected = input_weights(truth_table, total)
     if any(weights):
         truth_table = projected

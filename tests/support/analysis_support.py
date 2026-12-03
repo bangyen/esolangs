@@ -14,12 +14,13 @@ from esolangs.generation.decision import (
 )
 from esolangs.generation.helpers import SubtreeDiagram, subtree_ids
 from esolangs.generation.lookup import prefix_counts, symmetric_outputs
-from esolangs.generation.packed_decoder import _packed_nonconstant, packed_decoder
+from esolangs.generation.packed_decoder import _packed_nonconstant
 from esolangs.generation.projection import input_weights, read_at, symmetric_lookup
 from esolangs.generation.shared_flag import flag_tree_body
 from esolangs.registry import LANGUAGES
 from esolangs.registry._operations import OperationRef
 from tests.support.generator_support import evaluate_generated
+from tests.support.packed_decoder import packed_decoder
 
 
 def assert_analysis_complement(

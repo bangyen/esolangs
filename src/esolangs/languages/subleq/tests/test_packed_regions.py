@@ -5,6 +5,7 @@ import pytest
 import esolangs
 from esolangs.generation import packed_decoder as packed
 from esolangs.languages.subleq.proof_formulas import workspace_terms
+from tests.support.packed_decoder import packed_decoder
 
 
 def test_relocated_named_cells_execute_and_corrupt_load_is_rejected(monkeypatch):
@@ -15,7 +16,7 @@ def test_relocated_named_cells_execute_and_corrupt_load_is_rejected(monkeypatch)
         return dict(reversed(values(n, direct=direct).items()))
 
     monkeypatch.setattr(packed, "_cell_values", relocated)
-    source = packed.packed_decoder(table, direct=True)
+    source = packed_decoder(table, direct=True)
     cells = list(map(int, source.split()))
     regions = packed.read_direct_layout(cells, 2)
     assert regions.cells["ZERO"] > regions.cells["OUT"]

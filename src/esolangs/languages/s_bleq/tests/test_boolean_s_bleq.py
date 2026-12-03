@@ -8,7 +8,6 @@ import pytest
 import esolangs
 from esolangs.generation import packed_decoder as packed_module
 from esolangs.generation.branch_decoder import hoisted_tree
-from esolangs.generation.packed_decoder import packed_decoder
 from esolangs.languages.s_bleq import generator as boolean
 from esolangs.languages.s_bleq.generator import _compact_tree, _tree_min_chars
 from esolangs.languages.s_bleq.interpreter import _Machine
@@ -26,6 +25,7 @@ from tests.proofs.execution import tables as _tables
 from tests.support import event_io
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import assert_parity_at_most_doubles
+from tests.support.packed_decoder import packed_decoder
 
 run_sbleq = _runner("s_bleq")
 

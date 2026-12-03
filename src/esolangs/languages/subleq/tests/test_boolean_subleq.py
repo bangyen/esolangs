@@ -4,7 +4,6 @@ import pytest
 
 import esolangs
 from esolangs.generation.branch_decoder import hoisted_tree
-from esolangs.generation.packed_decoder import packed_decoder
 from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -17,6 +16,7 @@ from tests.proofs._packed_subtract import (
 )
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_falloff, assert_oisc_constants, count_steps
+from tests.support.packed_decoder import packed_decoder
 
 
 def _execute_count(program: str, text: str) -> tuple[str, int, int]:
