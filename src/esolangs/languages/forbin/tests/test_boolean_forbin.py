@@ -121,11 +121,11 @@ class TestForbinBoolean:
         assert evaluate_generated("Forbin", "0011") == "0000"
 
     def test_block_width_is_raced_and_never_grows(self) -> None:
-        """Parity at n=8 takes a narrower block than seven; no width is longer."""
+        """The suffix lookup beats all five literal widths on eight-input parity."""
         parity = "".join(str(i.bit_count() & 1) for i in range(256))
         program = boolean.forbin(parity)
         sizes = {b: len(_build(parity, None, b)) for b in _BLOCK_WIDTHS}
-        assert len(program) == min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
+        assert len(program) == 585 < min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
         for row in (0, 1, 100, 255):
             assert run_forbin_boolean(program, list(format(row, "08b"))) == parity[row]
 

@@ -1,16 +1,14 @@
-"""Forbin Boolean program generator: painted blocks behind a branch tree.
+"""Forbin Boolean program generator with literal or suffix-mask arguments.
 
-Nonconstant tables read all ``8n`` input bits in one multi-assignment and
-keep each low bit. The last ``b`` inputs address literal entries through a
-shift register in ``table``; the rest pick the block with range-loop ifs, and a
-constant span collapses to a call to a printer.  Repeated blocks or subtrees
-become one function nested in ``main``.  ``b`` is the width in 3..7 that
-gives the shortest program.
+A single multi-assignment reads the low bit of every input byte. A prefix
+branch selects a block and each middle bit halves the register window.
+From six inputs the last bits can first compute each distinct suffix mask
+once, so one argument supplies several rows.
 
 Size:
-    Two characters per painted entry, O(T);
-    n=8 constant zero: 80 chars; n=10 random 1847: 3,111 chars,
-    n=12 random 1847: 10,224 chars.
+    O(T) characters;
+    n=8 constant zero: 80 chars; n=10 random 1847: 1,332 chars,
+    n=12 random 1847: 3,405 chars.
 
 Decisions:
     Constants drain bytes through one function once its cost amortizes;
@@ -101,7 +99,7 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     A supplied width keeps early returns when they fit; otherwise it uses
     disjoint guards and grammar-token wrapping, with a four-column floor
     for ``main``.
-    The shortest block width in ``_BLOCK_WIDTHS`` is kept
+    The shortest fitting mask lookup or literal block layout is kept
     ([ablations.block_width_race]).
 
     ``truth_table`` is a binary string of length ``2**n`` indexed by the
@@ -124,9 +122,19 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     weights, table = input_weights(truth_table, n)
     retained = len(table).bit_length() - 1
     widths = dict.fromkeys(min(retained, bits) for bits in _BLOCK_WIDTHS)
-    return min(
+    literal = min(
         (_build_projected(weights, table, width, bits) for bits in widths), key=len
     )
+    suffix = mask_inputs(n)
+    # Each mask argument needs a token and a delimiter even when every name fits
+    # in one letter. Sparse, shared trees can already beat that minimum.
+    if n >= 6 and retained >= suffix and 2 * (len(table) >> suffix) < len(literal):
+        packed = _mask_program(weights, table, suffix)
+        if len(packed) < len(literal) and (
+            width is None or grid_width(packed) <= width
+        ):
+            return packed
+    return literal
 
 
 def _build_projected(
@@ -146,10 +154,10 @@ def _build_projected(
 
     used: set[str] = set()
     defs, tree = _tree(table, n, high, names, used, narrow=width is not None)
-    lines = ["main{", _reads(weights, names)]
+    lines = ["main{", _reads(weights, names.junk, names.bits)]
     # The projected suffix inputs are essential, so some leaf paints a block.
     # Its register reads main's bits and must be nested for lexical scope.
-    lines.append(_register(names, block, high, n))
+    lines.append(_register(names.table, names.cells, names.bits[high:n]))
     lines += [*defs, *tree, "}"]
     for bit, name in ((0, names.zero), (1, names.one)):
         if name in used:
@@ -166,7 +174,7 @@ def _wrapped(program: str, width: int) -> str:
     return wrap_space_delimited(" ".join(tokens), width)
 
 
-def _reads(weights: Sequence[int], names: _Names) -> str:
+def _reads(weights: Sequence[int], junk: str, bits: Sequence[str]) -> str:
     """Return the one assignment that reads every input's low bit.
 
     An input of weight 0 is ignored: its low bit goes to the scratch name.
@@ -176,10 +184,10 @@ def _reads(weights: Sequence[int], names: _Names) -> str:
     ``a,a,a,a,a,a,a,b=(in 0)`` drops seven bits into a scratch name.
     """
     targets: list[str] = []
-    bits = iter(names.bits)
+    retained = iter(bits)
     for weight in weights:
-        targets.extend([names.junk] * 7)
-        targets.append(next(bits) if weight else names.junk)
+        targets.extend([junk] * 7)
+        targets.append(next(retained) if weight else junk)
     return f"{','.join(targets)}=(in 0);"
 
 
@@ -294,23 +302,91 @@ class _TreeBuilder:
         return self.defs, self._emit(0, 0)
 
 
-def _register(names: _Names, block: int, high: int, n: int) -> str:
+def _register(table: str, cells: Sequence[str], bits: Sequence[str]) -> str:
     """Return the ``table`` function: a shift register over one block.
 
     For each low input in turn, one multi-assignment slides the upper half
     of the live window over the lower half when the bit is 1, so the first
     parameter ends up holding the addressed entry, which is printed.
     """
-    cells = names.cells
     body: list[str] = []
-    live = block
-    for level in range(high, n):
+    live = len(cells)
+    for bit in bits:
         half = live // 2
         slide = f"{','.join(cells[:half])}={','.join(cells[half:live])}"
-        body.append(f"for _:1..{names.bits[level]}{{{slide}}}")
+        body.append(f"for _:1..{bit}{{{slide}}}")
         live = half
     body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
-    return f"{names.table} {','.join(cells)}{{{''.join(body)}}}"
+    return f"{table} {','.join(cells)}{{{''.join(body)}}}"
+
+
+def mask_inputs(n: int) -> int:
+    """Give the suffix at most 64 rows and, from n=16, at most sqrt(T) mask types."""
+    return max(2, min(6, n.bit_length() - 2))
+
+
+def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
+    """Pass the value of a suffix mask in place of its individual table rows."""
+    width = 1 << suffix
+    values = [int(table[row : row + width], 2) for row in range(0, len(table), width)]
+    needed = set(values)
+    layers = []
+    for depth in range(suffix, 1, -1):
+        radix = 1 << (1 << (depth - 1))
+        pairs = {value: divmod(value, radix) for value in needed}
+        layers.append(pairs)
+        needed = {child for pair in pairs.values() for child in pair}
+
+    names = _forbin_names()
+    junk, register = next(names), next(names)
+    tail = list(islice(names, suffix))
+    opposite = next(names)
+    setup = [f"{opposite}=!{tail[-1]};"]
+    references = {0: "0", 1: tail[-1], 2: opposite, 3: "1"}
+    for depth, pairs in enumerate(reversed(layers), 2):
+        active = []
+        parents = {}
+        for value, (zero, one) in sorted(pairs.items()):
+            if zero == one:
+                parents[value] = references[zero]
+            else:
+                name = next(names)
+                parents[value] = name
+                active.append((name, references[zero], references[one]))
+        if active:
+            targets, zeros, ones = (
+                ",".join(column) for column in zip(*active, strict=True)
+            )
+            setup.append(f"{targets}={zeros};")
+            setup.append(f"for _:1..{tail[-depth]}{{{targets}={ones}}}")
+        references = parents
+
+    remaining = len(values).bit_length() - 1
+    high = remaining // 2
+    prefix = list(islice(names, remaining))
+    size = 1 << (remaining - high)
+    cells = list(islice(names, size))
+    lines = [
+        "main{",
+        _reads(weights, junk, [*prefix, *tail]),
+        *setup,
+        _register(register, cells, prefix[high:]),
+    ]
+
+    def branch(depth: int, index: int) -> None:
+        if depth == high:
+            start = index * size
+            arguments = ",".join(references[v] for v in values[start : start + size])
+            lines.append(f"return({register} {arguments})")
+            return
+        lines.append(f"for _:1..{prefix[depth]}{{")
+        branch(depth + 1, 2 * index + 1)
+        lines.append("}")
+        branch(depth + 1, 2 * index)
+
+    branch(0, 0)
+    lines.append("}")
+    return "\n".join(lines)
 
 
 def _is_word(char: str) -> bool:

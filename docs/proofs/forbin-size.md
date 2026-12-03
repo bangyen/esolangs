@@ -1,140 +1,151 @@
-# Forbin's block-width race
+# Forbin's worst-case bounds
 
-Through three inputs exhaustive generation gives 88, 131 and 190
-characters. For four through twenty-two inputs the block width D giving
-the tight ceiling is respectively 3 (n=4), 4 (5..7), 5 (8..9),
-6 (10..11) and 7 (12..22). With B=2^D and L=2^(n−D), the full
-unshared tree of literal leaves costs 16n+2+G+L(24+2B) characters.
-G counts the register, including longer names for its cells. The rest
-counts the reads, L block calls and L−1 branch headers and braces.
-All input and table names have one letter in this range.
+The default source maxima are 88, 131, 190, 256 and 353 characters through
+five inputs. From six inputs the maximum is the mask lookup price $P$.
+At ten inputs it is 1,332 characters. Sizes count emitted text, including
+separators. [Price](../../src/esolangs/languages/forbin/tests/formulas.py)
 
-For D≥4 replacing a literal by a constant call saves at least 2B−3
-characters, enough to pay the printer definition (at most 25 with its
-newline). Collapsing an internal constant span saves still more.
-Sharing a repeated subtree also cannot increase this ceiling.
-Charge sharing bottom-up, with nested definitions counted separately.
-At most 2^17 tree nodes are visited at these widths, hence at most
-three letters per name. A definition's wrapper costs at most seven
-and each call at most fourteen including its newline. Two uses thus
-break even with a body of 35 characters; further uses save at least
-as much. Every nonconstant literal has at least 16 entries, and an
-internal branch has a header and closing brace plus two children,
-each at least a one-letter call: both bodies exceed 35 characters.
+## Pricing the lookup
 
-At n=4 the two eight-entry leaves cannot coincide at full support,
-and at most one can be constant. The constant call and its printer
-increase the literal-tree cost by ten; the one-hot table attains 256.
-If a projection retains m<n inputs, each discarded input adds 16
-read characters to the m-input build. Each successive full-support
-ceiling through n=22 increases by more than 16. Constants use a
-single read helper and are shorter throughout.
+Let $n$ be the physical input count, $T=2^n$,
+$k=\max(2,\min(6,\lfloor\log_2 n\rfloor-1))$, and $v=2^k$.
+Each $v$-row word denotes a function of the last $k$ retained inputs.
+The four two-row functions are the two literal bits, the last input and
+its complement. At each higher level a word with equal halves reuses its
+child. Otherwise two column assignments initialize its name from the left
+half and overwrite it from the right half when the selector is one.
 
-For n=5 use the four bytes 0,255,1,2 in order. For 6≤n≤19 concatenate
-consecutive sixteen-bit words starting at one, and at n=20 use all
-sixteen-bit words starting at zero. Measuring all candidate widths and
-the selected default attains the stated ceilings. For 21 and 22 inputs pair each sixteen-bit word i with
-i+j modulo 65536 in increasing i order, taking j=1 and then j=2
-when a second pass is needed. The seven-input build again wins.
+The remaining $n-k$ bits split into $h=\lfloor(n-k)/2\rfloor$ prefix
+bits and $s=n-k-h$ register bits. A prefix branch chooses one of $2^h$
+calls. Its $2^s$ arguments are suffix values, and each register bit halves
+the active argument window. All physical bytes are read before dispatch.
 
-## Shared blocks at larger arities
+At a dictionary level with $M$ possible children there are $A=M(M-1)$
+unequal pairs. Each child occurs $M-1$ times in each column. Thus two
+target lists, two source lists, their separators and one guard price the
+complete level exactly. Identifiers use successive base-52 spellings,
+skipping reserved words. Let $w$ be the full dictionary's last name width.
+Charge every leaf argument $w$ letters and deduct $w-|x|$ once for each
+unequal top-level name $x$. The other terms in $P$ count the reads,
+dictionary, register, prefix guards and calls directly.
 
-Consider each raced width D separately. Put B=2^D and L=2^(n−D).
-For a maximum allocated name width w, a call costs at most c=w+11
-and a definition wrapper costs at most a=w+4, including newlines.
-A guard and closing brace cost at most b=14 below n=52 or 15 thereafter.
-Write g=max(b,a).
+A missing mask deletes its two assignment targets and sources. The saved letters cover
+the lost first-use deduction. For $k=2,3,4$ the deduction is at most two
+letters. At $k=5,6$ the preceding complete dictionary puts the shortest
+top-level name at widths three and six respectively. Deleting masks and
+compacting the remaining names can only shorten the program. Equal-half
+arguments need no definition and fit $w$. Hence the full price bounds
+every table. It is attained when every unequal mask occurs and every extra
+argument has width $w$.
 
-Give a subtree with l leaf positions a budget of lc+(l−1)g. A constant
-call fits even at a leaf. For an internal node reached once, splitting
-the budget pays its guard and both child budgets. When reached k≥2
-times, only one copy is expanded. The other k−1 budgets pay all k
-calls and the wrapper because each internal budget is at least 2c+a.
-In fact every repeated internal node leaves at least g−a unused:
-its second expansion budget is at least 2c+g.
+Projection shortens the lists of live bits and names. The number of
+register cells, prefix guards, and arguments is nondecreasing in the
+retained count because each additional bit alternately adds a prefix level or
+doubles the register. Existing names never shorten on extension. Missing
+definitions pay their deductions as above, even if there are too few
+slots for the full dictionary. A discarded input still contributes eight
+scratch-or-input targets to the read assignment. With fewer than $k$
+retained bits the single literal block has at most 32 entries and costs
+less than $16n+500$. For $6\le n<16$ it has at most two entries and costs
+less than $16n+100$. Both fit $P$ in their ranges. Constants also fit.
 
-Cut the tree at height h, from D through seven. Above the cut use the
-subtree budgets with 2^(n−h) positions. Below and including the cut,
-height j has at most min(2^(n−j),2^(2^j)−2) distinct nonconstant
-bodies. Each body is emitted once. Charge it a wrapper, and either
-2B+11 for a literal at j=D or b+2c for its guard and child calls.
-An inline child is paid from its own body allowance. A projected tree
-with fewer levels fits these same counts; below D it has at most
-one shorter literal.
+## Attaining the default race
 
-The two constant children call fixed printers. With M possible children
-there are M²−2 nonconstant ordered pairs, containing 4M−4 constant
-child occurrences in total. Each missing pair removes at most two.
-Charge those surviving printer calls at the fixed printer width. If
-fewer bodies occur than the distinct-body allowance, each unused body
-budget covers the lost discount on both its children.
+Through three inputs the census suffices. At four inputs consider the
+eight-entry literal width. Its two leaves differ at full support. Replacing
+one by a printer increases the text by at most ten characters, giving
+256. At five inputs two sixteen-entry leaves give 353. Replacing one by a
+printer saves enough to cover its definition. Dropping a bit costs only
+16 read characters over the smaller maximum. The one-hot table and the
+four bytes 0, 255, 1, 2 attain the four- and five-input bounds.
+At six through fifteen, list the unequal four-row masks in order, then
+successive sixteen-bit integers starting at one, truncating to $T$ rows.
+Direct emission reaches $P$ on every one.
 
-Let S be the number of identifiers shorter than w (the sum of 52^i for
-1≤i<w). At most n+B+9 are reserved or belong to the fixed program.
-Every remaining shorter identifier has named a repeated subtree. If
-this number of repeats exceeds the total distinct-body allowance below
-and including the cut, each excess repeat saves at least g−a above it.
-There is also a spelling saving. A shared name of length j occurs in
-one wrapper and at least two calls. Charging all names at width w
-therefore overcounts it by at least 3(w−j) characters. At each
-threshold i=1..w−1, at least max(0,52+…+52^i−(n+B+9)) shared names
-have length at most i. Subtract three times the sum of these counts.
-The expansion saving above already pays for the wrapper and calls
-at width w, so both deductions apply.
+At larger arities reserve the first of $p=2^{\min(8,n-k-v)}$ equal regions
+for all unequal $v$-row masks in numerical order. Fill its remainder with
+the last such mask. Its width is $w$. A single occurrence of mask 1 makes
+all prefix positions essential, and its single set row makes all suffix
+positions essential.
 
-When the cut allows all nonconstant ordered pairs, allocation order
-forces a further saving. Let M be the child alphabet size and x the
-number of nonconstant child types that are unnamed or have names shorter
-than w. Each has 2M incoming edges among all pairs. An inline child
-needs no call. For a short shared name reserve two calls already counted
-in its spelling saving; the other calls each save at least one more.
-An absent pair's unused body pays for both missing edges. Thus at least
-(2M−2)x further characters can be deducted, independently of the fixed
-printers.
+For the remaining regions choose a word length $L=2^d$, $d\ge k+1$.
+Write $m=n-d-1$, $M=2^m$, $c=\min(m-1,(v-2)L/(2v))$, and $K=2^c$.
+Take the smallest $d$ with $m>\log_2 p$ and $2c\ge m$. Encode a halfword
+index using the $v-2$ free bits per chunk, fixing its high bit to one and
+its middle bit to zero. Every chunk is an unequal mask in the widest name
+band because its numerical rank is at least $2^{v-1}$ before omitting equal pairs.
+The four alphabet widths $v=8,16,32,64$ give $w=2,3,6,12$ respectively.
 
-Put K=max(0,S−n−B−9). Before a width-w name is allocated, at least K
-shared names have been issued. The generator assigns a parent's name
-after emitting its children. At that point any byte or block it could
-have referenced belongs to those x types or the two constants. Thus
-at least P=max(0,K−x−((x+2)²−2)) short shared nodes lie above the pair
-cut, and at least Q=max(0,P−((x+2)⁴−2)) lie above the next level.
-Let p and q be the actual counts above the pair and quadruple cuts.
-Their expansion saving is at least (g−a)p+2(c+g)q: a four-position
-budget exceeds a two-position budget by 2(c+g). The p−q quadruple
-bodies each emit two children at the pair cut. A short call saves at
-least one character; an inline child saves its call allowance. These
-children range over at most (x+2)² types. Reserve two calls per type
-already charged to name spelling. At least 2max(0,p−q−(x+2)²)
-additional characters are saved. Decreasing the expansion coefficient
-of q by two lets us drop q inside this maximum; substituting P and Q
-then gives a lower bound on the total saving. This replaces the
-earlier repeat deduction at this cut. Minimize the sum with (2M−2)x
-over x=0..M−2. Between the square, doubled-square and fourth-power
-crossings the expression is concave, so integer endpoints suffice.
+Word $i$ pairs halfwords $a=i\bmod K$ and $(a+\lfloor i/K\rfloor)\bmod K$.
+All $M$ ordered pairs differ. Region $j>0$ lists its $M/p$ consecutive
+words, then the same words cyclically shifted by one. Thus each listed
+word occurs twice and all aligned pairs of words are distinct, including
+across regions. The mask program attains every character charged in $P$.
 
-Outside the tree, count main, the reads, the register, both printers
-and their separators. Their full-support length is
-16n+64+max(0,n−51)+G plus one for each two-letter printer. Projection
-only shortens these lines, and constants also fit. For the short-name
-count only reserved words shorter than w consume slots below w.
-Taking the least of the five resulting ceilings and the literal-tree
-ceiling bounds the race.
-The new ceiling is strictly below the literal-tree ceiling throughout
-n=23..134.
+Put $M'=(1-1/p)M$ and let $A(x)$ be the sum of the first $x$ available
+name lengths. Consider any of the five competing literal widths. If a
+literal block has at least $L$ rows, its distinct bodies alone cost at
+least $2LM'$ characters. Otherwise every listed word has a definition,
+two calls and a guard with two child calls. The halfwords are shared.
+Before reserving the first region each has $2M/K$ occurrences in distinct
+word bodies. The reserved contiguous range removes at most one occurrence
+on each side when shorter than $K$, or its proportional share otherwise.
+Each remaining region also has $2M/p-1$ distinct prefix guards above its
+words. A guard costs at least 14 characters, a call 11 plus its name, and
+a definition wrapper 4 plus its name. Hence the literal competitor costs
+at least
 
-At n=23 the ceiling is 17,864,385 characters. An executed table reaches
-17,864,187. Order the bytes as 0,255,1,…,254. For each byte y in turn
-list the sixteen-bit words (x,y) for preceding bytes x, then (y,x) for
-x up to and including y. Pair each listed word with its cyclic
-successor. Finally use the last 512 listed words as a cyclic list,
-emitting every pair at forward offsets 2 through 385, in increasing
-starting-index order for each offset. Reusing the earlier bytes delays
-allocation of the later byte names, whose many calls then cost more.
-Before this word-pair sequence, emit the fourteen nonconstant four-bit
-patterns in increasing order, expanding each bit to eight identical
-bits. Repeat those patterns with a cyclic shift of one, then repeat
-the first two. In the original sequence repeat the 57 consecutive
-pairs beginning at zero-based position 48², immediately after that
-run. Truncate the end to keep 2²³ entries. The two repetitions spend
-one- and two-letter names before the next new byte appears. The exact
-maximum remains open.
+$$90M'-14(p-1)+3A(M')+(2M/K)A(\lfloor(1-1/p)K\rfloor).$$
+
+The last term charges at most $2M/K$ occurrences per halfword name,
+filling the cheapest names first. Additional sharing with the reserved
+region still emits each distinct body. Integer comparison covers
+$16\le n\le128$. [Cutoff checks](../../src/esolangs/languages/forbin/tests/test_mask_lookup.py)
+
+From $n=128$, $v=64$ and $p=256$. Minimality of $d$ gives
+$m\ge 62L/128$, and $c\ge 62L/128-1$ (at $d=7$ this follows from
+$n\ge128$). Integrating $\log_{52}i-1$ below the individual name widths
+gives $A(x)/x\ge (\log_2 x-2)/\log_2 52-1$. Both charged populations
+retain at least half their counts. Substituting and using $\log_2 52<5.75$
+leaves more than $T(255/256)5\cdot62/(2\cdot128\cdot5.75)>0.209T$.
+The fixed charges cover the constant losses. Literal blocks of at least
+$L$ also exceed this. The packed arguments cost at most $13T/64$. The
+rest costs at most $200(n+1)^2(2^{64}+2^{\lceil n/2\rceil})$. The six
+dictionary levels have fewer than $2\cdot2^{64}$ entries, and the
+register lists and upper branches each have $O(2^{\lceil n/2\rceil})$
+entries of length at most $n+16$. Geometric sums of register windows and
+prefix levels contribute less than twice their largest lists. This
+overhead is below $T/1024$ at 128 and 129, and its ratio decreases every two inputs.
+Thus the tagged family also wins every larger race.
+
+## Commands and workspace
+
+The literal route takes at most $2\max(n-3,0)+2$ steps. A full mask route
+uses one read, one complement and one return. Each of its $k-1$ levels
+costs at most five steps for the assignment and the taken one-row loop.
+The prefix costs at most $2h$ more because after the first taken guard,
+nested guards run inside one statement each. Zero prefix and all-one
+suffix attain $3+5(k-1)+2h$ on the source witness. The larger route maximum
+is exact. When the literal maximum is needed from nine inputs, use a one
+only at row zero. Widening a register
+of $B\ge8$ cells adds $B$ parameters, a $2B$-cell window and $2B$ literal
+characters, while removing one guard and printer call. Their names are
+no longer than the newly allocated cell names plus one letter. Through
+19 inputs direct pricing admits the chain. At larger arities it costs less than
+$60(n+1)^2<2^{n-5}$, below even the mask argument delimiters.
+
+For a constant, the original peak is $21+2\,\mathrm{bl}(n)$ bits. Otherwise
+each live bit local costs eight bits per letter plus one. The full mask
+dictionary maximizes their count and widths. All allocated names through
+the last high input are live except the register function. The scopes
+contribute four further bits and the byte and bit cursors contribute
+$2\,\mathrm{bl}(n)+3$. A taken loop frame costs 15 plus the bit widths
+of its statement and body positions (zero has width one). The last
+dictionary guard is at $2k-1$ with body position one. A prefix whose first
+one is at $i$ can reach statement $2k+i$ and body position $h-i-1$ by
+setting the remaining prefix to zero. These rows on the full mask witness
+attain the largest frame along with all locals. The literal route has at
+least 13 fewer one-bit locals and shorter names. Its frame advantage is
+under ten bits. For $n\ge16$ take $i=\lfloor h/2\rfloor$ so both cursor
+widths are within four of $\mathrm{bl}(n)$. The smaller cases follow by
+direct pricing. The original scope and loop prices apply through five.
