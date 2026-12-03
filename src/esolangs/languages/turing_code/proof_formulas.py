@@ -1,5 +1,6 @@
 """Sweep lengths and peak live tape payload for the generated layouts."""
 
+from collections.abc import Callable
 from decimal import Decimal
 from math import isqrt
 from typing import NamedTuple
@@ -378,6 +379,112 @@ def transition_plan(n: int) -> Crossing | None:
     return Crossing(depth, count, band, fresh, price)
 
 
+class ThreeDepth(NamedTuple):
+    """Two partial dictionary sizes and their attained shallow price."""
+
+    depth: int
+    pairs: int
+    groups: int
+    price: int
+
+
+def _first_crossing(low: int, high: int, reaches: Callable[[int], bool]) -> int:
+    while low < high:
+        mid = (low + high) // 2
+        if reaches(mid):
+            high = mid
+        else:
+            low = mid + 1
+    return low
+
+
+def three_depth_plan(n: int) -> ThreeDepth | None:
+    """Certify three packing depths at the last decimal-width increase."""
+    if n < 142:
+        return None
+    depth = full_depth(n) - 1
+    length = 1 << depth
+    masks = 1 << length
+    children = 1 << (length // 2)
+    narrow = 10 ** (_digits(masks + 1) - 1) - 2
+    wide = masks - narrow
+    cells = 1 << (n - depth - 1)
+    top = cells // 2
+    flat = wide**2 + narrow // 2
+    # An additional mixed pair in this interval costs one shallow digit.
+    start = 10 ** (_digits(masks**2 + 1) - 1) - 1
+    stop = min(cells, masks**2, flat + 2 * wide * (9 * (narrow + 2) // 10))
+    if wide < 4 * children or not flat <= start <= stop:
+        return None
+    base = _packed_cost(n, depth)
+    below = sum(1 << (1 << j) for j in range(1, depth + 1))
+    short = start - 1
+
+    def deepest(groups: int) -> int:
+        return _partial_cost(top, groups, below + masks**2)
+
+    def can_reach(pairs: int, price: int) -> bool:
+        surplus = _partial_cost(cells, pairs, below) - price
+        if surplus < 0:
+            return False
+        # Each group beyond the wide square and compulsory short prefix
+        # needs another short tape occurrence at the middle depth.
+        groups = min(top, pairs**2, (pairs - short) ** 2 + short // 2 + surplus)
+        return deepest(groups) >= price
+
+    pairs = _first_crossing(start, stop, lambda k: can_reach(k, base - (k - flat)))
+    price = base - (pairs - flat)
+    if _partial_cost(cells, start - 1, below) > price or not can_reach(pairs, price):
+        return None
+    if pairs > start and can_reach(pairs - 1, price + 1):
+        return None
+    thresholds, initial = _pair_thresholds(masks)
+    deficit = sum(
+        max(min(pairs, required), pairs - cap) for required, cap in thresholds
+    )
+    if base - max(0, deficit - initial) > price:
+        return None
+
+    widest = pairs - short
+    middle = _partial_cost(cells, pairs, below)
+    free = widest**2 + short // 2
+    if free > top:
+        return None
+    groups = _first_crossing(free, top, lambda r: deepest(r) >= middle - (r - free))
+    mixed = groups - free
+    partners = -(-mixed // widest)
+    if not price <= middle - mixed <= deepest(groups):
+        return None
+    if _digits(pairs + 2) != _digits(pairs + below + 2) or _digits(
+        groups + 2
+    ) != _digits(groups + below + masks**2 + 2):
+        return None
+    # Two complete final rectangles cover the deepest decoder. All mixed
+    # partners must still fall inside the four reserved child bands.
+    band = 4 * children
+    if (
+        widest < 2 * masks - children
+        or widest + partners > band * (band - 1)
+        or partners > 9 * (short + 2) // 10
+    ):
+        return None
+    unbalanced = 2 * children * (3 * widest + partners + 10) + 3 * widest
+    for j in range(depth):
+        alphabet = 1 << (1 << j)
+        width = 1 + _digits(alphabet + 1)
+        if 1 + _digits(max(2, alphabet - 2)) != width:
+            return None
+        loss = (masks**2 + cells - pairs) * _uniform_deficit(alphabet, alphabet)
+        entries = 1 << (depth + 1 - j)
+        if (
+            (cells - unbalanced) * width * alphabet - loss
+        ) * entries < price * alphabet:
+            return None
+    if max(265 + length * masks, _packed_cost(n - 1, depth)) + 2 * n + 51 >= price:
+        return None
+    return ThreeDepth(depth, pairs, groups, price)
+
+
 def size_and_inputs(n: int) -> tuple[int, int]:
     """Maximum size and the projected input count that attains it."""
     packing = uniform_packing(n)
@@ -386,6 +493,9 @@ def size_and_inputs(n: int) -> tuple[int, int]:
     transition = transition_plan(n)
     if transition is not None:
         return 36 + 2 * n + transition.price, n
+    triple = three_depth_plan(n)
+    if triple is not None:
+        return 36 + 2 * n + triple.price, n
     return max(
         (
             36

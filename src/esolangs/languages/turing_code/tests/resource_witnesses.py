@@ -2,6 +2,8 @@
 
 import itertools
 import random
+from collections.abc import Callable
+from functools import partial
 
 from esolangs.languages.turing_code.generator import _reversed_order
 from esolangs.languages.turing_code.proof_formulas import (
@@ -12,6 +14,7 @@ from esolangs.languages.turing_code.proof_formulas import (
     full_depth,
     packing_plan,
     size_and_inputs,
+    three_depth_plan,
     transition_plan,
 )
 
@@ -243,7 +246,9 @@ def _offset_rank(
     return prefix - late + (index + side * (2 + offset)) % late
 
 
-def _transition_pair(rank: int, narrow: int, wide: int, count: int) -> tuple[int, int]:
+def _transition_pair(
+    rank: int, narrow: int, wide: int, count: int, *, descending: bool = False
+) -> tuple[int, int]:
     """Introduce every code, then spend the fewest digits on new distinct pairs."""
     if rank < narrow // 2:
         return 2 * rank, 2 * rank + 1
@@ -258,7 +263,7 @@ def _transition_pair(rank: int, narrow: int, wide: int, count: int) -> tuple[int
         mixed = min(extra, medium * wide)
         if rank < mixed:
             i, j = divmod(rank, wide)
-            pair = first_medium + i, narrow + j
+            pair = (narrow - 1 - i if descending else first_medium + i), narrow + j
             return pair[::-1] if flipped else pair
         rank -= mixed
         extra -= mixed
@@ -406,37 +411,107 @@ def _band_word(
     return bytes(48 + (word >> i & 1) for i in range(length))
 
 
+def _rectangle_pair(index: int, band: int) -> tuple[int, int]:
+    """Unrank the off-diagonals of four bands, reserving two rectangles last."""
+    last = ((1, 2), (3, 3))
+    others = (box for box in itertools.product(range(4), repeat=2) if box not in last)
+    for left, right in itertools.chain(others, last):
+        size = band * (band - (left == right))
+        if index < size:
+            shift, slot = divmod(index, band)
+            return left * band + slot, right * band + (
+                slot + shift + (left == right)
+            ) % band
+        index -= size
+    raise IndexError(index)
+
+
+def _three_depth_pair(index: int, masks: int, pairs: int, band: int) -> tuple[int, int]:
+    """Put four child bands at the end of the wide-wide off-diagonals."""
+    narrow = 10 ** (_digits(masks + 1) - 1) - 2
+    wide = masks - narrow
+    off_start = pairs - wide * (wide - 1)
+    if index < off_start:
+        return _transition_pair(index, narrow, wide, pairs)
+    tail = 4 * band
+    tail_start = pairs - tail * (tail - 1)
+    if index < tail_start:
+        a, b = _ranked_pair(wide + index - off_start, (wide - tail, tail))
+        return narrow + a, narrow + b
+    a, b = _rectangle_pair(index - tail_start, band)
+    return masks - tail + a, masks - tail + b
+
+
+def _three_depth_mask(depth: int, rank: int) -> bytes:
+    """Give each interior shift group every decoder prefix and every child."""
+    length = 1 << depth
+    half = length // 2
+    group, child = divmod(rank, 1 << half)
+    left = _crossing_mask(depth - 1, child)
+    # Both groups of the reserved cross rectangle need interior high shifts.
+    shift = ((group & 3) << (half - 2)) | (group >> 2)
+    quarter = length // 4
+    if shift >> quarter not in (0, (1 << quarter) - 1):
+        shift ^= left >> quarter
+    right = left ^ shift
+    return bytes(48 + ((left, right)[i % 2] >> (i // 2) & 1) for i in range(length))
+
+
+def _three_depth_word(depth: int, pos: int, pairs: int, groups: int) -> bytes:
+    """Expand one shallow word, including the final repeated deep name."""
+    masks = 1 << (1 << depth)
+    short = 10 ** (_digits(pairs + 1) - 1) - 2
+    middle_pos, bit = divmod(pos, 2)
+    group, side = divmod(middle_pos, 2)
+    pair = _transition_pair(
+        min(group, groups - 1), short, pairs - short, groups, descending=True
+    )[side]
+    wide = masks + 2 - 10 ** (_digits(masks + 1) - 1)
+    band = min(1 << (1 << (depth - 1)), wide // 4)
+    return _three_depth_mask(depth, _three_depth_pair(pair, masks, pairs, band)[bit])
+
+
+def _word_table(n: int, depth: int, word: Callable[[int], bytes]) -> str:
+    words = [word(i) for i in _reversed_order(n - depth)]
+    return b"".join(
+        bytes(block[j] for block in words) for j in range(1 << depth)
+    ).decode()
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     packing = packing_plan(n)
     if packing is not None:
         depth, band, available, start = packing
-        order = _reversed_order(n - depth)
-        words = [_uniform_word(depth, pos, band, available, start) for pos in order]
         return (
-            b"".join(
-                bytes(block[j] for block in words) for j in range(1 << depth)
-            ).decode(),
+            _word_table(
+                n,
+                depth,
+                partial(
+                    _uniform_word, depth, band=band, available=available, start=start
+                ),
+            ),
         )
     transition = transition_plan(n)
     if transition is not None:
         depth, count, band, fresh, _ = transition
-        words = [
-            _band_word(depth, i, count, band, fresh) for i in _reversed_order(n - depth)
-        ]
         return (
-            b"".join(
-                bytes(block[j] for block in words) for j in range(1 << depth)
-            ).decode(),
+            _word_table(
+                n,
+                depth,
+                partial(_band_word, depth, count=count, band=band, fresh=fresh),
+            ),
+        )
+    triple = three_depth_plan(n)
+    if triple is not None:
+        depth, pairs, groups, _ = triple
+        return (
+            _word_table(
+                n, depth, partial(_three_depth_word, depth, pairs=pairs, groups=groups)
+            ),
         )
     if 43 <= n <= 141:
         depth, word = (5, _five_level_word) if n <= 76 else (6, _six_level_word)
-        order = _reversed_order(n - depth)
-        words = [word(n, pos) for pos in order]
-        return (
-            b"".join(
-                bytes(block[j] for block in words) for j in range(1 << depth)
-            ).decode(),
-        )
+        return (_word_table(n, depth, partial(word, n)),)
     parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     _, m = size_and_inputs(n)
     tables = [parity, _balanced(m) * (1 << (n - m))]

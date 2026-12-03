@@ -392,3 +392,77 @@ n−1 and the unpacked price for L+d−1, plus its input-skip charges.
 This certifies 271, 523–529, 1039–1043, 2067–2069 and 4119 inputs.
 Only 1042 and 2067 need the terminal diagonal in these ranges. Together
 with the uniform certificates, every arity through 4119 is covered except 272.
+
+## Three competing depths at 272 inputs
+
+Let B=2¹²⁸, H=√B and C=2²⁶⁴. Depths seven, eight and nine put
+2C, C and C/2 cells on the tape. Write k and r for the numbers of
+distinct depth-eight and depth-nine names. Let Q(k) and R(r) be their
+partial dictionary prices, completing all lower dictionaries under
+each decoder's split. Both depths are visited because eight is compulsory.
+
+**Upper bound.** Put t=10⁷⁷−2. For t<k≤B² write z=k−t. Among r distinct
+pairs of depth-eight names at most z² have two widest children. At least
+t/2 pairs have two short children: the first t−1 short names appear
+before any wide name and take at least t/2 distinct pairs to introduce.
+After deducting the first use of each short name, the tape therefore
+loses at least max(0,r−z²−t/2) additional digits from Q(k). To reach price
+P at both depths requires Q(k)≥P and
+R(min(C/2,k²,z²+t/2+Q(k)−P))≥P. These tests are monotone in k.
+
+Starting at k₀=t+1, the depth-seven witness loses one digit per extra
+mixed pair. Bisect to the first k passing the two tests for this decreasing
+price. The offset k−k₀ is 967037718459200513969145526796641180747.
+Write P for the resulting price. Below k₀ the middle-depth price is at
+most Q(k₀−1)≤P. From k₀ through k−1 the two tests exclude P+1. From k
+onward the decreasing adjacent-depth ceiling is at most P, including
+tables with an incomplete shallow dictionary.
+
+**Attainment.** Use the preceding crossing construction for the k
+names, including all wide-wide pairs at depth seven. At depth nine take
+the first r≥z²+t/2 with R(r)≥Q(k)−(r−z²−t/2). Emit consecutive pairs of
+the t short names, all z wide diagonals, E=r−z²−t/2 mixed pairs, and
+the remaining wide-wide pairs. Repeat only the last pair. In the mixed
+pairs cycle the wide child before advancing the short child backwards
+from rank t−1. The ⌈E/z⌉ short partners all cost one fewer digit.
+The middle price is Q(k)−E≥P and the deepest price ends the race.
+
+For decoder coverage, reserve the last four bands of H depth-seven names.
+Put their off-diagonal pairs last at depth eight. Within that suffix
+enumerate each ordered pair of bands by cyclic offsets, omitting the
+diagonal when the bands coincide. End with the second-by-third rectangle,
+then the fourth band's off-diagonals. Both fit among the z widest names.
+All mixed partners fit in the four-band suffix as well, so repeats cost
+no extra depth-seven digits.
+
+For rank sH+i let x be child word i from the preceding crossing rule.
+Rotate the bits of s two places right to get a shift. When its high half
+is neither zero nor all ones, XOR its low half with the high half of x.
+Interleave x and x XOR this shift. For fixed x the shifts are a
+permutation. For fixed s the right children are also a permutation,
+since their high halves recover the high halves of x. Group zero
+introduces the children in rank order. The second and third reserved
+bands have interior high shifts. Their interleaved low halves cover
+every decoder prefix as x varies: the left low half fixes half the
+prefix and the left high half varies the other half freely. Their
+rectangle thus gives all B prefixes among the z widest depth-eight
+names. Taking every ordered pair of those names covers all B² decoder
+halves at depth nine. At both depths the completed non-bit child codes
+have a common width, giving the stated dictionary prices.
+
+For a shallower tape charge one appearance of each of the k distinct
+pairs by completing to B² pairs. Among the extra occurrences, all
+widest ranks make at most 2z full sweeps for the wide-wide pairs.
+The fast side of the mixed pairs makes at most ⌈E/z⌉ sweeps. The slow
+side traverses consecutive ranks z times each, except its last partner.
+Each interval in the four bands loses fewer than 2H entries to incomplete
+groups; every aligned group of H visits a complete child band on each
+side. Thus 2H(3z+⌈E/z⌉+10)+3z bounds all unbalanced occurrences before
+the terminal repeats. The terminal pair uses only the last four shallow
+ranks. Their group uses complementary children, and consecutive even-odd
+child ranks encode complementary words at every level, keeping all
+terminal tape codes at maximum width. The certificate charges the
+unbalanced occurrences their full width and checks every shallower
+price and every input projection as in the preceding crossing proof.
+The singly occurring first shallow word distinguishes all block-position
+bits, and the complete shallow alphabet distinguishes the internal bits.

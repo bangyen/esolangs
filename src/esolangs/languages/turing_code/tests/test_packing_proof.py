@@ -11,6 +11,7 @@ from esolangs.languages.turing_code.proof_formulas import (
     _partial_cost,
     full_depth,
     size_and_inputs,
+    three_depth_plan,
     transition_plan,
     uniform_packing,
 )
@@ -22,6 +23,8 @@ from esolangs.languages.turing_code.tests.resource_witnesses import (
     _ranked_pair,
     _repeat_alphabet,
     _six_level_word,
+    _three_depth_mask,
+    _three_depth_pair,
     _transition_pair,
     _transition_rank,
     _uniform_word,
@@ -342,3 +345,23 @@ def test_single_widest_crossing_tape() -> None:
     assert set(pairs[count:]) <= set(pairs[count - band * (band - 1) : count])
     child_order = list(dict.fromkeys(w[i::2] for w in tape for i in (0, 1)))
     assert {w[i::2] for w in pairs[-1] for i in (0, 1)} == set(child_order[-2:])
+
+
+def test_three_depth_crossing_price() -> None:
+    plan = three_depth_plan(272)
+    assert plan is not None
+    previous, boundary = _pair_peak(272, 7)
+    assert plan.pairs - boundary == 967037718459200513969145526796641180747
+    assert plan.price == previous - (plan.pairs - boundary)
+    assert size_and_inputs(272) == (plan.price + 580, 272)
+
+
+def test_three_depth_decoder_rectangle() -> None:
+    masks = [_three_depth_mask(3, i) for i in range(256)]
+    assert len(set(masks)) == 256
+    pairs = [_three_depth_pair(i, 256, 26013, 16) for i in range(26013)]
+    assert len(set(pairs)) == 26013
+    rectangle = pairs[-(256 + 240) : -240]
+    assert len({masks[a][:4] + masks[b][:4] for a, b in rectangle}) == 256
+    by_appearance = list(dict.fromkeys(w[t::2] for w in masks for t in (0, 1)))
+    assert {w[t::2] for w in masks[-4:] for t in (0, 1)} == set(by_appearance[-4:])

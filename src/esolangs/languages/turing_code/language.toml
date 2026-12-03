@@ -195,13 +195,13 @@ exact = [
     229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240,
     241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252,
     253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264,
-    265, 266, 267, 268, 269, 270, 271,
+    265, 266, 267, 268, 269, 270, 271, 272,
     523, 524, 525, 526, 527, 528, 529, 1039, 1040, 1041, 1042, 1043, 2067, 2068, 2069, 4119,
 ]
 arities = [1, 2, 3, 4, 5, 6, 7, 10, 12, 13, 14, 15, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=4119 except 272, and on further packing intervals" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=4119, and on further packing intervals" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
