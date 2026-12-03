@@ -1,23 +1,17 @@
-"""Isolated canonical-rule mutants; semantic IDs keep the other folds intact."""
+"""Isolated canonical-rule mutants with semantic IDs independent of emission."""
 
 from typing import Literal
 from unittest.mock import patch
 
-from esolangs.generation.algebraic import parity_bias
+from esolangs.generation.decision import DecisionNode
 from esolangs.languages.refractran import generator
 
 Rule = Literal["constant_fold", "ignored_input", "subtree_sharing"]
 
 
-def _diagram(table: str, n: int, rule: Rule) -> tuple[list[tuple[int, int, int]], int]:
-    """Return an emission DAG with one rule disabled, tracking semantics apart."""
-
-    def negate(reference: int) -> int:
-        return 1 - reference if reference in (0, 1) else -reference
-
-    complement = parity_bias(table) is not None
-    nodes: list[tuple[int, int, int]] = []
-    seen: dict[tuple[int, int, int], int] = {}
+def _diagram(table: str, n: int, rule: Rule) -> tuple[tuple[DecisionNode, ...], int]:
+    nodes = [DecisionNode(n, 0, 0), DecisionNode(n, 1, 1)]
+    seen: dict[DecisionNode, int] = {}
     semantics: dict[tuple[int, int, int], int] = {}
 
     def walk(depth: int, lo: int, hi: int) -> tuple[int, int]:
@@ -32,28 +26,32 @@ def _diagram(table: str, n: int, rule: Rule) -> tuple[list[tuple[int, int, int]]
             ):
                 return zero, semantic
         else:
-            key = (depth, sz, so)
-            if key not in semantics:
-                semantics[key] = len(semantics) + 2
-            semantic = semantics[key]
-        negative = complement and (zero == 1 or zero < 0)
-        if negative:
-            zero, one = negate(zero), negate(one)
-        key = (depth, zero, one)
-        if rule == "subtree_sharing" or key not in seen:
-            index = len(nodes) + 2
-            nodes.append(key)
-            if rule != "subtree_sharing":
-                seen[key] = index
-        else:
-            index = seen[key]
-        return -index if negative else index, semantic
+            semantic = semantics.setdefault((depth, sz, so), len(semantics) + 2)
+        key = DecisionNode(depth, zero, one)
+        if rule != "subtree_sharing" and key in seen:
+            return seen[key], semantic
+        index = len(nodes)
+        nodes.append(key)
+        seen[key] = index
+        return index, semantic
 
     root, _ = walk(0, 0, len(table))
-    return nodes, root
+    return tuple(nodes), root
 
 
 def ablate(table: str, rule: Rule) -> str:
-    """Return the ordinary source with exactly one canonical rule disabled."""
-    with patch.object(generator, "_diagram", lambda t, n: _diagram(t, n, rule)):
+    """Retain distinct inverse guards when a mutant emits two equal children."""
+    branch = generator._branch
+
+    def marked(
+        counter: int, zero: int, one: int, selector: int, marker: int
+    ) -> tuple[str, str, str]:
+        return branch(
+            counter, zero, one * marker if one == zero else one, selector, marker
+        )
+
+    with (
+        patch.object(generator, "reduced_diagram", lambda t, n: _diagram(t, n, rule)),
+        patch.object(generator, "_branch", marked),
+    ):
         return generator.refractran(table)

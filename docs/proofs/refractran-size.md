@@ -1,88 +1,101 @@
-# REFRACTRAN's worst emitted length
+# REFRACTRAN's exact source and path bounds
 
-The default generator's maximum is 65, 179, 445 and 907 characters at one
-through four inputs, by exhaustive generation. Above four, the ledger gives
-an integer ceiling within $O(T/n)$ characters of the maximum, where $T=2^n$.
-The maximum number of emitted fractions is exact at every arity.
+The default template's worst length is 13, 41 and 118 characters at one
+through three inputs. From four inputs the formula below gives the exact
+maximum, including 213 at four inputs and 8,863 at ten.
 
-## Counting swaps
+## Three fractions per node
 
-Let $h$ be the largest height with $h+2^h\le n$ (zero for one input),
-$c=2^{2^h}$ and $q=T/2^{h+1}$. Above height $h+1$ there are at most
-$q-1$ decision nodes. Each has at most one swap controlled by a child
-rail and two by an input times a child rail. At each remaining height
-$r$, put $b=2^{2^{r-1}}$ and $u=b-2$. At most $2^{n-r}$ positions
-can name distinct ordered pairs of unequal child functions.
+The input bits are exponents of consecutive primes $x_d$, starting at 5.
+The initial integer also contains the root counter. Terminal counters 2
+and 3 encode false and true. For a node with counter $a$, fresh marker
+$m$, children $z,o$ and input prime $x$, emit these fractions in order:
 
-| Zero arm | One arm | Distinct pairs | Swap controls |
-| --- | --- | ---: | --- |
-| nonconstant | nonconstant | $u(u-1)$ | $Z,XZ,XZ$ |
-| nonconstant | one | $u$ | $Z,XZ,X$ |
-| nonconstant | zero | $u$ | $Z,XZ$ |
-| one | nonconstant | $u$ | $XZ,X$ |
-| zero | nonconstant | $u$ | $XZ$ |
-| literal | opposite literal | 2 | $X$ |
+```text
+1/(z*m)  x/(o*m)  1/a
+```
 
-Here $X$ and $Z$ bound the input and rail primes, with $Z\ge X$.
-In each row every swap from the next row fits a distinct control at
-least as large. Fill positions from the top down. The signed parity
-chain uses one node per height and fits the same slots (at the leaf its
-arms are literals). Constants emit no fractions. Each swap prints four
-fractions, including one final output swap. The first five maxima in
-fractions are 8, 20, 48, 96 and 176, by census through four and the
-eight four-bit blocks of `paired_rails(5)` at five.
+Fractions print their products as decimal integers. An inactive node misses
+all three tests. At an active node the last fraction consumes $a$ and
+reverses the scan. If $x$ is present, the inverse middle fraction consumes
+it and releases $om$. Otherwise the inverse first fraction releases $zm$.
+Both restore forward travel. On the zero path the middle test then misses
+because $z\ne o$. A fresh marker prevents a previously selected child from
+triggering another parent's fractions. Depth increases on the active path,
+so a consumed input is never tested again.
 
-For $n\ge6$, $c\ge16$ and $c/2\le q\le c^2/2\le(c-2)(c-3)$.
-Thus all $q$ positions at height $h+1$ can take the first row.
-Order the $m=c-2$ nonconstant words by the larger numerical rank of
-their two halves, breaking ties by word value. If $q=c/2$, pair consecutive
-ranks and append the last pair reversed. Otherwise cycle through offsets
-$1,\ldots,\lfloor q/m\rfloor$ modulo $m$ from every rank and take the
-next offset from the first $q\bmod m$ ranks. Visit pairs by increasing
-larger rank. All $q$ pairs are distinct, unequal and cover all words.
-Every upper node therefore has two distinct nonconstant children.
-Every smaller word occurs as a half of a nonconstant word, so all
-unequal pairs at heights $1$ through $h$ occur. This reaches every
-counted swap and all $C=2q+c-3$ nodes.
+Constants use $4n+1$ characters. For parity the initial integer is
+$2^e$, where $e$ is the input weight plus one for uncomplemented parity.
+The two fractions `1/3 1/4` exchange each pair of twos for a three.
+The final integer is odd exactly when $e$ is even. This costs $4n+9$.
 
-## Counting characters
+## Decimal widths
 
-For target rails $a,b$ and control product $z$, a swap uses
-$20+2d(11z)+d(az)+d(bz)$ characters, with $d$ counting decimal digits.
-Use $a=2,b=3$ for the output swap. Input primes have rank at most $n+5$.
-Target $i$ in allocation order has both ranks at most $n+5+2i$.
-For $6\le k\le R$, $p_k<k(\ln k+\ln\ln k)$ gives
-$p_k\le kf(R)/10$, with $f(R)=7(\mathrm{bl}(R)+\mathrm{bl}(\mathrm{bl}(R)))$.
-The same bound covers the smaller ranks used here by inspection.
-[Prime-width estimates](fractran-size.md#counting-the-fraction-text)
+For $C$ decision nodes assign their $2C$ distinct counters and markers
+from one band $[b,3b)$ with $b=10^k$. Use the smallest $k\ge1$ whose
+capacity, less the input primes in the band, covers $2C$. The first two
+bands contain 6 and 37 primes. For $k\ge3$ budget $\lfloor b/(2k)\rfloor$.
+Indeed the number of primes exceeds
+$b(3/(\ln 10+\ln 3/k)-1.25506/\ln 10)/k>b/(2k)$ by the prime-count
+inequalities (3.5–6). The resulting sieve limit is
+$O((C+n)\log(C+n))=O(2^n)$. [Rosser and Schoenfeld, p. 69](https://projecteuclid.org/journals/illinois-journal-of-mathematics/volume-6/issue-1/Approximate-formulas-for-some-functions-of-prime-numbers/10.1215/ijm/1255631807.pdf#page=6)
 
-Use these bounds for $X,Z$. In each control class sum one digit per target
-operand plus one for each power of ten it can reach. At threshold $t$,
-only slots whose target $i$ satisfies $(n+5+2i)f(n+5+2C)z\ge10t$ can
-contribute. Each target has at most one slot for $Z$, two for $XZ$ and
-one for $X$ after mapping its swaps into the chosen row. The header uses
-one initial digit, an input exponent per input, and one initial rail per
-node. Pricing its rails by the same rank thresholds gives the ledger's $S$.
+A counter or marked terminal has $k+1$ digits. Two band primes multiply
+to a number in $[b^2,9b^2)$ with $2k+1$ digits. Let $C_d$ count nodes at
+depth $d$, $V$ count nonterminal child references, and $D_d$ count digits
+in $x_d$. Including the initial token, spaces, slashes and numerators,
+the emitted character count is exactly
 
-Write $D=\log_{10}Z=n\log_{10}2+O(1)$ and
-$J=\log_{10}X=\log_{10}(n\log n)+O(1)$. At full widths, the header
-rail and three swaps of a two-nonconstant-arm node cost $19D+8J+O(1)$.
-Only $O(\sqrt c)$ nodes have literal arms or lie below the word layer.
-Their full-width charge is $O(n\sqrt c)=O(q)$.
+$$
+k+1+\sum_d(3+D_d)+(3k+11)C+\sum_d C_d D_d+kV.
+$$
 
-In left-first postorder the total width deficit of target primes is $O(C)$:
-prime rank $k$ loses $O(1+\log((n+5+2C)/k))$ digits, each target occurs
-a bounded number of times, and $\sum_{i=1}^b\log(b/i)=O(b)$. Upper
-children also have bounded multiplicity. Before word rank $j\ge2$ is
-first visited, $\Omega(q(j/m)^2)$ pairs have been allocated. Consecutive
-pairs give this directly. For cyclic offsets with $s=\lfloor q/m\rfloor$,
-at least $\sum_{d=1}^{\min(s,j-1)}(j-d)$ pairs stay within the first
-$j$ ranks. Each word occurs $O(1+q/m)$ times, so the log sum costs $O(q)$.
-A half-word of rank $k\ge2$ first appears at word rank at least $k^2-1$
-and has at most $2\sqrt c$ word parents. The same log sum with the
-fourth-power rank bound costs $O(c)$. Equal-half words can skip down to
-an earlier prime. Charging those and the first two ranks their full
-width costs $O(n(q/\sqrt c+c^{3/4}))=O(q)$. Inputs at depths at least
-$n/2$ lose $O(1)$ digits each, and the earlier $O(2^{n/2})$ positions
-lose $O(J)$ each. The header inputs and final swap also fit $O(q)$.
-Thus both the witness and the ceiling equal $C(19D+8J)+O(T/n)$.
+All terms are monotone in the counts. With $r=n-d$ inputs left, each
+node must occupy a distinct position and have distinct child functions.
+For $B=2^{2^{r-1}}$ possible children and $u=B-2$ nonconstant ones,
+$C_d\le\min(2^d,B(B-1))$. Among the first $C_d$ pairs, at most
+$A=\min(C_d,u(u-1))$ can have two nonterminal children. At most
+$4u$ more can have one. Thus $V_d\le2A+\min(C_d-A,4u)$.
+
+## Simultaneous attainment
+
+Let $h$ be the largest height with $h+2^h\le n$. Put $c=2^{2^h}$,
+$m=c-2$ and $q=2^{n-h-1}$. For $n\ge6$, $c\ge16$ and
+$c/2\le q\le c^2/2\le m(m-1)$. Use $q$ distinct unequal pairs covering
+the $m$ nonconstant words of width $2^h$. If $q=c/2$, pair consecutive
+words and append the last pair reversed. Otherwise take cyclic offsets
+1 through $\lfloor q/m\rfloor$ from each word and the next offset from
+the first $q\bmod m$ words. All selected pairs and their ancestors are
+distinct at their height and have two nonterminal children. Every
+smaller word occurs as a half of a nonconstant word, so every unequal
+child pair appears at each saturated height. This attains $C_d$ and $V$
+together and costs more than either special form.
+
+At five inputs take the two unequal ordered pairs of nonconstant two-bit
+words and six distinct pairs with exactly one literal. At four inputs
+`1110110110010110` reaches the formula. Exhaustive generation of all
+65,812 tables through four inputs gives 13, 41, 118 and 213.
+
+## Execution and written workspace
+
+On a decision path every fraction is scanned once, with four extra
+inspections per selected zero edge and two per one edge. A final command
+dumps the integer. The longest weighted path therefore gives the exact
+command maximum for each template.
+
+At each reachable counter retain the largest feasible product $F$ of
+markers and unused input factors with every unconstrained bit set.
+Initially $F=\prod x_d$. For either child the largest feasible product
+from this parent is $Fm/x$. A zero test requires $x$ absent on entry,
+while a one test consumes it. Every untested bit is free on this prefix.
+Maximizing incoming products at shared nodes is therefore exact. The
+intermediate reflection only divides the integer, so the peak $P$ is the
+largest counter times its product, including the root and both terminals.
+The integer, direction, cursor and print flag then use
+$\mathrm{bl}(P)+2+\mathrm{bl}(3C)+1$ written bits.
+
+A constant writes only the print flag in one command. For parity the
+all-ones row maximizes $e$. The two fractions and dump take
+$3+2\lfloor e/2\rfloor$ commands. Cursor and print flag use three bits;
+with a reflection the direction adds two and the initial integer adds
+$e+1$, since every exchange reduces its value.

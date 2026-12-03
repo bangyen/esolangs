@@ -5,7 +5,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 16 scaling bounds still labelled `at most`. Bleh's worst source size
+Close the 15 scaling bounds still labelled `at most`. Bleh's worst source size
 is proved over a finite range.
 
 For each open row, prove the maximum across its stated arity range and
