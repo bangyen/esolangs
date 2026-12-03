@@ -11,14 +11,13 @@ The diagram is reduced over the inputs the table reads: equal subtables
 share one symbol, and a constant subtable is a leaf at any depth.  An
 ignored input is never read: those below every read input sit under stack
 2's tail-side garbage, those above them on the output stack, and those
-between two read ones under the next input stack's run.  A leaf halts by
-popping the lowest input stack, emptied to its halting tail, unless some
-leaf can run earlier; then a stack holding only a halt symbol is added.
+between two read ones under the next read input's stack.  A leaf halts by
+popping an added stack holding only a halt symbol.
 
 Size:
     One rule per node per continuation stack it is pushed onto, about 45
-    chars each, and one stack definition per run of read inputs.
-    n=4 parity: 885 chars; n=10 random 1847: 12,636 chars.
+    chars each, and one stack definition per read input.
+    n=4 parity: 1,207 chars; n=10 random 1847: 13,724 chars.
 """
 
 from collections.abc import Iterator
@@ -66,28 +65,25 @@ def stackflow(truth_table: str) -> str:
 
 
 def _runs(used: list[int]) -> list[list[int]]:
-    """Runs of read inputs, each with the ignored inputs just below it."""
+    """One run per read input, with the ignored inputs just below it."""
     runs: list[list[int]] = []
     below: list[int] = []
     for i in range(used[0], used[-1] + 1) if used else ():
-        if i not in used:
-            below.append(i)
-        elif below or not runs:
+        if i in used:
             runs.append([*below, i])
             below = []
         else:
-            runs[-1].append(i)
+            below.append(i)
     return runs
 
 
-def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]], bool]:
-    """Nodes top-down, their children, and whether a leaf runs early.
+def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]]]:
+    """Nodes top-down and their children.
 
     Splits on the table's last bit, the highest input, first.
     """
     order: list[str] = []
     kids: dict[str, tuple[str, str]] = {}
-    early = False
     frontier = [table] if len(table) > 1 else []
     while frontier:
         nxt = []
@@ -96,13 +92,9 @@ def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]], bool]:
                 continue
             kids[sub] = lo, hi = _leaf(sub[0::2]), _leaf(sub[1::2])
             order.append(sub)
-            for child in (lo, hi):
-                if len(child) > 1:
-                    nxt.append(child)
-                else:
-                    early |= len(sub) > 2
+            nxt += [child for child in (lo, hi) if len(child) > 1]
         frontier = nxt
-    return order, kids, early
+    return order, kids
 
 
 def _layout(truth_table: str) -> TemplateLayout:
@@ -112,19 +104,16 @@ def _layout(truth_table: str) -> TemplateLayout:
     table = _leaf(read_at(truth_table, used, n) if used else truth_table[:1])
     runs = _runs(used)
     stack_of = {i: 3 + k for k, run in enumerate(runs) for i in run}
-    order, kids, early = _diagram(table)
-    out = 3 + len(runs) + early if runs else 2
+    order, kids = _diagram(table)
+    out = 4 + len(runs) if runs else 2
     # A constant leaf is the root: stack 1's halting tail is under it.
-    halt = 3 + len(runs) if early else 3 if runs else 1
+    halt = 3 + len(runs) if runs else 1
 
     on: dict[str, set[int]] = {table: {1}}
-    refs = dict.fromkeys(order, 0)
     for sub in order:
         for stack, child in zip((1, 2), kids[sub], strict=True):
             on.setdefault(child, set()).add(stack)
-            refs[child] = refs.get(child, 0) + 1
-    ranked = sorted(order, key=lambda s: -(refs[s] + len(on[s])))
-    name = dict(zip(ranked, _names(), strict=False)) | {bit: bit for bit in "01"}
+    name = dict(zip(order, _names(), strict=False)) | {bit: bit for bit in "01"}
 
     rules: dict[int, list[str]] = {1: ["`h`: halt"], 2: ["`h`: halt"]}
     for bit in "01":
@@ -148,8 +137,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         for k, run in enumerate(runs):
             reads = ["`h`: halt", "`0`: pop 1", "`1`: pop 2"]
             parts += ["\n\n", *_stack(3 + k, ["h", *[_INPUT] * len(run)], reads)]
-        if early:
-            parts += ["\n\n", *_stack(halt, ["h"], ["`h`: halt"])]
+        parts += ["\n\n", *_stack(halt, ["h"], ["`h`: halt"])]
     rest = n - (used[-1] + 1 if used else 0)
     tail: list[str | InputSlot] = [_INPUT] * rest or ["0"]
     parts += ["\n\n", *_stack(out, tail, ["`0`: halt", "`1`: halt"])]

@@ -15,16 +15,18 @@ archive_context = {}
 [ablations.reduced_diagram_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 4445, unit = "chars" }
+source = { value = 5069, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
-notes = "rules only on the stacks a node is pushed onto, constant subtables as leaves at any depth, one-char names for the most used nodes: 4445 chars against 8039 for a quasi-reduced diagram with every rule on both continuation stacks (n=8 random 1847); 12636 against 24278 at n=10"
+notes = "rules only on the stacks a node is pushed onto, constant subtables as leaves at any depth: 5069 chars against 8039 for a quasi-reduced diagram with every rule on both continuation stacks (n=8 random 1847); 13724 against 24278 at n=10"
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -32,7 +34,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 885
+size = 1207
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
@@ -41,7 +43,7 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 12636
+size = 13724
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
@@ -59,7 +61,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops a stack whose head halts: the emptied lowest input stack when every leaf follows the last read, else an added halt-only stack; ignored inputs sit under garbage or a run that is never popped past, or on the output stack, whose initial contents are not printed"
+qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed"
 
 [resource_evidence]
 version = 2
@@ -98,11 +100,11 @@ unit = "characters"
 description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 542 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 4, "3" = 4, "4" = 6, "5" = 6, "6" = 4, "7" = 4 }, source_units = 523 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 8, "2" = 6, "3" = 8, "4" = 6, "5" = 8, "6" = 6, "7" = 8 }, source_units = 684 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 533 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 709 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 885 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 8, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8, "8" = 10, "9" = 8, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 8 }, source_units = 946 }
-"11111110" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 542 }
+"00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 4, "3" = 4, "4" = 6, "5" = 6, "6" = 4, "7" = 4 }, source_units = 610 }
+"00110110" = { commands_by_row = { "0" = 6, "1" = 8, "2" = 6, "3" = 8, "4" = 6, "5" = 8, "6" = 6, "7" = 8 }, source_units = 858 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 681 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 944 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 1207 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 8, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8, "8" = 10, "9" = 8, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 8 }, source_units = 1207 }
+"11111110" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }

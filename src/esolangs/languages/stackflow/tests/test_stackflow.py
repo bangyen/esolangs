@@ -172,5 +172,5 @@ def test_mixed_input_reaches_peak_workspace() -> None:
             machine.step()
             written.sample(machine.workspace_snapshot())
         peaks.append(written.bits)
-    assert peaks == [23, 29, 26]
+    assert peaks == [28, 34, 31]
     assert workspace_terms(5, template.source)["W"] == max(peaks)
