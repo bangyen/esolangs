@@ -25,6 +25,16 @@ answers, with a faulted copy as the positive control. Fix a generator form it
 rejects; state a reading it resolves differently in the Decisions. Each
 install is a download: name it and get an OK first.
 
+## Canonical rules for lookup generators
+
+At n=8, 14 of the 48 lookup generators emit parity and a one-hot AND within
+5% of random seed 1847's size: Alight, B-tapemark, Bitwise Cyclic Tag,
+Clockwise, Cyclic tag, HQ9+ with headers, Inject, LaserFuck, Onecode
+(Fergusq), Parenthesys, SLOW ACV MAMMALIAN, Super SNUSP, Thue, Whitespace.
+For each, apply the canonical constant- and repeated-subtree rules
+([CONTRIBUTING](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping))
+or state in its docstring the measurement showing they do not apply.
+
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
