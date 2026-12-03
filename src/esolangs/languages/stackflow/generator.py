@@ -8,7 +8,7 @@ A leaf pushes its bit onto the output stack, which no rule pops, so the bit
 is printed; it then pops a stack whose head halts.
 
 The diagram is reduced over the inputs the table reads: equal subtables
-share one symbol, and a constant subtable is a leaf at any depth.  An
+share a symbol on each stack, and a constant subtable is a leaf at any depth.  An
 ignored input is never read: those below every read input sit under stack
 2's tail-side garbage, those above them on the output stack, and those
 between two read ones under the next read input's stack.  A leaf halts by
@@ -17,11 +17,11 @@ popping an added stack holding only a halt symbol.
 Size:
     One rule per node per continuation stack it is pushed onto, about 45
     chars each, and one stack definition per read input.
-    n=4 parity: 1,207 chars; n=10 random 1847: 13,444 chars.
+    n=4 parity: 1,207 chars; n=10 random 1847: 13,328 chars.
 """
 
 from collections.abc import Iterator
-from itertools import product
+from itertools import count, product
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import _validate_truth_table
@@ -39,7 +39,7 @@ _POOL = [c for c in map(chr, range(33, 127)) if c not in f"`\\01h{TEMPLATE_CHAR}
 
 def _names() -> Iterator[str]:
     yield from _POOL
-    for width in range(2, 64):
+    for width in count(2):
         for chars in product(_POOL, repeat=width):
             yield "".join(chars)
 
@@ -97,6 +97,35 @@ def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]]]:
     return order, kids
 
 
+def _stack_names(
+    root: str,
+    order: list[str],
+    children: dict[str, tuple[str, str]],
+    on: dict[str, set[int]],
+) -> dict[int, dict[str, str]]:
+    """Assign the shortest spellings to the most frequent symbols on each stack."""
+    leaves = {bit: bit for bit in "01"}
+    if len(order) <= len(_POOL):
+        shared = dict(zip(order, _POOL, strict=False)) | leaves
+        return {1: shared, 2: shared}
+    # Each target stack resolves its own symbols. [ablations.stack_local_names_20261203]
+    counts = {s: {node: 1 for node in order if s in on[node]} for s in (1, 2)}
+    counts[1][root] += 1  # Initial contents on stack 1.
+    for node, pair in children.items():
+        for stack, child in enumerate(pair, 1):
+            if child in counts[stack]:
+                counts[stack][child] += len(on[node])
+    return {
+        stack: dict(
+            zip(
+                sorted(uses, key=uses.__getitem__, reverse=True), _names(), strict=False
+            )
+        )
+        | leaves
+        for stack, uses in counts.items()
+    }
+
+
 def _layout(truth_table: str) -> TemplateLayout:
     _validate_truth_table(truth_table)
     n = len(truth_table).bit_length() - 1
@@ -113,35 +142,26 @@ def _layout(truth_table: str) -> TemplateLayout:
     for sub in order:
         for stack, child in zip((1, 2), kids[sub], strict=True):
             on.setdefault(child, set()).add(stack)
-    ranked = order
-    if len(order) > len(_POOL):
-        # Each copied rule spells its own name and both children. The root
-        # also occurs in the initial stack. See [ablations.frequency_names_20261202].
-        counts = {sub: len(on[sub]) + int(sub == table) for sub in order}
-        for sub, children in kids.items():
-            for child in children:
-                if child in counts:
-                    counts[child] += len(on[sub])
-        ranked = sorted(order, key=counts.__getitem__, reverse=True)
-    name = dict(zip(ranked, _names(), strict=False)) | {bit: bit for bit in "01"}
+    names = _stack_names(table, order, kids, on)
 
     rules: dict[int, list[str]] = {1: ["`h`: halt"], 2: ["`h`: halt"]}
     for bit in "01":
         for stack in sorted(on.get(bit, ())):
             rules[stack].append(f"`{bit}`: push `{bit}` on {out}; pop {halt}")
     for sub in order:
-        lo, hi = (name[child] for child in kids[sub])
+        zero, one = kids[sub]
+        lo, hi = names[1][zero], names[2][one]
         # A subtable over k inputs reads the k-th lowest read input.
         read = stack_of[used[len(sub).bit_length() - 2]]
-        rule = f"`{name[sub]}`: push `{lo}` on 1; push `{hi}` on 2; pop {read}"
+        body = f"push `{lo}` on 1; push `{hi}` on 2; pop {read}"
         for stack in sorted(on[sub]):
-            rules[stack].append(rule)
+            rules[stack].append(f"`{names[stack][sub]}`: {body}")
 
     low = used[0] if used else n
     if low and runs:  # stack 2's ignored inputs need rules, never run
         defined = {rule[1] for rule in rules[2]}
         rules[2] += [f"`{bit}`: halt" for bit in "01" if bit not in defined]
-    parts = _stack(1, ["h", name[table]], rules[1])
+    parts = _stack(1, ["h", names[1][table]], rules[1])
     if runs:
         parts += ["\n\n", *_stack(2, ["h", *[_INPUT] * low], rules[2])]
         for k, run in enumerate(runs):

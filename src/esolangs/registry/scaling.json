@@ -77,7 +77,7 @@
   "smallfuck": "linear: at most 16 (n=1), 83 (n=2), 136 (n=3), 239 (n=4), 429 (n=5), 786 (n=6), P+20n+100 (n\u22657) characters; exact n\u22646",
   "smu": "linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), D (n\u226510) characters; D prices the four-row dictionary",
   "sonata": "linear: worst T+4n+80 (n=1), (n+5)T-1 (n=2), (n+5)T/2+2n+5 (n=3..4), T+4n+80 (n=5..6), T/2+4n+115 (n=7..55040), T+n+161 (n\u226555041) characters",
-  "stackflow": "linear: at most S characters, exact through n=415 and from n=(N+10^40\u221214)/2, where N is the name supply",
+  "stackflow": "linear: worst S characters. S prices the symbol references on each stack",
   "stisp": "linear: worst F. F gives the finite maxima through five inputs and the packed lookup length thereafter",
   "subleq": "linear: worst min(A,H) characters. A packed, H shared tree, exact n=9..14",
   "suffolk": "linear: worst 9T+52n+484+n(n-1)/2 (n=4..6), 289T/32+n\u00b2+70n+352 (n=7..10), (17T+316n+482)/2+234 (n=11..12), (17T+316n+482)/2+226 (n\u226513) characters",
