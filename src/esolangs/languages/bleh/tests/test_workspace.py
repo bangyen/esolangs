@@ -3,13 +3,12 @@
 import pytest
 
 from checks.certification.resource_evidence import resource_bounds
-from esolangs import Language
 from esolangs.generation.decision import decision_layers
 from esolangs.languages.bleh import generator
 from esolangs.languages.bleh.interpreter import _Machine
 from esolangs.languages.bleh.tests.formulas import (
+    diagram_terms,
     largest_node_ids,
-    workspace_terms,
     workspace_witness,
 )
 from tests.support.event_io import ReadFirstIO
@@ -37,7 +36,7 @@ def test_witness_reaches_every_largest_id(n: int) -> None:
         zero, node = layer[node]
         assert zero != node
 
-    source = Language("Bleh").generate(table).source
+    source = generator._diagram(table, n)
     full = _Machine(source, ReadFirstIO("1" * n, expected=n))
     part = _Machine(_retained_path(n), ReadFirstIO("1" * n, expected=n))
     while not full.halted:
@@ -58,12 +57,16 @@ def test_long_alias_workspace(n: int) -> None:
     assert machine.halted
     assert io.getvalue() == "0"
     assert io.reads == n
-    assert written.bits == resource_bounds("Bleh")["workspace"].formula(n, source)
+    terms = diagram_terms(n)
+    addresses = sum(max(1, a.bit_length()) for a in range(2 * n))
+    base = 128 * n + addresses + (2 * n).bit_length() + n.bit_length()
+    assert written.bits == base + terms["V"] + terms["K"]
+    assert written.bits <= resource_bounds("Bleh")["workspace"].formula(n, source)
 
 
 def test_skipped_read_pays_for_its_statement_frame() -> None:
     for n in range(1, 128):
-        terms = workspace_terms(n, "")
+        terms = diagram_terms(n)
         control, continuation = terms["V"], terms["K"]
         address = (2 * n).bit_length()
         constant_name = 8 * (1 + len(str(n - 1)))

@@ -1,6 +1,6 @@
-# Bleh workspace
+# Bleh decision-diagram workspace
 
-The worst run takes a matching branch at every input and calls the
+Within the decision-diagram construction, the worst run takes a matching branch at every input and calls the
 widest available function at every depth. Its written workspace is
 
 ```

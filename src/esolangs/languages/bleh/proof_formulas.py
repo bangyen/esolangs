@@ -2,5 +2,8 @@
 
 
 def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Mark the statement-read construction."""
-    return {"C": int("main:={" in program)}
+    """Mark the flat constant and packed block routes."""
+    return {
+        "C": int("main:={" in program),
+        "D": int(program.startswith("^:std::io=a;r:=")),
+    }

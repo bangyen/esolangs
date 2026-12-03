@@ -14,9 +14,12 @@ skipped inputs also reject EOF. For AND:
     main:=c 2();c:"0"=z1():"1"=b 2();
     z1:={2();a::print"0"};b:"0"=a::print"0":"1"=a::print"1";
 
+A larger diagram switches to named blocks containing four answers per byte.
+The decoder selects a suffix with native bit patterns.
+
 Size:
-    O(T) text: one function a shared node, one a constant a level;
-    n=8 constant zero: 97 chars; n=4 parity: 235 chars, n=10 random 1847: 5,565 chars.
+    O(T) text: the packed lookup caps the shared diagram;
+    n=8 constant zero: 97 chars; n=4 parity: 235 chars, n=10 random 1847: 1,426 chars.
 """
 
 from string import ascii_letters
@@ -24,6 +27,7 @@ from string import ascii_letters
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.bleh.packed import folded_lookup, packed, packed_size
 from esolangs.runtime._program import Program
 
 #: a name or ``::``.
@@ -50,8 +54,21 @@ def bleh(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
         return _constant(n, truth_table[0])
+    return _diagram(truth_table, n, race=n >= 5)
+
+
+def _diagram(truth_table: str, n: int, *, race: bool = False) -> str:
+    """Switch to the fixed-length lookup once the diagram exceeds its price."""
     diagram = decision_layers(truth_table)
     kids = diagram.children
+
+    limit = packed_size(n) if race else None
+    folded = None
+    if limit is not None:
+        used = [any(lo != hi for lo, hi in layer.values()) for layer in kids]
+        candidate = folded_lookup(truth_table, used)
+        if candidate is not None and len(candidate) < limit:
+            folded, limit = candidate, len(candidate)
 
     def ref(node: int, level: int) -> str:
         """Return the expression that reads on from ``level`` at ``node``."""
@@ -60,7 +77,8 @@ def bleh(truth_table: str) -> str:
         lo, hi = kids[level][node]
         return f"{_name(node, level)}{'()' if lo == hi else f' {_NEXT}()'}"
 
-    defs = []
+    defs = [f"{_HEADER}main:={ref(diagram.root, 0)};"]
+    size = len(defs[0])
     for level in range(n):
         for node, (lo, hi) in kids[level].items():
             name = _name(node, level)
@@ -69,7 +87,10 @@ def bleh(truth_table: str) -> str:
             else:
                 zero, one = ref(lo, level + 1), ref(hi, level + 1)
                 defs.append(f'{name}:"0"={zero}:"1"={one};')
-    return f"{_HEADER}main:={ref(diagram.root, 0)};" + "".join(defs)
+            size += len(defs[-1])
+            if limit is not None and size > limit:
+                return folded if folded is not None else packed(truth_table, n)
+    return "".join(defs)
 
 
 def _name(node: int, level: int) -> str:
