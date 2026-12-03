@@ -18,14 +18,23 @@ from tests.proofs.test_scaling_formulas import check_exact_size, check_size_boun
 from tests.proofs.workspace import FORMULAS
 from tests.support.generator_support import CHECK
 
-# language-owners: ["6-5", "Container", "Fargo", "Malbolge", "Subleq"]
+# language-owners: ["6-5", "Container", "Fargo", "Malbolge", "Subleq",
+#                   "Yayimhere-like esolang II"]
 #: Smallest-arity cases that still measure past the medium band run alone
 #: (Container-7 5.7s and Fargo-6 4.6s overrun under load; the 6-5 walk
 #: now starts in the eight-input witness corpus; Subleq-9, its first packed
-#: decoder, 28s with written state; Malbolge-3 5.3s, 16s on CI): the
+#: decoder, 28s with written state; Malbolge-3 5.3s, 16s on CI;
+#: Yayimhere-like esolang II-3 25s, past 60s on CI run 47036016597): the
 #: per-step state measurement dominates, so they run in the slow band.
 _SLOW_AT_MIN: frozenset[tuple[str, int]] = frozenset(
-    {("Container", 7), ("6-5", 8), ("Fargo", 6), ("Malbolge", 3), ("Subleq", 9)}
+    {
+        ("Container", 7),
+        ("6-5", 8),
+        ("Fargo", 6),
+        ("Malbolge", 3),
+        ("Subleq", 9),
+        ("Yayimhere-like esolang II", 3),
+    }
 )
 
 

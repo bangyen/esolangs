@@ -35,14 +35,14 @@ notes = "The first two bits choose one of two crossed cofactors, each emitted on
 
 [ablations.numerals_20261202]
 kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 61599, unit = "chars" }
+witness = { arity = 5, rule = "random", seed = 1847 }
+source = { value = 7129, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2): 61599 chars against 101109 doubling from 1 (n=8 random 1847); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373)"
+notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2): 7129 chars against 11683 doubling from 1 (n=5 random 1847; 61599 against 101109 at n=8); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373)"
 
 [semantic_evidence]
 version = 1
