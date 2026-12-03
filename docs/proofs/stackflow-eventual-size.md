@@ -109,3 +109,17 @@ two-run shapes are dominated at their own essential arity by the same
 tail construction. Its price increases up to k, so k−j reads attain the
 constrained maximum. For smaller arities, padding to k−6 bounds the
 normalized price by its value there.
+
+**Width before saturation.** For a diagram with M names, R rule copies
+and peak level width w, each increase from p parents to c children
+requires at least 2(c−p) singly defined names. There are at most 2p
+distinct child/stack pairs, and a doubly defined child uses two.
+Summing down to a widest level and including the single root gives
+R≤2M−2w+1.
+
+To price this bound without knowing M, reserve the bottom levels whose
+nonconstant mask counts fall below the remaining average, then the top
+levels whose binary branching caps fall below it. If these levels can
+hold A names and m levels remain, M≤A+mw. Shorter diagrams fit by
+padding with empty levels above the root. Thus w+(S−M)≥⌈(S−A)/m⌉,
+which bounds the rule count even if some of the S names go unused.

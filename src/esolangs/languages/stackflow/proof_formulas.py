@@ -114,9 +114,9 @@ def _decimal_sum(last: int) -> int:
 
 def size_terms(n: int, _: str) -> dict[str, int]:
     """Bound copies and child mentions jointly where internal pairs run out."""
-    # The finite-name estimate first beats the diagram estimate at 417.
+    # The finite-name estimate first beats the diagram estimate at 416.
     # Reading an essential input requires at least one named node.
-    if n >= 417:
+    if n >= 416:
         supply: int = sum(88**width for width in range(1, 64))
         extra: int = sum((width - 1) * 88**width for width in range(1, 64))
         tail = 10**40 - 3
@@ -156,10 +156,35 @@ def size_terms(n: int, _: str) -> dict[str, int]:
     return {"S": fixed + leaves + rules}
 
 
+def _required_width(reads: int, supply: int) -> int:
+    """Lower bound on peak width when the diagram uses the name supply."""
+    levels, names = reads, supply
+    masks = 4
+    while (masks - 2) * levels < names:
+        # The last level has two nonconstant masks, the next fourteen.
+        names -= masks - 2
+        levels -= 1
+        masks *= masks
+    top = 1
+    while top * levels < names:
+        # From the root only twice as many names can occur one level down.
+        names -= top
+        levels -= 1
+        top *= 2
+    return -(-names // levels)
+
+
 def _finite_ceiling(n: int, supply: int, extra: int) -> int:
     """Relaxed price used to exclude sparse diagrams in the eventual proof."""
     reads = min(n, supply)
     digits = len(str(reads + 4))
+
+    # Growing from p parents to c children forces at least 2(c-p)
+    # single definitions: c+d <= 2p for d doubly defined children.
+    # Sum to the widest level and count the single root. Each unused
+    # name can lower the required width by at most one in this bound.
+    width = _required_width(reads, supply)
+    copy_limit = min(2 * supply - 3, 2 * (supply - width) + 1)
 
     def price(k: int, *, four_rules: bool, limit: int = 2 * supply) -> int:
         # The root and the first two names below it each lack a copy
@@ -167,7 +192,7 @@ def _finite_ceiling(n: int, supply: int, extra: int) -> int:
         # needs a left edge from a multi-node level. Its last such level
         # has at most one double below it, wasting at least one edge.
         # A chain, including a diagram of fewer than three nodes, fits S.
-        copies = max(supply, min(2 * supply - 3, 3 * supply - 2 * k - 1))
+        copies = max(supply, min(copy_limit, 3 * supply - 2 * k - 1))
         copies = min(copies, limit)
         # Most frequent names receive the shortest widths. Their mean
         # extra width per mention is at most the unweighted pool mean.
@@ -193,9 +218,9 @@ def _finite_ceiling(n: int, supply: int, extra: int) -> int:
     # Before rounding the spelling cost, each side of the copy-count
     # breakpoint is convex (decimal sums have nondecreasing increments).
     # Taking the floor preserves the endpoint upper bound.
-    middle = min(reads, supply // 2 + 1)
+    middle = (3 * supply - 1 - copy_limit) // 2
     fixed = 252 + 4 * n + 4 * (26 + 2 * digits)
-    endpoints = (0, middle, reads)
+    endpoints = (0, min(reads, middle), min(reads, middle + 1), reads)
     ceiling = max(price(k, four_rules=False) for k in endpoints)
     if digits >= 64:
         # Clipping replaces each read width by max(width, cutoff),

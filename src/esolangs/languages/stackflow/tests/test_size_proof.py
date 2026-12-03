@@ -2,9 +2,10 @@
 
 from collections import Counter
 
-from esolangs.languages.stackflow.generator import _POOL, stackflow
+from esolangs.languages.stackflow.generator import _POOL, _diagram, stackflow
 from esolangs.languages.stackflow.proof_formulas import (
     _finite_ceiling,
+    _required_width,
     level_caps,
     size_terms,
 )
@@ -110,3 +111,21 @@ def test_finite_name_ceiling_prices_copies_and_reads_together() -> None:
         # from the normalized price while both tail widths stay at 40.
         assert size_terms(k - loss, "")["S"] == size_terms(k, "")["S"] - 7 * loss
     assert size_terms(k - 7, "")["S"] <= size_terms(k - 6, "")["S"] - 4
+
+
+def test_level_width_forces_single_definitions() -> None:
+    for n in range(3, 10):
+        parity = "".join(str(row.bit_count() % 2) for row in range(1 << n))
+        for table in (parity, *resource_tables(n)):
+            order, children = _diagram(table)
+            definitions = {(table, 0)}
+            for pair in children.values():
+                definitions.update(
+                    (node, side) for side, node in enumerate(pair) if node in children
+                )
+            supply = len(order)
+            width = _required_width(n, supply)
+            ceiling = 2 * (supply - width) + 1
+            assert len(definitions) <= ceiling
+            if table == parity:
+                assert len(definitions) == ceiling
