@@ -144,3 +144,22 @@ below each parent level and one at the root. Summing along the
 unimodal profile gives exactly 2S−2w+1 copies. This settles the rule
 count throughout this interval. Name frequencies and read-stack
 widths also contribute to the character maximum.
+
+**Spelling at an equal-width level.** Suppose w cyclic parents use
+pairs (i,i+1 mod w) and d of those parents are defined twice. Each
+child has two definitions and two incoming mentions before counting
+the extra parent copies. Give those copies to the first d indices in
+even-then-odd order. If d≤⌊w/2⌋, the chosen edges have disjoint ends.
+Otherwise the unchosen edges have disjoint ends. Thus the extra
+mentions per child differ by at most one, including on odd cycles.
+This attains the balanced spelling bound for this level: moving a
+mention from a more frequent name to a less frequent one cannot
+reduce the cost under shortest-name assignment. Ordering the parents
+this way preserves all other levels' frequency histograms.
+
+For p in {16,32,64} and p<w<2p, the profiles
+(2,14,w,w,w,p,p/2,…,1) attain the full character ceiling for their
+level counts. The 2p−w doubly defined nodes at the last width-w
+level form the chosen prefix. The size certificate generates all 109
+profiles and compares each source length with the rule and spelling
+ceiling plus the stack headings, input slots and leaf rules.

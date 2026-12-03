@@ -7,6 +7,7 @@ from esolangs.languages.stackflow.generator import _POOL, _diagram, stackflow
 from esolangs.languages.stackflow.proof_formulas import (
     _finite_ceiling,
     _required_width,
+    _rule_size,
     level_caps,
     size_terms,
 )
@@ -143,17 +144,7 @@ def test_clipped_cyclic_width_attains_the_copy_limit() -> None:
         plateau = [i for i, count in enumerate(sizes) if count == width]
         for i in plateau[: sum(sizes) - supply]:
             sizes[i] -= 1
-        children = ["01", "10"]
-        for count, parents in pairwise(sizes):
-            rows = len(children[0])
-            children.extend(("0" * rows, "1" * rows))
-            children = [
-                "".join(
-                    a + b for a, b in zip(children[left], children[right], strict=True)
-                )
-                for left, right in islice(_pairs(count, parents), parents)
-            ]
-        (table,) = children
+        table = _cyclic_table(sizes)
         nodes, kids = _diagram(table)
         definitions = {(table, 0)} | {
             (child, side)
@@ -163,3 +154,31 @@ def test_clipped_cyclic_width_attains_the_copy_limit() -> None:
         }
         assert len(nodes) == supply
         assert len(definitions) == 2 * (supply - width) + 1
+
+
+def _cyclic_table(sizes: list[int]) -> str:
+    children = ["01", "10"]
+    for i, (count, parents) in enumerate(pairwise(sizes)):
+        if i and sizes[i - 1] == count and parents < count:
+            # Spread the doubly defined prefix around the preceding cycle.
+            children = children[::2] + children[1::2]
+        rows = len(children[0])
+        children.extend(("0" * rows, "1" * rows))
+        children = [
+            "".join(a + b for a, b in zip(children[left], children[right], strict=True))
+            for left, right in islice(_pairs(count, parents), parents)
+        ]
+    (table,) = children
+    return table
+
+
+def test_balanced_plateau_attains_spelling_ceiling() -> None:
+    for parents in (16, 32, 64):
+        top = [parents >> shift for shift in range(parents.bit_length())]
+        for width in range(parents + 1, 2 * parents):
+            sizes = [2, 14, width, width, width, *top]
+            n = len(sizes)
+            fixed = 252 + 89 * n + 2 * (n + 3)
+            fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
+            fixed += 4 * (26 + len(str(n + 3)) + len(str(n + 4)))
+            assert len(stackflow(_cyclic_table(sizes))) == fixed + _rule_size(sizes)
