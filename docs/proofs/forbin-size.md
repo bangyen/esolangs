@@ -82,6 +82,28 @@ have length at most i. Subtract three times the sum of these counts.
 The expansion saving above already pays for the wrapper and calls
 at width w, so both deductions apply.
 
+When the cut allows all nonconstant ordered pairs, allocation order
+forces a further saving. Let M be the child alphabet size and x the
+number of nonconstant child types that are unnamed or have names shorter
+than w. Each has 2M incoming edges among all pairs. An inline child
+needs no call. For a short shared name reserve two calls already counted
+in its spelling saving; the other calls each save at least one more.
+An absent pair's unused body pays for both missing edges. Thus at least
+(2M−2)x further characters can be deducted, independently of the fixed
+printers.
+
+Put K=max(0,S−n−B−9). Before a width-w name is allocated, at least K
+shared names have been issued. The generator assigns a parent's name
+after emitting its children. At that point any byte or block it could
+have referenced belongs to those x types or the two constants. Thus
+at least P=max(0,K−x−((x+2)²−2)) short shared nodes lie above the pair
+cut, and at least Q=max(0,P−((x+2)⁴−2)) lie above the next level.
+Their expansion saving is at least (g−a)P+2(c+g)Q: a four-position
+budget exceeds a two-position budget by 2(c+g). This replaces the
+earlier repeat deduction at this cut. Minimize the sum with (2M−2)x
+over x=0..M−2. Between the two crossings where P and Q reach zero,
+the expression is concave, so integer endpoints suffice.
+
 Minimize over cuts. Maximize that bound over feasible w: S must be
 less than 2L+n+B+9 since the entire tree has fewer than 2L nodes.
 
@@ -93,7 +115,7 @@ the five resulting ceilings and the literal-tree ceiling bounds the race.
 The new ceiling is strictly below the literal-tree ceiling throughout
 n=23..134.
 
-At n=23 the ceiling is 17,890,465 characters. An executed table reaches
+At n=23 the ceiling is 17,868,869 characters. An executed table reaches
 17,862,841. Order the bytes as 0,255,1,…,254. For each byte y in turn
 list the sixteen-bit words (x,y) for preceding bytes x, then (y,x) for
 x up to and including y. Pair each listed word with its cyclic

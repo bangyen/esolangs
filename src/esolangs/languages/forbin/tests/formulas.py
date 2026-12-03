@@ -1,6 +1,33 @@
 """The shift-register cost at the bounding block width."""
 
 from bisect import bisect_left
+from math import isqrt
+
+
+def _allocation_savings(
+    children: int, shared_names: int, call: int, branch: int, wrapper: int
+) -> int:
+    """Price short children or the upper repeats that consumed their names."""
+
+    def savings(x: int) -> int:
+        alphabet = x + 2
+        above_pairs = max(0, shared_names - x - (alphabet**2 - 2))
+        above_quads = max(0, above_pairs - (alphabet**4 - 2))
+        return (
+            (2 * children - 2) * x
+            + (branch - wrapper) * above_pairs
+            + 2 * (call + branch) * above_quads
+        )
+
+    # Each piece is concave. Check the domain ends and both sides of
+    # the square and fourth-power crossings (alphabet = x+2).
+    root = isqrt(shared_names)
+    candidates = {0, children - 2}
+    for crossing in (root, isqrt(root)):
+        candidates.update(
+            min(children - 2, max(0, crossing - offset)) for offset in range(5)
+        )
+    return min(map(savings, candidates))
 
 
 def _tree_ceiling(n: int, depth: int, width: int, shared_names: int) -> int:
@@ -26,12 +53,12 @@ def _tree_ceiling(n: int, depth: int, width: int, shared_names: int) -> int:
         # A repeated node above the cut leaves at least this much of its
         # second expansion budget after paying for both calls and its wrapper.
         repeats = max(0, shared_names - distinct)
-        ceilings.append(
-            bodies
-            + positions * call
-            + (positions - 1) * branch
-            - repeats * (branch - wrapper)
-        )
+        savings = repeats * (branch - wrapper)
+        if height == depth + 1 and patterns == (1 << (1 << height)) - 2:
+            savings = _allocation_savings(
+                1 << (1 << depth), shared_names, call, branch, wrapper
+            )
+        ceilings.append(bodies + positions * call + (positions - 1) * branch - savings)
     return min(ceilings)
 
 
