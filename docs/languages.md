@@ -41,7 +41,6 @@ Languages that move a pointer or beam across a 2D grid.
 
 - [2D-Reverse](https://esolangs.org/wiki/2D-Reverse) ([code](../src/esolangs/languages/two_d_reverse/interpreter.py))
 - [A Painter Ant](https://esolangs.org/wiki/A_Painter_Ant) ([code](../src/esolangs/languages/a_painter_ant/interpreter.py))
-- [Alight](https://esolangs.org/wiki/Alight) ([code](../src/esolangs/languages/alight/interpreter/__init__.py))
 - [B-tapemark](https://esolangs.org/wiki/B-tapemark) ([code](../src/esolangs/languages/b_tapemark/interpreter.py))
 - [Bifunge](https://esolangs.org/wiki/Bifunge) ([code](../src/esolangs/languages/bifunge/interpreter.py))
 - [Circuit Diagram](https://esolangs.org/wiki/Circuit_Diagram) ([code](../src/esolangs/languages/circuit_diagram/interpreter/__init__.py))
@@ -60,10 +59,6 @@ Languages that use a stack for data manipulation.
 - [BFStack](https://esolangs.org/wiki/BFStack) ([code](../src/esolangs/languages/bfstack/interpreter.py))
 - [Caballo](https://esolangs.org/wiki/Caballo) ([code](../src/esolangs/languages/caballo/interpreter.py))
 - [Eval](https://esolangs.org/wiki/Eval) ([code](../src/esolangs/languages/eval/interpreter.py))
-- [Forþ](https://esolangs.org/wiki/For%C3%BE) ([code](../src/esolangs/languages/for_thorn/interpreter.py))
-- [Freestajlo](https://esolangs.org/wiki/Freestajlo) ([code](../src/esolangs/languages/freestajlo/interpreter.py))
-- [Grapheme](https://esolangs.org/wiki/Grapheme) ([code](../src/esolangs/languages/grapheme/interpreter.py))
-- [Modulous](https://esolangs.org/wiki/Modulous) ([code](../src/esolangs/languages/modulous/interpreter.py))
 - [Nybbleist](https://esolangs.org/wiki/Nybbleist) ([code](../src/esolangs/languages/nybbleist/interpreter.py))
 - [Pilas](https://esolangs.org/wiki/Pilas) ([code](../src/esolangs/languages/pilas/interpreter.py))
 - [Quassaunt](https://esolangs.org/wiki/Quassaunt) ([code](../src/esolangs/languages/quassaunt/interpreter.py))
@@ -113,7 +108,10 @@ Languages that use registers to store and manipulate data.
 
 - [Blindfolded Arithmetic](https://esolangs.org/wiki/Blindfolded_Arithmetic) ([code](../src/esolangs/languages/blindfolded_arithmetic/interpreter.py))
 - [Collatz Multiverse](https://esolangs.org/wiki/Collatz_Multiverse) ([code](../src/esolangs/languages/collatz_multiverse/interpreter.py))
+- [CreativeScript v2](https://esolangs.org/wiki/CreativeScript_v2) ([code](../src/esolangs/languages/creativescript_v2/interpreter.py))
 - [Decleq](https://esolangs.org/wiki/Decleq) ([code](../src/esolangs/languages/decleq/interpreter.py))
+- [IEBEL](https://esolangs.org/wiki/IEBEL) ([code](../src/esolangs/languages/iebel/interpreter.py))
+- [Minsky Swap](https://esolangs.org/wiki/Minsky_Swap) ([code](../src/esolangs/languages/minsky_swap/interpreter.py))
 - [REFRACTRAN](https://esolangs.org/wiki/REFRACTRAN) ([code](../src/esolangs/languages/refractran/interpreter.py))
 
 ### Self-modifying Languages
@@ -130,7 +128,7 @@ Languages that store data in named variables the program declares.
 
 - [Algebraic Programming Language](https://esolangs.org/wiki/Algebraic_Programming_Language) ([code](../src/esolangs/languages/algebraic_programming_language/interpreter/__init__.py))
 - [Container](https://esolangs.org/wiki/Container) ([code](../src/esolangs/languages/container/interpreter.py))
-- [Onecode (Fergusq)](https://esolangs.org/wiki/Onecode_(Fergusq)) ([code](../src/esolangs/languages/onecode_fergusq/interpreter.py))
+- [Forbin](https://esolangs.org/wiki/Forbin) ([code](../src/esolangs/languages/forbin/interpreter/__init__.py))
 
 ### Other Languages
 
@@ -138,17 +136,14 @@ Languages that don't fit into the above categories.
 
 - [Backstroke](https://esolangs.org/wiki/Backstroke) ([code](../src/esolangs/languages/backstroke/interpreter.py))
 - [Bleh](https://esolangs.org/wiki/Bleh) ([code](../src/esolangs/languages/bleh/interpreter.py))
-- [BracketOnly](https://esolangs.org/wiki/BracketOnly) ([code](../src/esolangs/languages/bracketonly/interpreter.py))
 - [Bruijndejx](https://esolangs.org/wiki/Bruijndejx) ([code](../src/esolangs/languages/bruijndejx/interpreter.py))
 - [Combientièm](https://esolangs.org/wiki/Combienti%C3%A8m) ([code](../src/esolangs/languages/combientiem/interpreter.py))
 - [Fargo](https://esolangs.org/wiki/Fargo) ([code](../src/esolangs/languages/fargo/interpreter.py))
 - [Flipscript](https://esolangs.org/wiki/Flipscript) ([code](../src/esolangs/languages/flipscript/interpreter.py))
 - [Globe](https://esolangs.org/wiki/Globe) ([code](../src/esolangs/languages/globe/interpreter.py))
-- [HQ9+ with headers](https://esolangs.org/wiki/HQ9+_with_headers) ([code](../src/esolangs/languages/hq9_with_headers/interpreter.py))
 - [Hot](https://esolangs.org/wiki/Hot) ([code](../src/esolangs/languages/hot/interpreter.py))
 - [Kiss](https://esolangs.org/wiki/Kiss) ([code](../src/esolangs/languages/kiss/interpreter.py))
 - [Markont](https://esolangs.org/wiki/Markont) ([code](../src/esolangs/languages/markont/interpreter.py))
-- [Parenthesys](https://esolangs.org/wiki/Parenthesys) ([code](../src/esolangs/languages/parenthesys/interpreter.py))
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
 - [Yayimhere-like esolang II](https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!) ([code](../src/esolangs/languages/yayimhere_like_esolang_ii/interpreter.py))

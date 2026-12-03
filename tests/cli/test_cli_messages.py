@@ -33,7 +33,10 @@ from tests.support.pick import one, one_where
 from tests.support.reference import REFERENCE
 
 #: A language whose input bits are not spelled 0 and 1, if one is registered.
-_SPELLED = one_where(lambda d: d.input_encoding != ("0", "1"), reads_input=True)
+_SPELLED = one_where(
+    lambda d: d.input_shape == "line_per_bit" and d.input_encoding != ("0", "1"),
+    reads_input=True,
+)
 _STREAM = one(input_shape="char_stream")
 
 
@@ -711,11 +714,11 @@ def _check_run_validates_runtime_before_reading(path, capsys) -> None:
 
 
 def _check_described_input_samples(monkeypatch, capsys, tmp_path) -> None:
-    name = "Forþ"
+    name = "Befunge"
     declaration = LANGUAGES[name]
     for shape, alphabet, source, answer in (
-        ("line_per_bit", ("", "1"), ",,.", "1"),
-        ("row_index", (), ",.", "2"),
+        ("line_per_bit", ("", "1"), "&.@", "1 "),
+        ("row_index", (), "&.@", "2 "),
     ):
         contract = replace(declaration.contract, input_shape=shape, alphabet=alphabet)
         catalog = Catalog([replace(declaration, contract=contract)])

@@ -2,7 +2,6 @@
 
 import random
 from collections.abc import Callable
-from decimal import Decimal
 from typing import NamedTuple
 
 import pytest
@@ -123,36 +122,6 @@ def _dimensional_worst(n: int) -> str:
     runs = base + [9] * ((2**n + 1 - sum(r + 1 for r in base)) // 10)
     table = "1".join("0" * r for r in runs)
     return table + "1" * (2**n - len(table))
-
-
-# language-owners: ["Freestajlo"]
-def _freestajlo_worst(n: int) -> str:
-    """Sixteen plain entries to n = 6, the others ignored; then 7-bit words."""
-    if n <= 2:
-        return ("10", "0010")[n - 1]
-    if n <= 4:
-        return "10" * (2 ** (n - 1) - 1) + "01"
-    if n <= 6:
-        return "".join(c * 2 ** (n - 4) for c in "10" * 7 + "01")
-    return "0110" + "1" * (2**n - 4)
-
-
-# language-owners: ["Grapheme"]
-def _grapheme_worst(n: int) -> tuple[str, ...]:
-    """The longest lift, 10^(d-1) - 1, and the largest: the top valid residue."""
-    t = 1 << n
-    span = 1 << t
-    d = len(str(Decimal(span)))
-    top = f"{10 ** (d - 1) - 1:0{t}b}"
-    covered = []
-    for j in range(d):
-        lo = 10**j % span
-        hi = lo + 10**j
-        covered += [(lo, hi)] if hi <= span else [(lo, span), (0, hi - span)]
-    v = 10**d % span - 1
-    while (hit := next((lo for lo, hi in covered if lo <= v < hi), None)) is not None:
-        v = hit - 1 if hit else span - 1
-    return top, f"{v:0{t}b}"
 
 
 # language-owners: ["Quassaunt"]

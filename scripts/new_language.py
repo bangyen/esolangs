@@ -578,7 +578,7 @@ def check(name: str) -> list[Gap]:
 def _escaped(nodes: list[str]) -> list[str]:
     r"""Return ``nodes`` with non-ASCII escaped, as pytest spells its ids.
 
-    ``Forþ``'s ids read ``For\xfe``: unescaped, pytest found none of them.
+    ``Combientièm``'s ids read ``Combienti\xe8m``: unescaped, pytest found none of them.
     """
     return [node.encode("unicode_escape").decode("ascii") for node in nodes]
 

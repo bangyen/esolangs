@@ -279,8 +279,8 @@ def test_inherited_choices_are_checked_before_input() -> None:
     [
         esolangs.Language("brainfuck").settings(),
         esolangs.Language(
-            one_where(lambda info: "expression_syntax" in info.dialect_settings)[0]
-        ).settings(expression_syntax="postfix"),
+            one_where(lambda info: "rotation" in info.dialect_settings)[0]
+        ).settings(rotation="forward"),
     ],
 )
 def test_settings_are_immutable_and_repr_rebuilds_them(
@@ -646,7 +646,7 @@ def _contradicted() -> list[tuple[str, str, int | str]]:
 def test_generated_programs_refuse_a_contradicting_dialect(
     language: str, key: str, other: int | str
 ) -> None:
-    """An infix Alight program run as postfix misparsed instead of refusing."""
+    """A program generated for one dialect choice is refused under another."""
     bound = esolangs.Language(language)
     choices = settings_api.dialect_choices(language)
     defaults = {k: v["default"] for k, v in choices.items()}
@@ -664,10 +664,10 @@ def test_generated_programs_refuse_a_contradicting_dialect(
 
 
 def test_balanced_generation_retains_partial_dialect_settings() -> None:
-    name = one_where(lambda info: "expression_syntax" in info.dialect_settings)[0]
+    name = one_where(lambda info: "io_modulus" in info.dialect_settings)[0]
     language = esolangs.Language(name)
-    partial = language.settings(expression_syntax="postfix")
-    full = language.settings(expression_syntax="postfix", list_update="in_place")
+    partial = language.settings(io_modulus=256)
+    full = language.settings(cell_modulus=256, io_modulus=256, leapfrog_resume="after")
     artifact = language.generate("0110", balance=True, settings=partial)
     assert artifact == language.generate("0110", balance=True, settings=full)
     assert artifact.settings == full

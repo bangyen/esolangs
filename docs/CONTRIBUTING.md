@@ -56,11 +56,11 @@ at admission). Its spec must fix the core semantics, it must not be a token
 substitution of a collected language, and, on the second route, its
 generated answers may rest on no reading the page leaves open beyond the
 [edge cases](limitations.md#how-a-language-is-admitted), and it needs a
-linear generator and a semantic constraint that changes how an algorithm is
-constructed. Check a worked example: spelling, operand order, register widths,
-and directly translatable script or register-machine commands are insufficient.
-A shared construction or branch mechanism alone does not disqualify a
-language (user ruling, 2026-10-29).
+linear generator and a page whose model constrains how any algorithm in it
+is built ([distinctive semantics](limitations.md#how-a-language-is-admitted)).
+Conventional variables, arithmetic and control flow are insufficient however
+they are spelled. A shared construction or branch mechanism alone does not
+disqualify a language (user ruling, 2026-10-29).
 
 A spec that precludes generation qualifies only through the fame threshold
 under Curation in [limitations](limitations.md). Interpreter-only entries
@@ -143,7 +143,7 @@ Start from `src/esolangs/runtime/_template.py`. Every interpreter:
   `memory` and `stack` only when meaningful; defaults are `ind`, empty, empty.
 - Uses a pure `_advance` transition over immutable state, with `step` doing
   I/O. Stores too expensive to thread may return effects instead
-  (`grapheme/interpreter.py`).
+  (`bitwise_cyclic_tag/interpreter.py`).
   Choose backing storage per interpreter. Require equivalent traces, isolated
   captures and resource peaks, plus native, cycle-snapshot and accounting
   timings under the existing 0.9 gate.

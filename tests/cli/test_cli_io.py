@@ -31,7 +31,10 @@ from tests.support.pick import languages, one_where
 from tests.support.reference import REFERENCE
 
 #: A language whose input bits are not spelled 0 and 1, if one is registered.
-_SPELLED = one_where(lambda d: d.input_encoding != ("0", "1"), reads_input=True)
+_SPELLED = one_where(
+    lambda d: d.input_shape == "line_per_bit" and d.input_encoding != ("0", "1"),
+    reads_input=True,
+)
 
 
 class TestTheStdinReaderInProcess:

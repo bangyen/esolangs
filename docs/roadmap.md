@@ -27,22 +27,13 @@ install is a download: name it and get an OK first.
 
 ## Canonical rules for lookup generators
 
-At n=8, 14 of the 48 lookup generators emit parity and a one-hot AND within
-5% of random seed 1847's size: Alight, B-tapemark, Bitwise Cyclic Tag,
-Clockwise, Cyclic tag, HQ9+ with headers, Inject, LaserFuck, Onecode
-(Fergusq), Parenthesys, SLOW ACV MAMMALIAN, Super SNUSP, Thue, Whitespace.
+At n=8, 10 of the lookup generators emit parity and a one-hot AND within
+5% of random seed 1847's size: B-tapemark, Bitwise Cyclic Tag, Clockwise,
+Cyclic tag, Inject, LaserFuck, SLOW ACV MAMMALIAN, Super SNUSP, Thue,
+Whitespace.
 For each, apply the canonical constant- and repeated-subtree rules
 ([CONTRIBUTING](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping))
 or state in its docstring the measurement showing they do not apply.
-
-## Distinctive-semantics re-audit
-
-The 66 first implementations admitted before 2026-11-22 passed the
-distinctive-semantics rule ([limitations](limitations.md#how-a-language-is-admitted))
-in one retroactive pass (e181e7171) that kept no per-language reasoning.
-For each, trace a worked example showing the constraint that changes how the
-generator's algorithm is built, and record a one-line verdict. A failure is
-removed with its membership diff in one commit.
 
 ## Wiki intake
 

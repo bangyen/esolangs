@@ -24,7 +24,6 @@ don't edit by hand.
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | '....\n####\n.o.#' |
 | `algebraic_programming_language/algebraic-programming-language.txt` | Algebraic Programming Language | `0001` | `01` | 0 1 | '0\n' |
-| `alight/alight.txt` | Alight | `0001` | `01` | 01 | '0' |
 | `artppeice/artppeice.txt` | artppeice | `0001` | `01` | 0 1 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
 | `back/back.txt` | Back | `0001` | `01` | embedded 01 | '1 0 0' |
@@ -38,7 +37,6 @@ don't edit by hand.
 | `bleh/bleh.txt` | Bleh | `0001` | `01` | 01 | '0' |
 | `blindfolded_arithmetic/blindfolded-arithmetic.txt` | Blindfolded Arithmetic | `0001` | `01` | 2 | '0' |
 | `boolfuck/boolfuck.txt` | Boolfuck | `0001` | `01` | 01 | '0' |
-| `bracketonly/bracketonly.txt` | BracketOnly | `0001` | `01` | 01 | '0' |
 | `brainfuck/brainfuck.txt` | brainfuck | `0001` | `01` | 01 | '0' |
 | `brainif/brainif.txt` | BrainIf | `0001` | `01` | 01 | '0' |
 | `bruijndejx/bruijndejx.txt` | Bruijndejx | `0001` | `01` | 01 | '0' |
@@ -50,6 +48,7 @@ don't edit by hand.
 | `collatz_multiverse/collatz-multiverse.txt` | Collatz Multiverse | `0001` | `01` | 0 1 | '0' |
 | `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | '0' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |
+| `creativescript_v2/creativescript-v2.txt` | CreativeScript v2 | `0001` | `01` | 0 1 | '0' |
 | `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
 | `dimensional/dimensional.txt` | Dimensional | `0001` | `01` | 0 1 | '0' |
@@ -59,13 +58,11 @@ don't edit by hand.
 | `fargo/fargo.txt` | Fargo | `0001` | `01` | 1 | '0' |
 | `fish/fish.txt` | Fish | `0001` | `01` | 01 | '0' |
 | `flipscript/flipscript.txt` | Flipscript | `0001` | `01` | 0 1 | '0' |
-| `for_thorn/forþ.txt` | Forþ | `0001` | `01` | 0 1 | '0' |
+| `forbin/forbin.txt` | Forbin | `0001` | `01` | 01 | '0' |
 | `fractran/fractran.txt` | FRACTRAN | `0001` | `01` | embedded 01 | '1' |
-| `freestajlo/freestajlo.txt` | Freestajlo | `0001` | `01` | 0 1 | '0' |
 | `globe/globe.txt` | Globe | `0001` | `01` | embedded 01 | '0' |
-| `grapheme/grapheme.txt` | Grapheme | `0001` | `01` | % A | '0' |
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
-| `hq9_with_headers/hq9-with-headers.txt` | HQ9+ with headers | `0001` | `01` | 0 1 | '0' |
+| `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
 | `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0\n' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | embedded 01 | '_\n\n' |
 | `kiss/kiss.txt` | Kiss | `0001` | `01` | 01 | '0' |
@@ -75,16 +72,14 @@ don't edit by hand.
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
 | `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'C 1\nA 5\nB 5\nD 0\nE 1\nF 0\nO 0\n' |
+| `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '1 0' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
-| `modulous/modulous.txt` | Modulous | `0001` | `01` | 0 1 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
 | `nandypants/nandypants.txt` | Nandypants | `0001` | `01` | 01 | '0' |
 | `nybbleist/nybbleist.txt` | Nybbleist | `0001` | `01` | 01 | '0' |
 | `obrainfuck/obrainfuck.txt` | oBrainfuck | `0001` | `01` | 01 | '0' |
 | `one_i/one-i.txt` | 1 + i | `0001` | `01` | 0 1 | '0' |
-| `onecode_fergusq/onecode-fergusq.txt` | Onecode (Fergusq) | `0001` | `01` | 01 | '0' |
 | `painfuck/painfuck.txt` | Painfuck | `0001` | `01` | 0 1 | '0' |
-| `parenthesys/parenthesys.txt` | Parenthesys | `0001` | `01` | 0 1 | '0' |
 | `piet/piet.png` | Piet | `0001` | `01` | 0 1 | '0' |
 | `pilas/pilas.txt` | Pilas | `0001` | `01` | 01 | '0' |
 | `q_bal/q-bal.txt` | Q-BAL | `0001` | `01` | 0 1 | '0\n' |
@@ -138,7 +133,6 @@ don't edit by hand.
 - **fargo** -- Fargo reads one number whose bits are the inputs, so the committed input is the row index rather than a bit per line
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents of n primes in the starting value, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- Inputs are A or B symbols in the initial string; the program prints the answer as '0' or '1'.
-- **grapheme** -- input bits are spelled % and A: a line starting with A is a 1 and any other line a 0, so a 0/1 line reads as 0 and the program answers the all-zeros row; esolangs encode-inputs spells them
 - **inject** -- send terminates each line, so the answer ends in a newline
 - **intercal** -- INTERCAL READ OUT prints a lone overbar for zero and I for one
 - **kxgxyo** -- Bytes 0/1 encode inputs; the program prints its answer, then spins in a loop that only an exact repeat ends.
@@ -146,6 +140,7 @@ don't edit by hand.
 - **lorry** -- Lorry's inputs are its initial depots 1..n and its output the final depots; the generator leaves the answer in depot 1
 - **malbolge** -- the answer is one character and is printed with no newline
 - **markont** -- The page has no I/O; every last trade price is printed at exit, and the generated programs leave O's at 0 or 1
+- **minsky-swap** -- Minsky Swap has no output instruction and dumps its registers at halt; the answer is the second one
 - **moar-cheese-3** -- Inputs are embedded as n or y; the final queue is the answer.
 - **nybbleist** -- Each input digit is one byte, read high nybble first.
 - **piet** -- the committed example is drawn at 80 pixels per codel; generate draws 1 unless --scale says otherwise

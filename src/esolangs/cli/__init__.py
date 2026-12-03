@@ -815,7 +815,7 @@ def main() -> None:
 def _run_cli() -> None:
     """Dispatch after configuring the process streams."""
     for stream in (sys.stdout, sys.stderr):
-        # An ASCII locale (or PYTHONIOENCODING=ascii) cannot encode Forþ:
+        # An ASCII locale (or PYTHONIOENCODING=ascii) cannot encode Combientièm:
         # `list` died mid-line with exit 70.  Escape instead.
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:

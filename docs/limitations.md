@@ -32,6 +32,7 @@ Exceptions and per-language notes:
 - Unsquare uses Unicode character codes where input framing is unspecified.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
+- Forbin expression calls retain their documented host-recursion limit.
 
 - NQ ignores input whitespace; `R` reads through EOF. Empty-queue reads
   and writes fail. The cyclic-tag example switches `>1` to `>0`.
@@ -296,7 +297,7 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 102 languages.
+The collection has 97 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -377,12 +378,19 @@ pairs found none among collected languages, each refuted by a run
 counterexample (S\*bleq reads 0 at EOF where Subleq raises; Piet++ has 32
 commands to Piet's 17). Fame admissions are never excluded.
 
-First implementations must have a semantic constraint that changes how an
-algorithm is constructed. Trace a worked example. IEBEL's AND discards the
-assignment on each comparison branch, leaving an ordinary decision tree.
-Blindfolded Arithmetic qualifies because its fixed cycle forces termination
-to be encoded as a zero divisor. Example size is not an admission threshold.
-This rule applies retroactively and exempts fame admissions.
+First implementations must have a semantic constraint that changes how any
+algorithm in the language is built, read from the page, not from this
+repo's generator. Trace a worked example. Blindfolded Arithmetic qualifies
+because its fixed cycle forces termination to be encoded as a zero divisor;
+so do minimal models (IEBEL's one compare-load-or-jump instruction, Minsky
+Swap's two counters, Kiss's combinators) and models without general control
+or data (CreativeScript v2 has no jump, Forbin only bits). Conventional
+variables, arithmetic and control flow fail however they are spelled:
+Freestajlo's if/while stack, Grapheme's letter commands, BracketOnly's
+bracket-counted calls. Example size is not an admission threshold. This rule
+applies retroactively and exempts fame admissions. This reading replaced a
+generator-level one on 2026-12-03, readmitting IEBEL, Minsky Swap, Forbin and
+CreativeScript v2.
 
 Scaling removes: an uncapped generator whose `O(T)` generation time and
 emitted size are neither proved nor ruled out by a language lower bound
@@ -401,7 +409,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
-| direct scripting or register-machine translation | RAM0, BASICER, IEBEL, Between, Minsky Swap, SwitchCase, NB, Basicfuck, Forbin, lol waht i cant edit talk pages, CreativeScript v2, Help., DINAC, Qoibl, CARP, Packlang |
+| conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
 | scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
@@ -548,19 +556,6 @@ one reading. These are those choices.
   Its storage range is `0..255`, but EXCRETE and PRONOUNCE say modulo 255;
   `cell_modulus` and `io_modulus` select 255 or 256; cells default to 256
   and I/O to the page's 255.
-- Alight retains infix, left-to-right expressions for compatibility with
-  existing programs and generators, despite the explicit postfix rule.
-  Its cat examples use infix expressions; `expression_syntax="postfix"` follows
-  the conflicting Operations section. Three-argument `at` defaults to
-  `list_update="in_place"`, which the reversed cat needs (it discards the
-  result); `"copy"` follows the prose's "return a copy".
-- Grapheme discards LF to run line-wrapped generated programs; this is a
-  source-rule deviation, not a specification gap. It defaults to `integer_conversion="between_letters"`: `FAFY` prints
-  1. `"after_each_letter"` includes the prose's final multiplication and prints
-  10. Both integer mode and string conversion follow this setting; generators
-  adapt their literals. The same page’s truth machine requires 1 rather than
-  the prose’s 10. An unset variable reads as its own name, which the page’s
-  variables example (`VARIABL`) requires.
 - ROTfuck defaults to `rotation="backward"` (`+` turns into `]`): the wiki's
   one-character cat `,[` then echoes; `"forward"` follows the prose (`+` into
   `-`), under which the cat fires an unmatched `]`. A jump seeks its partner
