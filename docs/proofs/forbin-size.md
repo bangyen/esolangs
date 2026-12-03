@@ -62,6 +62,13 @@ An inline child is paid from its own body allowance. A projected tree
 with fewer levels fits these same counts; below D it has at most
 one shorter literal.
 
+The two constant children call fixed printers. With M possible children
+there are M²−2 nonconstant ordered pairs, containing 4M−4 constant
+child occurrences in total. Each missing pair removes at most two.
+Charge those surviving printer calls at the fixed printer width. If
+fewer bodies occur than the distinct-body allowance, each unused body
+budget covers the lost discount on both its children.
+
 Let S be the number of identifiers shorter than w (the sum of 52^i for
 1≤i<w). At most n+B+9 are reserved or belong to the fixed program.
 Every remaining shorter identifier has named a repeated subtree. If
@@ -86,9 +93,12 @@ the five resulting ceilings and the literal-tree ceiling bounds the race.
 The new ceiling is strictly below the literal-tree ceiling throughout
 n=23..134.
 
-At n=23 the ceiling is 17,892,505 characters. An executed table reaches
-17,754,205.
-First emit all pairs (i,i+1 modulo 65536) as sixteen-bit words. Then
-use the last 512 words as a cyclic list, emitting every pair at forward
-offset j for j=2..385, in increasing starting-index order for each j.
+At n=23 the ceiling is 17,890,465 characters. An executed table reaches
+17,862,841. Order the bytes as 0,255,1,…,254. For each byte y in turn
+list the sixteen-bit words (x,y) for preceding bytes x, then (y,x) for
+x up to and including y. Pair each listed word with its cyclic
+successor. Finally use the last 512 listed words as a cyclic list,
+emitting every pair at forward offsets 2 through 385, in increasing
+starting-index order for each offset. Reusing the earlier bytes delays
+allocation of the later byte names, whose many calls then cost more.
 The exact maximum remains open.

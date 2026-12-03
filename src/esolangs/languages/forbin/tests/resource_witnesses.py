@@ -3,8 +3,26 @@
 from tests.proofs._witness_builders import _forbin_worst
 
 
+def _layered_word_table() -> str:
+    """Delay new byte names until all pairs of earlier bytes have appeared."""
+    alphabet = [0, 255, *range(1, 255)]
+    words = []
+    for i, byte in enumerate(alphabet):
+        words.extend(f"{other:08b}{byte:08b}" for other in alphabet[:i])
+        words.extend(f"{byte:08b}{other:08b}" for other in alphabet[: i + 1])
+    prefix = "".join(word + words[(i + 1) % len(words)] for i, word in enumerate(words))
+    last = words[-512:]
+    return prefix + "".join(
+        word + last[(i + offset) % len(last)]
+        for offset in range(2, 386)
+        for i, word in enumerate(last)
+    )
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
+    if n == 23:
+        return (_layered_word_table(),)
     if n in (21, 22):
         words = [f"{i:016b}" for i in range(1 << 16)]
         table = "".join(

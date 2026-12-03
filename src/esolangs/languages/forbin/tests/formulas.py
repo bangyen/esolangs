@@ -17,6 +17,12 @@ def _tree_ceiling(n: int, depth: int, width: int, shared_names: int) -> int:
         distinct += patterns
         body = 2 * (1 << depth) + 11 if height == depth else guard + 2 * call
         bodies += patterns * (body + wrapper)
+        if height > depth:
+            children = 1 << (1 << (height - 1))
+            missing = children**2 - 2 - patterns
+            printer_calls = max(0, 4 * children - 4 - 2 * missing)
+            printer_width = 1 if n + (1 << depth) + 4 <= 52 else 2
+            bodies -= printer_calls * max(0, width - printer_width)
         # A repeated node above the cut leaves at least this much of its
         # second expansion budget after paying for both calls and its wrapper.
         repeats = max(0, shared_names - distinct)
