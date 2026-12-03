@@ -65,7 +65,11 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
         (g._LEAVES[1], 0, "", (11373,)),
     )
     allocations = ((62, 70), (31, 31), (384, 392, 385, 393), (5532,), (5549,))
-    for (code, n, children, costs), nodes in zip(cases, allocations, strict=True):
+    # Exclude input indices, whose widths depend on preceding fragments.
+    limits = ((136, 795), (58, 363), (778, 3867), (10452, 61934), (10484, 62126))
+    for (code, n, children, costs), nodes, (refs, fixed) in zip(
+        cases, allocations, limits, strict=True
+    ):
         for row, cost in enumerate(costs):
             bits = [int(x) for x in f"{row:0{n}b}"] if n else []
             io = ScriptedIO("".join(map(chr, bits)))
@@ -81,6 +85,16 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
                 assert not machine.halted
                 machine.step()
             assert len(machine._nodes) - initial == nodes[row]
+            added = machine._nodes[initial:]
+            addresses = 2 * sum(node.op in ("^", "repeat") for node in added)
+            fields = sum(
+                8 * len(node.op)
+                + 2
+                + (max(1, node.payload.bit_length()) if node.op != "input" else 0)
+                for node in added
+            )
+            assert addresses <= refs
+            assert fields - addresses <= fixed
             assert machine._bytes == bits
             if children:
                 assert machine._nodes[machine._head].op == children[row]
