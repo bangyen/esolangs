@@ -1,5 +1,6 @@
 """Worst-case order sweeps along a full Markont decision path."""
 
+from collections import Counter
 from functools import cache
 from itertools import pairwise
 
@@ -109,7 +110,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     return {"W": fixed + 3 + worst}
 
 
-def _levels(n: int) -> list[int]:
+def level_caps(n: int) -> list[int]:
+    """Cap nonconstant nodes by both row positions and distinct masks."""
     caps = []
     masks = 4
     for height in range(1, n + 1):
@@ -119,73 +121,117 @@ def _levels(n: int) -> list[int]:
     return [*reversed(caps), 0]
 
 
-def small_profile(n: int) -> tuple[int, tuple[tuple[int, int], ...]]:
-    """Price the reachable nonconstant-node counts and early one leaves."""
-    caps = _levels(n)
-
-    @cache
-    def below(d: int, parents: int) -> tuple[int, tuple[tuple[int, int], ...]]:
-        if not parents:
-            return 0, ()
-        best: tuple[int, tuple[tuple[int, int], ...]] = (0, ())
-        for nodes in range(min(caps[d + 1], 2 * parents) + 1):
-            for leaf in (0, 1):
-                children = nodes + leaf
-                pairs = children * (children - 1)
-                if (
-                    not children
-                    or children > 2 * parents
-                    or parents > pairs + 2 * children + nodes
-                ):
-                    continue
-                # Two different nonzero children cost 38, zero then nonzero
-                # costs 26, and a nonzero then zero or equal children cost 25.
-                both = min(parents, pairs)
-                sell = min(parents - both, children)
-                layer = 61 * parents + 13 * both + sell + 72 + 37 * children + 61 * leaf
-                tail, path = below(d + 1, nodes)
-                best = max(best, (layer + tail, ((nodes, leaf), *path)))
-        return best
-
-    cost, profile = below(0, 1)
-    return 61 + 49 * n + cost, profile
-
-
-def _letters(rank: int) -> int:
-    length = 1
+def _width_counts(first: int, count: int) -> Counter[int]:
+    """Count name widths in a consecutive interval of one-based ranks."""
+    widths: Counter[int] = Counter()
     end = size = 25
-    while rank > end:
-        length += 1
+    length = 1
+    while count:
+        if first <= end:
+            used = min(count, end - first + 1)
+            widths[length] = used
+            first += used
+            count -= used
         size *= 25
         end += size
-    return length
+        length += 1
+    return widths
+
+
+def name_width(rank: int) -> int:
+    """Number of letters in the name assigned at this rank."""
+    return next(iter(_width_counts(rank, 1)))
+
+
+def _priciest(prices: Counter[int], count: int) -> int:
+    total = 0
+    for price in sorted(prices, reverse=True):
+        take = min(count, prices[price])
+        total += take * price
+        count -= take
+        if not count:
+            break
+    return total
+
+
+def _pair_prices(widths: Counter[int], probe: int, leaf: int) -> Counter[int]:
+    prices: Counter[int] = Counter()
+    for left, count in widths.items():
+        prices[24 + probe + left] += count  # zero, child
+        prices[23 + probe + left] += count  # child, zero
+        prices[23 + 2 * left] += count - int(left == leaf)  # equal internal children
+        for right, other in widths.items():
+            prices[35 + probe + left + right] += count * (other - int(left == right))
+    return prices
+
+
+@cache
+def _size_bound(n: int) -> int:
+    caps = level_caps(n)
+    root = n + 2
+    starts = [root]
+    for parents in caps[:-1]:
+        starts.append(starts[-1] + parents)
+    last = name_width(root + sum(min(2 * p, c + 1) for p, c in pairwise(caps)))
+
+    def layer(
+        d: int, parents: int, nodes: int, *, leaf: bool, relaxed: bool = False
+    ) -> int:
+        if not parents:
+            return 0 if not nodes and not leaf else -1
+        children = nodes + leaf
+        if not children or (children > 2 * parents and not relaxed):
+            return -1
+        if parents > children * (children - 1) + 2 * children + nodes:
+            return -1
+        x = name_width(d + 1)
+        widths = _width_counts(starts[d + 1], nodes)
+        if leaf:
+            widths[last] += 1
+        pairs = _priciest(_pair_prices(widths, x, last if leaf else 0), parents)
+        if not relaxed:
+            # Give every child the widest name, then deduct at least one
+            # occurrence per shorter child: each reachable name is referenced.
+            wide = max(widths)
+            uniform = _pair_prices(Counter({wide: children}), x, wide if leaf else 0)
+            deficit = sum(count * (wide - width) for width, count in widths.items())
+            pairs = min(pairs, _priciest(uniform, parents) - deficit)
+        own = sum(
+            count * (33 + 3 * w)
+            for w, count in _width_counts(starts[d], parents).items()
+        )
+        sweeps = 66 + 6 * x + sum(count * (34 + 3 * w) for w, count in widths.items())
+        return own + pairs + sweeps + leaf * (58 + 3 * last)
+
+    setup = 56 + 3 * name_width(n + 1) + 2 * name_width(root)
+    setup += sum(count * (45 + 4 * w) for w, count in _width_counts(1, n).items())
+    upper = sum(
+        layer(d, p, c, leaf=True, relaxed=True)
+        for d, (p, c) in enumerate(pairwise(caps))
+    )
+    if n > 20:
+        return setup + upper
+    # A feasible path in the profile maximization supplies its lower bound.
+    # Each missing parent loses at least 36 chars of body and one distinct
+    # pair of at least 25 chars. All other terms fit their relaxed layers.
+    saturated = sum(
+        layer(d, p, c, leaf=c < 2 * p) for d, (p, c) in enumerate(pairwise(caps))
+    )
+    missing = (upper - saturated) // 61
+    scores = {1: 0}
+    for d, cap in enumerate(caps[1:]):
+        following: dict[int, int] = {}
+        for parents, score in scores.items():
+            for nodes in range(max(0, cap - missing), min(2 * parents, cap) + 1):
+                price = max(
+                    layer(d, parents, nodes, leaf=leaf) for leaf in (False, True)
+                )
+                if price >= 0:
+                    following[nodes] = max(following.get(nodes, 0), score + price)
+        scores = following
+    return setup + scores[0]
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Bound node bodies and child sweeps by distinct subtables and name widths."""
-    # At five inputs the six setup names and the root leave 18 letters.
-    # The five child levels can use at most 2+4+8+3+1 distinct nonzero names.
-    if n <= 5:
-        return {"S": small_profile(n)[0]}
-    caps = _levels(n)
-    root = n + 2
-    children_by_level = [
-        min(2 * parents, child_nodes + 1) for parents, child_nodes in pairwise(caps)
-    ]
-    last = _letters(root + sum(children_by_level))
-    total = 56 + 3 * _letters(n + 1) + 2 * _letters(root)
-    total += sum(45 + 4 * _letters(i) for i in range(1, n + 1))
-    next_name = root
-    for depth, parents in enumerate(caps[:-1]):
-        me = _letters(next_name + parents - 1)
-        x = _letters(depth + 1)
-        next_name += parents
-        children = children_by_level[depth]
-        both = min(parents, children * (children - 1))
-        # Only unequal nonzero pairs place both pending orders. An equal
-        # pair trades its child twice and never probes this input.
-        single = max(24 + last + x, 23 + 2 * last)
-        total += parents * (33 + 3 * me)
-        total += both * (35 + 2 * last + x) + (parents - both) * single
-        total += 66 + 6 * x + children * (34 + 3 * last) + 58 + 3 * last
-    return {"S": total}
+    """Price the heaviest distinct parent pairs and their reachable children."""
+    return {"S": _size_bound(n)}

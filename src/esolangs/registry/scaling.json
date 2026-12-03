@@ -52,7 +52,7 @@
   "line": "linear: worst pixels from n=6: 5896000, 12756800, 23976000, 50190400 at n=6..9, then 400(960\u00b72^\u230a(n\u221210)/2\u230b\u22122)(272\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
-  "markont": "linear: at most S characters, exact through n=5. S prices distinct nodes and swept children",
+  "markont": "linear: at most S characters, exact through n=20. S prices distinct nodes and swept children",
   "moar_cheese_3": "linear: worst 2T+20n+104 characters, n=3..10; at most at n=1, 2",
   "modulous": "linear: worst 68 (n=1), 6T+28n+21 (n=2..4), 3T+28n+144 (n=5), T/2+48n+157+power2_digits_sum(n-1) (n\u22656) characters",
   "monotonic_boolfuck": "linear: worst 53T/2 - 21 characters past n = 1",

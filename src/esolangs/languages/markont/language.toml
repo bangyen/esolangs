@@ -106,17 +106,17 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices peak order-book, price and control storage over input rows" }
 
 [resource_evidence.scaling]
-# Through n=5 every reachable symbol fits in one letter. Price each
-# layer by its distinct parent pairs, swept children and optional one
-# leaf; the witness covers the children before filling the remaining
-# pairs in descending cost. Later layers use their capped name widths.
+# Number nodes by level and bound each name by its rank with earlier
+# levels full. Price distinct ordered pairs by both child widths, deduct
+# mandatory references to narrower children, and maximize over reachable
+# level counts. The saturation witness attains that bound through n=20.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+arities = [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 17, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=5. S prices distinct nodes and swept children" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=20. S prices distinct nodes and swept children" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 26, "1" = 27, "2" = 27, "3" = 28, "4" = 36, "5" = 37, "6" = 46, "7" = 51 }, source_units = 782 }
