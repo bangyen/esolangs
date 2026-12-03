@@ -150,17 +150,13 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # of its initial short tape codes occurs only once.
 # Pair the late names at cyclic offsets 2..53324. The prefix has only
 # consecutive pairs, so all depth-five entries are distinct through
-# n=36. Their two rules each cost at least 14 characters together,
-# giving >=7T/16. At n=37..42 use A=53325*53323-1 such pairs, then
-# pair their upper half at cyclic offsets starting at two. Depth five
-# now has k>=A names. Digits of their codes sum to >=10k-1111111110.
-# The children each use ten digits; every repeated tape code uses ten.
-# Rules plus tape cost >=52A+11T/32-3333333330, above depth four
-# even at 42, where the difference is smallest. All T/64 depth-six
-# entries are distinct: the prefix pairs successive depth-five codes
-# and the new offsets are distinct and less than half the alphabet.
-# At depth six and beyond, these entries each retain two decode rules;
-# their names average at least eight digits, so they cost >=28T/64.
+# n=36, so depth five is dearer than depth four and stops the race.
+# At n=37..42 cap the distinct pairs and cycle the widest suffix.
+# Depth five exceeds the witness and depth six exceeds depth five.
+# See docs/proofs/turing-code-size.md for the stopping inequalities.
+# From 43 through 75 inputs the five-level dictionary attains the
+# ceiling. At 76 bound the number of distinct depth-six pairs jointly
+# with the narrow depth-five tape entries. See docs/proofs/turing-code-size.md.
 # The balanced witness at smaller arities balances both ways of halving the next level's distinct
 # blocks, saturating every earlier price. At that next level all lower
 # dictionaries remain full. In sorted order the two old entries paired
@@ -170,11 +166,11 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # at most one write, shorter than any full one-input dictionary.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76]
 arities = [1, 2, 3, 4, 5, 6, 7, 10, 12, 13, 14, 15, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=42. S prices full dictionaries and first-appearance tape codes" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=76. S prices full dictionaries and first-appearance tape codes" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }

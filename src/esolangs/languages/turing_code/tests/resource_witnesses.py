@@ -174,24 +174,130 @@ def _four_level_tape(m: int) -> str:
         )
 
     length = len(late)
-    # Offset one already pairs consecutive names in the prefix. Leave
-    # the last pair unused so the next group starts on a pair boundary.
-    available = length * (length - 2) - 1
-    count = ((1 << (m - 4)) - len(words)) // 2
-    tape = list(range(len(words)))
-    for pos in range(count):
-        rank = pos
-        if pos >= available:
-            j, side = divmod(pos - available, 2)
-            half = available // 2
-            rank = half + (j + side * (2 + j // half)) % half
-        offset, index = divmod(rank, length)
-        tape.extend((len(first) + index, len(first) + (index + 2 + offset) % length))
+    available, start = _repeat_alphabet(m, 4, length)
+    tape = [
+        _offset_rank(pos, len(words), length, available, start)
+        for pos in range(1 << (m - 4))
+    ]
     arranged = [words[tape[i]] for i in _reversed_order(m - 4)]
     return b"".join(bytes(word[j] for word in arranged) for j in range(16)).decode()
 
 
+def _ranked_pair(rank: int, bands: tuple[int, ...]) -> tuple[int, int]:
+    """Unrank diagonals first, then rectangles in order of their cheaper child."""
+    size = sum(bands)
+    if rank < size:
+        return rank, rank
+    rank -= size
+    starts = tuple(itertools.accumulate((0, *bands)))
+    for low, left in enumerate(bands):
+        for high in range(low, len(bands)):
+            right = bands[high]
+            if low == high:
+                count = left * (left - 1)
+                if rank < count:
+                    offset, index = divmod(rank, left)
+                    return starts[low] + index, starts[low] + (
+                        index + offset + 1
+                    ) % left
+            else:
+                count = 2 * left * right
+                if rank < count:
+                    order, slot = divmod(rank, left * right)
+                    i, j = divmod(slot, right)
+                    pair = starts[low] + i, starts[high] + j
+                    return pair[::-1] if order else pair
+            rank -= count
+    raise IndexError(rank)
+
+
+def _repeat_alphabet(m: int, depth: int, late: int) -> tuple[int, int]:
+    """Cap distinct pairs so the following packing depth ends the race."""
+    available = late * (late - 2) // 2 * 2
+    prefix = 1 << (1 << depth)
+    if full_depth(m) > depth:
+        cells = 1 << (m - depth - 1)
+        available = min(available, cells // (8 if depth == 4 else 16))
+    widest = len(str(prefix // 2 + available + 1))
+    start = max(available // 2, 10 ** (widest - 1) - 2 - prefix // 2)
+    return available, start
+
+
+def _offset_rank(
+    pos: int, prefix: int, late: int, available: int, repeat_start: int
+) -> int:
+    """Return one tape rank without materializing its complete dictionary."""
+    if pos < prefix:
+        return pos
+    rank, side = divmod(pos - prefix, 2)
+    if rank >= available:
+        j, outer_side = divmod(rank - available, 2)
+        width = available - repeat_start
+        rank = repeat_start + (j + outer_side * (2 + j // width)) % width
+    offset, index = divmod(rank, late)
+    return prefix - late + (index + side * (2 + offset)) % late
+
+
+def _six_level_pair(rank: int) -> tuple[int, int]:
+    """Unrank the 76-input dictionary, spending one digit per extra mixed pair."""
+    narrow = 10**9 - 2
+    wide = 2**32 - narrow
+    mixed = 2312886882819499498
+    if rank < narrow // 2:
+        return 2 * rank, 2 * rank + 1
+    rank -= narrow // 2
+    if rank < wide:
+        return narrow + rank, narrow + rank
+    rank -= wide
+    if rank < mixed:
+        i, j = divmod(rank, wide)
+        return 10**8 - 2 + i, narrow + j
+    shift, index = divmod(rank - mixed, wide)
+    return narrow + index, narrow + (index + shift + 1) % wide
+
+
+def _transition_rank(pos: int) -> int:
+    """Depth-five tape rank at the depth-six price crossing."""
+    count = 13169696378208920301
+    rank, side = divmod(pos, 2)
+    if rank >= count:
+        # Pair the last prefix symbol with the first repeat to align the
+        # offset cycle. The wrap has offset one within the repeat alphabet.
+        start = 10**19
+        tail = rank - count
+        rank = start
+        if tail:
+            j, outer_side = divmod(tail - 1, 2)
+            width = count - start
+            rank += (j + outer_side * (2 + j // width)) % width
+    return _six_level_pair(rank)[side]
+
+
+def _four_level_word(rank: int) -> bytes:
+    a, b = _ranked_pair(rank, (8, 248))
+    masks = (*divmod(a, 16), *divmod(b, 16))
+    return bytes(48 + (masks[i] >> bit & 1) for bit in range(4) for i in (0, 2, 1, 3))
+
+
+def _five_level_word(m: int, pos: int) -> bytes:
+    """Return the 32 high-input bits at a bit-reversed tape position."""
+    wide = 65536 - 9998
+    if m == 76:
+        children = _ranked_pair(_transition_rank(pos), (7950, 2048, wide))
+    else:
+        late = wide * (wide - 1) + 2 * 1024 * wide
+        available, start = _repeat_alphabet(m, 5, late)
+        rank = _offset_rank(pos, 2**32, late, available, start)
+        children = _ranked_pair(rank, (8974, 1024, wide))
+    words = tuple(map(_four_level_word, children))
+    return bytes(itertools.chain.from_iterable(zip(*words, strict=True)))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
+    if 43 <= n <= 76:
+        order = _reversed_order(n - 5)
+        words = [_five_level_word(n, pos) for pos in order]
+        return (b"".join(bytes(word[j] for word in words) for j in range(32)).decode(),)
     parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     _, m = size_and_inputs(n)
     tables = [parity, _balanced(m) * (1 << (n - m))]

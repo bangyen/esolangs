@@ -131,27 +131,38 @@ def _mask_pair_loss(pairs: int) -> int:
     return max(0, pairs - 158**2 - 49, deficit - 106)
 
 
+def _partial_cost(cells: int, pairs: int, lower_count: int) -> int:
+    """Bound one packed depth with this many distinct top entries."""
+    digits = len(str(pairs + lower_count + 2))
+    fixed = 265 + 6 * (digits - 1)
+    # Complete each lower dictionary. The four leaf pairs reference
+    # the two bit names four times each. Other children use at most
+    # the largest width in the completed numbering.
+    lower = lower_count * (18 + 4 * digits) + 4 * (1 + digits)
+    lower += 2 * (lower_count - 4) * digits
+    widths = _digits_through(pairs + 1) - 2
+    top = pairs * (12 + 2 * digits) + 2 * widths
+    tape = cells + widths + (cells - pairs) * len(str(pairs + 1))
+    return fixed + lower + top + tape
+
+
 def _pair_ceiling(m: int, depth: int) -> int:
     """Price adjacent packing depths jointly by the number of distinct pairs."""
     base = _packed_cost(m, depth)
     cells = 1 << (m - depth - 1)
     masks = 1 << (1 << depth)
-    lower_count = 20 if depth == 2 else 276  # 4+16, or 4+16+256
+    lower_count = sum(1 << (1 << level) for level in range(1, depth + 1))
+    narrow = 10 ** (len(str(masks + 1)) - 1) - 2
+    # The first narrow/2 pairs consume two narrow occurrences apiece.
+    # Each distinct pair beyond this allowance and all wide-wide pairs
+    # needs a further narrow occurrence. At these depths wide > narrow,
+    # so reaching the allowance also requires all narrower codes to exist.
+    allowance = (masks - narrow) ** 2 + narrow // 2
 
     def prices(pairs: int) -> tuple[int, int]:
-        loss = max(0, pairs - 68) if depth == 2 else _mask_pair_loss(pairs)
+        loss = _mask_pair_loss(pairs) if depth == 3 else max(0, pairs - allowance)
         shallow = base - loss
-        digits = len(str(pairs + lower_count + 2))
-        fixed = 265 + 6 * (digits - 1)
-        # Complete each lower dictionary. The four leaf pairs reference
-        # the two bit names four times each. Other children use at most
-        # the largest width in the completed numbering.
-        lower = lower_count * (18 + 4 * digits) + 4 * (1 + digits)
-        lower += 2 * (lower_count - 4) * digits
-        widths = _digits_through(pairs + 1) - 2
-        top = pairs * (12 + 2 * digits) + 2 * widths
-        tape = cells + widths + (cells - pairs) * len(str(pairs + 1))
-        return shallow, fixed + lower + top + tape
+        return shallow, _partial_cost(cells, pairs, lower_count)
 
     # The shallow price decreases and the deep price increases. Their
     # minimum peaks on one side of the first crossing or at an endpoint.
@@ -175,7 +186,7 @@ def size_and_inputs(n: int) -> tuple[int, int]:
             + 2 * (n - m)
             + 51 * (m < n)
             + min(
-                _pair_ceiling(m, d) if d in (2, 3) else _packed_cost(m, d)
+                _pair_ceiling(m, d) if d in (2, 3, 5) else _packed_cost(m, d)
                 for d in range(full_depth(m) + 1)
             ),
             m,
