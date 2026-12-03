@@ -1,0 +1,113 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 1
+admitted = 2026-12-03T13:34:20+00:00
+
+[proof_status]
+labels = ["parameterized lookup"]
+qualification = "each essential input adds 0 or 2 to an index that a doubling block moves between the registers, so the index is 2^(m-1) + 2 row and never 0 at a block; the other register then counts up by two, and each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.first_input_before_leading_one_20261203]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 989, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.emblema.generator:emblema_request"
+notes = "the first essential input adds before the leading +, halving the index offset and the + run that counts past it: 989 chars against 1125 doubling every input (n=8 random 1847), 3697 against 4217 at n=10"
+
+[catalogue]
+sharing_exempt = "a lookup, not a tree: equality with a counter is the only test, so each row is one counted step and equal subtables sit at different counts"
+folding_constant = "a span of equal rows still steps the counter once a row; it drops its labels, and a trailing span of the default bit is dropped whole"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 109
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.emblema.generator:emblema_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "parity"
+size = 3697
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.emblema.generator:emblema_request"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.emblema.generator:emblema_request"
+witnesses = "esolangs.languages.emblema.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# The last input never reaches a block, so rows T - 2 and T - 1 share the
+# doublings of the all-ones prefix, 5V + 5 steps each.  Row T - 2 on a
+# default row scans every row: 2T, M = T/2 - 1 labels, the line end, then
+# the 1 halt line's six.
+cases = [{ through = 1, expression = "22" }, { expression = "31T/2-5n-12" }]
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 5 a doubled count, 5/2 a scanned row" }
+
+[resource_evidence.workspace]
+# Per-component peaks: line 2 (the 0 halt line), the position of the last
+# label, both registers at the index 5T/2 - 2 there, r at the last block's
+# 5T/4 - 2, the current register and the printed flag.
+cases = [
+    { through = 1, expression = "14" },
+    { expression = "4+bl(3T+10n-9)+2bl(5T/2-2)+bl(5T/4-2)" },
+]
+exact = true
+arities = [1, 2, 3, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+
+[resource_evidence.scaling]
+# Per essential input 10 chars, then a T/2 - 2 run of + and two chars a
+# row up to the last non-default one, two more for its label; the last
+# row or a tie keeps the total at 3T - 2.  Halt lines 18, the rest 15.
+cases = [{ through = 1, expression = "39" }, { expression = "7T/2+10n+13" }]
+exact = true
+arities = [1, 2, 3, 6]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 10 an input, then the rows" }
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/emblema/tests/test_emblema.py::test_increment_zero_and_swap_act_on_the_current_register",
+    "src/esolangs/languages/emblema/tests/test_emblema.py::test_a_line_jumps_to_its_end_label_and_halts_on_its_own",
+    "src/esolangs/languages/emblema/tests/test_emblema.py::test_a_block_repeats_the_current_register_times",
+    "src/esolangs/languages/emblema/tests/test_emblema.py::test_r_shortens_the_block",
+    "src/esolangs/languages/emblema/tests/test_emblema.py::test_a_mid_line_label_jumps_when_the_registers_are_equal",
+    "src/esolangs/languages/emblema/tests/test_emblema.py::test_generated_programs_answer_alike_under_both_readings_of_swap",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 53, "1" = 53, "2" = 63, "3" = 63, "4" = 83, "5" = 83, "6" = 93, "7" = 94 }, source_units = 67 }
+"00001100" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 42, "5" = 42, "6" = 41, "7" = 41 }, source_units = 50 }
+"00110110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 54, "3" = 57, "4" = 84, "5" = 82, "6" = 95, "7" = 94 }, source_units = 71 }
+"0110" = { commands_by_row = { "0" = 27, "1" = 25, "2" = 38, "3" = 37 }, source_units = 47 }
+"01101001" = { commands_by_row = { "0" = 38, "1" = 56, "2" = 66, "3" = 55, "4" = 86, "5" = 80, "6" = 93, "7" = 96 }, source_units = 71 }
+"0110100110010110" = { commands_by_row = { "0" = 103, "1" = 71, "2" = 84, "3" = 113, "4" = 109, "5" = 133, "6" = 143, "7" = 126, "8" = 159, "9" = 173, "10" = 183, "11" = 176, "12" = 203, "13" = 201, "14" = 214, "15" = 213 }, source_units = 109 }
+"1101001101101101" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 81, "3" = 113, "4" = 106, "5" = 109, "6" = 143, "7" = 143, "8" = 156, "9" = 173, "10" = 183, "11" = 173, "12" = 203, "13" = 203, "14" = 210, "15" = 213 }, source_units = 105 }
+"11111110" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 65, "3" = 65, "4" = 85, "5" = 85, "6" = 95, "7" = 92 }, source_units = 67 }

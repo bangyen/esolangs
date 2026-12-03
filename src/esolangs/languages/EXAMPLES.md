@@ -54,6 +54,7 @@ don't edit by hand.
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
 | `dimensional/dimensional.txt` | Dimensional | `0001` | `01` | 0 1 | '0' |
 | `egl/egl.txt` | EGL | `0001` | `01` | 01 | '0' |
+| `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | '0 0' |
 | `eval/eval.txt` | Eval | `0001` | `01` | embedded 01 | '0' |
 | `false/false.txt` | FALSE | `0001` | `01` | 01 | '0' |
 | `fargo/fargo.txt` | Fargo | `0001` | `01` | 1 | '0' |
@@ -131,6 +132,7 @@ don't edit by hand.
 - **combientièm** -- The page has no I/O; the current definition is printed at exit, and the generated programs leave it 0 or 1
 - **container** -- Container prints the answer; module.run returns the EXIT code.
 - **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
+- **emblema** -- The page has no I/O; both registers print at the halt, and the generated programs leave both at the answer
 - **fargo** -- Fargo reads one number whose bits are the inputs, so the committed input is the row index rather than a bit per line
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents of n primes in the starting value, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- Inputs are A or B symbols in the initial string; the program prints the answer as '0' or '1'.

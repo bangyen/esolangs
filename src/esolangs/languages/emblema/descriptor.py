@@ -1,0 +1,57 @@
+"""Runtime and compiler capabilities for Emblema."""
+
+from esolangs.languages.emblema.lifecycle import CAPABILITIES
+from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._language import (
+    BackendDefinition,
+    DeferredBackend,
+    Example,
+    LanguageDeclaration,
+)
+from esolangs.runtime._definition import RuntimeSpec
+
+#: An input is added to the index register: ``!!`` (two swaps) or ``++``.
+PAIR = ("!!", "++")
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.generation.template import TemplateLayout
+    from esolangs.registry._backend import BooleanBackend, SourceLayout, TemplateSpec
+    from esolangs.registry._operations import OperationRef
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, TemplateLayout](
+            "esolangs.languages.emblema.generator", "emblema_request"
+        ),
+        layout=SourceLayout(
+            no_wrap="a newline ends a line; a break needs a fresh label",
+            balance=OperationRef[BalanceRequest, TemplateLayout](
+                "esolangs.languages.emblema.generator", "emblema_balance_request"
+            ),
+        ),
+        template=TemplateSpec(pair=PAIR),
+    )
+
+
+LANGUAGE = LanguageDeclaration(
+    "Emblema",
+    RuntimeSpec(
+        "emblema",
+        reads_stdin=False,
+        category="register_based",
+        machine_preparation="prepare_machine",
+        completion_entrypoint="_execute",
+        capabilities=CAPABILITIES,
+        empty_program="an Emblema program needs at least one line",
+    ).with_native_plan(),
+    backend=DeferredBackend(_backend),
+    contract=BooleanContract(
+        answer_mode="dump",
+        answer_pattern=r"\A([01]) \1\Z",
+        answer_values=("0", "1"),
+        note="The page has no I/O; both registers print at the halt, and the "
+        "generated programs leave both at the answer",
+    ),
+    example=Example(expected="0 0"),
+)

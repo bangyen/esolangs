@@ -110,6 +110,7 @@ Languages that use registers to store and manipulate data.
 - [Collatz Multiverse](https://esolangs.org/wiki/Collatz_Multiverse) ([code](../src/esolangs/languages/collatz_multiverse/interpreter.py))
 - [CreativeScript v2](https://esolangs.org/wiki/CreativeScript_v2) ([code](../src/esolangs/languages/creativescript_v2/interpreter.py))
 - [Decleq](https://esolangs.org/wiki/Decleq) ([code](../src/esolangs/languages/decleq/interpreter.py))
+- [Emblema](https://esolangs.org/wiki/Emblema) ([code](../src/esolangs/languages/emblema/interpreter.py))
 - [IEBEL](https://esolangs.org/wiki/IEBEL) ([code](../src/esolangs/languages/iebel/interpreter.py))
 - [Minsky Swap](https://esolangs.org/wiki/Minsky_Swap) ([code](../src/esolangs/languages/minsky_swap/interpreter.py))
 - [REFRACTRAN](https://esolangs.org/wiki/REFRACTRAN) ([code](../src/esolangs/languages/refractran/interpreter.py))

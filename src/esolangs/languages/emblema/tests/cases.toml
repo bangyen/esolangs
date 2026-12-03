@@ -1,0 +1,68 @@
+language = "Emblema"
+oldid = 202346
+
+[[examples]]
+id = "double-3"
+note = "the page's doubling snippet moves twice the current register into the other"
+source = "st + + + { ! + + ! } hh\nhh hh"
+stdin = ""
+expected = "3 6"
+
+[[examples]]
+id = "divide-by-3"
+note = "the page's division snippet: r shortens each pass, six passes of three"
+source = "st + + + + + + { ! + r r ! } hh\nhh hh"
+stdin = ""
+expected = "6 2"
+
+[[spec_triggers]]
+program = "st + ! + + hh\nhh hh"
+stdin = ""
+expect = "output"
+output = "1 2"
+claim = "+ increments the current register and ! swaps the registers"
+
+[[spec_triggers]]
+program = "st + + * hh\nhh hh"
+stdin = ""
+expect = "output"
+output = "0 0"
+claim = "* zeroes the current register"
+
+[[spec_triggers]]
+program = "st + ! + ! eq + eq\neq eq"
+stdin = ""
+expect = "output"
+output = "1 1"
+claim = "a label between the line labels jumps when the registers are equal"
+
+[[spec_triggers]]
+program = "aa + bb\nbb + bb"
+stdin = ""
+expect = "output"
+output = "2 0"
+claim = "the end label jumps, and a line ending on its own label halts"
+
+[[spec_triggers]]
+program = "st { { } } st"
+stdin = ""
+expect = "ProgramError"
+claim = "repetition blocks can not be nested"
+
+[[spec_triggers]]
+program = "st r st"
+stdin = ""
+expect = "ProgramError"
+claim = "r could only occur in a loop"
+
+[[spec_triggers]]
+program = "st + x"
+stdin = ""
+expect = "ProgramError"
+claim = "a label has length at least 2"
+
+[[spec_triggers]]
+program = "st { + } st"
+stdin = ""
+expect = "HaltError"
+claim = "a block takes its count from the register; none is defined at 0"

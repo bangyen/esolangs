@@ -38,6 +38,7 @@ Deadfish,no,owned-adapter,deadfish-v1
 Decleq,yes,owned-adapter,decleq-v1
 Dimensional,yes,owned-adapter,dimensional-v1
 EGL,yes,owned-adapter,egl-v1
+Emblema,yes,owned-adapter,emblema-v1
 Eval,yes,owned-adapter,eval-v1
 FALSE,yes,owned-adapter,false-v1
 Fargo,yes,owned-adapter,fargo-v1
