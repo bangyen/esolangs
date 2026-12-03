@@ -16,10 +16,9 @@ is still under pointer 1, and ``x`` turns them the opposite ways).  The
 highest inputs' paths run west over 1, 2, 4, ... cells, the lowest
 inputs' run down columns of 1, 2, 4, ... cells for a 0, so pointer 2 ends
 on the row's cell.  ``s`` swaps it to memory 1; ``X`` sends nonzero to a
-``+`` on a fresh cell, zero straight to ``@``.  When the table has more 1s
-than 0s it stores the complement and the two exits swap.  Inputs the
-table ignores are embedded and stepped over but never tested; a constant
-table is the input row and its bit.
+``+`` on a fresh cell, zero straight to ``@``.  Inputs the table ignores
+are embedded and stepped over but never tested; a constant table is the
+input row and its bit.
 
 Size:
     About 3 chars per row of the table read: a ``2`` per cell, ``+s`` per
@@ -49,8 +48,8 @@ def two_d_reverse(truth_table: str) -> str:
 
 def _table(
     truth_table: str, n: int, used: list[int]
-) -> tuple[list[int], list[int], list[list[bool]], bool]:
-    """Vertical and horizontal inputs, the stored bit per memory cell, inverted.
+) -> tuple[list[int], list[int], list[list[bool]]]:
+    """Vertical and horizontal inputs and the stored bit per memory cell.
 
     Cell ``[r][c]`` sits ``c`` west of the table's east column and ``r``
     rows up; a horizontal input j moves pointer 2 west 2^j for a 1, a
@@ -69,10 +68,7 @@ def _table(
             index = sum(bits.get(i, 0) << (n - 1 - i) for i in range(n))
             row.append(truth_table[index] == "1")
         cells.append(row)
-    ones = sum(map(sum, cells))
-    inverted = 2 * ones > len(cells) * len(cells[0])
-    stored = [[bit != inverted for bit in row] for row in cells]
-    return vert, horiz, stored, inverted
+    return vert, horiz, cells
 
 
 def _put(canvas: _Canvas, x: int, y: int, text: str) -> None:
@@ -145,7 +141,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         tail = "+@" if truth_table[0] == "1" else "@"
         inputs: list[str | InputSlot] = [_INPUT, "1"] * n
         return layout_fragments(("$", *inputs, tail), char=TEMPLATE_CHAR)
-    vert, horiz, stored, inverted = _table(truth_table, n, used)
+    vert, horiz, stored = _table(truth_table, n, used)
     canvas: _Canvas = {}
     width = 4 + n + sum(2 if i in vert else (1 << horiz.index(i)) + 2 for i in used)
     right = _write(canvas, stored, max(width, 2 * n + 5))
@@ -164,16 +160,10 @@ def _layout(truth_table: str) -> TemplateLayout:
         canvas[(right + 1, y)] = "."
     _put(canvas, 3, line, "." * (right - 3) + "./")
     _index(canvas, n, vert, horiz, line)
-    # Exits: nonzero north to a + on a fresh cell, zero south to @; when
-    # inverted, nonzero north to @ on a fresh cell, zero south to the +.
-    if inverted:
-        _column(canvas, 0, line - 1, "1@", -1)
-        _column(canvas, 0, line + 1, "1\\", 1)
-        _put(canvas, 1, line + 2, "+@")
-    else:
-        _column(canvas, 0, line - 1, "1/", -1)
-        _put(canvas, 1, line - 2, "+@")
-        canvas[(0, line + 1)] = "@"
+    # Exits: nonzero north to a + on a fresh cell, zero south to @.
+    _column(canvas, 0, line - 1, "1/", -1)
+    _put(canvas, 1, line - 2, "+@")
+    canvas[(0, line + 1)] = "@"
     return _render(canvas)
 
 

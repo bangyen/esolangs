@@ -15,16 +15,18 @@ archive_context = {}
 [ablations.memory_table_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1383, unit = "chars" }
+source = { value = 1527, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "the table written into memory 2 and indexed by blocks that join their two paths again on x: 1383 chars against 9768 for a decision tree, whose paths cannot join (n=8 random 1847); 183 against 368 at n=4"
+notes = "the table written into memory 2 and indexed by blocks that join their two paths again on x: 1527 chars against 9768 for a decision tree, whose paths cannot join (n=8 random 1847); 183 against 368 at n=4"
 
 [audits]
 blind_reimplementation = 2026-12-02
+plain_rewrite = 2026-12-02
+trick_prototype = 2026-12-02
 
 [evidence]
 version = 1
@@ -59,7 +61,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1, swapped for a complemented table"
+qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1"
 
 [resource_evidence]
 witnesses = "esolangs.languages.two_d_reverse.tests.resource_witnesses:resource_tables"
@@ -70,9 +72,8 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 # For m essential inputs, B=2^max(1,floor((m-2)/2)) serpentine rows and
 # A=2^m/B columns. The right turn is the maximum of the input width 2n+5,
 # index width 3+n+2m+A, and A+2p for p ones on the densest stored row.
-# At most half the table is stored. With B=2 and A>1 a full row would
-# make every horizontal input inessential, so p<=A-1. Otherwise p<=A.
-# The witness starts with this densest row, then one extra cell when B>=4.
+# A full row keeps every input essential while another row varies, so
+# p<=A is attained. The witness starts with this full row, then one cell.
 # All inputs are essential, and row zero takes the four-command one exit.
 #
 # The input row costs R-2; writing costs B(R+1)+1 plus B-1 turns.
@@ -128,5 +129,5 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 "0110" = { commands_by_row = { "0" = 60, "1" = 63, "2" = 61, "3" = 58 }, source_units = 99 }
 "01101001" = { commands_by_row = { "0" = 82, "1" = 85, "2" = 85, "3" = 82, "4" = 83, "5" = 80, "6" = 80, "7" = 83 }, source_units = 134 }
 "0110100110010110" = { commands_by_row = { "0" = 112, "1" = 115, "2" = 115, "3" = 112, "4" = 115, "5" = 112, "6" = 112, "7" = 115, "8" = 113, "9" = 110, "10" = 110, "11" = 113, "12" = 110, "13" = 113, "14" = 113, "15" = 110 }, source_units = 183 }
-"1101001101101101" = { commands_by_row = { "0" = 115, "1" = 115, "2" = 113, "3" = 115, "4" = 113, "5" = 113, "6" = 115, "7" = 115, "8" = 111, "9" = 113, "10" = 113, "11" = 111, "12" = 113, "13" = 113, "14" = 111, "15" = 113 }, source_units = 183 }
-"11111110" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 83, "5" = 83, "6" = 83, "7" = 81 }, source_units = 134 }
+"1101001101101101" = { commands_by_row = { "0" = 115, "1" = 115, "2" = 112, "3" = 115, "4" = 112, "5" = 112, "6" = 115, "7" = 115, "8" = 110, "9" = 113, "10" = 113, "11" = 110, "12" = 113, "13" = 113, "14" = 110, "15" = 113 }, source_units = 183 }
+"11111110" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 83, "5" = 83, "6" = 83, "7" = 80 }, source_units = 134 }

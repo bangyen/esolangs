@@ -6,10 +6,8 @@ def geometry(n: int, _: str) -> dict[str, int]:
     vertical = max(1, (n - 2) // 2)
     rows = 1 << vertical
     columns = 1 << (n - vertical)
-    # With two rows, a full stored row forces the other empty; no column
-    # input could then be essential. One missing cell suffices.
-    ones = columns - int(rows == 2 and columns > 1)
-    right = max(2 * n + 5, 3 + 3 * n + columns, columns + 2 * ones)
+    # A full stored row keeps every input essential if another row varies.
+    right = max(2 * n + 5, 3 + 3 * n + columns, 3 * columns)
     return {"V": vertical, "B": rows, "A": columns, "R": right}
 
 
@@ -58,7 +56,6 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
             pos = end + 1
         pos += 1
     rows, columns = 1 << len(vertical), 1 << len(horizontal)
-    inverted = lines[line + 1].startswith("1")
     missing_y = _missing_marks(vertical)
     missing_x = _missing_marks(horizontal)
 
@@ -82,11 +79,11 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
             on = bool(block)
             y = 1 if on else -1
             swap = _pair(-1, 0) + _pair(1 if r % 2 else -1, 0) if on else 0
-            output = _pair(-1, y) + _pair(1, 0) if on != inverted else 0
+            output = _pair(-1, y) + _pair(1, 0) if on else 0
             memory1 = (
                 inputs - missing_x[c] - missing_y[r] + max(transient, swap + output)
             )
-            exit_pointers = _pair(-1, y if on or inverted else 0) + _pair(-c, r)
+            exit_pointers = _pair(-1, y if on else 0) + _pair(-c, r)
             joint = max(joint, memory1 + max(writing, exit_pointers))
     # The return corner attains both program-coordinate widths. The heading
     # takes two bits and the halt flag one; input is embedded in the grid.
