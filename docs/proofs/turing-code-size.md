@@ -1,4 +1,4 @@
-# Turing Code source size at 43 through 76 inputs
+# Turing Code packed source size
 
 Write T=2ⁿ and C=T/64. First consider 43 through 75 inputs.
 The generator tries depth five throughout this range. Completing its dictionaries gives the upper price
@@ -107,3 +107,194 @@ by repeating the first suffix entry, then pair the suffix at
 successive offsets starting at two. The initial wrap has offset one.
 Each depth-seven definition spells its name twice; the average
 width exceeds twenty digits. These rules alone exceed the actual depth-six price, ending the race.
+
+## The depth-six dictionary
+
+At 77 through 138 inputs list every depth-six word once. Its children
+are depth-five ranks, with the ten-digit ranks last. Split their final
+2³¹ ranks into a separate band for the decoder coverage argument below.
+At depth five likewise split the final 32768 five-digit child ranks into
+a separate band of the 76-input alphabet. At both levels list diagonals
+first, then rectangles by increasing lower band, exactly as before.
+The L=2⁶⁴−(10¹⁹−2) twenty-digit depth-six ranks are all off-diagonal
+pairs of ten-digit names. Repeat them with the two offset cycles above,
+using C=T/128 and capping A at C/16 when depth seven is compulsory.
+
+Depth six attains its full dictionary price. At depth five each repeated
+entry costs eleven characters including its comma. The full prefix
+uses every old name 2·2³² times, losing that multiple of the sum of
+10ʲ−2 for j=1,…,9. At depth four every repeated depth-five word costs
+at least eleven, and the prefix exposes depth-four names uniformly with
+mean width above 4.5. Depth three costs at least 3T/8 and shallower
+depths at least T/2. All inputs are essential by the complete prefix
+and its singly occurring short entries.
+
+Through 132 inputs all C depth-seven entries are distinct. Their top
+rules alone exceed the witness, ending the race. At 133 and 134 the
+two-cycle lower price exceeds the witness and ends the race at the
+same depth. At 135 through 138 depth seven is compulsory. The cap on
+A makes the depth-eight top rules dearer than the depth-seven upper
+price. The tests check these inequalities and the projection maximum
+at every arity.
+
+## The depth-seven crossings
+
+Write t=10¹⁹−2, g=2⁶⁴−t, M=9·10¹⁸, and let k count distinct ordered
+pairs of depth-six entries. Relative to the full depth-six price the
+extra tape deficit is at least the maximum of zero and the following
+two quantities.
+
+- k−g²−t/2. The first t occurrences use only short names, giving t/2
+  short-short pairs. Beyond the allowance each new pair needs another
+  short occurrence. When this deduction is positive, more than 10¹⁸
+  distinct names occur, paying the full initial deficits below width 19.
+- 2(k−g²−gM)−t. At most g² pairs lose zero digits and at most 2gM
+  lose one. Assign every further pair a loss of two. When this improves
+  the first bound, k>t², so all short names occur. Each name shorter
+  than 19 digits first appears in a pair with another short name,
+  before any wide name occurs. Its deficit beyond one exceeds the
+  two digits already charged to that pair. These extra digits account
+  for the full dictionary's initial deficit beyond t.
+
+Maximize the minimum of the resulting shallow price and the increasing
+partial dictionary price at depth seven. At each of 139, 140, 141 the
+first crossing attains its shallow price. The indexed witness uses this
+crossing count directly. Introduce the t short ranks in consecutive
+pairs, then the wide ranks in diagonals. Reserve all other wide-wide
+pairs for the end. Fill the remaining slots with distinct mixed pairs
+of widths 19 and 20 in both orders as needed. At 141 use pairs of two
+19-digit names for the excess. Cycle their offsets starting at two to
+avoid the initial consecutive pairs. Every extra medium occurrence
+loses exactly one digit. After the k distinct entries, repeat only
+widest codes for wide-wide pairs, aligning an odd prefix as at 76.
+
+For W=T/64 let u count short occurrences, including the initial t.
+A wide depth-six word has two ten-digit children. The depth-five tape
+costs at least 22W−18u. Each of its two children costs at least eleven
+at depth four, yielding 22W−14u there. Depth three costs at least
+24W−8u. All three exceed the witness.
+
+Under the decoder split, each possible eight-bit prefix occurs at
+least 112 times in the last 32768 depth-four words. Their off-diagonal
+pairs fit in the final 2³¹ depth-five ranks and realize each sixteen-bit
+prefix more than once. The off-diagonals of those ranks fit in the
+twenty-digit depth-six ranks and realize every 32-bit prefix. All
+ordered wide-wide pairs occur at depth seven, so every 64-bit prefix
+occurs and the lower dictionaries are full. The children all use
+the same decimal width; the partial price is attained. At depth eight
+all W/4 entries are distinct. The tests check the offset capacity and
+that spelling those top definitions alone exceeds the depth-seven
+price, forcing the generator to stop.
+
+## Adjacent-depth bound at arbitrary depth
+
+For a full alphabet of B masks, assign each rank its digit deficit
+relative to the widest code in 2,…,B+1. An ordered pair costs the sum
+of its two deficits. At threshold c let V be the number of possible
+pairs costing at most c, and let N be the number of ranks of deficit
+strictly greater than ⌊c/2⌋. Among k distinct pairs, at least k−V cost
+more than c. Also at least min(k,N/2) cost more than c. The N ranks
+form an even-length prefix in first-appearance order. If all appear,
+introducing the first N−1 takes at least N/2 distinct pairs with both
+children in the prefix. If fewer appear, every pair is in the prefix.
+
+Sum the larger count over all thresholds from zero to one below the
+largest pair cost. This bounds the tape deficit from below, ignoring
+repeats. The complete dictionary price already deducts one occurrence
+of every rank, so subtract only the additional deficit. This decreasing
+price and the increasing next-depth price share a single crossing.
+The bound applies at every depth from two through the last compulsory
+packing, including arities beyond the proved range.
+
+For k≥B/2 the pair-deficit sum itself is sharp. Introduce all ranks in
+consecutive pairs, then fill up to k distinct pairs in increasing order
+of cost. At every threshold the prefix contains exactly N/2 pairs above
+it, and filling the cheapest remaining slots increases that count only
+once the V cheaper pairs are exhausted. An exact generator maximum also
+requires that all competing depths cost at least the witness.
+
+
+## Uniform packing intervals
+
+Let L=2ᵈ≥128, B=2ᴸ, and f be the fractional part of log₁₀B.
+Whenever f≥1/2, every arity from 5L/4 through 3L/2 has exact
+size 36+2n+`_packed_cost(n, d)`. The first intervals guaranteed by this logarithmic criterion are
+160–192 and 2560–3072. There are infinitely many qualifying depths.
+Doubling shifts the binary expansion of log₁₀2 by one place, and
+this irrational number has infinitely many one bits. Rationality
+would imply an equality between positive powers of two and ten.
+The implementation tests B²≥10²ʷ⁻¹ with w the decimal width of B.
+
+**Construction.** Put H=√B. Emit the entire alphabet first, starting
+with diagonals to fix child-rank order. Select a power-of-two band of
+h final child ranks. In the intervals just stated take h=H. The last
+h(h−1) words have child ranks (i,i+s mod h) within this band,
+visiting every i before advancing s. Among them take the longest
+suffix of maximum-width tape codes with length X divisible by h.
+When h=H and f≥1/2, X≥B/2.
+
+After the prefix write pairs of suffix ranks. Split each starting
+rank into a group number and an index within its group of h. Pair it
+with a second rank obtained by adding offsets in the two coordinates
+modulo X/h and h. Visit every starting rank before advancing the
+offset. Use every offset except those advancing the within-group
+index by one, which reserves the consecutive prefix pairs. The
+resulting capacity is X(X/h)(h−1), at least B³ᐟ²/(2L) in the stated
+intervals. All C=T/(2L) depth-(d+1) pairs are distinct.
+
+The repeated pair count, X and B are divisible by h. On each side,
+even a partial offset sweep ends on a group boundary. Every group
+visits every band child once as each component of a word. With h=H
+every child occurs equally often over the entire tape, as does every
+smaller word. Depth d attains its full price. The complete dictionary
+distinguishes all internal bits and a singly occurring short prefix
+rank distinguishes every remaining input.
+
+**Prices.** Write a=log₁₀2. For a smaller word of h rows put
+x=ah and v=x−⌊x⌋. Its uniform mean tape cost including comma is
+at least x+2−v−(10/9)10⁻ᵛ. This follows by summing the decimal
+width deficits of codes 2,…,2ʰ+1. The last three terms form a concave
+function of v with value 8/9 at both endpoints of [0,1]. Thus for
+h≤L/2 the tape alone costs at least (a+16/(9L))T. The unpacked tape
+also satisfies this inequality.
+
+The depth-d tape costs at most (a+3/(2L))T. All dictionaries together
+have fewer than 2B internal names, each of width at most L. Each
+level costs at most 18+6L characters per name including its child
+references; the fixed rules cost at most 265+6L. Together these are
+below 14LB. Since 2ᴸᐟ⁴>51L² from L=128 onward, 14LB is smaller
+than the tape margin 5T/(18L). At the next depth all C=T/(2L)≥B
+names are distinct. Their mean width is at least w−2 by the same
+decimal deficit sum. Their top rules alone cost at least (w+4)T/L,
+exceeding the full depth-d price. Depth d+1 is beyond the last
+compulsory packing, so the generator stops.
+
+Finally consider a projection to m<n used inputs. If m≥L+d, depth d
+is available and its price falls by at least (w+1)T/(2L), more than
+the added 51+2(n−m) characters. Otherwise even the unpacked price
+is at most 265+LB before the header. With the projection charge
+this is below T/L. Thus the unprojected witness attains the upper
+envelope as well.
+
+**Exact integer certificate outside the sufficient intervals.** The same
+construction also permits h to be the largest power of two fitting
+entirely in the widest child codes, provided h≥√H. Number child words
+by cyclic shifts of their own child pairs, starting with the diagonals.
+Each aligned group of √H child ranks then exposes every grandchild
+equally often. Hence even with a restricted child band, all shallower
+tapes below depth d−1 remain uniform.
+
+For an alphabet of a ranks, let D(a,h) be the sum of the digit deficits
+in its last h ranks. For a uniform tape of R entries the loss beyond
+the full-dictionary price is (R/a−1)D(a,a). At depth d−1 the prefix uses
+every child 2H times, and the remaining 4C−2B entries use the final h
+children equally. Its extra loss is therefore
+(2H−1)D(H,H)+(4C−2B)D(H,h)/h.
+
+At the last compulsory depth, `uniform_packing` also certifies arities
+by directly comparing these shallower prices, checking distinct-pair
+capacity and alignment, checking the projection charges, and pricing
+the next depth's top rules. With C distinct names those rules spell
+codes 2 through C+1 twice and every child has code at least C+2. If
+this already exceeds the depth-d price the race stops. The integer
+certificate covers every arity from 142 to 262 and from 273 to 515.

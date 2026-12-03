@@ -1,5 +1,7 @@
 """Sweep lengths and peak live tape payload for the generated layouts."""
 
+from decimal import Decimal
+
 from esolangs.languages.turing_code.interpreter import _parse
 
 
@@ -63,13 +65,15 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     return {"W": fixed + best + _width(end) + 8}
 
 
+def _digits(value: int) -> int:
+    """Decimal width without the interpreter's integer-to-string limit."""
+    return Decimal(value).adjusted() + 1
+
+
 def _digits_through(last: int) -> int:
-    total = last + 1
-    power = 10
-    while power <= last:
-        total += last - power + 1
-        power *= 10
-    return total
+    width = _digits(last)
+    power: int = 10**width
+    return width * (last + 1) - (power - 10) // 9
 
 
 def _packed_cost(m: int, depth: int) -> int:
@@ -80,7 +84,7 @@ def _packed_cost(m: int, depth: int) -> int:
     # True is code 1. The top alphabet starts at 2, then its children,
     # with false last. A full level contains every ordered child pair.
     end = 2 + sum(counts[1:])
-    widths = [1 + len(str(end))]
+    widths = [1 + _digits(end)]
     for count in counts[1:]:
         widths.append(_digits_through(end - 1) - _digits_through(end - count - 1))
         end -= count
@@ -93,7 +97,7 @@ def _packed_cost(m: int, depth: int) -> int:
     cells = 1 << (m - depth)
     # Tape codes follow first appearance: each code once, then every other
     # cell on the widest, 2 + counts[depth] - 1.
-    widest = len(str(1 + counts[depth]))
+    widest = _digits(1 + counts[depth])
     return rules + cells + widths[depth] + (cells - counts[depth]) * widest
 
 
@@ -105,35 +109,33 @@ def full_depth(m: int) -> int:
     return depth
 
 
-def _mask_pair_loss(pairs: int) -> int:
-    """Extra missing digits on the depth-three tape beyond its first appearances."""
-    # The first seven one-digit names require four distinct all-one-digit
-    # pairs before any two-digit name can occur. If fewer names occur,
-    # every pair is of this kind.
-    mandatory = min(4, pairs)
-    remaining = pairs - mandatory
-    deficit = 4 * mandatory
-    # Name widths 3, 2, 1 have counts 158, 90, 8. Use the cheapest
-    # available ordered pairs for the remaining distinct entries.
-    capacities = (
-        158**2,
-        2 * 90 * 158,
-        90**2 + 2 * 8 * 158,
-        2 * 8 * 90,
-        8**2 - mandatory,
-    )
-    for cost, capacity in enumerate(capacities):
-        take = min(remaining, capacity)
-        deficit += take * cost
-        remaining -= take
-    # The first 98 occurrences also give 49 pairs with two narrow names.
-    # Every distinct pair beyond 158²+49 costs another narrow occurrence.
-    return max(0, pairs - 158**2 - 49, deficit - 106)
+def _pair_thresholds(masks: int) -> tuple[list[tuple[int, int]], int]:
+    """Return mandatory and available pair counts at each digit deficit."""
+    width = _digits(masks + 1)
+    # Counts by missing digits relative to the widest code in 2..masks+1.
+    counts = [
+        min(masks + 2, 10**digits) - max(2, 10 ** (digits - 1))
+        for digits in range(width, 0, -1)
+    ]
+    by_cost = [0] * (2 * width - 1)
+    for i, left in enumerate(counts):
+        for j, right in enumerate(counts):
+            by_cost[i + j] += left * right
+    thresholds = []
+    available = 0
+    for cost, count in enumerate(by_cost[:-1]):
+        available += count
+        # The shorter ranks appear first. Introducing the first N-1 of
+        # these N ranks needs N/2 distinct pairs made only of short names.
+        short = sum(counts[cost // 2 + 1 :])
+        thresholds.append((short // 2, available))
+    initial = sum(i * count for i, count in enumerate(counts))
+    return thresholds, initial
 
 
 def _partial_cost(cells: int, pairs: int, lower_count: int) -> int:
     """Bound one packed depth with this many distinct top entries."""
-    digits = len(str(pairs + lower_count + 2))
+    digits = _digits(pairs + lower_count + 2)
     fixed = 265 + 6 * (digits - 1)
     # Complete each lower dictionary. The four leaf pairs reference
     # the two bit names four times each. Other children use at most
@@ -142,31 +144,39 @@ def _partial_cost(cells: int, pairs: int, lower_count: int) -> int:
     lower += 2 * (lower_count - 4) * digits
     widths = _digits_through(pairs + 1) - 2
     top = pairs * (12 + 2 * digits) + 2 * widths
-    tape = cells + widths + (cells - pairs) * len(str(pairs + 1))
+    tape = cells + widths + (cells - pairs) * _digits(pairs + 1)
     return fixed + lower + top + tape
 
 
-def _pair_ceiling(m: int, depth: int) -> int:
+def _pair_peak(m: int, depth: int) -> tuple[int, int]:
     """Price adjacent packing depths jointly by the number of distinct pairs."""
     base = _packed_cost(m, depth)
     cells = 1 << (m - depth - 1)
     masks = 1 << (1 << depth)
     lower_count = sum(1 << (1 << level) for level in range(1, depth + 1))
-    narrow = 10 ** (len(str(masks + 1)) - 1) - 2
-    # The first narrow/2 pairs consume two narrow occurrences apiece.
-    # Each distinct pair beyond this allowance and all wide-wide pairs
-    # needs a further narrow occurrence. At these depths wide > narrow,
-    # so reaching the allowance also requires all narrower codes to exist.
-    allowance = (masks - narrow) ** 2 + narrow // 2
+    narrow = 10 ** (_digits(masks + 1) - 1) - 2
+    limit = min(masks**2, cells)
+    # Pair every narrow name once, then use every wide-wide pair.
+    # Through this count the shallow price loses no additional digits.
+    flat = min(limit, narrow // 2 + (masks - narrow) ** 2)
+    next_price = _partial_cost(cells, flat, lower_count)
+    if next_price >= base or flat == limit:
+        return min(base, next_price), flat
+    thresholds, initial = _pair_thresholds(masks)
 
     def prices(pairs: int) -> tuple[int, int]:
-        loss = _mask_pair_loss(pairs) if depth == 3 else max(0, pairs - allowance)
-        shallow = base - loss
+        # Each pair pays once at each threshold below its digit deficit.
+        # Full-dictionary tape pricing already deducts the first appearances.
+        deficit = sum(
+            max(min(pairs, mandatory), pairs - available)
+            for mandatory, available in thresholds
+        )
+        shallow = base - max(0, deficit - initial)
         return shallow, _partial_cost(cells, pairs, lower_count)
 
     # The shallow price decreases and the deep price increases. Their
     # minimum peaks on one side of the first crossing or at an endpoint.
-    low, high = 1, min(masks**2, cells)
+    low, high = flat + 1, limit
     while low < high:
         mid = (low + high) // 2
         shallow, deep = prices(mid)
@@ -174,11 +184,76 @@ def _pair_ceiling(m: int, depth: int) -> int:
             low = mid + 1
         else:
             high = mid
-    return max(min(prices(low)), min(prices(max(1, low - 1))))
+    return max((min(prices(k)), k) for k in (low, max(1, low - 1)))
+
+
+def _uniform_deficit(masks: int, last: int) -> int:
+    """Missing digits in the final last ranks of a complete tape alphabet."""
+    return last * _digits(masks + 1) - (
+        _digits_through(masks + 1) - _digits_through(masks + 1 - last)
+    )
+
+
+def uniform_packing(n: int) -> tuple[int, int] | None:
+    """Certify the last compulsory depth and a balanced suffix of child ranks."""
+    if n < 142:
+        return None
+    depth = full_depth(n)
+    length = 1 << depth
+    masks = 1 << length
+    children = 1 << (length // 2)
+    digits = _digits(masks + 1)
+    if 5 * length // 4 <= n <= 3 * length // 2 and masks**2 >= 10 ** (2 * digits - 1):
+        return depth, children
+
+    rows = 1 << n
+    cells = rows // (2 * length)
+    price = _packed_cost(n, depth)
+    # Projected inputs either still admit this depth or fit the unpacked tape.
+    if 265 + length * masks + 2 * n + 51 >= price or (digits + 1) * cells <= 2 * n + 51:
+        return None
+    for lower in range(depth - 1):
+        alphabet = 1 << (1 << lower)
+        repeats = (rows >> lower) // alphabet - 1
+        if (
+            _packed_cost(n, lower) - repeats * _uniform_deficit(alphabet, alphabet)
+            < price
+        ):
+            return None
+    if (
+        12 * cells
+        + 2 * (_digits_through(cells + 1) - 2)
+        + 2 * cells * _digits(cells + 2)
+        <= price
+    ):
+        return None
+    # The prefix exposes every child uniformly. Repeats expose only the
+    # last band. A power-of-two band keeps all grandchild ranks balanced.
+    prefix_loss = (2 * children - 1) * _uniform_deficit(children, children)
+    wide = children - (10 ** (_digits(children + 1) - 1) - 2)
+    for band in (children, 1 << (wide.bit_length() - 1)):
+        if band < 1 << (length // 4):
+            continue
+        suffix = _uniform_suffix(masks, band)
+        pairs = cells - masks // 2
+        if pairs % band or pairs > suffix * (suffix // band) * (band - 1):
+            continue
+        loss = (4 * cells - 2 * masks) // band * _uniform_deficit(children, band)
+        if _packed_cost(n, depth - 1) - prefix_loss - loss >= price:
+            return depth, band
+    return None
+
+
+def _uniform_suffix(masks: int, band: int) -> int:
+    wide: int = masks - (10 ** (_digits(masks + 1) - 1) - 2)
+    return min(band * (band - 1), wide) // band * band
 
 
 def size_and_inputs(n: int) -> tuple[int, int]:
     """Maximum size and the projected input count that attains it."""
+    packing = uniform_packing(n)
+    if packing is not None:
+        return 36 + 2 * n + _packed_cost(n, packing[0]), n
     return max(
         (
             36
@@ -186,7 +261,7 @@ def size_and_inputs(n: int) -> tuple[int, int]:
             + 2 * (n - m)
             + 51 * (m < n)
             + min(
-                _pair_ceiling(m, d) if d in (2, 3, 5) else _packed_cost(m, d)
+                _pair_peak(m, d)[0] if d >= 2 else _packed_cost(m, d)
                 for d in range(full_depth(m) + 1)
             ),
             m,

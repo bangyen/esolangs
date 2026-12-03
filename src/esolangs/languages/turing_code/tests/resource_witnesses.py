@@ -6,8 +6,11 @@ import random
 from esolangs.languages.turing_code.generator import _reversed_order
 from esolangs.languages.turing_code.proof_formulas import (
     _packed_cost,
+    _pair_peak,
+    _uniform_suffix,
     full_depth,
     size_and_inputs,
+    uniform_packing,
 )
 
 
@@ -238,39 +241,47 @@ def _offset_rank(
     return prefix - late + (index + side * (2 + offset)) % late
 
 
-def _six_level_pair(rank: int) -> tuple[int, int]:
-    """Unrank the 76-input dictionary, spending one digit per extra mixed pair."""
-    narrow = 10**9 - 2
-    wide = 2**32 - narrow
-    mixed = 2312886882819499498
+def _transition_pair(rank: int, narrow: int, wide: int, count: int) -> tuple[int, int]:
+    """Introduce every code, then spend the fewest digits on new distinct pairs."""
     if rank < narrow // 2:
         return 2 * rank, 2 * rank + 1
     rank -= narrow // 2
     if rank < wide:
         return narrow + rank, narrow + rank
     rank -= wide
-    if rank < mixed:
-        i, j = divmod(rank, wide)
-        return 10**8 - 2 + i, narrow + j
-    shift, index = divmod(rank - mixed, wide)
+    extra = count - wide**2 - narrow // 2
+    first_medium = (narrow + 2) // 10 - 2
+    medium = narrow - first_medium
+    for flipped in (False, True):
+        mixed = min(extra, medium * wide)
+        if rank < mixed:
+            i, j = divmod(rank, wide)
+            pair = first_medium + i, narrow + j
+            return pair[::-1] if flipped else pair
+        rank -= mixed
+        extra -= mixed
+    if rank < extra:
+        shift, index = divmod(rank, medium)
+        return first_medium + index, first_medium + (index + shift + 2) % medium
+    shift, index = divmod(rank - extra, wide)
     return narrow + index, narrow + (index + shift + 1) % wide
 
 
-def _transition_rank(pos: int) -> int:
-    """Depth-five tape rank at the depth-six price crossing."""
-    count = 13169696378208920301
+def _transition_rank(pos: int, alphabet: int, count: int) -> int:
+    """Repeat the widest wide-wide pairs after the price crossing."""
+    narrow = 10 ** (len(str(alphabet + 1)) - 1) - 2
+    wide = alphabet - narrow
     rank, side = divmod(pos, 2)
     if rank >= count:
-        # Pair the last prefix symbol with the first repeat to align the
-        # offset cycle. The wrap has offset one within the repeat alphabet.
-        start = 10**19
-        tail = rank - count
+        start = max(10 ** (len(str(count + 1)) - 1), count - wide * (wide - 1))
+        # An odd prefix ends with a wrap before the offset-two cycle.
+        tail = rank - count - count % 2
         rank = start
-        if tail:
-            j, outer_side = divmod(tail - 1, 2)
+        if tail >= 0:
+            j, outer_side = divmod(tail, 2)
             width = count - start
             rank += (j + outer_side * (2 + j // width)) % width
-    return _six_level_pair(rank)[side]
+    return _transition_pair(rank, narrow, wide, count)[side]
 
 
 def _four_level_word(rank: int) -> bytes:
@@ -283,7 +294,9 @@ def _five_level_word(m: int, pos: int) -> bytes:
     """Return the 32 high-input bits at a bit-reversed tape position."""
     wide = 65536 - 9998
     if m == 76:
-        children = _ranked_pair(_transition_rank(pos), (7950, 2048, wide))
+        children = _ranked_pair(
+            _transition_rank(pos, 2**32, _pair_peak(m, 5)[1]), (7950, 2048, wide)
+        )
     else:
         late = wide * (wide - 1) + 2 * 1024 * wide
         available, start = _repeat_alphabet(m, 5, late)
@@ -293,11 +306,72 @@ def _five_level_word(m: int, pos: int) -> bytes:
     return bytes(itertools.chain.from_iterable(zip(*words, strict=True)))
 
 
+def _six_level_word(m: int, pos: int) -> bytes:
+    """Return the 64 high-input bits at a depth-six tape position."""
+    prefix = 1 << 64
+    late = prefix - (10**19 - 2)
+    if m >= 139:
+        rank = _transition_rank(pos, prefix, _pair_peak(m, 6)[1])
+    else:
+        available, start = _repeat_alphabet(m, 6, late)
+        rank = _offset_rank(pos, prefix, late, available, start)
+    wide = 2**32 - (10**9 - 2)
+    children = _ranked_pair(rank, (10**9 - 2, wide - 2**31, 2**31))
+    words = []
+    for child in children:
+        a, b = _ranked_pair(child, (7950, 2048, 55538 - 32768, 32768))
+        words.append(
+            bytes(
+                itertools.chain.from_iterable(
+                    zip(_four_level_word(a), _four_level_word(b), strict=True)
+                )
+            )
+        )
+    return bytes(itertools.chain.from_iterable(zip(*words, strict=True)))
+
+
+def _uniform_word(depth: int, pos: int, band: int) -> bytes:
+    """Interleave a balanced pair of cyclic child words at this tape position."""
+    length = 1 << depth
+    alphabet = 1 << length
+    children = 1 << (length // 2)
+    rank = pos
+    if pos >= alphabet:
+        suffix = _uniform_suffix(alphabet, band)
+        j, side = divmod(pos - alphabet, 2)
+        shift, slot = divmod(j, suffix)
+        group, i = divmod(slot, band)
+        group_shift, inner_shift = divmod(shift, band - 1)
+        # Prefix pairs of consecutive ranks advance by one within a group.
+        inner_shift += int(inner_shift > 0)
+        group = (group + side * group_shift) % (suffix // band)
+        rank = alphabet - suffix + group * band + (i + side * inner_shift) % band
+    left, right = _ranked_pair(rank, (children - band, band))
+    grandchildren = 1 << (length // 4)
+    ranks = [_ranked_pair(child, (grandchildren,)) for child in (left, right)]
+    return bytes(48 + (ranks[j % 2][j // 2 % 2] >> (j // 4) & 1) for j in range(length))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
-    if 43 <= n <= 76:
-        order = _reversed_order(n - 5)
-        words = [_five_level_word(n, pos) for pos in order]
-        return (b"".join(bytes(word[j] for word in words) for j in range(32)).decode(),)
+    packing = uniform_packing(n)
+    if packing is not None:
+        depth, band = packing
+        order = _reversed_order(n - depth)
+        words = [_uniform_word(depth, pos, band) for pos in order]
+        return (
+            b"".join(
+                bytes(block[j] for block in words) for j in range(1 << depth)
+            ).decode(),
+        )
+    if 43 <= n <= 141:
+        depth, word = (5, _five_level_word) if n <= 76 else (6, _six_level_word)
+        order = _reversed_order(n - depth)
+        words = [word(n, pos) for pos in order]
+        return (
+            b"".join(
+                bytes(block[j] for block in words) for j in range(1 << depth)
+            ).decode(),
+        )
     parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     _, m = size_and_inputs(n)
     tables = [parity, _balanced(m) * (1 << (n - m))]

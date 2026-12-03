@@ -1,4 +1,4 @@
-"""Check the depth-five witness without expanding its full truth table."""
+"""Check packed witnesses without expanding their full truth tables."""
 
 from collections import Counter
 from itertools import product
@@ -6,8 +6,12 @@ from itertools import product
 from esolangs.languages.turing_code.proof_formulas import (
     _digits_through,
     _packed_cost,
+    _pair_peak,
+    _pair_thresholds,
     _partial_cost,
+    full_depth,
     size_and_inputs,
+    uniform_packing,
 )
 from esolangs.languages.turing_code.tests.resource_witnesses import (
     _five_level_word,
@@ -15,8 +19,10 @@ from esolangs.languages.turing_code.tests.resource_witnesses import (
     _offset_rank,
     _ranked_pair,
     _repeat_alphabet,
-    _six_level_pair,
+    _six_level_word,
+    _transition_pair,
     _transition_rank,
+    _uniform_word,
 )
 
 
@@ -45,6 +51,7 @@ def test_deeper_packing_stops() -> None:
     for depth, late, arities in (
         (4, 53325, range(37, 43)),
         (5, 55538 * 57585, range(70, 76)),
+        (6, 2**64 - (10**19 - 2), range(133, 139)),
     ):
         prefix = 1 << (1 << depth)
         lower_count = sum(1 << (1 << d) for d in range(1, depth + 1))
@@ -64,7 +71,8 @@ def test_deeper_packing_stops() -> None:
             following = (12 + 2 * len(str(top + 2))) * top + 2 * (
                 _digits_through(top + 1) - 2
             )
-            assert following > _partial_cost(cells, k, lower_count)
+            if full_depth(n) > depth:
+                assert following > _partial_cost(cells, k, lower_count)
 
 
 def test_scaled_offset_witness() -> None:
@@ -115,17 +123,157 @@ def test_depth_six_transition() -> None:
     )
     assert _digits_through(words // 4 + 1) - 2 >= 20 * (words // 4)
     assert (words // 2 - count) // 2 <= (count - 10**19) * (count - 10**19 - 2)
-    assert _six_level_pair(narrow // 2 - 1) == (narrow - 2, narrow - 1)
-    assert _six_level_pair(narrow // 2) == (narrow, narrow)
-    assert _six_level_pair(narrow // 2 + wide) == (10**8 - 2, narrow)
-    assert _six_level_pair(narrow // 2 + wide + mixed) == (narrow, narrow + 1)
-    assert _six_level_pair(count - 1) == (2**32 - 1, 2**32 - 2)
-    assert tuple(_transition_rank(2 * count + i) for i in range(2)) == _six_level_pair(
-        10**19
+    assert _transition_pair(narrow // 2 - 1, narrow, wide, count) == (
+        narrow - 2,
+        narrow - 1,
     )
+    assert _transition_pair(narrow // 2, narrow, wide, count) == (narrow, narrow)
+    assert _transition_pair(narrow // 2 + wide, narrow, wide, count) == (
+        10**8 - 2,
+        narrow,
+    )
+    assert _transition_pair(narrow // 2 + wide + mixed, narrow, wide, count) == (
+        narrow,
+        narrow + 1,
+    )
+    assert _transition_pair(count - 1, narrow, wide, count) == (2**32 - 1, 2**32 - 2)
+    assert tuple(
+        _transition_rank(2 * count + i, 2**32, count) for i in range(2)
+    ) == _transition_pair(10**19, narrow, wide, count)
 
 
 def test_wide_words_cover_decoder_halves() -> None:
     halves = Counter(_four_level_word(i)[:8] for i in range(9998, 65536))
     assert len(halves) == 256
     assert min(halves.values()) == 163
+
+
+def test_complete_sixth_dictionary() -> None:
+    late = 2**64 - (10**19 - 2)
+    wide = 2**32 - (10**9 - 2)
+    assert late < wide * (wide - 1)
+    missing = 2 * 2**32 * sum(10**j - 2 for j in range(1, 10))
+    for n in range(77, 139):
+        rows = 1 << n
+        price = _packed_cost(n, 6)
+        assert size_and_inputs(n) == (36 + 2 * n + price, n)
+        assert min(11 * rows // 32 - missing, 3 * rows // 8) > price
+        cells = rows // 128
+        available, _ = _repeat_alphabet(n, 6, late)
+        if cells - 2**63 <= available:
+            assert full_depth(n) == 6
+            assert (12 + 2 * len(str(cells + 2))) * cells + 2 * (
+                _digits_through(cells + 1) - 2
+            ) > price
+
+
+def test_depth_seven_crossings() -> None:
+    alphabet = 2**64
+    narrow = 10**19 - 2
+    medium = 9 * 10**18
+    wide = alphabet - narrow
+    lower_count = sum(1 << (1 << d) for d in range(1, 7))
+    for n in (139, 140, 141):
+        rows = 1 << n
+        words = rows // 64
+        price, count = _pair_peak(n, 6)
+        extra = count - wide**2 - narrow // 2
+        mixed = min(extra, 2 * wide * medium)
+        both_medium = extra - mixed
+        assert 0 <= both_medium <= medium * (medium - 2)
+        assert _packed_cost(n, 6) - mixed - 2 * both_medium == price
+        assert size_and_inputs(n) == (price + 36 + 2 * n, n)
+        short_uses = narrow + mixed + 2 * both_medium
+        assert (
+            min(
+                22 * words - 18 * short_uses,
+                22 * words - 14 * short_uses,
+                24 * words - 8 * short_uses,
+            )
+            > price
+        )
+        deep = _partial_cost(words // 2, count, lower_count)
+        assert _partial_cost(words // 2, count - 1, lower_count) <= price <= deep
+        assert len(str(count + 2)) == len(str(count + lower_count + 2))
+        start = max(10 ** (len(str(count + 1)) - 1), count - wide * (wide - 1))
+        suffix = count - start
+        assert (words // 2 - count) // 2 <= suffix * (suffix - 2)
+        top = words // 4
+        assert 12 * top + 2 * (_digits_through(top + 1) - 2) > deep
+        assert _transition_pair(count - 1, narrow, wide, count) == (
+            alphabet - 1,
+            alphabet - 2,
+        )
+        assert _six_level_word(n, 0) == b"0" * 64
+    halves = Counter(_four_level_word(i)[:8] for i in range(32768, 65536))
+    assert len(halves) == 256
+    assert min(halves.values()) == 112
+    assert 32768 * 32767 <= 2**31
+    assert wide >= 2**31 * (2**31 - 1)
+
+
+def test_pair_thresholds_attained_at_every_count() -> None:
+    for masks in (16, 256):
+        thresholds, initial = _pair_thresholds(masks)
+        widths = [len(str(masks + 1)) - len(str(i + 2)) for i in range(masks)]
+        # Introduce all names in order, then add the cheapest unused pairs.
+        costs = sorted(
+            widths[i] + widths[j]
+            for i, j in product(range(masks), repeat=2)
+            if i % 2 or j != i + 1
+        )
+        deficit = initial
+        for pairs, cost in enumerate(costs, masks // 2 + 1):
+            deficit += cost
+            assert (
+                sum(
+                    max(min(pairs, mandatory), pairs - capacity)
+                    for mandatory, capacity in thresholds
+                )
+                == deficit
+            )
+
+
+def test_uniform_packing_intervals() -> None:
+    for first, last in ((160, 192), (2560, 3072), (163840, 196608)):
+        depth = first.bit_length() - 1
+        for n in (first, last):
+            assert uniform_packing(n) == (depth, 1 << (1 << (depth - 1)))
+            length = 1 << depth
+            masks = 1 << length
+            rows = 1 << n
+            cells = rows // (2 * length)
+            suffix = masks // 2
+            assert cells >= masks
+            assert cells <= suffix * (suffix // (1 << (length // 2)) - 1)
+            assert 14 * length * masks * 18 * length < 5 * rows
+            price = _packed_cost(n, depth)
+            assert size_and_inputs(n) == (36 + 2 * n + price, n)
+            assert 12 * cells + 2 * (_digits_through(cells + 1) - 2) > price
+    for n in (*range(142, 263), *range(273, 516)):
+        packing = uniform_packing(n)
+        assert packing is not None
+        depth, _ = packing
+        assert size_and_inputs(n) == (36 + 2 * n + _packed_cost(n, depth), n)
+    assert uniform_packing(263) is None
+
+
+def test_uniform_tape_has_distinct_pairs_and_balanced_children() -> None:
+    tape = [_uniform_word(3, pos, 16) for pos in range(1024)]
+    assert len(set(tape[:256])) == 256
+    assert set(tape[256:]) <= set(tape[112:256])
+    assert len(set(zip(tape[::2], tape[1::2], strict=True))) == 512
+    children = Counter(word[side::2] for word in tape for side in (0, 1))
+    assert len(children) == 16
+    assert set(children.values()) == {128}
+
+
+def test_biased_uniform_tape_balances_grandchildren() -> None:
+    tape = [_uniform_word(3, pos, 8) for pos in range(1024)]
+    children = Counter(word[side::2] for word in tape[256:] for side in (0, 1))
+    assert len(children) == 8
+    assert set(children.values()) == {192}
+    quarters = Counter(word[start::4] for word in tape for start in range(4))
+    assert len(quarters) == 4
+    assert set(quarters.values()) == {1024}
+    assert len(set(zip(tape[::2], tape[1::2], strict=True))) == 512
