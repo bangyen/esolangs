@@ -126,19 +126,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {unit}: 
 
 [resource_evidence.workspace]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_workspace"
-exact = [2, 3, 4, 5, 6, 7, 8]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} bits over the final stage of the full lookup from n=2. At most B at n=1", formula = "W" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} bits. Counted lookup at n=1, full positional lookup thereafter", formula = "W" }
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_cells"
 exact = true
-arities = [2, 3, 4, 5, 6, 7, 8]
-first = 2
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} cells: smallest of four layouts with all inputs essential", formula = "A" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} cells. Counted staircase at one input, least-area full positional layout thereafter", formula = "A" }
 
 [semantic_evidence]
 version = 1

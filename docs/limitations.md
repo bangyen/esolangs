@@ -292,7 +292,8 @@ measurements, witnesses and reopening conditions for the older audits.
   and a conditional jump to its own target. Those lines alone cost at
   least `12(m-1) + Σ digits(i)` characters, summing from 2 through `m`.
   Since `w < 2n`, this is Ω(2^n).
-- B-tapemark attains its peak workspace on a full lookup at every arity.
+- B-tapemark peaks at 746 written bits on the one-input counted lookup.
+  From two inputs onward the full positional lookup attains the maximum.
   [Workspace proof](proofs/b-tapemark-workspace.md).
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. All-one inputs attain each named mask's two-bit peak. Its

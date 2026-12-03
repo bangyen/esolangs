@@ -1,9 +1,11 @@
 # B-tapemark workspace
 
-The default generator attains its maximum on a lookup using all `n`
-inputs. Any such table has the same geometry and control flow, except
-eight-input AND, which uses its own nine-entry layout. Parity is a
-witness at every arity. Write `T = 2^n`.
+At one input the two constants peak at 51 written bits. The identity and
+negation each attain 746 bits on both rows in the counted layout. Their
+9-by-14 grid also attains the 126-cell source maximum; each constant
+uses four cells. For every `n≥2` the maximum is the full positional lookup. Parity with row
+1 flipped uses every input and breaks symmetry, so the counted layout
+cannot enter its race. Write `T = 2^n`.
 
 ## Counting the peak
 
@@ -55,7 +57,7 @@ have magnitudes at most `3T+3n+12` and `2n+5` by the copy and stage
 walks. This overhead is smaller than the three missing marks alone.
 The formula walks the final stage for both last bits on the extreme
 prefix. Through eight inputs it checks all prefixes; running every row
-of the full parity layout verifies the peak against the native machine.
+of the full positional layout verifies the peak against the native machine.
 
 ## Excluding projections
 
@@ -88,8 +90,10 @@ compares this with the attained full-layout value for every `n=9..127`.
 At nine the comparison is 52,462 versus 65,522 bits. Through eight, a
 parity table on each essential subset represents its entire geometry.
 The program-cell bound excludes every proper subset from three through
-eight. It also excludes the special AND layout. At one and two
-inputs every table and row can be run directly.
+eight. The same check excludes the counted
+layout at three through eight: every nonconstant symmetric table paints
+the same staircase of `n+1` digits and uses only unit-weight stages. At
+one and two inputs the native interpreter checks every table and row.
 
 For `n≥128` the displayed upper bound is below `4nT`. Both `8+A` and
 `8+D` are at most `n+bl(n)+15 ≤ 5n/4`, and the number of marks plus
@@ -104,3 +108,19 @@ less than `L·2^L ≤ T/16`. Thus at least `3.9T` program marks cost
 `8+L ≥ 15n/16` bits each. Of the `T` distinct data columns at least
 three quarters have absolute x at least `T/8`, costing at least
 `n-2` bits each. These two contributions exceed `4nT`.
+
+## Excluding the counted staircase at larger arities
+
+For `n≥9` the staircase fits in `(n+2) × (9n+5)`. Each copy row has five
+marks and each of the `n` connectors has two. Excluding the start arrow
+gives `7n+4` marks. The climb and turns add `2n+4`, the unit stages
+`29n`, and the exit `n+4`, giving at most `39n+12` program marks. The `n+1` copy instructions
+and at most four writes in each stage give at most `5n+1` data marks.
+
+Even the general step ceiling gives a coordinate magnitude below
+`9n+5 + 15T+33n+11 < 16T`. Each signed coordinate therefore costs at
+most `n+5` bits. Including both pointers, flags and cursor, the staircase
+costs at most `(44n+13)(2n+18)+4(n+5)+5+bl(n) < (44n+14)(2n+19)` bits.
+At nine inputs the latter is 15,170 bits, below the 15,360 bits charged
+by the positional copy's `3T` program marks alone. The quadratic grows
+by at most `(10/9)^2` per additional input while the copy doubles.

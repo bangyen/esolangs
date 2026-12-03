@@ -2,8 +2,6 @@
 
 from math import isqrt
 
-from esolangs.languages.b_tapemark.proof_formulas import workspace
-
 _STAGE = (
     "|/    \\",
     "*\\-|\\ 0",
@@ -76,7 +74,9 @@ def _candidates(n: int, m: int) -> list[tuple[str, int, int, tuple[int, int, int
 
 
 def _cells(n: int, _: str) -> int:
-    """A: cells (width x rows) of the least-area of wide and three folds."""
+    """Unary counted area, then the least area of the full positional layouts."""
+    if n == 1:
+        return 9 * 14
     return min(w * h for *_, (_, w, h) in _candidates(n, n))
 
 
@@ -273,8 +273,10 @@ def _tail(
     return peak
 
 
-def _model_workspace(n: int) -> int:
+def _workspace(n: int, _: str) -> int:
     """Peak configuration plus input cursor; see b-tapemark-workspace.md."""
+    if n == 1:
+        return 746  # Both counted unary tables attain it on either row.
     t = 1 << n
     _, c, r, _ = min(_candidates(n, n), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
     grid, x0, top = _grid_charge(n, c, r)
@@ -295,11 +297,3 @@ def _model_workspace(n: int) -> int:
         for digit in "01":
             worst = max(worst, marks + _tail(cells, (n + 1, top), (x, y0 - 2), digit))
     return grid + table + worst + n.bit_length()
-
-
-def _workspace(n: int, program: str) -> int:
-    """W from n = 2; at n = 1 the program-cell bound B, which holds for every n.
-
-    At n = 1 every nonconstant table counts, and the counted layout exceeds W.
-    """
-    return _model_workspace(n) if n >= 2 else workspace(n, program)

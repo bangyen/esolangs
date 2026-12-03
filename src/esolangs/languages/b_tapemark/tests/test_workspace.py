@@ -3,12 +3,13 @@
 import pytest
 
 from esolangs import Language
+from esolangs.generation.grid import grid_area
 from esolangs.languages.b_tapemark.interpreter import _Machine
 from esolangs.languages.b_tapemark.proof_formulas import workspace
-from esolangs.languages.b_tapemark.tests.formulas import _workspace
+from esolangs.languages.b_tapemark.tests.formulas import _cells, _workspace
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
-from tests.support.witness_tables import asymmetric
+from tests.support.witness_tables import asymmetric, parity
 
 
 def _native_peak(source: str, table: str, n: int, row: int) -> int:
@@ -25,16 +26,16 @@ def _native_peak(source: str, table: str, n: int, row: int) -> int:
 def test_small_layouts(n: int) -> None:
     language = Language("B-tapemark")
     width = 1 << n
-    maximum = 0
+    maximum = area = 0
     for value in range(1 << width):
         table = f"{value:0{width}b}"
         source = language.generate(table).source
         peak = max(_native_peak(source, table, n, row) for row in range(width))
-        # One input: every nonconstant table counts, bounded by B, not W.
         assert peak <= _workspace(n, source)
         maximum = max(maximum, peak)
-    if n == 2:
-        assert maximum == _workspace(n, "")
+        area = max(area, grid_area(source))
+    assert maximum == _workspace(n, "")
+    assert area == _cells(n, "")
 
 
 @pytest.mark.parametrize("n", range(3, 9))
@@ -45,8 +46,8 @@ def test_small_projected_layouts(n: int) -> None:
     for mask in range(width - 1):
         table = "".join(str((row & mask).bit_count() % 2) for row in range(width))
         assert workspace(n, language.generate(table).source) < full
-    if n == 8:
-        assert workspace(n, language.generate("0" * (width - 1) + "1").source) < full
+    # Every nonconstant symmetric table paints the same counted staircase.
+    assert workspace(n, language.generate(parity(n)).source) < full
 
 
 def test_projected_ceiling_before_asymptotic_cutoff() -> None:
