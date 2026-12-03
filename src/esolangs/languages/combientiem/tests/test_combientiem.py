@@ -84,8 +84,8 @@ def test_name_limited_witness(nodes: int, monkeypatch: pytest.MonkeyPatch) -> No
         steps += 1
         written.sample(machine.workspace_snapshot())
     assert io.getvalue() == table[row]
-    assert len(source) == 13 * nodes + n + 33
-    assert steps == 10 * nodes + 7 * depth + n + 33
+    assert len(source) == 11 * nodes + n + 39
+    assert steps == 8 * nodes + 9 * depth + n + 39
     assert (
-        written.bits == 8 * (21 * nodes + n + 55) + (2 * (nodes + 11)).bit_length() + 2
+        written.bits == 8 * (17 * nodes + n + 61) + (2 * (nodes + 13)).bit_length() + 2
     )

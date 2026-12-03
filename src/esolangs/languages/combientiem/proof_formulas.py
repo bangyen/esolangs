@@ -16,8 +16,8 @@ def _name_capacity() -> int:
             for c in map(chr, range(0x21, sys.maxunicode + 1))
             if c not in _RESERVED
         )
-        - 2
-    )  # Both output leaves need names in every nonconstant program.
+        - 4
+    )  # Both output leaves and both macros need names.
 
 
 def layer_caps(n: int) -> list[int]:
