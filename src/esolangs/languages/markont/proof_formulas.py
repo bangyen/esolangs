@@ -178,75 +178,35 @@ def _size_bound(n: int) -> int:
     starts = [root]
     for parents in caps[:-1]:
         starts.append(starts[-1] + parents)
-    last = name_width(root + sum(min(2 * p, c + 1) for p, c in pairwise(caps)))
-
-    def layer(
-        d: int, parents: int, nodes: int, *, leaf: bool, relaxed: bool = False
-    ) -> int:
-        if not parents:
-            return 0 if not nodes and not leaf else -1
-        children = nodes + leaf
-        if not children or (children > 2 * parents and not relaxed):
-            return -1
-        if parents > children * (children - 1) + 2 * children + nodes:
-            return -1
-        x = name_width(d + 1)
-        widths = _width_counts(starts[d + 1], nodes)
-        if leaf:
-            widths[last] += 1
-        pairs = _priciest(_pair_prices(widths, x, last if leaf else 0), parents)
-        if not relaxed:
-            # Give every child the widest name, then deduct at least one
-            # occurrence per shorter child: each reachable name is referenced.
-            wide = max(widths)
-            uniform = _pair_prices(Counter({wide: children}), x, wide if leaf else 0)
-            deficit = sum(count * (wide - width) for width, count in widths.items())
-            pairs = min(pairs, _priciest(uniform, parents) - deficit)
-        own = sum(
+    leaf_rank = starts[-1]
+    size = 56 + 3 * name_width(n + 1) + 2 * name_width(root)
+    size += sum(count * (34 + 3 * w) for w, count in _width_counts(1, n).items())
+    for d, (parents, nodes) in enumerate(pairwise(caps)):
+        probe = name_width(d + 1)
+        size += sum(
             count * (33 + 3 * w)
             for w, count in _width_counts(starts[d], parents).items()
         )
-        sweeps = 66 + 6 * x + sum(count * (34 + 3 * w) for w, count in widths.items())
-        return own + pairs + sweeps + leaf * (58 + 3 * last)
-
-    setup = 56 + 3 * name_width(n + 1) + 2 * name_width(root)
-    setup += sum(count * (34 + 3 * w) for w, count in _width_counts(1, n).items())
-    upper = sum(
-        layer(d, p, c, leaf=True, relaxed=True)
-        for d, (p, c) in enumerate(pairwise(caps))
-    )
-    # A feasible path in the profile maximization supplies its lower bound.
-    # Each missing parent loses at least 36 chars of body and one distinct
-    # pair of at least 25 chars. All other terms fit their relaxed layers.
-    saturated = sum(
-        layer(d, p, c, leaf=c < 2 * p) for d, (p, c) in enumerate(pairwise(caps))
-    )
-    missing = (upper - saturated) // 61
-    # Every missing child position propagates down a doubling level.
-    # Work backward from the last level: two edges per remaining parent
-    # must cover at least the next level's minimum node count.
-    floors = [0] * len(caps)
-    for d in reversed(range(n)):
-        floors[d] = max(caps[d] - missing, (floors[d + 1] + 1) // 2)
-    if n > 22:
-        for d, (p, c) in enumerate(pairwise(caps)):
-            if floors[d] == p and floors[d + 1] == c and c == 2 * p:
-                upper -= layer(d, p, c, leaf=True, relaxed=True) - layer(
-                    d, p, c, leaf=False
-                )
-        return setup + upper
-    scores = {1: 0}
-    for d, cap in enumerate(caps[1:]):
-        following: dict[int, int] = {}
-        for parents, score in scores.items():
-            for nodes in range(floors[d + 1], min(2 * parents, cap) + 1):
-                price = max(
-                    layer(d, parents, nodes, leaf=leaf) for leaf in (False, True)
-                )
-                if price >= 0:
-                    following[nodes] = max(following.get(nodes, 0), score + price)
-        scores = following
-    return setup + scores[0]
+        widths = _width_counts(starts[d + 1], nodes)
+        if nodes == 2 * parents:
+            # Each edge introduces a distinct child.
+            pairs = parents * (46 + 2 * probe) + sum(w * k for w, k in widths.items())
+        else:
+            leaf = name_width(leaf_rank)
+            leaf_rank += 1
+            widths[leaf] += 1
+            prices = _pair_prices(widths, probe, leaf)
+            # Every shorter name must occur. At the transition this and
+            # the distinct-pair supply are jointly sharp (markont-size.md).
+            deficit = sum((leaf - w) * k for w, k in widths.items())
+            pairs = min(
+                _priciest(prices, parents),
+                parents * (46 + 2 * probe + 2 * leaf) - deficit,
+            )
+            size += 58 + 3 * leaf
+        size += pairs + 66 + 6 * probe
+        size += sum(count * (34 + 3 * w) for w, count in widths.items())
+    return size
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:

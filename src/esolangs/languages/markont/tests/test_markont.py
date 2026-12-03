@@ -107,3 +107,69 @@ def test_ordered_pairs_fill_every_low_sweep(n: int) -> None:
         steps += 1
     assert "O 1" in machine.io.getvalue().splitlines()
     assert steps == 12 * n + 11 + 2 * execution_terms(n, template.source)["C"]
+
+
+@pytest.mark.parametrize("n", range(1, 6))
+def test_single_letter_size_profiles(n: int) -> None:
+    from functools import cache
+
+    from esolangs.languages.markont.proof_formulas import level_caps, size_terms
+    from esolangs.languages.markont.tests.resource_witnesses import _size_table
+
+    caps = level_caps(n)
+
+    @cache
+    def upper(depth: int, parents: int) -> int:
+        if not parents:
+            return 0
+        best = 0
+        for nodes in range(min(caps[depth + 1], 2 * parents) + 1):
+            for leaf in (0, 1):
+                children = nodes + leaf
+                if not 1 <= children <= 2 * parents:
+                    continue
+                prices = (
+                    [50] * (children * (children - 1))
+                    + [38, 37] * children
+                    + [25] * nodes
+                )
+                if len(prices) >= parents:
+                    block = 36 * parents + sum(sorted(prices, reverse=True)[:parents])
+                    sweep = 72 + 37 * children + 61 * leaf
+                    best = max(best, block + sweep + upper(depth + 1, nodes))
+        return best
+
+    from esolangs.languages.markont.generator import markont
+
+    assert (
+        61 + 37 * n + upper(0, 1)
+        == size_terms(n, "")["S"]
+        == len(markont(_size_table(n)))
+    )
+
+
+@pytest.mark.parametrize("short", range(15))
+def test_transition_pair_cover(short: int) -> None:
+    from itertools import islice
+
+    from esolangs.languages.markont.tests.resource_witnesses import (
+        _pairs,
+        _transition_cover,
+    )
+
+    # Fifteen nonzero masks, with the width boundary at every possible rank.
+    wide = 15 - short
+    widths = [1] * short + [2] * wide
+    for parents in (8, 16, 32, 64, 128):
+        cover = _transition_cover(short, wide, parents)
+        seen = set(cover)
+        fill = (p for p in _pairs(widths, 1, 14) if p not in seen)
+        pairs = [*cover, *islice(fill, parents - len(cover))]
+        assert len(set(pairs)) == parents
+        assert all(i >= 0 and j >= 0 and i != j for i, j in pairs)
+        names = dict.fromkeys(i for pair in pairs for i in pair if i != 14)
+        assert list(names) == list(range(14))
+        assert any(14 in pair for pair in pairs)
+        excess = parents - wide * (wide - 1)
+        loss = sum(i < short for pair in pairs for i in pair)
+        assert loss == max(short, excess, 2 * excess - 2 * wide * short)
