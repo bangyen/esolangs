@@ -121,10 +121,14 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         extra: int = sum((width - 1) * 88**width for width in range(1, 64))
         tail = 10**40 - 3
         reads = (supply + tail + 1) // 2
-        if n >= reads:
-            # The attaining diagram uses every name; see the StackFlow proof.
-            return {"S": _tail_maximum(n, supply, extra, reads, tail)}
-        return {"S": _finite_ceiling(n, supply, extra)}
+        # Within six reads of the peak the clipped witness loses at most
+        # 18 characters, inside the 20-character exclusion margin.
+        used = min(reads, max(n, reads - 6))
+        ceiling = _tail_maximum(n, supply, extra, used, 2 * used - supply - 1)
+        if n >= reads - 6:
+            return {"S": ceiling}
+        # Padding to the first exact arity adds at least four per input.
+        return {"S": min(ceiling, _finite_ceiling(n, supply, extra))}
     caps = level_caps(n)
     rules = _rule_size(caps)
     for h in range(1, n - 1):

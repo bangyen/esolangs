@@ -98,3 +98,14 @@ heading and name prices above. Increasing b' by two gains at most
 243−3(d(b'+2)+d(b'+3)), with a further loss of two when d(b'+4)
 increases over d(b'+2). The gain stays positive up to 10^40−3,
 then is negative. This gives the stated maximum.
+
+**Arity cap.** At arity k−j for 0≤j≤6 truncate the tail to b−2j.
+The witness loses 3j characters after subtracting four times the arity.
+The sparse endpoint ceiling is more than 10^120 below the unrestricted
+witness. The dense exclusions above still apply: the remaining gap is
+at most 311+18=329, below the 331 lost at K−1 or by two missing rules,
+and below the 371 lost by one unused name. The surviving one- and
+two-run shapes are dominated at their own essential arity by the same
+tail construction. Its price increases up to k, so k−j reads attain the
+constrained maximum. For smaller arities, padding to k−6 bounds the
+normalized price by its value there.

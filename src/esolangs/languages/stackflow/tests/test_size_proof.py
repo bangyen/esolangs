@@ -105,3 +105,8 @@ def test_finite_name_ceiling_prices_copies_and_reads_together() -> None:
     assert bound == witness
     assert size_terms(k, "")["S"] == witness - 4 * (n - k)
     assert size_terms(n + 1, "")["S"] == bound + 4
+    for loss in range(1, 7):
+        # Dropping a read removes its four input characters and three
+        # from the normalized price while both tail widths stay at 40.
+        assert size_terms(k - loss, "")["S"] == size_terms(k, "")["S"] - 7 * loss
+    assert size_terms(k - 7, "")["S"] <= size_terms(k - 6, "")["S"] - 4
