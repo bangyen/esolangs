@@ -280,6 +280,8 @@ individual maxima cannot all occur together. Exact fenced ranges and
 current formulas live in the ledger. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
+- Bleh's all-one path can force two byte thunks per input and visit the
+  widest function name at every depth. [Workspace proof](proofs/bleh-workspace.md).
 - SMU's packed dictionary attains the size ceiling from ten inputs.
   [All-arity size proof](proofs/smu-size.md).
 - IEBEL's worst emitted size is 47, 74, 138 and 208 characters at one

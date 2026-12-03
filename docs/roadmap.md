@@ -7,7 +7,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 Close the 13 scaling bounds still labelled `at most`. Four other scaling
 bounds are labelled `worst` over a finite range: Bleh, Boolfuck, S*bleq
-and Subleq. Bleh also has a finite-range workspace proof.
+and Subleq.
 
 Derive exact emitted sizes for FRACTRAN, Nandypants and REFRACTRAN,
 whose ledger entries currently bound node counts or asymptotic growth.

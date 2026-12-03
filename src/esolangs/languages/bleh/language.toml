@@ -8,7 +8,7 @@ admitted = 2026-10-20T08:59:29-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "shared-node functions match their input; short nullary reads validate both Boolean bytes before returning; constants use a flat read/print block"
-definitions = ["B = per-level alias-price ceiling", "A = forced-cover loss", "P = parent loss", "R = ordered-pair loss"]
+definitions = ["B = per-level alias-price ceiling", "A = forced-cover loss", "P = parent loss", "R = ordered-pair loss", "V = peak control bits", "K = peak continuation bits"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 48, "1" = 49, "2" = 49, "3" = 50, "4" = 51, "5" = 52, "6" = 54, "7" = 56 }, source_units = 170 }
@@ -88,9 +88,11 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: C marks statement reads" }
 
 [resource_evidence.workspace]
-# Node IDs fit n+1 bits. The heap covers two byte thunks per matched read.
-expression = "128n+1+bit_sum(2n)+max(128,8max(floor((n+5)/5),1+digits(n-1))+max(16,bl(2n)+1))+max(105,8max(floor((n+5)/5),1+digits(n-1))+max(17,2bl(2n)+1))+bl(2n)+bl(n)"
-exact = [1, 2, 3, 4, 5, 6, 7]
+# The all-one path can visit the largest ID at every depth while forcing
+# two byte thunks per input. V and K price its control and continuation.
+expression = "128n+1+bit_sum(2n)+V+K+bl(2n)+bl(n)"
+source_terms = { names = ["V", "K"], provider = "esolangs.languages.bleh.tests.formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"

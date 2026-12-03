@@ -1,9 +1,10 @@
-"""Exact alias-priced diagram sizes and scoped workspace attainers."""
+"""Alias-priced diagram sizes and worst-path workspace."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
+from esolangs.generation.decision import saturated_residual_levels
 from tests.proofs._diagram_bounds import (
     capped_level,
     capped_loss,
@@ -108,6 +109,41 @@ def witness(n: int) -> str:
     return worst_diagram(n, ref, const(capped_level(n)))
 
 
+def largest_node_ids(n: int) -> Iterator[tuple[int, int]]:
+    """Largest nonconstant ID at each depth, from the last input to the root."""
+    top = 1
+    for depth in reversed(range(n)):
+        height = n - depth
+        count = 1 << depth
+        if height < depth.bit_length():
+            count = min(count, (1 << (1 << height)) - 2)
+        top += count
+        yield depth, top
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Peak control and continuation along the maximal fully matched path."""
+    control, continuation = 128, 105  # literal print and its argument frame
+    for depth, node in largest_node_ids(n):
+        name = 8 * _width(node)
+        address = max(1, (2 * depth).bit_length())
+        control = max(control, name + 8, name + address + 1)
+        continuation = max(continuation, name + 4 * address + 10)
+    return {"V": control, "K": continuation}
+
+
 def workspace_witness(n: int) -> str:
-    """A full forced-thunk path, then a literal print and its argument frame."""
-    return "1" * ((1 << n) - 2) + "01"
+    """The all-one row visits the last new nonconstant at every depth."""
+    if n < 3:
+        return "1" * ((1 << n) - 2) + "01"
+    width = 1 << saturated_residual_levels(n)
+    words = 1 << width
+    pairs = (1 << n) // (2 * width)
+    # Discover the nonconstant words in order, two per parent. Fill spare
+    # parents with distinct cyclic offsets, reserving the final decreasing pair.
+    chunks = list(range(1, words - 1))
+    for i in range(pairs - words // 2):
+        offset, left = divmod(i, words)
+        chunks.extend((left, (left + 2 + offset) % words))
+    chunks.extend((words - 1, words - 2))
+    return "".join(f"{word:0{width}b}" for word in chunks)
