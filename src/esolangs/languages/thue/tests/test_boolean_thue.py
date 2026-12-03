@@ -275,9 +275,9 @@ def test_a_constant_half_is_stored_once_and_stays_deterministic() -> None:
 
 
 def test_the_emissions_grow_by_a_line() -> None:
-    """Thue drops an ignored input's round, so it is measured on parity."""
+    """Flipping parity at row zero retains a full positional lookup."""
     sizes = [
-        len(thue("".join(str(row.bit_count() & 1) for row in range(2**n))))
+        len(thue("1" + "".join(str(row.bit_count() & 1) for row in range(1, 2**n))))
         for n in (8, 10, 12)
     ]
     assert (sizes[2] - sizes[1]) / (sizes[1] - sizes[0]) == 4.0

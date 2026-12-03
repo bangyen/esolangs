@@ -9,9 +9,21 @@ from esolangs.generation.lookup import (
     constant_output,
     majority_bias,
     packed_cells,
+    parity_and_outputs,
     prefix_counts,
     symmetric_outputs,
 )
+from tests.support.witness_tables import parity
+
+
+def test_qualified_profiles_cover_the_whole_table():
+    assert parity_and_outputs(parity(6), 6) is None
+    for n in (7, 11):
+        table = parity(n)
+        assert parity_and_outputs(table, n) == ("01" * n)[: n + 1]
+        flipped = table[:-2] + str(1 - int(table[-2])) + table[-1]
+        assert parity_and_outputs(flipped, n) is None
+        assert parity_and_outputs("0" * ((1 << n) - 1) + "1", n) == "0" * n + "1"
 
 
 def test_symmetry_is_invariant_under_every_input_permutation():

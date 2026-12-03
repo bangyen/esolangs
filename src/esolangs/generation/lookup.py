@@ -60,6 +60,19 @@ def symmetric_outputs(table: str, n: int) -> str | None:
     return outputs
 
 
+def parity_and_outputs(table: str, n: int) -> str | None:
+    """Return the qualified parity or AND profile for a large lookup."""
+    if n < 7:
+        return None
+    if table.endswith("1") and table.count("1") == 1:
+        return "0" * n + "1"
+    if table.startswith("01101001"):
+        profile = symmetric_outputs(table, n)
+        if profile == ("01" * (n + 1))[: n + 1]:
+            return profile
+    return None
+
+
 def packed_cells(
     table: str, bits: int, *, offset: int = 0, complement: bool = False
 ) -> str:

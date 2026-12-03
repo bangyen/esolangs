@@ -57,11 +57,11 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
 
 
 def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
-    """Size is exactly ``13T/2 + 2n + 3`` when every input matters, else less."""
+    """Size is exactly ``13T/2 + 2n + 3`` for the positional lookup."""
     for n in (1, 2, 3, 4, 8):
         rows = 2**n
         size = 13 * rows // 2 + 2 * n + 3
-        assert len(boolean.bitwise_cyclic_tag(_parity(n))) == size
+        assert len(boolean.bitwise_cyclic_tag("1" * (rows - 1) + "0")) == size
         assert len(boolean.bitwise_cyclic_tag("0" * rows)) < size
 
 

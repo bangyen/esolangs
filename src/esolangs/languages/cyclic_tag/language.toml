@@ -59,7 +59,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 433
+size = 40
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -67,7 +67,15 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 70917
+size = 72
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 41
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -78,6 +86,8 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 witnesses = "esolangs.languages.cyclic_tag.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
+# The popcount route banks at most n zeros. Its marker and continuation
+# cost no more than three extra steps after reading and walking.
 # AND's extra continuation wins from three inputs. Through n=6 a table
 # that keeps the padded index attains it; at n=7 a projection onto six
 # inputs does (64+n+3). From n=8 the blocks walk n+3+D+2B at Y=0,

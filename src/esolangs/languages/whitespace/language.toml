@@ -73,11 +73,31 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
 
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 103
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.whitespace.generator:whitespace_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 104
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.whitespace.generator:whitespace_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
 
 [resource_evidence.execution]
+# The popcount route removes the two squaring instructions per call.
+# The power and heap keys are at most 2^n, and the literal has at most
+# n+1 bits. A full-essential table with ones only at both endpoints
+# still attains all three bounds.
 # One inline step, or n calls each executing mark, nine steps and return.
 cases = [
     { through = 1, expression = "16" },

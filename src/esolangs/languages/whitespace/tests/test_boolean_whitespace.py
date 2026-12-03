@@ -64,6 +64,8 @@ def _check_power_steps() -> None:
     for n in (1, 2, 3, 5, 8):
         size = 1 << n
         tables = ["0" * (size - 1) + "1"]
+        if n >= 7:
+            tables.append("1" + "0" * (size - 2) + "1")
         # Every single essential position covers ignored reads before/after it.
         tables += [
             "".join(str((row >> (n - 1 - i)) & 1) for row in range(size))

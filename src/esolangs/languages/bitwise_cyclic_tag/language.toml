@@ -71,11 +71,29 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
 
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 132
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 132
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
 
 [resource_evidence.execution]
+# Each set bit banks three zeros. With n+1 cells the walk takes at most
+# 9n+5 commands and the stream holds at most 3n+1 bits.
 expression = "19T/4 + n + 2"
 exact = true
 arities = [3, 5]

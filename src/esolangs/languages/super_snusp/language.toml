@@ -72,7 +72,7 @@ construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 19876
+size = 136
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
@@ -80,7 +80,23 @@ construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 19875
+size = 136
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 78
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 78
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
@@ -90,6 +106,9 @@ version = 2
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 
 [resource_evidence.execution]
+# The popcount route uses one fewer command per read and at most n+1
+# literal bits. The accumulator holds at most n, and the table and
+# cursors are bounded by the positional lookup limits.
 expression = "digits(2^(T-1))+8n+19"
 exact = true
 arities = [1, 2, 3, 5, 6]

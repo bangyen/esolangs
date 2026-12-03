@@ -74,7 +74,23 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 585
+size = 193
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.thue.generator:thue_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 154
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.thue.generator:thue_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 154
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -84,6 +100,9 @@ version = 2
 construction = "esolangs.languages.thue.generator:thue_request"
 
 [resource_evidence.execution]
+# The popcount route reads and restores a marker n times, then prints.
+# At most n+3 symbols are live and the source is 38+10n+n(n+1)/2
+# characters, below the packed lookup bound from n=7.
 # Halving and returning across the survivors cost 2(T-1).
 # The marker work is 3n-1 before the final print. Through n=3 one
 # rule a row reads in 2n rewrites; constants take 2n+1. Packing adds
@@ -93,7 +112,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 # read costs three, including a fold's first read, and the fold's
 # discard costs one per stored entry plus a restore instead of
 # further sweeps. The shared route is admitted only below
-# 2T+2n-1 rewrites. Parity stays full and attains either case.
+# 2T+2n-1 rewrites. Flipping parity at row zero keeps the packed witness full.
 cases = [
     { through = 3, expression = "2n+1" },
     { through = 6, expression = "2T+3n-2" },

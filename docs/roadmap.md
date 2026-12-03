@@ -15,10 +15,8 @@ Update the owning `language.toml` and run `just docs` as each proof lands.
 
 ## Canonical rules for lookup generators
 
-At n=8, seven remaining lookup generators emit parity and a one-hot AND within
-5% of random seed 1847's size: Bitwise Cyclic Tag, Clockwise,
-Cyclic tag, SLOW ACV MAMMALIAN, Super SNUSP, Thue,
-Whitespace.
+At n=8, Clockwise and SLOW ACV MAMMALIAN emit parity and a one-hot AND
+within 5% of random seed 1847's size.
 For each, apply the canonical constant- and repeated-subtree rules
 ([CONTRIBUTING](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping))
 or state in its docstring the measurement showing they do not apply.

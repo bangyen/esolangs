@@ -11,16 +11,18 @@ state reached has one rule at one position), so the answer is reproducible
 unpinned, as the classics tests assert to ``n = 3`` under several draws.
 
 A constant half is stored once (:func:`_fold`, shorter from nine inputs) on
-every path.  From seven inputs every layout stores each entry pair as one symbol
+table layouts. From seven inputs those layouts store each entry pair as one symbol
 (``cdef``) that ``R`` expands on its first sweep left: four rules for half the
 table ([ablations.pair_packing]).
 
 Size:
     Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
     Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven; n=4
-    random 1847: 203 chars, n=10 random 1847: 735 chars, n=10 and: 585 chars
-    (constant half folded and packed). Constants use n+35 chars, 2n+1 rewrites
-    and 8(n+2)+bl(2n) written bits; narrow queues expand before reading.
+    random 1847: 203 chars, n=10 random 1847: 735 chars, n=10 and: 193 chars.
+    Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
+    Narrow queues expand before reading.
+    Parity and AND count set bits from seven inputs: n=8 parity: 154 chars,
+    n=8 and: 154 chars.
 
 Decisions:
     A named repeated block, expanded before lookup, saved 0% on random tables
@@ -37,7 +39,7 @@ from string import ascii_letters
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, parity_and_outputs
 from esolangs.generation.projection import _residual_ids, essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -189,6 +191,13 @@ def thue(truth_table: str, width: int | None = None) -> str:
     return _render(truth_table, width)
 
 
+def _count_ones(outputs: str, n: int) -> str:
+    """Read a queue and append one X per set bit before matching the count."""
+    rules = ["SR::=:::", "0::=R", "1::=RX"]
+    rules.extend(f"LR{'X' * i}E::=~{bit}" for i, bit in enumerate(outputs))
+    return "\n".join([*rules, "::=", "L" + "S" * n + "RE"])
+
+
 def _render(
     truth_table: str, width: int | None, *, tables: list[_Layout] | None = None
 ) -> str:
@@ -200,9 +209,16 @@ def _render(
         constant = _constant(n, bit, limit)
         if limit is None or n > 3 or grid_width(constant) <= limit:
             return constant
+    counted = None
+    if tables is None and (outputs := parity_and_outputs(truth_table, n)) is not None:
+        counted = _count_ones(outputs, n)
+        if limit is None or grid_width(counted) <= limit:
+            return counted
     if tables is None:
         tables = _tables(truth_table)
     layouts = [_thue_layout(*layout, width) for layout in tables]
+    if counted is not None:
+        layouts.append(counted)
     layouts.extend(
         shared
         for layout in tables

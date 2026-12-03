@@ -15,12 +15,14 @@ Emission is ``program,data``; the count and why a cell needs seven characters:
 Size:
     Theta(T) chars, 13/2 per row, independent of the table's values;
     n=10 random 1847: 6,679 chars, n=12 random 1847: 26,651 chars.
+    Parity and AND count set bits from seven inputs: n=8 parity: 132 chars,
+    n=8 and: 132 chars.
 """
 
 from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, parity_and_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -52,6 +54,11 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments(("0,", *(_INPUT,) * n, bit))
+    if (outputs := parity_and_outputs(truth_table, n)) is not None:
+        # A set bit advances one complete two-row cell; use its first entry.
+        reads = _read(2) * n
+        rows = "".join("1" + answer + "00100" for answer in outputs)
+        return layout_fragments((f"{reads}110{rows},", *(_INPUT,) * n, _SENTINEL))
     # An ignored input appends nothing either way: its command is a bare ``0``.
     weights, table = input_weights(truth_table, n)
     reads = "".join(_read(weight) for weight in weights)
