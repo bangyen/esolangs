@@ -107,21 +107,34 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts operand, return and variable peaks" }
 
 [resource_evidence.scaling]
-# A split costs more than a leaf under the fixed assignment. The
-# rank-r key uses 1+3bl(r) characters, and each input read/scaler adds
-# 23 more. Summing over the tree weights each key by its level width.
+# Give the result rank zero and the bit at height h rank h (1+3bl(h)
+# characters). The plain tree is always in the race; frequency sorting
+# can only shorten this assignment. An eight-row body costs at most 87
+# across all tables and incoming states. The full-tree budget charged
+# 127 (eight six-character writes and seven guards), saving 40 per octet.
+# Above an octet a split pays its key and three guard characters when
+# the right child ends with a closed guard. Otherwise that child emits
+# at most a write or bit copy (<= 4+3bl(h)), saving the three characters
+# for clearing the guard. Skipping equal halves only drops work.
+# This saves another three per upper split slot. Projection adds just
+# one read per ignored bit; the full-input envelope grows faster.
+# At n=5 the ceiling is 549. A skipped upper split loses an entire
+# octet allowance. A terminal right child saves over three even after
+# clearing the guard. Otherwise all four octets must cost >=86 to
+# beat 547. Just two masks qualify; their sixteen tuples emit <=546.
 cases = [
     { through = 1, expression = "52" },
     { through = 2, expression = "102" },
     { through = 3, expression = "181" },
     { through = 4, expression = "314" },
-    { expression = "13T+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+2" },
+    { through = 5, expression = "547" },
+    { expression = "61T/8+24n+3((n+1)bl(n)-2^bl(n)+1)+3weighted_bit_sum(n)+5" },
 ]
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=1..4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=1..5" }
 
 [semantic_evidence]
 version = 1

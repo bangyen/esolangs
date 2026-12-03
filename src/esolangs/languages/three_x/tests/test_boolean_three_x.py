@@ -9,10 +9,13 @@ import esolangs
 from esolangs.languages.three_x import generator as boolean
 from esolangs.languages.three_x.generator import (
     _constant,
+    _Emitter,
     _gain,
+    _Kind,
     _shared_blocks,
     _three_x_emit,
     _three_x_ordered,
+    _Top,
 )
 from esolangs.languages.three_x.tests.formulas import _key
 from esolangs.runtime.io import ScriptedIO
@@ -208,6 +211,31 @@ def test_three_x_keys_fit_their_bound() -> None:
     """K(i) covers the 41 first keys, every key through n = 20."""
     for i in range(1, 42):
         assert state_bits(_evaluate(_constant(i - 1)), {}) <= _key(i), i
+
+
+def test_plain_octet_body_ceiling() -> None:
+    largest = 0
+    contenders = set()
+    for mask, state, top in itertools.product(range(256), ("", "0", "1"), _Top):
+        emitter = _Emitter(f"{mask:08b}", [0, 1, 2], ())
+        emitter.top = top
+        emitter.build(0, 8, 0, (state,))
+        cost = 0
+        for piece in emitter.pieces:
+            if piece.kind is _Kind.TEXT:
+                cost += len(piece.text)
+            elif piece.kind is _Kind.RESULT:
+                cost += 1
+            else:
+                assert piece.kind is _Kind.BIT
+                cost += len(_constant(3 - piece.depth))
+        largest = max(largest, cost)
+        if cost >= 86:
+            contenders.add(f"{mask:08b}")
+    assert largest == 87
+    assert len(contenders) == 2
+    finalists = itertools.product(contenders, repeat=4)
+    assert max(len(boolean.three_x("".join(parts))) for parts in finalists) == 546
 
 
 @pytest.mark.parametrize(

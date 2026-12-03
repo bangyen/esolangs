@@ -18,4 +18,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
             for a, b, c, d in product((False, True), repeat=4)
         )
         return (table,)
+    if n == 5:
+        return ("01101001" + "10011000" * 2 + "10001001",)
     return ()
