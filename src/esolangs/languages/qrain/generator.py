@@ -1,4 +1,4 @@
-"""Qrain Boolean program generator: a flag-dispatched decision tree on queues.
+"""Qrain Boolean programs from a flag tree or a word of answer flags.
 
 Input ``k`` is read by ``,`` into cell ``2k`` as the queue ``b,0,0,0,1,1,0,0``
 (the ASCII ``0``/``1``, low bit first) and its flag is cell ``2k + 1``; the
@@ -19,8 +19,8 @@ Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.
 
 Size:
-    O(T): at most 19 characters a node, trips to R summing to 10T; shared
-    forms reuse level flags within the command budget; n=4 parity: 278 chars.
+    O(T) characters. A prefix can mark one word for a shared suffix to read
+    ([ablations.word_flags_20261203]); n=4 parity: 193 chars.
     Constants: n+10-2b characters and commands, b the answer.
 
 Decisions:
@@ -37,6 +37,7 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import repeated_block, repeated_blocks
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
+from esolangs.languages.qrain.lookup import shorter_lookup
 from esolangs.runtime._program import Program
 
 
@@ -114,7 +115,8 @@ def qrain(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         low = "+" if bit == "1" else "++-"
         return ",>" + "," * (n - 1) + ">" + low + ".<<-."
-    return in_input_order(truth_table, _qrain_ordered)
+    tree = in_input_order(truth_table, _qrain_ordered)
+    return shorter_lookup(truth_table, n, tree) if n >= 2 else tree
 
 
 def qrain_request(request: GenerationRequest) -> Program:

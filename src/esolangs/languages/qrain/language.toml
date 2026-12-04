@@ -10,17 +10,19 @@ admitted = 2026-10-29T22:17:36-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "each input byte is read onto its own queue and tested in place by a flag-dispatched decision tree; repeated residuals defer through level flags; the first byte splits into a test bit and a fixed seven-bit tail that completes the answer byte"
+qualification = "shared flag trees race a prefix that writes one word of answer flags; the suffix addresses a flag pair and supplies the ASCII tail"
+
+definitions = ["F = exact character count from the [word layout](qrain-size.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 74, "5" = 74, "6" = 81, "7" = 89 }, source_units = 94 }
 "00001100" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 90, "5" = 90, "6" = 85, "7" = 85 }, source_units = 100 }
-"00110110" = { commands_by_row = { "0" = 59, "1" = 59, "2" = 71, "3" = 71, "4" = 88, "5" = 96, "6" = 103, "7" = 102 }, source_units = 143 }
+"00110110" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 107, "3" = 105, "4" = 102, "5" = 108, "6" = 114, "7" = 106 }, source_units = 136 }
 "0110" = { commands_by_row = { "0" = 48, "1" = 56, "2" = 74, "3" = 73 }, source_units = 97 }
-"01101001" = { commands_by_row = { "0" = 70, "1" = 78, "2" = 85, "3" = 84, "4" = 100, "5" = 99, "6" = 91, "7" = 99 }, source_units = 175 }
-"0110100110010110" = { commands_by_row = { "0" = 96, "1" = 104, "2" = 111, "3" = 110, "4" = 108, "5" = 107, "6" = 99, "7" = 107, "8" = 127, "9" = 126, "10" = 118, "11" = 126, "12" = 121, "13" = 129, "14" = 136, "15" = 135 }, source_units = 278 }
-"1101001101101101" = { commands_by_row = { "0" = 101, "1" = 101, "2" = 99, "3" = 107, "4" = 85, "5" = 85, "6" = 97, "7" = 97, "8" = 115, "9" = 123, "10" = 130, "11" = 129, "12" = 126, "13" = 126, "14" = 124, "15" = 132 }, source_units = 234 }
-"11111110" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 68, "3" = 68, "4" = 93, "5" = 93, "6" = 103, "7" = 102 }, source_units = 137 }
+"01101001" = { commands_by_row = { "0" = 101, "1" = 93, "2" = 97, "3" = 103, "4" = 100, "5" = 106, "6" = 112, "7" = 104 }, source_units = 134 }
+"0110100110010110" = { commands_by_row = { "0" = 115, "1" = 107, "2" = 111, "3" = 117, "4" = 114, "5" = 120, "6" = 126, "7" = 118, "8" = 112, "9" = 118, "10" = 124, "11" = 116, "12" = 127, "13" = 119, "14" = 123, "15" = 129 }, source_units = 193 }
+"1101001101101101" = { commands_by_row = { "0" = 102, "1" = 102, "2" = 114, "3" = 106, "4" = 117, "5" = 115, "6" = 113, "7" = 113, "8" = 117, "9" = 109, "10" = 113, "11" = 119, "12" = 116, "13" = 116, "14" = 128, "15" = 120 }, source_units = 185 }
+"11111110" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 99, "5" = 99, "6" = 103, "7" = 109 }, source_units = 133 }
 
 [ablations]
 archive_refs = [
@@ -51,7 +53,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 278
+size = 193
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.qrain.generator:qrain_request"
@@ -80,17 +82,14 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks on a feasible queue route" }
 
 [resource_evidence.scaling]
-# Four-row prices and the sharing allowance are derived in docs/proofs/qrain-size.md.
-cases = [
-    { through = 17, expression = "F" },
-    { expression = "⌊(267T+808)/20⌋+15n" },
-]
+# Opposite word endings and one fewer set bit attain the two-polarity average.
+expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.qrain.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤17)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
@@ -99,3 +98,16 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/qrain/tests/oracle_checks.py::check_raw_qrain",
 ]
+
+
+[ablations.word_flags_20261203]
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 5779 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.qrain.generator:qrain_request"
+notes = "Prefix branches set the flags for one word. A shared suffix walks between pairs; either initial result is possible. Four random seeds per arity save 44.2% at seven inputs, 43.9% at eight, 53.8% at eighteen and 53.3% at nineteen. The tree retains seventeen-input AND at 402 characters against 849. Of 256 three-input tables, 167 shrink; totals change from 34181 to 31462 characters and 162868 to 180558 commands. Seed 1847 at ten inputs drops from 10677 to 5779 characters. All 1024 rows agree; peaks change from 302 to 266 commands and from 154 to 231 written bits."
