@@ -255,35 +255,50 @@ inputs also loads all $n$ bits before removing any. Its register and
 dump flag change, and the distinct setters, removals and entry commands
 above put its halt cursor at least as far out.
 
-Above six inputs a projected bank can discard ignored inputs during the
-load. At 16 inputs repeat the following 256-bit table 256 times, reading
-the hexadecimal digits most significant first. On the all-zero row the
-default bank uses 19 written bits; constant zero uses 24.
-The exact workspace minimum beyond six inputs remains open.
+At seven and eight inputs constant zero attains 14 and 15 bits.
+From nine through eighteen the minimum is 16 bits. Repeat the
+64-bit word `9d53bc2ea7486ff7` (hexadecimal, most significant bit
+first) over the last six inputs. At each of these arities the default
+generator selects the six-input bank, and row zero attains 16 bits.
 
-`4f18846251d514a7dea81559ddca9fcc9ac5ab6e7537aa20f16a1918ea88d9cf`
+For the finite lower bound, trees and constants have the same floor
+as before. A bank keeping $m$ inputs holds all $m$ bits after loading
+and changes the register and dump flag. Its halt cursor is the command
+count. In the generator's `Banks(n,m,*bank_bits(m),0).end`, setting
+the dictionary block count to zero gives a lower bound on this count:
+each actual block adds four commands. For each $7\le n\le18$ the
+minimum of $m+2+b(\mathrm{end})$ over $6\le m\le n$ is 16, where
+$b$ denotes bit length.
 
-For every arity the minimum workspace is $\log_2 n+O(1)$ bits. Every
-layout executes the distinct setters, so its halt cursor alone costs
-at least the bit length of $2n$.
+For every $n\ge9$ the exact minimum is $8+b(5n+101)$. Six kept
+inputs give one selector bit, one suffix bit and no dictionary blocks,
+hence exactly $5n+101$ commands. On row zero the six-input witness
+takes selector rank zero. Its single sentinel replaces the consumed
+selector bit, so the deque peaks at six. For $19\le n\le96$, the same
+finite bank lower-bound calculation above gives $8+b(5n+101)$. From
+$n=97$ onward, $5n+101\le2(3n+2)$, so the distinct-command floor
+$m+2+b(3n+2)$ suffices for every bank with $m\ge7$. Trees and
+constants retain all $n$ bits.
 
-For the matching upper bound use the last six inputs. If the first
-of these six is zero, return the second; otherwise return the parity
-of the last four. All six are essential. In the projected bank each
-ignored leading input costs 25 source characters including separators
-(`PUSH`, its setter, and two POPs). It temporarily adds two bits to
-the deque and restores the preceding state. The remaining bank has a
-fixed command count, apart from the five commands per ignored input.
-Only a fixed number of jump operands widen, so the source length is
-$25n+O(\log n)$. The cursor costs $\log_2 n+O(1)$ bits and the deque,
-register and dump flag cost a bounded number.
+It remains to show that the projected bank wins the default size
+comparison above eighteen. At 18 and 19 inputs the competing trees
+have lengths 1198 and 1217. Adding two ignored leading inputs preserves
+the alternating mask on the last six and adds two setters (24 characters)
+and two EJECTs (12 characters). The word has both aligned pairs
+`00` and `11`, so both constant leaf bodies are emitted, each gaining
+two POPs (16 more characters total). Jump addresses can only widen.
+Thus at $n$ inputs the tree length is at least $T=1198+26(n-18)$
+for even $n$, or $T=1217+26(n-19)$ for odd $n$.
 
-This bank wins the default size comparison for all sufficiently large
-$n$. The tree spends 12 characters per setter and six per leading
-ignored level's EJECT. Both constant subtrees occur above the last
-level in the first arm, even after complementing alternating input
-positions. Thus both leaf bodies are emitted, each with $n+1$ POPs
-at four characters apiece. The tree costs at least $26n-O(1)$.
-The full bank requires a POP and GOTO for each of $2^{n-s}$ words,
-where its suffix width $s\le\lfloor\log_2 n\rfloor$. This also
-exceeds the projected source length eventually.
+For $19\le n\le500$, emit the projected bank with the stated word
+and the last six positions and compare its character count to $T$;
+each is strictly shorter. For $n\ge500$ its length is at most
+$1120+25(n-18)+55(d-1)$, where $d$ counts decimal digits of
+$5n+101$. The 18-input bank has 1120 characters and 55 jumps.
+Each added ignored load costs 25 characters, and each address gains
+at most $d-1$ digits. Since $5n+101<10^{n/100}$ for $n\ge500$
+(the ratio increases in favor of the exponential), $d-1<n/100$,
+so this upper bound is below $T$. Finally the full bank requires
+at least $11\cdot2^n/n$ characters for its prefix words, since the
+suffix width is at most $\lfloor\log_2 n\rfloor$. This exceeds $T$
+from 19 onward. Thus neither competing layout displaces the witness.

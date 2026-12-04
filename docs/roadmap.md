@@ -8,7 +8,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 [1-866-025-4037](proofs/phone-profile.md#best-case-bounds),
 [6-5](proofs/6-5-best-case.md), [B-tapemark](proofs/b-tapemark-best-case.md),
 [Back](proofs/back-best-case.md), [Backstroke](proofs/backstroke-best-case.md), [Befunge and Fish](proofs/befunge-fish-best-case.md), [BFStack](proofs/bfstack-best-case.md),
-[Blindfolded Arithmetic, Chicken and Fargo](proofs/whole-input-best-case.md), [brainfuck](proofs/brainfuck-size.md#best-case-bounds), [Bruijndejx](proofs/bruijndejx-size.md#best-case-bounds), [BrainIf](proofs/brainif-size.md#best-case-bounds), [Caballo](proofs/caballo-best-case.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md#best-case-bounds), [Container](proofs/container-size.md#best-case-bounds), [FALSE](proofs/false-best-case.md), [Forbin](proofs/forbin-size.md#best-case-bounds), [CreativeScript v2](proofs/creativescript-v2-best-case.md),
+[Bitdeque](proofs/bitdeque-size.md#best-case-bounds), [Blindfolded Arithmetic, Chicken and Fargo](proofs/whole-input-best-case.md), [brainfuck](proofs/brainfuck-size.md#best-case-bounds), [Bruijndejx](proofs/bruijndejx-size.md#best-case-bounds), [BrainIf](proofs/brainif-size.md#best-case-bounds), [Caballo](proofs/caballo-best-case.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md#best-case-bounds), [Container](proofs/container-size.md#best-case-bounds), [FALSE](proofs/false-best-case.md), [Forbin](proofs/forbin-size.md#best-case-bounds), [CreativeScript v2](proofs/creativescript-v2-best-case.md),
 [FRACTRAN](proofs/fractran-size.md#best-case-bounds), [REFRACTRAN](proofs/refractran-size.md#best-case-bounds), [Dimensional](proofs/dimensional-best-case.md), [Emblema](proofs/emblema-best-case.md), [Eval and Underload](proofs/eval-underload-best-case.md), [Globe](proofs/globe-best-case.md), [Hot](proofs/hot-profile.md#best-case-bounds),
 [INTERCAL](proofs/intercal-size.md#best-case-bounds), [IEBEL and Quassaunt](proofs/quassaunt-iebel-best-case.md), [kxgxyo](proofs/kxgxyo-best-case.md), [Kiss](proofs/kiss-profile.md#best-case-bounds),
 [Retrograde](proofs/retrograde-best-case.md), [Lorry](proofs/lorry-best-case.md), [Markont](proofs/markont-size.md#best-case-bounds), [Minsky Swap](proofs/minsky-swap-resources.md#best-case-bounds),
@@ -25,8 +25,6 @@ Its best-case workspace is linear, with exact minima through 205 inputs.
 [Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
 [Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
 and an exact workspace minimum through three inputs.
-[Bitdeque](proofs/bitdeque-size.md#best-case-bounds) has exact size and execution minima
-and best-case workspace of $\log_2 n+O(1)$ bits, exact through six inputs.
 [Flipscript](proofs/flipscript-size.md#best-case-bounds) has an exact size minimum
 and exact execution and workspace minima through 137 inputs.
 [Decleq](proofs/decleq-size.md#best-case-bounds) has an exact execution minimum
