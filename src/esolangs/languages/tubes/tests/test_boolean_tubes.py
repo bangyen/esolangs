@@ -21,7 +21,4 @@ def test_the_diagram_shares_subtables() -> None:
     assert isinstance(program, esolangs.ProgramArtifact)
     assert grid_area(str(program.source)) == 192
     assert evaluate_generated("Tubes", table) == table
-
-
-def test_the_diagram_reads_the_analysis() -> None:
     assert_analysis_complement("Tubes", "subtree_ids", "01")

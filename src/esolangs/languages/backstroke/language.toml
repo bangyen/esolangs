@@ -5,10 +5,6 @@
 backlinks = 0
 admitted = 2026-12-02T18:00:00+00:00
 
-[catalogue]
-folding_constant = "both halves pass the same deeper routers at fixed offsets, so a constant half keeps all its entries; only a constant whole table folds"
-sharing_exempt = "instructions are only moved, never copied: each router keeps one half of the table and no instruction can stand for a subtable elsewhere"
-
 [ablations]
 version = 1
 archive_context = {}
@@ -72,7 +68,7 @@ witnesses = "esolangs.languages.backstroke.tests.resource_witnesses:resource_tab
 [resource_evidence.execution]
 # A read input and its router take a step each; an ignored input and its
 # two nops three.  Then the halt and the print: one read input, the last,
-# is worst.
+# is worst.  A shared diagram takes an input and a router per depth.
 expression = "3n + 1"
 exact = true
 arities = [1, 2, 3, 5, 6]
@@ -84,9 +80,11 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # Permutations preserve payload. Replacing ignored slots by routers can
 # only increase later IDs; restoring projected bits increases the row
 # index and table length. All-essential runs finish at 3n + row.
+# From n=4 the witnesses' diagrams ship: a lone minority leaves two
+# subtables a level, so W is exact through n=3 and a bound beyond.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.backstroke.proof_formulas:workspace_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
@@ -95,9 +93,11 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 [resource_evidence.scaling]
 # Adding an essential input replaces nops by longer routers, lengthens
 # earlier high routers and doubles the entries. All but one can be long.
+# Only a lone-zero table has T-1 long entries, and from n=4 its two
+# subtables a level ship as a shorter diagram: exact through n=3.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.backstroke.proof_formulas:size_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
@@ -112,3 +112,15 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 "0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 193 }
 "1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 328 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 139 }
+
+[ablations.shared_subtables]
+kind = "replay"
+baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
+witness = { arity = 5, rule = "random", seed = 104 }
+source = { before = 594, after = 591, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+notes = "Canonical repeated-subtree rule: instructions move but never copy, so each subtable of the quasi-reduced diagram (subtree_ids) keeps one router pair in its depth's block. Reaching x_d the node's pair follows it; the router running permutes [self, other, the next depth's pairs, x_(d+1)] into [other, unused pairs, self, x_(d+1), child's pair], carrying the pointer onto x_(d+1) with the rest behind it; the last routers move the 0 entry behind themselves for 1. A router lists 2k + 3 indices for k subtables a depth below. Races the halving and counted builds on characters, ties to them. Means vs the baseline (seed 1847+n, 20 tables; narrow 8 from notes/narrow-scan-20261203): narrow n=4/5/6/7/8/10 -4.5/-21.6/-37.3/-58.4/-75.1/-91.3%, 2n-one sparse 0 through n=8 and -27.9% at n=10, random 0; 0 larger. Few rule witnesses qualify (random 5/104 alone among seeds 1..299 at n=2..8). Added state: none. Script: notes/backstroke-shared-20261204/check_gen.py."
