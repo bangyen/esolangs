@@ -14,7 +14,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 [Markont](proofs/markont-size.md#best-case-bounds), [Minsky Swap](proofs/minsky-swap-resources.md#best-case-bounds),
 [Nandypants](proofs/nandypants-best-case.md), [Q-BAL](proofs/q-bal-best-case.md), [Smallfuck](proofs/smallfuck-size.md#best-case-bounds), [Sonata](proofs/sonata-best-case.md),
 [Subleq and S*bleq](proofs/subleq-best-case.md), [/// and Thue](proofs/slashes-thue-best-case.md),
-[Super SNUSP](proofs/super-snusp-best-case.md), [Turing Code](proofs/turing-code-size.md#best-case-bounds) and [Whitespace](proofs/whitespace-best-case.md)
+[StackFlow](proofs/stackflow-size.md#best-case-bounds), [Super SNUSP](proofs/super-snusp-best-case.md), [Turing Code](proofs/turing-code-size.md#best-case-bounds) and [Whitespace](proofs/whitespace-best-case.md)
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
