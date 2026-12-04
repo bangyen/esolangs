@@ -239,3 +239,14 @@ $14+S(n-12)$ frame bits and two line-cursor bits. The frame peak is
 the descent through the ignored ANDs with five fixed bits, the
 eight-bit outer OR location and the one-bit literal zero location.
 Thus the lower and upper bounds differ by one bit at 40 through 48 inputs.
+
+For $49\le n\le54$, replace the packed term in the lower bound by
+$$\min_{13\le m\le15}\max(19+S(n-m),224+8(m-13)).$$
+Sample the next instruction, the descent to the digit literal. Its
+location 3 adds two bits while both copies of the product remain live.
+Every selector OR now follows at least 69 ignored-prefix nodes, so
+its location costs at least seven bits. There are $m-5$ levels, each
+also holding a guard or a saved zero. This adds at least eight bits
+to the preceding 214-bit floor, plus eight per level beyond eight.
+Thus the one-bit interval extends through 50 inputs, where it is
+681 to 682 bits.
