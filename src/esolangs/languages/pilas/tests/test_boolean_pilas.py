@@ -18,7 +18,7 @@ def test_every_row_prints_its_answer() -> None:
             _check_constants()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 24034
+            assert three_input_corpus_size("Pilas") == 23738
 
         class ReadFirstIO(ScriptedIO):
             inputs = n

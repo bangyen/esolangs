@@ -7,7 +7,7 @@ admitted = 2026-10-27T10:54:26+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "—"
+qualification = "a symmetric table sums its bits and one equality test per count prints that output"
 
 [catalogue]
 sharing_exempt = "no names or jumps across lines: code runs once per place it is written"
@@ -17,10 +17,10 @@ sharing_exempt = "no names or jumps across lines: code runs once per place it is
 "00001100" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 79, "5" = 79, "6" = 79, "7" = 79 }, source_units = 64 }
 "00110110" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 55, "3" = 55, "4" = 93, "5" = 93, "6" = 117, "7" = 117 }, source_units = 78 }
 "0110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 71, "3" = 71 }, source_units = 46 }
-"01101001" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 117, "3" = 117, "4" = 117, "5" = 117, "6" = 93, "7" = 93 }, source_units = 114 }
-"0110100110010110" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 163, "3" = 163, "4" = 163, "5" = 163, "6" = 139, "7" = 139, "8" = 163, "9" = 163, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 163, "15" = 163 }, source_units = 250 }
+"01101001" = { commands_by_row = { "0" = 107, "1" = 111, "2" = 111, "3" = 107, "4" = 111, "5" = 107, "6" = 107, "7" = 111 }, source_units = 92 }
+"0110100110010110" = { commands_by_row = { "0" = 135, "1" = 139, "2" = 139, "3" = 135, "4" = 139, "5" = 135, "6" = 135, "7" = 139, "8" = 139, "9" = 135, "10" = 135, "11" = 139, "12" = 135, "13" = 139, "14" = 139, "15" = 135 }, source_units = 116 }
 "1101001101101101" = { commands_by_row = { "0" = 163, "1" = 163, "2" = 139, "3" = 139, "4" = 101, "5" = 101, "6" = 101, "7" = 101, "8" = 139, "9" = 139, "10" = 163, "11" = 163, "12" = 163, "13" = 163, "14" = 139, "15" = 139 }, source_units = 214 }
-"11111110" = { commands_by_row = { "0" = 79, "1" = 79, "2" = 79, "3" = 79, "4" = 117, "5" = 117, "6" = 117, "7" = 117 }, source_units = 102 }
+"11111110" = { commands_by_row = { "0" = 111, "1" = 111, "2" = 111, "3" = 111, "4" = 111, "5" = 111, "6" = 111, "7" = 107 }, source_units = 94 }
 
 [ablations]
 archive_refs = [
@@ -56,7 +56,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 250
+size = 116
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"

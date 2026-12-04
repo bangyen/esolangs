@@ -15,10 +15,10 @@ Update the owning `language.toml` and run `just docs` as each proof lands.
 
 ## Counted symmetric tables
 
-Six generators give a symmetric table, whose output depends only on
+Five generators give a symmetric table, whose output depends only on
 how many inputs are set, no saving over a random one. At n=8 symmetric
 tables average at least 0.95x random, and grow at least 2.5x from n=6:
-Monotonic Boolfuck, Pilas,
+Monotonic Boolfuck,
 kxgxyo, !dragon!eater!67!loves!eating!children!,
 Retrograde and Eval. For each, race a route indexed
 by the set-input count (`counted_outputs`) against the shipped build,
