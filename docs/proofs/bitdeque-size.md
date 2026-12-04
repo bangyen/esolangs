@@ -225,3 +225,40 @@ In direct form at least one literal is absent above the bottom, forcing at
 least $R-2$ missing general bodies. Before these missing bodies are counted,
 its bound is already $4n-11+3d$ below the general bound. This difference
 and the saved bodies cover $D$ since $a+2b\le3d$ and $a+b\le12+d$.
+
+## Best-case bounds
+
+Constant zero takes $16n+8$ characters and $3n+2$ commands before the
+post-halt dump, both exact minima. Every row executes $n$ two-command
+setters, $n+1$ POPs and a PUSH. The extra POP on the empty deque resets
+the register to zero. Including trailing spaces, each setter costs
+12 characters and each POP four; the final PUSH costs four.
+
+Every nonconstant program executes each setter once. They push $n$
+bits in total and the final deque holds one bit, so at least $n-1$
+POP or EJECT commands must also execute. These removals occupy distinct
+source positions: tree edges descend through residuals to one leaf;
+a bank visits its load, selector, prefix and word levels once before
+the final handler. The tree's return trampoline repeats no removal.
+The tree additionally executes its entry GOTO, INVERT and second GOTO;
+the bank executes INVERT, the load GOTO and the load's INVERT.
+This gives at least $3n+2$ commands. In source, the setters with their
+separators and the removals contribute at least $12n+4(n-1)$ characters
+(counting one trailing space per token before subtracting the last).
+The fixed entry alone contributes more than the remaining 13 characters.
+
+Through six inputs the workspace minimum is
+$n+2+\operatorname{bitlength}(3n+2)$ written bits. On constant zero the
+deque peaks at $n$ bits, the register flips, the halt cursor equals
+$3n+2$, and the dump writes one flag. Every competing layout through six
+inputs also loads all $n$ bits before removing any. Its register and
+dump flag change, and the distinct setters, removals and entry commands
+above put its halt cursor at least as far out.
+
+Above six inputs a projected bank can discard ignored inputs during the
+load. At 16 inputs repeat the following 256-bit table 256 times, reading
+the hexadecimal digits most significant first. On the all-zero row the
+default bank uses 19 written bits; constant zero uses 24.
+The exact workspace minimum beyond six inputs remains open.
+
+`4f18846251d514a7dea81559ddca9fcc9ac5ab6e7537aa20f16a1918ea88d9cf`
