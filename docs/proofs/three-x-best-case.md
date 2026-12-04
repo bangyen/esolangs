@@ -79,5 +79,39 @@ three bits in addition to the twelve-bit initialization peak. Skipping
 both leaves the whole payload for the output suffix, whose pushes add
 at least six operand bits in either decoder.
 
-Beyond 26 inputs the workspace minimum remains open. At 27 the OR tree
-is shorter than this lookup.
+The same lower bound holds through 30 inputs. From 27 through 30,
+use table `1011` on the last two inputs, again on the all-zero row.
+It has the same lookup length and component peaks as OR, but its tree
+costs $n+96$, keeping the lookup shorter through 30.
+
+At 31, 32 and 33 inputs the minima are respectively 39, 40 and 41 bits.
+XOR of the last two inputs on the all-zero row has a $3n+33$ lookup
+against an $n+100$ tree. Its two zeros and two threes occupy ten bits;
+the output suffix adds six. The bindings cost ten bits and both guards
+are skipped, giving $26+\operatorname{bl}(3n+33)+\operatorname{bl}(2n-1)$.
+
+To see the extra operand bit is necessary, count the two-input sources
+and add one tree character or three lookup characters per ignored input.
+The only two-essential-input payloads costing nine bits are the four
+tables with three ones. In order `0111`, `1011`, `1101`, `1110`, their
+tree lengths are $n+87,n+96,n+84,n+90$. Each beats the $3n+34$ lookup
+from 31 inputs, regardless of the positions of the two reads. Every
+remaining two-input payload costs at least ten bits. Skipping both guards
+therefore needs at least sixteen operand bits at output. Entering one
+charges at least four return-address bits (the opener follows the
+six-character initializer and the payload) alongside the twelve-bit
+operand peak. With more essential inputs the payload already costs
+at least sixteen bits.
+
+Every eligible lookup uses at least $3n+32$ characters: two essential
+reads of weights one and two with a nonconstant four-entry payload give
+that minimum, and further essential reads only enlarge it. This has
+the same bit length as $3n+33$ at all three arities. With ignored inputs
+add the ten binding bits; without them the payload alone exceeds the
+bound. A tree with two or more essential reads uses at least seven
+instruction bits (two scales plus the reads), nineteen operand bits and
+eight binding bits. A constant or single-essential-input tree already
+retains at least $n-1$ rational inputs.
+
+Beyond 33 inputs the workspace minimum remains open. At 34 the XOR
+tree is shorter than its lookup.
