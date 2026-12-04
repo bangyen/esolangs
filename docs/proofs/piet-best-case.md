@@ -926,3 +926,38 @@ all surviving payloads gives packed area strictly below $3(t-1)$ at
 every arity in the range. At $(153,361)$ the summed-product ceiling
 is 1,032 codels against a flat 1,080. The triple witness attains the
 step bound on row zero at all 22 arities.
+
+**Minimum workspace is 34 bits at 143–148 inputs and 35 bits at
+149–159.** For two consecutive full intermediate lanes of a majority
+read prefix, repeat the color-difference test at widths 24 through 27.
+Enumerate alternating reads and either pops or adds, in both alignments
+and travel directions. Try every incoming phase, including the second
+landing codel for an eastward lane at the first phase as above. No pair
+forbids all eighteen translations at any of the four widths. Hence every
+such transition fits at spacing one, including after a successful turn.
+
+For each majority payload $t=2n+6+2\lfloor m/2\rfloor+f$ use
+$C=\lfloor\sqrt t\rfloor+5$. Payloads below 361 already pack.
+Count adjacent full intermediate lanes whose second lane ends by
+operation $2n-1$. Subtract all but two of these transitions from the
+height ceiling $2L+2$: only the two comparisons touching the unpaired
+first retained read can be lost. The resulting packed area is strictly
+below $3(t-1)$ throughout. For literal products check
+$2n+3\le t\le2n+\lfloor(n+1)/2\rfloor+4$ with the preceding
+width-24 direct-pair and summed consecutive-turn bounds at 361–399
+and the three intermediate-lane ceilings elsewhere. Every flat strip
+loses. Constants have an ordinary read/pop prefix and the lookup
+workspace floors above still apply.
+
+Minimizing the packed position bound $B(t,C)$ through $4n+10$ gives
+nine at 143–148 and ten at 149–159. Adding $8+b(2n-1)+b(n)$ gives
+the stated minima. At 143 the table `0111` on the final two inputs
+attains 34 bits; the last-input projection attains the minimum at
+every remaining arity here, all on row zero.
+
+The majority read-prefix test also excludes every faster flat majority
+at 175–251 inputs. Over the surviving payload list with
+$2n+8\le t\le2n+55$, the least flat-minus-packed area margin is 249
+codels, at $(175,396)$. Thus only literal products can beat the
+$2n+54$ triple witness there; the read/pop constant layouts also pack
+by the same prefix count at their eligible payloads.
