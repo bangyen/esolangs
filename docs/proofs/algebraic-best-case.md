@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The 51- and 52-input minima are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 50–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -725,6 +725,44 @@ The guard factor is at most 153 for $H=17$ and 136 for $H=16$,
 giving at most 1771 and 1943 characters respectively.
 Thus a remaining lookup must have an all-one mask, or zero and a
 nonconstant complementary pair.
+
+At 50 inputs the exact minimum is **682 bits**. Normalize all groups
+as at 51 inputs. A tight operand of depth $d\ge1$ now costs at most
+$3d$ characters. Each flat AND guard costs at most three and consumes
+one level. A terminal literal costs at most two and needs one level;
+a call with its sign or remainder costs at most six and needs at least
+two levels, since a one-variable literal has no group. Thus a loose
+chain at depth $k$ ending in an ordinary mux at depth $t$ costs at
+most $3(k-t)+9+6(t-1)+2\le6k+6$, including outer delimiters. A chain
+without an exposed mux costs less. A twin sum fits too: its single
+operand is a literal, a call, or a call with a sign or remainder.
+Allow six further characters per high body for naming as before.
+
+Each distinct nonconstant low node up to sign costs at most 307
+characters across all its normalized bodies. Choose its spelling
+with the outer group present when the emitter can group it. The
+children have fixed contexts independent of the root sign or context.
+For an ordinary mux or unary guard, omitting the outer parentheses
+creates no new group, and negation sits outside them. For a twin,
+choose the sum with the extra `+1`; the other sign adds just one
+distinct sum body, at most sixteen characters after substitution.
+A literal contributes no groups. The chosen five-input spelling has
+at most 135 characters and fifteen group occurrences. Summing the
+normalized bodies charges each original character at most once,
+plus at most four characters per occurrence for a replacement call:
+the contents of a nested group are charged in its own body. Counting
+each distinct body only once can only decrease that sum. Including
+the possible second sum and sixteen naming allowances gives
+$135+15\cdot4+16+16\cdot6=307$.
+
+For $D=3,4$, at most $D-1$ low nodes are nonconstant because one
+mask is constant. The $H=20-D$ high bodies have total depth at
+most $114+11(H-13)$ by the seven selector levels: the root and two
+per nonroot level sum to 114, and each extra OR has depth at most
+eleven. Including the reads, NOT and root entry, the diagram costs
+at most $125+8+6(114+11(H-13))+12H+307(D-1)$. This gives 1899
+and 2128 characters respectively, both below the 2176-character
+lookup. The 26-mask witness attains 682 bits.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
