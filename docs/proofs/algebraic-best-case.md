@@ -353,6 +353,53 @@ splitting at each bit, so the count has no duplicates. Together with
 the three-mask case, only 672 high-selector patterns can contend for
 713 bits, up to renaming masks.
 
+For either mask count, nonconstant masks with no complementary pair
+cannot win this comparison.
+No high residual is constant, and no pair of high residuals are
+complements: fixing the high suffix would give constant or complementary
+low masks. After equal-child reductions each surviving high node is
+therefore an ordinary two-child mux. There are at most thirteen, each
+with at most nine punctuation and guard characters. Both children are
+emitted tight, so every nonroot high mux is a parenthesized group.
+
+For each low mask in tight context, mark its first parenthesized group,
+if any. Outside it there are at most 20 characters: an unwrapped
+one-constant AND adds at most three per level and recurses tight; an
+OR wraps, a literal terminates, and an arithmetic twin starts with a
+group and ends in `%2`. A leading negation costs one character.
+The whole low expression costs at most 212: a literal costs at most
+two and each binary level adds at most twelve to its two children.
+There are at most fifteen groups per mask. At depth two an arithmetic
+twin has a literal child and adds only one group. At greater depth
+an ordinary mux adds one group and two children, while a twin adds
+at most two groups and one child. Thus the bounds at depths two
+through five are 1, 3, 7 and 15. Hence
+all shared names have width at most two and calls cost at most four.
+
+To bound the actual shared spelling, temporarily give each high group
+and each marked low group a name if the emitter left it inline.
+Proceed from parents to children. With $c$ surviving copies of a
+raw group of length $s$, writing those copies inline exceeds the cost
+of one body plus $c$ calls of the emitter's width by at most six:
+this is precisely its failed naming inequality, and earlier temporary
+substitutions only decrease $c$. The rendered group is no longer than
+$s$ because every original substitution replaces a longer group.
+Thus for each of these groups allow one body, calls at its uses,
+and six extra characters (also sufficient for a real definition).
+The root needs only its body. Inline the remaining real definitions
+for the purpose of bounding this normalized spelling. Each can cost
+at most twelve more characters than inlining: a definition header and
+one call suffice for the excess, since its parenthesized rendered body
+is at least as long as a call. This holds even after inner substitutions,
+each of which leaves a call. There are at most 45 such definitions.
+
+Including at most 125 characters for the reads and NOT prefixes, the
+total is bounded by
+$125+13(9+6)+26(20+4)+3(212+6)+45\cdot12=2138$ characters.
+The 26 edges allow a low shell and a call even on high-to-high edges.
+The projected lookup costs 2180 characters. Thus every contender
+at 52 inputs must contain a constant mask or a complementary pair.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
