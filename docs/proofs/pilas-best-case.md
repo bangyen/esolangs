@@ -57,8 +57,7 @@ after both zero/add cancellations, and each child contains four reads
 and a print. The main pointer therefore costs at least six bits.
 
 For larger arities the minimum is $4\log_2 n+O(1)$ written bits.
-Only the counted construction can attain it for all sufficiently
-large $n$. Its exact value remains open.
+The exact large-arity minimum is given below.
 
 A tree has at least $n$ stack entries immediately after the final
 read. Each earlier ignored input leaves a zero, and each enclosing
@@ -93,3 +92,68 @@ width, and the input cursor stops at $n$.
 
 At $n=11$ generated parity uses 34 written bits on row zero, against
 35 for the last-input projection on that row.
+
+
+At six inputs the exact minimum is 28 bits. Across all 64 rows the
+two constants each need 40; the twelve signed projections need at
+least 28, attained by returning the last input. For the other runs,
+the normalized read's byte and two copies of 24 persist across an
+idle step. Before or after every idle step its stack has a zero,
+except the initial empty state which also pushes zero. This gives
+17 stack bits. A nonroot first split retains at least one earlier
+zero and its main pointer costs at least five bits. A root split or
+counted line instead has at least 32 characters as at five inputs.
+Including the idle pointer, turn and three input-cursor bits gives
+28 in either case.
+
+For $n\ge128$ the following gives the exact minimum with at most
+$2(n+1)$ explicit runs. For each $0\le s\le n$ use row
+$0^{n-s}1^s$. Let $W(n,s,j)$ be the written bits of the counted
+program whose sole one output is at count $j$, on this row. Then
+$$
+\min_{0\le s\le n}\min\bigl(W(n,s,s),W(n,s,n-[s=n])\bigr)
+$$
+is the workspace minimum. Choosing the indicated singleton-weight table
+and row attains each term. Its source, including all count tests, can be
+built directly from $n,s,j$.
+
+Every nonconstant symmetric table selects its counted candidate in this
+range. Pick adjacent weights with different outputs, and two rows
+at these weights differing only in the last bit. Each residual on
+their common prefix is symmetric and nonconstant. With at least two
+variables it can neither ignore the next input nor project it. Thus
+the tree splits all along the prefix. The untaken siblings alone
+contain at least $n(n-1)/2$ read characters, unaffected by zero/add
+cancellation. The counted line has fewer than
+$30(n+1)+n(n+1)/9$ characters: charge ten per input, at most
+$2\lceil j/9\rceil$ for spelling each positive count, and at most
+sixteen other commands per test. This is shorter for $n\ge128$.
+
+On row zero the counted input sum has width one. Its stacks cost
+at most $\max(18,b(n)+7)$ bits: normalization retains at most the
+sum, byte, two copies of 24 and idle zero; a test keeps two zeros,
+one subtotal, one digit and the idle zero. The print fits the same
+bound. The line length is below $n^2$, hence the two pointers,
+turn and cursor add at most $3b(n)+3$ bits. This total is less
+than $n$ from 128 onward (and remains so at bit-width jumps).
+Every tree needs at least $n$ bits at the final read. The root
+constant's $6k$ retained bits also exceed $n$ here by the formula
+above. Consequently a minimizing run must count.
+
+For a fixed final count $s$, placing its ones last minimizes every
+prefix sum. The sequence of commands before the count tests is
+independent of input values. Raw bytes 48 and 49 have equal width,
+as do the normalized bits. Only the accumulated sum can change a
+stack width during these reads, and it is nonnegative. After the
+reads the two executions have identical state for the same profile.
+Thus the sorted row suffices.
+
+Finally fix the selected output at weight $s$. Only its body runs.
+If it prints one, delete the increments in all other bodies. If it
+prints zero, retain just one increment pair in the latest other body
+(at $n$, or $n-1$ when $s=n$). These changes preserve every executed
+stack operation and the idle phase. At corresponding steps the main
+pointer can only decrease: every prefix of skipped bodies contains
+at most as many retained pairs as before. This includes jumps over
+tests and the final pointer at halt. The resulting profile is
+nonconstant and wins the race just proved, giving the claimed minimum.

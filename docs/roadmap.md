@@ -22,7 +22,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Piet](proofs/piet-best-case.md) has linear best-case area, exact through 44 inputs, and workspace of $3\log_2 n+O(1)$ bits, exact through 39 inputs. Execution is exact through 37 inputs and at 39 inputs; best-case execution is $2n+O(\sqrt n)$.
 [Algebraic Programming Language](proofs/algebraic-best-case.md) has exact size and execution minima, with $\Theta(n\log(n+1))$-bit workspace exact through 38 inputs.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $\Theta(n\log(n+1))$ bits of best-case workspace, exact at one input.
-[Pilas](proofs/pilas-best-case.md) has exact size and execution minima and $4\log_2 n+O(1)$ bits of best-case workspace, exact through five inputs.
+[Pilas](proofs/pilas-best-case.md) has exact size and execution minima and $4\log_2 n+O(1)$ bits of best-case workspace, exact through six inputs and for every $n\ge128$.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inputs, with exact minima through 384 and at 398–697 inputs.
 [Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
