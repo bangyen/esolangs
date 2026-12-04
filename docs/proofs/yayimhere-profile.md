@@ -95,3 +95,31 @@ address capacity doubles. The tree's two-zero witness costs at least
 $(13765+389n)(n+9)+81438+796n$, using at least $(n-4)/2$ crossings in
 the tree formula. Substituting $10+n/4$ into $Q$ gives a smaller quadratic
 at sixteen with smaller derivative and leading coefficient thereafter.
+
+## Best-case bounds
+
+The shortest source has $\min(291+34n,881+32n)$ characters. Constant one
+attains the tree term: a 289-character leaf, $n$ skips and the two-character
+wrapper. The tree induction above gives the matching floor. From two
+inputs every nonconstant symmetric profile has the stated list length.
+The two sizes tie at 295 inputs.
+
+Constant one also attains the execution minimum, $15142+54n$ steps on
+every row. Peel the outer application once. With junk, stream and receiver
+already supplied, a skip costs 54 steps for either bit. An ordinary
+selector costs 124 or 139; a crossing costs 758, 773, 759 or 774 in row
+order. These counts follow by running each emitted selector inside the
+wrapper with distinct opaque atoms as children, stopping when the head
+reaches one. Each returns with the receiver, advanced stream and unevaluated
+junk as arguments, so the counts compose. Under the same calling convention
+the zero and one leaves take 15242 and 15141 steps to halt. Every selector
+therefore costs at least 54 per consumed bit. The list formula above
+costs at least $15176+326n$.
+
+Minimum workspace is $\Theta(n\log(n+1))$ bits. Every route consumes all
+$n$ bytes. Each read allocates a distinct input-tail node carrying the next
+index, and the written graph retains all their payloads, costing at least
+$\sum_{i=1}^n b(i)$ bits for bit length $b$. The list upper bound $Q$ above
+is $O(n\log(n+1))$ and applies to parity at every $n\ge2$. At one input
+the exact minimum is 211135 bits, attained by constant one on row zero,
+by generating all four tables and measuring both rows of each to halt.
