@@ -183,11 +183,11 @@ therefore wins. On row zero the generated lookup uses 342 global,
 149 frame, two line-cursor and seven input-cursor bits. Exact workspace
 beyond 38 inputs remains open.
 
-At 39 inputs the minimum lies between 509 and 512 bits inclusive.
+At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
 grows for fixed retained arity, and the extractor costs are unchanged.
 For the upper bound use the final twelve variables, concatenate the
-following 32-bit blocks, then repeat the first block 102 times:
+following 32-bit blocks, then append 98 copies of the first block and the first four blocks in order:
 
 ```
 d82c07cd 629f6fbe c2094cac e3e70682 6baa9455 0a5d2f34
@@ -197,6 +197,6 @@ c8a70639 d4713d60 4da5e709 f7c1bd87 7a024204 5ba91faf
 48268673 23c6612f
 ```
 
-The padded diagram has 2,313 characters and the projected lookup has
-2,154. On row zero the lookup returns one and uses 351 global, 152
+The padded diagram has 2,369 characters and the projected lookup has
+2,154. On row zero the lookup returns one and uses 351 global, 150
 frame, two line-cursor and seven input-cursor bits.
