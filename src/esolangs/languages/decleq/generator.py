@@ -1,4 +1,4 @@
-"""Decleq Boolean program generator: a shared decision tree over the inputs.
+"""Decleq Boolean programs from shared decision trees or packed word pages.
 
 Branches on each essential input (48/49 made 1/2 by 47 passes of a loop that
 decrements every essential cell once per pass; zero decrements to 0 and jumps,
@@ -11,10 +11,12 @@ and fixed thresholds 3..6 give each shared node a fall-through parent
 ([ablations.fallthrough_owner_families_20261102]); other tables keep DFS order.
 
 Size:
-    O(T) cells, O(n) steps: one three-cell branch per distinct subtree,
-    at most one three-cell jump per node; n=10 random 1847: 3,507 chars.
+    O(T) characters and O(n) steps. From eight inputs a packed lookup races
+    the tree ([ablations.packed_words_20261203]); n=10 random 1847: 1,745 chars.
     Constants: n+3 commands; n=8: 102 chars.
 """
+
+from itertools import islice
 
 from esolangs.generation.helpers import (
     _ASCII_ONE,
@@ -25,6 +27,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.decleq.lookup import Lookup, word_bits
 from esolangs.runtime._program import Program
 
 __all__ = ["decleq"]
@@ -61,7 +64,18 @@ def decleq(truth_table: str) -> str:
     # remains rejected ([ablations.routing_race_figures]).
     reduced = read_at(truth_table, essential, n)
     builder = _OwnerBuilder if _owner_family(truth_table, n) else _CodeBuilder
-    return builder(reduced, n, essential).build()
+    tree = builder(reduced, n, essential).build()
+    if n < 8 or len(tree) <= 2 * (1 << word_bits(n)):
+        return tree
+    # A word needs three or four selector bits. Short projections already fit
+    # the diagram, but the packed price also covers them with unused reads.
+    low = word_bits(n).bit_length() - 1
+    if len(essential) < low:
+        missing = (i for i in range(n) if i not in essential)
+        essential = sorted([*essential, *islice(missing, low - len(essential))])
+        reduced = read_at(truth_table, essential, n)
+    lookup = Lookup(n, essential).emit(reduced)
+    return min((tree, lookup), key=len)
 
 
 def _finish(cells: list[int], digit: int) -> str:

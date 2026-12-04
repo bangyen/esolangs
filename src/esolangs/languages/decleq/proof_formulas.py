@@ -1,36 +1,83 @@
-"""Executed command and snapshot-bit bounds."""
+"""Source, command-image and written memory prices for Decleq."""
 
-from esolangs.runtime.memory import parse_int_memory
+from decimal import Decimal
+
+from esolangs.languages.decleq.lookup import Lookup
+from esolangs.runtime.memory import format_integer, parse_int_memory
 
 
 def _bits(value: int) -> int:
     return (value.bit_length() or 1) + (value < 0)
 
 
-def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Measure the initial image and identify the native constant reader."""
+def _lookup_growth(layout: Lookup, cells: list[int], retained: int) -> int:
+    """Price the two live addresses before word fetch and after bit selection."""
+    groups = layout.groups
+    high = groups.bit_length() - 1
+    maximum = 0
+    for group in range(groups):
+        # Every patched operand starts at zero (one bit). The first entry
+        # changes cell zero to -1; each retained ASCII read adds five bits.
+        common = 1 + 5 * retained
+        for depth in range(1, high):
+            index = group >> (high - depth)
+            address = layout.root + (1 << depth) - 1 + index
+            common += address.bit_length() - 1
+        if high:
+            common += (layout.root + groups - 1 + group).bit_length() - 1
+        lo = layout.payload + group * layout.page
+        for address in range(lo, lo + layout.page):
+            word = cells[address]
+            # At offset zero both dictionary addresses are largest; the
+            # final jump changes -1 to -2, adding one more sign-magnitude bit.
+            fetch = (address + 1).bit_length() - 1
+            output = (word - 1).bit_length() + (word - 2).bit_length() - 1
+            maximum = max(
+                maximum, common + address.bit_length() - 1 + max(fetch, output)
+            )
+    return maximum
+
+
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """Price the memory peak separately from the terminal PC and input cursor."""
     cells = parse_int_memory(program)
-    return {"B": sum(map(_bits, cells)), "R": len(cells), "C": int(cells[0] == -1)}
+    base = sum(map(_bits, cells))
+    if cells[0] == -1:
+        growth = 6
+    elif cells[3] == -2:
+        growth = 5 * n + 5
+    else:
+        start = cells[2]
+        inputs = [i for i in range(n) if cells[start + 3 * i + 1] != 4]
+        growth = _lookup_growth(Lookup(n, inputs), cells, len(inputs))
+    return {"W": base + growth + len(cells).bit_length() + n.bit_length()}
 
 
-_SIZE_MAXIMA = (
-    396,
-    606,
-    900,
-    1368,
-    2281,
-    4186,
-    7920,
-    13032,
-    21038,
-    37236,
-    72057,
-    141697,
-    280962,
-    575795,
-)
+def _pointer_chars(run: range) -> int:
+    """Count digits and separators at each decimal threshold in a progression."""
+    count = (run.stop - run.start) // run.step
+    size = 2 * count
+    threshold = 10
+    while threshold <= run[-1]:
+        size += count - max(0, (threshold - run.start + run.step - 1) // run.step)
+        threshold *= 10
+    return size
 
 
 def source_terms(n: int, _program: str) -> dict[str, int]:
-    """Return the unfolded layout maximum in the finite regime."""
-    return {"D": _SIZE_MAXIMA[n - 5]}
+    """Price the fixed decoder, directory runs and widest possible word pointers."""
+    if n < 8:
+        return {"D": (396, 606, 900)[n - 5] if n >= 5 else 0}
+    layout = Lookup(n, range(n))
+    size = (
+        sum(
+            len(format_integer(v)) + 1
+            for v in (*layout.entry, *layout.code, *layout.exit)
+        )
+        - 1
+    )
+    size += 2 * (layout.start - len(layout.entry))
+    size += sum(map(_pointer_chars, layout.directory()))
+    width = layout.width
+    digits = Decimal((1 << width) + width + 5).adjusted() + 1
+    return {"D": size + ((1 << n) // width) * (1 + digits)}
