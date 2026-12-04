@@ -480,3 +480,24 @@ Through 10,000 inputs this test adds 1,234 arities outside the bands
 above, including 154 below 683 inputs. Native row-zero projections
 attain 38 bits at 363 inputs and 41 at 682. They attain 43, 44, 47, 50 and 53 bits
 at 1,361, 1,859, 2,325, 7,811 and 8,741 inputs, respectively.
+
+A tighter projection bound uses the final lane. For each minimizing
+budget put $r=s-P(L-1,C)$, $d=\max(0,3-r)$ and $h=\max(3,r)$.
+If $L$ is odd let $x=5+d$ and $e=x+h$. Otherwise let $x=C-3-d$
+and $e=x-h$. Replace the enclosing-raster price in $U$ by
+$$\max\{b(C-1)+b(L),\ b(\max(x,e))+b(L+2)\}.$$
+
+Every lane before the last fills to its perfect capacity except when
+the three-codel trailer moves intact, leaving $d$ unused codels on
+the penultimate lane. A full westward run ends at column seven and
+the next starts two columns left. A full eastward run ends at $C-4$
+and the next starts one column right. Accounting for the shortfall
+gives the stated start $x$, payload $h$ and halt column $e$.
+Through entry into the last landing the machine reaches at most row
+$L$. It leaves that block across white and enters the final run at
+row $L+2$. The horizontal run enters the halt at its middle codel,
+so every remaining position is on that row between $x$ and $e$.
+
+This certifies 404 further arities through 10,000 inputs. Native
+row-zero runs attain 38 bits at 382 and 440 inputs, 50 at 8,060
+and 52 at 8,471.
