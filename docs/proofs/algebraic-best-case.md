@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 41–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 40–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -1266,6 +1266,58 @@ for $D=2,\ldots,12$ are 1828, 1875, 1922, 1990, 2037, 2096, 2107,
 The 26-mask witness attains 540 bits. The same calculation at 40
 inputs excludes up to six masks (maximum 2134 versus 2156); at 39
 inputs it excludes up to four (2134 versus 2154).
+
+At 40 inputs the exact minimum is **525 bits**. In a width transition
+$w\to t$ enumerate the actual number $a$ of selector ANDs. Its range
+is $\max(1,t-w+c)\le a\le\min(w,t)$, where $c=1$ on the constant
+suffix and zero elsewhere. Charge $w+a$ nodes and retain only
+$w\le at$: each of the $w$ selector ORs is a distinct ordered pair.
+At most $a(t-1)$ pairs have unequal children, since the zero-child
+of each unequal pair must differ from its one-child. Equal children
+collapse in the reduced diagram, as do constant residuals. Thus at
+most $w-\max(c,w-a(t-1))$ bodies contribute to the diagram at this
+level. Use this count for $H$, for the depth sum $L$, and for the
+level-weighted mixed-case bound. The constant suffix has already
+been removed from these counts; use $q$ only to limit guard chains
+and the feasible transitions. The lookup itself still pays for all
+$w+a$ nodes.
+
+There is also a saving on high bodies reached only once. With $R$
+high bodies, their expressions have at most $2R$ outgoing operands.
+At least $K$ of these reach low nodes: every nonconstant low function
+up to sign must still be represented after equal-child and complement
+folding. A loose low ending counts as one operand here, even if two
+groups appear in its shell. Reaching each nonroot high body leaves
+at most $R+1-K$ additional high references. Hence at least $K-2$
+nonroot bodies have just one incoming reference. By the naming
+inequality proved at 43 inputs, the emitter leaves these inline.
+After normalizing their ancestors one can charge their contents at
+the single use, saving both the four-character call and at least
+four characters of naming allowance. This also holds for a short
+body: its raw spelling costs at most fourteen and there is no naming
+charge. In the mixed and all-one body estimates, adding back the
+savings at its outgoing references costs at most sixteen and
+twenty-two respectively, still leaving room for this reduction.
+The loose-ending allowance is used only for a low spelling too
+large to require the short-body estimate.
+
+In the zero-mask case with $K=D-1$, the branch count includes a
+four-character edge allowance even at the entry and six naming
+characters per branch. The first branch is reached only from the
+entry chain. Including it gives at least $K-1$ single-use branches,
+each saving ten. If there are no branches then $K\le1$ and no
+saving is required. Thus in the five 41-input rows subtract,
+respectively, $8(D-2)$, $8(D-3)$, $8(D-4)$, $8(D-3)$ and
+$10(D-2)$, taking zero for a negative saving. Where $K$ is only
+upper-bounded, each fewer low node saves 113 characters, more
+than the lost single-use discount.
+
+At budget 47 the resulting maxima for $D=2,\ldots,12$ are
+1676, 1863, 1957, 1994, 2058, 2146, 2147, 2148, 2127, 2088
+and 2121. Each is below the 2156-character lookup. The 26-mask
+witness attains 525 bits. At 39 inputs this calculation also
+excludes two through six masks (maximum 2149) and thirteen masks
+(maximum 2152), leaving seven through twelve for a 509-bit lookup.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
