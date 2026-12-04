@@ -87,6 +87,36 @@ to the $2n$ original-operation floor. The four-input triple strip
 therefore wins globally. At 611 inputs the native last-input packed
 raster takes 1,381 steps and the triple strip takes 1,276.
 
+**The same minimum holds from 286 through 610 inputs.** Count unused
+lane capacity across the entire packed sequence. With a perfect fill,
+the first lane holds $C-6$ codels, later westward lanes $C-10$, and
+later eastward lanes $C-9$. A shortfall of $v$ at a lane end also
+shortens the next lane's room by $v$, since its start follows that end.
+A rejected two-codel block can waste one codel, and the trailer fit check
+can waste two. Each rejected block fits on its fresh lane. With $q$
+two-codel blocks, including the trailer push, total loss relative to
+perfect fill is at most $H=2q+2$. This counts each loss twice.
+
+For each of the three default budgets let $k$ be the first lane count
+whose perfect capacities sum to at least $S+H$. If all $k$ lanes were
+nonfinal they would already hold $S$ codels. Hence $U(S,H)$, the least
+of the three values $C(2k+2)$, bounds the packed area. For linear
+families $H=4$ and the flat area is at least $3(S-1)$. Direct integer
+comparison gives $U(S,4)<3(S-1)$ for $575\le S<1225$; the preceding
+bound handles larger $S$.
+
+For plain lookups the triples $(S-2n,A-2n,H)$ are
+$(37,31,16)$, $(47,42,20)$, $(48,43,20)$ and $(49,44,20)$.
+To reproduce them, enumerate the two- and three-input tables with
+full support, discard linear families, and price both polarities with
+the flat and bounded builders. Each ignored read/pop adds two to both
+prices and leaves $q$ fixed. For each triple and $286\le n\le610$,
+$U(S,H)<3(A+3)$, the plain lookup's flat area. Thus both families
+pack. Every budget is at most $\sqrt S+13$, so $S\ge575$ forces
+at least 16 lanes and 60 turn operations. The triple strip wins.
+At 286 inputs native execution takes 626 steps for the triple witness,
+681 for the final-bit projection and 729 for XOR of the last two bits.
+
 For $n=1$ through 37, render those operations as a strip and compare
 with the three default short-bridge layouts, retaining the strip on
 an area tie. The strip wins throughout. At 38 the projection packs
