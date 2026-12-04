@@ -1,9 +1,2 @@
-decnz(2);
-inc();
-inc();   
-decnz(9);
-decnz(9);
-decnz(9);
-decnz(8);
-swap();
-inc();
+~~+*~***~~++~~~
+6 16 16 2 1 2 1 3

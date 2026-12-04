@@ -74,7 +74,7 @@ don't edit by hand.
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
 | `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'C 1\nA 5\nB 5\nD 0\nE 1\nF 0\nO 0\n' |
-| `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '1 0' |
+| `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '0 0' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
 | `nandypants/nandypants.txt` | Nandypants | `0001` | `01` | 01 | '0' |

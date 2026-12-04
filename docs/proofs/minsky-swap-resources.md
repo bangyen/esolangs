@@ -61,6 +61,15 @@ full-support pair witness holds index T/2−1 and scratch 2 at the
 same time. It writes the pointer, reaches the full command cursor,
 and sets the dump latch. The same witness attains 13 bits at n=4.
 
+**Diagram.** The generator also builds the quasi-reduced diagram and ships
+it when shorter, which it is on every extremal table above, so these
+maxima are now bounds, not attained. Past line 1 a diagram only jumps
+forward, except for one leaf of at most four commands, so no command runs
+twice outside it: K = commands + 5 bounds its run. The line stays within
+commands + 1, the first register within 1, and each `+` and run runs at
+most once, so the second register stays within the command count:
+W = 2·bl(commands + 1) + 4 bounds its workspace.
+
 ## Best-case bounds
 
 Constant zero attains all three minima on every row. The compact source
