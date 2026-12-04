@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The 52-input minimum is proved below.
+149 frame, two line-cursor and seven input-cursor bits. The 51- and 52-input minima are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -574,6 +574,50 @@ $125+15\cdot74+2(2\cdot143+3\cdot6)+32\cdot8=2099$ characters.
 Thus 697 bits requires exactly three masks including both a constant
 and a complementary pair. The pair is either zero and all-one, or
 two nonconstant masks alongside a single constant.
+
+At 51 inputs the exact minimum is **698 bits**. Both remaining
+three-mask cases use just one nonconstant five-input node up to sign.
+Normalize every parenthesized group using the naming inequality above.
+With nested groups replaced by calls of at most four characters, a
+group rooted at remaining depth $k$ costs at most $6k+20$ characters
+before its six-character naming allowance. To see this, follow the
+unwrapped unary guards, at most three characters per level. If they
+reach an unwrapped ordinary mux at depth $t$, its two operands are
+tight. Each operand can only follow flat AND guards before reaching
+a literal or a call with a possible negation or remainder. The two
+branches thus cost at most $2(3(t-1)+7)$, and the leading chain and
+mux at most $3(k-t)+9$. Even including two delimiters the sum is
+at most $6k+20$. Without a mux there is only one chain. A twin's sum
+has one literal or grouped operand, since the emitter explicitly
+groups an ordinary positive operand under addition. The same bound
+holds for the unwrapped entry expression.
+
+Charge at most one high body per distinct high residual, counting the
+entry at the root. For a unary guard or ordinary mux the group has the
+same interior whenever parentheses are needed, including grouping by
+a twin parent. Opposite signs change only the external negation. A
+twin's two sum interiors correspond to its two residual signs. Equal
+children skip a level. Thus the selector OR count bounds the number
+of bodies at each level. The only extra entry cost when the root
+itself is grouped is a call and its sign or remainder, at most eight
+characters. There are at most fifteen high bodies. Their depths sum
+to at most $12+2(11+10+9+8+7+6)+2\cdot11=136$: one root, two
+residuals at each subsequent level, and at most two extra nonroot ORs.
+
+For one spelling of the low node the sum of the group depths is at
+most 41. At two inputs there is at most one group of depth two.
+An ordinary mux at depth $k$ contributes at most $k$ plus both
+children's sums. A twin contributes at most $k+(k-1)$ plus one
+child's sum, including any extra parentheses around that child.
+These recurrences give 7, 18 and 41 at depths three, four and five.
+Changing sign or boundary context only varies the outer grouping or
+the sum's final digit, as above. Allow three further groups of depth
+at most five, giving total depth 56 and at most eighteen low bodies.
+Constant leaves contribute none.
+
+The diagram therefore costs at most
+$125+8+6(136+56)+(20+6)(15+18)=2143$ characters. The 2178-character
+lookup loses in both cases. The 26-mask witness attains 698 bits.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
