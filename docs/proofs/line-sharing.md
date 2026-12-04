@@ -321,7 +321,7 @@ digits. Sample the native workspace components through halt. The zero
 table attains minimum area; projecting the final input on the all-zero
 row attains minimum workspace. The exact workspace minimum at every arity is
 $$1+b(n)+b(2n-1)$$
-bits, where $b$ is bit length. Minimum area above three inputs remains open.
+bits, where $b$ is bit length.
 
 The input cursor reaches $2n-1$ on newline-separated bits. Let $B,I$
 be the peak widths of the frame number and instruction offset. Both
@@ -351,3 +351,46 @@ have a single successor until the final fork, whose two terminals
 differ, so no shared join is eligible. At four and five inputs the
 default raster yields the same path, with measured minima of seven
 and eight bits. The table above covers the first three arities.
+
+The minimum raster area in pixels at the default 20-pixel unit and
+scale one is
+$$
+\begin{cases}
+47(60n+141),&1\le n\le5,\\
+20^2\cdot4(6n+13),&n\ge6.
+\end{cases}
+$$
+Constant zero attains both prices with $n$ reads, a move and an output.
+The small renderer gives each read and the output 60 pixels of forward
+advance and the move 40. Its final stem adds 20, the arrow allowance
+14 and the margins and inclusive endpoint seven. The read's sideways
+excursion spans 40 pixels, giving width 47. Every straight constant
+candidate contains these commands. Every nonconstant small tree forks,
+so its two arms span at least 60 pixels before margins. Along a path
+all child stems still face south. The reads, output, final stem and
+margins alone give height at least $60n+101$. Thus a fork costs at
+least $67(60n+101)>47(60n+141)$.
+
+For the large renderer, measure sides $W,H$ in instruction units,
+including the two units of margin. The straight zero program spans
+two units sideways, advances six per read, five for the move and six
+for output. Constant one also includes an increment. In any nonconstant
+inline tree, choose the east arm when heading south and the south arm
+when heading east. Each read and the output increase the sum of the
+two coordinates by six. Pointer moves add five, and even a correction
+diagonal that moves sideways against the chosen axis still makes a
+positive net contribution. The first fork adds a stem of two and an
+arm of at least one. Including both side margins gives
+$W+H\ge6n+6+3+4=6n+13$. The initial southbound read ensures $H\ge8$.
+At the first fork both arms advance at least five along opposite
+horizontal headings in their first opcode, so $W\ge8$ as well.
+Now $(W-4)(H-4)\ge16$ gives $WH\ge4(W+H)$, the required floor.
+
+Finally, a nonconstant streaming fold has two terminal stems at least
+eight units apart, hence width at least ten. The next level's base
+is four units below the preceding fork and its fork is at least twenty
+below that base. Comparing the first and final stem starts gives height
+at least $24n$ units. Thus every fold costs at least $240n$ square
+units before pixel conversion, exceeding both claimed minima in their
+respective ranges. Constants have no join. At five and six inputs the
+native zero rasters measure $47\times441$ and $80\times980$ pixels.
