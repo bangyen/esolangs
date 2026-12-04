@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-11,793 through 25,864 inputs.
+12,312 through 25,864 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -414,3 +414,39 @@ live fetch addresses. Add the 17-bit PC and $b(n)$ cursor. Subtracting
 the constant formula gives a packed workspace surplus of 10,454 bits
 at 10,921, falling to two bits at 11,792. The constant witnesses use
 349,652 and 379,266 bits at those endpoints.
+
+Accounting for distinct dictionary words extends the constant minimum
+through 12,311 inputs. Let $D$ be the number of distinct literals for
+$r$ retained inputs. Above the all-22 layout, their combined excess
+is at least the sum for literals $22,\ldots,21+D$, both in bits and
+in decimal characters. All remaining words cost at least as much as 22.
+
+At depth $d$ let $h=r-d$. Bound the number $N_d$ of distinct nonconstant
+nodes by the smaller of the prefix and suffix counts above. For $h\ge4$
+also cap it at $D^{2^{h-4}}$: each suffix concatenates that many words.
+For $h<4$ cap it at $2^{4-h}D$, the number of aligned slices.
+Set $N_r=0$. Of $P$ parent nodes with $C$ distinct nonconstant children,
+at least $C-P$ children must first be emitted on a fall-through edge.
+Thus at most $\min(P,2P-C)$ parents need a fall-through jump.
+With $t$ decimal digits in the largest address, charge
+$(13+t)P+(5+t)\min(P,2P-C)$ characters per level.
+At the last level subtract $(2t-2)P$ since both edges target one-digit
+print gadgets. Substituting the node caps gives an upper bound: increasing
+one count gains at least its branch cost and loses at most one jump at
+the preceding level, including at the last level. Bound $t$ by pricing
+six cells per node after the preamble, including the final triple.
+
+For each arity 11,793 through 12,311 and each $r=5,\ldots,15$, start
+the packed length and workspace floors with its all-22 layout at 10,921.
+Use the read increments and fetch gains above with $r$ retained reads
+and the corresponding payload address and PC width. Cap $D$ at the
+largest count whose bit excess still fits the constant's workspace and
+at the number of payload cells. Find the first count whose tree upper
+bound exceeds the all-22 length floor. If such a count exists, charge
+its decimal excess to every possible packed winner. Even at the largest
+affordable count the tree then fits. At 12,311 and $r=15$ the first
+count is 1,269 and the largest is 1,351: the tree costs at most 287,738
+characters against a packed floor of 287,743. Single words already lose
+the length race. The sixteen-input workspace floor exceeds the constant
+throughout (by 14,294 bits at 12,311) and covers all larger layouts.
+The endpoint constants use 379,300 and 396,912 bits.
