@@ -37,6 +37,36 @@ Direction, chooser and halt flag have bounded width. Both raster
 coordinates are bounded by the linear area, giving the matching
 logarithmic workspace upper bound.
 
-Exhausting every table and row at one, two and three inputs gives minimum
-areas of 12, 18 and 24 codels and workspace minima of 7, 10 and 11 bits.
-The last-input projection attains all six on row zero.
+Through 18 inputs the exact minimum area is $6n+6$ codels. A strip
+has three rows and at least $2n+2$ columns, including the entry and
+halt blocks. A packed raster adds two operations to the original
+sequence, so its horizontal runs occupy at least $2n+2$ codels. With
+one or two lanes it has at least three rows per lane (the last lane
+after a turn is separated by three rows). Hence its area is at least
+three times the total run length.
+
+With three or more lanes the height is at least seven. For a column
+budget $C\ge18$, the first lane starts at column two and has room
+$C-6$. Its first rejected block has size at most two: the special
+penultimate block and final pop would both fit on the second lane.
+Thus it uses at least $C-7$ codels, and the right turn extends three
+columns past the end of that run. The width is at least $C-1\ge17$.
+The resulting 119-codel floor exceeds $6n+6$ through 18 inputs.
+The last-input strip attains the minimum throughout.
+
+Through 37 inputs minimum workspace is
+$b(2n+1)+3+b(2n-1)+b(n)$ bits, where $b$ is bit length. In addition
+to the two input counters, every run writes the halt flag. A flat
+strip reaches column $2n+1$ or higher; its two-coordinate position
+costs at least $b(2n+1)+1$ bits and the first read charges at least
+one stack bit. The same floors apply to a single packed lane, whose
+horizontal run alone spans at least $2n+2$ codels.
+
+For multiple lanes, even the special three-codel fit check leaves at
+most two unused codels on the first lane. Its run therefore reaches
+at least column twelve, charging at least five position bits. Turning
+west charges two direction bits, and duplicating the first turn operand
+puts two integers on the stack. These components total at least nine
+bits, covering $b(2n+1)+2$ throughout the claimed range. On row zero
+the last-input strip attains the position and stack floors with a
+fixed direction and chooser.
