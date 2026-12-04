@@ -58,7 +58,7 @@ tree equals a proper subtree. The longer chain has length at least
 $(n-k)/2$, and $d$ distinct location indices cost $\Omega(d\log(d+1))$
 bits together. The constant upper bound has the matching growth.
 
-At 19 through 24 inputs every lookup needs at least 102 bits for
+At 19 through 26 inputs every lookup needs at least 102 bits for
 the frames and line cursor combined. For $m\ge8$ the mask offset
 is at least $2^{32}$, so the preceding extractor floor suffices.
 For $5\le m\le7$ the decimal offset is 131,072, hence $b(x)\ge18$.
@@ -82,5 +82,30 @@ table `01001111000110001000010001100010` repeated $2^{n-5}$ times
 attains the lookup floor on row zero. The emitted programs use 100
 frame bits and two line-cursor bits throughout. Including globals and
 the input cursor, the exact minima at 19 through 24 inputs are 272,
-287, 297, 306, 315 and 324 bits respectively. Exact workspace beyond
-24 inputs remains open.
+287, 297, 306, 315 and 324 bits respectively.
+
+At 25 inputs the minimum is 333 bits. Repeating the six-input table
+`629fd82c629f629f` (hexadecimal, most significant bit first) attains
+the same 102-bit lookup floor on row zero.
+
+At 26 inputs the minimum is 343 bits. For $m\le6$ a projected lookup
+descends at least 20 ignored ANDs, at locations $2,4,\ldots,40$. Those
+locations alone cost 94 bits, in addition to the outer OR, the initial
+zero, the frame fields and line cursor. For $m\ge8$ the larger mask
+already suffices. When $m=7$, the outer OR's location needs seven bits.
+Count its structurally distinct descendants before it in postorder:
+
+* The 19 ignored names, their ANDs and zero contribute 39.
+* The index and exponent contribute 12: four low names, three products,
+  three additions, the literal two and the power.
+* The selector contributes at least three high names, three ANDs,
+  four ORs and two mask literals. Each level has its own guard name.
+  The first high input is essential, so its two children have distinct
+  OR expressions at the second level.
+* The extractor call contributes one.
+
+These total at least 64, adding one bit to the previous floor. The
+seven-input table `06671c801c801c80a3b1a3b1bdd6a3b1` repeated across
+the other inputs attains it on row zero. The globals, line, frames and
+input cursor cost 234, 2, 101 and 6 bits. Exact workspace beyond 26
+inputs remains open.
