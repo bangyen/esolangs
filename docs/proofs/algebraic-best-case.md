@@ -180,9 +180,9 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 40–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 39–52 inputs are proved below.
 
-At 39 inputs the minimum lies between 509 and 510 bits inclusive.
+At 39 inputs the initial bounds are 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
 grows for fixed retained arity, and the extractor costs are unchanged.
 For the upper bound use the final twelve variables, concatenate the
@@ -1342,6 +1342,35 @@ The zero-mask ceilings for eight through twelve masks become 2037,
 2062, 2090, 2118 and 2074, all below 2154. At eight masks only
 the mixed constant case remains, with $q=1$ or $2$ (ceilings 2183
 and 2181).
+
+At 39 inputs the exact minimum is **510 bits**. Count the incoming
+references separately at each nonroot high body. The preceding
+ceilings already reserve one incoming edge for each of the $R-1$
+nonroot bodies. A body with exactly one reference saves eight
+characters by inlining, as at 40 inputs. A body with two or more
+references supplies an extra high edge beyond the reserved one.
+In the mixed and all-one cases this saves at least eight and eleven
+characters respectively. These extra edges are distinct across
+destinations. Both cases therefore save at least $8(R-1)$ beyond
+the reserved edges. For the mixed level sum use coefficient
+$26+6\min(r-1,q+1)$ and entry correction sixteen in place of
+$34+6\min(r-1,q+1)$ and eight. For all-one subtract $8(H-1)$
+from the ceiling before its single-use discount. Both expressions
+increase with the number of bodies, so the width upper bounds apply.
+
+For nonconstant masks, each extra high edge removes one possible
+low edge from the $H+1$ allowance, saving eleven characters without
+complements or nine with them. In the exceptional-mask alternatives
+the discount for a short low shell uses only one actual edge per
+distinct short mask, so those savings still apply. Use $8(H-1)$ in
+place of the single-use discount in those alternatives. Keep the
+original discount when every low shell is short.
+
+At eight through twelve masks the respective maxima over mask counts
+are 2042 without constants or complements, 2079 with nonconstant
+complements, 2070 in the mixed constant case, 2092 for all-one and
+2118 for zero. All fall below the 2154-character lookup. The 26-mask
+witness above attains 510 bits.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
