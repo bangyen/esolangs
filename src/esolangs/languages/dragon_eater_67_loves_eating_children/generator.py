@@ -11,6 +11,10 @@ child and leaves ``W_i = [W_i+1]``.  A leaf marks L.  The tail walks to
 A constant subtree in ``W_i`` drops M and F at each level.
 Equal halves skip the tests.  Generation and source are O(T).
 
+A symmetric table races a count: ``S = [W_1, P]`` holds output k as
+``P``'s k-th entry, and each input drops ``P``'s front on 1 or its back
+on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
+
 Size:
     11T + 19n - 18 chars at most for n>=2, 25 at n=1;
     n=4 parity: 218 chars, n=10 random 1847: 8,965 chars.
@@ -21,6 +25,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.dragon_eater_67_loves_eating_children.descriptor import PAIR
@@ -53,15 +58,51 @@ def _cancel(source: str) -> str:
     return source.replace("v^", "")
 
 
-def _layout(truth_table: str) -> TemplateLayout:
-    ids = subtree_ids(truth_table)
-    n = len(ids) - 1
+def _chain(n: int) -> list[str | InputSlot]:
+    """Build ``S = [W_1]`` with ``W_i = [M_i, F_i, W_i+1]``, cursor in ``W_1``."""
     prefix: list[str | InputSlot] = ["!v"]
     for i in range(n):
         # W = [M]; set M; enqueue F, rotate it ahead to fill it; W = [M, F].
         prefix += ["!v!", _INPUT, "^!.v!^."]
         prefix.append("!..v" if i < n - 1 else "!")
     prefix.append("^." * (n - 1))
+    return prefix
+
+
+def _layout(truth_table: str) -> TemplateLayout:
+    tree = _tree(truth_table)
+    n = len(truth_table).bit_length() - 1
+    if (outputs := counted_outputs(truth_table, n)) is None:
+        return tree
+    return min(tree, _counted(outputs), key=lambda layout: len(layout.source))
+
+
+def _counted(outputs: str) -> TemplateLayout:
+    """Keep the outputs by set count in ``P`` beside the chain; drop one per input.
+
+    ``S = [W_1, P]`` with ``P = [Q_0 .. Q_n]``, ``Q_k`` empty iff output k is 1.
+    Input i climbs to S, rotates P ahead, and drops P's front on a 1 or, after
+    rotating the other entries past, its back on a 0, then descends again.
+    The last entry decides the dump: ``[[]]`` when empty, else ``[[[]]]``.
+    """
+    n = len(outputs) - 1
+    build = ["^!.v"]
+    for k, bit in enumerate(outputs):
+        build.append("!" + ("." * k + "v!^." if bit == "0" else ""))
+    build.append("^.v")
+    for i in range(1, n + 1):
+        climb, descend = "^" * (i + 1) + ".v", "^." + "v" * (i + 1)
+        one = climb + "," + descend
+        zero = climb + "." * (n + 1 - i) + "," + descend
+        build.append("[,,v" + one + "^!!.],[,v" + zero + "^!.]," + "v" * (i < n))
+    build.append("^" * n + ",v[,!!],")
+    return layout_fragments((*_chain(n), "".join(build)))
+
+
+def _tree(truth_table: str) -> TemplateLayout:
+    ids = subtree_ids(truth_table)
+    n = len(ids) - 1
+    prefix = _chain(n)
     chunks: list[str] = []
     stack: list[str | tuple[int, int]] = [(0, 0)]
     while stack:
