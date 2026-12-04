@@ -18,7 +18,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
-[Algebraic Programming Language](proofs/algebraic-best-case.md) has exact size and execution minima, with workspace exact through four inputs.
+[Algebraic Programming Language](proofs/algebraic-best-case.md) has exact size and execution minima, with $\Theta(n\log(n+1))$-bit workspace exact through 18 inputs.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $\Theta(n\log(n+1))$ bits of best-case workspace, exact at one input.
 [Pilas](proofs/pilas-best-case.md) has exact size and execution minima and $4\log_2 n+O(1)$ bits of best-case workspace, exact through five inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
