@@ -546,3 +546,31 @@ costs at least $b(s-2)+1\ge2w-1$ bits and the halt flag adds one.
 Other flat strips lose the area race. On row zero at 286 inputs the
 last-input projection, two-input XOR and four-input triple witness use
 38, 44 and 45 bits respectively; at 2,048 they use 45, 52 and 53.
+
+For $n\ge286$ the linear layouts give a finite workspace test. For
+each integer payload $s\le t\le4n+10$ and each of its three budgets
+$C$, use $L,r,d,x,e$ from the final-lane formula with $t$ in place
+of $s$. All linear builders use unit operations before the trailer:
+there are at most $n$ reads, $n$ pops, $n$ literal or threshold
+operations and $n$ combines, plus the bounded output and trailer.
+Thus this range contains every candidate.
+
+Start the position price $B(t,C)$ at $b(\max(x,e))+b(L+2)$.
+For odd $L$ take its maximum with $b(C-1)+b(L-1)$. For even $L$
+take its maximum with both $b(C-1)+b(L-2)$ and $b(C-1-d)+b(L)$.
+These are the last eastward landings. For odd $L$ the last such turn
+fills completely. For even $L$ the penultimate lane can fall short
+by $d$, and the preceding eastward turn fills completely. The machine
+visits each stated corner one row below its turn. Extra vertical gaps
+only increase the row coordinates. On the final row the machine visits
+both the run start and the halt. This proves the floor. For a gap-one
+projection the same price is exact: earlier right corners are no
+farther east or south, and each left landing is covered by its adjacent
+run. In particular the last left landing lies left of $x$.
+
+Minimize $B$ over all payloads and budgets for a lower bound. At $t=s$
+maximize $B$ among the area-winning budgets for a projection upper
+bound. When the two coincide, adding $8+b(2n-1)+b(n)$ gives the exact
+workspace. The test agrees at 8,448 of the 9,715 arities from 286
+through 10,000. Native row-zero runs attain 38 bits at 313 and 325
+inputs and 53 bits at 9,999.
