@@ -1,7 +1,5 @@
 """Tests for the Hot Boolean generator."""
 
-from unittest.mock import patch as mock_patch
-
 import pytest
 
 import esolangs
@@ -48,7 +46,7 @@ def test_the_bits_are_one_unseparated_string(monkeypatch) -> None:
 
 
 def test_an_ignored_input_folds_its_subtree() -> None:
-    """Inputs 0 and 1 are ignored, so their pairs are ``K`` of one half."""
+    """Ignored inputs read once and keep a single copy of their subtree."""
     folded = len(esolangs.generate("Hot", "0110" * 4).source)
     assert folded < len(esolangs.generate("Hot", "0110100110010110").source)
 
@@ -79,30 +77,28 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size(monkeypatch) -> None:
-    _check_majority()
-    assert three_input_corpus_size("Hot") == 98234
+    _check_profile_race()
+    assert three_input_corpus_size("Hot") == 13524
     from esolangs.languages.hot import generator
 
-    table = "00010111"
+    table = "0110100110010110"
     admitted = esolangs.generate("Hot", table)
     with monkeypatch.context() as patch:
-        patch.setattr(generator, "symmetric_outputs", lambda _table, _n: None)
+        patch.setattr(generator, "counted_outputs", lambda _table, _n: None)
         generic = esolangs.generate("Hot", table)
         assert len(generic.source) > len(admitted.source)
         assert_every_row("Hot", table, program=generic)
 
 
-def _check_majority() -> None:
+def _check_profile_race() -> None:
     from esolangs.languages.hot import generator
     from esolangs.languages.hot.interpreter import _Machine
 
     language = esolangs.Language("Hot")
-    for witness in construction_boundaries(language.name)["majority_pair_admission"]:
+    for witness in construction_boundaries(language.name)["profile_list_race"]:
         n, table = witness.arity, witness.table()
-        with mock_patch.object(generator, "_tree", wraps=generator._tree) as tree:
-            artifact = language.generate(table)
-        assert tree.call_count == 1
-        assert tree.call_args.kwargs["majority"] == (witness.rule == "majority")
+        artifact = language.generate(table)
+        assert (artifact.source == generator._tree(table)) == (witness.rule == "and")
         restored = language.from_json(language.to_json(artifact))
         prepared = language.prepare(restored)
         for row, expected in enumerate(table):
@@ -113,7 +109,7 @@ def _check_majority() -> None:
                 language.encode_inputs(bits)
             )
 
-    for n, size in ((2, 253), (3, 353), (7, 1313), (8, 1999)):
+    for n, size in ((2, 27), (3, 61), (7, 204), (8, 228)):
         table = "".join(str(int(2 * row.bit_count() > n)) for row in range(1 << n))
         for options in ({}, {"width": 1}, {"balance": True}):
             program = esolangs.generate("Hot", table, **options).source
@@ -129,3 +125,32 @@ def _check_majority() -> None:
                 assert io.past_end == 0
                 assert machine.pending is None
                 assert io.input_char() == ord("Q")
+
+
+def test_finite_list_peaks() -> None:
+    from esolangs.languages.hot.generator import hot
+    from esolangs.languages.hot.interpreter import _Machine
+    from scripts.benchmark import WrittenState
+    from tests.support.witness_tables import parity
+
+    for n, maximum in enumerate((2494, 3382, 4406, 5566, 6863), start=4):
+        bits = parity(n)
+        for table in (bits, bits.translate(str.maketrans("01", "10"))):
+            program = hot(table)
+            assert len(program) == 24 * n + 36
+            peak = 0
+            for row, expected in enumerate(table):
+                stream = ScriptedIO(f"{row:0{n}b}")
+                machine = _Machine(program, stream)
+                meter = WrittenState(machine.workspace_snapshot())
+                steps = 0
+                while not machine.halted:
+                    machine.step()
+                    meter.sample(machine.workspace_snapshot())
+                    steps += 1
+                j = row.bit_count()
+                assert steps == 8 * (n + j) + 10 + int(expected) - 4 * (j == n)
+                assert stream.progress() == n
+                assert stream.getvalue() == expected
+                peak = max(peak, meter.bits)
+            assert peak == maximum
