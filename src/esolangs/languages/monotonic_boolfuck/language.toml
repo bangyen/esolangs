@@ -8,7 +8,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "—"
+qualification = "a symmetric table walks one block right per set input and prints the block it ends in"
 
 [catalogue]
 sharing_exempt = "structured loops only, no names or jumps: code runs once per place it is written"
@@ -18,8 +18,8 @@ sharing_exempt = "structured loops only, no names or jumps: code runs once per p
 "00001100" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 62, "7" = 62 }, source_units = 110 }
 "00110110" = { commands_by_row = { "0" = 60, "1" = 60, "2" = 61, "3" = 61, "4" = 68, "5" = 68, "6" = 76, "7" = 76 }, source_units = 167 }
 "0110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 55, "3" = 55 }, source_units = 85 }
-"01101001" = { commands_by_row = { "0" = 67, "1" = 67, "2" = 75, "3" = 75, "4" = 75, "5" = 75, "6" = 69, "7" = 69 }, source_units = 191 }
-"0110100110010110" = { commands_by_row = { "0" = 87, "1" = 87, "2" = 95, "3" = 95, "4" = 95, "5" = 95, "6" = 89, "7" = 89, "8" = 95, "9" = 95, "10" = 89, "11" = 89, "12" = 89, "13" = 89, "14" = 97, "15" = 97 }, source_units = 403 }
+"01101001" = { commands_by_row = { "0" = 111, "1" = 122, "2" = 122, "3" = 133, "4" = 122, "5" = 133, "6" = 133, "7" = 144 }, source_units = 141 }
+"0110100110010110" = { commands_by_row = { "0" = 154, "1" = 167, "2" = 167, "3" = 180, "4" = 167, "5" = 180, "6" = 180, "7" = 193, "8" = 167, "9" = 180, "10" = 180, "11" = 193, "12" = 180, "13" = 193, "14" = 193, "15" = 206 }, source_units = 202 }
 "1101001101101101" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 88, "3" = 88, "4" = 81, "5" = 81, "6" = 82, "7" = 82, "8" = 88, "9" = 88, "10" = 96, "11" = 96, "12" = 82, "13" = 82, "14" = 90, "15" = 90 }, source_units = 345 }
 "11111110" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 76, "7" = 76 }, source_units = 127 }
 
@@ -56,7 +56,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 403
+size = 202
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -67,7 +67,8 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 witnesses = "esolangs.languages.monotonic_boolfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "21n + 13"
+expression = "(1-C)*(21n+13) + C*(L+n)"
+source_terms = { names = ["C"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
@@ -76,27 +77,33 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # The root-zero parity row loses only address 1 and reaches the later
-# output PC. A second zero loses at least two more address bits.
+# output PC. A second zero loses at least two more address bits. Parity
+# counts at n=7, and no tree there reaches it. A counted program (C=1)
+# sets at most its O ones and n read cells, each address within L; pc and
+# pointer take 2bl(L)+1 bits and the byte buffers 24, twice with a pending
+# flush, plus its flag and accepted count.
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "31" },
-    { through = 3, expression = "39" },
-    { through = 4, expression = "48" },
-    { expression = "bit_sum(2n+1)+n+15+bl(2n+2)+bl(n)" },
+    { through = 3, expression = "(1-C)*39 + C*((O+n)*(bl(L)+1)+4*bl(L)+52+bl(n))" },
+    { through = 4, expression = "(1-C)*48 + C*((O+n)*(bl(L)+1)+4*bl(L)+52+bl(n))" },
+    { expression = "(1-C)*(bit_sum(2n+1)+n+15+bl(2n+2)+bl(n)) + C*((O+n)*(bl(L)+1)+4*bl(L)+52+bl(n))" },
 ]
-exact = true
+source_terms = { names = ["C", "O"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:source_terms" }
+exact = [1, 2, 3, 4, 5, 6, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
+# Parity counts from n=3, and no tree there reaches its size.
 expression = "53T/2 - 21"
-exact = true
+exact = [2]
 arities = [2, 3, 6]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}" }
 
 [semantic_evidence]
 version = 1

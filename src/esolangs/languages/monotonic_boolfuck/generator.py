@@ -17,12 +17,14 @@ the two different leaves prints bit 0 itself (``x`` or its negation, by one
 loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
 Size:
-    Linear in T = 2^n: worst 53T/2 - 21 chars (parity, n >= 2); n=4 parity: 403 chars.
+    Linear in T = 2^n: at most 53T/2 - 21 chars, parity's tree (n >= 2).  A
+    symmetric table races one block per set count, (n+1)(2n+3) cells set
+    right to left; n=4 parity: 202 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -67,7 +69,43 @@ def monotonic_boolfuck(truth_table: str) -> str:
         )
 
     # Opposite adjacent moves touch no cell on the infinite zero tape.
-    return ("1>" + tree(0, 0, 0)).replace("><", "")
+    built = ("1>" + tree(0, 0, 0)).replace("><", "")
+    if (outputs := counted_outputs(truth_table, n)) is None:
+        return built
+    return min(built, _counted(outputs), key=len)
+
+
+#: From count k's offset 0: bit 0 is the output, then 0 0 0 1 1 0 0 from the
+#: block's 0 at offset 1 and 1 at offset 2.
+_PRINT_BLOCK = ";>;;;>;;<;;"
+
+
+def _counted(outputs: str) -> str:
+    """Lay out one block per set count; each set input moves one block right.
+
+    Block k holds output k at offset 0, a 0 and a 1 at offsets 1 and 2, and
+    per input i a read cell (0) at 3 + 2i and a set consume cell beside it.
+    Input i reads in the current block; on a 1, ``[`` walks a block right
+    to the next block's unread cell, where ``]`` falls through.  After n
+    inputs the pointer is in block[set count], which prints its byte.
+    """
+    n = len(outputs) - 1
+    width = 3 + 2 * n
+    ones = set()
+    for k, bit in enumerate(outputs):
+        base = k * width
+        ones.update({base + 2, *(base + 4 + 2 * i for i in range(n))})
+        if bit == "1":
+            ones.add(base)
+    # Set the cells right to left, ending on block 0's first read cell.
+    code = [
+        "1" * (cell in ones) + "<" * (cell > 0) for cell in range(max(ones), -1, -1)
+    ]
+    code.append(">>>")
+    code += [",>,,,,,,,<[" + ">" * width + "]>>"] * (n - 1)
+    code.append(",>,,,,,,,<[" + ">" * width + "]")
+    code.append("<" * (3 + 2 * (n - 1)) + _PRINT_BLOCK)
+    return "".join(code)
 
 
 def monotonic_boolfuck_request(request: GenerationRequest) -> Program:
