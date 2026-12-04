@@ -282,14 +282,10 @@ measurements, witnesses and reopening conditions for the older audits.
   [Source and workspace proof](proofs/bleh-size.md).
 - SMU's packed dictionary attains the size ceiling from ten inputs.
   [All-arity size proof](proofs/smu-size.md).
-- IEBEL's worst emitted size is 47, 74, 138 and 208 characters at one
-  through four inputs. For a linear lower bound at every larger arity,
-  take the smallest power of two `w` with `m = 2^n / w ≤ 2^w` and
-  concatenate the `w`-bit words 0 through `m-1`. The `m-1` prefix
-  decisions have distinct children at each level, so each emits a read
-  and a conditional jump to its own target. Those lines alone cost at
-  least `12(m-1) + Σ digits(i)` characters, summing from 2 through `m`.
-  Since `w < 2n`, this is Ω(2^n).
+- IEBEL's first six source maxima are 47, 74, 138, 208, 342 and 587
+  characters. Ten inputs reach 5,151. One family attains the maximum read and jump counts together
+  at every arity, within O(T/n) characters of the source ceiling.
+  [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark peaks at 746 written bits on the one-input counted lookup.
   From two inputs onward the full positional lookup attains the maximum.
   [Workspace proof](proofs/b-tapemark-workspace.md).

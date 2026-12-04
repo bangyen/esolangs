@@ -88,3 +88,53 @@ def test_numbered_blocks_force_distinct_jumps(n: int) -> None:
     assert_saved_rows(
         language, program, table, (0, width, 2 * width - 1, len(table) - 1)
     )
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6, 7, 10, 12, 16])
+def test_read_and_jump_maxima_are_attained_together(n: int) -> None:
+    from esolangs.languages.iebel.tests.formulas import scaling_terms
+    from esolangs.languages.iebel.tests.resource_witnesses import jump_table
+
+    table = jump_table(n)
+    language = esolangs.Language("IEBEL")
+    artifact = language.generate(table)
+    lines = artifact.source.splitlines()
+    targets = [int(line.split()[-1]) for line in lines[2:]]
+    counts = scaling_terms(n, "")
+    assert lines.count("2 2 -3") == counts["B"]
+    assert sum(target >= 0 for target in targets) == counts["J"]
+    if n in (5, 6, 10):
+        assert len(artifact.source) == {5: 342, 6: 587, 10: 5151}[n]
+    assert_saved_rows(
+        language, artifact, table, (table.index("0"), table.index("1"), len(table) - 1)
+    )
+
+
+def test_jump_counts_cover_every_small_layout() -> None:
+    from esolangs.languages.iebel.generator import iebel
+    from esolangs.languages.iebel.tests.formulas import scaling_terms
+
+    for n in (1, 2, 3):
+        rows = 1 << n
+        counts = scaling_terms(n, "")
+        for mask in range(1, (1 << rows) - 1):
+            lines = iebel(f"{mask:0{rows}b}").splitlines()
+            assert lines.count("2 2 -3") <= counts["B"]
+            assert sum(int(line.split()[-1]) >= 0 for line in lines[2:]) <= counts["J"]
+
+
+def test_chain_head_digit_discounts() -> None:
+    from esolangs.languages.iebel.tests.formulas import scaling_terms
+
+    for n in range(1, 17):
+        counts = scaling_terms(n, "")
+        reads, jumps = counts["B"], counts["J"]
+        digits = len(str(reads + jumps + 5))
+        address = 2
+        discount = 0
+        for i in range(jumps - reads + 1):
+            address += 2 * (n + 1 - i.bit_length())
+            discount += max(0, digits - len(str(address)))
+        assert discount <= counts["D"] <= discount + 6
+        if n == 10:
+            assert (discount, counts["D"]) == (5, 7)

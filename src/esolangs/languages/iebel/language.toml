@@ -89,6 +89,7 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
+# B and J are attained together. See docs/proofs/iebel-size.md.
 # Two setup lines, at most two print/halt pairs, and one seven-character
 # read per block (newlines included). Each jump is five characters plus
 # its address; even the last line index is at most B+J+5. Drop the final
@@ -98,14 +99,14 @@ cases = [
     { through = 2, expression = "74" },
     { through = 3, expression = "138" },
     { through = 4, expression = "208" },
-    { expression = "41+7B+(5+digits(B+J+5))J" },
+    { expression = "41+7B+(5+digits(B+J+5))J-D" },
 ]
-source_terms = { names = ["B", "J"], provider = "esolangs.languages.iebel.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
+source_terms = { names = ["B", "J", "D"], provider = "esolangs.languages.iebel.tests.formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5, 6, 10]
 arities = [1, 2, 3, 4, 5, 6, 8, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. Exact through n=4" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. Exact n≤6 and n=10, gap O(T/n)" }
 
 [semantic_evidence]
 version = 1
