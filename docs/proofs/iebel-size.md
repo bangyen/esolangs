@@ -1,4 +1,137 @@
-# IEBEL emitted jumps and address lengths
+# IEBEL worst-case source size
+
+The exact maxima at one through six inputs are 47, 74, 138, 208, 342
+and 587 characters. From seven inputs the maximum is the full word-bank
+price $F$ below. The same truth table attains it against the shared chains.
+
+## Dispatch and size
+
+Write $T=2^n$. Take the largest $s$ with $w=2^s$ and $w+2s\le n$.
+Put $k=\min(3,\lfloor(n-s-2)/2\rfloor)$, $q=2^k$, $h=n-k-s$ and
+$G=2^h$. The first $k$ inputs set exactly one of $q$ zeroed registers
+to its own nonzero index. An $h$-input positional tree picks a bank.
+Each bank compares the selector registers with register zero in order.
+Equality writes zero back and falls through. Inequality jumps to the
+selected $w$-bit word. The last test jumps unconditionally. A word reads
+the next input, jumps to its left half on zero and selects its right
+half otherwise. Equal halves need only the unconditional jump. The two
+one-bit entries print and halt. Thus every row reads $n$ bytes in order.
+
+Store only the words and half-words that occur. At a complete level with
+$a$ children there are $a^2$ ordered pairs. Each block reads once and
+all but its $a$ diagonals have two jumps. The level has $3a^2-a$ lines.
+The decoder starts with four print/halt lines. Write $L$ for its full
+line count, $c=2^w$ for its top alphabet size and $M=qG=T/w$.
+
+Insert the decoder after a bank's final jump. After $j$ banks the insertion
+address is
+$$4q-1+qj+2(j-1+h-\operatorname{popcount}(j-1)).$$
+The last term counts earlier internal nodes in preorder. Take the first
+such boundary where all full top-word entries have the same decimal width
+$d$. Their interval begins after the lower decoder levels and ends two
+lines before the decoder ends. If it crosses a decimal cut, every later
+start below the same cut still crosses it. The integer boundary check below
+covers $7\le n\le1024$. Above that range $w\ge512$, $c\le T/w^2$,
+$L<4c$, and successive boundaries differ by at most $q+2h<c$. Take the
+first boundary whose top-word start reaches the smallest power of ten
+at least $4c$. Such a boundary exists because $M\ge cw$, the first
+start is below $4c$, and the cut is less than $40c$. Even with the
+overshoot the whole interval fits in that decimal decade, below $45c$.
+
+Deleting unused words removes lines and only moves surviving entries
+earlier. Every dispatch operand in the full decoder already costs the
+same $d$ digits. Consequently the full-alphabet price bounds every
+emission and every table containing all $c$ words attains it.
+
+[The integer formula for $F$](../../src/esolangs/languages/iebel/tests/bank_formulas.py)
+counts the selector setup, all $G-1$ prefix reads and right jumps, all
+$M$ dispatch tests, and the full decoder, with one final newline removed.
+At depth $i$ a node of rank $r$ follows $p=r2^{h-i}$ banks and
+$p+i-\operatorname{popcount}(r)$ internal nodes. Include $L$ more
+lines if the decoder precedes this node. In a word layer, entry $r$
+starts $3r-\lceil r/(a+1)\rceil$ lines after the layer start because
+the diagonals are multiples of $a+1$. Every child address appears
+$2a-1$ times. Summing widths at the decimal cuts prices all operands.
+The full program has $R=4q-1+(q+2)G-2+L$ instructions.
+
+## Why the size witness wins both layouts
+
+Use the joint read/jump witness constructed below. Since $w+2s\le n$,
+all $w$-bit words occur. At seven inputs the chain emits 880 characters
+and the banks emit 859. For the remaining comparison let $H$ be the
+largest height with $H+2^H\le n$, $C=2^{2^H}$, and $P=T/(2\cdot2^H)$.
+At the mixed layer $f=\max(C/2,\lceil\sqrt P\rceil)$ parents claim a
+child and $u=P-f$ do not. Let $D(x)$ sum the decimal widths of $1$ through
+$x$. The chain's fixed syntax costs at least $34+7B+5J$. Its prefix
+jumps add at least $D(P-1)$ digits for distinct addresses.
+
+The first $f$ mixed jumps reach unclaimed heads at addresses at least
+$P$. In the other $2u$ jumps the child claimed by parent $i$ has address
+at least $P/2^{1+r(i)}$, where $r(i)$ counts trailing ones. This loses
+at most $1+\lfloor r(i)/3\rfloor$ digits against the width of $P$.
+The first $b$ ranks have total $r(i)\le b$. Left ranks in the unmatched
+pairs have nonincreasing multiplicity, so their sum is at most $u$.
+Right ranks omit the diagonal in each row. A full row of $f-1$ slots
+has sum at most $f$, and a partial row of $b$ slots at most $b+1$.
+Thus deducting $\lfloor(8u+2\lfloor u/(f-1)\rfloor+2)/3\rfloor$ digits
+from $(2P-f)\operatorname{digits}(P)$ suffices. In each complete layer
+below, the diagonals claim every child and each receives $2(a-1)$ jumps,
+adding at least $2(a-1)D(a)$ digits.
+
+[The finite comparison](../../src/esolangs/languages/iebel/tests/test_banks.py)
+checks this lower bound at each $n=8,\ldots,1024$. It charges every prefix
+jump at the width of $R$ and every decoder jump at the top-word width.
+The chain lower bound exceeds even this upper price of the banks.
+
+For $n\ge1025$, maximality of $s$ gives $n/w<2+2(s+1)/w\le2.05$.
+The top entries need at most $.302w+3$ digits and $R<T$ gives at most
+$.302n+1$ digits for prefix targets. There are fewer than $1.01c$
+word blocks across the decoder. Each word costs at most $17+2d$
+characters, each dispatch at most $6+d$ and each prefix node at most
+$12+\operatorname{digits}(R)$. Setup and printers fit in 512 characters.
+Since $q=8$, the full price satisfies
+$$F/T\le512/T+(.302w+9)/w+(13+.302n)/(8w)+1.01(23+.604w)/w^2<.405.$$
+
+Let $A=\log_{10}P>.297n$. The prefix contributes at least $P(A-1)$
+digits by summing $\log_{10}i$; mixed jumps contribute at least
+$(2P-f)A-3P$. If $C\le P/8$ then $f<.064P$, giving more than
+$(2.936A-4)P$ digits. Otherwise the first complete layer alone adds
+at least $(C-\sqrt C)\log_{10}C-2C$ digits. Here $\log_{10}C>A-1$,
+$C\le2P$, and $f\le C/2+\sqrt P+1$, giving more than $(2.99A-10)P$
+digits in total. Both exceed $.405T$ since $T\le2nP$. This proves
+attainment for every arity. The bank size and construction cost are
+$O(T)$; ordering all word masks costs at most $O(cw^2)\subseteq O(T)$.
+
+## Commands and written workspace
+
+From seven inputs the exact command maximum is
+$E=\max(3n+2,2n+s+q+5)$. The bank path uses two setup commands,
+$2k$ selector tests and reads, one flag store, then at most $q$ commands
+for its join and dispatch combined. The last selector skips the join.
+Add $2h$ prefix commands, at most $3s$ suffix commands and two output
+commands. A chain uses at most three commands per input and always has a
+fall-through at the first two levels. Its two setup and two output commands
+therefore give $3n+2$. On the four-residual witness the two initial zeros
+enter the path and every remaining one takes both jumps. At 7 through 13 inputs
+the native path tests attain the larger price. From 13 inputs the chain
+bound dominates. Its witness has at most four nodes per layer, hence
+costs at most $41+4n(17+2n)<6T/n$ characters, below the $M$ dispatch
+lines alone (the actual prelude covers the final newline). The inequality
+holds at 13 and $2^n$ grows faster than the cubic on multiplying by $n$.
+
+The bank's register file peaks at $270+\mathrm{bl}(q+3)$ bits. It writes
+three six-bit ASCII registers and one selector whose largest index is
+$q+3$. The full-alphabet witness on its last selector attains this peak,
+$R$ at halt and $n$ bytes consumed. Thus $V=270+\mathrm{bl}(q+3)+
+\mathrm{bl}(R)+\mathrm{bl}(n)$. The chain register cost below is 271.
+At 7, 8 and 9 inputs its line caps 124, 204 and 364 are below four times
+the corresponding bank counts 123, 167 and 263. For $n\ge10$ the chain
+has at most $12P$ lines. Summing its saturated layers gives
+$5P-f+3C+\sum_{a=4,16,\ldots,\sqrt C}a\le5P+3.5C\le12P$.
+The banks have at least $M\ge2P$ lines. The three extra selector bits
+cover the possible larger chain cursor. Constants also fit the chain bound.
+
+## Shared-chain derivation
 
 For a nonconstant table, each distinct parent block emits one read. In a layer
 with $p$ parents and $c$ children, let $h$ parents fall through and let $l$
@@ -153,7 +286,7 @@ with $m=T/w$ and $w$ the smallest power of two allowing $m\le2^w$.
 Its $m-1$ prefix decisions have distinct jump targets, giving the direct
 lower bound $12(m-1)+\sum_{i=2}^{m}\mathrm{digits}(i)$.
 
-## Worst written workspace
+## Shared-chain workspace
 
 A nonconstant program writes registers 1, 2 and 3, each holding a six-bit
 ASCII digit after the first read. The other 253 registers cost one bit
@@ -176,7 +309,7 @@ two jumps retain both halts. At one input the longest program has seven
 instructions. At two inputs both the joint witness and the upper bound
 have a four-bit halt address.
 
-Thus the worst workspace is 275 bits at one input and
+Thus the worst chain workspace is 275 bits at one input and
 $271+\mathrm{bl}(n)+\mathrm{bl}(B+J+6)$ thereafter. At seven inputs
 the 124-instruction witness reaches 281 bits. At twelve inputs the
 1,940-instruction witness reaches 286 bits.
