@@ -203,18 +203,34 @@ frame, two line-cursor and seven input-cursor bits.
 
 For $40\le n\le54$, write $S(d)=\sum_{j=1}^d b(2j)$. After subtracting
 the fixed $9n+b(2n-1)$ bits, the minimum lies between
-$$\max(151,\min(236,19+S(n-15)))\quad\text{and}\quad16+S(n-12).$$
+$$\min(15+S(n-12),\max(214,19+S(n-15)),236)\quad\text{and}\quad16+S(n-12).$$
 
 For $13\le m\le15$ the initial descent holds five fixed frame bits,
 the seven-bit-or-longer root location, the ignored ANDs and the literal
 zero location. The packed definitions raise the line cursor to at least
 six bits. Together these cost at least $19+S(n-15)$. For $m\le12$
-there are at least three more ANDs, covering the shorter line cursor;
-even ignoring the root, five fixed bits and the zero location suffice.
+the seven-bit root, five fixed bits, zero location and two line bits
+give at least $15+S(n-12)$.
 The diagram's descent through all $n$ ANDs also exceeds this floor.
 For $m\ge16$ the callee costs at least $3\cdot65+34$, the caller at
-least five bits and the line cursor at least two. The earlier 151-bit
-floor continues to apply in each case.
+least five bits and the line cursor at least two.
+
+For the packed digits ($13\le m\le15$), consider the last operation
+$x\cdot40+j$ that constructs the selected mask. The mask is at least
+$2^{32}$ and $0\le j<40$, so $x$ has at least 27 bits and $40x$ at
+least 32. Immediately after multiplication the suspended caller's value
+and the callee's local both hold $x$. The callee's value and pending
+addition both hold $40x$. These four copies cost at least 118 bits.
+The callee also needs eight bits for the local name, four for its site,
+statement and flags together, and three for the addition location
+(the product, its operands and the digit literal precede it; even digit
+zero is distinct from 40 and the variable). In the caller, four fixed
+bits, the outer OR with its saved zero, and the pending F location cost
+at least 19 bits: both locations follow at least 64 distinct nodes as
+in the extractor argument above. Each of at least eight selector ORs
+follows the ignored prefix and needs six location bits. Each also has
+a saved zero or a pending AND with its saved guard. Including six line
+bits yields $118+8+4+3+19+8\cdot7+6=214$.
 
 The same twelve-variable table wins the size comparison at every
 arity in this range: each extra ignored input adds two characters
@@ -222,3 +238,4 @@ to both candidates. Executing row zero at all fifteen arities gives
 $14+S(n-12)$ frame bits and two line-cursor bits. The frame peak is
 the descent through the ignored ANDs with five fixed bits, the
 eight-bit outer OR location and the one-bit literal zero location.
+Thus the lower and upper bounds differ by one bit at 40 through 48 inputs.
