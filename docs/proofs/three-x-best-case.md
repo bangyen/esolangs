@@ -257,7 +257,7 @@ The five-input payload and guard floors above now give the displayed
 minima; every surviving five-input lookup has a ten-bit instruction
 cursor throughout 210–215. No five-input lookup can win from 216 onward.
 
-At 216 through 356 inputs the minimum is
+At 216 through 384 inputs the minimum is
 $175+\operatorname{bl}(3n+186)+\operatorname{bl}(2n-1)$ bits.
 Concatenate the 211-input and 210-input witness words in that order
 to obtain the essential six-input table. Its tree and lookup have
@@ -271,6 +271,44 @@ $j=33$ reaches 159 bits, always at the witness length. Another payload
 can save at most one instruction-cursor bit, since only the 64 entries
 and decoder vary. Seven essential reads already cost at least 256
 payload bits, and trees cost at least $2n$ bits.
+
+For 357 through 384 use the 33-one word
+`0110101110111001101110010110100110010110100110001011100010011000`.
+Its unpadded tree costs 962 characters; at 384 its lookup wins
+1,338 to 1,340. No six-essential-input lookup wins beyond 397.
+
+To verify the cutoff, extend the 16-row calculation above. For a block
+of height $h$ group by ones count, incoming and outgoing result (zero,
+one or unknown), and whether a guard was closed. Keep the maximum
+fixed-key body length per group. Enumerate the 16-row groups exactly,
+using key index $h$ for the input at a node of height $h$ and index
+zero for the result. For heights five and six, each group supplies an
+equal-halves candidate at twice its ones count and the same price.
+Also admit the leading input projection at cost $3+|K_h|$, where
+$K_h$ is key $h$. Deeper projections have equal halves. To split,
+combine any two groups whose intermediate results agree, adding
+$|K_h|+2$ and either one or four closing characters according to the
+right group. Mark the combined guard closed. Allowing identical halves
+in this split can only raise the bound.
+
+At height six take incoming one, add the six reads, stores and output
+($138+\sum_{i=1}^6|K_i|+9$ characters altogether), and subtract the
+six-input lookup length for that ones count. Applying the strict
+padding cutoff as above gives at most 387 inputs for 33 ones and at
+most 397 over all counts (the latter at 23 ones).
+
+At 398 through 697 inputs the exact minimum is
+$335+\operatorname{bl}(3n+322)+\operatorname{bl}(2n-1)$ bits.
+Append `0010100110111001100110001001011001101001101110011011100110011000`
+to the 384-input witness word. This seven-essential-input table has
+65 ones, a 1,724-character tree and a 343-character lookup before
+padding. The lookup wins through 697 inputs. Row zero attains the
+319-bit payload, six extra operand bits and ten binding bits. As for
+six inputs, this payload is uniquely cheapest by ones count: it costs
+$384-j$ for $j<66$ and $256+j$ otherwise. Any competing seven-input
+lookup can save at most one instruction-cursor bit. Eight essential
+inputs require 512 payload bits alone. The intervals 385–397 and
+698 onward remain open.
 
 For all arities the minimum workspace is $\Theta(n)$. A constant gives
 the linear upper bound. Trees retain or bind every input, giving the
@@ -298,6 +336,14 @@ characters. Comparing lengths gives
 $2n<18\,2^m+m(23+3m)+9$. The lookup needs at least $2\,2^m$
 workspace bits, so a workspace minimizer using a lookup has
 $m=O(\log(n+1))$ by comparison with the constant. Substitution gives
-a workspace floor of $2n/9-O(\log^2(n+1))$ bits. Trees and constants
-already meet this floor. The exact minimum beyond 356 inputs remains
-open.
+a workspace floor of $2n/9-O(\log^2(n+1))$ bits.
+
+The 16-row groups sharpen the coefficient. Over all 16-row words and
+incoming states, body cost less the shorter of the two literal payload
+lengths has maximum 165 (subtract $16+\min(j,16-j)$). The levels
+above these blocks cost at most $2^m\sum_{h\ge5}(7+3h)/2^h
+=25\,2^m/16$. Thus body cost less payload is at most $190\,2^m/16$
+for $m\ge4$, including collapsed branches that omit blocks. Comparing
+against three characters per lookup read as before gives the stronger
+floor $32n/95-O(\log^2(n+1))$ bits. Trees and constants already meet
+this floor.
