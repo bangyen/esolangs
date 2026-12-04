@@ -136,9 +136,30 @@ $33n-45$ characters by the level bound above. An expression with $a$
 atoms has at most $a-1$ parenthesized arguments, so this also exceeds
 the required atom floor after dividing by three.
 
-A read, output and halt each take separate steps. For a witness put a
-single one at row index 1 and read that row. At every level the chosen
-half contains the one and its sibling contains only zeros, giving
-exactly one branch read per input. At $n\ge2$ this table distinguishes
-rows of the same weight and keeps its tree; at one input it emits the
-single branch directly.
+The composed-vector candidate for arbitrary tables costs at least
+75 characters per input: each level adds 55 plus two nonempty vectors,
+each at least ten characters. Its initial atom count therefore exceeds
+$25n$ by the same parenthesis bound. This preserves both floors and
+leaves the constant and first-input trees shorter than the new candidate.
+
+A read, output and halt each take separate steps. Let
+$Q(r)=9+5(r-1)+9r(r-1)/2$ be the tree length for a single one among
+$r$ inputs. At each branch the all-zero sibling of height $i$ costs
+$9i$. Through fifteen inputs put the one at row 1 and read that row.
+The tree wins since $Q(n)<75n$; at $n\ge2$ the table is nonsymmetric.
+At one input the single branch is emitted directly.
+
+For $n\ge16$ split the inputs into unsigned integers $x,y$ of widths
+$k=\lfloor n/2\rfloor$ and $r=n-k$, and output one exactly when $x=y$.
+The table is nonsymmetric: setting the low bit of each integer gives
+one, while setting two bits of $y$ alone gives zero. After reading $x$
+there are $w=2^k$ distinct one-hot subtables. The tree costs
+$wQ(r)+5(w-1)$. At the preceding vector level every one of the $w$
+child selectors must occur. Each selector has at least $3w-7$ characters
+by the selector spelling (the penultimate argument is shortest).
+Already $3w-7>Q(r)+5$: at $k=8$ the two sides are 761 and at most 378,
+and $Q(k+2)+5<2(Q(k+1)+5)$ thereafter. Thus the generator emits the
+tree. On the all-zero input every branch distinguishes its children,
+so the interpreter reads once per level, prints one and halts in $n+2$
+steps. At 16 and 17 inputs the emitted trees measure 77,051 and 96,763
+characters and take 18 and 19 steps respectively.
