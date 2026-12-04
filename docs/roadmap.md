@@ -23,7 +23,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $59n\log_2 n+O(n)$ bits of best-case workspace, exact through fifteen inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inputs, with exact minima through 384 and at 398–697 inputs.
-[Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 12,370 through 25,864 inputs.
+[Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 12,370 through 25,858 inputs.
 
 ## Sharing exemptions past n=8
 

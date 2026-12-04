@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,365 through 25,864 inputs.
+12,370 through 25,858 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -381,6 +381,44 @@ least 25 initial bits over the two-word floor before any literal premium.
 | 25,866 | $F_2+11$ | 390, 2684 |
 | 25,867–25,869 | $F_2+10$ | 390, 1365 |
 | 25,870 | $F_2+8$ | 408, 406 |
+
+The last six two-word minima are:
+
+| Inputs | Minimum bits | Literals in table order |
+| --- | --- | --- |
+| 25,859–25,860 | $F_2+26$ | 5790, 19549 |
+| 25,861 | $F_2+25$ | 9410, 5790 |
+| 25,862–25,864 | $F_2+14$ | 31960, 406 |
+
+To enumerate all ordered pairs, price each distinct nonconstant
+aligned slice of 32, 16, 8, 4 or 2 bits at $30-5H$, where $H$
+counts its constant halves. This includes both the branch and a
+fall-through jump. Deduct eleven for each nonroot slice first seen
+on a one edge: the builder emits its body there without a jump.
+First occurrences follow right-to-left order among aligned slices
+of the same width, since the builder visits one first and a repeated
+parent introduces no new children. Subtract both literal widths in
+decimal characters to obtain the score.
+
+Compute the two half scores separately, omitting incoming-edge
+discounts at their roots. Add the root price and subtract eleven
+if the one half is nonconstant. For each common slice remove its
+price once and restore eleven if its first occurrence in the zero
+half had a one-edge discount. The one half was visited earlier.
+Every overlap correction reduces the score, so independent half
+scores also bound a pair before checking intersections. Require
+distinct halves and all four lower inputs essential in their union.
+
+The maximum scores at premiums through 13, 14, 24, 25 and 26 are
+348, 366, 366, 371 and 384; 384 is also the unrestricted maximum.
+For the score-366 witness the emitted tree minus packed lengths at
+25,858 through 25,864 are −20, −16, −12, −1, 3, 7 and 18.
+The table follows by strict length comparison and the preceding
+smaller-literal workspace bound, attained by selecting that literal
+at offset fifteen. Directly pricing the all-22 four-word layout at
+these arities gives a workspace floor of $F_2+62$, also covering
+larger layouts. At 25,858 even score 384 loses by two characters;
+the read-length increments above exclude two words back to 12,370.
 
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
