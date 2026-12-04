@@ -11,8 +11,8 @@ backlinks = 86
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; fixed macros expand run sweeps before decoding one answer"
-definitions = ["D = decoder flag", "S = table size", "P = ignore preamble", "X = ignored inputs", "M = macro flag", "K = macro sweep count"]
+qualification = "one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; fixed macros expand run sweeps before decoding one answer; a symmetric table counts its set inputs and sweeps the profile instead"
+definitions = ["C = counted flag", "D = decoder flag", "S = table size", "P = ignore preamble", "X = ignored inputs", "M = macro flag", "K = macro sweep count"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8 }, source_units = 20 }
@@ -98,8 +98,10 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # The last row reaches the longest unary string and every macro expansion.
-expression = "(1-D-Q)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+max(0,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)"
-source_terms = { names = ["D", "S", "P", "X", "M", "K", "Q", "R"], provider = "esolangs.languages.slashes.proof_formulas:workspace_terms" }
+# A symmetric table counts instead: each macro sweep past the first adds
+# its 17-char expansion.
+expression = "(1-D-Q-C)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+max(0,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)+C*(8L+40+136*M*(K-1))"
+source_terms = { names = ["C", "D", "S", "P", "X", "M", "K", "Q", "R"], provider = "esolangs.languages.slashes.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
