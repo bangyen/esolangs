@@ -17,9 +17,10 @@ the two different leaves prints bit 0 itself (``x`` or its negation, by one
 loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
 Size:
-    Linear in T = 2^n: at most 53T/2 - 21 chars, parity's tree (n >= 2).  A
-    symmetric table races one block per set count, (n+1)(2n+3) cells set
-    right to left; n=4 parity: 202 chars.
+    Linear in T = 2^n: worst 53T/2 - 21 chars at n=2 (parity), 53T/2 - 28
+    from n=3 (parity one row off in a 01 pair).  A symmetric table races
+    one block per set count, (n+1)(2n+3) cells set right to left; n=4
+    parity: 202 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
 """
 

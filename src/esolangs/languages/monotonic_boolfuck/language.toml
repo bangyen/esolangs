@@ -97,13 +97,23 @@ unit = "bits"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-# Parity counts from n=3, and no tree there reaches its size.
-expression = "53T/2 - 21"
-exact = [2]
+# A tree of height h >= 2 with distinct halves costs at most
+# P(h) = 23 + 2P(h-1), P(2) = 23 + 25 + 35: a node's read and two loops,
+# then pairs 01 (25) and 10 (35); so 2 + P(n) = 53T/2 - 21, by parity
+# only.  A skip or a constant half costs far more than it pays: the least
+# loss is a constant pair beside 10, whose leading consume drops a "><"
+# (23 + 35 + 18 = 76 against 83), and halves differ, so it stays 7
+# below at every level above.  Parity counts from n=3 in O(n^2) chars,
+# below that; parity one row off in a 01 pair attains 53T/2 - 28.
+cases = [
+    { through = 2, expression = "53T/2 - 21" },
+    { expression = "53T/2 - 28" },
+]
+exact = true
 arities = [2, 3, 6]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}" }
 
 [semantic_evidence]
 version = 1
