@@ -319,4 +319,35 @@ For each arity above, generate all $2^{2^n}$ default rasters, measure the
 rendered width times height, and run every row with newline-separated
 digits. Sample the native workspace components through halt. The zero
 table attains minimum area; projecting the final input on the all-zero
-row attains minimum workspace. Both minima above three inputs remain open.
+row attains minimum workspace. The exact workspace minimum at every arity is
+$$1+b(n)+b(2n-1)$$
+bits, where $b$ is bit length. Minimum area above three inputs remains open.
+
+The input cursor reaches $2n-1$ on newline-separated bits. Let $B,I$
+be the peak widths of the frame number and instruction offset. Both
+components are written: the frame reaches halt and the offset advances
+on a read. Each generated path is acyclic. An inline path descends
+the tree; in a streaming fold each arm advances to the next input
+level, including when it joins another stem. Thus the $n$ reads and
+the output occupy distinct pairs of nonnegative frame and offset
+indices. At most $2^{B+I}$ such pairs fit, so $B+I\ge b(n)$.
+Any pointer move supplies the additional bit in the formula.
+
+On a path without a pointer move, all $n$ reads occur in the initial
+frame. Indeed the full loader separates its cells with moves; a
+projected loader moves after every retained input except the last
+physical input. An inline tree moves before every subsequent test
+and uses a spare cell for trailing reads. A constant and every
+streaming terminal move to a fresh output cell. The only remaining
+case from four inputs onward is a single test of the final input.
+The offset reaches $n$ before that test, and the frame number costs
+at least one bit independently.
+
+Project the final input on the all-zero row. Its initial frame has
+$n$ reads followed by the test, whose zero branch is frame 1 with
+just an output. The pointer stays at zero and the sparse tape stays
+empty. From six inputs this is the inline construction; its residuals
+have a single successor until the final fork, whose two terminals
+differ, so no shared join is eligible. At four and five inputs the
+default raster yields the same path, with measured minima of seven
+and eight bits. The table above covers the first three arities.
