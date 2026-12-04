@@ -1429,3 +1429,23 @@ $477+7+6+147+16+72+2=727$ bits, narrowing the interval to
 727–730. An improving row must set every high selector bit to
 zero: a one leaves an additional AND location of at least seven
 bits, even allowing one bit for the zero-side child correction.
+
+For fourteen retained variables the F and outer OR locations are
+exactly $R+16$ and $R+17$. After the selector the index introduces
+five fresh low names, the literal two, four multiplications and four
+additions. The exponentiation, F call and outer OR complete the
+seventeen nodes. None duplicates a selector, digit call or prefix
+node. At 54 inputs the descent to the initial zero therefore uses
+$486+7+6+10+223+1+b(R+17)=733+b(R+17)$ bits: the printing frame
+has ten fixed bits including its initial value, and the forty AND
+locations cost 223. Attaining 741 requires $R\le238$; attaining
+742 or less requires $R\le494$. The 744-bit witness spends 743
+bits on this descent.
+
+At 53 inputs the same two locations replace $2b(R)$ in the
+last-digit bound by $b(R+16)+b(R+17)$. For $130\le R<256$ the top
+two selectors each cost eight bits on the required all-zero high
+path. Thus a 727-bit witness needs $R\le238$, and a 728-bit
+witness needs $R\le239$. For 727 all seven deeper selector locations
+must also be below 128, since each additional location bit adds one
+to the same live frame.
