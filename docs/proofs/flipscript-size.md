@@ -339,4 +339,27 @@ setup lines, three flag lines, one word assignment and two extraction
 lines. These 22 extra lines are mandatory in every direct layout.
 A swept layout executes the 60-selector setup with ten three-line
 flags before its first group, already exceeding the direct overhead.
-Execution between these two ranges and workspace above 137 remain open.
+Execution between these two ranges remains open.
+
+Write $b$ for bit length. Whenever a packed image wins, every direct
+run writes X, Y, D, R, P0, P1, P2, W and at least one flag. These
+persist through halt and cost at least $9\cdot96+24=888$ bits including
+the three extra name bytes. A swept run writes all of these during
+setup and its first bank. Its root stop sets the cursor to the image
+length, as does falling off the direct image. Each direct image has
+at least $n+24$ lines by the executed-line count (all jumps are forward);
+the swept image has at least $2^{n-9}$ word lines. Thus from 138 inputs
+the exact minimum among emitted packed programs is
+$$888+b(n+24)+b(2n).$$
+Constant zero attains it with a six-selector straight-line decoder.
+This gives the global workspace minimum for every $n\ge2^{52}-1$.
+
+For $138\le n\le2^{52}-33$ the global minimum is between
+$$96+b(2n+4)+b(2n)\quad\text{and}\quad96+b(2n+66)+b(2n).$$
+Every eligible diagram is nonconstant, needs at least $2n+4$ lines by
+the deepest-node argument, and writes X. The 63-input OR attains the
+upper bound; the packed floor exceeds it since $2n+66<4(n+24)$.
+Hence the lower bound is exact whenever the two line counts have
+the same bit length. Otherwise just one bit separates them.
+Native runs at 138 and 1,000 inputs give 114 and 119 bits for the
+OR diagram and 905 and 910 for the constant-zero decoder.
