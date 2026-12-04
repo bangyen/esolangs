@@ -6,18 +6,19 @@ backlinks = 100
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "equal-width inputs feed a reduced diagram; actual folded expressions and coupled selector/mask aliases are shared where shorter"
+qualification = "a shared expression competes with sixteen-row words selected by checkerboard masks"
+evidence = "docs/proofs/intercal-size.md"
 definitions = ["S = emitted DO/PLEASE statements, including GIVE UP, independent of wrapping"]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 103 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 103 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 144 }
-"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 102 }
-"01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 177 }
-"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 265 }
-"1101001101101101" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 238 }
-"11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 136 }
+"00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 95 }
+"00001100" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 96 }
+"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 96 }
+"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 78 }
+"01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 97 }
+"0110100110010110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 117 }
+"1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 117 }
+"11111110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 97 }
 
 [catalogue]
 sharing_local = "_intercal_shared"  # named shared diagram variables
@@ -41,6 +42,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.packed_words_20261203]
+seed = 1847
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 1240 }
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.intercal.generator:intercal_request"
+notes = "One 16-bit literal stores sixteen answers. Alternating-bit masks select a word, a one-hot mask selects its bit, and stashes retain prefix selectors beyond the last legal twospot. The shared diagram wins on structured inputs. Three random tables per arity (seeds 184700+n through 184702+n) save 57.6% and 60.3% at seven and eight inputs, peaking at 63.2% at eleven and saving 61.9% at twelve. Zero/one native controls ran on both generators through fourteen inputs. The three-input total falls from 34795 to 24577 characters."
 
 [audits]
 plain_rewrite = 2026-10-22
@@ -69,7 +82,7 @@ construction = "esolangs.languages.intercal.generator:intercal_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3338
+size = 1240
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.intercal.generator:intercal_request"
@@ -103,30 +116,16 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "exact", template = "{claim} {formula} {unit}. B counts the final write set and S counts statements" }
+description = { growth = "linear", claim = "exact", template = "{claim} {formula} {unit}. B counts written state and S counts statements" }
 
 [resource_evidence.scaling]
-# Through n = 5, each scalar level prices its input labels by decimal width.
-# From n = 6, F names every reduced-diagram node: inlining never lengthens
-# the program (a node is inlined only when its readers' copies cost no more
-# than its statement), so F prices at most min(2^k, unequal cofactors)
-# nodes at level k, each a statement, the widest name (spilled when past
-# 65535) and the longest mux of two such references, plus inputs, aliases,
-# arrays, result and PLEASE (tests/formulas.py).
-cases = [
-    { through = 1, expression = "64" },
-    { through = 2, expression = "102" },
-    { through = 3, expression = "177" },
-    { through = 4, expression = "265" },
-    { through = 5, expression = "24T+2weighted_decimal_sum(n)+11n+digits_sum(n+1)+2digits(n+1)+4⌊(n+7)/5⌋+13" },
-    { expression = "F" },
-]
+expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.intercal.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n=1..4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F prices the packed words and their selectors" }
 
 [semantic_evidence]
 version = 1

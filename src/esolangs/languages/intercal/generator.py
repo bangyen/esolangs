@@ -1,15 +1,13 @@
-"""INTERCAL Boolean program generator: a fully grouped Shannon expression.
+"""INTERCAL Boolean generator: shared Shannon expressions and packed answer words.
 
-Inputs are read into ``.1``..``.n`` by a polite ``@@`` template in input
-order. A mingle of the two children selected by ``selector$not selector``
-forms each mux; constant branches fold first. Repeated masks, complements
-and folded subexpressions are named where shorter, then ``READ OUT`` prints
-the result (:func:`_intercal_shared`).
+The word lookup selects a sixteen-row literal with checkerboard masks, then
+extracts the addressed bit. The competing diagram folds constant branches and
+names profitable repeated expressions. Both use the same ordered input slots.
 
 Size:
     O(T) for dense tables;
     n=8 zero: 129 chars; n=10 parity: 810 chars,
-    n=10 random 1847: 3,338 chars.
+    n=10 random 1847: 1,240 chars.
 
 Decisions:
     Inputs remain in physical order. Retired layouts are historical;
@@ -85,7 +83,7 @@ _STATEMENT_OVERHEAD = 2
 
 
 _INPUT = InputSlot(2, descriptor.PAIR)
-type _Statement = str | tuple[str, InputSlot]
+type _Statement = str | tuple[TemplateToken, ...]
 
 
 def intercal(truth_table: str, width: int | None = None) -> str:
@@ -105,7 +103,17 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             [*[(".1 <- ", _INPUT)] * n, f"READ OUT #{truth_table[0]}", "GIVE UP"]
         )
     else:
-        natural = _intercal_shared(truth_table, tuple(range(n)))
+        from ._words import shortest_words
+
+        shared = _intercal_shared(truth_table, tuple(range(n)))
+        # Two characters per literal and eight per word mux before the bindings.
+        words = 1 << max(0, n - 4)
+        if shared is not None and len(shared.source) <= 10 * words - 8:
+            natural = shared
+        else:
+            natural = shortest_words(truth_table, n, _VARIABLE_MAX)
+            if shared is not None and len(shared.source) <= len(natural.source):
+                natural = shared
     return natural if width is None else _wrap_layout(natural, width)
 
 
@@ -201,13 +209,15 @@ def _mux(
     return _Expr("select", children=(zero, one, mask))
 
 
-def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> TemplateLayout:
+def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> TemplateLayout | None:
     """Name profitable folded expressions after planning selector aliases.
 
     Graph readers are lower bounds on rendered uses; unnamed parents can
     duplicate their children. Both alias and node passes take O(T) work.
     """
     n = _validate_truth_table(truth_table)
+    if n + 1 > _VARIABLE_MAX:
+        return None
     nodes, root = reduced_diagram(truth_table, n)
     selectors = [_Expr("input", n - 1 - perm[level]) for level in range(n)]
     negated, mask_names = _aliases(nodes, selectors)
@@ -240,6 +250,10 @@ def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> TemplateLayout:
 
     top = first + len(names) - 1
     width = _spill(top)
+    if width > _VARIABLE_MAX or any(
+        k is not None and k > _VARIABLE_MAX for k in negated
+    ):
+        return None
     complements = [_variable(name) for name in negated]
     exprs = [_ZERO, _ONE]
     for level, zero, one in _interior(nodes):

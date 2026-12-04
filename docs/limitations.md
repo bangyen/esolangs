@@ -291,8 +291,8 @@ measurements, witnesses and reopening conditions for the older audits.
   From two inputs onward the full positional lookup attains the maximum.
   [Workspace proof](proofs/b-tapemark-workspace.md).
 - INTERCAL uses exact per-program statement counts and worst-row written
-  workspace. All-one inputs attain each named mask's two-bit peak. Its
-  arity-only formulas give conservative ceilings.
+  workspace. Its worst-case source size is the packed-word price at every
+  arity. [Proof](proofs/intercal-size.md)
 - Subleq and S*bleq attain their full-support lookup size at every arity.
   The maximum switches from one cell per bit to packed chunks at n=10
   and n=11 respectively.

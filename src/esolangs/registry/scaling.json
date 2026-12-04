@@ -43,7 +43,7 @@
   "hot": "linear: worst 27T/2 + 73n + 86 characters past n = 1: pairs",
   "iebel": "linear: at most 47 (n=1), 74 (n=2), 138 (n=3), 208 (n=4), 41+7B+(5+digits(B+J+5))J-D (n\u22655) characters. Exact n\u22646 and n=10, gap O(T/n)",
   "inject": "linear: worst T+71n+29+2R+3(max(0,n-49)+max(0,n-2753)+max(0,n-143361))+2(max(0,3n-49)+max(0,3n-2753)+max(0,3n-143361)) characters past n = 4",
-  "intercal": "linear: at most 64 (n=1), 102 (n=2), 177 (n=3), 265 (n=4), 24T+2weighted_decimal_sum(n)+11n+digits_sum(n+1)+2digits(n+1)+4\u230a(n+7)/5\u230b+13 (n=5), F (n\u22656) characters; exact n=1..4",
+  "intercal": "linear: worst F characters. F prices the packed words and their selectors",
   "kiss": "linear: worst 7T-5 characters: 5 a node, 2 a leaf",
   "kxgxyo": "linear: worst 31 (n=1), 61*2^(n-2)-7 (n\u22652) characters",
   "laserfuck": "linear: worst A cells. From seven inputs the maximum straddles the tree/lookup crossing",
