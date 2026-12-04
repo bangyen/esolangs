@@ -732,3 +732,23 @@ and successive $g$ values $6,2,1,3,2,1,0,2,0,0$. At 128 and 129
 shift the negative-literal positions one place cyclically to the left.
 These large conjunctions can be rendered directly from their read,
 NOT, multiply and pop sequence without expanding the truth table.
+
+**At 138 through 142 inputs the exact minimum is 34 bits.** The
+preceding area comparisons still exclude flat constants and literal
+products. For majorities, keep every $(t,h)$ whose flat strip survives
+the area comparison, where $h=\lfloor m/2\rfloor$. At each arity
+the least surviving $t$ is 364, and the least $h$ is respectively
+41, 40, 39, 38 and 37.
+
+If the input sum is $v$, the threshold loop starts with $v$ and ends
+with $v-h$. Each occurs beneath a pushed one: the first threshold
+subtraction and the final comparison both start with that push.
+At least one magnitude is at least $\lceil h/2\rceil$, so the stack
+costs at least six bits on every row. The flat halt at column $t-2$
+and row one costs ten position bits, and the halt flag costs one.
+This meets the packed floor of seventeen bits before the input
+counters. The lookup exclusions still apply.
+
+The emitted witnesses attain 34 bits on row zero with no trailing
+ignored inputs: use the complemented conjunction with $k=4,2,4$ at
+138, 139 and 142 inputs, and the last-input projection at 140 and 141.
