@@ -1,4 +1,139 @@
-# Bitdeque command count and workspace
+# Bitdeque worst-case bounds
+
+The largest default templates at one through five inputs are 98, 155,
+266, 372 and 564 characters. From six inputs the exact maximum is the
+uniform suffix-word price $F$ below.
+
+## Unary dispatch and source price
+
+Write $T=2^n$. Use the largest $s$ with $w=2^s$ and $w+2s\le n+1$.
+Set $k=\min(3,\max(1,n-6))$, $h=n-k-s$, $q=2^k$, $G=2^h$ and
+$M=qG=T/w$. The load leaves the input bits in order, with alternating
+positions complemented. Relabel the table by the same mask.
+The first $k$ bits select a rank $i$. Push a one and $i$ zeroes.
+Each positional prefix node ejects a bit from the other end. Its bank
+pops flags until the one takes a jump to the selected suffix word.
+No flags remain. A word entered with register one ejects one input and
+branches to the selected half. For equal halves, PUSH EJECT POP
+discards the input and restores the one. Four single-digit entries
+implement the final bit's four functions: keep, invert or replace with
+either constant. Each leaves just the answer bit on the deque.
+
+Store only words that occur. Below the top layer put them in numeric
+order. Every entry above the last-bit handlers occupies four commands.
+Top words use decreasing frequency order, so the most frequent get
+the shortest addresses. For a full uniform alphabet of $c=2^w$ words
+each top address occurs $M/c$ times. Any other frequency distribution
+on those slots, paired in opposite order to their widths, costs at
+most that uniform sum. Deleting unused entries only moves addresses
+earlier. Lower word bodies, prelude and prefix thus also cost at most
+their complete prices. If at least six inputs are essential but others
+are ignored, a competing projected bank brackets each omitted setter
+with PUSH and POP POP. This preserves the load register and the
+alternation of the kept inputs. The full candidate still bounds the race.
+
+[The exact price](../../src/esolangs/languages/bitdeque/proof_formulas.py)
+counts characters including separators, dropping the last separator.
+For $a$ possible halves there are $a$ diagonal words with fixed cost
+21 plus one address, and $a^2-a$ off-diagonal words with fixed cost
+25 plus two addresses. Each child address occurs $2a-1$ times.
+The setup, selectors, setters and tail have fixed spelling apart from
+their resolved forward addresses. Each of the $M$ dispatch entries
+costs ten characters plus its address digits. A prefix fork costs twelve
+plus the width of its right target. At depth $j$ rank $r$ follows
+$p=r2^{h-j}$ banks and $p+j-\operatorname{popcount}(r)$ forks in preorder.
+Summing address widths at decimal cuts gives the full source price.
+The program has $R$ filled commands, the address of its last INVERT.
+
+## Why the witness wins the race
+
+Let $H$ be the largest height with $L=2^H$ and $L+H\le n$.
+Put $C=2^L$, $B=\sqrt C$ and $P=T/(2L)$. For $P=C/2$ concatenate
+the $L$-bit words in numeric order. Otherwise take $P/C$ successive
+shifts $d=1,\ldots,P/C$; for each, concatenate pairs $(i,i+d\bmod C)$
+in numeric $i$ order. Undo the load mask. Each pair is distinct and
+nonconstant, each word occurs equally often, and $s\le H$.
+Thus the bank has uniform top frequencies and attains $F$. Every input
+matters: upper nodes have distinct children, pairs differ, and the
+complete alphabet distinguishes every suffix position.
+
+The legacy tree emits $P-1$ upper forks with distinct one-targets and
+$P$ distinct mixed forks. Each uses EJECT and GOTO. All destinations
+start at or beyond $2n+6$. Upper one-targets are at least two commands
+apart. For $P=C/2$, each nonconstant one-child costs an address: at
+least $P-2$ distinct word targets. Otherwise the first cycle introduces
+each word after zero on a one edge. Only the very first mixed zero edge
+is fresh, so add $P-1$ INVERT/GOTO stubs. Each nonconstant word has
+$2P/C$ address occurrences.
+
+The $C$ words first appear in numeric order in both cases. Zero is
+already placed when the first nonconstant word appears. The first row
+with left half zero introduces every half in numeric order. Thus all
+$C-2$ nonconstant word bodies find their zero child placed. Both literals
+occur above the last input, enabling the general leaf form. Each body
+occupies four commands, costs 25 fixed characters and its two address
+widths, and the nonconstant half-words each get $2B$ references.
+Distinct word addresses are therefore at least four apart, and distinct
+nonconstant half-word addresses at least two apart.
+
+[The finite comparison](../../src/esolangs/languages/bitdeque/tests/test_banks.py)
+charges those minimum address widths against an upper price for the full
+bank for each $n=9,\ldots,1024$. At six, seven and eight inputs the
+actual trees use 892, 1,384 and 2,130 characters against bank prices
+810, 1,278 and 1,792.
+
+For $n\ge1025$, $q=8$, $w\ge512$, $n/w<2.05$ and $c\le2T/w^2$.
+There are fewer than $1.01c$ dictionary entries, so their addresses
+have at most $d=.302w+2$ digits. The whole bank has fewer than $T$
+commands and prefix targets have at most $.302n+1$ digits. Setup, selectors
+and tail cost at most $20n+500$ (there are only eight selector leaves).
+Consequently
+$$F\le20n+500+G(13+.302n)+M(10+d)+1.01c(25+2d)<.42T.$$
+For the tree, $A=\log_{10}P>.297n$. Distinct upper targets alone cost
+at least $(P-1)(A-1)$ digits by summing $\log_{10}i$ by integration.
+If $P\ge C$ the mixed targets add at least
+$(2P/C)(C-2)(\log_{10}C-1)$. Dividing by $T=2LP$ gives more than
+$.44$, since $L\ge512$, $L\le n$ and $\log_{10}C>.301L$.
+If $P=C/2$ the distinct mixed targets add $(P-2)(A-1)$; the next layer
+adds at least $2B(B-2)(\log_{10}B-1)$. Again the total exceeds $.44T$.
+Hence this witness attains the public maximum at every arity.
+
+## Execution and written workspace
+
+The public command maximum stays $7n+10$ from three inputs. A bank
+executes three startup commands, $2n$ setter commands, $2k$ selector
+tests, at most $q+3$ commands to write the flags, $2h$ prefix commands
+and at most $2q$ dispatch commands. Higher word bodies cost at most
+four each and a last-bit handler at most seven through the final INVERT.
+This gives $4n+2s+3q+9\le7n+10$ from six inputs (check six through
+twelve directly; thereafter $2s\le n$ and $q=8$). Each projected-away
+input adds five commands. The legacy longest-path witness has at most
+two nonconstant nodes per level and uses every input. Its tree wins
+through twelve by native replay. From thirteen inputs it costs at most
+$2n(25+2n)+40n+120<11T/n$: each node needs at most four commands and
+two addresses of at most $n$ digits; the fixed terms cover both leaves,
+load and trampoline. The inequality holds at thirteen and doubles faster
+on the right thereafter. Even the bank dispatch alone costs $11T/w$.
+
+The bank deque peaks at $n-k+q$ bits on the last selector. It holds $n$
+at load; the scratch PUSH on a diagonal holds at most $s+1$.
+A projected load can hold at most $m+2$ for $m<n$ kept inputs and its
+flags use at most $m-k(m)+q(m)$. Both fit $n-k+q$. The cursor reaches
+$R$ at halt and the register and rendered flag each cost one bit.
+The uniform witness on the last selector thus attains
+$$V=n-k+q+2+\operatorname{bitlength}(R).$$
+A projection adds five filled commands per omitted input to an
+$m$-input bank. The full count gains at least five per input: increasing
+$h$ adds an entire prefix level, increasing $s$ adds a decoder level,
+and increasing $k$ at fixed $h,s$ doubles the bank width.
+At six, seven and eight inputs the old caps of 135, 199 and 299 commands
+fit the same cursor widths as the bank counts 131, 197 and 281.
+Thereafter $q-k=5$. The legacy cap below is at most
+$4n+21+4(2P+2C)<32R$: the sum of the layer populations is at most
+$2P+2C$, $C\le2P$, and $R\ge2M\ge4P$.
+The five extra deque bits therefore cover any larger legacy cursor.
+
+## Shared-tree command count and workspace
 
 Consider the default truth-table template with its two-command
 input setters. For $n\ge3$ the maximum filled program length is

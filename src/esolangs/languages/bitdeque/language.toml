@@ -7,8 +7,8 @@ admitted = 2020-07-13T15:19:36-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; a leaf drains the deque and leaves its answer"
-definitions = ["N = maximum nodes before the final level. S also counts repeated zero-edge pointers. D deducts short literal addresses"]
+qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; from six inputs the tree competes with unary selectors dispatching to shared suffix words"
+definitions = ["F = [uniform suffix-word price](bitdeque-size.md); V = peak written workspace"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 23, "7" = 21 }, source_units = 178 }
@@ -71,7 +71,7 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 5484
+size = 4657
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -83,6 +83,18 @@ size = 136
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
+
+[ablations.suffix_words]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 4657, unit = "chars" }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 15
+band = "fast"
+audited = 2026-12-04
+construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
+notes = "A unary selector uses one POP and one conditional GOTO per bank entry. On the 16-input cycle table the source falls from 209,032 to 132,488 characters."
 
 [resource_evidence]
 version = 2
@@ -107,31 +119,30 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 1, expression = "7" },
     { through = 2, expression = "9" },
-    { expression = "n+2+bl(4n+21+2S)" },
+    { expression = "V" },
 ]
-source_terms = { names = ["S"], provider = "esolangs.languages.bitdeque.proof_formulas:workspace_terms" }
+source_terms = { names = ["V"], provider = "esolangs.languages.bitdeque.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# S counts the general nodes and repeated zero-edge pointers.
-# The largest GOTO operand fits the digit width of 4n+20+2S.
 cases = [
     { through = 1, expression = "98" },
     { through = 2, expression = "155" },
     { through = 3, expression = "266" },
     { through = 4, expression = "372" },
-    { expression = "126+20n+4digits(4n+20+2S)+(13+digits(4n+20+2S))S-N-D" },
+    { through = 5, expression = "564" },
+    { expression = "F" },
 ]
-source_terms = { names = ["N", "S", "D"], provider = "esolangs.languages.bitdeque.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 7]
+source_terms = { names = ["F"], provider = "esolangs.languages.bitdeque.proof_formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤5" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

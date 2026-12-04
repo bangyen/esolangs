@@ -11,10 +11,12 @@ inside the tree, so the load is byte-identical under every order.  Constant
 subtrees are one leaf and a repeated subtree at its level is reached by
 ``GOTO``.
 
+From six inputs the tree races unary selectors and shared suffix words.
+
 Size:
     O(n) for parity and and, O(T) for dense tables;
     n=8 zero: 136 chars; n=10 parity: 594 chars,
-    n=10 and: 455 chars, n=10 random 1847: 5,484 chars.
+    n=10 and: 455 chars, n=10 random 1847: 4,657 chars.
 
 Decisions:
     A deque's ``EJECT``/``INJECT`` work the head, so any bit reaches an end at
@@ -31,6 +33,7 @@ from dataclasses import dataclass, field
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.decision import DecisionLayers, decision_layers
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -39,6 +42,7 @@ from esolangs.generation.template import (
     layout_tokens,
 )
 from esolangs.generation.token_balance import balanced_token_width
+from esolangs.languages.bitdeque._banks import bank_bits, bank_tokens
 
 __all__ = ["BITDEQUE_PAIR", "bitdeque", "bitdeque_setters"]
 
@@ -64,7 +68,25 @@ def bitdeque(truth_table: str, width: int | None = None) -> str:
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     small = len(truth_table) <= 16
     short = small and width is not None and width < len(BITDEQUE_PAIR[0])
-    return layout_tokens(_bitdeque_ordered(truth_table, short=short), width)
+    tree = layout_tokens(_bitdeque_ordered(truth_table, short=short), width)
+    n = len(truth_table).bit_length() - 1
+    if n < 6 or truth_table.count(truth_table[0]) == len(truth_table):
+        return tree
+    best = tree
+    essential = essential_inputs(truth_table, n)
+    positions = (
+        [essential, list(range(n))] if 6 <= len(essential) < n else [list(range(n))]
+    )
+    for inputs in positions:
+        _, suffix = bank_bits(len(inputs))
+        # Each table word costs a POP and a GOTO, including their separators.
+        if len(best.source) <= 11 * (1 << (len(inputs) - suffix)):
+            continue
+        projected = read_at(truth_table, inputs, n)
+        bank = layout_tokens(bank_tokens(projected, inputs, n, _SETTER), width)
+        if len(bank.source) < len(best.source):
+            best = bank
+    return best
 
 
 def _bitdeque_short_load(n: int) -> list[TemplateToken]:

@@ -244,13 +244,21 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
 
 @pytest.mark.parametrize("n", [4, 5, 6, 11, 12, 13])
 def test_pointer_witness_attains_command_count(n: int) -> None:
+    from esolangs.generation.template import layout_tokens
+    from esolangs.languages.bitdeque.generator import _bitdeque_ordered
     from esolangs.languages.bitdeque.interpreter import _Machine
     from esolangs.languages.bitdeque.proof_formulas import _tree_units
     from esolangs.languages.bitdeque.tests.resource_witnesses import _pointer_table
 
     table = _pointer_table(n)
     language = esolangs.Language("Bitdeque")
-    template = language.generate(table)
+    tree = layout_tokens(_bitdeque_ordered(table))
+    template = esolangs.TemplateArtifact(
+        tree.source,
+        "Bitdeque",
+        esolangs.TemplateBindings(setters=tree.setters),
+        spans=tree.spans,
+    )
     program = language.instantiate(template, [0] * n)
     machine = _Machine(program.source, ScriptedIO())
     assert machine.size == 4 * n + 21 + 2 * _tree_units(n)
