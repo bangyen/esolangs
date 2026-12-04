@@ -1,50 +1,17 @@
-"""Finite charges used by the all-arity lower bound on the competing flag tree."""
-
-from itertools import product
+"""Input-order coverage for a projected word lookup."""
 
 import pytest
 
 import esolangs
-from esolangs.generation.shared_flag import _FlagTree
-from esolangs.languages.qrain.generator import _DIALECT
-from esolangs.languages.qrain.tests.resource_witnesses import octets, resource_tables
+from esolangs.languages.qrain.tests.resource_witnesses import resource_tables
+from tests.proofs.flag_word_bounds import check_octet_tours
 from tests.support.generator_support import assert_saved_rows
 
 
 def test_octet_tours_after_deferral() -> None:
-    totals = []
-    maximum = 0
-    for nibble, pair in product((None, *range(1, 15)), (None, 1, 2)):
-        total = 0
-        for value in octets():
-            table = f"{value:08b}"
-            blocks = []
-            for depth, pattern in ((1, nibble), (2, pair)):
-                span = 8 >> depth
-                for row in range(0, 8, span):
-                    if int(table[row : row + span], 2) == pattern:
-                        blocks.append((depth, row))
-                        break
-            tree = _FlagTree(
-                table,
-                3,
-                (0, 1, 2),
-                6,
-                tuple(blocks),
-                tuple(d for d, _ in blocks),
-                _DIALECT,
-                binary_leaves=False,
-                fold_zero=True,
-                pos=1,
-                analysis=None,
-            )
-            tree.node(0, 0)
-            assert tree.pos == 1
-            maximum = max(maximum, tree.count)
-            total += tree.count
-        totals.append(total)
-    assert min(totals) == 818
-    assert maximum == 106
+    from esolangs.languages.qrain.generator import _DIALECT
+
+    check_octet_tours(_DIALECT, 818, 106)
 
 
 @pytest.mark.parametrize("position", [0, 3, 6])

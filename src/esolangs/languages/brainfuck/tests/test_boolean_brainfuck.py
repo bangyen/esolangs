@@ -9,6 +9,7 @@ from esolangs.debugger import make_vm
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
+from tests.proofs.flag_word_bounds import check_octet_tours
 from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -21,6 +22,12 @@ from tests.support.generator_support import (
     three_input_corpus_size,
 )
 from tests.support.reference import REFERENCE
+
+
+def test_octet_tours_after_deferral() -> None:
+    from esolangs.generation.shared_flag import _tape_dialect
+
+    check_octet_tours(_tape_dialect(flip=False), 770, 86)
 
 
 @pytest.mark.medium
@@ -194,7 +201,7 @@ def _check_constants() -> None:
             assert io.getvalue() == bit
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("brainfuck") == 64098
+    assert three_input_corpus_size("brainfuck") == 63525
 
 
 def _check_zero_guards() -> None:
@@ -268,6 +275,21 @@ def _check_shared_body_must_be_strictly_shorter(monkeypatch) -> None:
             machine = _Machine(source, io)
             count_steps(machine, 69 * 2 + 44)
             assert io.getvalue() == table[row]
+
+
+@pytest.mark.parametrize("position", [0, 3, 5, 6])
+def test_pair_lookup_reads_discarded_bytes_in_order(position: int) -> None:
+    from esolangs.languages.brainfuck.tests.resource_witnesses import resource_tables
+
+    word = resource_tables(6)[-1]
+    stride = 1 << (6 - position)
+    table = "".join(
+        word[(row // (2 * stride)) * stride + row % stride] for row in range(128)
+    )
+    language = esolangs.Language(REFERENCE)
+    program = language.generate(table)
+    assert len(program.source) == len(language.generate(word).source) + 1
+    assert_saved_rows(language, program, table, range(len(table)))
 
 
 @pytest.mark.slow

@@ -82,6 +82,7 @@ def _check_formula_reference(data: dict) -> None:
     scaling = data["scaling"]
     scaling.pop("expression", None)
     scaling.pop("cases", None)
+    scaling.pop("source_terms", None)
     scaling["formula_ref"] = "execution"
     data["execution"]["expression"] = "11n"
     bounds = parse_bounds(REFERENCE, data)

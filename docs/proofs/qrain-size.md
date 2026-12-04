@@ -92,7 +92,7 @@ deferred child. It omits the shared definitions and all ancestor framing.
 The single-definition form fits the command budget as shown below, so a
 table with repeats always races at least that form. The same tour charges
 apply to each admitted form and to the unshared zero-guard tree.
-[Finite tour count](../../src/esolangs/languages/qrain/tests/test_word_flags.py)
+[Finite tour count](../../tests/proofs/flag_word_bounds.py)
 
 With $M=2^n/8$ octets the old tree thus costs at least
 $(818/16-106\cdot0.081)M-106$, dropping the edited octet entirely.

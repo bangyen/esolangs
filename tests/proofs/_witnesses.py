@@ -504,6 +504,12 @@ def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
 #: consecutive weekly runs (2026-11-02), again with the formula holding;
 #: a repeat overrun at that margin is the band, not a flake.
 _WITNESS_BAND = {
+    ("brainfuck", 15): "medium",
+    ("brainfuck", 16): "medium",
+    ("brainfuck", 17): "medium",
+    ("brainfuck", 18): "slow",  # One dense size witness takes over ten seconds.
+    ("brainfuck", 19): "slow",
+    ("brainfuck", 20): "slow",
     ("Line", 8): "medium",  # 3.6 s to materialize the scaling corpus.
     ("Line", 9): "medium",  # 5.2 s to materialize the scaling corpus.
     ("Line", 10): "medium",  # 17 s to materialize the scaling corpus.
