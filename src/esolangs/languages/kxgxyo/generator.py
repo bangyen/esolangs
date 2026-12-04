@@ -20,6 +20,8 @@ Size:
 Decisions:
     Repeated subtrees are not shared: kxgxyo has no names or jumps
     outside a loop, and a loop body runs where it is written.
+    A symmetric table is not counted: with no subtraction and inputs
+    read as bytes 0/1, a sum's only test is zero.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
