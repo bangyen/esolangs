@@ -200,3 +200,25 @@ c8a70639 d4713d60 4da5e709 f7c1bd87 7a024204 5ba91faf
 The padded diagram has 2,369 characters and the projected lookup has
 2,154. On row zero the lookup returns one and uses 351 global, 150
 frame, two line-cursor and seven input-cursor bits.
+
+For $40\le n\le54$, write $S(d)=\sum_{j=1}^d b(2j)$. After subtracting
+the fixed $9n+b(2n-1)$ bits, the minimum lies between
+$$\max(151,\min(236,19+S(n-15)))\quad\text{and}\quad16+S(n-12).$$
+
+For $13\le m\le15$ the initial descent holds five fixed frame bits,
+the seven-bit-or-longer root location, the ignored ANDs and the literal
+zero location. The packed definitions raise the line cursor to at least
+six bits. Together these cost at least $19+S(n-15)$. For $m\le12$
+there are at least three more ANDs, covering the shorter line cursor;
+even ignoring the root, five fixed bits and the zero location suffice.
+The diagram's descent through all $n$ ANDs also exceeds this floor.
+For $m\ge16$ the callee costs at least $3\cdot65+34$, the caller at
+least five bits and the line cursor at least two. The earlier 151-bit
+floor continues to apply in each case.
+
+The same twelve-variable table wins the size comparison at every
+arity in this range: each extra ignored input adds two characters
+to both candidates. Executing row zero at all fifteen arities gives
+$14+S(n-12)$ frame bits and two line-cursor bits. The frame peak is
+the descent through the ignored ANDs with five fixed bits, the
+eight-bit outer OR location and the one-bit literal zero location.
