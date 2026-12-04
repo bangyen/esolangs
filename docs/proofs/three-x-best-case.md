@@ -7,7 +7,7 @@ literal in one command. Every nonconstant tree and stack lookup emits
 and executes a question mark per physical input, then emits a longer
 output expression ending in the print command.
 
-Through six inputs the minimum workspace is
+Through twelve inputs the minimum workspace is
 $2n+\operatorname{bl}(n+3)+\operatorname{bl}(2n-1)$ bits.
 Each read pushes a rational bit: numerator and denominator cost one bit
 each. A constant leaves all $n$ on the stack. Its instruction cursor
@@ -21,8 +21,29 @@ root must name an input: skipping every input would give one answer for
 all rows. Four copies of the rational 3/1 require twelve operand bits.
 This covers the constant's $2n$ operand bits for $n\le6$.
 
-The minimum for larger arities is open. At 16 inputs the constant costs
-42 bits on the all-zero row. XOR of the last two inputs emits an
-81-character lookup that takes only 38 bits on the same row: discarded
-inputs leave no growing operand stack. Thus the constant formula cannot
-extend to all arities.
+For $7\le n\le14$, every nonconstant run costs at least
+$22+6+\operatorname{bl}(2n-1)$ bits. In a tree, the first named read
+leaves its two-bit input below the scale prefix. After the first zero
+is constructed and the next four threes are pushed, the stack holds at
+least $2+3+2+12=19$ bits. The named store writes a rational key and
+value costing at least four more. The $n$ reads, 20-character scale, store (at least three characters)
+and closing output expression (at least two) occupy at least 32 characters.
+
+In a lookup, initialization peaks at twelve operand bits and binds key
+3. An ignored input executes `?3v`, binding its bit to 3. The two
+distinct bindings then cost at least ten bits: key 3 and value 3 cost
+three apiece, and the other key and value at least two apiece. Bindings
+persist even when overwritten. With no ignored inputs, the payload
+alone pushes $2^n$ rationals before the first read. Either lookup has
+at least three characters per physical input, six for initialization,
+three for the two different payload values and five for output. Its
+instruction cursor therefore also costs at least six bits.
+
+This floor covers the constant through twelve inputs. At thirteen and
+fourteen inputs it gives exactly 33 bits, attained by negating the last
+input on the all-zero row. The emitted lookup has respectively 60 and
+63 characters; its operand and binding peaks are twelve and ten bits,
+with no loop entered. At fifteen inputs the same projection selects
+the tree. The minimum beyond fourteen inputs remains open.
+At sixteen inputs, XOR of the last two emits 81 characters and takes
+38 bits on the all-zero row, below the constant’s 42.

@@ -19,7 +19,7 @@ have proofs of all three minima for every input count. For the remaining generat
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
-Its workspace minimum remains open beyond six inputs.
+Its workspace minimum remains open beyond fourteen inputs.
 [Qrain](proofs/qrain-best-case.md) has exact size and execution minima and
 an open workspace minimum beyond three inputs.
 [Bleh](proofs/bleh-size.md#best-case-bounds),
