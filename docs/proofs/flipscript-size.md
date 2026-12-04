@@ -339,7 +339,44 @@ setup lines, three flag lines, one word assignment and two extraction
 lines. These 22 extra lines are mandatory in every direct layout.
 A swept layout executes the 60-selector setup with ten three-line
 flags before its first group, already exceeding the direct overhead.
-Execution between these two ranges remains open.
+Put $N=2^{52}$. At $n=N-32$ use the OR of the first 60 inputs:
+its $2n+63$ lines fit. Its two draining runs cost at most $28n$
+characters, with fewer than 10,000 more for the 60 read/jump pairs
+and framing. The direct lookup costs at least $12(n-60)+42\cdot2^{51}$:
+apart from the first bank, each all-one bank emits
+`num W=281470681743360*M+4294967295`, a return and two separators.
+The first bank costs six characters more. The diagram wins and
+executes $n+3$ lines when the first bit is one.
+
+For $N-31\le n\le N-2$, every compact enough nonconstant diagram
+loses the source race. Let $h$ count nodes outside a deepest path,
+and let $e_0,e_1$ be the earliest depths with a constant child of
+each value. Its exact line count is
+$2n+4+2h+(d-e_0)+(d-e_1)$. Put $e=\min(e_0,e_1)$. Every essential
+level before $e$ has a node with distinct nonconstant children, hence
+an extra node at the next level. With $r$ essential inputs this gives
+$r\le h+d-e+1$. The line count is therefore at least $2n+3+r+h$.
+The address limit forces $r+h\le59$ throughout this interval.
+
+Every such diagram costs at least $25n-1$ characters: a read/jump pair
+costs at least 25 with separators, and two draining reads cost 28.
+The deepest path and its two answer tails alone supply $d+1$ pairs
+and at least $2(n-d-1)$ draining reads. For $r\le57$ the direct
+lookup costs at most $12n+4000+206\cdot2^{48}$, strictly less.
+Here 4000 covers the fixed decoder and retained setup by the bank
+price above, including padding to six selectors.
+
+For $r=58,59$ there is at most one node outside the deepest path.
+After projection, at most four prefixes reach a nonconstant bank:
+at an essential level with a single node and a single node on the
+next level, its children differ, so at most one is nonconstant.
+Branching into two live children can therefore occur only at the extra
+node's level or immediately before it. Ignored levels can be fixed to
+zero in the projection. Consequently all but at most four banks cost
+at most 42 characters each (constant zero is shorter). The direct
+length is at most $12n+4000+42\cdot2^{50}+4\cdot206<25n-1$.
+Thus only packed programs are emitted from $N-31$ onward, giving
+$n+24$ steps there and completing the execution minimum.
 
 Write $b$ for bit length. Whenever a packed image wins, every direct
 run writes X, Y, D, R, P0, P1, P2, W and at least one flag. These
@@ -352,7 +389,7 @@ the swept image has at least $2^{n-9}$ word lines. Thus from 138 inputs
 the exact minimum among emitted packed programs is
 $$888+b(n+24)+b(2n).$$
 Constant zero attains it with a six-selector straight-line decoder.
-This gives the global workspace minimum for every $n\ge2^{52}-1$.
+This gives the global workspace minimum for every $n\ge2^{52}-31$.
 
 For $138\le n\le2^{52}-33$ the global minimum is between
 $$96+b(2n+4)+b(2n)\quad\text{and}\quad96+b(2n+66)+b(2n).$$
@@ -363,3 +400,8 @@ Hence the lower bound is exact whenever the two line counts have
 the same bit length. Otherwise just one bit separates them.
 Native runs at 138 and 1,000 inputs give 114 and 119 bits for the
 OR diagram and 905 and 910 for the constant-zero decoder.
+
+At $n=2^{52}-32$ the 60-selector witness also attains the deepest-node
+workspace floor: its line count is $2^{53}-1$, the same bit width as
+$2n+4$. Thus the sole remaining workspace uncertainties are the one-bit
+gaps described above.
