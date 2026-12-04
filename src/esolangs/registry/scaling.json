@@ -36,7 +36,7 @@
   "false": "linear: worst 68 (n=4), 5n+44+17T/32 (n\u22655) characters through n=15",
   "fargo": "linear: worst F. F prices the packed lookup from eight inputs",
   "fish": "linear: worst 18n+18 (n=2), 15\u2308(4n+43)/15\u2309+6+\u2308T/6\u2309 (n=3..45), 2^bl(4n+39+4bl(4n+43))+6+\u2308T/6\u2309 (n=46..55), 2T (n\u226556) cells",
-  "flipscript": "linear: at most F; exact for n\u226462, within O(T/n) characters thereafter",
+  "flipscript": "linear: worst F characters; F prices the direct or swept lookup from six inputs",
   "forbin": "linear: worst 88 (n=1), 131 (n=2), 190 (n=3), 256 (n=4), 353 (n=5), P (n\u22656) characters. P prices the mask lookup",
   "fractran": "linear: worst 14 (n=1), 40 (n=2), 74 (n=3), 138 (n=4), S (n\u22655) characters. S prices the packed lookup",
   "globe": "linear: worst S characters. S counts packed cells, decoder rules and control states",

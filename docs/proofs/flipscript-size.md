@@ -8,13 +8,12 @@ $$
 W(n)=1190+24(n-10)+206(G-2)+\operatorname{digits}(G)-1.
 $$
 
-At larger mathematical arities the generator uses the diagram ceiling below.
-The cutoff comes from the guest's binary64 addressing. The proof beyond
-that cutoff prices source text only.
+Above 62 inputs, groups of exactly addressed banks attain the swept lookup
+price below. The source size is linear in $T$ at every arity.
 
 ## Beyond binary64 addressing
 
-For a 63-input counterexample, split the row into a 56-bit prefix $a$
+For a 63-input counterexample to the original diagram, split the row into a 56-bit prefix $a$
 and a seven-bit suffix. Use the suffix to index the 128-bit word
 $2^{62}+a$, most significant bit first. All $2^{56}$ words are distinct
 and nonconstant, so the diagram starts with a complete breadth-first tree.
@@ -36,8 +35,8 @@ Longer lines error if visited. Thus these programs compute at most
 $2^{B(2Js+1)}$ different tables within $s$ commands. Supporting all
 $2^{2^n}$ tables requires $s\ge(2^n/B-1)/(2J)$ in the worst case.
 At $n=1053$ this already exceeds $2n+3$, and doubling the table at
-each further input preserves the inequality. The source-length ceiling
-below still counts the emitted diagram.
+each further input preserves the inequality. The generator now admits a nonconstant diagram only when
+its entire line range fits the exact integer range.
 
 ## Packed lookup
 
@@ -106,7 +105,88 @@ halt the line and input cursors reach $R$ and $2n$. Each one-letter
 numeric variable costs 96 bits, and the three indexed names cost an extra
 byte each. Packed paths reach halt with all their variables live.
 
+## Swept lookup
+
+For $n\ge63$ let $h=n-60$, $G=2^h$ and $B=2^{51}$. Read the first
+60 inputs into the direct decoder. Group $q$ contains the rows congruent
+to $q$ modulo $G$. Its $B$ banks can therefore use the same decoded
+prefix throughout the run. The longest skips over a group are $2B+7$
+and $2B+8$. These and every within-group jump are exact binary64 integers.
+
+Visit groups in bit-reversed suffix order. Adjacent groups differ in the
+first unread bit. Their parents differ in the next bit, and so on. Emit
+each parent just after its two children. Forward pass $j$ reads suffix
+bit $j$ into Q. On pass one each group looks up its prefix and writes
+the result to U or V according to its side. Subsequent passes skip its
+banks. Reverse passes skip every bank and leave the registers alone.
+
+A height-$j$ node has $j-1$ one-shot timers. Each early forward pass
+consumes one timer and skips the node body. On pass $j$ its two children
+have supplied U and V. The left-to-right expression `V-U*Q+U` selects
+the appropriate one. A nonroot node initializes a local decay with
+budget one plus the selected bit and executes it once. On the next pass
+it clears Z and the remaining budget sets Z exactly when the saved bit
+was one. It writes Z to the parent register for its side, then expires.
+Thus the root outputs the selected row on pass $h$. Each input is read once.
+
+Write $d(x)$ for decimal width and
+$C=206B+86+d(2B+7)+d(2B+8)$ for a widest group. Then
+
+$$
+W(n)=1947+57+GC+162(G-2)+83+36(G-h-1).
+$$
+
+The decoder costs 1,947 characters and the sweep framing costs 57.
+Each group contributes its banks and two skips. Each of the $G-2$
+nonroot nodes costs 162 before timers, and the root costs 83. Each
+timer costs 36 and there are $\sum_{j=1}^h(j-1)G/2^j=G-h-1$.
+A direct lookup with at most 62 retained bits costs at most
+$W(62)+12(n-62)$ by the discarded-read count above. This is smaller
+at 63 inputs and the swept price grows by more than 12 per input.
+Racing an eligible diagram can only shorten the result.
+
+To attain the price, split a row into a 56-bit tag $a$, a seven-bit
+selector $i$ and the extra $n-63$ bits. In each group, reserve the
+last three rows of every aligned 16-row block. Set them to `110` in
+even full words and `111` in odd or short words. This attains the
+198-character word lines as above. On free rows use bit $i$ of $a$
+for $i<56$, one for $i=56$, and zero otherwise. XOR this value with
+the parity of the extra bits. Selectors 0 through 103 are always free
+because the low four bits of the 60-bit prefix are $\lfloor i/8\rfloor$.
+
+With the extra bits zero the selectors distinguish $2^{56}$ different
+nonconstant subtables at depth 56. Their two lines per node already
+exceed the diagram cutoff. All tag bits matter by their selector.
+With $a=1$, selector zero differs from every one-bit selector.
+Every extra bit flips a free row. Thus projection retains all inputs
+and the generator emits the widest swept lookup at every $n\ge63$.
+
+For the command count each group costs eight steps on the first pass,
+three on each later forward pass and two on each return. At level $j$
+put $t=j-1$. Across $h$ forward passes, the node reaches timer bodies
+$ht-t(t-1)/2$ times, in addition to $h(2+t)$ timer tests and framing
+steps. Its other forward steps total $t+3$ at the root and
+$t+11+2(h-j-1)$ elsewhere. Each return visits all $6+2t$ root lines
+or $10+2t$ nonroot lines. Summing over $G/2^j$ nodes per level and
+adding the decoder and turns gives `sweep_steps`. The swept witness
+attains this count. A direct decoder with discarded reads or a diagram
+executes only $O(n)$ steps, at most $n+183$ or $2n+3$, respectively.
+
+Each visited decay retains its source line index and one budget bit.
+The run visits all decays, writes all decoder and reduction registers,
+and reaches the last line and input cursors at halt. This gives the
+written-state price in `workspace_terms`. There are $\Theta(G)$ counters,
+a constant fraction at indices requiring $\Theta(n)$ bits each. Both
+worst-case steps and written workspace therefore grow as $\Theta(nT)$.
+At 63 inputs the witness has 3,710,966,092,953,292,851 characters.
+Native execution with indexed bank lines reaches 611 commands and
+4,220 written bits. On the original counterexample it now prints zero
+at row 1,024. Reduced-width controls compare every indexed line with
+the materialized source.
+
 ## Counting the emitted jumps
+
+The remaining estimates describe the standalone diagram's text.
 
 At height $j$ there are at most $a_j=\min(2^{n-j},2^{2^j}-2)$ distinct
 nonconstant nodes. Write $a_0=0$. The constant read runs and outputs use
@@ -180,15 +260,15 @@ together use $O(m)$ nodes and $O(m\log c)=O(p)$ characters. Fixed syntax
 and terminal reads cost $O(p)$. These estimates apply to the witness and
 the ceiling, proving the additive gap.
 
-Writing $r=c/p$ and $u=(\log_2 p)/L$ gives the normalized result
+Writing $D(n)$ for the standalone diagram maximum, $r=c/p$ and $u=(\log_2 p)/L$ gives the normalized result
 
 $$
-\frac{W(n)}{T}=\log_{10}2\left(u+\tfrac12\min(1,2-r)+\tfrac34r\right)+O(1/n).
+\frac{D(n)}{T}=\log_{10}2\left(u+\tfrac12\min(1,2-r)+\tfrac34r\right)+O(1/n).
 $$
 
 Along any subsequence where $r$ tends to a positive limit, $u\to1$.
 When $r\to0$, every limit of $u$ lies in $[1,2]$. The lower endpoint
-for $W/T$ is attained in the limit with $p=2^{L+\lfloor\sqrt L\rfloor}$,
+for $D/T$ is attained in the limit with $p=2^{L+\lfloor\sqrt L\rfloor}$,
 and the upper with $p=2^{L-1}$. The exact finite maximum above 20
 inputs of the diagram alone remains open. At 21 inputs its emitted witness has 6,370,395
 characters against a ceiling of 6,573,083. At 22 the figures are

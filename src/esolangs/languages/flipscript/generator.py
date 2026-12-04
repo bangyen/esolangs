@@ -9,12 +9,12 @@ its parent and every jump runs down.  A constant answer is a run of
 many lines into the run as inputs remain, so every input is read once.
 
 Packed lookups select a bank of 512 answers and extract one bit from a
-48-bit numeric word. The shortest valid layout wins.
+48-bit numeric word. Wide lookups select among such groups on successive
+sweeps, keeping jumps exactly representable.
 
 Size:
-    two lines per diagram node, whose O(T/n) count each carry O(n) digits,
-    and at most n reads per answer run: O(T) characters; n=4 parity:
-    218 chars, n=10 random 1847: 1,176 chars
+    O(T) characters for the diagram, direct banks or swept banks.
+    n=4 parity: 218 chars, n=10 random 1847: 1,176 chars
 
 Decisions:
     The screening probe's tree (zero child down, one child up through a
@@ -22,6 +22,7 @@ Decisions:
     side.  Downward computed jumps let any parent reach a shared node.
 """
 
+from collections.abc import Iterator, Sequence
 from itertools import islice, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -37,7 +38,10 @@ def _jump(zero: int, one: int) -> str:
     return f"jump 0-{zero - one}*X+{zero}"
 
 
-def _diagram(truth_table: str, n: int) -> str:
+_EXACT_LINES = 1 << 53
+
+
+def _diagram(truth_table: str, n: int) -> str | None:
     """Emit shared nodes in first-encounter order at each input."""
     ids = subtree_ids(truth_table)
     # Diagram nodes in layout order: their depth and children; line 0 is start.
@@ -60,6 +64,9 @@ def _diagram(truth_table: str, n: int) -> str:
     for key in sorted(owed):
         run[key] = line
         line += owed[key] + 1 + (key == 0 and 1 in owed)
+
+    if nodes and line > _EXACT_LINES:
+        return None
 
     def land(child: int, depth: int) -> int:
         if child >= 2:
@@ -98,7 +105,7 @@ def _word_line(bank: str) -> str:
     return "num W=" + ("0" if expr.startswith("-") else "") + expr
 
 
-def _packed(table: str, n: int, kept: list[int]) -> str:
+def _setup(n: int, kept: Sequence[int]) -> list[str]:
     """Read every physical bit, then decode one bank using exact binary64 integers."""
     r = len(kept)
     g = min(r, _BANK_BITS)
@@ -144,13 +151,28 @@ def _packed(table: str, n: int, kept: list[int]) -> str:
         )
     if high:
         # Empty lines make both distances even, exact even when H+1 = 2**53.
-        lines.extend((f"num J={1 << high}-H*2", "jump H+1*2", ""))
-    for offset in range(0, len(table), bank_size):
-        lines.append(_word_line(table[offset : offset + bank_size]))
-        if high:
-            lines.append("jump J")
+        lines.append(f"num J={1 << high}-H*2")
+    return lines
+
+
+def _banks(table: str, g: int, high: int) -> Iterator[str]:
+    """Lay out the word lines between the entry and return jumps."""
+    bank_size = 1 << g
     if high:
-        lines.append("")
+        yield "jump H+1*2"
+        yield ""
+    for offset in range(0, len(table), bank_size):
+        yield _word_line(table[offset : offset + bank_size])
+        if high:
+            yield "jump J"
+    if high:
+        yield ""
+
+
+def _packed(table: str, n: int, kept: list[int]) -> str:
+    g = min(len(kept), _BANK_BITS)
+    lines = _setup(n, kept)
+    lines.extend(_banks(table, g, len(kept) - g))
     lines.extend(("num W=W/D", "num X=W%1", "output(W-X%2)"))
     return "\n".join(lines)
 
@@ -159,17 +181,27 @@ def flipscript(truth_table: str) -> str:
     """Build a program consuming every input line and printing the selected bit."""
     n = _validate_truth_table(truth_table)
     diagram = _diagram(truth_table, n)
-    if not 6 <= n <= _BANK_BITS + _MAX_HIGH_BITS:
+    if n < 6:
+        assert diagram is not None
         return diagram
+    direct_bits = _BANK_BITS + _MAX_HIGH_BITS
     kept = essential_inputs(truth_table, n)
+    if len(kept) > direct_bits:
+        from ._sweep import swept_lookup
+
+        # Every 512 rows need a word line, even when all its bits are zero.
+        if diagram is not None and len(diagram) <= len(truth_table) >> 9:
+            return diagram
+        packed = swept_lookup(truth_table, n)
+        return (
+            diagram if diagram is not None and len(diagram) <= len(packed) else packed
+        )
     if len(kept) < 6:
         # The decoder uses four divisor bits and at least two word-selector bits.
         extra = (i for i in range(n) if i not in kept)
         kept = sorted([*kept, *islice(extra, 6 - len(kept))])
     packed = _packed(read_at(truth_table, kept, n), n, kept)
-    if len(diagram) <= len(packed) and (
-        len(diagram) < 2**53 or diagram.count("\n") < 2**53
-    ):
+    if diagram is not None and len(diagram) <= len(packed):
         return diagram
     return packed
 
