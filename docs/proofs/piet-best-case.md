@@ -1,6 +1,6 @@
 # Piet best-case bounds
 
-At scale one, default minimum area is $\Theta(n)$ codels, minimum
+At scale one, default minimum area is $2n+\Theta(\sqrt n)$ codels, minimum
 execution is $2n+O(1)$ steps, and minimum written workspace is
 $\Theta(\log(n+1))$ bits. Through 37 inputs the exact step minimum is
 $2n+1$, attained by the last-input projection.
@@ -208,6 +208,52 @@ Render the default area race and take the first layout reaching the
 formula. These placements attain it throughout the interval, including
 color collisions in the packed renderer. Executing the attaining
 rasters on row zero prints zero at every arity.
+
+For arbitrarily large $n$, write $M(n)$ for the default minimum area.
+The unused space has square-root order, with the following bounds:
+$$
+2n+\tfrac{27}{2}\sqrt{2n}-O(1)\le M(n)
+\le 2n+\tfrac{29}{2}\sqrt{2n}+O(1).
+$$
+For the upper bound take the last-input projection. Its packed layouts
+fit every intermediate lane at gap one. To see this, each ordinary
+read or pop preserves hue parity, as do the turn push and duplicate.
+Of the two pointer blocks only the last has opposite parity, occupying
+one codel. The landing from the preceding row may add one exceptional
+codel; white cannot cause a color collision. The initial entry block
+has the same hue as the first run after its ignored pop.
+
+Induct on the intermediate rows. The preceding row has at most two
+exceptional codels: the output can only lie on the last or penultimate
+row, since the trailer pair always fits together. On the new row the
+output can precede a turn, in which case at most five turn codels
+have exceptional parity (the westward push occupies three). Choose
+the translating phase so the two ordinary parities differ. Of its nine
+possible colors, at most two are forbidden over previous exceptions
+and at most five over new exceptions: each vertical contact excludes
+only one translation. The fixed landing touches its preceding pointer
+block in a different color and is separated horizontally from the run
+by white. Thus a phase fits. The final gap of three isolates the halt
+as above. In particular each projection layout with $L\ge2$ has
+exact height $L+4$. At 287 and 2,048 inputs the emitted projection
+measures $37\times25$ and $77\times65$ codels, respectively.
+
+The sum of perfect capacities of $L$ lanes is
+$L(C-19/2)+O(1)$ by the alternating capacities above. The constant
+error is uniform in both $C$ and $L$. For the projection $S=2n+3$
+and the total loss across nonfinal lanes is at most four. Consequently
+$L\le S/(C-19/2)+1+O(1/C)$. Multiplying $L+4$ by $C$ and substituting
+$C=\sqrt S+O(1)$ gives the upper bound.
+
+Conversely every packed candidate has $L\ge(S-O(1))/(C-19/2)$.
+For sufficiently large $S$, at least one nonfinal eastward lane fills
+to column $C-4$, making the actual width $C$. Indeed $L\ge S/C$
+grows unboundedly, while at most nine two-codel blocks (including the
+trailer) can cause a shortfall. Selectors beyond three use a flat
+triple strip or a unit-size linear family. Multiplying this width by
+the height floor $L+4$ gives $S+(19/2+4)\sqrt S-O(1)$; $S\ge2n+3$.
+Every flat strip costs at least $6n+6$ and also meets the lower bound
+for sufficiently large $n$.
 
 Through 37 inputs and at 39 inputs minimum workspace is
 $b(2n+1)+3+b(2n-1)+b(n)$ bits, where $b$ is bit length. In addition
