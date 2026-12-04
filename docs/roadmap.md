@@ -36,10 +36,10 @@ and exact area and workspace minima through three inputs.
 
 ## Shared subtables
 
-Three generators give a narrow table, with at most three distinct
+Two generators give a narrow table, with at most three distinct
 subtables per input level and not symmetric, no saving over a random
 one. At n=8 narrow tables average at least 0.95x random, and grow at
-least 2.5x from n=6: Clockwise, Bitwise Cyclic Tag and Cyclic tag. For
+least 2.5x from n=6: Bitwise Cyclic Tag and Cyclic tag. For
 each, race a route that emits each distinct subtable once against the
 shipped build, ship it where it is smaller, and update the resource
 evidence in the same commit. Where the language cannot reach shared code
@@ -54,7 +54,8 @@ level merges back to one path: -59% area narrow at n=8. Eval stages each
 level group's subtable id beside the inputs and halves a list of child
 ids: -44% narrow at n=8. Backstroke keeps one router pair per subtable,
 each fetching its child's pair behind the next input: -75% narrow at
-n=8. At n=6 and n=8 Bitwise Cyclic Tag and Cyclic tag emit the same size
+n=8. Clockwise rebuilds each subtable's rank in the accumulator from one
+lane per child, zeroed before it merges: -83% area narrow at n=8. At n=6 and n=8 Bitwise Cyclic Tag and Cyclic tag emit the same size
 for narrow, sparse (2n ones) and random tables; only their counted route
 shrinks symmetric ones.
 

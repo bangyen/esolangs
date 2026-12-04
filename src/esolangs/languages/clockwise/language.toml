@@ -13,18 +13,14 @@ labels = ["linear lookup"]
 qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer down that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 170, "5" = 174, "6" = 184, "7" = 188 }, source_units = 305 }
+"00000001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 295 }
 "00001100" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 106, "5" = 106, "6" = 110, "7" = 110 }, source_units = 187 }
 "00110110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
 "0110" = { commands_by_row = { "0" = 92, "1" = 96, "2" = 106, "3" = 110 }, source_units = 187 }
-"01101001" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 170, "5" = 174, "6" = 184, "7" = 188 }, source_units = 305 }
-"0110100110010110" = { commands_by_row = { "0" = 208, "1" = 212, "2" = 222, "3" = 226, "4" = 234, "5" = 238, "6" = 248, "7" = 252, "8" = 246, "9" = 250, "10" = 260, "11" = 264, "12" = 272, "13" = 276, "14" = 286, "15" = 290 }, source_units = 449 }
+"01101001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 190, "3" = 194, "4" = 206, "5" = 210, "6" = 194, "7" = 198 }, source_units = 293 }
+"0110100110010110" = { commands_by_row = { "0" = 234, "1" = 238, "2" = 254, "3" = 258, "4" = 270, "5" = 274, "6" = 258, "7" = 262, "8" = 286, "9" = 290, "10" = 274, "11" = 278, "12" = 258, "13" = 262, "14" = 278, "15" = 282 }, source_units = 393 }
 "1101001101101101" = { commands_by_row = { "0" = 220, "1" = 224, "2" = 234, "3" = 238, "4" = 254, "5" = 258, "6" = 268, "7" = 272, "8" = 294, "9" = 298, "10" = 308, "11" = 312, "12" = 328, "13" = 332, "14" = 342, "15" = 346 }, source_units = 545 }
-"11111110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 170, "5" = 174, "6" = 184, "7" = 188 }, source_units = 303 }
-
-[catalogue]
-folding_constant_local = "_constant_ring"  # read rotation and literal output
-
+"11111110" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 293 }
 
 [schemes]
 folds_without_tree = true
@@ -45,6 +41,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-27" }
+
+[ablations.shared_subtables]
+kind = "replay"
+baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
+witness = { arity = 8, rule = "parity" }
+source = { before = 1370, after = 805, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "Canonical repeated-subtree rule: one block per level of the quasi-reduced diagram (subtree_ids) holds 2c in the accumulator for subtable rank c, reads the input into the low bit and counts down two entries per subtable; each entry drops to its child's westbound lane, and every lane zeroes with S and climbs to a row where rank c joins 2c increments west of the block's loop. A join needs a zero/nonzero difference, so merging resets rather than tags. Races the flat, count and stacked builds on area then characters, ties to them. Area vs the baseline: narrow n=8 6740 -> 1134..1218 (-82..-83%), n=10 26020 -> 1458..1542 (-94%) (notes/narrow-scan-20261203 samples); parity/and n=8 1370 -> 805, n=10 2000 -> 1005; majority and random keep their builds. Steps exceed 16T + 22n + 2 at n=3 (214) and n=4 (352), so the bound starts at n=5. Added state: none. Scripts: notes/clockwise-shared-20261204/{size,sym,exhaust,formula}.py."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -93,7 +101,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 1333
+size = 793
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -101,7 +109,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 1335
+size = 795
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -113,11 +121,17 @@ witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tabl
 
 [resource_evidence.execution]
 # Each count stage uses no more groups than the positional stage and puts
-# its bias increment on the existing return route.
+# its bias increment on the existing return route.  A diagram of width W,
+# H rows and S subtables below the root takes at most 4W + 2S + 2H - 40
+# steps, W = 7S + 7(n - t) - m + 15 for m indexed inputs, t trailing: at
+# most 84n - 30 (H = 5, S <= 2(m - 1)), 114n - 58 (H = 6) or, by
+# WH <= 25T + 40n + 20 when it wins, (30/49)(25T + 40n + 20) - 33
+# (H >= 7), each under 16T + 22n + 2 from n = 5.  Every n <= 4 table run:
+# its diagram winners reach 214 at n = 3 and 352 at n = 4.
 expression = "16T + 22n + 2"
 exact = true
-arities = [2, 3, 5]
-first = 2
+arities = [5, 6]
+first = 5
 unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the pointer's path to the last row" }
 
@@ -127,6 +141,10 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # reset the accumulator. That AND table is symmetric and takes the count
 # route, whose accumulator is bounded by 2n. Every remaining route fits
 # in n accumulator bits. Parity with row 1 flipped attains the bound.
+# A winning diagram's rows and columns take at most one bit more
+# ((H - 1)(W - 1) < 5(5T + 8n + 4)), its accumulator at most
+# max(2M - 1, 9) for M subtables a level, M <= 2^(m-2) from m = 4: one bit
+# less from n = 5.  Every n <= 4 table run: 230 at n = 3, 287 at n = 4.
 expression = "57n + 53 + bl(5*2^n+8n+3)"
 exact = true
 arities = [3, 6, 8]
