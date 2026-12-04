@@ -54,3 +54,21 @@ the original O is gone and at most one pending $k$ replaces it. After all
 reads the list and selectors contain no O. Thus $4n+22$ atoms suffice,
 below the tree maximum for every $n\ge5$. Multiplying the tree peak by
 eight and adding the counters gives the [workspace formula](index.md#generator-ledger).
+
+## Best-case bounds
+
+For every $n\ge1$, constant zero attains the smallest source, $8n-3$
+characters, and the least peak workspace, $32n-8+2\operatorname{bl}(n)$
+bits. It emits $n-1$ skips followed by a five-character node. The tree
+size lower bound above is tight, and every list costs $8n+31$ characters.
+Each source spells a binary application tree with one character per atom
+and one per application, so $L$ characters give $(L+1)/2$ initial atoms.
+These count toward written workspace on every run; both input counters
+peak at $n$. The constant tree only discards atoms after entry.
+
+The fastest complete run takes $n+1$ rewrites. Each tree level takes at
+least one, followed by the output rewrite. Both list costs above exceed
+this. Put the sole one at row index 1 and run that row. Every split on its
+path has different halves, so all $n$ reads are plain. From two inputs,
+other rows with one set bit output zero, keeping this table asymmetric
+and on the tree route.
