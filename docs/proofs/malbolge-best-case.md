@@ -80,7 +80,7 @@ answer cell accessed was the selected one. Each witness was also
 generated and run with the native workspace sampler. At each arity
 both constants' initial memory alone exceeds the listed minimum.
 
-At seventeen inputs minimum workspace lies between **365,015 and
+At seventeen inputs minimum workspace lies between **365,028 and
 365,274 bits**. In the packed image charge six bits per printable
 glyph in the lookup window, column markers and occupied payload
 cells. Charge the actual decoder glyph widths everywhere else after
@@ -135,6 +135,16 @@ six per cell over colors available at every address in the group.
 These independent minima sum to 72. The prefix stops before accessing
 any lookup cell, so the full 152 bits persist at its memory peak,
 raising the workspace floor to 365,015 bits.
+
+Enforcing the ordinary alphabets raises the lookup excess to 165.
+For each periodic color, sum the width excess of its glyphs at all
+addresses for each color value. Fixed bytes and fixed colors cost 97.
+In each lane enumerate the assignments permitted by each
+`alphabet_table`. Join successive tables on their common colors,
+charging each color at its first table. After each join retain the
+minimum for each assignment to colors still needed by later tables.
+The lane minima are 30 and 26 for lanes zero and two. The remaining
+coordinates cost at least 12, giving a workspace floor of 365,028 bits.
 
 For the upper witness, repeat the free-word construction above with
 each fixed word answering bit $i$ of 5 in slot $i$. The generated
