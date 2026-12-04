@@ -23,8 +23,8 @@ def test_sparse_classes_execute_at_class_and_prefix_boundaries() -> None:
     assert old_bound > 2 * len(table) + 8 * 15 + 111
     code = circuit_diagram(table)
     lines = code.splitlines()
-    # The native mux fold wins this witness over the primitive layout.
-    assert len(lines) * max(map(len, lines)) == 3_203_191
+    # The one-hot address matrix wins this witness.
+    assert len(lines) * max(map(len, lines)) == 1_485_304
     rows = sorted(
         {
             0,
@@ -40,4 +40,4 @@ def test_sparse_classes_execute_at_class_and_prefix_boundaries() -> None:
             ),
         }
     )
-    assert _execute(table, code, rows) == 18
+    assert _execute(table, code, rows) == 12
