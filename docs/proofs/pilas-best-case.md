@@ -106,6 +106,54 @@ counted line instead has at least 32 characters as at five inputs.
 Including the idle pointer, turn and three input-cursor bits gives
 28 in either case.
 
+For $7\le n\le127$ put $L=|\operatorname{counted}(0^n1)_{\rm main}|$,
+the length of the first line for AND, and define
+$$
+T=n+14+b(n)+b(4n-3),\qquad
+C=19+b(n)+\max(b(L)+1,b(L-14)+2)+[n=67].
+$$
+The exact minimum is $\min(T,C)$. At seven and eight inputs the last
+input wins with 29 and 31 bits. At nine it ties AND at 33 bits.
+Thereafter AND on row zero attains the minimum, except that at 20
+inputs NOR on row zero attains 35 bits.
+
+For a nonconstant tree, immediately before either of its last two
+reads, earlier reads have left at least one stack entry each. If the
+last read is a drop, duplicating its byte costs twelve bits above
+$n-1$ entries. Otherwise it starts a terminal projection, so the
+penultimate read was a drop or split. Above $n-2$ entries it then
+needs at least twelve bits (a split needs sixteen). In either case
+the idle zero gives at least $n+11$ stack bits. The last main
+instruction executes and its pointer is at least $4n-4$, of the same
+width as $4n-3$. Across the preceding idle step at least one idle
+pointer has width two: the idle cycle visits positions 1, 2, 3.
+The turn and input cursor give the remaining $1+b(n)$ bits in $T$.
+For a constant the retained bytes and two copies of 24 cost $6k+10$
+bits. Adding at least $2b(n)+2$ for pointers, turn and cursor covers
+$\min(T,C)$ throughout this finite range.
+
+A counted program has at least one increment pair across its output
+bodies, so its main length is at least $L$. Its second normalized read
+retains the sum, the byte and two copies of 24; with the idle zero
+this costs at least 18 bits. At halt the pointers cost at least
+$b(L)+1$. At the last test's opening brace the main pointer is at
+least $L-14$, and persists across an idle step, giving the other
+pointer floor. At 67 inputs a final sum of three or more already adds
+one stack bit: before the last one is normalized the prefix sum is
+at least two. For final sums zero, one and two the singleton-profile
+reduction below gives a lower bound even if the reduced program
+were to lose the race. On each of the six reduced runs the pointer
+peak is 14 bits, one above the general pointer floor at 67.
+
+To check attainment, emit the last-input tree for $n=7,8,9$ and
+the counted AND for $7\le n\le127$, substituting counted NOR at 20.
+Run row zero to halt and sum the component peaks. The counted totals
+equal $C$ throughout. AND and NOR both win their source races here:
+their trees have $n-1$ splits on the path to the exceptional row.
+Each split retains at least 23 framing commands after cancellations,
+and its constant sibling drops all remaining inputs. The tree lower
+bound $23(n-1)+3n(n-1)/2$ exceeds $L$ throughout the range.
+
 For $n\ge128$ the following gives the exact minimum with at most
 $2(n+1)$ explicit runs. For each $0\le s\le n$ use row
 $0^{n-s}1^s$. Let $W(n,s,j)$ be the written bits of the counted
