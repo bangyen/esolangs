@@ -403,5 +403,39 @@ OR diagram and 905 and 910 for the constant-zero decoder.
 
 At $n=2^{52}-32$ the 60-selector witness also attains the deepest-node
 workspace floor: its line count is $2^{53}-1$, the same bit width as
-$2n+4$. Thus the sole remaining workspace uncertainties are the one-bit
-gaps described above.
+$2n+4$. The one-bit cases have the following exact rule.
+Within $138\le n\le2^{52}-33$, the two line widths differ precisely
+at $n=2^j-t$, $8\le j\le52$, $3\le t\le33$. Use the lower price if
+$2t-4\ge j+8$ and the upper price otherwise. At 246 and 247 inputs
+the native minima are 114 and 115 bits.
+
+To attain the lower width a diagram must have fewer than $2^{j+1}$
+lines. The essential-input bound above then gives $r+h\le K=2t-4$.
+If $K\ge j+8$, use the OR of the first $r=j+8$ inputs. Its $2n+r+3$
+lines fit. Its diagram beats the direct candidate throughout this
+finite comparison. Otherwise every candidate under the line ceiling
+loses the source race. An essential level can double the number of
+live projected prefixes only if that level or the next has multiple
+nodes. There are at most $h$ such multiple-node levels, hence at most
+$4^h$ nonconstant banks. Ignored levels are fixed during projection.
+The 63-selector OR already attains the upper width.
+
+The arithmetic below reproduces both length comparisons without large
+truth tables. For each $(j,t)$ use the decoder setup for
+$k=\max(6,r)$ retained bits and charge $12(n-k)$ for ignored reads.
+Use the ordinary framing and extraction lines. Put $g=\min(9,k)$ and
+$G=2^{k-g}$. For the OR, price $G-1$ all-one banks and one bank with
+only its first bit zero. Price the diagram's jumps at lines $2i+2$
+for $0\le i<r$: the zero child is the next line, including at the
+last node, and the one child is line $n+r+3+i$. Its two answer runs
+have $2n-r-1$ reads in total. Over $K\ge j+8$ the least packed
+length minus diagram length is 1,947 characters at $(8,10)$.
+
+For $K<j+8$, take each $1\le r\le K$. Charge the maximum word-line
+width (29, 54, 103 or 198 for $g=6,7,8,9$) for
+$\min(G,4^{K-r})$ banks and the all-one word-line width for the rest.
+For padded selectors $k=6$ there is only one bank. Include the return
+and separators as usual. The smallest difference between $25n-1$ and
+this packed upper bound is 253 characters at $(9,10)$, over the same
+45 exponents and 31 offsets. This excludes every diagram with the
+lower cursor width in those cases.

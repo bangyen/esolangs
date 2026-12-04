@@ -24,8 +24,6 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $59n\log_2 n+O(n)$ bits of best-case workspace, exact through fifteen inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inputs, with exact minima through 384 and at 398–697 inputs.
-[Flipscript](proofs/flipscript-size.md#best-case-bounds) has an exact size minimum
-and exact workspace through 137 inputs and from $2^{52}-32$ onward. From 138 through $2^{52}-33$, workspace is exact whenever $2n+4$ and $2n+66$ have equal bit length, with a one-bit gap otherwise. Execution is exact at every arity.
 [Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 10,921 through 25,870 inputs.
 [Line](proofs/line-sharing.md#best-case-bounds) has an exact execution minimum
 and exact area and workspace minima through three inputs.
