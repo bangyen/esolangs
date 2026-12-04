@@ -21,7 +21,9 @@ SCALING_EVIDENCE = frozenset({"proved", "measured", "lower bound"})
 EXECUTION_CLASSES = frozenset(
     {"poly n", "sqrt T", "T**(2/3)", "linear", "T log T", "T log**2 T", "unmeasured"}
 )
-WORKSPACE_CLASSES = frozenset({"poly n", "linear", "unmeasured", "T log T"})
+#: ``T**2`` is Kiss's shared levels: each of O(T/log T) selector thunks holds
+#: a continuation chain of O(T log T) atoms until the leaves force it.
+WORKSPACE_CLASSES = frozenset({"poly n", "linear", "unmeasured", "T log T", "T**2"})
 _FIELDS = frozenset({"claim", "formula", "unit", "first", "previous"})
 
 

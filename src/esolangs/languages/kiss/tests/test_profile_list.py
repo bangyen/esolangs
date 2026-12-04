@@ -111,6 +111,13 @@ def test_finite_competitors() -> None:
 
 
 def test_native_maximizers() -> None:
+    """The unshared routes attain the formulas' fixed parts.
+
+    From 16 inputs the doubled parity is narrow and ships the shared levels,
+    whose W and K are checked in test_boolean_kiss.
+    """
+    from esolangs.languages.kiss.generator import _unshared
+
     bounds = resource_bounds("Kiss")
     for n in range(8, 18):
         table = _table(("001" * n)[: n + 1])
@@ -124,7 +131,7 @@ def test_native_maximizers() -> None:
             spaces.append(half * 2)
         peak = 0
         for candidate in spaces:
-            source = kiss(candidate)
+            source = _unshared(candidate, n)
             if candidate == table:
                 assert len(source) == 26 * n + 74
             for row in (0, len(table) // 3, len(table) - 1):

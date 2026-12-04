@@ -7,8 +7,12 @@ admitted = 2026-10-21T23:43:42-04:00
 
 [proof_status]
 labels = ["tree"]
-definitions = ["P = finite workspace maximum over trees, shared levels and profile lists"]
-qualification = "S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md)"
+definitions = [
+    "P = finite workspace maximum over trees, shared levels and profile lists",
+    "W = 8 bits an atom of a shared-subtable program's worst row, plus 1 + 2bl(n)",
+    "K = a shared-subtable program's worst rewrites, its longest path through the subtables",
+]
+qualification = "S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector"
 
 [ablations]
 archive_refs = [
@@ -21,7 +25,6 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
 [catalogue]
-sharing_exempt = "no names: an SK term can bind a repeated subtree only by abstraction, whose S and K wrap every node above it; symmetric tables can share narrow levels or store a list of outputs by count"
 folding_ignored_read = "a read is itself the branch: S reads on every path, so an ignored input keeps a read node per path below it, and an SK term cannot name the subtree they share"
 
 [generator_sizes]
@@ -94,35 +97,44 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 witnesses = "esolangs.languages.kiss.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
+# K is a shared-subtable program's exact worst (proof_formulas): 14 a
+# level, then forcing and picking its selector thunks, O(n + Σw) for level
+# widths w: linear, since a table has O(T/log T) distinct subtables.
 cases = [
-    { through = 3, expression = "4n - 1" },
-    { through = 4, expression = "29" },
-    { through = 5, expression = "41" },
-    { through = 6, expression = "127" },
-    { through = 7, expression = "293" },
-    { expression = "28n+9" },
+    { through = 3, expression = "max(4n-1,K)" },
+    { through = 4, expression = "max(29,K)" },
+    { through = 5, expression = "max(41,K)" },
+    { through = 6, expression = "max(127,K)" },
+    { through = 7, expression = "max(293,K)" },
+    { expression = "max(28n+9,K)" },
 ]
-exact = true
+source_terms = { names = ["K"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
+exact = false
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
+# W is a shared-subtable program's exact worst (proof_formulas): its
+# state thunks are forced only at the leaves, each holding a continuation.
+# Each of Σw = O(T/log T) thunks holds at most (n+2)L atoms for L < 7T
+# source atoms: T**2.  A 48-state automaton at n=16 ships 108,008 chars
+# (vs 357,532) and needs 924,657,555 bits.
 cases = [
-    { through = 1, expression = "43" },
-    { through = 3, expression = "24T+2bl(n)+17" },
-    { through = 10, expression = "P" },
-    { through = 13, expression = "85T/2-47+2bl(n)" },
-    { through = 15, expression = "40T-39+2bl(n)" },
-    { expression = "24T+17+2bl(n)" },
+    { through = 1, expression = "max(43,W)" },
+    { through = 3, expression = "max(24T+2bl(n)+17,W)" },
+    { through = 10, expression = "max(P,W)" },
+    { through = 13, expression = "max(85T/2-47+2bl(n),W)" },
+    { through = 15, expression = "max(40T-39+2bl(n),W)" },
+    { expression = "max(24T+17+2bl(n),W)" },
 ]
-source_terms = { names = ["P"], provider = "esolangs.languages.kiss.proof_formulas:workspace_terms" }
-exact = true
+source_terms = { names = ["P", "W"], provider = "esolangs.languages.kiss.proof_formulas:workspace_terms" }
+exact = false
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "T**2", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "7T-5"
