@@ -118,3 +118,41 @@ one address to a pending match and one read name to a call. Thus
 control is at most $\max(128,F'+M+\max(32,2b+1))$ and continuation
 at most $\max(128,F'+M+5b+10)$. Pairing starts at six inputs, where
 $F/2\ge16n\ge M+\max(32,5b+10)$. Neither component exceeds $F$.
+
+## Best-case bounds
+
+Either constant has minimum length $4n+65$ and runs in the minimum
+$11n+6$ transitions on the all-zero row. Each input contributes one
+`2();` statement to the flat block. The header, block delimiters and
+literal print occupy 65 characters.
+
+In a decision diagram follow one path to a print. Each level has a
+distinct read call, either the statement `2();` or the argument
+` 2()`. The diagram retains the same header, main declaration and
+literal print; even a single branch definition exceeds the flat block's
+delimiters. In either packed form follow a prefix path, one leaf and
+successive decoder stages. Each physical input has a distinct `r()`
+with a preceding separator, including both arguments in a paired read.
+The header and final two debug handlers alone exceed 65 other characters.
+
+A checked zero read takes ten transitions before its result is returned
+to its caller. Two enter the nullary reader, one calls its validator,
+one forces the pending input, and two enter and execute the input
+primitive. Two update the thunk and resume the validator; the last
+two match the zero and evaluate its literal. A one adds a match retry.
+The constant uses one more transition per read to advance the sequence,
+one to enter main, one to open the sequence and four to print.
+
+A diagram's statement read likewise advances a sequence. A matched
+argument must update its own thunk and resume the pending outer match.
+Either costs at least eleven transitions per byte. Besides main and the
+four print transitions, the diagram must enter its root function. Packed
+programs use the same validator with single-bit result literals. Every
+argument, including an ignored one in a paired pattern, is forced and
+updated separately. Main, selector dispatch and the final debug call
+supply the remaining transitions.
+
+Exhaustive native execution through three inputs gives workspace minima
+of 351, 433 and 500 written bits. On row zero the unary constant attains
+351; returning the final input attains 433 and 500. The workspace
+minimum beyond three inputs remains open.
