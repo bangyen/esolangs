@@ -168,7 +168,7 @@ def _area(program: str) -> int:
 
 
 def test_counted_lookup_and_diagram_preserve_each_input() -> None:
-    """Counting takes 1,370 cells at n=8; two subtables a level take 805."""
+    """n=8 counting takes 1,370 cells; two subtables a level 805, 1,200 in 60 wide."""
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with patch.object(boolean, "_diagram", return_value=None):
             assert _area(boolean.clockwise(table)) == (
@@ -178,6 +178,12 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
         assert _area(program) == 805
         for row, expected in enumerate(table):
             assert run_clockwise(program, row_bits(row, 8)) == expected
+    # Past a width the blocks wrap into bands instead of losing the diagram.
+    wrapped = boolean.clockwise(_narrow(8), 60)
+    assert max(map(len, wrapped.splitlines())) <= 60
+    assert _area(wrapped) == 1200
+    for row, expected in enumerate(_narrow(8)):
+        assert run_clockwise(wrapped, row_bits(row, 8)) == expected
     assert_analysis_complement("Clockwise", "subtree_ids", _narrow(4))
 
 
