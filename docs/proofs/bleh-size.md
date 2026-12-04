@@ -154,5 +154,40 @@ supply the remaining transitions.
 
 Exhaustive native execution through three inputs gives workspace minima
 of 351, 433 and 500 written bits. On row zero the unary constant attains
-351; returning the final input attains 433 and 500. The workspace
-minimum beyond three inputs remains open.
+351; returning the final input attains 433 and 500. At four inputs the minimum is 568 bits, again attained by returning
+the final input. Packed programs start at five. On any nonconstant
+diagram path at least one checked read is a matched argument: skipping
+every decision would send every row to the same print. The four raw
+bytes and the extra checked byte therefore leave five 64-bit heap
+values at addresses zero through four, costing at least 329 bits.
+Literal print requires 128 control and 105 continuation bits; the
+fresh address and input cursor cost three each. The last-input run
+attains all these floors. Either constant costs 603 bits: its control
+and continuation peak at 160 and 175, heap at 262 and cursors at
+three each. Changing the input digits changes neither their width
+nor the width of the validator's branch index.
+
+For all arities let $A(n)=\sum_{i=0}^{n-1}\max(1,\operatorname{bl}(i))$.
+Minimum workspace is $A(n)+64n+O(\log(n+1))$ bits. Every checked
+read passes the input primitive as a fresh thunk to the validator.
+It finishes as eight bit characters stored at 8 bits each. All $n$
+raw-byte cells persist, distinct even in the paired packed layout;
+their addresses alone cost at least $A(n)$.
+
+For the upper bound return the last input. Its diagram has one
+nonconstant node per level. Each of the first $n-1$ calls reads as a
+statement and tail-calls the next node. Only the last call matches a
+read argument. Thus the heap has $n+1$ cells with empty environments;
+each payload costs at most 64 bits even before forcing (the primitive
+call costs 56). The additional address costs $O(\log(n+1))$ bits.
+No two statement frames nest. Each holds two short expressions, with
+at most one successor name of $O(\log(n+1))$ characters. The validator
+and final match add boundedly many frames and addresses of the same
+width. Control, continuation and both cursors therefore add only
+$O(\log(n+1))$ bits.
+
+The diagram has $O(n\log(n+1))$ characters. The packed forms keep at
+least $\lceil n/2\rceil$ selectors even after pairing; across all leaves
+their literal payloads contain at least $2^{\lceil n/2\rceil}/4$
+characters. The diagram wins for all sufficiently large $n$. The exact
+workspace minimum beyond four inputs remains open.
