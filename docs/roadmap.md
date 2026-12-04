@@ -5,7 +5,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Best-case generator bounds
 
-[1-866-025-4037](proofs/phone-profile.md#best-case-bounds),
+[1 + i](proofs/one-i-best-case.md), [1-866-025-4037](proofs/phone-profile.md#best-case-bounds),
 [6-5](proofs/6-5-best-case.md), [B-tapemark](proofs/b-tapemark-best-case.md),
 [Back](proofs/back-best-case.md), [Backstroke](proofs/backstroke-best-case.md), [Befunge and Fish](proofs/befunge-fish-best-case.md), [BFStack](proofs/bfstack-best-case.md),
 [Bitdeque](proofs/bitdeque-size.md#best-case-bounds), [Blindfolded Arithmetic, Chicken and Fargo](proofs/whole-input-best-case.md), [brainfuck](proofs/brainfuck-size.md#best-case-bounds), [Bruijndejx](proofs/bruijndejx-size.md#best-case-bounds), [BrainIf](proofs/brainif-size.md#best-case-bounds), [Caballo](proofs/caballo-best-case.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md#best-case-bounds), [Combientièm](proofs/combientiem-best-case.md), [Container](proofs/container-size.md#best-case-bounds), [FALSE](proofs/false-best-case.md), [Forbin](proofs/forbin-size.md#best-case-bounds), [CreativeScript v2](proofs/creativescript-v2-best-case.md),
