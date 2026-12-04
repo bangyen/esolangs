@@ -71,6 +71,16 @@ that the counted route already covers for symmetric tables.
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
 check across every revision. Every page through 2026-12-04 is screened,
-uncategorized articles included. Very logical esolang (a {C,G,I,L,O}
-combinator basis with bit I/O combinators) passes every ground and awaits
-`/new-language`.
+uncategorized articles included.
+
+## Wiki shortlist
+
+*Admission:* refresh the public-implementation check and apply the
+[curation rules](limitations.md#curation). Verify the complete interpreter
+and generator before adding each language.
+
+- [Very logical esolang](https://esolangs.org/w/index.php?oldid=205875):
+  combinatory logic on {C,G,I,L,O} (no K, no S; G, L, O as in the linked
+  Combinatory logic table), leftmost reduction, bit I/O by `1`/`0` (print)
+  and `?` (read a bit, pick one of two arguments). Generator: a `?` decision
+  tree ending in `1I` or `0I`.
