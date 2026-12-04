@@ -18,6 +18,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
+[Malbolge](proofs/malbolge-best-case.md) has exact size and execution minima at all seventeen arities and exact workspace minima through two inputs.
 [Piet](proofs/piet-best-case.md) has linear best-case area and logarithmic workspace, both exact through three inputs. Execution is $2n+O(\sqrt n)$, exact through 37 inputs.
 [Unlambda](proofs/unlambda-best-case.md) has exact size and workspace minima and linear best-case execution, exact through 59 inputs.
 [Algebraic Programming Language](proofs/algebraic-best-case.md) has exact size and execution minima, with $\Theta(n\log(n+1))$-bit workspace exact through 18 inputs.
