@@ -23,6 +23,8 @@ Its workspace minimum remains open beyond six inputs.
 an open workspace minimum beyond three inputs.
 [Decleq](proofs/decleq-size.md#best-case-bounds) has an exact execution minimum
 and exact size and workspace minima through 64 inputs.
+[Line](proofs/line-sharing.md#best-case-bounds) has an exact execution minimum
+and exact area and workspace minima through three inputs.
 
 ## Shared subtables
 

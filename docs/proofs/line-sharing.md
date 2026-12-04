@@ -291,3 +291,32 @@ the right side doubles faster than the square grows. Hence
 $16K^2\ge256\cdot2^n$ for every $n\ge14$. The inline area is strictly
 below $255\cdot2^n$ layout units squared by the formula above, so the
 shared drawing cannot displace the attaining inline witness.
+
+## Best-case bounds
+
+The minimum is $n+3$ commands for every $n\ge1$. The zero table reads
+all $n$ inputs into one cell, moves to the unused zero cell, outputs it
+and halts. Through five inputs the projected chain wins or ties the
+loaded constant on this command count (direct enumeration of the five
+zero tables). From six inputs it is the inline construction. A constant
+has one residual per level and no join, so the streaming fold drops out.
+
+Every path executes $n$ reads, an output and a terminal transition.
+A constant also moves to the fresh answer cell. A nonconstant tree,
+including a projected tree, reaches a test before it can take either
+answer path. Skipping identical halves at the root preserves a
+nonconstant residual until that first test. A streaming fold likewise
+executes a test or a pointer move after its first reader. Each supplies
+the extra command.
+
+| Inputs | Minimum pixels at scale one | Minimum written bits |
+| ---: | ---: | ---: |
+| 1 | 9,447 | 3 |
+| 2 | 12,267 | 5 |
+| 3 | 15,087 | 6 |
+
+For each arity above, generate all $2^{2^n}$ default rasters, measure the
+rendered width times height, and run every row with newline-separated
+digits. Sample the native workspace components through halt. The zero
+table attains minimum area; projecting the final input on the all-zero
+row attains minimum workspace. Both minima above three inputs remain open.
