@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 42–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 41–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -1215,6 +1215,57 @@ are 1716, 1798, 1853, 1956, 2017, 2052, 2053, 2075, 2119 and
 witness attains 555 bits. At 41 inputs the same calculation excludes
 up to seven masks (maximum 2152 versus 2158), and at 40 it excludes
 up to five (2123 versus 2156).
+
+At 41 inputs the exact minimum is **540 bits**. Reduce the low-node
+charge to 113 by accounting for a loose high operand where it occurs.
+For an ordinary low root always used tight (or explicitly grouped by
+a twin), only its outer group needs to be normalized for high uses.
+Inside it leave the depth-four and depth-three bodies unnormalized
+unless another mask needs their groups. Assign each needed body once;
+an occurrence assigned elsewhere costs only a call. The two-reference
+argument at 43 inputs applies at either depth. Account from children
+to parents: a named group's body and calls, divided over its incoming
+references, cost at most $\max(s,12)$ per occurrence when its charged
+body including parentheses has length $s$. This division accounts
+for a child inside a definition just once even when that definition
+has several callers. The depth-three ceiling is still twenty; above
+it the ordinary-mux ceilings are $9+2\cdot20=49$ and $9+2\cdot49=107$.
+Neither a unary node nor a twin exceeds these bounds. Thus one outer
+group and its naming allowance cost at most 113.
+
+For roots with other shapes retain the earlier normalization of their
+interior groups. A unary or twin adds at most twelve characters and
+one ten-character group charge to its four-input child's 73, since
+any explicitly grouped operand fits the child's grouped bound. Even
+a twin with both sum spellings costs at most $73+12+10+22-4=113$,
+saving the outermost call. A skipped root costs less.
+
+It remains to consider an ordinary low root also used loose and
+without external grouping. If a tight child shell exceeds six
+characters, that child is a flat AND. At depth four it costs at
+most 42: its child fits 28 and the unary guard and outer grouping
+fit six characters and an eight-character long-group charge. A short
+group fits as well by its raw length. The other child costs at most
+57 if it is an ordinary depth-four mux, by the 42-input argument;
+otherwise it fits 50. The ordinary root therefore costs at most
+$9+42+57+8-4=112$. This includes its loose and tight uses.
+
+In the remaining case the loose shell costs at most $6+2\cdot6=18$.
+Use the 127-character low-node bound, assigning its excess of fourteen
+over 113 to one high body that actually emits this loose spelling.
+That body's low ending, including the excess, fits the existing
+32-character allowance. One high body can have only one such ending:
+an exposed high mux emits both children tight, and an arithmetic
+twin explicitly groups a positive ordinary operand. Thus different
+low nodes cannot charge their excess to the same loose ending.
+The flat-AND saving is now $113-83=30$.
+
+Use 113 and 30 in the five 42-input ceilings. At budget 45 the maxima
+for $D=2,\ldots,12$ are 1828, 1875, 1922, 1990, 2037, 2096, 2107,
+2094, 2102, 2125 and 2123. All are below the 2158-character lookup.
+The 26-mask witness attains 540 bits. The same calculation at 40
+inputs excludes up to six masks (maximum 2134 versus 2156); at 39
+inputs it excludes up to four (2134 versus 2154).
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
