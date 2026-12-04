@@ -261,4 +261,40 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-10,921 through 25,905 inputs.
+10,921 through 25,888 inputs.
+
+For 25,889 through 25,905 inputs, wider single-word literals win first.
+In the table, $F$ is the displayed single-word workspace floor (literal
+22). Each winning literal of width $k$ costs $F+k-5$: its fetch term
+$g(a+1)+5=22$ covers the later output term even for $k=11$.
+
+| Inputs | Minimum bits | Winning literal |
+| --- | --- | --- |
+| 25,889 | $F+6$ | 1492 |
+| 25,890–25,893 | $F+4$ | 406 |
+| 25,894–25,895 | $F+3$ | 136 |
+| 25,896–25,902 | $F+2$ | 120 |
+| 25,903–25,905 | $F+1$ | 52 |
+
+To verify the finite comparison, invert each dictionary pointer below
+2048 to its reversed 16-bit table and omit constants. Project onto its
+$m$ essential inputs. Placing these last maximizes the tree length:
+only their read-cell operands move and all other fields retain their
+widths. Padding a shorter projection can restrict these placements,
+so this gives an upper bound; each winning literal uses all four inputs.
+For the emitted decision nodes alone count decimal characters with a
+separator per cell. Add $14m$ for the normalization triples and subtract
+the literal's decimal width. All remaining terms of tree length minus
+packed length are common at fixed arity. Throughout the interval the
+late read cells have five digits and emitted node addresses six, so this
+score is independent of arity. Its maxima at bit widths 5 through 11
+are 138, 149, 201, 206, 236, 236 and 240, attained at literals
+27, 52, 120, 136, 406, 757 and 1492. At each arity add the score
+difference from 138 to the actual tree-minus-packed length for literal
+27 on the last four inputs. The first width with a strictly positive
+result gives the table. Literals of greater width already exceed the
+winning fetch floor. A second word requires at least one more retained
+read, replacing a three-bit destination by an eighteen-bit guard
+address in the initial image. This alone exceeds the six-bit largest
+premium. Direct substitution in the constant formula exceeds every
+listed price, and the tree floor covers the constant.
