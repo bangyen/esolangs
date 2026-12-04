@@ -1487,3 +1487,41 @@ Consequently $R\ge245$ at 53 inputs and $R\ge247$ at 54.
 The exact enclosing locations now give **729–730 bits at 53 inputs**
 and **742–744 bits at 54 inputs**. A 729-bit lookup needs
 $245\le R\le255$.
+
+Let $p$ count distinct six-digit prefixes of the seven-digit packed
+masks. Charge $p-1$ additional nodes against $B$, since only one
+prefix of that depth was charged before. Each prefix has forty
+possible last digits, so $D\le40p$. Its mask integers lie in an
+interval of forty consecutive values. Removing the low byte leaves
+at most two values, including when the interval crosses a byte
+boundary. The fixed mask offset is a multiple of 256.
+
+This also bounds the competing diagram. The low byte supplies the
+first eight truth entries because the mask stores them least
+significant bit first. At remaining depth four the first halves
+give at most $D$ distinct residuals and the second halves at most
+$2p$. At depth three the first quarters give at most $D$ and the
+other three quarters together at most $6p$. Fully normalize the
+low groups above the bottom pool. As in the high-body count, there
+is at most one group per distinct signed residual at its level.
+At depth $k=5,4$ the grouped spelling fits $6k+6$ before naming,
+so it costs at most 40 or 34 with the long-group overhead of four.
+A short group plus six fits either bound. At depth three the pooled
+spelling fits twenty before naming, hence costs at most 24.
+The low groups therefore cost at most $98D+212p$ in total, with
+the bottom pool charged separately as before. Through budget 162,
+$D\le54$ and at most $162-D+10D+6\le654$ groups need names,
+so the two-letter naming bounds still apply.
+
+Repeat the width calculation using the lesser of this charge and
+$113(D-1)$ when a constant mask occurs. Without a constant mask
+use $113D$ for the latter term and zero guard length at every high
+level. At budget 154 the resulting ceiling without a constant is
+6996; with a constant the ceilings for $q=0,\ldots,8$ are 7124,
+7170, 7202, 7197, 7185, 7151, 7067, 6963 and 6821. Thus
+$B\ge155$. At budget 162 the same calculation excludes $p\ge11$
+(the remaining selector and mask budget is then at most 152).
+
+A 729-bit lookup at 53 inputs now requires $248\le R\le255$
+and at most ten distinct six-digit prefixes. At 54 inputs a
+742-bit lookup requires $250\le R\le494$.
