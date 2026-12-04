@@ -7,7 +7,7 @@ admitted = 2026-12-03T13:34:20+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node is ? over its two halves, which ? reads a bit to choose; a node whose halves agree reads it through the page's W as W?X; a leaf prints its bit and returns `kk, a head with too few arguments; a symmetric table instead let-binds one node per level and set count"
+qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints. Symmetric tables from five inputs use a [list indexed by set-bit count](phone-profile.md)."
 
 [ablations]
 version = 1
@@ -16,16 +16,16 @@ archive_context = {}
 [ablations.halves_agree_skip_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1965, unit = "chars" }
+source = { value = 981, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
-notes = "W?X for a node whose halves agree: 1965 chars against 2045 for the plain tree (n=8 random 1847), 8013 against 8189 at n=10; 221 against 2045 on an n=8 table reading only its first input; never larger, as W costs 15 chars against a second copy of at least 13"
+notes = "With bare leaves, ? k k k X on equal halves above height one emits 981 characters against 1021 for the full tree at n=8 random 1847."
 
 [catalogue]
-sharing_exempt = "no names: a K'OQR term can bind a repeated subtree only by abstraction, whose combinators wrap every node above it; W shares only the two halves of one node; only symmetric tables, whose levels are narrow, let-bind"
+sharing_exempt = "no names: a K'OQR term can bind a repeated subtree only by abstraction, whose combinators wrap every node above it; the skip shares only equal halves of one node; symmetric tables can store their outputs once by set-bit count"
 folding_ignored_read = "a read is itself the branch: ? reads on every path, so an ignored input keeps a read node per path below it, and a K'OQR term cannot name the subtree they share"
 
 [evidence]
@@ -34,7 +34,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 125
+size = 61
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
@@ -42,10 +42,22 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 963
+size = 111
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+
+[ablations.profile_list]
+kind = "measurement"
+witness = { arity = 10, rule = "parity" }
+source = { value = 111, unit = "chars" }
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+notes = "One native O per extra input and one R pair per extra cell. Ten-input parity fell from 963 to 111 characters."
 
 [resource_evidence]
 version = 2
@@ -53,50 +65,31 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 witnesses = "esolangs.languages.one_866_025_4037.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# A tree takes eight a skip level, then a read, the output and the halt. A
-# symmetric table's let-bound program wins from n=6; n=6 and 7 are the maxima
-# over every symmetric table. Only the head is rewritten and a row follows
-# one path through the levels, so a source combinator reaches the head at
-# most once; A counts the source's combinators (measured slack: n+9).
 cases = [
-    { through = 5, expression = "8n - 5" },
-    { through = 6, expression = "235" },
-    { through = 7, expression = "466" },
-    { expression = "A" },
+    { through = 4, expression = "2n" },
+    { expression = "7n+5" },
 ]
-source_terms = { names = ["A"], provider = "esolangs.languages.one_866_025_4037.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 5, 8]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤7" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# The expression is charged unshared, so a let-bound value copied by S or O
-# counts again: n=6 and 7 are the maxima over every symmetric table.
-# Beyond, O, Q, R and their compounds at most double the expression per
-# rewrite and K' shrinks it, so A combinators of 8 bits double at most once
-# per rewrite: loose, but valid.
-cases = [
-    { through = 5, expression = "32T + 30" },
-    { through = 6, expression = "2582" },
-    { through = 7, expression = "5326" },
-    { expression = "8A*2^A+64" },
-]
-source_terms = { names = ["A"], provider = "esolangs.languages.one_866_025_4037.proof_formulas:execution_terms" }
+expression = "16T-8+2bl(n)"
 exact = true
-arities = [4, 5, 6]
-first = 4
+arities = [1, 2, 3, 5, 8]
+first = 1
 unit = "bits"
-description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-expression = "8T - 3"
+expression = "4T - 3"
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 3 a node, 5 a leaf; a skip is never longer" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 3 a node, 1 a leaf; a skip is never longer" }
 
 [semantic_evidence]
 version = 1
@@ -110,14 +103,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
-"00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
-"00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
-"0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 29 }
-"01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
-"0110100110010110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 125 }
-"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 125 }
-"11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 61 }
+"00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
+"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
+"00110110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
+"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 13 }
+"01101001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
+"0110100110010110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 61 }
+"1101001101101101" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 61 }
+"11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
 
 [audits]
 blind_reimplementation = 2026-12-03
