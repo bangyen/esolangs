@@ -37,7 +37,7 @@ Direction, chooser and halt flag have bounded width. Both raster
 coordinates are bounded by the linear area, giving the matching
 logarithmic workspace upper bound.
 
-Through 18 inputs the exact minimum area is $6n+6$ codels. A strip
+Through 37 inputs the exact minimum area is $6n+6$ codels. A strip
 has three rows and at least $2n+2$ columns, including the entry and
 halt blocks. A packed raster adds two operations to the original
 sequence, so its horizontal runs occupy at least $2n+2$ codels. With
@@ -54,7 +54,39 @@ columns past the end of that run. The width is at least $C-1\ge17$.
 The resulting 119-codel floor exceeds $6n+6$ through 18 inputs.
 The last-input strip attains the minimum throughout.
 
-Through 37 inputs minimum workspace is
+For 19 through 44 inputs the following finite lower-bound calculation
+accounts for all default layouts. Let $A$ be the last-input
+projection's emitted area. A packed raster with $L\ge2$ lanes has
+height at least $L+4$ (the first lane is at row one, the final gap
+is three, and the halt extends one row below). One lane needs three
+rows. Compare the strip floor $6n+6$ with these two packed floors:
+
+* Constant, literal-product and majority operations all have unit
+  size. For each operation count $k$ from $2n$ through $A-3$, append
+  the two trailer blocks of sizes two and one. Run the packer's
+  greedy lane placement (`_lanes`, duplicate and short both true) on
+  those sizes for budgets $\max(18,\lfloor\sqrt{k+3}\rfloor+j)$,
+  $j=5,9,13$. Multiply each actual width by the height floor.
+  Larger $k$ costs more than $A$ in run codels alone.
+* A packed table lookup has at least $2n+17$ run codels: the
+  row-number builder spends at least $2n+2$, selection uses eleven
+  operations, printing uses one, and the trailer uses three codels.
+  Bounded push expansion preserves this operation-count floor.
+  For $L\ge3$ and budget $C$ its runs hold at most
+  $L(C-9)+3-\lfloor L/2\rfloor$ codels. The first eastward run
+  fits $C-6$. Westward runs start at or before $C-3$ and stop at or
+  after column seven. Later eastward runs start at or after five
+  and stop at or before $C-4$. For each $3\le L\le A/17$ and
+  $18\le C\le 1+\lfloor A/(L+4)\rfloor$ satisfying the capacity
+  floor, charge $(L+4)(C-1)$ codels. Larger dimensions cannot beat
+  $A$; one and two lanes already meet the strip floor.
+
+The least of the floors equals the rendered witness area at each
+arity. It is $6n+6$ through 37, then 231 at 38, 240 at 39 and 242
+from 40 through 44. At 39 the strip wins again, so the execution
+floor of 79 steps is attained there as well.
+
+Through 37 inputs and at 39 inputs minimum workspace is
 $b(2n+1)+3+b(2n-1)+b(n)$ bits, where $b$ is bit length. In addition
 to the two input counters, every run writes the halt flag. A flat
 strip reaches column $2n+1$ or higher; its two-coordinate position
