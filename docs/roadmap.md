@@ -20,7 +20,7 @@ source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
 [Pilas](proofs/pilas-best-case.md) has exact size and execution minima and logarithmic best-case workspace, exact through three inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
-Its workspace minimum remains open beyond 61 inputs.
+Its workspace minimum remains open beyond 116 inputs.
 [Qrain](proofs/qrain-best-case.md) has exact size and execution minima and
 an open workspace minimum beyond three inputs.
 [Bleh](proofs/bleh-size.md#best-case-bounds),

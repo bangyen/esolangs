@@ -147,4 +147,36 @@ entered guard, the full payload and two-bit input are still present,
 and the opener's address costs at least four bits. Either route supplies
 the remaining 25 bits.
 
-The exact workspace minimum beyond 61 inputs remains open.
+At 62 through 64 inputs the minimum is 51 bits. For each of the
+218 three-essential-input tables, emit the tree and lookup at three
+inputs and subtract their lengths (tree minus lookup). An ignored
+read anywhere reduces this difference by two. The maximum difference
+is 123, and among tables with five ones it is 118. Thus no five-one
+lookup wins at 62, and no three-input lookup wins at 65 or later.
+Every surviving three-input lookup now needs at least twenty payload
+bits, plus the six operand or operand-and-address bits proved above.
+Table `01101001` on the last three inputs has a 181-character tree and
+58-character lookup before padding. On row zero its selected lookup
+attains 26 operand, ten binding and fifteen cursor bits.
+
+At 65 through 116 inputs the minimum is 72 bits. Use
+`0110100110111001` on the last four inputs. Its four-input tree and
+lookup have 311 and 86 characters, so the lookup wins through 116.
+On row zero the payload has nine zeros and seven threes (39 bits).
+The output suffix adds six operand bits. Bindings cost ten bits, the
+instruction cursor nine and the input cursor eight.
+
+Trees and constants already cost at least $2n$ bits. For a four-input
+lookup with $j$ ones, the decoder flips for $j<10$. The payload costs
+$48-j$ bits when flipped and $32+j$ otherwise, hence at least 39.
+Skipping all guards or entering the first costs at least six further
+bits as above. Relative to the witness of length $3n+74$, only the
+payload and decoder vary: the payload can lose at most eight characters
+(each nonconstant table has both digits), and the witness already has
+the short decoder. Thus every four-input lookup has length at least
+$3n+66\ge261$ and needs nine instruction bits or more. Each has ignored
+inputs, giving the ten binding bits. With five or more essential inputs
+the payload costs at least 64 bits by itself, in addition to the eight
+input cursor bits.
+
+The exact workspace minimum beyond 116 inputs remains open.
