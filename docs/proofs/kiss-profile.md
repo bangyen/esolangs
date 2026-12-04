@@ -106,3 +106,39 @@ At eleven through thirteen OR peaks at $85T/16-6$ atoms; at fourteen
 and fifteen parity peaks at $5T-5$. From sixteen the tree's $3T+2$
 wins. Adding both input counters and the exit bit gives the
 [ledger](index.md#generator-ledger) values.
+
+## Best-case bounds
+
+At $n\ge1$ the minima are $9n$ characters, $n+2$ steps and
+$8A+2\operatorname{bl}(n)+1$ written bits, with $A=5$ at one input
+and $A=10n-9$ thereafter.
+
+A height-one tree has nine characters and five atoms. A skip adds nine
+characters and five atoms to its child. A branch adds five characters
+and one atom to its two children. Induction gives floors of $9n$
+characters and $5n$ initial atoms, both attained by constants. For
+$n\ge2$ a root branch therefore starts with at least $10(n-1)+1$
+atoms. A root skip rewrites to $S x (I x)$, already two copies of its
+child plus four atoms. The first-input projection attains the branch
+floor: its children are opposite constants of height $n-1$. Each
+subsequent skip duplicates a strictly smaller child, and the identity
+rewrite only shrinks it. The two input counters and exit code contribute
+the remaining bits as above.
+
+For the symmetric race through seven inputs, enumerate the nonconstant
+binary profiles of length $n+1$, emit each with the default generator,
+and count characters and occurrences of K or S. The minimum character
+counts in input-count order are 9, 23, 46, 78, 119, 153 and 186;
+the minimum initial atom counts are 5, 11, 22, 38, 53, 67 and 81.
+From eight inputs the list has $26n+74$ characters; its reader and
+data alone contain at least $4n+8n$ atoms. A shared form has at least
+$33n-45$ characters by the level bound above. An expression with $a$
+atoms has at most $a-1$ parenthesized arguments, so this also exceeds
+the required atom floor after dividing by three.
+
+A read, output and halt each take separate steps. For a witness put a
+single one at row index 1 and read that row. At every level the chosen
+half contains the one and its sibling contains only zeros, giving
+exactly one branch read per input. At $n\ge2$ this table distinguishes
+rows of the same weight and keeps its tree; at one input it emits the
+single branch directly.
