@@ -311,5 +311,32 @@ suffix read but its word lines alone exceed this floor. Forward exit
 and the generated stop both take the line cursor to the image length.
 One named binary64 input variable costs 96 bits, and the canonical
 newline-delimited input advances the cursor to $2n$. The constant
-diagram writes just that variable and the two cursors. Execution and
-workspace minima above 137 inputs remain open.
+diagram writes just that variable and the two cursors. For $138\le n\le2^{52}-33$ the minimum execution is $n+3$.
+Both constants lose their diagram race from 138 onward. Every nonconstant
+diagram executes the root jump, and every packed layout executes a
+divisor update in addition to the start, reads and output.
+
+Take the OR of the first 63 inputs. Its diagram has 63 read/jump
+pairs, a zero run with $n-63$ reads, and a one run with $n-1$ reads.
+Including the start, two outputs and stop gives $2n+66$ lines, within
+the generator's $2^{53}$ limit throughout this range. All 63 selectors
+are essential. Even charging 64 characters per line (two jump operands
+of at most 16 digits each) gives less than $2^{n-9}$ characters at
+138 and thereafter, so the generator accepts the diagram before the
+swept lookup. With the first input one, the root jump goes straight
+to the one run. Its output is the last line and needs no stop.
+At 138 inputs the 4,706-character diagram executes 141 lines.
+
+For $n\ge2^{52}-1$ the minimum execution is $n+24$. Take a deepest
+nonconstant node, at depth $d$. Its two constant children differ, so
+both answer runs owe at least $n-d-1$ reads. Its path contains at least
+$d+1$ read/jump pairs. Counting the start, stop and two outputs gives
+at least $2n+4$ lines, above the exact-address limit. The six-selector constant-zero
+lookup executes its whole straight-line image. Beyond the start, reads
+and output it executes at least one selector accumulation, the divisor
+initialization and eight divisor updates, six remainder and power-table
+setup lines, three flag lines, one word assignment and two extraction
+lines. These 22 extra lines are mandatory in every direct layout.
+A swept layout executes the 60-selector setup with ten three-line
+flags before its first group, already exceeding the direct overhead.
+Execution between these two ranges and workspace above 137 remain open.
