@@ -9,8 +9,10 @@ from esolangs.languages.slashes.generator import (
     _IGNORE,
     _ROW_RULES_TO,
     _UNARY,
+    _shared,
     _sweep_rules,
 )
+from esolangs.languages.slashes.proof_formulas import _expand
 
 
 def _is_unfilled_template(code: str) -> bool:
@@ -27,7 +29,8 @@ def _is_unfilled_template(code: str) -> bool:
             and n <= _ROW_RULES_TO
             and re.fullmatch(pattern, rules) is not None
         )
-    prefix, delimiter, data = code.partition(_DECODE)
+    # Shared-subtable rules lead; check the literal they grow.
+    prefix, delimiter, data = _expand(code)[0].partition(_DECODE)
     slots, cursor, table = data.partition(">")
     if (
         not delimiter
@@ -44,4 +47,8 @@ def _is_unfilled_template(code: str) -> bool:
     if read <= 0 or len(table) != 2 << read:
         return False
     bits = table.replace("qA", "0").replace("qB", "1")
-    return prefix == head + _UNARY + _sweep_rules(bits)
+    rules, root = _shared(bits)
+    return (
+        prefix == head + _UNARY + _sweep_rules(bits)
+        and code == rules + prefix + _DECODE + slots + ">" + root
+    )

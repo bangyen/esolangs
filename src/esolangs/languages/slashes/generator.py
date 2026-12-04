@@ -12,7 +12,9 @@ data from ``ba>qAqBqBqA`` through
     >qBqA            sweeps      each star deletes the entry at the cursor
     1                decode      the entry at the cursor is its digit
 
-The table is a literal with no subtrees to fold or share.  Constants parse
+A subtable spelled in two parents gets a one-character symbol and a
+``/s/halves/`` rule ahead of the rest (:func:`_shared`); those rules grow
+the literal table before the unary rules run.  Constants parse
 the input letters as a rule pattern that cannot match their literal answer.
 A symmetric table races a count instead: ``/b/*//a//`` leaves one star per
 set input, and the same sweeps index its n+1 outputs by set count
@@ -21,8 +23,9 @@ set input, and the same sweeps index its n+1 outputs by set count
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
     Beyond, O(T) chars: run sweeps expand from one fixed macro
-    ([ablations.sweep_macro_runs_20261102]); n=10 random
-    1847: 2,404 chars, n=12 random 1847: 9,297 chars.  Counted: n=10
+    ([ablations.sweep_macro_runs_20261102]) and shared subtables shrink
+    the table ([ablations.shared_subtables]); n=10 random
+    1847: 740 chars, n=12 random 1847: 2,254 chars.  Counted: n=10
     parity, 111 chars.
     Constants: n + 4 chars and three commands.
 
@@ -33,7 +36,7 @@ Decisions:
     undecoded (116 of 126 wrong).
 """
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -144,11 +147,53 @@ def _counted(outputs: str, n: int) -> TemplateLayout:
     return layout_fragments((rules, *(_INPUT,) * n, ">" + table))
 
 
+#: Symbols for shared subtables: characters no other rule, slot or entry uses.
+_SYMBOLS = "cdefghijklmnoprstuvwxyzEFGHIJKLMNOPRTUVWYZ23456789"
+
+
+def _shared(bits: str) -> tuple[str, str]:
+    """Expansion rules and the table they grow from.
+
+    A subtable spelled in two parents' halves gets a symbol and a
+    ``/s/halves/`` rule once its spelling outweighs the rule; parents come
+    first, so each rule rewrites its symbol where an earlier one put it.
+    Out of symbols, the literal comes back with no rules.
+    """
+    ids = subtree_ids(bits)
+    last = len(ids) - 1
+    halves: dict[tuple[int, int], tuple[tuple[int, int], tuple[int, int]]] = {}
+    uses: dict[tuple[int, int], int] = {}
+    for d in range(last):
+        below = ids[d + 1]
+        for k, node in enumerate(ids[d]):
+            if (d, node) not in halves:
+                pair = (d + 1, below[2 * k]), (d + 1, below[2 * k + 1])
+                halves[(d, node)] = pair
+                for half in pair:
+                    uses[half] = uses.get(half, 0) + 1
+    text = {(last, leaf): ("qA", "qB")[leaf] for leaf in ids[last]}
+    rules: list[str] = []
+    symbols = iter(_SYMBOLS)
+    for key in sorted(halves, reverse=True):  # deepest level first
+        zero, one = halves[key]
+        spelled = text[zero] + text[one]
+        refs = uses.get(key, 0)
+        if refs > 1 and len(spelled) * (refs - 1) > refs + 4:
+            if (symbol := next(symbols, None)) is None:
+                return "", "".join(("qA", "qB")[int(bit)] for bit in bits)
+            rules.append(f"/{symbol}/{spelled}/")
+            spelled = symbol
+        text[key] = spelled
+    return "".join(reversed(rules)), text[(0, ids[0][0])]
+
+
 def _rows(truth_table: str, n: int) -> TemplateLayout:
     weights, bits = input_weights(truth_table, n)
-    table = "".join("qA" if bit == "0" else "qB" for bit in bits)
+    expand, table = _shared(bits)
     prefix = _IGNORE if 0 in weights else ""
-    parts: list[TemplateToken] = [prefix + _UNARY + _sweep_rules(bits) + _DECODE]
+    parts: list[TemplateToken] = [
+        expand + prefix + _UNARY + _sweep_rules(bits) + _DECODE
+    ]
     for weight in weights:
         if not weight:
             parts.append("X")
