@@ -126,3 +126,41 @@ characters per input, the nine-input maximum is 5,105, and thereafter
 the integer upper bound $U$ increases by more than ten plus the
 one-character rounding allowance at each step. Every projection
 therefore fits the full-support bound.
+
+## Best-case bounds
+
+At one and two inputs, constant zero minimizes all three resources,
+with 18 and 26 characters, 18 and 26 commands, and 19 and 20 written
+bits, respectively. For $n\ge3$ constant zero minimizes size at
+$3n+21$ characters. Returning the first input minimizes execution at
+$8n+16$ commands on the all-zero row.
+
+The long constant reader writes $n$ unary marks, walks back and runs
+the eleven-character byte-reading loop once per mark. Its source costs
+$3n+11$ before the ten-character zero printer. Constant one adds two
+flips. Every nonconstant source spells out all $8n$ reads and the
+eight output bits, including two flips to supply the middle ones.
+This already exceeds the constant length from three inputs.
+
+For execution the long zero constant costs $14n+11$. In a tree or
+gate program with at least two retained bits, the first two low bits
+are stored at cells 0 and 2, each followed by seven reads at cell
+$-1$. Reaching scratch from 0, visiting 2 and returning to scratch
+takes at least seven moves. The ten printer commands alone then put
+the run above $8n+16$. Affine and popcount readers each spend at
+least two moves per byte in addition to the reads and ten printer
+commands, enough for $n\ge3$.
+
+With one retained bit only the tree and affine routes compete from
+three inputs. In the positive tree, after the reads finish at scratch
+the suffix is `>[+>>+<<]>>;<;;;+;;+;;`. A zero skips the loop,
+taking 15 suffix commands, and the reader made at least one move.
+The negated tree instead begins its suffix with `>>+<`, tests two
+loops, and still moves to the output cells and executes the printer.
+The first-input projection needs exactly one reader move, and its
+$8n+23$ tree beats its $10n+21$ affine source.
+
+For workspace, exhaustive native runs over all tables and rows through
+three inputs give minima of 19, 20 and 22 bits. At three inputs
+`00000011` on row `000` attains 22. The workspace minimum beyond
+three inputs remains open.
