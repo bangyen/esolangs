@@ -855,3 +855,33 @@ operations also follow that lane (the majority reads alone use
 $2n-1$ operations). Thus at least six gaps save a row in every case.
 The packed area is at most $27(62-6)=1512$ against the flat strip's
 1539 codels. The triple witness runs in 558, 560, 562 and 564 steps.
+
+The same row comparison raises the execution floor at 61 of the
+remaining arities. At 153 inputs a 359-step winner must be a summed
+literal product. At 241–244 inputs only payload 514 can beat the
+triple witness, giving the two possibilities 512 and $2n+54$.
+
+For payload $t$ use $C=\lfloor\sqrt t\rfloor+5$ and full intermediate
+lane pairs. Repeat the color-difference test above with $C-9$ operations
+east and $C-10$ west. If the first lane points west and needed gap
+two, its normalized landing occupies column $C-1$ with hue five and
+lightness zero. Enumerate fragments of read/pop, read/combine and
+read/NOT/combine tokens, allowing either initial partial token.
+At width 24 a multiply pair starting east always saves a row,
+even with unrestricted NOTs (3,328,161 fragments including repeated
+prefixes). An add pair starting west saves a row through one NOT
+(372,736 fragments). At widths 25–27 a pair starting east saves a
+row for either combine when it has no NOTs. These tests compare all
+eighteen translations.
+
+For each surviving payload put $k=t-2n-3$. Count disjoint full pairs
+starting at lane two for westward pairs and lane three for eastward
+pairs. Stop before the final lane and after at most $t-7$ operations
+for products, or $2n-1$ for constants and majorities. Allow one lost
+pair for the unpaired read. At width 24 allow a further
+$\lfloor(k-1)/2\rfloor$ lost pairs for summed products, whose final
+NOT is outside the pairs. At larger widths allow $k$ for direct and
+$k-1$ for summed products. Constants and majority read prefixes have
+no NOTs. Subtract the guaranteed savings from $2L+2$ before comparing
+packed and flat areas. For example, at $(n,t)=(153,361)$ the direct
+and majority ceilings are 1,008 and 1,056 codels against a flat 1,080.
