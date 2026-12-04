@@ -26,7 +26,7 @@ an open workspace minimum beyond three inputs.
 [Bleh](proofs/bleh-size.md#best-case-bounds),
 [Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
 [Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
-and logarithmic best-case workspace, exact through three inputs.
+and an exact workspace minimum through three inputs.
 [Bitdeque](proofs/bitdeque-size.md#best-case-bounds) has exact size and execution minima
 and an exact workspace minimum through six inputs.
 [Flipscript](proofs/flipscript-size.md#best-case-bounds) has an exact size minimum
