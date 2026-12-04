@@ -752,3 +752,49 @@ counters. The lookup exclusions still apply.
 The emitted witnesses attain 34 bits on row zero with no trailing
 ignored inputs: use the complemented conjunction with $k=4,2,4$ at
 138, 139 and 142 inputs, and the last-input projection at 140 and 141.
+
+**Minimum execution is $2n+34$ at 40–44 inputs and $2n+54$ at
+120–152.** In the first range all linear winners pack by the bend
+proof. The perfect-capacity test requires at least seven lanes for
+every payload from $2n+3$ up to the witness price. For plain lookups
+the earlier three area ceilings exclude the flat strip except for the
+two-selector case at 40 inputs. There the two XOR polarities and all
+780 selector pairs have a packed area ceiling of at most 323 against
+the flat 342: take the least actual width times $L+4$ over budgets
+at most 21. The earlier packed lookup step floor exceeds $2n+34$.
+The last-input witness runs in 114, 116, 118, 120 and 122 steps.
+
+At 120–152 inputs, any linear strip faster than $2n+54$ has payload
+at most $2n+55\le359$. The area exclusions through payload 360 rule
+it out. A packed linear contender needs at least eleven lanes by
+the perfect-capacity test, so its ten turns suffice.
+
+To exclude a flat plain lookup in this range, bound its extra gap
+rows before selection. The entry pushes, NOTs, reads and pops preserve
+hue parity. In each essential row-number update only the two codels
+between multiplication and addition have exceptional parity. Mark a
+turn that splits this three-operation group. An intermediate gap needs
+no extra row unless its preceding or outgoing turn is marked, or its
+two payloads together touch all three groups for a three-selector
+lookup. Otherwise these payloads have at most four exceptional codels.
+The preceding landing adds at most two, and each turn at most one.
+At least one of the nine opposite-parity translations fits.
+
+There are at most $2m$ exceptional gaps for $m=2,3$ selectors. Each
+split affects at most two gaps. If a pair of rows touches all three
+groups, all three groups lie within four consecutive rows, since no
+three-operation group spans more than two. Every exceptional gap then
+touches that four-row interval, giving at most five. For two selectors
+the four-exception payload bound always applies to unmarked turns.
+
+The suffix from selection through the trailer occupies at most $T=24$
+codels for two selectors and 27 for three, including negation.
+At most $1+\lfloor(T-4)/(C-14)\rfloor$ nonfinal lanes can contain
+suffix operations: the first contains at least one, the final lane
+at least three and each complete intervening lane at least $C-14$.
+In the area ceiling $C(2l+2)$ with $l=l(S+H,C)$, replace $2l+2$ by
+the smaller of itself and $l+4+2m+1+\lfloor(T-4)/(C-14)\rfloor$;
+retain $l+4$ for $C\le21$. For all four lookup prices at every arity
+120–152 the least ceiling is strictly below $3(A+3)$. The packed
+step floor exceeds the triple-strip price throughout. The four-input
+triple witness attains $2n+54$ in native runs at all 33 arities.
