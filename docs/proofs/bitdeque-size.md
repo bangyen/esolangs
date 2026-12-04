@@ -262,3 +262,28 @@ default bank uses 19 written bits; constant zero uses 24.
 The exact workspace minimum beyond six inputs remains open.
 
 `4f18846251d514a7dea81559ddca9fcc9ac5ab6e7537aa20f16a1918ea88d9cf`
+
+For every arity the minimum workspace is $\log_2 n+O(1)$ bits. Every
+layout executes the distinct setters, so its halt cursor alone costs
+at least the bit length of $2n$.
+
+For the matching upper bound use the last six inputs. If the first
+of these six is zero, return the second; otherwise return the parity
+of the last four. All six are essential. In the projected bank each
+ignored leading input costs 25 source characters including separators
+(`PUSH`, its setter, and two POPs). It temporarily adds two bits to
+the deque and restores the preceding state. The remaining bank has a
+fixed command count, apart from the five commands per ignored input.
+Only a fixed number of jump operands widen, so the source length is
+$25n+O(\log n)$. The cursor costs $\log_2 n+O(1)$ bits and the deque,
+register and dump flag cost a bounded number.
+
+This bank wins the default size comparison for all sufficiently large
+$n$. The tree spends 12 characters per setter and six per leading
+ignored level's EJECT. Both constant subtrees occur above the last
+level in the first arm, even after complementing alternating input
+positions. Thus both leaf bodies are emitted, each with $n+1$ POPs
+at four characters apiece. The tree costs at least $26n-O(1)$.
+The full bank requires a POP and GOTO for each of $2^{n-s}$ words,
+where its suffix width $s\le\lfloor\log_2 n\rfloor$. This also
+exceeds the projected source length eventually.

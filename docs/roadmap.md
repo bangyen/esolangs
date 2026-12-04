@@ -26,7 +26,7 @@ Its best-case workspace is linear, with exact minima through 205 inputs.
 [Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
 and an exact workspace minimum through three inputs.
 [Bitdeque](proofs/bitdeque-size.md#best-case-bounds) has exact size and execution minima
-and an exact workspace minimum through six inputs.
+and best-case workspace of $\log_2 n+O(1)$ bits, exact through six inputs.
 [Flipscript](proofs/flipscript-size.md#best-case-bounds) has an exact size minimum
 and exact execution and workspace minima through 137 inputs.
 [Decleq](proofs/decleq-size.md#best-case-bounds) has an exact execution minimum
