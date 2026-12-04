@@ -492,6 +492,52 @@ The diagram costs at most $125+13(93+6)+3(143+6)+16\cdot12=2051$
 characters. This excludes the last 713-bit lookup; the 26-mask
 witness attains 714 bits.
 
+At 51 inputs a 697-bit contender requires three or four masks. The
+budget for selector ORs and ANDs above their minima is $5-D$. Every
+mask occurs as a seventh-level OR's zero-child or AND's one-child, so
+$D\le2+1+(5-D)$, giving $D\le4$. For $D=2,3,4$ the respective
+high OR limits are 16, 15 and 14.
+
+At depth $k\ge1$ a tight shell has at most $3(k-1)+3$ characters
+outside its first group: each flat guard consumes a level, and a
+literal or group has at most three external characters. If a loose
+five-input shell exposes an ordinary mux at remaining depth $t\ge2$,
+its guards, mux and two tight children including calls cost at most
+$3(5-t)+9+2(3(t-2)+3+4)=26+3t\le41$. Without an exposed mux its
+single chain and call also fit. For two masks including all-one,
+the preceding loose-root argument thus costs at most
+$125+16(21+\max(9+2\cdot24,41)+6)+3(143+6)+16\cdot12=2108$
+characters, below the 2178-character lookup.
+
+For the other two- and three-mask comparisons, substitute the high OR
+limit $H=18-D$ and the five-input tight shell of 15 in the bounds
+above. With nonconstant masks and no complements the ceiling is
+$125+15H+2H(15+4)+149D+180D$ (at most 1907). With a nonconstant
+complementary pair there are $D-1$ low nodes up to sign, giving
+$125+18H+2H(15+4+3)+(2\cdot149+18\cdot12)(D-1)$ (at most 2083).
+For a zero mask without complements use
+$125+15H+(2H+1)(15+4)+3(2B+1)U+(149+180)(D-1)$.
+Since $B+U\le H$, the factor $(2B+1)U$ is at most 136 for $H=16$
+and 120 for $H=15$. Both ceilings are below 2178. Two constant masks
+would ignore all five low inputs. Thus two masks are excluded; three
+require an all-one mask or zero and two nonconstant complements.
+
+For four masks the single extra selector node must occur at the
+seventh level. If it is an AND, two ORs select four distinct masks
+in disjoint pairs. Group this level with the low inputs. The resulting
+two six-input functions are nonconstant. If they are not complements,
+the eleven-mux bound of 2164 applies unchanged. If they are complements,
+the twin bound uses one six-input node up to sign, two marked bodies
+of at most 295 characters and at most $31+3$ distinct low groups.
+This gives $125+11(12+6)+22(20+4+3)+2(295+6)+34\cdot12=1927$.
+Thus four masks can contend only with three seventh-level ORs sharing
+one AND: their three distinct zero-side masks differ from the shared
+one-side mask. Every level then has a common one-child. In the
+last-set-bit description, the first five bits can use only the
+default $A$ and the first bit's $B$: a third earlier label would
+require three ORs before the seventh level. Bits six and seven
+introduce $C$ and $D$. This leaves $2^4=16$ patterns up to renaming.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
