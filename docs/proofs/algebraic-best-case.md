@@ -400,6 +400,22 @@ The 26 edges allow a low shell and a call even on high-to-high edges.
 The projected lookup costs 2180 characters. Thus every contender
 at 52 inputs must contain a constant mask or a complementary pair.
 
+A zero mask also loses if no two masks are complements. The all-one
+mask is then absent. Fixing a high suffix again rules out complementary
+residuals; the only constant high residual is zero. A surviving high
+node therefore either branches on two nonconstant children or emits
+one AND guard of at most three characters and continues tight.
+Let $B$ and $U$ count the distinct branching and one-guard nodes.
+Then $B+U\le13$. Normalize the branching groups as above. Each of
+their $2B$ outgoing edges, and the entry to the root, crosses at most
+$U$ guards before reaching another branch or a low mask. The guards
+cost at most $3(2B+1)U\le273$ characters in total. They introduce
+no groups, and at most two nonconstant low masks remain. The same
+accounting now gives
+$125+13(9+6)+27(20+4)+273+2(212+6)+30\cdot12=2037$ characters,
+below 2180. Thus a remaining contender has an all-one mask or a
+complementary pair.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
