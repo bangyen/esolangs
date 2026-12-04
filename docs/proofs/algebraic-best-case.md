@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 50–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 49–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -763,6 +763,72 @@ eleven. Including the reads, NOT and root entry, the diagram costs
 at most $125+8+6(114+11(H-13))+12H+307(D-1)$. This gives 1899
 and 2128 characters respectively, both below the 2176-character
 lookup. The 26-mask witness attains 682 bits.
+
+At 49 inputs the exact minimum is **666 bits**. Use the 50-input
+group count with a selector-and-mask budget of $127-98=29$. Write
+$H$ for the sum of the seven selector widths and $L$ for their sum
+weighted by the remaining depths $12,11,\ldots,6$. The width recurrence
+above gives the following ceilings. To reproduce them, extend a width
+$w$ by $t=2,\ldots,2w$, charge $w+\max(1,t-w)$, start at width one
+and finish at $D$. Retain paths of total charge at most $29-D$.
+
+| $D$ | 2 | 3 | 4 | 5 | 6 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $H$ | 20 | 19 | 18 | 17 | 14 |
+| $L$ | 173 | 166 | 156 | 143 | 120 |
+
+The high-group ceiling sharpens to $6k+2$ before naming. The exposed
+ordinary mux itself spells just six characters besides its operands
+(`!a&` and `|a&`). The leading unary chain, its two tight operands
+and the outer delimiters therefore cost at most
+$3(k-t)+6+6(t-1)+2\le6k+2$. A single chain also fits, as does a
+twin sum: even at depth two its normalized operand costs at most six,
+and its parentheses, guard, two additions and optional one fit in
+the other eight. If $K$ counts distinct nonconstant low nodes up to
+sign, the total is at most $133+6L+8H+307K$. At $D=2$ this is at most
+1945. At $D=3,4,5$ it suffices for $K\le2,3,3$, respectively, giving
+ceilings of 1895, 2134 and 2048 characters.
+
+When $K=D$ all low functions are nonconstant and no pair are
+complements. For $D=3,4,5$ the ordinary-mux argument costs at most
+$125+15H+8H+15(H+1)+261D$, at most 2091 characters using the table.
+This leaves $D=5,K=4$. Without constants there is a complementary
+pair. Normalize all low groups, charging $4\cdot307$ for their bodies.
+Each tight edge or grouped twin operand needs at most fifteen shell
+characters outside its first group and a call. The high-body and edge
+charges above give a total of
+$125+18H+14H+15(H+1)+4\cdot307\le2167$.
+
+With one constant and four nonconstant nodes there are no complementary
+pairs. For a zero mask the earlier guard-chain bound is
+$125+15B+4(2B+1)+14(B+1)+3(2B+1)U+4\cdot261$.
+The tight low shell outside its first group is at most fourteen
+(four guards and a two-character literal or remainder). Maximizing
+over $0\le B\le17$, $U\le17-B$ gives 2008 characters, at $B=11$.
+
+For an all-one mask, let $q$ be the number of high levels containing
+a constant residual. Such residuals consume at least $q$ of the $H$
+ORs and emit no high bodies. A chain of unary ORs has length at most
+$q+1$: each guard's constant child occurs at the next level, except
+for a child that is already the low mask. A high body following this
+chain ends either in an ordinary mux or in a loose low expression.
+The mux costs six characters and two tight edges of at most fifteen
+each, counting calls. A loose five-input expression costs at most
+32 after normalization by the $6k+2$ bound. Including two delimiters
+and naming, each body therefore costs at most $3q+47$. Each low node
+has one sign in high operands; those operands are tight or loose.
+A single spelling with the outer group present covers all its groups,
+giving $135+15(4+6)=285$ per node. Thus the total is at most
+$133+\max_{0\le q\le7}(17-q)(3q+47)+4\cdot285=2073$.
+
+For six masks the only width path is $1,2,2,2,2,2,3$. The last level
+has three distinct zero-children and three distinct one-children,
+all six different. Its three six-input functions are nonconstant.
+The first six selector levels have one AND apiece. The 50-input
+five-mask proof used only these facts about the grouped functions
+and the shared sixth-level one-child, so its ceilings of 2170 and
+2164 apply here too. Every ceiling is below the 2174-character
+lookup. The 26-mask witness attains 666 bits.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
