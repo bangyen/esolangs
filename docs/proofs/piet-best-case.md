@@ -811,3 +811,16 @@ and the three budgets gives at least $2n+74$ throughout. At 256–285
 the workspace proof already excludes every flat linear program by
 area. The four-input triple witness takes $2n+54$ steps on row zero
 at each arity. At 153–255 only a flat linear winner can be faster.
+
+For the remaining $153\le n\le255$, the flat-area test gives a
+stronger execution floor at 57 arities. A flat linear winner with
+payload $t$ takes $t-2$ steps. For each $309\le t\le565$, retain it
+only if $3(t-1)$ fits the intermediate-lane ceiling $C(L+4+z)$ at
+all three budgets, with $z$ capped at one for width 23 as above.
+The surviving payloads are
+361–385, 387–399, 404–419, 427–440, 445–454, 470–477, 489–491
+and 514. The lower bound is the smaller of $2n+54$ and the least
+$t-2$ on this list with $t\ge2n+3$, omitting the latter if absent.
+In particular, the minimum at 153 inputs is either 359 or 360 steps;
+only a flat strip with payload 361 can attain 359. At 245 inputs the
+interval is 512–544 steps, with payload 514 the only faster possibility.
