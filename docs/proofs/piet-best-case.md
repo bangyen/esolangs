@@ -523,3 +523,26 @@ through 10,000 inputs. It suffices to try $5k\le q+14$ there since
 $2k+1\le n$ and $5k+5\le\lfloor\sqrt{s+k}\rfloor+13$ are necessary.
 Native runs attain 38 bits at 442 inputs with negation, and 44, 46
 and 52 bits at 2,045, 2,174 and 8,443 inputs with $k=3,5,11$.
+
+**Only linear families can minimize workspace from 286 inputs onward.**
+Write $w=b(q)$. The last-input projection uses at most $2w+2$
+position bits: $P(q+9,q+5)>(q+1)^2$ for $q\ge23$, so its width
+and height are at most $q+13$. Each coordinate is below $2q$.
+Its stack, direction and halt flag add eight bits.
+
+In a plain lookup, immediately before the first selection roll, the
+stack holds at least four entries, the row, the depth (at least four),
+two and one. These require at least eleven bits even on row zero.
+The bounded builder reconstructs large depths before this roll.
+Its packed position needs at least $2w-2$ bits: at the last eastward
+landing the column is at least $u+2$ and the row at least $u-4$,
+both at least $q/2$. Direction and halt add three more bits.
+This exceeds the projection ceiling before the common input counters.
+
+In a triple strip, immediately before the first roll, at least six
+entries lie below two copies of the row, a depth of at least eight
+and one. This costs at least thirteen stack bits. The strip position
+costs at least $b(s-2)+1\ge2w-1$ bits and the halt flag adds one.
+Other flat strips lose the area race. On row zero at 286 inputs the
+last-input projection, two-input XOR and four-input triple witness use
+38, 44 and 45 bits respectively; at 2,048 they use 45, 52 and 53.
