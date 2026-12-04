@@ -12,7 +12,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 [FRACTRAN](proofs/fractran-size.md#best-case-bounds), [REFRACTRAN](proofs/refractran-size.md#best-case-bounds), [Dimensional](proofs/dimensional-best-case.md), [Eval and Underload](proofs/eval-underload-best-case.md), [Hot](proofs/hot-profile.md#best-case-bounds),
 [INTERCAL](proofs/intercal-size.md#best-case-bounds), [IEBEL and Quassaunt](proofs/quassaunt-iebel-best-case.md), [Kiss](proofs/kiss-profile.md#best-case-bounds),
 [Markont](proofs/markont-size.md#best-case-bounds), [Minsky Swap](proofs/minsky-swap-resources.md#best-case-bounds),
-[Nandypants](proofs/nandypants-best-case.md), [Painfuck](proofs/painfuck-size.md#best-case-bounds), [Q-BAL](proofs/q-bal-best-case.md), [Smallfuck](proofs/smallfuck-size.md#best-case-bounds), [Sonata](proofs/sonata-best-case.md),
+[Nandypants](proofs/nandypants-best-case.md), [Painfuck](proofs/painfuck-size.md#best-case-bounds), [Q-BAL](proofs/q-bal-best-case.md), [Smallfuck](proofs/smallfuck-size.md#best-case-bounds), [Smu](proofs/smu-size.md#best-case-bounds), [Sonata](proofs/sonata-best-case.md),
 [Subleq and S*bleq](proofs/subleq-best-case.md), [/// and Thue](proofs/slashes-thue-best-case.md),
 [StackFlow](proofs/stackflow-size.md#best-case-bounds), [Super SNUSP](proofs/super-snusp-best-case.md), [Turing Code](proofs/turing-code-size.md#best-case-bounds) and [Whitespace](proofs/whitespace-best-case.md)
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize

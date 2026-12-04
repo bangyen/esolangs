@@ -17,3 +17,49 @@ To bound the token lengths, sum $11^{-|s|}$ over the rendered tokens $s$ of all 
 By the arithmetic-geometric mean inequality the mean length across all $2^r$ tokens is at least $r\log_{11}2-\log_{11}48$. Since $11^2<2^7$ and $48<11^2$, including the upper splits gives more than $2T/7+T/r-3$ characters. This exceeds the dictionary size from 14 inputs: $2/7>73/256$ and $T/r-3>1100+4n^2$. At 14 use $r=8$; from 15 use $r\le n$ and $2^n/n$ grows faster than $n^2$.
 
 At ten through thirteen inputs the same registered tables emit shared trees of 1,312, 2,304, 4,312 and 7,536 characters. The dictionary wins at 1,237, 1,541, 2,135 and 3,312. Together with the bound above these witnesses attain every regime.
+
+## Best-case bounds
+
+Either constant gives the shortest source: $3n+85$ characters through
+five inputs and $2n+90$ thereafter. Count the constant prelude,
+one opening parenthesis per level and the final leaf and closings.
+From six inputs the four-character W definition replaces each ordinary
+two-character closing with one character. The shared layout always
+includes the larger full macro prelude and at least one opening and
+closing per level, even when the body is named. The dictionary alone
+needs $2^{n-2}$ tokens from ten inputs.
+
+The minimum execution is $53n-1$ steps, attained by parity. At each
+split the selecting run costs 18 steps including read and end, followed
+by seven five-step skips. At the last split it costs 17, with six skips
+and a five-step leaf. A pad takes two extra steps to copy its child.
+These counts follow by treating each parenthesized literal as one
+instruction. Both layouts expand parity to splits at every level.
+
+Either constant also minimizes workspace. Write $b$ for bit length.
+At $n=1$ the minimum is 1418 bits. For $n\ge2$, put $E=84n+4$ and
+$H=E-84$. The minimum in bits is
+$$8(E+H+49+2H+5)+b(E)+b(n)+10.$$
+
+A terminal pad expands to 88 characters; a terminal split costs 97.
+An ordinary pad adds 84 to its child, and a split adds 80 to the sum
+of its children. Thus the shortest expanded root and child have lengths
+$E$ and $H$, attained by the constant. Changing code charges the whole
+initial root; the instruction cursor reaches its end. After selection
+the stack holds the chosen child and seven seven-character skip programs.
+Both child bindings persist when the first skip stores a one-character
+bit under the two-character name `()`. Counting the two one-character
+child names gives at least $2H+5$ variable characters.
+
+For a pad, selection holds only one literal child and short operands
+before pushing the skips, so $H+49$ is its stack peak. Later children
+are shorter. Rebinding to a smaller child decreases the variable cost,
+and the empty-name terminal store occurs after both child bindings
+shrink to thirteen-character leaves. At one input the terminal uses six
+skips, giving 55 stack characters; both leaves, the skip binding and the
+terminal store give 32 variable characters. These floors apply to either
+terminal form. Every run advances the input cursor to $n$, changes the
+fresh and stopped flags, and buffers an ASCII digit whose shifted value
+and remaining-bit count peak at five and three bits. The leaf emits a
+complete byte with no sampled outgoing residue. For one input the sum
+is $8(88+55+32)+7+1+10=1418$.
