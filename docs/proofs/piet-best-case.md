@@ -501,3 +501,25 @@ so every remaining position is on that row between $x$ and $e$.
 This certifies 404 further arities through 10,000 inputs. Native
 row-zero runs attain 38 bits at 382 and 440 inputs, 50 at 8,060
 and 52 at 8,471.
+
+Other witnesses can change the winning budget. Keep the lower price
+$D$ at $s$, and recompute the final-lane upper price at $s+1$ for
+the negated last input. Its one extra NOT preserves hue parity and
+uses one stack entry, so the projection proof applies unchanged.
+This proves 22 more minima through 10,000 inputs.
+
+For $k\ge2$ use the final $2k+1$ inputs as a positive seed followed
+by $k$ negative-positive pairs in a conjunction. The direct product
+has payload $s+k$, as in the area construction. Recompute all three
+budgets at this payload. If every final lane has $h\ge5k+5$, it holds
+the seed read, all five operations per pair, the output and the
+three-codel trailer. Earlier lanes contain only ignored read/pop pairs,
+so their gap-one and five-stack-bit bounds hold. The final gap of
+three isolates the conjunction; it holds at most two one-bit values
+on row zero. The same final-lane price thus bounds this witness too.
+
+Taking the least qualifying upper price certifies 13 further arities
+through 10,000 inputs. It suffices to try $5k\le q+14$ there since
+$2k+1\le n$ and $5k+5\le\lfloor\sqrt{s+k}\rfloor+13$ are necessary.
+Native runs attain 38 bits at 442 inputs with negation, and 44, 46
+and 52 bits at 2,045, 2,174 and 8,443 inputs with $k=3,5,11$.
