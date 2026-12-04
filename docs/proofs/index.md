@@ -285,9 +285,6 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Circlefuck: Deletes entries before the indexed one and prints what remains
   under the pointer.
   Tabulates only essential inputs.
-- Clockwise: Writes one cell per entry in a countdown row and stops on the
-  indexed cell.
-  An ignored input reads seven bits before the next input overwrites them.
 - Collatz Multiverse: Writes one cell per four table rows at every arity.
   Degenerate tables with few distinct nibbles need fewer cell constants and a
   shorter decoder; the fold discriminator in `test_schemes.py` records this
@@ -295,7 +292,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Cyclic tag: Alternating table-bit and empty productions select the indexed
   answer.
   An ignored input costs an empty rule through `input_weights`.
-- ///: Fixed substitution sweeps select the indexed table entry.
+- ///: Through four inputs, one rewrite rule per row selects the indexed
+  entry; the rule naming each repeated subtable ships from five, past the
+  n=3 probe.
   An ignored input costs an `X`-deleted bit through `input_weights`.
 - Subleq: A packed decoder selects the indexed table bit.
 - Dimensional: Paints one cell per entry along dimension 1; a bare `>` displaces
@@ -303,15 +302,10 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   essential input makes a constant-zero tail cheaper (6.9% on the best
   one-dependency table), without a subtree.
 - EGL: Paints one cell per entry and walks a pointer to it.
-- Eval: Uses a linear lookup at every arity. Its lookup shrinks degenerate
-  tables; the fold discriminator in `test_schemes.py` records this exception.
 - Fish: Reads one grid cell per table entry with `g`.
   An ignored input is read and popped with `i~`.
 - Forbin: The literal and suffix-mask lookups both select a register argument.
   An ignored input is read into the scratch name through `input_weights`.
-- Minsky Swap: Its `~` cascade routes the index to two shared leaves with a one-
-  digit target per row.
-  An ignored input costs a drained `~ ~` through `input_weights`.
 - oBrainfuck: Lays the table on the tape and moves the head by each input
   bit across a zero block.
   `essential_inputs` drops ignored inputs; a constant table prints its bit.

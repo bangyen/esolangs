@@ -22,9 +22,6 @@ qualification = "the ring is the table: one `!` per entry in a countdown row, an
 "1101001101101101" = { commands_by_row = { "0" = 220, "1" = 224, "2" = 234, "3" = 238, "4" = 254, "5" = 258, "6" = 268, "7" = 272, "8" = 294, "9" = 298, "10" = 308, "11" = 312, "12" = 328, "13" = 332, "14" = 342, "15" = 346 }, source_units = 545 }
 "11111110" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 293 }
 
-[schemes]
-folds_without_tree = true
-
 [ablations]
 archive_refs = [
     "essential_drop",

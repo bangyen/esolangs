@@ -21,9 +21,6 @@ qualification = "fixed reversed stack order selects the indexed row; a symmetric
 "1101001101101101" = { commands_by_row = { "0" = 57, "1" = 58, "2" = 58, "3" = 59, "4" = 58, "5" = 59, "6" = 59, "7" = 60, "8" = 58, "9" = 59, "10" = 59, "11" = 60, "12" = 59, "13" = 60, "14" = 60, "15" = 61 }, source_units = 60 }
 "11111110" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
 
-[schemes]
-folds_without_tree = true
-
 [ablations]
 archive_refs = [
     "input_projection",
