@@ -13,6 +13,18 @@ run a witness that attains it in each regime.
 Track results in the [generator ledger](proofs/index.md#generator-ledger).
 Update the owning `language.toml` and run `just docs` as each proof lands.
 
+## Shared subtables
+
+Ten generators give a narrow table, with at most three distinct subtables
+per input level and not symmetric, no saving over a random one. At n=8
+narrow tables average at least 0.95x random, and grow at least 2.5x from
+n=6: Bifunge, Clockwise, Backstroke, Bitwise Cyclic Tag, 2D-Reverse,
+Tubes, Minsky Swap, ///, Eval and Cyclic tag. For each, race a route
+that emits each distinct subtable once against the shipped build, ship it
+where it is smaller, and update the resource evidence in the same commit.
+Where the language cannot reach shared code in fewer cells than it saves,
+say why in the generator docstring.
+
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
