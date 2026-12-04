@@ -1,21 +1,22 @@
-"""Smallfuck Boolean templates: banded prefix and two-input Davio coefficients.
+"""Smallfuck Boolean templates: banded Davio trees, word lookups and affine chains.
 
 For suffix inputs y,z, write f=K xor yA xor zB xor yzC.  Prefix leaves
 XOR K into the result and A/B/C into three spare band-five cells; one
 shared tail applies y and z.  Deferred residuals and the complemented
 paired-root decoder share this coefficient engine. Definitions advance in
-depth; an affine table retains its XOR chain.
+depth. A word lookup stores one flag per answer between the compacted prefix
+and the suffix inputs. Affine tables also race an XOR chain.
 
 Size:
-    O(T) dense; n=10 random 1847: 9,595 chars, n=10 parity: 170 chars,
+    O(T) dense; n=10 random 1847: 6,362 chars, n=10 parity: 170 chars,
     n=10 and: 365 chars. Constants: zero 4n; one min(7n - 1, 4n + 5).
 
 Decisions:
     Two-input Davio saves 32.13/29.84% at n=7/8; small tables grow and
     execute more commands ([ablations.davio_two_inputs]). Three weights
     require five-level bands. One-input Davio and local ANF fail admission.
-    Existing input/output polarity twins and the affine chain remain;
-    all candidates use the coefficient engine, never an old-program fallback.
+    The Davio tree races both polarities of a word when four or more answers
+    fit before the suffix inputs ([ablations.answer_words]).
 """
 
 from collections.abc import Callable
@@ -39,6 +40,7 @@ from esolangs.generation.shared_block import (
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import TokenWrapper, balance_score
 from esolangs.languages.smallfuck._tree import _INPUT, BAND, PAIR, _smallfuck_tree
+from esolangs.languages.smallfuck.lookup import shorter_word
 
 _NARROW_INPUT = InputSlot(1, ("x", "*"))
 _WRAPPER = TokenWrapper(r"[\s\S]")
@@ -83,6 +85,8 @@ def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
             _xor_chain(n, form.bias, form.coefficients),
             key=lambda layout: len(layout.source),
         )
+    if n >= 6 and (body := shorter_word(truth_table, n, len(natural.source) - 4 * n)):
+        natural = layout_fragments((*(_INPUT,) * n, body))
     if width is None or width <= 0:
         return natural
     if width < len(_INPUT):

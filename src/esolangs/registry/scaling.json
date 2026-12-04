@@ -74,7 +74,7 @@
   "six_five": "linear: worst F (n=1..6), 504 (n=7), 1135 (n=8), 2184 (n=9), 4T+15n+15-2Z (n=10..34), 6T+17n+2 (n=35), 7T+4n+12 (n\u226536) characters",
   "slashes": "linear: worst (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n\u22655) characters",
   "slow_acv_mammalian": "linear: worst characters: essential-set maximum; full parity from n=7",
-  "smallfuck": "linear: at most 16 (n=1), 83 (n=2), 136 (n=3), 239 (n=4), 429 (n=5), 786 (n=6), P+20n+100 (n\u22657) characters; exact n\u22646",
+  "smallfuck": "linear: worst F characters",
   "smu": "linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), D (n\u226510) characters; D prices the four-row dictionary",
   "sonata": "linear: worst T+4n+80 (n=1), (n+5)T-1 (n=2), (n+5)T/2+2n+5 (n=3..4), T+4n+80 (n=5..6), T/2+4n+115 (n=7..55040), T+n+161 (n\u226555041) characters",
   "stackflow": "linear: worst S characters. S prices the symbol references on each stack",

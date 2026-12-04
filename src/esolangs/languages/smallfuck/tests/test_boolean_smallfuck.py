@@ -391,12 +391,12 @@ def test_davio_weights_use_spare_band_cells(
         (witnesses(4)[5], 200),
         ("00011011010010111011100101000100", 361),
         (witnesses(8)[2], 291),
-        (dense(8), 2394),
+        (dense(8), 1760),
     ],
     ids=["n4-banded", "n5-paired", "n8-and", "n8-dense"],
 )
 def test_pinned_template_sizes(table: str, size: int) -> None:
-    """Pin band ownership, the paired decoder and coefficient weights."""
+    """Pin the banded tree, paired decoder and dense word lookup."""
     n = len(table).bit_length() - 1
     template = smallfuck(table)
     assert len(template) == size
@@ -444,4 +444,21 @@ def test_five_input_source_size_witness() -> None:
     language = esolangs.Language("Smallfuck")
     program = esolangs.generate("Smallfuck", table)
     assert len(program.source) == 429
+    assert_saved_rows(language, program, table, range(len(table)))
+
+
+@pytest.mark.parametrize("dropped", [(0, 6), (3, 7), (4, 5)])
+def test_word_lookup_clears_discarded_input_cells(dropped: tuple[int, int]) -> None:
+    from esolangs.languages.smallfuck.lookup import _word_body
+
+    (word,) = resource_tables(6)
+    kept = [i for i in range(8) if i not in dropped]
+    table = "".join(
+        word[int("".join(f"{row:08b}"[i] for i in kept), 2)] for row in range(256)
+    )
+    language = esolangs.Language("Smallfuck")
+    program = language.generate(table)
+    body = _word_body(word, 8, kept, len(program.source))
+    assert body is not None
+    assert program.source == TEMPLATE_CHAR * 32 + body
     assert_saved_rows(language, program, table, range(len(table)))
