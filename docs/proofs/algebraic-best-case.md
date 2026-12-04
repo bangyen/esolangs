@@ -1598,3 +1598,42 @@ $q=0,\ldots,8$ are 7032, 7108, 7145, 7183, 7195, 7155, 7085,
 6973 and 6797. All are below 7216, ruling out every $R\le255$.
 The twelve-variable witness on row zero attains 730 bits; its
 2182-character lookup beats the 2397-character diagram.
+
+At 54 inputs it suffices to test **row zero** for each competing
+fourteen-variable lookup. Budget 162 still excludes a win against
+7218 characters, so $R\ge258$. An improving row has all nine high
+bits zero and $R\le512$. Changing the ignored inputs and the five
+low bits to zero preserves the cost through selection of the mask:
+all input values have width one, the ignored prefix starts with
+zero, and the selector reads only high bits.
+
+After selection the zero-row index evaluates to zero and its power
+to one. While evaluating the second F argument, at most twelve
+locations are live: outer OR, F, power, eight Horner operations and
+one leaf. Each costs at most ten bits since the outer OR is at most
+529. The 33-bit mask occurs at most twice (saved argument and frame
+value). All other numerical operands are at most two. There are at
+most thirteen saved operands including the frame value apart from
+the mask: only the innermost operation can have both arguments
+ready, and F already reserves one slot for the mask. Thus even
+allowing both mask copies the total is at most
+$499+9+120+66+26=720$ bits.
+
+Inside F the suspended caller costs at most 21 bits. The callee has
+at most five locations of at most four bits each, two local names
+and a one-bit divisor argument. Its mask can occupy its local, its
+value and one pending remainder. Every other numerical operand is
+at most two on row zero (including both remainders). Allowing six
+such values and nine fixed bits gives at most
+$499+21+20+17+99+12+9=677$ bits. Returning the output bit also
+fits. Both ceilings are below the proved 742-bit floor, so row zero
+attains the minimum whenever the lookup improves on 744.
+
+On this row let $e$ sum the location bits beyond seven at the seven
+deeper selectors and the last-digit excess derived at 53 inputs.
+The last-digit descent costs $740+e$ for $258\le R\le494$,
+$741+e$ for $R=495$, $742+e$ for $496\le R\le511$ and $743+e$
+for $R=512$. These increments come from the F and outer OR locations
+$R+16,R+17$ and the top two selectors $R,R-1$. Thus a 742-bit
+witness needs $258\le R\le494$ and $e\le2$. At $R=512$ a
+743-bit witness needs $e=0$.
