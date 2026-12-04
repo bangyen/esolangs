@@ -28,11 +28,40 @@ least two (a single short digit or a full five-bit digit). Its first
 doubling loop runs at least 48 trips. Both loops execute at least three
 commands per trip, already exceeding the constant overhead.
 
-Minimum workspace is $3\log_2 n+O(1)$ bits. Every run reads $n$
-characters, advances the instruction cursor to at least $n$ and
-rotates at least $n$ times. Each counter costs at least the bit
-length of $n$. Constant zero on row zero keeps a bounded tape and
-head, with final instruction and rotation counters $n+26$ and
-$n+106$. Exhausting every table and row gives 28 bits at one input
-in both rotations. At two inputs the minima are 30 bits backward
-and 31 forward.
+At one input the workspace minimum is 28 bits in both rotations,
+attained by the identity on row zero (all four tables and both rows).
+For $n\ge2$ constant zero on row zero minimizes workspace. Write
+$b(x)$ for bit length. The minimum in bits is
+$$b(n)+b(n+26)+b(n+106)+
+\begin{cases}16&\text{backward},\\17&\text{forward}.\end{cases}$$
+
+The three counters peak at the number of reads, source length and
+executed commands. For constants, changing the number of reads shifts
+all later opcodes and seeks by the same phase, preserving the decoded
+loop and its padding. Tracing that fixed loop with either final digit
+gives a two-bit head and a tape peak of 14 bits backward or 15 forward.
+Constant one adds an increment after the loop. For any lookup, the three
+counter widths separately meet the constant-zero floors by the size and
+execution bounds above (107 and 108 both take seven bits at two inputs).
+
+* With one essential input there is an ignored read. If one precedes
+  the essential read, cells four and three simultaneously hold ASCII
+  digits. Otherwise the final ignored digit remains just above the
+  carrier while the output is built just below it. The tape retains
+  at least four visited cells, so two six-bit digits charge at least
+  14 tape bits, and reaching cell three costs two head bits. The
+  $3(n-1)$ ignored commands, two runs of 48 and essential read alone
+  exceed $2(n+26)$ characters, giving an extra instruction bit.
+* A generic lookup with at least two essential inputs starts its
+  highest digit at cell seven or higher. The first read charges at
+  least 13 tape bits. The highest digit has at least two bits, so
+  its unconditional second-read scratch moves reach cell nine or
+  higher, costing four head bits.
+* A symmetric reader with $m$ essential inputs reads its second
+  digit at cell $2m+2$. For $m\ge3$ that read costs at least 14 tape
+  bits and four head bits. For $m=2$ it costs at least 12 tape bits
+  and three head bits. In raw mode the first ASCII digit is still
+  present alongside the second, adding five tape bits. In normalized
+  mode $n\le6$: the 96 decrements alone put the source cursor above
+  63, and 48 more output increments put rotation above 127. Each
+  counter gains at least one bit over constant zero.
