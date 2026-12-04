@@ -58,15 +58,18 @@ level group's subtable id beside the inputs and halves a list of child
 ids: -44% narrow at n=8. Backstroke keeps one router pair per subtable,
 each fetching its child's pair behind the next input: -75% narrow at
 n=8. Clockwise rebuilds each subtable's rank in the accumulator from one
-lane per child, zeroed before it merges: -83% area narrow at n=8. At n=6 and n=8 Bitwise Cyclic Tag and Cyclic tag emit the same size
-for narrow, sparse (2n ones) and random tables; only their counted route
-shrinks symmetric ones. Phase is additive within a round, so sharing
-needs a round per level: input copies of length 0 mod P re-appended at
-the front, the node a phase slot. Unbuilt, it is estimated at P^2 for P >= 2n + 2N
-node slots: 484 against 433 at n=8 even when levels share slots, and
-roughly 4,000 when they do not. Levels share slots only when each child
-index is the same function at every level, a level-independent automaton
-that the counted route already covers for symmetric tables.
+lane per child, zeroed before it merges: -83% area narrow at n=8. Bitwise Cyclic Tag and Cyclic tag shrink only symmetric tables (the
+counted route). On narrow tables their size grows exponentially:
+Cyclic tag 257-433 chars at n=8, 9,617-18,577 at n=14; Bitwise Cyclic Tag
+851-1,683 and 53,279-106,527. Phase is additive within a round, so sharing
+needs a round per level: input copies of length 0 mod P re-appended at the
+front, the node a phase slot. Unbuilt, it is estimated at P^2 chars for
+P >= 2n + 2N node slots (about 2x that for Bitwise Cyclic Tag). Levels
+share slots only for a level-independent automaton, which the counted
+route already covers, so N is the sum of level widths: P ~ 106 at n=14,
+~11,200 chars for Cyclic tag and ~22,400 for Bitwise Cyclic Tag. That
+loses at n=8 and is estimated to win from n~12 (Bitwise Cyclic Tag) and
+n~14 (Cyclic tag). Build it and race it there.
 
 ## Wiki intake
 
