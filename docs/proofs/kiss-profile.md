@@ -1,0 +1,108 @@
+# Kiss resource maxima
+
+A symmetric truth table has one output per number of set inputs. From eight
+inputs the generator stores this profile as a list, except where the shared
+levels are shorter. The finite comparisons below use the
+[native head reducer](../../src/esolangs/languages/kiss/tests/test_profile_list.py).
+
+## Which program wins
+
+Write $I=SKK$. A cell with output atom $b$ (K or S) and remaining list $d$
+is $S(SI(Kb))(Kd)$: applying it to a selector supplies $b$ and $d$.
+The last cell is $Kb$ since only its head is needed. Let
+$H_0=K\,\mathrm{done}$ and $H_{i+1}=SIH_i$. The emitted program is
+$H_n\,\mathrm{step}\,d$, where
+$$\mathrm{step}\ f\ x=S(fx)(f(\mathrm{tail}\ x)),\quad
+\mathrm{tail}\ x=x(KI),\quad \mathrm{done}\ x=xKK.$$
+Every input one advances one cell. The final head outputs its bit and halts
+on K. In source each additional reader costs eight characters and each
+additional cell eighteen. The fixed terms give $26n+74$ characters.
+
+A constant subtree of height $r\ge1$ costs $9r$ characters. A nonconstant
+symmetric tree branches at the root and at least one child is nonconstant
+from height two (the children are overlapping profile windows). Its source
+costs at least $9+5(n-1)+9n(n-1)/2$, already greater than $26n+74$ at
+eight and growing faster.
+
+The shared-level construction binds the distinct length-$k$ windows in
+first-occurrence order. Its body on each level starts with one closed
+prefix $F$ applied to one node per window. Bracket abstraction keeps the
+closed prefix once. The abstraction of its first two or three node
+arguments remains a subterm when further arguments are appended: a
+composite subterm containing the name retains its abstraction; one
+without the name survives intact. Eta reduction can discard only a bare
+variable. The order of names first encountered in the prefix is preserved.
+Up to renaming, the first two distinct ordered child pairs admit 13
+equality patterns, and the first three admit 162. Applying the generator's
+abstraction and spelling rules gives minimum increments of 33 and 54
+characters respectively. The first closed atom can save two parentheses.
+The last length-two windows each add an eleven-character closed argument.
+
+Every interior level of a nonconstant profile has at least two windows.
+Thus the shared source costs at least $1-2+33(n-2)+22=33n-45$,
+at least the list price from seventeen inputs. More strongly, if a profile
+has only two distinct length-$k$ windows for $2\le k\le n-1$, their walk
+either alternates (period two) or has a loop. A loop is a constant window.
+Its distinct predecessor and successor would have their differing bit at
+opposite ends, hence cannot be the same second window. The walk then
+differs from a constant at just one endpoint. Otherwise there are at least
+three windows at every such level; $1-2+33+54(n-3)+22$ exceeds the list
+price throughout $n\ge8$. Only parity, AND, OR and their complements need
+the old race at eight through sixteen. Nonsymmetric tables keep their trees.
+
+## Longest execution
+
+In three rewrites $H_{i+1}r$ reaches $r(H_i r)$. Write $F=H_i\,\mathrm{step}$.
+In six more rewrites the emitted step reaches a read with zero branch $Fx$.
+On one, five additional rewrites reach $F((K\,\mathrm{tail}\,F)x)$.
+Thus $n$ reads with $j$ ones cost $10n+5j$, including the reads.
+$H_0$ and done take five rewrites to place two copies of $(KK)x$ after
+the list cursor. Each of its $j$ deferred tails takes four rewrites to
+pass a selector $(K(KI))x'$ down to its preceding cursor $x'$.
+
+A cell takes four rewrites to reach its selector with arguments $(Kb)a$
+and $(Kd)a$, where $a$ is the selector. Choosing the tail and entering
+$d$ takes five more. The final head selection, output and halt cost ten
+on an ordinary cell or four on the shortened last cell. The complete
+counts are $10n+18j+15$ for $j<n$ and $28n+9$ for $j=n$.
+The profile repeating 001 has three distinct adjacent pairs, so all ones
+attains $28n+9$ at every $n\ge8$. A tree costs at most $4n-1$ (four per
+skip, then the final read, output and halt). The finite check covers every
+retained shared-level program.
+
+## Workspace
+
+The expression costs eight bits per atom, counted with multiplicity.
+Both input counters peak at $\operatorname{bl}(n)$ and exit code 0 costs
+one bit. A full height-$n$ tree starts with $3T-1$ atoms. A root skip
+over a full half of $3T/2-1$ atoms reaches $S\,x\,(Ix)$, or $3T+2$
+atoms; the subsequent identity rewrite is smaller. Induction over either
+child gives this upper bound on every tree. Repeating the parity table on
+the lower $n-1$ inputs attains it for $n\ge2$; at one input all trees
+have five atoms.
+
+The list cursor starts with $8n+2$ atoms. Each one adds a wrapper of size
+$10+|F|$, where $|H_i\,\mathrm{step}|=32+4i$. Therefore every cursor
+has at most $U=2n^2+48n+2$ atoms. During a read the step and its one
+branch have at most three copies each of $F$ and the cursor plus 22
+literal atoms. Done has at most four copies of the cursor plus nine atoms.
+In the traversal at most $n$ deferred selectors of size $U+5$ and two
+head selectors of size $U+2$ are pending. Opening a tail needs at most
+three copies of the preceding cursor, one $F$ and ten atoms. Opening a
+cell uses at most four copies of its selector and one remaining list;
+the tail choice can copy the remaining list once. These follow directly
+from $Sxyz\to xz(yz)$ and $Kxy\to x$. Together they fit
+$(n+8)(U+4n+48)$ atoms. At twelve inputs this is 19,240, below the
+shared-level maximum of 21,754. At thirteen it is below $3T+2$ and
+stays below: the positive cubic grows by at most $(14/13)^3$ per input.
+
+Through seven inputs the finite check visits every symmetric profile.
+At eight through eleven it visits every read edge of one list: literal
+output atoms first reach the head with one argument, so their values
+change only the emitted bit. At eight through sixteen it also visits
+both edges of every surviving shared-level program. The list on all ones
+peaks at 3,792, 4,727 and 5,796 atoms at eight, nine and ten inputs.
+At eleven through thirteen OR peaks at $85T/16-6$ atoms; at fourteen
+and fifteen parity peaks at $5T-5$. From sixteen the tree's $3T+2$
+wins. Adding both input counters and the exit bit gives the
+[ledger](index.md#generator-ledger) values.

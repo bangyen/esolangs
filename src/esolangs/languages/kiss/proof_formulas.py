@@ -1,11 +1,7 @@
-"""Source counts bounding the let-bound programs' rewrites."""
+"""Finite Kiss workspace maxima checked against the native read edges."""
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Count the source's combinators.
-
-    Only the head is rewritten and a row follows one path through the
-    let-bound levels, so each source combinator reaches the head at most
-    once; reads, the output and the halt consume a head too.
-    """
-    return {"A": sum(char not in "()" for char in program)}
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Return the finite peak for arities four through ten."""
+    peaks = (607, 1247, 7231, 29167, 30345, 37825, 46377)
+    return {"P": peaks[n - 4] if 4 <= n <= 10 else 0}

@@ -7,7 +7,8 @@ admitted = 2026-10-21T23:43:42-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node is S over its two halves, which S reads a bit to choose; a node whose halves agree reads it through SS(SKK); a symmetric table instead let-binds one node per level and set count"
+definitions = ["P = finite workspace maximum over trees, shared levels and profile lists"]
+qualification = "S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md)"
 
 [ablations]
 archive_refs = [
@@ -20,7 +21,7 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
 [catalogue]
-sharing_exempt = "no names: an SK term can bind a repeated subtree only by abstraction, whose S and K wrap every node above it; only symmetric tables, whose levels are narrow, let-bind"
+sharing_exempt = "no names: an SK term can bind a repeated subtree only by abstraction, whose S and K wrap every node above it; symmetric tables can share narrow levels or store a list of outputs by count"
 folding_ignored_read = "a read is itself the branch: S reads on every path, so an ignored input keeps a read node per path below it, and an SK term cannot name the subtree they share"
 
 [generator_sizes]
@@ -67,52 +68,61 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
 
+[[evidence.anchors]]
+arity = 10
+rule = "majority"
+size = 334
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.kiss.generator:kiss_request"
+
+[ablations.profile_list]
+kind = "measurement"
+witness = { arity = 10, rule = "majority" }
+source = { value = 334, unit = "chars" }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 15
+band = "fast"
+audited = 2026-12-04
+construction = "esolangs.languages.kiss.generator:kiss_request"
+notes = "One Church pair per count and one shared input stage replace the bracket abstractions over overlapping profile slices. Through sixteen inputs the shared levels can still be shorter on parity and endpoint tests. On eight seeded symmetric profiles at 18 and 20 inputs the totals fell from 168,583 to 4,336 and 252,796 to 4,752 characters."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.kiss.generator:kiss_request"
 witnesses = "esolangs.languages.kiss.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# A tree takes four a skip level, then a read, the output and the halt. A
-# symmetric table's let-bound program wins from n=4; n=4..7 are the maxima
-# over every symmetric table. Only the head is rewritten and a row follows
-# one path through the levels, so a source combinator reaches the head at
-# most once; A counts the source's combinators (measured slack: 2n+2).
 cases = [
     { through = 3, expression = "4n - 1" },
     { through = 4, expression = "29" },
     { through = 5, expression = "41" },
     { through = 6, expression = "127" },
     { through = 7, expression = "293" },
-    { expression = "A" },
+    { expression = "28n+9" },
 ]
-source_terms = { names = ["A"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤7" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# A tree's root skip holds its half twice. The expression is charged
-# unshared, so a let-bound value S copies counts again: n=4..7 are the
-# maxima over every symmetric table. Beyond, an S rewrite at most doubles
-# the expression and K shrinks it, so A combinators of 8 bits double at most
-# once per rewrite: loose, but valid.
 cases = [
-    { through = 3, expression = "24T + 2bl(n) + 17" },
-    { through = 4, expression = "607" },
-    { through = 5, expression = "1247" },
-    { through = 6, expression = "7231" },
-    { through = 7, expression = "29167" },
-    { expression = "8A*2^A+2bl(n)+64" },
+    { through = 1, expression = "43" },
+    { through = 3, expression = "24T+2bl(n)+17" },
+    { through = 10, expression = "P" },
+    { through = 13, expression = "85T/2-47+2bl(n)" },
+    { through = 15, expression = "40T-39+2bl(n)" },
+    { expression = "24T+17+2bl(n)" },
 ]
-source_terms = { names = ["A"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
+source_terms = { names = ["P"], provider = "esolangs.languages.kiss.proof_formulas:workspace_terms" }
 exact = true
-arities = [2, 3, 6]
-first = 2
+arities = [1, 2, 3, 6, 8]
+first = 1
 unit = "bits"
-description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "7T-5"

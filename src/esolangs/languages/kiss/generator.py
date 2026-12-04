@@ -7,18 +7,20 @@ halves agree above the leaves still reads its bit, as ``SS(SKK)X``: that
 reduces to ``S X (SKK X)``, whose two branches both reach ``X``, written
 once.  Output follows the last read: a constant over the last bits is the same
 skip over a leaf (``S(KK)(KK)`` for one bit; printing first was 3 chars, 7
-for two, shorter but wrote before the input was read).  A symmetric table
-instead races a tree that let-binds one node per level and set count
-(:func:`_counted`); it wins most profiles from n=8.
+for two, shorter but wrote before the input was read). Symmetric tables race
+shared levels at small arities. From eight inputs a list stores the outputs
+by set count and each input one takes its tail.
 
 Size:
     Theta(T) text worst case, 7 chars a row on a table with no equal
     halves; n=4 parity: 89 chars, n=10 parity: 293 chars (7,163 as a tree).
+    The list costs 26n+74 chars; n=10 majority: 334 chars.
 """
 
 from collections.abc import Sequence
+from itertools import pairwise
 
-from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -35,8 +37,16 @@ _I: _Term = ("S", "K"), "K"  # S K K x -> x
 
 def kiss(truth_table: str) -> str:
     """Build a Kiss program printing ``truth_table[row]`` for the inputs."""
+    n = _validate_truth_table(truth_table)
+    outputs = counted_outputs(truth_table, n)
+    if n >= 8 and outputs is not None:
+        listed = _profile_list(outputs)
+        # Only parity and the two endpoint tests can save space by binding
+        # levels here. From 17 inputs their 33 chars per interior level lose too.
+        if n < 17 and len(set(pairwise(outputs))) <= 2:
+            return min(listed, _render(_counted(outputs)), key=len)
+        return listed
     ids = subtree_ids(truth_table)
-    n = len(ids) - 1
     parts: list[str] = []
     # A stack of nodes and closing text, emitted in order: O(T).
     work: list[tuple[int, int] | str] = [(0, 0)]
@@ -59,7 +69,7 @@ def kiss(truth_table: str) -> str:
             parts.append("S(")
             work += [")", (depth + 1, hi), ")(", (depth + 1, lo)]
     tree = "".join(parts)
-    if (outputs := counted_outputs(truth_table, n)) is not None:
+    if outputs is not None:
         return min(tree, _render(_counted(outputs)), key=len)
     return tree
 
@@ -156,6 +166,23 @@ def _counted(outputs: str) -> _Term:
             body = body, node(piece)
         level = children(level)
     return body
+
+
+def _profile_list(outputs: str) -> str:
+    """Read once per input, advancing a Church pair only on one."""
+    # pair b p = λs.s b p; the final cell only needs to answer the head request.
+    data: _Term = "K", _LEAF[outputs[-1]][0]
+    for bit in reversed(outputs[:-1]):
+        data = ("S", (("S", _I), ("K", _LEAF[bit][0]))), ("K", data)
+    # step f x = S (f x) (f (tail x)); done x = x K K prints the head.
+    tail = _abstract("x", ("x", ("K", _I)))
+    step = _abstract("f", _abstract("x", (("S", ("f", "x")), ("f", (tail, "x")))))
+    done = _abstract("x", (("x", "K"), "K"))
+    # H0 r = done; H(i+1) r = r (Hi r). Spell the step once.
+    reader: _Term = "K", done
+    for _ in range(len(outputs) - 1):
+        reader = ("S", _I), reader
+    return _render(((reader, step), data))
 
 
 def kiss_request(request: GenerationRequest) -> Program:
