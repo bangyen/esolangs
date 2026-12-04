@@ -5,15 +5,10 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Best-case generator bounds
 
-Start with 6-5. At each admitted input count, include constant tables and
-minimize source length over tables, and execution steps and peak workspace
-over complete runs on valid rows. Prove each minimum and exhibit a witness.
-
-Exhausting all tables and rows at one, two and three inputs gives 6-5 minima
-of 12, 13 and 14 characters (constant zero), 10, 11 and 12 commands, and
-12, 13 and 13 workspace bits. The last-input projection on the all-zero row
-attains both run minima at each arity. Extend the proof beyond three inputs
-before deciding whether to cover the other generators.
+The [6-5 pilot](proofs/6-5-best-case.md) proves all three minima for every
+input count. For the remaining generators, include constants and minimize
+source length over admitted tables, and execution steps and peak workspace
+over complete runs on valid rows. Exhibit a witness for each minimum.
 
 ## Shared subtables
 
