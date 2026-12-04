@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 45–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 44–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -1054,6 +1054,66 @@ arities:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Fewest distinct masks still possible | 3 | 4 | 4 | 5 | 6 | 8 |
 | Most distinct masks still possible | 13 | 12 | 12 | 11 | 10 | 10 |
+
+At 44 inputs the exact minimum is **586 bits**. Only $D=8,9,10$
+remain. Refine the five 46-input ceilings, using the 45-input low
+charge of 159 per node and the shared pool of 80.
+
+* **Nonconstant, no complements.** Every high mux is positive. Its
+  punctuation costs eight, and a long group adds at most four for
+  naming. A short group instead costs at most $14+6=20$, including
+  its operands: replacing nested groups by calls cannot lengthen
+  them. Thus $20H$ covers high bodies and two four-character edge
+  allowances apiece. Add eleven per possible low edge as before.
+  An exceptional flat AND now costs at most 83: its four-input child
+  costs at most 73 in the call-inclusive count, its unary spelling
+  adds at most six characters and a long group charge of eight,
+  and the outermost call saves four. A short wrapped root fits as
+  well (at most fourteen characters, a sign and four group charges).
+  Thus each exceptional mask saves at least 76. From
+  $P+20H+11(H+1)+159D+80$ subtract the least of $9(H+1)$,
+  $76+9(D-1)$ and 152.
+* **Nonconstant, with complements.** A high group needs at most nine
+  characters beyond its operands, including its parentheses. A twin
+  sum fits since its operand's grouping is charged to that operand.
+  A high edge costs at most six: a call with a sign or a remainder.
+  Allow two extra characters at the entry. From
+  $P+2+27H+9(H+1)+159(D-1)+80$ subtract the lesser of $9(H+1)$
+  and 76 according as every low shell fits in six or one is exceptional.
+* **A constant, $K\le D-2$.** Reduce the high-body naming allowance
+  by two in both terms of the 46-input minimum. Long groups already
+  satisfy it. For a short group, even adding back the eight-character
+  saving on each of two high references gives at most $14+6+16=36$,
+  below the reduced $48+6q$ body allowance. Its actual charge of at
+  most twenty also fits the reduced depth bound $6k+6$ for $k\ge6$.
+* **All-one, $K=D-1$.** Similarly reduce $36+3q$ to $34+3q$ in
+  the high-body total. A short group plus naming and the two outgoing
+  reference savings costs at most $14+6+22=42$. When $q=0$ reduce
+  the factor further to 31. A unary high OR must be at the last
+  level, so it ends in a loose low expression: guard, loose shell,
+  delimiters and long-group naming cost at most $3+32+2+4=41$.
+  An ordinary mux needs at most $8+2\cdot15+4=42$. Subtracting
+  eleven per high reference gives $31H+11$ for the high bodies.
+* **Zero, $K=D-1$.** In the 46-input maximum over $B$, subtract
+  the least of $9(B+1)$, $76+9(D-2)$ and 152. With no exceptional
+  mask, six characters including the call suffice for every tight
+  low shell. With one exceptional mask, its body saves 76 and
+  every other nonconstant mask occurs at the end of a chain. Two
+  exceptional bodies already save 152.
+
+With $P=105$ and selector budget 39, the constant-suffix width
+recurrence gives these ceilings over its feasible $q$:
+
+| Mask case | Eight masks | Nine masks | Ten masks |
+| --- | ---: | ---: | ---: |
+| Nonconstant, no complements | 2042 | 2099 | 2161 |
+| Nonconstant, with complements | 2061 | 2112 | 2163 |
+| A constant, $K\le D-2$ | 2091 | 2142 | 2153 |
+| All-one, $K=D-1$ | 2057 | 2142 | 2162 |
+| Zero, $K=D-1$ | 2044 | 2077 | 2110 |
+
+All are below the 2164-character projected lookup. The 26-mask
+witness attains 586 bits.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
