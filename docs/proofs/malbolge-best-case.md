@@ -50,5 +50,50 @@ fill and every executed transition by induction. Their glyph widths
 add the same amount to memory at every step; minimizing their sum
 minimizes peak workspace for the fixed row and pair. Taking the least
 over the runs gives the table above. The constants use at least
-639,387 bits at these arities. Exact workspace beyond six inputs
-remains open.
+639,387 bits at these arities.
+
+The digit-template reduction gives the following remaining minima.
+For each witness, fill unselected pairs by the same least-width,
+lexicographic rule. Rows are decimal and pairs are in table order.
+
+| Inputs | Minimum bits | Row | Selected pair |
+| ---: | ---: | ---: | :---: |
+| 7 | 592,529 | 72 | 01 |
+| 8 | 592,481 | 130 | 01 |
+| 9 | 592,404 | 256 | 11 |
+| 10 | 592,295 | 512 | 11 |
+| 11 | 592,016 | 1,026 | 01 |
+| 12 | 583,141 | 2,052 | 01 |
+| 13 | 581,942 | 4,100 | 01 |
+| 14 | 544,990 | 8,202 | 01 |
+| 15 | 410,533 | 11,292 | 01 |
+| 16 | 376,379 | 22,580 | 01 |
+
+Through fourteen inputs neither fill seed is an answer cell. At
+fifteen, cell 52,479 is both an answer and the final fill seed.
+Fix its pair before loading memory, then minimize the other cells.
+Try all four seed pairs, enforcing agreement when the row selects
+the seed itself. This gives 524,264 row/pair/seed combinations;
+the winning seed pair is 01. At sixteen the image fills memory,
+so there is no fill dependency. In every combination the only
+answer cell accessed was the selected one. Each witness was also
+generated and run with the native workspace sampler. At each arity
+both constants' initial memory alone exceeds the listed minimum.
+
+At seventeen inputs minimum workspace lies between **363,612 and
+365,462 bits**. In the packed image charge six bits per printable
+glyph in the lookup window, column markers and occupied payload
+cells. Charge the actual decoder glyph widths everywhere else after
+installing the three printers. The least total over the eight printer
+polarities is 363,612. Memory is written during startup, so its
+initial size counts. The two constant images start at 639,344 and
+639,351 bits.
+
+For the upper witness fix all navigation operand and selector-row
+words to zero answers. Form eight packed images: in image $j$ every
+free word answers bit $i$ of $j$ in its occupied slot $i$. These
+images share the lookup, polarity, operand encodings and column
+markers. Independently choose the least-width glyph at each free
+word, breaking ties by smaller $j$, and set its rows accordingly.
+The generator emits 364,328 initial memory bits. Native execution
+on row zero returns zero and peaks at 365,462 workspace bits.
