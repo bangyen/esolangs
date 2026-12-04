@@ -107,5 +107,34 @@ Count its structurally distinct descendants before it in postorder:
 These total at least 64, adding one bit to the previous floor. The
 seven-input table `06671c801c801c80a3b1a3b1bdd6a3b1` repeated across
 the other inputs attains it on row zero. The globals, line, frames and
-input cursor cost 234, 2, 101 and 6 bits. Exact workspace beyond 26
-inputs remains open.
+input cursor cost 234, 2, 101 and 6 bits.
+
+For $27\le n\le33$ the same seven-input table on the final seven
+variables attains
+$$9n+b(2n-1)+15+\sum_{j=1}^{n-7}b(2j).$$
+The exact minima are 358, 373, 388, 403, 418, 433 and 449 bits.
+
+For $m=7$, the root OR still needs at least seven bits. Descending to
+the zero at the bottom of the ignored prefix holds that OR, the
+$n-7$ ANDs at locations $2j$, the one-bit zero location and the
+five fixed frame bits. The line cursor adds two. For $m=5,6$ the
+OR could save one bit, but at least one extra AND more than covers it.
+A diagram's mandatory descent through all $n$ ANDs also exceeds this
+floor. For $8\le m\le15$ the mask has at least 33 bits. The extractor
+descent through locations 8, 6, 4, 3 and 1 costs at least
+$3\cdot33+34=133$ bits in the callee alone. The projected caller costs
+at least twelve (its root location exceeds 31), with two more for
+the line. This exceeds even the 145-bit frame and line floor at 33.
+For $m\ge16$ the mask alone has at least 65 bits and occurs three times.
+
+To generate the witnesses without expanding repeated truth-table
+blocks, discard the identical leading halves in the ordered diagram.
+The reduced seven-input diagram candidate has 239 characters.
+Renaming seven variables preserves its length and its repeated groups;
+each extra ignored variable adds two characters to its read prefix.
+The projected lookup has 132 characters before its ignored prefix
+of length $2(n-7)+2$, so wins this comparison throughout. The full
+lookup has at least $2^{n-\lfloor\log_2(4n)\rfloor}$ mask literals
+and is longer still. Rendering that winning projected lookup and
+executing row zero yields frame peaks from 107 through 143 in
+increments of six. Exact workspace beyond 33 inputs remains open.
