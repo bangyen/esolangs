@@ -189,8 +189,7 @@ $O(\log(n+1))$ bits.
 The diagram has $O(n\log(n+1))$ characters. The packed forms keep at
 least $\lceil n/2\rceil$ selectors even after pairing; across all leaves
 their literal payloads contain at least $2^{\lceil n/2\rceil}/4$
-characters. The diagram wins for all sufficiently large $n$. The exact
-minimum is known through 4,194,303 inputs.
+characters. The diagram wins for all sufficiently large $n$. The following ranges simplify the exact minimum.
 
 For $5\le n\le2^{21}$ the last-input projection attains exactly
 $$
@@ -239,4 +238,70 @@ the final read pays at least this much: its addresses are at least
 $n-1,n$ and its function name takes at least one letter. Skipping that
 read retains the sequence containing the literal print, already over
 106 bits. The constant and packed floors above also cover the extra bit.
-Exact minima beyond 4,194,303 inputs remain open.
+
+For $n\ge2^{22}$ only three witnesses are needed: return the first,
+penultimate or last input. Price each projection on row zero. The
+minimum is the least of their three prices; ties may use either witness.
+Here is the formula without materializing a truth table. Number stages
+from zero and let $j$ be the projected position. Each price is
+$$
+64(n+1)+A(n+1)+b(n+1)+b(n)+V+K.
+$$
+Start $V=128,K=105$ for print and take componentwise maxima over the
+following stage terms. At stage $i$ let $N_i$ be the name cost in bits:
+eight times the bijective base-52 width of $j-i+2$ for $i\le j$, and
+eight times $1+\operatorname{digits}_{10}(i)$ thereafter. The fresh
+address is $a=i+[i>j]$.
+
+| Stage | Control terms | Continuation term |
+| --- | --- | --- |
+| $i=j$ | $N_i+8,\ N_i+b(a)+1,\ 9+b(a+1)$ | $N_i+10+2b(a)+2b(a+1)$ |
+| $i\ne j$ | $N_i+1,\ S,\ 9+b(a)$ | $S+10+2b(a)$ |
+
+The skipped sequence costs $S=8+N_{i+1}+8[i+1=j]$, or $136$ before
+print. Its pending frame adds one index; the validator adds a one-letter
+name, a second index and two copies of its address. In the matched case
+the outer match and update replace the sequence frame. Both branch
+indices have width one on either input. All other primitive controls
+and frames fit within the print terms.
+
+To see why three suffice, follow any nonconstant diagram run and let
+$j$ be its last matched read. Everything after it is constant: skipping
+equal children down to a literal gives a constant subtable. At every
+level through $j$ there is a nonconstant node on the path. Bottom-up
+allocation therefore gives that node id at least $j-i+2$. Projecting
+input $j$ can only shorten these names and decrease the addresses.
+After $j$ the constant names have the same widths. At stages that keep
+their read type every term can only decrease, including the successor
+call in a skipped sequence.
+
+If an earlier match becomes a skip, its projected successor name costs
+at most the original matched name $N$ (ids decrease toward $j$).
+The new sequence costs at most $N+16$, versus control at least $N+8$
+in the original. Its continuation costs at most $N+26+2b(a)$, versus
+at least $N+10+2b(a)+2b(a+1)$ for the original match at an equal or
+larger address. The new nullary dispatch and validator controls fit
+under the old matched controls or print. Thus changing any number of
+matches raises the two component maxima by at most 8 and 16 bits.
+Removing even one checked heap cell saves at least 64 bits. With no
+changed match the projection attains or improves every component.
+
+If $j<n-2$, the last two stages are constant skips. They already
+realize the largest constant name, successor name, sequence and
+validator address among the first-input projection's skips (take the
+maximum of the two stages for each term). The first-input match has
+one-letter name and addresses zero and one, within the print floors.
+Thus the first projection costs no more than any projection in this
+range. The other two positions give the remaining witnesses.
+
+All three diagrams win their source races here. With at most two
+definitions per level and names of at most $b(n+1)+1$ characters,
+each is shorter than $200n(b(n+1)+1)$ characters, below the packed
+literal floor $2^{\lceil n/2\rceil}/4$ throughout this range (the latter
+doubles every two inputs). Constants and packed runs also lose the
+workspace comparison. The last projection has $V+K\le
+300+24b(n+1)$ by the stage terms. A constant's flat control alone
+costs $8n+128$, covering that overhead and the missing heap cell,
+address and cursor bit. The packed heap alone has $8n-64$ more
+payload bits and at least as many address bits; its cursors are
+at least as wide.
