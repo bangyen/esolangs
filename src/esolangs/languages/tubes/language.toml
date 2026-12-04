@@ -108,7 +108,7 @@ exact = true
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}; table and index cells" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}; table and index cells" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,

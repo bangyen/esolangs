@@ -81,6 +81,16 @@ def test_invalid_status_cannot_grant_an_exemption(case: str) -> None:
         broken["execution"] = {"qualitative": {"growth": "linear", "text": "why"}}
         with pytest.raises(ValueError, match="qualitative"):
             parse_descriptions(broken)
+        cased = next(
+            (entry["resources"], column)
+            for entry in data["ledger"]
+            for column, row in entry["resources"].items()
+            if isinstance(row, dict) and "cases" in row
+        )
+        broken = copy.deepcopy(cased[0])
+        broken[cased[1]]["description"]["template"] = "{claim} {formula} {unit}"
+        with pytest.raises(ValueError, match="drop"):
+            parse_descriptions(broken)
         broken = copy.deepcopy(original)
         del broken["scaling"]
         with pytest.raises(ValueError, match="schema"):

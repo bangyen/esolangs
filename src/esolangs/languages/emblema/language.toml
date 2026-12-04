@@ -67,7 +67,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: doublings, the count, then the rows" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: doublings, the count, then the rows" }
 
 [resource_evidence.workspace]
 # Per-component peaks: line 2 (the 0 halt line), the position of the last
@@ -81,7 +81,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Five chars per essential input, the count's offset as T pluses or as

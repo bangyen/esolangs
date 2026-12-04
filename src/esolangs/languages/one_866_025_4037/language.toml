@@ -69,7 +69,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, exact n≤7" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤7" }
 
 [resource_evidence.workspace]
 # The expression is charged unshared, so a let-bound value copied by S or O
@@ -88,7 +88,7 @@ exact = true
 arities = [4, 5, 6]
 first = 4
 unit = "bits"
-description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "8T - 3"

@@ -91,7 +91,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, exact n≤7" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤7" }
 
 [resource_evidence.workspace]
 # A tree's root skip holds its half twice. The expression is charged
@@ -112,7 +112,7 @@ exact = true
 arities = [2, 3, 6]
 first = 2
 unit = "bits"
-description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "7T-5"

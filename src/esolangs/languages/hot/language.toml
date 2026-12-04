@@ -99,7 +99,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, exact n≤7" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤7" }
 
 [resource_evidence.workspace]
 # Shorter bottom terms duplicate only literal bits and stay below the replaced pairs.
@@ -120,7 +120,7 @@ exact = true
 arities = [2, 3, 6]
 first = 2
 unit = "bits"
-description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula} {unit}, exact n≤7" }
+description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula}, exact n≤7" }
 
 [resource_evidence.scaling]
 expression = "27T/2 + 73n + 86"

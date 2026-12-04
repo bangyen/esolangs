@@ -94,7 +94,7 @@ exact = [1, 2, 3, 4, 5, 6, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # A tree of height h >= 2 with distinct halves costs at most
@@ -113,7 +113,7 @@ exact = true
 arities = [2, 3, 6]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} past n = {previous}" }
 
 [semantic_evidence]
 version = 1

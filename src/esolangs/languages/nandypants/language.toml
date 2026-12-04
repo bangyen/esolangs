@@ -89,7 +89,7 @@ exact = true
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 expression = "bl(R-1) + bl(n) + 16 - C"
