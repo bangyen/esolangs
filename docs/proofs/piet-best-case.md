@@ -1,7 +1,7 @@
 # Piet best-case bounds
 
 At scale one, default minimum area is $\Theta(n)$ codels, minimum
-execution is $2n+O(\sqrt n)$ steps, and minimum written workspace is
+execution is $2n+O(1)$ steps, and minimum written workspace is
 $\Theta(\log(n+1))$ bits. Through 37 inputs the exact step minimum is
 $2n+1$, attained by the last-input projection.
 
@@ -22,6 +22,27 @@ pair and a bounded number of turn and bridge steps per lane. Their
 column budgets are $\sqrt{2n}+O(1)$; each full lane fits that many
 unit operations up to a bounded end allowance. There are therefore
 $O(\sqrt n)$ lanes, giving the execution upper bound in either layout.
+
+A four-input projection gives the uniform execution bound
+$2n+1\le E(n)\le2n+54$ for $n\ge4$. Use the final four inputs,
+with output one precisely at row indices divisible by three:
+`1001001001001001`. All four inputs are essential (flip any bit
+from row zero). Six rows give one, excluding a literal product and
+its complement. Rows 3 and 6 give one while row 10 gives zero at
+the same Hamming weight, excluding a majority count. Thus the default
+generator emits a triple strip at every arity. Its six little-endian
+chunks all store one, the least positive push size. The complemented
+sequence requires larger pushes and a final negation.
+
+More generally, with $m\ge4$ selectors the triple strip has at least
+$\lceil2^m/3\rceil$ entry pushes. The row builder uses $2+2n+2m$
+operations. After it come six chunk-index operations, eleven for
+selection, seven to form the within-chunk index, eleven for extraction,
+and one output. Entry from the initial codel adds an ignored pop and
+the blocked exit adds one step. The resulting floor is
+$2n+40+2m+\lceil2^m/3\rceil$ steps. The four-input witness attains
+it exactly, proving $2n+54$ is also the minimum within triple strips.
+Native runs at 4, 38 and 100 inputs take 62, 130 and 254 steps.
 
 For $n=1$ through 37, render those operations as a strip and compare
 with the three default short-bridge layouts, retaining the strip on
