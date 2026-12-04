@@ -273,3 +273,43 @@ and the upper with $p=2^{L-1}$. The exact finite maximum above 20
 inputs of the diagram alone remains open. At 21 inputs its emitted witness has 6,370,395
 characters against a ceiling of 6,573,083. At 22 the figures are
 10,668,282 and 10,964,027.
+
+## Best-case bounds
+
+Constant zero minimizes source at $\min(14n+20,12n+273)$ characters.
+Its diagram wins through 126 inputs, its six-selector lookup thereafter.
+Constant one keeps the diagram through 137 inputs and attains the minima
+of $n+2$ executed lines and
+$96+\operatorname{bitlength}(n+2)+\operatorname{bitlength}(2n)$ written
+bits throughout that range.
+
+The constant diagram has a start, $n$ copies of `num X = input` and
+one literal output. Counting newlines gives $14n+20$. Every other
+diagram contains at least these lengths along a path, since each
+physical read has its own line and both outputs have the same width.
+
+A direct lookup has one input line of at least eleven characters per
+physical bit. After these reads and their newlines are charged, the
+six-selector zero lookup has 273 characters left. Its two Y bits
+require one accumulation line, its four divisor bits use two update
+lines apiece, and the decoder needs the remainder, three P entries,
+at least one flag, a word assignment and the output tail. Every direct
+lookup has at least two Y bits, the same divisor and tail, and a word
+line at least as long as `num W=0`. Extra flags only increase the
+source; larger flag moduli never shorten the first flag's operands.
+For six retained positions the zero word meets every floor and each
+ignored input adds exactly twelve characters. Below six inputs only
+the diagram is eligible. At $n\ge63$ the swept layout has at least
+$2^{n-9}$ word lines, already exceeding $12n+273$ in characters.
+
+For constant one the six-selector word line is 22 characters longer,
+giving $12n+295$ for its direct candidate. Comparing with $14n+20$
+gives the 137-input cutoff. The diagram executes each line once.
+Every complete run executes a start, $n$ reads and an output.
+Every image has at least $n+2$ lines: the swept layout can reuse a
+suffix read but its word lines alone exceed this floor. Forward exit
+and the generated stop both take the line cursor to the image length.
+One named binary64 input variable costs 96 bits, and the canonical
+newline-delimited input advances the cursor to $2n$. The constant
+diagram writes just that variable and the two cursors. Execution and
+workspace minima above 137 inputs remain open.

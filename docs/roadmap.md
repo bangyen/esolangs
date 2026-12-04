@@ -28,6 +28,8 @@ an open workspace minimum beyond three inputs.
 and an exact workspace minimum through three inputs.
 [Bitdeque](proofs/bitdeque-size.md#best-case-bounds) has exact size and execution minima
 and an exact workspace minimum through six inputs.
+[Flipscript](proofs/flipscript-size.md#best-case-bounds) has an exact size minimum
+and exact execution and workspace minima through 137 inputs.
 [Decleq](proofs/decleq-size.md#best-case-bounds) has an exact execution minimum
 and exact size and workspace minima through 64 inputs.
 [Line](proofs/line-sharing.md#best-case-bounds) has an exact execution minimum
