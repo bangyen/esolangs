@@ -36,5 +36,25 @@ Minimum workspace at one, two and three inputs is respectively 13,
 all-zero row. For each of these arities, enumerate all $2^{2^n}$ tables,
 generate the default source and run every row to halt, sampling the
 declared workspace initially and after each step. The minima above
-cover all 8, 64 and 2048 table/row pairs respectively. Workspace at
-larger arities remains open.
+cover all 8, 64 and 2048 table/row pairs respectively. For larger arities the minimum is $\Theta(\log n)$; its exact value
+remains open.
+
+Every run consumes all $n$ bytes, so the input cursor alone costs
+$b(n)$ bits. For the upper bound use parity on the all-zero row.
+At each depth before the last, parity has complementary nonconstant
+halves. The tree emits both children, hence at least $2^{n-1}$
+projection leaves with distinct print commands. The counted candidate
+has $O(n^2)$ characters: each of its $n+1$ tests spells a count using
+$O(n)$ digits and adds. Thus the generator selects counted parity for
+all sufficiently large $n$.
+
+Its input sum stays zero on this row. Each test duplicates the sum and
+builds its count with a running subtotal and one digit at a time.
+Subtraction and the output block also use constant stack depth, and
+the idle line holds at most one zero. All values have magnitude at most
+$\max(n,49)$, so the stacks cost $O(\log n)$ bits. The main pointer
+indexes the quadratic source, the idle pointer and turn have bounded
+width, and the input cursor stops at $n$.
+
+At $n=11$ generated parity uses 34 written bits on row zero, against
+35 for the last-input projection on that row.

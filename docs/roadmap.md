@@ -18,7 +18,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
-[Pilas](proofs/pilas-best-case.md) has exact size and execution minima and an exact workspace minimum through three inputs.
+[Pilas](proofs/pilas-best-case.md) has exact size and execution minima and logarithmic best-case workspace, exact through three inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its workspace minimum remains open beyond 33 inputs.
 [Qrain](proofs/qrain-best-case.md) has exact size and execution minima and
@@ -26,7 +26,7 @@ an open workspace minimum beyond three inputs.
 [Bleh](proofs/bleh-size.md#best-case-bounds),
 [Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
 [Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
-and an exact workspace minimum through three inputs.
+and logarithmic best-case workspace, exact through three inputs.
 [Bitdeque](proofs/bitdeque-size.md#best-case-bounds) has exact size and execution minima
 and an exact workspace minimum through six inputs.
 [Flipscript](proofs/flipscript-size.md#best-case-bounds) has an exact size minimum
