@@ -26,4 +26,29 @@ the largest resulting sum. Add the three register peak widths, one
 halt bit and the input cursor width. Sampling the declared workspace
 on both minimizing runs gives the same totals.
 
-The exact workspace minima for three through seventeen inputs remain open.
+At three through six inputs the workspace minima are:
+
+| Inputs | Bits | Table (hex, first row most significant) | Input row (decimal) |
+| ---: | ---: | --- | ---: |
+| 3 | 592,517 | 48 | 0 |
+| 4 | 592,544 | 08c5 | 12 |
+| 5 | 592,492 | 12b0c047 | 24 |
+| 6 | 592,506 | 1720bc01c0090270 | 32 |
+
+For each input row, fix the two-bit answer pair selected by its prefix.
+Each other pair has a distinct source address; choose the pair whose
+emitted glyph has least bit length there. Break ties lexicographically.
+If this makes the table constant, change one unselected pair at the
+least additional cost. The constant templates are evaluated separately.
+
+To verify the reduction, run each of the four choices of selected pair
+on each row, recording every memory address read or written. In all
+$4(8+16+32+64)=480$ runs the selected cell was the only answer cell
+accessed. All answer cells precede the final two glyphs that seed the
+memory fill. Thus changing unselected pairs preserves the initial
+fill and every executed transition by induction. Their glyph widths
+add the same amount to memory at every step; minimizing their sum
+minimizes peak workspace for the fixed row and pair. Taking the least
+over the runs gives the table above. The constants use at least
+639,387 bits at these arities. Exact workspace beyond six inputs
+remains open.
