@@ -129,6 +129,22 @@ At two inputs the exact minimum is 214371 bits, attained only by
 constant one on row 00. Generate all sixteen tables and run their four
 rows to halt, checking the output and sampling WrittenState at each step.
 
+At three and four inputs the minima are 217576 and 220084 bits.
+Constant one attains both on the all-zero row. For the lower bounds,
+group every table and row by row, visited selector types and leaf.
+Within a tree group retain only the componentwise minimal vectors of
+unentered sibling lengths in path order. The [tree address comparison](yayimhere-workspace.md)
+proves that shortening these siblings can only decrease the measured
+workspace. For list programs the row and output literal suffice as above.
+
+This reduces 2048 and 1048576 table/row pairs to 180 and 808
+representatives. Run each to halt and check its output. The final
+allocated graph alone exceeds the witness total on all but eight and
+sixteen runs respectively: sum the opcode bits and the widths of both
+address fields and the payload on every runtime node, including the
+four initial nodes of this written component. Sampling all components
+at every step on the survivors gives the stated minima.
+
 More precisely, the minimum is $59n\log_2 n+O(n)$ bits. The constant-one
 tree has $n$ skips, each allocating 58 reference fields. Its leaf and
 registers add only constantly many references. Both source and runtime
@@ -165,3 +181,13 @@ to allocations within the step, independent of the supplied continuation,
 cell addresses and junk. In the full program their width is at least
 $b(32n+881)$. Across all reads this alone costs at least
 $104n\,b(32n+881)$, exceeding the constant-one upper bound eventually.
+
+
+In particular, a minimizing tree run uses only $O(n/\log n)$
+non-skip selectors. With $p$ ordinary selectors and $c$ crossings,
+the same field count is at least $58n+62p+644c$: an ordinary choice
+replaces one 58-field skip and a crossing replaces two. The bound
+on the total shortfall from pricing fields at $\log_2 n$ is still
+$O(n)$, since the multiplicity bound applies to all the counted
+fields. Adding input indices and comparing with the constant-one
+upper bound gives $(62p+644c)\log_2 n=O(n)$.
