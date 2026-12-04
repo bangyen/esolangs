@@ -334,6 +334,25 @@ $C$. Conversely every one of the $2^5$ choices has thirteen selector
 ORs and seven ANDs, and every high bit is essential. The diagram must
 still lose the size comparison for such a lookup to be emitted.
 
+With two masks at 52 inputs the index budget permits one extra AND or
+OR. Every nonroot level still has exactly two distinct selector ORs.
+Indeed, an extra OR would require a common one-child at every level.
+Then two residual selectors differ only if their all-zero suffixes
+select different masks, since any later set bit erases the difference.
+There are only two masks.
+
+Count the patterns from the masks upward. Given two distinct children
+$A,B$, the two selectors at the next level are an unordered pair from
+$AA,AB,BA,BB$ (zero-child first). Exclude $\{AA,BB\}$ because the
+bit would be inessential. Of the five remaining pairs, two share their
+one-child; the other three cost the extra AND. Each uses both children.
+Across six levels this gives $2^6+6\cdot3\cdot2^5=640$ patterns:
+ordering the two children of the root doubles the count, and exchanging
+mask labels halves it. Each table recovers its residual pairs by
+splitting at each bit, so the count has no duplicates. Together with
+the three-mask case, only 672 high-selector patterns can contend for
+713 bits, up to renaming masks.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
