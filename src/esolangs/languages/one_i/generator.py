@@ -9,9 +9,12 @@ nested constant subtable reads its bits with bare ``B``, then prints ``iic+`` (0
 node of two constants reads both bits, drops the last and prints that.
 Two-input tails use products, zero-on-true comparisons, or (-1) to the
 input sum. Projected parity uses that sum directly; integer powers stay exact.
+A symmetric table races the sum against its profile's changes
+(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8.
 
 Size:
-    O(T), at most 4n + 4 steps; n=10 and: 136 chars, n=10 random 1847: 3,294 chars.
+    O(T), at most 4n + 4 steps, or L on a straight-line program; n=10
+    and: 36 chars, n=10 random 1847: 3,294 chars.
     Root constants: n + 5/3 chars and commands for zero/one.
 
 Decisions:
@@ -25,6 +28,7 @@ Decisions:
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -35,6 +39,47 @@ _CONSTANT = ("iic+", "ici*")
 def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
+    tree = _tree(truth_table, n)
+    if (outputs := counted_outputs(truth_table, n)) is None:
+        return tree
+    return min(tree, _counted(outputs), key=len)
+
+
+_ONE = "ici*"
+
+
+def _number(k: int) -> str:
+    """Push ``k >= 0``: zero, or one doubled and incremented by binary digit."""
+    if k == 0:
+        return _CONSTANT[0]
+    code = _ONE
+    for bit in bin(k)[3:]:
+        code += ":+" + (_ONE + "+" if bit == "1" else "")
+    return code
+
+
+def _counted(outputs: str) -> str:
+    """Sum the bits and answer by which profile changes the sum has passed.
+
+    One change at k is ``[S >= k]`` (``<`` against k) or its complement
+    (``>`` against k - 1).  Otherwise each change leaves ``[S >= k]`` at the
+    bottom, and the parity of their sum flips ``outputs[0]`` as
+    :func:`_parity_reader` does.
+    """
+    n = len(outputs) - 1
+    changes = [k for k in range(1, n + 1) if outputs[k] != outputs[k - 1]]
+    code = "B" * n + "+" * (n - 1)
+    if len(changes) == 1:
+        if outputs[0] == "0":
+            return code + _number(changes[0]) + "<p"
+        return code + _number(changes[0] - 1) + ">p"
+    code += "".join(":" + _number(k) + "<)" for k in changes)
+    sign = "<" if outputs[0] == "0" else ">"
+    return code + "$" + "+" * (len(changes) - 1) + "ii*%^::+" + sign + "p"
+
+
+def _tree(truth_table: str, n: int) -> str:
+    """The table's decision tree of function literals, or its parity sum."""
     if truth_table == "1" * len(truth_table):
         # A duplicated real value makes `>` false, whose specified value is one.
         return "B" * n + ":>p"
