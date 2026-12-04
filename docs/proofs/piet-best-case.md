@@ -650,3 +650,41 @@ For the preceding five arities, the same area comparison leaves flat
 linear candidates only at payloads 83–85 and 89–91, subject to
 $t\ge2n+3$. The packed last-input witness uses 29 bits at 40–42
 inputs and 30 bits at 43–44.
+
+**The exact workspace minimum is 29 bits at 40–42 inputs and 30 at
+43–44.** Each remaining flat candidate above has a 22-column budget
+and seven lanes. Gap one on every intermediate lane gives area 242,
+strictly below the flat strip. An eastward intermediate lane has at
+most seventeen movable codels. A full westward lane has eighteen,
+at columns 2 through 19. After the first bend, the preceding eastward
+lane has white at columns three and four between its landing and its
+run. Thus at most seventeen contacts can forbid a phase there.
+
+For the second lane the first row is fixed. The following finite
+color comparison covers every possible prefix. Generate input tokens
+until at least 28 operations have been emitted. An ignored token is
+read/pop. A retained token is read, optionally NOT, then a combine
+unless it is the first retained token. Use multiply throughout or
+add throughout. This includes the initial reads of constants and
+majorities, since all 40 or more inputs must be read before the
+trailer or threshold. There are 1,664,079 token sequences per combine
+when stopping at the first token reaching 28 operations.
+
+Compare the eighteen colors at columns 2 through 19. Paint the first
+sixteen operations east starting at column two, then the push and
+duplicate blocks. Starting at column nineteen, paint the next twelve
+operations west, then the three-codel push, duplicate and two pointer
+blocks. Each codel uses the color before its operation. Start each
+run at color zero and count distinct componentwise differences between
+the rows modulo six hues and three lightnesses. The maximum is 17 for
+both combines. These differences are exactly the forbidden relative
+phases, so a gap-one placement exists. The fixed landing touches the
+preceding pointer in a different color and is separated from the run
+by white.
+
+The linear position floor $B$ over the same payload range is eight
+bits through 42 inputs and nine for 43–44. The fourth turn precedes
+output even at the widest budget, since $P(4,C)=4C-35$. The lookup
+stack floors still exclude both lookup families. The emitted last-input
+rasters measure 22 by 11 codels and attain the minima on row zero at
+all five arities.
