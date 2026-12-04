@@ -1399,3 +1399,33 @@ $R<256$. To improve 744 bits at 54 inputs requires $R<513$ with
 fourteen variables or $R<129$ with fifteen. The fourteen-variable
 witness above has $R=904$ and $906$ respectively: native row-zero
 runs use 735 and 744 bits.
+
+A winning packed lookup at $(n,m)=(53,14),(54,14)$ or $(54,15)$
+has $R>129$. Otherwise at most 130 distinct nodes occur through
+the root. The ignored prefix consumes at least 79, the high names
+at least nine, and the selector ANDs at least nine. One mask has
+seven nested digit calls. This leaves at most 26 selector ORs.
+Conversely there are at least seventeen selector ORs (one at the
+root and at least two at every subsequent level by essentiality).
+The six inner digit calls of one mask are distinct from every
+outermost mask call by nesting depth. Hence at most ten distinct
+mask calls fit.
+
+Normalize the competing diagram as at 51 inputs. Its at most 26
+high bodies cost at most $6m+20+6\le116$ characters each including
+naming. Each five-input mask costs at most 307 by the 50-input
+argument. Calls still cost at most four characters since the 26
+high bodies and at most eighteen groups per mask fit in two-letter
+names. With reads, NOT and entry the total is at most
+$125+8+26\cdot116+10\cdot307=6219$. The shortest of the three
+packed lookups has 7216 characters. As a check, the fourteen-input
+table supported only on row $2^{14}-32$, padded to 53 inputs, gives
+$R=129$ and lengths 155 and 7216 for diagram and lookup.
+
+Thus at 54 inputs only fourteen retained variables can improve on
+744 bits. At 53 inputs both top selector locations cost at least
+eight bits. The last-digit descent therefore costs at least
+$477+7+6+147+16+72+2=727$ bits, narrowing the interval to
+727–730. An improving row must set every high selector bit to
+zero: a one leaves an additional AND location of at least seven
+bits, even allowing one bit for the zero-side child correction.
