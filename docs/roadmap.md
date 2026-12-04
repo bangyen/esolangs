@@ -37,9 +37,13 @@ and exact area and workspace minima through three inputs.
 Collatz Multiverse, Container, Emblema, Globe, Hot, Kiss, kxgxyo,
 LaserFuck, Monotonic Boolfuck, Piet, Pilas, Retrograde, Taglate, Trml and
 Unsquare. Cyclic tag's exemption held at n=8 and failed from n=14, where a
-P^2 diagram overtakes an exponential walk. For each, price the cheapest
-sharing route's growth against the shipped one on narrow tables, find the
-crossover, and build it there, or turn the reason into a growth argument.
+P^2 diagram overtakes an exponential walk. Container and Globe already
+grow linearly on narrow tables (4,799 and 992 chars at n=16). The other 17
+grow about 4x per two inputs, as on random tables (Kiss 458,747 narrow at
+n=16). Twelve have a loop or conditional jump, which can hold the node id
+as Minsky Swap and Tubes do; Kiss, Hot, 1-866-025-4037 and 1 + i can compose
+one transition term per level with no binding. For each, build the route
+and race it, or turn the reason into a growth argument.
 
 ## T log T resources
 
