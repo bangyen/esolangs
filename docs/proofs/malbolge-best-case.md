@@ -80,7 +80,7 @@ answer cell accessed was the selected one. Each witness was also
 generated and run with the native workspace sampler. At each arity
 both constants' initial memory alone exceeds the listed minimum.
 
-At seventeen inputs minimum workspace lies between **364,863 and
+At seventeen inputs minimum workspace lies between **365,015 and
 365,274 bits**. In the packed image charge six bits per printable
 glyph in the lookup window, column markers and occupied payload
 cells. Charge the actual decoder glyph widths everywhere else after
@@ -125,6 +125,16 @@ completed run consumes seventeen input characters.
 Across all 131,072 rows the smallest prefix bound is 364,863 bits,
 including the eighteen forced column bits. Row 11,276 attains that
 prefix bound.
+
+The 335 lookup cells contribute another 152 bits above their six-bit
+allowance. In `render_lookup`, center-lane cells and cells with no
+glyph options retain the decoder byte. Their excess widths sum to 80.
+Group the remaining addresses by the periodic color coordinate used by
+the renderer. For each group, minimize the sum of glyph widths minus
+six per cell over colors available at every address in the group.
+These independent minima sum to 72. The prefix stops before accessing
+any lookup cell, so the full 152 bits persist at its memory peak,
+raising the workspace floor to 365,015 bits.
 
 For the upper witness, repeat the free-word construction above with
 each fixed word answering bit $i$ of 5 in slot $i$. The generated
