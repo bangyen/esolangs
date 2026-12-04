@@ -113,5 +113,38 @@ instruction bits (two scales plus the reads), nineteen operand bits and
 eight binding bits. A constant or single-essential-input tree already
 retains at least $n-1$ rational inputs.
 
-Beyond 33 inputs the workspace minimum remains open. At 34 the XOR
-tree is shorter than its lookup.
+From 34 through 61 inputs the minimum is 50 bits. Use table
+`10111001` on the last three inputs and run the all-zero row. The
+three-input tree and lookup have lengths 177 and 59. Each ignored
+input adds one and three characters respectively, giving $n+174$ and
+$3n+50$. The lookup wins through 61; at 62 the tie selects the tree.
+Its five zeros on the operand stack (encoded from the five one
+outputs) and three threes cost nineteen bits. All guards skip, and
+the output suffix raises the operand peak to 25. The two bindings
+cost ten bits. The two cursors cost eight and seven bits.
+
+For the lower bound, each tree read either leaves a two-bit input on
+the stack or binds a distinct key. The retained operands and persistent
+bindings thus cost at least $2n$ bits together. Constants retain all
+reads. For two essential inputs, enumerate the ten essential four-row
+tables: the maximum tree length minus lookup length at 34 inputs is
+$-1$ (attained by XNOR). Moving ignored reads preserves both lengths,
+and each additional ignored input reduces the difference by two.
+Single-input lookups already lose the race.
+
+With at least three essential inputs a lookup has at least eight
+payload characters, six initializer characters, five output characters
+and three guards costing at least ten characters each in place of
+three-character ignored reads. Thus its instruction cursor costs at
+least eight bits. Without ignored reads the payload alone exceeds 50
+bits. Otherwise add ten binding bits and seven input cursor bits.
+Four or more essential inputs contribute at least 32 operand bits.
+With three, if the table has $j$ ones, the complemented decoder is
+selected for $j<6$. The payload then costs $24-j$ bits; otherwise it
+costs $16+j$. Both cost at least nineteen. Skipping all guards preserves
+the payload beneath six more operand bits at output. At the first
+entered guard, the full payload and two-bit input are still present,
+and the opener's address costs at least four bits. Either route supplies
+the remaining 25 bits.
+
+The exact workspace minimum beyond 61 inputs remains open.
