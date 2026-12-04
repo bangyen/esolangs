@@ -118,11 +118,13 @@ The first term in the maximum is reached when fetching the word. The
 second is reached at window offset zero after the final jump changes cell
 zero from −1 to −2. Other offsets only decrement the cursor. Before word
 fetch, the largest page cursor occurs at the page end, itself a possible
-fetch. Earlier heap addresses are smaller; a temporary child address
+fetch. With a single word and ignored reads, add five to the fetch term:
+no guard clears scratch before the fetch. Earlier heap addresses are smaller; a temporary child address
 before selection exceeds the selected one by at most one. Installing the
 next address covers that potential extra bit. An ignored ASCII input can
-temporarily add five scratch bits, cleared by the next guard and covered
-by the word address. The PC and input cursor reach their final widths on
+add five bits before the first guard. In a multiword image only the
+first root load precedes that guard; the two live fetch addresses cover
+the load and scratch. The PC and input cursor reach their final widths on
 every row.
 
 ## Best-case bounds
@@ -213,5 +215,16 @@ throughout this range. The finite comparison needs only two running
 sums: add $b(65556+3n)$ to the packed sum and $b(3n)$ to the
 constant sum at each arity, then price the repeated operands and
 twelve-cell tail directly. At 10,912 the packed floor is 338,396
-memory bits against 338,406 for $C$. The exact workspace minimum
-beyond 10,911 remains open.
+memory bits against 338,406 for $C$. For larger arities with $L(P_1)\le L(C)$ the exact minimum is the
+smaller of the constant workspace and
+$B(P_1)+26+g(a)+g(a+1)+b(|P_1|)+b(n)$, where $a$ is its payload
+address and $|P_1|$ counts cells. The fixed-layout monotonicity argument
+for packed size applies equally to bit lengths, and literal 22 has
+minimum width. Every fetch adds the entry bit, five bits per retained
+read, and the gains at its two live addresses, each at least as wide
+as in $P_1$. A multiword layout retains at least five inputs; a
+single-word layout retains four and still holds the ignored byte.
+Thus every packed row meets the displayed floor. For $P_1$ the fetch
+dominates both later dictionary addresses (literal 22), and the tree
+length bound ensures the generator selects the packed image. Where
+$L(C)<L(P_1)$ beyond 10,911 the workspace minimum remains open.
