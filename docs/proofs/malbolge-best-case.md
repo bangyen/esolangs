@@ -80,8 +80,8 @@ answer cell accessed was the selected one. Each witness was also
 generated and run with the native workspace sampler. At each arity
 both constants' initial memory alone exceeds the listed minimum.
 
-At seventeen inputs minimum workspace lies between **363,612 and
-365,462 bits**. In the packed image charge six bits per printable
+At seventeen inputs minimum workspace lies between **364,863 and
+365,274 bits**. In the packed image charge six bits per printable
 glyph in the lookup window, column markers and occupied payload
 cells. Charge the actual decoder glyph widths everywhere else after
 installing the three printers. The least total over the eight printer
@@ -97,3 +97,37 @@ markers. Independently choose the least-width glyph at each free
 word, breaking ties by smaller $j$, and set its rows accordingly.
 The generator emits 364,328 initial memory bits. Native execution
 on row zero returns zero and peaks at 365,462 workspace bits.
+
+The column constraints and the common startup path sharpen the
+seventeen-input floor. Each marker glyph is at least 83. For each
+navigation operand use the smallest glyph width over its declared
+source instructions. With the eight printer polarities checked as
+above, these charges raise the initial floor to 363,854 bits.
+
+Moreover each column uses a single permutation of the eight
+instructions as its ordinary answer labels. For every partial
+occupancy mask in the column with $r$ occupied slots, only $2^r$
+labels can occur: unoccupied answer bits stay zero. Over every subset
+of $2^r$ instructions count the non-operand words in that group for
+which every glyph is at least 64. Take the smallest count for each
+group and sum over columns. This forces eighteen further bits
+without requiring the minimizing subsets to be mutually compatible.
+
+Start the interpreter at reset, branching on zero and one at each
+read. Stop before the first access to a lookup-window cell, a marker,
+an occupied word or a glyph that differs across printer polarities.
+A navigation operand with only one legal instruction has a fixed
+glyph and can be followed. Before stopping, every accessed cell is
+fixed for that input prefix. Track memory width changes from the
+initial floor after each complete step, and the peak widths of the
+three registers. Add one halt bit and five cursor bits, since every
+completed run consumes seventeen input characters.
+Across all 131,072 rows the smallest prefix bound is 364,863 bits,
+including the eighteen forced column bits. Row 11,276 attains that
+prefix bound.
+
+For the upper witness, repeat the free-word construction above with
+each fixed word answering bit $i$ of 5 in slot $i$. The generated
+image starts at 364,221 memory bits. On row 11,278 the interpreter
+returns zero with peak memory of 365,220 bits. The three 16-bit
+registers, halt bit and five cursor bits bring workspace to 365,274.
