@@ -255,6 +255,68 @@ the height floor $L+4$ gives $S+(19/2+4)\sqrt S-O(1)$; $S\ge2n+3$.
 Every flat strip costs at least $6n+6$ and also meets the lower bound
 for sufficiently large $n$.
 
+**Exact area from 287 inputs onward.** Put $s=2n+3$, $q=\lfloor\sqrt{s}\rfloor$.
+For each $t\in\{s,(q+1)^2\}$ and $j\in\{5,9,13\}$ set
+$C=\lfloor\sqrt t\rfloor+j$. Let $l(t,C)$ be the least positive $l$
+with $P(l,C)=l(C-9)+3-\lfloor l/2\rfloor\ge t$. The minimum area is
+$$M(n)=\min_{t,j} C\bigl(l(t,C)+4\bigr).$$
+Use the smaller $t$ on a tie. For example the two budgets in payload
+size give 5,082 codels at 2,090 inputs and 5,148 at 2,100 inputs;
+the latter witness adds 22 NOT operations.
+
+Here $P$ sums the perfect lane capacities. For $q\ge64$ every packed
+candidate has full width $C$: at least $q^2/(q+13)$ lanes are required
+at the smallest possible square root, and this bound increases thereafter.
+There are more nonfinal eastward lanes than the nine potentially wasted
+two-codel blocks. The height bound gives $C(l+4)$ as a floor. For a
+fixed integer square root $u$ and offset $j$ this floor increases
+weakly with payload size. At $u^2$, substituting $C=u+j$ into $P$
+gives $l=u-j+10$ for all three offsets when $u\ge64$.
+The least floor there is $(u+13)(u+1)$, increasing with $u$.
+Thus the first two square-root ranges supply the global floor.
+The strip floor $6n+6$ is larger: already the $q+13$ budget fits
+$s<(q+1)^2$ in at most $q-1$ lanes.
+
+To attain the floor use a conjunction with one positive seed input
+and $d=t-s$ successive pairs of retained inputs, each negative then
+positive. All other inputs are ignored. Its multiplication form has
+$2n+d$ unit operations; the summed form negates the $d+1$ positive
+inputs and adds a final NOT. For $d=0$ this is the first-input
+projection. Appending the trailer gives exactly $t$ codels. Unit
+operations fill the ideal lanes; if the last three codels would
+straddle a boundary they move together to the final lane, leaving
+the same lane count as $l(t,C)$.
+
+Read the seed first. For pair $i=1,\ldots,d$, append ignored read/pop
+pairs until the operation count first reaches or exceeds $P(i,C)$.
+Then emit read, NOT, multiply, read, multiply. Finish with the remaining
+ignored reads and output. Each five-operation group begins within one
+codel of the start of its own lane. There is room: if the next square
+wins strictly then $s>P(q-2,q+13)$, since otherwise the current
+candidate costs at most $(q+13)(q+2)$. Hence $d<q/2+5$, while the
+next square's winning budget has $q-2$ lanes. The groups end several
+lanes before the output.
+
+Each group has only two codels of exceptional hue parity, between its
+two multiplications. On an ordinary intermediate row, including its
+turn, there are at most three moving exceptions. The preceding row
+has at most four including its fixed landing. At most seven of the
+nine opposite-parity phases can therefore collide. Near the output
+there are no groups, and the preceding projection argument applies.
+This realizes height $l+4$ for the winning budget. The generator's
+area race can only reduce this witness to the already proved floor.
+
+For the finite transition $287\le n\le2046$, the same six-price
+formula and group placement work. To reproduce the lower comparison,
+call its value $D$. For unit layouts check $C(l(t,C)+4)\ge D$ for
+$s\le t\le D$ at all three offsets; a larger payload alone exceeds $D$.
+The first eastward lane fills to width $C$. For each of the four
+plain-lookup payloads above use the same check, subtracting one from
+$C$ in the area product when $\lfloor l/2\rfloor\le9$. Otherwise at
+least one nonfinal eastward lane fills. The strip floor also exceeds
+$D$ throughout. Rendering the indicated conjunction and executing it
+with only the seed input set verifies all 1,760 areas and outputs.
+
 Through 37 inputs and at 39 inputs minimum workspace is
 $b(2n+1)+3+b(2n-1)+b(n)$ bits, where $b$ is bit length. In addition
 to the two input counters, every run writes the halt flag. A flat
