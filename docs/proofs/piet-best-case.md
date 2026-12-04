@@ -450,26 +450,33 @@ each power of two: through $n=N$ the omitted arities number
 $O(\sqrt N)$ by summing their widths geometrically.
 
 The three budgets also certify individual arities near a coordinate
-width transition. For $q\ge37$ set $s=2n+3$. For each offset
+width transition. For $n\ge286$ set $s=2n+3$. For each offset
 $j\in\{5,9,13\}$ take $C=q+j$ and $L=l(s,C)$ as in the area formula.
 Let $D$ be the least of $b(s-2)+1$ and the following two quantities
 over all three offsets:
-$$b(C-6)+b(L-2),\qquad b(C-5)+b(q+9-j).$$
+$$b(C-3)+b(L-1),\qquad b(C-2)+b(q+10-j).$$
 Let $U$ be the largest $b(C-1)+b(L+3)$ among the offsets minimizing
 $C(L+4)$. Whenever $D=U$ the exact workspace is
 $$D+8+b(2n-1)+b(n).$$
 
 The strip supplies the first position floor. For a packed payload
 with square root $q$ the last eastward turn supplies the second.
+Its run ends at or beyond column $C-6$. The four unit turn blocks
+place its corner three columns farther east. The machine steps down
+into the landing at that column and at least one row below the turn,
+which itself lies at row $L-2$ or later.
 For square root $u\ge q+1$, substituting $u+9-j$ lanes into $P$
 gives $u^2-(j-9)^2+3-\lfloor(u+9-j)/2\rfloor<u^2$.
 Thus at least $u+10-j$ lanes are needed. The resulting row and column
 floors both increase with $u$, giving the third term at $q+1$.
-The stack and direction floors above still apply. For the projection
+From 286 inputs non-triple strips lose the area race as proved above,
+and $4C<S-4$ already holds for $u\ge23$. Thus the same stack and
+direction floors apply. For the projection
 each budget has full width (its first unit lane fills) and height
 $L+4$. Taking the largest position bound on an area tie covers every
 winning layout.
 
-Through 10,000 inputs this test adds 562 arities outside the bands
-above. Native row-zero projections attain 43, 44, 47, 50 and 53 bits
+Through 10,000 inputs this test adds 1,234 arities outside the bands
+above, including 154 below 683 inputs. Native row-zero projections
+attain 38 bits at 363 inputs and 41 at 682. They attain 43, 44, 47, 50 and 53 bits
 at 1,361, 1,859, 2,325, 7,811 and 8,741 inputs, respectively.
