@@ -22,7 +22,8 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 Its workspace minimum remains open beyond six inputs.
 [Qrain](proofs/qrain-best-case.md) has exact size and execution minima and
 an open workspace minimum beyond three inputs.
-[Boolfuck](proofs/boolfuck-size.md#best-case-bounds) has exact size and execution minima
+[Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
+[Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
 and an exact workspace minimum through three inputs.
 [Bitdeque](proofs/bitdeque-size.md#best-case-bounds) has exact size and execution minima
 and an exact workspace minimum through six inputs.

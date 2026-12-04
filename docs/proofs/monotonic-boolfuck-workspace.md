@@ -80,3 +80,41 @@ cost at most $(2n+1)b(2n+2)+n+5+b(4n+4)+11+b(n)$ bits. This is below
 the witness at $n=3,\ldots,7$ by substitution. From eight inputs,
 $b(2n+2)\le n-2$, $b(4n+4)\le n-1$ and $b(n)\le n$ put it below
 $2(n+1)^2-1$ bits, already required by the mandatory counted cells.
+
+## Best-case bounds
+
+At one input the minima are 20 characters, 20 commands and 19 written
+bits, attained by constant zero on row zero. At $n\ge2$ constant zero
+minimizes source at $3n+19$ characters, while returning the last input
+minimizes execution at $8n+19$ commands on every row.
+
+The constant sets $n$ consecutive cells and returns to the first in
+$3n-2$ characters. Its eleven-character loop consumes a byte on each
+set cell. The zero printer costs ten characters, the one printer twelve.
+Every nonconstant tree and counted source spells out at least $8n$ reads,
+eight outputs and one set, already at least $3n+19$ for $n\ge2$.
+
+For execution, the zero constant costs $14n+9$ including its loop
+rechecks. Counted programs execute at least $(n+1)^2$ setup sets
+and $(n+1)(2n+3)-1$ setup moves before reading or printing. Both
+constructions exceed $8n+19$ for $n\ge2$.
+
+On a tree path, subtract the mandatory $8n$ reads. Through the first
+tested byte the initialization and reader execute seven other commands.
+With no ignored prefix they spell `1>>1<`, then a right and a left
+around the seven pad bits. With a prefix, cancellation moves the
+ignored commas just after the initial set and preserves these seven
+commands. If the first test is the last input, the positive final-bit
+handler takes twelve commands. The negated handler takes at least
+twelve on either bit by tracing its two guards.
+
+Otherwise the first fork alone executes both opening brackets, the
+closing bracket and its opening-bracket recheck on the taken arm,
+and the right move between guards. Together with the seven reader
+commands and eight outputs this already costs $8n+20$. The last-input
+projection attains $8n+19$ with the positive final-bit handler. At
+$n\ge2$ it distinguishes equal-weight rows, so it keeps its tree.
+
+Exhausting every table and row through three inputs gives workspace
+minima of 19, 22 and 24 bits respectively. Constant zero on row zero
+attains each. Beyond three inputs the workspace minimum remains open.
