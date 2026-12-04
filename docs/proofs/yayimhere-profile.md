@@ -145,6 +145,60 @@ address fields and the payload on every runtime node, including the
 four initial nodes of this written component. Sampling all components
 at every step on the survivors gives the stated minima.
 
+For five through fifteen inputs the exact minima in bits, in order, are
+
+```
+221609 223372 227536 231456 232811 234037
+235335 236714 238064 239677 241706
+```
+
+At eight inputs the last-input projection on 00000001 beats constant
+one on row zero by 78 bits. At every other listed arity constant one
+on row zero attains the minimum. Generate and execute each witness.
+
+For the lower bounds, record every newly allocated node in each opaque
+tree fragment from the native selector check. Price its opcode and
+payload as usual (an input tail can be priced at index one). To lower
+bound its two address fields use the following substitutions. In a
+template of source length $L$, the initial stream, pair, successor and
+zero have addresses $L$ through $L+3$, and the opaque junk is $L+4$.
+With lower bounds $B,S,R$ for the fragment's source offset, total
+source length and next runtime address, replace a source address $i$
+by $B+i$, an initial address $L+i$ by $S+i$, junk by zero and a
+new address $L+5+i$ by $R+i$. Leave absent fields zero. The stream
+passed to a later selector can only have moved up. On the real path
+larger opaque children only increase source addresses. This prices
+the same allocations from below, without running the rest of the tree.
+
+Let $s,p,c$ be the numbers of skips, ordinary choices and crossings,
+so $s+p+2c=n$. For a leaf of length $l$, take
+$S=2+l+34s+358p+786c$: each choice or crossing has a sibling of
+at least 289 characters. Price every selector at $B=1,R=S+4$, taking
+the cheaper trace over its input bits. Price the leaf at $B=1+7s$
+(the wrapper and the suffix of every skip) and
+$R=S+4+31s+62p+384c$ using the allocation counts. Sum these prices
+for each leaf and take the smaller. For lists, just the output leaf
+and the local step references suffice: the leaf is in done, before
+the step and data in source order. Use $S=881+32n$, $B=1+|\mathrm{step}|$
+and $R=S+4+135n$ for either leaf, then add $104n\,b(S)$ from the
+read steps as below. This exceeds the witness at each listed arity.
+
+Comparing the tree floors to constant one rules out every crossing.
+One ordinary choice survives at 7–11 and 15; two survive only at
+eight. For these paths try every placement and direction, with zeros
+at the skips. The 54 skip transitions have identical registers on
+either bit; the only changed allocation is the unused numeral's
+payload, smaller on zero. For two choices replace each unentered
+sibling by constant one of its required height, a lower bound by the
+tree address comparison. For one choice the selected subtree is
+constant. Use the opposite constant as sibling: it must differ, and
+any nonconstant sibling costs more than either constant, since its
+first ordinary or crossed selector costs at least 289 extra characters
+over the skipped levels. Run these shorter paths and both all-skip
+trees. On entering the leaf one can discard a path if its existing
+graph plus the relocated leaf already exceeds the witness. Otherwise
+measure the full run. None beats the listed attainable totals.
+
 More precisely, the minimum is $59n\log_2 n+O(n)$ bits. The constant-one
 tree has $n$ skips, each allocating 58 reference fields. Its leaf and
 registers add only constantly many references. Both source and runtime
