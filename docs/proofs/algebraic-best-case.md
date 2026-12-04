@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 46–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 45–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -992,6 +992,68 @@ eight masks) gives:
 
 All ceilings are below 2168 characters. The 26-mask witness attains
 618 bits.
+
+At 45 inputs the exact minimum is **602 bits**. On the final two
+variables there are only ten functions using both: four signed ANDs,
+their complements, and the two parities. Complement interning chooses
+one node for each pair. A signed-literal guard has the same group
+interior in either sign; the single parity node can have two sum
+interiors. Thus the bottom groups pooled across the whole diagram
+cost at most $4(7+6)+2(8+6)=80$ characters.
+
+A nonconstant low node above that pool costs at most 159 across both
+signs. A group of raw length greater than fourteen is named whenever
+it has at least two live copies, by the naming inequality. Its overhead
+above one full body and calls is at most four: the header and newline
+cost at most six and its outer parentheses disappear. With one copy
+there is no overhead. For a short group keep the six-character
+allowance. To bound all groups in one spelling, charge its length
+after pooling, plus eight per long group and ten per short group
+above the pool (including a four-character call for each). At least
+one outermost group needs no call in another body, saving four.
+
+At depth three there is at most one group above the pool. Of the
+two-input operands only parity can cost six after pooling, and a mux
+on two parities collapses or uses a twin. Hence a depth-three spelling
+costs at most $9+6+5=20$ before group charges; a twin or unary form
+also fits. With a long group its charge is at most 28. With a short
+outer group its interior and delimiters cost at most fourteen even
+after pooling (bottom calls replace groups of length at least five).
+A possible sign or remainder still leaves the charge below 28. A
+flat unary at this depth has no group above the pool.
+
+At depths four and five the corresponding ceilings are
+$9+2\cdot28+8=73$ and $9+2\cdot73+8=163$. These cover an ordinary
+mux with a long group, or an unwrapped one. For a short wrapped mux,
+at most fourteen characters plus an external sign and at most three
+or seven ten-character group charges fit at the respective depths.
+A unary or twin adds at most twelve characters and at most two group
+charges to one child. The latter bounds also fit, and at the five-input
+root they leave room for the 22-character second sum spelling.
+Subtracting the unused outermost call gives 159. The exceptional flat
+AND node still costs at most 96, saving at least 63.
+
+For a specified constant suffix of $q$ high levels, sharpen the width
+recurrence as follows. On those levels the set of zero-children
+and the set of one-children overlap in the constant child. Thus a
+transition $w\to t$ requires at least $\max(1,t-w+1)$ ANDs and
+$t\le2w-1$. Use the previous transition on earlier levels. For each
+$D$ and $0\le q\le6$ retain paths of cost at most $127-2n-D$;
+the root is nonconstant. Bound $H,L$ by the respective maxima on
+these paths for that $q$. Apply the five 46-input ceilings, replacing
+160 by 80, 177 by 159, and the exceptional-node saving of 81 by 63.
+At $n=45$ the largest ceilings across the five cases for
+$D=2,\ldots,9$ are respectively 1623, 1732, 1829, 1952, 1973,
+2017, 2059 and 2101, all below 2166. The 26-mask witness attains
+602 bits.
+
+The same calculation restricts a lookup saving one bit at smaller
+arities:
+
+| Inputs | 39 | 40 | 41 | 42 | 43 | 44 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fewest distinct masks still possible | 3 | 4 | 4 | 5 | 6 | 8 |
+| Most distinct masks still possible | 13 | 12 | 12 | 11 | 10 | 10 |
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
