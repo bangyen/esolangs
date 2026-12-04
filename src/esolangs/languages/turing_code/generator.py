@@ -17,16 +17,17 @@ inessential input is erased unread behind a ``3`` cell.
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks; d
     covers all alphabets that fit, then deepens while the program shrinks: O(T);
-    n=4 parity: 341 chars, n=6 parity: 409 chars, n=10 random 1847: 1,379 chars
+    n=4 parity: 341 chars, n=6 parity: 409 chars, n=10 random 1847: 1,370 chars
 
 Decisions:
     The screen's forward decision graph (n+1 steps) measured 9,554 chars
     at n=10 and its string table swept per input 4,572; size comes first.
-    Blocks decode in their own levels ([ablations.blocks_20261129]: 1379
+    Blocks decode in their own levels ([ablations.blocks_20261129]: 1370
     chars, against 2369 unpacked).
 """
 
 import re
+from collections import Counter, defaultdict
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
@@ -90,14 +91,32 @@ def _state(name: str, rules: list[str]) -> str:
     return f"{name}{{{'|'.join(rules)}}}\n"
 
 
+def _tape_names(counts: Counter[int]) -> list[int]:
+    """Give frequent blocks the shortest decimal names; keep ties in encounter order."""
+    groups: dict[int, list[int]] = defaultdict(list)
+    for block, count in counts.items():
+        groups[count].append(block)
+    # k distinct positive frequencies need at least k(k+1)/2 tape cells.
+    return [block for count in sorted(groups, reverse=True) for block in groups[count]]
+
+
 def _program(
     blocks: _Blocks, cells: list[int], depth: int, *, skips: bool
-) -> tuple[str, str]:
-    """Return the table cells and the rules for a tape of depth-``depth`` blocks."""
-    levels = [list(dict.fromkeys(cells))]
+) -> tuple[str, str, int]:
+    """Emit the tape and rules, and price this depth in encounter order."""
+    counts = Counter(cells)
+    levels = [list(counts)]
     for _ in range(depth):
         below = dict.fromkeys(h for b in levels[-1] for h in blocks.halves[b])
         levels.append(list(below))
+    # Lower alphabets retain their numbering. Each top name occurs twice
+    # in the rules, so only its multiplicity on the tape affects the choice.
+    encounter_digits = len(cells)
+    if len(counts) > 8:  # codes 2 through 9 have equal width
+        encounter_digits = sum(
+            count * len(str(code)) for code, count in enumerate(counts.values(), 2)
+        )
+        levels[0] = _tape_names(counts)
     numbers = {_TRUE: _TRUE}
     for block in (b for level in levels for b in level):
         numbers.setdefault(block, len(numbers) + 1)
@@ -154,7 +173,12 @@ def _program(
         ),
         _state("C", [_rule(0, 0, "R", "C"), *clean, _rule(_END, 0, "Z", "H")]),
     ]
-    return "".join(f"{numbers[b]}," for b in cells), "".join(rules)
+    transitions = "".join(rules)
+    return (
+        "".join(f"{numbers[b]}," for b in cells),
+        transitions,
+        len(transitions) + len(cells) + encounter_digits,
+    )
 
 
 def _layout(truth_table: str) -> TemplateLayout:
@@ -180,22 +204,24 @@ def _layout(truth_table: str) -> TemplateLayout:
     blocks = _Blocks()
     cells = [int(row) for row in rows]
     depth = 0
-    table, rules = _program(blocks, _bit_reversed(cells, m), 0, skips=skips)
-    best_table, best_rules = table, rules
+    best_table, best_rules, previous = _program(
+        blocks, _bit_reversed(cells, m), 0, skips=skips
+    )
     # Try every block alphabet that can fit on the tape. Past that point
-    # a new level must pay for itself before trying another.
+    # use encounter-order prices for stopping, so shorter spellings can
+    # never exclude a previously visited depth.
     while depth < m:
         half = len(cells) // 2
         deeper = [blocks.join(cells[i], cells[i + half]) for i in range(half)]
-        packed, packed_rules = _program(
+        packed, packed_rules, encounter_size = _program(
             blocks, _bit_reversed(deeper, m - depth - 1), depth + 1, skips=skips
         )
         length = len(packed) + len(packed_rules)
         if length < len(best_table) + len(best_rules):
             best_table, best_rules = packed, packed_rules
-        if (1 << (depth + 1)) > m - depth - 1 and length >= len(table) + len(rules):
+        if (1 << (depth + 1)) > m - depth - 1 and encounter_size >= previous:
             break
-        depth, cells, table, rules = depth + 1, deeper, packed, packed_rules
+        depth, cells, previous = depth + 1, deeper, encounter_size
     tokens.append(f"{_MARK},{best_table}{_END}]\nset state R\n{best_rules}")
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
