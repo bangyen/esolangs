@@ -688,3 +688,47 @@ output even at the widest budget, since $P(4,C)=4C-35$. The lookup
 stack floors still exclude both lookup families. The emitted last-input
 rasters measure 22 by 11 codels and attain the minima on row zero at
 all five arities.
+
+**The same minimum $17+b(2n-1)+b(n)$ holds from 106 through 137
+inputs.** Refine the flat-area comparison in two ways. At width 23,
+only lane two can require an extra row. A later eastward lane has at
+most eighteen movable codels; at full length it faces white at column
+$C-2$ on the preceding westward row. Thus it fits at gap one. A later
+westward lane has at most nineteen movable codels, with columns three
+and four facing white after that gap-one eastward landing. Shortening
+a run only removes contacts.
+
+For a majority, two adjacent intermediate runs consisting entirely
+of the repeated threshold pair push-one/subtract also fit at gap one.
+On their overlapping payloads each two-column advance changes the
+color difference by twice the pair's change, up to sign. This has
+order three modulo the six hues and three lightnesses, hence at most
+six different forbidden phases occur there. The outgoing turn adds
+at most six contacts. At the other end at most three codels overlap
+the preceding turn (columns 5–7 on the left or $C-4,C-3$ on the
+right). The fixed landing on the preceding row adds at most two.
+Together these forbid at most seventeen phases.
+
+Recompute $C(L+4+z)$ as above. At width 23 cap $z$ at one. For
+majorities also omit from $z$ each lane $i\ge3$ for which
+$P(i-2,C)\ge2n-1$ and $P(i,C)\le2n-1+2\lfloor m/2\rfloor$,
+where $m$ is the number of essential inputs. Both runs then lie in
+the threshold pairs. Use the stronger of the two ceilings where
+both apply. For constants and literal products check all payloads
+from $s$ to $2n+\lfloor(n+1)/2\rfloor+4$: the shorter polarity needs
+at most $\lfloor(m+1)/2\rfloor$ literal or final NOTs before the
+optional complement. For majorities check
+$t=2n+6+2\lfloor m/2\rfloor+f$ for $3\le m\le n$ and $f=0,1$.
+The least area ceiling is below $3(t-1)$ throughout. The lookup
+exclusions still apply and the minimum $B$ over the full linear
+payload range is nine at every arity.
+
+Row-zero executions attain the floor throughout. Use the last input
+at 106–120 and 127, and its negation at 126. Else use the complemented
+conjunction above with $m=2k-3$ consecutive retained inputs and $g$
+trailing ignored inputs. At 121–125 the successive $(k,g)$ pairs are
+$(11,0),(9,0),(7,2),(5,1),(3,0)$. At 128–137 use $k=24-2(n-128)$
+and successive $g$ values $6,2,1,3,2,1,0,2,0,0$. At 128 and 129
+shift the negative-literal positions one place cyclically to the left.
+These large conjunctions can be rendered directly from their read,
+NOT, multiply and pop sequence without expanding the truth table.
