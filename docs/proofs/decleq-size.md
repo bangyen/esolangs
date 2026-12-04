@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,312 through 25,864 inputs.
+12,365 through 25,864 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -450,3 +450,30 @@ characters against a packed floor of 287,743. Single words already lose
 the length race. The sixteen-input workspace floor exceeds the constant
 throughout (by 14,294 bits at 12,311) and covers all larger layouts.
 The endpoint constants use 379,300 and 396,912 bits.
+
+Literal-specific node costs extend the constant minimum through 12,364
+inputs. Use the same headers and packed floors. For five through
+fifteen retained inputs, all tree addresses fit five digits. Above
+the 16-bit word level, bound fall-through jumps by $2P-C$; at and
+below it use $P$. Each distinct nonconstant word therefore adds at
+most 18 characters: 18 for its branch and ten for its jump, less ten
+at its parent level. Each constant byte half saves four characters
+because the edge targets a one-digit print gadget. At the eight- and
+four-bit levels apply the same saving per constant half, taking the
+smallest savings among the possible nonconstant patterns up to the
+level's node cap. At the two-bit level both edges target gadgets.
+These per-node prices stay positive, so using the full caps at the
+lower levels gives an upper bound.
+
+For each nonconstant dictionary literal $v$, take cost $b(v)-5$ and
+value $18-4H(v)-(\mathrm{digits}(v)-2)$, where $H(v)$ counts its
+constant byte halves. The final subtraction charges its extra digits
+in the packed source. Count each distinct literal once. Bound their
+total value by admitting the zero-cost literals, then filling the
+remaining workspace allowance in decreasing value per bit, allowing a
+fraction of the last literal. Also cap the value at 18 per word position.
+Adding this to the tree length bound with the word count set to zero
+still fits the all-22 packed length at each arity 12,312 through 12,364.
+At 12,364 the fifteen-input comparison has 16 characters to spare;
+larger layouts exceed the constant workspace. The endpoint constants
+use 396,946 and 398,714 bits.
