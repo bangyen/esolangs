@@ -619,6 +619,37 @@ The diagram therefore costs at most
 $125+8+6(136+56)+(20+6)(15+18)=2143$ characters. The 2178-character
 lookup loses in both cases. The 26-mask witness attains 698 bits.
 
+At 39 through 50 inputs only a twelve-variable decimal lookup can
+save the remaining bit. Fewer variables add an ignored AND to the
+prefix. The packed digit floor of 214 suffices through 48 inputs
+(the extractor comparison already suffices at 39); at 49 and 50
+the 224-bit floor also gains the five printing-frame site bits as
+above. Larger masks exceed the prefix target. Thus the printing
+frame's outer OR must have index at most 127.
+
+The number $D$ of distinct mask literals in such a lookup is bounded
+more tightly by counting children across consecutive selector levels.
+Let $w$ be the number of distinct ORs at one level and $t$ the number
+of distinct children at the next (mask literals at the bottom).
+There are at most $w$ distinct zero-children. Each distinct one-child
+needs its own AND, so at least $\max(1,t-w)$ ANDs accompany these
+$w$ ORs, and $t\le2w$. All seven selector bits are essential, so
+every nonroot width is at least two. Start with $F_0(1)=0$, all other
+entries infinite, and apply seven times
+$$F_{j+1}(t)=\min_{w:\,2\le t\le2w}
+   \bigl(F_j(w)+w+\max(1,t-w)\bigr).$$
+Then $F_7(D)+D$ lower-bounds the selector nodes and literals. The
+ignored prefix, retained names and extractor arguments already cost
+$2(n-12)+1+12+11=2n$ predecessor nodes. Hence $F_7(D)+D\le127-2n$
+is necessary. For $D=5,\ldots,14$ the respective lower bounds are
+27, 29, 32, 34, 37, 39, 42, 44, 48 and 50; the recurrence is
+nondecreasing in $t$ since increasing $t$ raises each term or
+removes it. The resulting ceilings are:
+
+| Inputs | 39 | 40–41 | 42 | 43–44 | 45 | 46 | 47 | 48–49 | 50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Maximum possible distinct masks | 13 | 12 | 11 | 10 | 9 | 8 | 7 | 6 | 5 |
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
