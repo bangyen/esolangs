@@ -44,6 +44,40 @@ fourteen inputs it gives exactly 33 bits, attained by negating the last
 input on the all-zero row. The emitted lookup has respectively 60 and
 63 characters; its operand and binding peaks are twelve and ten bits,
 with no loop entered. At fifteen inputs the same projection selects
-the tree. The minimum beyond fourteen inputs remains open.
-At sixteen inputs, XOR of the last two emits 81 characters and takes
-38 bits on the all-zero row, below the constant’s 42.
+the tree.
+
+For $15\le n\le26$ the minimum is $32+\operatorname{bl}(2n-1)$ bits.
+OR of the last two inputs on the all-zero row emits a lookup of length
+$3n+34$, shorter than its $n+87$ tree. These lengths follow by emitting
+the two-input OR and adding three characters per ignored lookup input
+or one per ignored tree input. Its four payload entries cost nine bits:
+three zeros and one three. Reads and skipped guards need at most five
+more operand bits, and the final `3#3x` needs six. All cleanup stores
+bind zero to three alongside the initial binding of three to zero.
+The seven-bit instruction cursor, fifteen operand bits and ten binding
+bits attain the bound without entering a loop.
+
+For the lower bound, omit the common input cursor. Constants already
+use at least 30 operand bits and a five-bit instruction cursor. Every
+tree uses at least six instruction bits. With two or more essential
+inputs, each needs its own stored key, so the nineteen operand bits
+proved above and at least eight binding bits suffice. With one essential
+input the tree retains all $n-1$ ignored reads, at two bits each.
+
+For a single essential input the identity and negation trees have
+lengths $n+42$ and $n+51$, by counting the one-input sources and adding
+one read per ignored input. Both beat or tie the $3n+21$ lookup, and a
+tie selects the tree. Every remaining lookup needs at least seven
+instruction bits: each essential read adds a guard and cleanup of at
+least ten characters in place of a three-character ignored read, on top
+of the initializer, payload and output. With no ignored inputs the
+payload alone suffices. Otherwise the bindings cost at least ten bits.
+Three or more essential inputs push at least eight two-bit payload
+entries. With two essential inputs the nonconstant payload costs at least
+nine bits. Entering either guard charges a return address of at least
+three bits in addition to the twelve-bit initialization peak. Skipping
+both leaves the whole payload for the output suffix, whose pushes add
+at least six operand bits in either decoder.
+
+Beyond 26 inputs the workspace minimum remains open. At 27 the OR tree
+is shorter than this lookup.
