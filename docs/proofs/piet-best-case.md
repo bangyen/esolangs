@@ -102,3 +102,33 @@ puts two integers on the stack. These components total at least nine
 bits, covering $b(2n+1)+2$ throughout the claimed range. On row zero
 the last-input strip attains the position and stack floors with a
 fixed direction and chooser.
+
+At 38 inputs the exact workspace minimum is 24 bits. The input cursor,
+read count and halt flag cost 14 bits together. A strip reaches column
+77, charging at least eight position bits. Both constants use two
+stack entries, as do all tables with multiple essential inputs (the
+next retained read or the lookup entries). A projection with a later
+ignored read retains the answer below that read. Only the two signed
+last-input projections could use one stack bit on a strip; rendering
+both at 38 inputs selects packed rasters. Constant zero does select
+the strip, attaining 24 bits on row zero with a two-bit stack.
+
+A single packed lane also reaches column 77 and pushes two in its
+trailer. With two lanes at least one run spans 39 codels, charging at
+least seven position bits; the turn costs two direction and two stack
+bits. With three or more lanes the first westward lane turns back
+east by pushing and duplicating three. Its four stack bits, two
+direction bits and the five-bit position floor suffice.
+
+More generally the workspace minimum is $3\log_2 n+O(1)$ bits. The
+two input counters contribute $2\log_2 n+O(1)$. A strip reaches column
+$2n+1$. A packed raster with budget $C$ and $L$ lanes has $LC\ge2n$
+since each horizontal run occupies at most $C$ codels. For $L\le5$
+some run spans at least $2n/5$ codels. Otherwise consider the last
+eastward lane that turns west. It is among the final three lanes,
+at row at least $L-2$. Its fit check leaves at most two codels unused,
+so it reaches column at least $C-6$. The two coordinates at this one
+position thus cost at least $\log_2 n-O(1)$ bits. Conversely the
+last-input projection has linear area, so its position costs at most
+$\log_2 n+O(1)$ bits in either layout. Its stack and all other components
+apart from the input counters have bounded width.
