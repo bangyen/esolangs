@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370 through 25,858 inputs.
+12,370 through 25,839 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -419,6 +419,44 @@ at offset fifteen. Directly pricing the all-22 four-word layout at
 these arities gives a workspace floor of $F_2+62$, also covering
 larger layouts. At 25,858 even score 384 loses by two characters;
 the read-length increments above exclude two words back to 12,370.
+
+Four-word lookups attain the minimum at 25,840 through 25,858
+inputs. Let $F_4$ be the all-22 four-word initial image in bits,
+plus 31 for entry and the six retained reads, 34 for the live fetch
+addresses, and the final PC and input-cursor widths. Each row costs
+at least $F_4+s$, where $s=\sum_{i=1}^4(b(v_i)-5)$. Selecting the
+smallest listed literal attains this bound: it is below 128, so its
+output addresses fit within the fetch peak. Eight or more words add
+at least four five-bit payload cells over the four-word layout,
+exceeding every premium in the table.
+
+| Inputs | Minimum bits | Dictionary literals in table order |
+| --- | --- | --- |
+| 25,840 | $F_4+10$ | 98, 121, 472, 112 |
+| 25,841–25,844 | $F_4+9$ | 98, 121, 209, 112 |
+| 25,845 | $F_4+8$ | 121, 27, 98, 406 |
+| 25,846–25,848 | $F_4+7$ | 27, 90, 225, 112 |
+| 25,849–25,851 | $F_4+6$ | 121, 27, 98, 112 |
+| 25,852–25,853 | $F_4+5$ | 35, 27, 90, 89 |
+| 25,854–25,858 | $F_4+4$ | 26, 27, 89, 90 |
+
+Use the two-word slice score on all 64 rows, subtracting all four
+literal digit counts. For premiums through $s=0,\ldots,10$ the
+maximum scores are 345, 356, 389, 400, 433, 444, 470, 480, 491,
+513 and 523. To reproduce them, group ordered literal pairs by
+their bit premium. Combine two groups whose premiums sum to $s$,
+requiring six essential inputs. The sum of their independent scores
+plus 25 bounds the combined score: the new root costs at most 25
+after its incoming-edge discount for a new nonconstant one child
+or its one-digit jump to a constant. Overlapping slices only lower
+the sum as above. Sorting each group by decreasing score therefore
+allows early termination against the best score already attained.
+
+With the six essential slots last, literals (22, 25, 27, 30) score
+294. Their emitted lengths give minimum strictly winning scores of
+517, 513, 509, 498, 494, 490, 479, 475, 471, 460, 456, 452, 441,
+437, 433, 422, 418, 414 and 403 at the successive arities. At
+25,839 the threshold is 528, above every score through premium ten.
 
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
