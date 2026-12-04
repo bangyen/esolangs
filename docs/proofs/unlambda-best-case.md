@@ -31,8 +31,8 @@ and the identity flags, charging at most one atom per pending argument.
 The two initial peaks and the common character, halt and cursor costs
 give the stated workspace.
 
-Best-case execution is $14n+2$ steps through 59 inputs. More generally
-it lies between $\min(14n+2,13n+61)$ and $14n+2$. Each constant READ
+Best-case execution is $14n+2$ steps through 109 inputs. More generally
+it lies between $\min(14n+2,13n+111)$ and $14n+2$. Each constant READ
 takes ten transitions to enter its suffix and four to apply the returned
 function to the pending flag. Evaluating the printer and halting take
 two more.
@@ -55,7 +55,37 @@ s to its argument costs another 22 transitions through exit. These last
 22 can be counted with an opaque value as argument: the inner s prints
 one and e receives the argument before it can be applied. Character one
 discards that inner s and cannot take its exit. Thus the exiting path
-costs at least $13n+61$, which meets the constant floor for $n\le59$.
+costs at least $13n+61$ before charging any earlier branch selection.
+
+If all levels before the complement have equal halves, the table is the
+complement of the last input. Each level has just one distinct child, so
+no share qualifies. All $n$ OPENs return through k and their pending
+success flags before the root applies the result to v. The six return
+transitions per OPEN alone cover the extra transition per read needed
+for the constant floor.
+
+Otherwise the path enters an unequal-half split before the last read.
+After its OPEN has entered k's operand, evaluating the two tests and
+returning the partially applied s takes at least 35 steps. In the
+interpreter each application of two atoms takes six steps to return;
+the query applied to i takes seven because the query also applies i to
+its flag. Counting the application nodes in the split gives 35 steps
+with one bound arm and 37 with two promised arms. A promise takes
+three steps to return regardless of its body; a bound arm is the atom i.
+The two flags and their order leave these counts unchanged.
+
+Returning the split through k and the pending flag takes six more
+steps. Applying its s to the share then builds the application of the
+two arms. Before entering any child body the evaluator must expand s,
+descend the outer and left applications, evaluate the left function
+and argument, and apply them. Even when the left function is already
+the selected promise, entering its body takes nine steps from the
+application of s. Other arms must still force a promise to enter a
+child. These $35+6+9$ transitions precede the next OPEN and are
+disjoint from the terminal complement. This gives the $13n+111$
+floor on exiting split paths and the exact constant minimum through
+109 inputs.
+
 The leading coefficient is exactly 13. For $n\ge7$, repeat the word
 `10100010` to fill the table and run row zero. At seven inputs the
 generator repeats the word sixteen times. Native execution reads seven
@@ -73,4 +103,4 @@ overwrites the current character. Only the pending outer frames differ,
 and exit discards them before inspecting them. Induction gives
 $256+13(n-7)=13n+165$ steps. Together the witnesses give the upper
 bound $\min(14n+2,13n+165)$ for $n\ge7$, hence a best case of
-$13n+O(1)$. The exact minimum beyond 59 inputs remains open.
+$13n+O(1)$. The exact minimum beyond 109 inputs remains open.
