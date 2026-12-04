@@ -5,6 +5,8 @@ from collections.abc import Sequence
 from itertools import pairwise
 from typing import Literal
 
+from .address_matrix import AddressMatrix
+
 # Owner of a reserved result anchor; no real signal may route through it.
 _HOLD = -1
 
@@ -439,7 +441,7 @@ class _RoutingLayout(_Layout):
         return True
 
 
-def _layout_area(layout: _Layout) -> int:
+def _layout_area(layout: _Layout | AddressMatrix) -> int:
     """Return the bounding-box area, the model-selection metric."""
     height, width = layout.bounds()
     if layout.prefix:

@@ -66,14 +66,8 @@ def pool_side(n: int) -> int:
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Price the default bounding rectangle, counting rows times maximum width."""
-    if n <= 4:
-        return {"F": (6, 345, 1924, 4047)[n - 1]}
-    if n <= 8:
-        # At most three gates per larger residual, fourteen for the bottom
-        # two variables, and one inverse per selector. Six cells per stride.
-        gates = 14 + 3 * ((1 << (n - 2)) - 1) + n
-        return {"F": (2 * n + 6 * gates + 8) ** 2}
-    if n <= 10:
-        return {"F": 638397 if n == 9 else 2169725}
-    side = pool_side(n)
-    return {"F": (side - 12) * (side - 10)}
+    if n <= 3:
+        return {"F": (6, 345, 1924)[n - 1]}
+    columns = 1 << (n // 2)
+    rows = 1 << ((n + 1) // 2)
+    return {"F": (4 * n + 4 * (rows + columns) + 8) * (10 * n + 6 * columns + 8)}

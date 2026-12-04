@@ -25,7 +25,8 @@ different signals would silently merge; the renderer checks that, and two
 signals sharing a cell in one direction, and raises rather than emit a wrong
 circuit.  A ``:`` prints in every generation its wire carries a value and a
 wiring driven twice takes the XOR of its drivers, so each bus is written by
-one gate or port and a run prints one character.
+one gate or port in a fold. The address matrix combines simultaneous cell
+outputs on one XOR wire and prints one character.
 
 A repeated subtree is built once (:func:`_dag`, hash-consed on ``(level,
 zero, one)``); a shared output keeps its column group until its last read.
@@ -35,8 +36,8 @@ with the root gate negated (``A``, ``O``); physical ports retain read order.
 
 Size:
     One pass over the table, fewer than three gates per entry; n=8 and:
-    1,207 chars, n=10 parity: 211 chars, n=10 random 1847: 300,724 chars.
-    Dense witnesses are n=8 dense: 52,057 chars and n=9 dense: 106,751 chars.
+    1,207 chars, n=10 parity: 211 chars, n=10 random 1847: 70,767 chars.
+    Dense witnesses are n=8 dense: 24,125 chars and n=9 dense: 38,456 chars.
     Constants use 3(n+1) cells and 2n+3 chars; n=8 zero: 19 chars.
 
 Decisions:
@@ -737,25 +738,29 @@ def _competing_model_circuit(
     """Return the smallest circuit, by area then characters, among the n>=4 layouts.
 
     The natural and complement folds compete against prefix H-layouts and
-    shared class banks; sharing wins ties of both.
+    shared class banks and a one-hot address matrix; sharing wins ties of both.
     """
     from .compete import select_competing_model  # cycle: candidates import this module
     from .source_size import layout_source_size
-
-    def rank(model: _Layout) -> tuple[int, int]:
-        return _layout_area(model), layout_source_size(model)
 
     retained: list[_Layout] = []
     if analysis is None:
         _linear_shared_layout(truth_table, inputs, retained)
     else:
         _linear_shared_layout(truth_table, inputs, retained, analysis=analysis)
-    fallback = selected = select_competing_model(truth_table, inputs)
-    best = rank(fallback)
-    for model in retained:
-        key = rank(model)
-        if key < best or (key == best and selected is fallback):
-            selected, best = model, key
+    fallback = select_competing_model(truth_table, inputs)
+    area = _layout_area(fallback)
+    candidates = [(model, _layout_area(model)) for model in retained]
+    best = min((size for _, size in candidates), default=area)
+    if area < best or not candidates:
+        return fallback.render()
+    selected = min(
+        (m for m, size in candidates if size == best), key=layout_source_size
+    )
+    if best == area:
+        other = fallback.render()
+        if len(other) < layout_source_size(selected):
+            return other
     return selected.render()
 
 

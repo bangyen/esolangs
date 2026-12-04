@@ -228,8 +228,9 @@ and emitted size; a gap closes only with an executed construction or a
 language-wide lower bound, never with measured scaling, and the registry-wide
 regression in `tests/proofs/deep/linearity.py` stays.
 
-- Circuit Diagram loading is dominated by parsing super-linear area (the
-  default's area is bounded by the H-tree pool, `~5.4k T` cells, at every n >= 9).
+- Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
+  Its area per entry tends to 36 cells for odd arities and 48 for even arities.
+  [Proof](proofs/circuit-diagram-sharing.md#exact-default-rectangle)
 
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
   `Theta(T)` worst-case source. The packed maximum is attained from five

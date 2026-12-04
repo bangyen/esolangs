@@ -159,12 +159,16 @@ def test_direct_atom_exact_area_ceiling(monkeypatch) -> None:
 
 
 @pytest.mark.medium
-def test_large_pool_is_the_competing_model_when_folds_decline(monkeypatch) -> None:
+def test_address_matrix_wins_when_folds_decline(monkeypatch) -> None:
     module = importlib.import_module("esolangs.languages.circuit_diagram.generator")
     monkeypatch.setattr(module, "_linear_shared_layout", lambda *_args: None)
     table = dense(8)
     code = circuit_diagram(table)
-    assert code == _large_pool_layout(table).render()
+    from esolangs.languages.circuit_diagram.generator.address_matrix import (
+        AddressMatrix,
+    )
+
+    assert code == AddressMatrix(table, list(range(8)), 8).render()
     _execute(table, code)
 
 
@@ -224,7 +228,8 @@ def test_tagged_pool_class_cutoff(n: int) -> None:
     words = {table[start : start + atom] for start in range(0, len(table), atom)}
     assert len(words - {"0" * atom}) == len(table) // atom
     assert (len(words) > 4 * atom) == (n != 18)
-    assert table[-2:] == "01"
+    columns = 1 << (n // 2)
+    assert set(table[columns - 1 :: columns]) == {"0", "1"}
     assert len(essential_inputs(table, n)) == n
     if n != 18:
         width = 16
