@@ -267,3 +267,22 @@ saved zero. The OR follows all $n$ names and at least twenty ignored ANDs, hence
 needs at least seven bits. The line cursor costs at least two more,
 giving 244 bits. For $m\ge32$ even one mask has at least 129 bits
 and the extractor holds three copies.
+
+At 53 and 54 inputs the intervals tighten to 725–730 and 741–744
+bits. For $14\le m\le15$, the F location follows $2(n-m)+1$
+ignored-prefix nodes, $m$ retained names, ten index and exponent nodes,
+at least $2(m-5)$ selector ANDs and ORs, and seven nested digit calls.
+These are structurally distinct, giving at least $2n+m+8\ge128$
+predecessors. Both F and the outer OR need eight bits, raising the
+packed prefix floor by one and the packed digit floor by two. For
+$16\le m\le31$ the layout uses thirteen base-40 digits per mask.
+Its six-bit line cursor alone raises the 244-bit floor to 248.
+
+For the 54-input witness use the final fourteen variables. Start with
+512 copies of the 32-bit block obtained by reversing the bits of
+0x00000018. Replace blocks 256 through 363 (zero-based) by the first
+108 words from Python's `random.Random(0).getrandbits(32)` stream,
+most significant bit first. The padded diagram measures 7,466
+characters and the projected lookup 7,218. On row zero it returns
+zero and uses 486 global, six line-cursor, 245 frame and seven
+input-cursor bits.
