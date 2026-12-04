@@ -286,3 +286,23 @@ most significant bit first. The padded diagram measures 7,466
 characters and the projected lookup 7,218. On row zero it returns
 zero and uses 486 global, six line-cursor, 245 frame and seven
 input-cursor bits.
+
+Among diagrams and lookups with at most twelve retained inputs, the
+exact minima at 53 and 54 inputs are 730 and 746 bits. For $m<12$
+the extra ignored AND already covers the one-bit gap. For $m=12$,
+the seven high selector levels contribute at least seven distinct ANDs
+and thirteen ORs. The top level has one OR. Each subsequent level has
+at least two structurally distinct ORs: the preceding selector is
+essential, so some occurrence has unequal children. Distinct levels
+have distinct guard names. At least two mask literals occur as well.
+Together with the $2(n-12)+1$ prefix nodes, twelve names and eleven
+index, exponent and call nodes, the outer OR has at least 128
+predecessors at $n=53$. Its eight-bit location gives the attained
+$16+S(n-12)$ frame and line charge at both arities.
+
+Consequently only a fourteen-input lookup can improve on 730 bits at
+53 inputs. At 54 inputs only fourteen- and fifteen-input lookups can
+reach 744 bits. For these comparisons the thirteen-input prefix alone
+costs at least $24+S(n-13)$. At $m\ge16$ the packed printing-frame
+site adds five more bits to the 248-bit floor for $m\le31$, and the
+three-mask-copy floor applies above 31.
