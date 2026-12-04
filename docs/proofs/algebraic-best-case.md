@@ -139,7 +139,7 @@ and is longer still. Rendering that winning projected lookup and
 executing row zero yields frame peaks from 107 through 143 in
 increments of six.
 
-For $34\le n\le37$ the exact minimum is $9n+b(2n-1)+151$ bits.
+For $34\le n\le38$ the exact minimum is $9n+b(2n-1)+151$ bits.
 A diagram or a lookup with at most seven retained inputs already
 uses at least 151 frame and line bits on the initial descent: at 34
 inputs the preceding seven-input floor reaches 151, and every further
@@ -157,7 +157,7 @@ definitions precede F, raising F's site alone from one bit to six.
 The caller's root still needs seven bits by the same descendant count.
 For $m\ge16$, the three copies of the mask already exceed 151 bits.
 
-A ten-input table attains the floor on row zero at all four arities.
+A ten-input table attains the floor on row zero at 34 through 37 inputs.
 Take the 32-bit blocks `2265b1f5`, `91b7584a`, `d8f16adf` in hex
 (most significant bit first), numbered from zero. Concatenate them
 in the order `01011121001011202112020100022012` and ignore the
@@ -165,4 +165,20 @@ leading $n-10$ inputs. Before padding, the ordered diagram has 574
 characters and the lookup has 562; the lookup still wins after
 adding the ignored prefix as above. Each execution peaks at 149
 frame bits. Including the line, globals and input cursor gives
-464, 473, 482 and 491 bits. Exact workspace beyond 37 inputs remains open.
+464, 473, 482 and 491 bits.
+
+At 38 inputs the minimum is 500 bits. Use the final eleven variables.
+In the reduced table, take these twelve 32-bit blocks in order, most
+significant bit first, then repeat the first block 52 times:
+
+```
+d82c07cd 629f6fbe c2094cac e3e70682 6baa9455 0a5d2f34
+42485e3a f728b4fa 82e2e662 7c65c1e5 67a9c378 eb1167b3
+```
+
+All eleven variables are essential. The reduced ordered diagram has
+1,101 characters and the lookup has 1,074. Padding with 27 ignored
+inputs adds 54 characters to the diagram and 56 to the lookup, which
+therefore wins. On row zero the generated lookup uses 342 global,
+149 frame, two line-cursor and seven input-cursor bits. Exact workspace
+beyond 38 inputs remains open.
