@@ -18,7 +18,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
-[Pilas](proofs/pilas-best-case.md) has exact size and execution minima and logarithmic best-case workspace, exact through five inputs.
+[Pilas](proofs/pilas-best-case.md) has exact size and execution minima and $4\log_2 n+O(1)$ bits of best-case workspace, exact through five inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear, with exact minima through 205 inputs.
 [Bleh](proofs/bleh-size.md#best-case-bounds) has exact size and execution minima and a workspace minimum known within additive $O(\log(n+1))$ bits, exact through 65,535 inputs.
