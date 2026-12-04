@@ -210,4 +210,26 @@ additional bits, and an ignored read forces ten binding bits.
 With six or more essential reads the payload alone costs at least
 128 bits, exceeding the witness throughout this interval.
 
-The exact workspace minimum beyond 205 inputs remains open.
+For all arities the minimum workspace is $\Theta(n)$. A constant gives
+the linear upper bound. Trees retain or bind every input, giving the
+$2n$ floor above. For a winning lookup with $m$ essential inputs, it
+suffices to show $n=O(2^m)$: its initializer pushes all $2^m$ payload
+entries before the first read, at two or more bits each.
+
+Bound the length of the competing plain tree by assigning key zero to
+the result and key $m-d$ to the input at depth $d$ (root depth zero).
+The generator's frequency ordering can only shorten this assignment.
+At depth $d$, a node emits a bounded number of commands and keys
+outside its children. Its input key, or any deeper projection key,
+has length $O(1+m-d)$ by the binary key construction. A constant leaf
+uses only the result key. The body therefore costs at most a constant
+times $\sum_{d=0}^m 2^d(1+m-d)=O(2^m)$, since
+$\sum_{h\ge0}(1+h)/2^h=4$. The read prefix has $n$ question marks and
+at most $m$ stores with scaling and keys, adding $O(m^2)=O(2^m)$
+characters beyond the reads. The output suffix has constant length.
+
+A winning lookup is shorter than this plain candidate and spends at
+least three characters per physical read. Hence $3n<n+O(2^m)$,
+giving the required linear workspace floor even when the generator
+also considers shared trees. The exact minimum beyond 205 inputs
+remains open.
