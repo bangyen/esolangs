@@ -28,18 +28,19 @@ Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inp
 
 ## Sharing exemptions past n=8
 
-19 generators state a `sharing_exempt` reason under `[catalogue]`:
+18 generators state a `sharing_exempt` reason under `[catalogue]`:
 !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, Caballo,
-Collatz Multiverse, Container, Emblema, Globe, Hot, Kiss, kxgxyo,
+Collatz Multiverse, Container, Emblema, Globe, Hot, Kiss,
 LaserFuck, Monotonic Boolfuck, Piet, Pilas, Retrograde, Taglate, Trml and
 Unsquare. Cyclic tag's exemption held at n=8 and failed from n=14, where a
 P^2 diagram overtakes an exponential walk. Container and Globe already
-grow linearly on narrow tables (4,799 and 992 chars at n=16). The other 17
+grow linearly on narrow tables (4,799 and 992 chars at n=16). The other 16
 grow about 4x per two inputs, as on random tables (Kiss 458,747 narrow at
-n=16). Twelve have a loop or conditional jump, which can hold the node id
-as Minsky Swap and Tubes do; Kiss, Hot, 1-866-025-4037 and 1 + i can compose
-one transition term per level with no binding. For each, build the route
-and race it, or turn the reason into a growth argument.
+n=16). Eleven have a loop or conditional jump, which can hold the node id
+as Minsky Swap, Tubes and kxgxyo (1,455 chars narrow at n=16) do; Kiss,
+Hot, 1-866-025-4037 and 1 + i can compose one transition term per level
+with no binding. For each, build the route and race it, or turn the
+reason into a growth argument.
 
 ## T log T resources
 

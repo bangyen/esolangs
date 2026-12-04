@@ -5,23 +5,20 @@
 backlinks = 0
 admitted = 2026-12-01T19:00:00+00:00
 
-[catalogue]
-sharing_exempt = "no names or jumps outside a loop: code runs once per place it is written"
-
 [ablations]
 version = 1
 archive_context = {}
 
 [ablations.last_level_answer_20261202]
 kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 11203, unit = "chars" }
+witness = { arity = 7, rule = "random", seed = 1847 }
+source = { value = 1297, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
-notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired."
+notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired.  From 2026-12-04 the shared route takes n=10 random 1847 (7,667 chars), so the witness is n=7 random 1847, where the tree stays shorter (1,297 against 1,542)."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -43,7 +40,7 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 11203
+size = 7667
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -60,7 +57,7 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "each input is a byte 0 or 1; a node `a z <one> r <zero>` enters its one-branch on a nonzero byte and never leaves it, since without subtraction a nonzero top never returns to zero; each leaf prints its digit and spins in `z r`, so no answer depends on whether `z` pops the zero it skips on; constant subtables are leaves and equal halves read their input untested"
+qualification = "each input is a byte 0 or 1; a node `a z <one> r <zero>` enters its one-branch on a nonzero byte and never leaves it, since with no negative literal a nonzero top never returns to zero; each leaf prints its digit and spins in `z r`, so no answer depends on whether `z` pops the zero it skips on; constant subtables are leaves and equal halves read their input untested; where shorter, a shared route holds the subtable id on the stack, adds each input to it, and merges points with equal children by a loop adding w to every id but c (signed literals give the subtraction); each merge leaves its loop past one zero test, and a reservoir of one zero a merge under the id makes the closing add see a zero whether or not z pops it"
 
 [resource_evidence]
 version = 2
@@ -70,24 +67,31 @@ witnesses = "esolangs.languages.kxgxyo.tests.resource_witnesses:resource_tables"
 [resource_evidence.execution]
 # Two steps a level (a, z); a leaf takes three (k g y) to its z, and a
 # 01 last-level node, a k x g y, as many as a z k g y; then z r returns to
-# the same state, the first exact repeat.  Parity reads every input.
-expression = "2n + 5"
+# the same state, the first exact repeat.  AND reads every input.
+# K: a shared program's exact worst, the longest path over its reachable
+# (index, stack) states (shared.py:shared_bounds); a merge takes 5 steps
+# when s is its c, else 11.
+expression = "max(2n+5,K)"
+source_terms = { names = ["K"], provider = "esolangs.languages.kxgxyo.tests.formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, K a shared program's longest path" }
 
 [resource_evidence.workspace]
 # The stack peaks at n input bytes of one bit and a leaf's two 6-bit
 # values (k 48 g); the instruction index stays below 8T, n + 3 bits; the
 # input cursor reaches n.
-expression = "2n+15+bl(n)"
+# W: a shared program's widest reachable stack (its reservoir holds one
+# zero a merge), plus the closing r's index and the cursor n.
+expression = "max(2n+15+bl(n),W)"
+source_terms = { names = ["W"], provider = "esolangs.languages.kxgxyo.tests.formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, W a shared program's widest stack, index and cursor" }
 
 [resource_evidence.scaling]
 # Per token with its separator: a constant leaf 13 (k 48 g y z r) after
@@ -99,11 +103,11 @@ cases = [
     { through = 1, expression = "31" },
     { expression = "61*2^(n-2)-7" },
 ]
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 60 }

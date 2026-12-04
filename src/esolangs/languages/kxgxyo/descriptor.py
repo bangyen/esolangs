@@ -37,7 +37,7 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        # No subtraction: a byte 0 is the only zero a ``z`` test can see.
+        # A byte 0 is a zero a ``z`` test sees with no arithmetic.
         alphabet=("\x00", "\x01"),
         input_shape="char_stream",
         note="Bytes 0/1 encode inputs; the program prints its answer, "

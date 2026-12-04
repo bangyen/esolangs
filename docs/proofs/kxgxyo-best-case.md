@@ -24,3 +24,13 @@ For the last-input projection all preceding reads are untested. Its
 closing index is exactly $n+5$. The earlier literal push costs only
 $n+6$ stack bits, so the duplicate attains the stack peak and all
 three workspace components meet the bound.
+
+A shared-route program, taken only where it is shorter than the tree,
+meets none of these bounds from below. It also reads all $n$ bytes with
+distinct `a` instructions and ends with a literal, an add and the same
+duplicate, print and spin, so it is at least $2n+12$ characters and $n+5$
+steps long. A level of $m_k$ subtables with $m_{k+1}$ children takes
+$2m_k-m_{k+1}$ merges. With $m_0=1$, $m_k\ge1$ and $m_n\le2$ the total
+telescopes to at least $2+(n-1)-2=n-1$. Each merge keeps a one-bit
+reservoir zero under the id, so the duplicate leaves at least $n+11$
+stack bits. The closing index passes $n+5$, and the cursor reaches $n$.
