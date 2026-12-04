@@ -7,7 +7,7 @@ admitted = 2026-10-21T23:43:42-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node is S over its two halves, which S reads a bit to choose; a node whose halves agree reads it through SS(SKK)"
+qualification = "a node is S over its two halves, which S reads a bit to choose; a node whose halves agree reads it through SS(SKK); a symmetric table instead let-binds one node per level and set count"
 
 [ablations]
 archive_refs = [
@@ -20,7 +20,7 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
 [catalogue]
-sharing_exempt = "no names: an SK term can bind a repeated subtree only by abstraction, whose S and K wrap every node above it"
+sharing_exempt = "no names: an SK term can bind a repeated subtree only by abstraction, whose S and K wrap every node above it; only symmetric tables, whose levels are narrow, let-bind"
 folding_ignored_read = "a read is itself the branch: S reads on every path, so an ignored input keeps a read node per path below it, and an SK term cannot name the subtree they share"
 
 [generator_sizes]
@@ -29,7 +29,7 @@ folding_ignored_read = "a read is itself the branch: S reads on every path, so a
 "00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 51 }
 "0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 23 }
 "01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 51 }
-"0110100110010110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 107 }
+"0110100110010110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 25, "5" = 25, "6" = 26, "7" = 26, "8" = 28, "9" = 28, "10" = 29, "11" = 29, "12" = 26, "13" = 26, "14" = 26, "15" = 26 }, source_units = 89 }
 "1101001101101101" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 107 }
 "11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 46 }
 
@@ -54,7 +54,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 107
+size = 89
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
@@ -62,7 +62,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 7163
+size = 293
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
@@ -73,20 +73,46 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 witnesses = "esolangs.languages.kiss.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "4n - 1"
+# A tree takes four a skip level, then a read, the output and the halt. A
+# symmetric table's let-bound program wins from n=4; n=4..7 are the maxima
+# over every symmetric table. Only the head is rewritten and a row follows
+# one path through the levels, so a source combinator reaches the head at
+# most once; A counts the source's combinators (measured slack: 2n+2).
+cases = [
+    { through = 3, expression = "4n - 1" },
+    { through = 4, expression = "29" },
+    { through = 5, expression = "41" },
+    { through = 6, expression = "127" },
+    { through = 7, expression = "293" },
+    { expression = "A" },
+]
+source_terms = { names = ["A"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: four a skip level, then a read, the output and the halt" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}, exact n≤7" }
 
 [resource_evidence.workspace]
-expression = "24T + 2bl(n) + 17"
+# A tree's root skip holds its half twice. The expression is charged
+# unshared, so a let-bound value S copies counts again: n=4..7 are the
+# maxima over every symmetric table. Beyond, an S rewrite at most doubles
+# the expression and K shrinks it, so A combinators of 8 bits double at most
+# once per rewrite: loose, but valid.
+cases = [
+    { through = 3, expression = "24T + 2bl(n) + 17" },
+    { through = 4, expression = "607" },
+    { through = 5, expression = "1247" },
+    { through = 6, expression = "7231" },
+    { through = 7, expression = "29167" },
+    { expression = "8A*2^A+2bl(n)+64" },
+]
+source_terms = { names = ["A"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
 exact = true
 arities = [2, 3, 6]
 first = 2
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a root skip holds its half twice" }
+description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
 expression = "7T-5"

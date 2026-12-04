@@ -7,21 +7,30 @@ halves agree above the leaves still reads its bit, as ``SS(SKK)X``: that
 reduces to ``S X (SKK X)``, whose two branches both reach ``X``, written
 once.  Output follows the last read: a constant over the last bits is the same
 skip over a leaf (``S(KK)(KK)`` for one bit; printing first was 3 chars, 7
-for two, shorter but wrote before the input was read).
+for two, shorter but wrote before the input was read).  A symmetric table
+instead races a tree that let-binds one node per level and set count
+(:func:`_counted`); it wins most profiles from n=8.
 
 Size:
-    Theta(T) text worst case, 7 chars a row on parity; n=4 parity: 107
-    chars, n=10 parity: 7,163 chars.
+    Theta(T) text worst case, 7 chars a row on a table with no equal
+    halves; n=4 parity: 89 chars, n=10 parity: 293 chars (7,163 as a tree).
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
+type _Term = str | tuple[_Term, _Term]
+
 #: Each leaf outputs its bit and halts.
 _LEAF = {"0": "KK", "1": "SK"}
+_LEAF_TERM: dict[str, _Term] = {"0": ("K", "K"), "1": ("S", "K")}
 #: Reads a bit and continues with the term that follows, either way.
 _SKIP = "SS(SKK)"
+_I: _Term = ("S", "K"), "K"  # S K K x -> x
 
 
 def kiss(truth_table: str) -> str:
@@ -49,7 +58,104 @@ def kiss(truth_table: str) -> str:
         else:
             parts.append("S(")
             work += [")", (depth + 1, hi), ")(", (depth + 1, lo)]
-    return "".join(parts)
+    tree = "".join(parts)
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        return min(tree, _render(_counted(outputs)), key=len)
+    return tree
+
+
+def _abstract(name: str, term: _Term) -> _Term:
+    """Bracket-abstract ``name`` (which must occur) with S, K and ``SKK``.
+
+    Iterative, one memo entry per distinct subterm, so deep counted levels
+    neither recurse nor rescan shared subterms.
+    """
+    # id -> (subterm kept alive, occurs, abstraction when it occurs)
+    memo: dict[int, tuple[_Term, bool, _Term]] = {}
+    stack: list[tuple[_Term, bool]] = [(term, False)]
+    while stack:
+        current, ready = stack.pop()
+        if id(current) in memo:
+            continue
+        if isinstance(current, str):
+            memo[id(current)] = (current, current == name, _I)
+            continue
+        function, arg = current
+        if not ready:
+            stack.extend(((current, True), (arg, False), (function, False)))
+            continue
+        _, in_function, bare_function = memo[id(function)]
+        _, in_arg, bare_arg = memo[id(arg)]
+        if not in_function:
+            result = function if arg == name else (("S", ("K", function)), bare_arg)
+        elif not in_arg:
+            result = ("S", bare_function), ("K", arg)
+        else:
+            result = ("S", bare_function), bare_arg
+        memo[id(current)] = (current, in_function or in_arg, result)
+    _, occurs, result = memo[id(term)]
+    assert occurs, name
+    return result
+
+
+def _render(term: _Term) -> str:
+    """Juxtapose left-associatively, parenthesising compound arguments."""
+    out: list[str] = []
+    stack: list[_Term | None] = [term]
+    while stack:
+        current = stack.pop()
+        if current is None:
+            out.append(")")
+        elif isinstance(current, str):
+            out.append(current)
+        else:
+            function, arg = current
+            if isinstance(arg, str) and len(arg) == 1:
+                stack.append(arg)
+            else:
+                stack.extend((None, arg))
+                stack.append("(")
+            stack.append(function)
+    return "".join(out)
+
+
+def _counted(outputs: str) -> _Term:
+    """Let-bind one node per level and set count instead of the table tree.
+
+    The residual after d reads with k set is the profile slice
+    ``outputs[k : k + n - d + 1]``, so equal slices are one subtree. Each
+    level is an abstraction over its slices applied to their nodes, which
+    name the next level's slices; one-digit slices are the leaves.
+    """
+
+    def ref(piece: str) -> _Term:
+        return _LEAF_TERM[piece] if len(piece) == 1 else f"<{piece}>"
+
+    def node(piece: str) -> _Term:
+        zero, one = piece[:-1], piece[1:]
+        if zero == one and len(zero) > 1:
+            return (("S", "S"), _I), ref(zero)
+        return ("S", ref(zero)), ref(one)
+
+    def children(pieces: Sequence[str]) -> list[str]:
+        return list(
+            dict.fromkeys(
+                child
+                for piece in pieces
+                for child in (piece[:-1], piece[1:])
+                if len(child) > 1
+            )
+        )
+
+    body = node(outputs)
+    level = children([outputs])
+    while level:
+        for piece in reversed(level):
+            body = _abstract(f"<{piece}>", body)
+        for piece in level:
+            body = body, node(piece)
+        level = children(level)
+    return body
 
 
 def kiss_request(request: GenerationRequest) -> Program:
