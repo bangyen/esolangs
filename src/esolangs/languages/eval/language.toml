@@ -10,7 +10,7 @@ admitted = 2020-07-10T17:59:42-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "fixed reversed stack order selects the indexed row"
+qualification = "fixed reversed stack order selects the indexed row; a symmetric table drops one end of its outputs by count per input"
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
 "00001100" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 28, "7" = 28 }, source_units = 27 }
@@ -71,7 +71,7 @@ construction = "esolangs.languages.eval.generator:eval_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 98450
+size = 242
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
