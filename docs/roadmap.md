@@ -8,7 +8,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 [1-866-025-4037](proofs/phone-profile.md#best-case-bounds),
 [6-5](proofs/6-5-best-case.md), [B-tapemark](proofs/b-tapemark-best-case.md),
 [Befunge and Fish](proofs/befunge-fish-best-case.md), [BFStack](proofs/bfstack-best-case.md),
-[Blindfolded Arithmetic, Chicken and Fargo](proofs/whole-input-best-case.md), [brainfuck](proofs/brainfuck-size.md#best-case-bounds), [Container](proofs/container-size.md#best-case-bounds), [Forbin](proofs/forbin-size.md#best-case-bounds), [CreativeScript v2](proofs/creativescript-v2-best-case.md),
+[Blindfolded Arithmetic, Chicken and Fargo](proofs/whole-input-best-case.md), [brainfuck](proofs/brainfuck-size.md#best-case-bounds), [BrainIf](proofs/brainif-size.md#best-case-bounds), [Container](proofs/container-size.md#best-case-bounds), [Forbin](proofs/forbin-size.md#best-case-bounds), [CreativeScript v2](proofs/creativescript-v2-best-case.md),
 [Dimensional](proofs/dimensional-best-case.md), [Eval and Underload](proofs/eval-underload-best-case.md), [Hot](proofs/hot-profile.md#best-case-bounds),
 [IEBEL and Quassaunt](proofs/quassaunt-iebel-best-case.md), [Kiss](proofs/kiss-profile.md#best-case-bounds),
 [Markont](proofs/markont-size.md#best-case-bounds), [Minsky Swap](proofs/minsky-swap-resources.md#best-case-bounds),
