@@ -162,5 +162,37 @@ $8n+23$ tree beats its $10n+21$ affine source.
 
 For workspace, exhaustive native runs over all tables and rows through
 three inputs give minima of 19, 20 and 22 bits. At three inputs
-`00000011` on row `000` attains 22. The workspace minimum beyond
-three inputs remains open.
+`00000011` on row `000` attains 22. For every $n\ge3$ the exact minimum is
+$14+b(8n+22)+b(n)$, where $b$ denotes bit length. Return the first
+input on row zero. The source has $8n+23$ characters. Its tape peaks
+at two bits when the ASCII padding sets scratch at $-1$. By printing
+time scratch is clear. The seven pending output bits cost eleven
+buffer bits, the carrier at 1 costs one, and the PC costs $b(8n+22)$.
+During reading the buffers need at most ten bits and the pointer at
+most two. The halted PC has the same width. The cursor costs $b(n)$.
+
+For $n\ge4$ every tree, gate or affine reader writes scratch at $-1$,
+forcing two tape bits. Before the eighth output each has consumed all
+inputs and executed seven outputs; its four buffer fields cost eleven
+bits (including the six-bit partial byte and three-bit occupancy).
+It suffices to place this last output at PC at least $8n+22$.
+
+With one retained input the positive tree has the first projection's
+suffix, and moving the retained read later only adds reader moves.
+Negation lengthens the suffix. With two or more, the reader already
+has seven moves, the printer ten commands plus at least three moves
+from the result to the carrier. The nonconstant flag-tree body has
+a bracket pair and a flip to write the fresh result for a one row.
+These give at least 23 characters beyond the reads, and the last
+output ends the tree. A gate reader has at least four retained bits,
+so its moves alone exceed 23 before any output. The affine layout
+uses two moves per byte, at least one six-character coefficient loop,
+and its final clear and printer, again giving the required PC.
+
+The popcount tape can cost only one bit on row zero, but its last
+output is at PC at least $2(8n+22)$. The $25n$ read commands, count
+walk of at least $2n$ moves and final printer suffice from four
+inputs. The extra PC bit pays for the smaller tape. A long constant
+sets $n$ distinct cells, prints at pointer $n$ and has its final
+output at PC at least $3n+20$. Here $b(8n+22)\le b(3n+20)+2$, and
+$n+b(n)\ge7$ covers the pointer and tape terms.

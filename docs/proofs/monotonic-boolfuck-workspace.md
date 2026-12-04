@@ -117,4 +117,34 @@ $n\ge2$ it distinguishes equal-weight rows, so it keeps its tree.
 
 Exhausting every table and row through three inputs gives workspace
 minima of 19, 22 and 24 bits respectively. Constant zero on row zero
-attains each. Beyond three inputs the workspace minimum remains open.
+attains each. For $n\ge4$ the exact minimum is $16+b(8n+18)+b(n)$ bits. Return
+the last input on row zero. Only cells 0 and 2 are set, costing
+three bits. The tree has $8n+19$ characters and its pointer stays
+between 0 and 3. Just before the final output, the PC costs $b(8n+18)$,
+the pointer at 3 costs two bits, and the buffers cost eleven. No state
+costs more: the halted PC has the same width, and reading uses at most
+ten buffer bits. The input cursor peaks at $b(n)$.
+
+Every tree sets cells 0 and 2 at its first test. Before the eighth
+output it has consumed all inputs, accumulated the eleven buffer bits
+and moved to a zero cell at coordinate at least 2: each leaf ends
+its high-bit suffix on or to the right of its entry, and the root
+final-bit handler ends at 3 or beyond. Without a fork, only the two
+signed last-input handlers are possible. The negative handler has a
+longer suffix and both finish at their last source character.
+
+At a fork taking the one arm sets the tested cell as well. If the
+first fork takes that arm, its extra tape bit covers any PC saving:
+the distinct read commands and seven preceding outputs already put
+the PC at or above $8n+7$, within one bit of $b(8n+18)$. If the
+first fork takes the zero arm instead, its entire one arm precedes
+the selected output in source, including eight other outputs. The
+seven first-test setup and reader commands, all $8n$ reads on the
+selected path and its first seven outputs then put the PC beyond
+$8n+18$.
+
+A constant sets cells 0 through $n-1$, costing at least $n+2$ bits
+for $n\ge4$. Its last output at pointer $n$ and PC at least $3n+18$
+costs eleven buffer bits. Since $b(8n+18)\le b(3n+18)+2$, these
+terms cover the tree minimum. Counted setup alone sets at least
+$(n+1)^2$ cells, already enough with the cursor throughout this range.
