@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 43–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 42–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -1172,6 +1172,49 @@ All are below the 2162-character lookup. The 26-mask witness attains
 570 bits. At 42 inputs the same ceilings exclude up to five masks
 (maximum 2103 versus 2160), at 41 up to four (2085 versus 2158),
 and at 39 up to three (2149 versus 2154).
+
+At 42 inputs the exact minimum is **555 bits**. In the 43-input
+low-node count, each ordinary depth-four child of an ordinary
+depth-five root costs at most 57 independently of its sibling.
+It is emitted tight, so neither of its depth-three operands needs
+to supply a group to a high body through this mask. If just one
+child is an ordinary depth-four mux, the other costs at most 50
+and the root costs at most $9+57+50+8=124$ before saving the
+outermost call. Two ordinary children already fit 127 after that
+saving. Two other children cost less. A unary or twin root,
+including the other twin sign if needed, costs at most
+$73+12+2\cdot10+22=127$. Thus 127 suffices per low node in every
+case. An exceptional flat AND saves at least $127-83=44$.
+
+For the mixed constant case ($K\le D-2$), bound each surviving high
+body at its own level. Let $r$ be the remaining number of high bits,
+including the current one. A path through an exposed high mux can
+use at most $r-1$ unary guards since the mux consumes a level.
+There are also at most $q+1$ guards per path. The body, including
+its long-group naming allowance, therefore costs at most
+$42+6\min(r-1,q+1)$ before the eight-character saving per high
+reference: this allows six mux characters, two fifteen-character
+operands, two delimiters and four for naming. Without a high mux,
+a loose low ending gives at most $38+3\min(r,q+1)$, which also fits.
+A single high reference or twin operand fits even after adding back
+its reference saving. For a short group the charge with both savings
+added back is at most 36.
+
+At width $w_r$ there are at most $w_r-[r\le q]$ surviving bodies.
+All but the entry need a high reference. Thus the first term in
+the 44-input high-body minimum can be replaced by
+$$8+\sum_{r=1}^7(w_r-[r\le q])\bigl(34+6\min(r-1,q+1)\bigr).$$
+Maximize the sum on the same feasible width paths as $H$ and $L$,
+adding the current level's summand at each transition. The other
+four mask cases keep their 44-input formulas with the smaller low
+charge and exceptional-node saving.
+
+With selector budget 43 the largest ceilings for $D=2,\ldots,11$
+are 1716, 1798, 1853, 1956, 2017, 2052, 2053, 2075, 2119 and
+2138. All are below the 2160-character lookup, and the 26-mask
+witness attains 555 bits. At 41 inputs the same calculation excludes
+up to seven masks (maximum 2152 versus 2158), and at 40 it excludes
+up to five (2123 versus 2156).
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
