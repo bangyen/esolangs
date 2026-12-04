@@ -121,7 +121,49 @@ For $n=1$ through 37, render those operations as a strip and compare
 with the three default short-bridge layouts, retaining the strip on
 an area tie. The strip wins throughout. At 38 the projection packs
 into 231 codels against the strip's 234 and executes 110 steps.
-The exact minimum there remains open.
+Constant zero attains the smaller minimum of 79 steps there, as shown below.
+
+A lane with at most seventeen movable codels (its horizontal run and
+outgoing turn) always fits at gap one on an intermediate row. Each
+movable codel faces at most one previously painted codel above it;
+that neighbor rules out only one of eighteen color translations. The
+landing touches its preceding pointer in a different color and white
+separates it from the movable run. Thus at least one phase fits.
+This gives the following exact execution minima:
+
+| Inputs | Minimum steps |
+| --- | --- |
+| 38 | 79 |
+| 45–54 | $2n+39$ |
+| 55–65 | $2n+44$ |
+| 66–77 | $2n+49$ |
+| 78–119, 265–266, 274–277, 280–283 | $2n+54$ |
+
+For unit-size families try each operation count $k=2n,\ldots,2n+53$.
+Longer programs already meet the triple-strip price. Use the three
+greedy layouts with the trailer. For each width $W$ and lane count $L$
+the area lies between $W(L+4)$ and $W(L+4+e)$, where $e$ counts
+intermediate runs whose length plus turn size (four east, six west)
+reaches eighteen. Only those lanes can require the second gap row.
+Keep a flat strip as a possibility if $3(k+2)$ is at most the least
+packed upper area. Keep a packed layout if its lower area is at most
+that upper bound and strictly below the flat area. The respective
+execution prices are $k+1$ and $k+4+5(L-1)$: packing adds the entry
+pop, trailer, halt and five transitions per short bridge.
+
+For plain lookups use the four $(S-2n,A-2n,H)$ triples above. At each
+budget $C$ the packed run executes at least
+$S-(H-2)/2+2+5(l(S,C)-1)$ steps, subtracting the extra codel for
+each size-two block. Its area is at most $C(2l(S+H,C)+2)$, or
+$C(l(S+H,C)+4)$ for $C\le21$: even a full intermediate run and
+turn then occupy at most seventeen codels. Keep the flat possibility
+only if $3(A+3)$ fits all three upper bounds. Its execution floor is
+$A-12+2$ since at most twelve codels are excess over the flat
+operation count (seven for the depth push, three for selector weights
+and two in the roll setup). Taking the least surviving floor across
+families and the triple strip gives the table. Constant zero at 38,
+the last-input projection at 45–77, and the four-selector triple strip
+in the remaining rows attain these floors.
 
 All runs write the successful-read count and input cursor, reaching
 $n$ and $2n-1$ respectively. On the projection's zero row the stack
