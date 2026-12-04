@@ -13,7 +13,7 @@ per input jumps to a ladder setting the child; it ships when shorter
 
 Size:
     O(T): one ``~`` per row pair; n=8 random 1847: 684 chars, n=10 random 1847:
-    2,343 chars, n=12 random 1847: 8,913 chars. Constants: n=8: 27/30
+    2,343 chars, n=12 random 1847: 8,913 chars. Constants: n=8: 20/23
     chars, two/five commands including the dump.
 
 Decisions:
@@ -65,12 +65,9 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     if constant:
         bit = int(truth_table[0])
         run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
-        tokens: list[TemplateToken] = [
-            "*+*~" if bit else "~",
-            *(run, "*") * (n - 1),
-            run,
-        ]
-        resolved = [3 * n + 1 + 3 * bit]
+        # The jump skips every run, so the runs need no separating swaps.
+        tokens: list[TemplateToken] = ["*+*~" if bit else "~", *(run,) * n]
+        resolved = [2 * n + 2 + 3 * bit]
     else:
         # Symmetric tables count inputs into n+1 rows instead of a binary index.
         symmetric = symmetric_lookup(input_weights(truth_table, n))

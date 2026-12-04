@@ -22,7 +22,12 @@ a minority-row program contains at least one $n$-letter row and $n$
 input slots; a counted program stores $n+1$ two-letter entries beside
 the slots. A positional lookup with $m$ essential inputs uses $2n-m$
 input and ignore-marker characters plus $2\cdot2^m$ table characters.
-In each case the fixed rules and separators bring the total above $2n+4$.
+The shared layout keeps those $2n-m$ characters and 53 of fixed
+`_UNARY` and `_DECODE` rules. A rule `/s/w/` multiplies a symbol's
+spelled length by at most $|w|\le2^{|w|}$, so a table and rules of $R$
+characters spell at most $2^R$; spelling $2\cdot2^m$ table characters
+needs $R\ge m+1$. In each case the fixed rules and separators bring the
+total above $2n+4$.
 
 ## Thue
 

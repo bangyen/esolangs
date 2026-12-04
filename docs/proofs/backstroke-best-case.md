@@ -3,8 +3,8 @@
 Constant zero on the all-zero row attains all three minima at every
 $n\ge1$: $22n+7$ characters, two steps and two written bits.
 
-Both layouts emit one input permutation and two routers per physical
-input. The input costs nine characters, and even the identity router
+All three layouts, the shared-subtable diagram included, emit one input
+permutation and at least two routers per physical input. The input costs nine characters, and even the identity router
 `[(0)]` costs five. Counting the three separators before the next
 group or table entry gives at least 22 characters per input. Every
 layout ends with at least one entry, of length seven for zero or nine

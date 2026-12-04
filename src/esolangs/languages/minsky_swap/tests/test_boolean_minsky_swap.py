@@ -203,10 +203,10 @@ def _check_constant_templates() -> None:
                     assert esolangs.read_answer("Minsky Swap", io.getvalue()) == bit
                     assert (
                         written.bits
-                        == (3 * n + 3 * int(bit)).bit_length() + 3 * int(bit) + 1
+                        == (2 * n + 1 + 3 * int(bit)).bit_length() + 3 * int(bit) + 1
                     )
                 assert len(sizes) == 1
-    assert three_input_corpus_size("Minsky Swap") == 12533
+    assert three_input_corpus_size("Minsky Swap") == 12528
 
 
 def _without_diagram() -> contextlib.AbstractContextManager[object]:

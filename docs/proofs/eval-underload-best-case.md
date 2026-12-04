@@ -19,7 +19,9 @@ The ordered, counted and two-stack lookups execute at least two commands
 per input slot before any conditional skip, push table entries, print and
 complete the frame. Each contains at least $2n+2$ characters. The frame
 alone includes at least $8(2n+2)$ source bits and the final cursor, so
-even this component exceeds the constant's total workspace.
+even this component exceeds the constant's total workspace. The diagram
+pushes the $n$ inputs and spends at least three commands per read, with
+at least one read per input, so the same bounds hold for it.
 
 ## Underload
 
