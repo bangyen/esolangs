@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 48–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 47–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -882,6 +882,47 @@ $L\le200,194,186,177$ for $D=2,3,4,5$. The same five rows have maxima
 2003, 2099, 2132, 2025 and 2156 over these four mask counts.
 All are below 2170 characters, so saving the bit requires six or
 seven distinct masks.
+
+At 47 inputs the exact minimum is **634 bits**. After pooling the
+two-input groups, one nonconstant low node costs at most 177 across
+both signs. In the chosen spelling at least one of its at most seven
+remaining group occurrences is outermost, so at most six replacement
+calls appear inside their bodies. This gives $111+6\cdot4+7\cdot6=177$
+if there is a group, and zero otherwise. Only an arithmetic twin
+requires an additional body for its opposite sign. Its unary root
+costs at most twelve beyond one four-input child, reducing the 111
+to $12+51=63$. The saving covers the extra body and naming charge
+of 22. The shared bottom groups still cost at most 160 in total.
+
+Write $P=2n+17$ for the reads, separator and NOT prefix. A normalized
+tight five-input operand costs at most fifteen **including** its call.
+Thus an ordinary edge already allowing four characters for a call
+needs at most eleven more if it reaches a low node. For a twin's
+operand the explicit group, literal, negation or remainder also fits
+in fifteen. When seven characters are allowed per edge, at most eight
+more suffice at a low node. For zero-mask guard chains, at most two
+edges can come from a branching root. Those edges have at most six
+selector levels left, and all other outgoing branch edges have at
+most five. Including the entry chain, the total number of guards
+after contraction is bounded by
+$$G(B,U)=\min(7,U)+\min(2,2B)\min(6,U)+\max(0,2B-2)\min(5,U).$$
+
+For $D=6,7$ the width recurrence gives $(H,L)=(20,164),(17,143)$
+as upper bounds. Substitution in the five cases gives:
+
+| Mask case | Diagram ceiling | Six masks | Seven masks |
+| --- | --- | ---: | ---: |
+| Nonconstant, no complements | $P+23H+11(H+1)+177D+160$ | 2024 | 2099 |
+| Nonconstant, with complements | $P+32H+8(H+1)+177(D-1)+160$ | 1964 | 2021 |
+| A constant, $K\le D-2$ | $P+8+6L+8H+177(D-2)+160$ | 2131 | 2158 |
+| All-one, $K=D-1$ | $P+8+\max_{0\le q\le7}(H-q)(3q+47)+177(D-1)+160$ | 2118 | 2141 |
+| Zero, $K=D-1$ | $P+\max_{0\le B\le H}[15B+4(2B+1)+11(B+1)+3G(B,H-B)]+177(D-1)+160$ | 2146 | 2131 |
+
+All are below the 2170-character lookup. The 26-mask witness attains
+634 bits. At 46 inputs, for $D=2,3,4,5$, budget 35 gives
+$H\le26,25,24,23$ and $L\le214,207,200,192$, respectively.
+The five rows then peak at 1947, 1905, 2144, 2106 and 2159
+characters, below 2168. Saving the bit there requires six to eight masks.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
