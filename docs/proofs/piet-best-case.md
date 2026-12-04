@@ -44,6 +44,49 @@ $2n+40+2m+\lceil2^m/3\rceil$ steps. The four-input witness attains
 it exactly, proving $2n+54$ is also the minimum within triple strips.
 Native runs at 4, 38 and 100 inputs take 62, 130 and 254 steps.
 
+**From 611 inputs the global execution minimum is $2n+54$.** It
+suffices to exclude flat strips from the other generator families
+and price the turns on their winning packed layouts.
+
+Let $A$ be the original flat operation sequence's sum of block sizes
+and $S$ the packed sum including its trailer. The flat area exceeds
+$3A$. For linear families every block has size one. For a plain lookup
+at most three inputs are essential, so only its depth push can exceed
+two. Rebuilding a push of four or eight by doubling adds at most three
+codels. The packed builder minimizes over the candidates after expansion
+and adds three trailer codels. Hence $2n+3\le S\le A+6$.
+
+Take the candidate with column budget $C=\lfloor\sqrt S\rfloor+13$.
+Its width is at most $C$. A nonfinal eastward run ends at or beyond
+$C-6$ and a nonfinal westward run ends at or before column nine:
+the fit check can leave at most two codels unused. Thus westward runs
+start at or beyond $C-5$ and eastward runs start at or before seven.
+Each nonfinal lane holds at least $C-14$ codels, giving at most
+$L=1+\lfloor(S-1)/(C-14)\rfloor$ lanes.
+
+An intermediate lane fits at vertical gap two regardless of its colors.
+Only the landing at the previous corner occupies the intervening row.
+Its top touches the preceding pointer block, which changes color on
+entry to the landing. At the new row, the landing and the run are
+separated by white, including the extra landing tip after a westward
+turn. All run and turn boundaries change color by construction.
+At the final gap of three the upward halt tip also clears the previous
+lane. The first lane is at row one and the halt extends one row below
+the last, giving height at most $2L+2$.
+
+For $1225\le S<4096$, direct integer substitution gives
+$C(2L+2)<3(S-6)$ throughout. For $S\ge4096$, $C\ge77$,
+$C/(C-14)\le77/63$ and $4C\le S/10$. Thus
+$C(2L+2)\le2SC/(C-14)+4C<3(S-6)$ there too.
+At $n\ge611$ this candidate beats the flat area, so the default
+selects a packed layout. Every candidate's budget is at most $C$,
+so every packed winner needs at least $S/C\ge15$ lanes
+($S/(\sqrt S+13)$ increases from $1225/48$).
+Four turn operations per lane change already add at least 56 steps
+to the $2n$ original-operation floor. The four-input triple strip
+therefore wins globally. At 611 inputs the native last-input packed
+raster takes 1,381 steps and the triple strip takes 1,276.
+
 For $n=1$ through 37, render those operations as a strip and compare
 with the three default short-bridge layouts, retaining the strip on
 an area tie. The strip wins throughout. At 38 the projection packs
