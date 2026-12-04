@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-10,921 through 25,884 inputs.
+10,921 through 25,870 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -327,3 +327,38 @@ Thus even the longest placement loses throughout. For 10,921 through
 193,184 characters there and every decision suffix plus normalization
 costs at most $263+5$ (using the six-digit node address upper bound).
 The single-word packed length already exceeds 251,500 at 10,921.
+
+Two-word lookups attain the next fourteen minima. Let $F_2$ price the
+two-word image with literals (27, 26), including its cursors and fetch
+peak. In this range both payload addresses and their successors have
+18 bits. The five retained reads and entry add 26 bits, and fetching
+either word adds another 34. With literal widths summing to $k$, every
+row therefore costs at least $F_2+k-10$. Taking the word of smaller
+width attains this floor for the witnesses below: its width is at most
+eight and its output term is below the fetch term of 17. Four or more
+words add at least two five-bit payload cells and another retained
+guard destination. The constant and tree floors exceed these prices.
+
+| Inputs | Minimum bits | Literals in table order |
+| --- | --- | --- |
+| 25,871 | $F_2+7$ | 462, 216 |
+| 25,872–25,875 | $F_2+6$ | 121, 406 |
+| 25,876 | $F_2+5$ | 255, 90 |
+| 25,877–25,881 | $F_2+4$ | 90, 89 |
+| 25,882–25,883 | $F_2+3$ | 90, 51 |
+| 25,884 | $F_2+2$ | 90, 27 |
+
+Enumerate ordered dictionary literals $u,v$ with $b(u)+b(v)\le17$,
+where $b(x)$ denotes bit length. Concatenate their reversed dictionary
+windows and require five essential inputs, the generator's condition
+for a two-word candidate. Place these last to maximize tree length.
+Count decision-node characters with separators and subtract the decimal
+widths of both literals. Normalization is common to all five-input
+projections. For width sums 10 through 17 the maximum scores are
+183, 194, 227, 238, 271, 275, 304 and 309. The first two are attained
+by (27, 26) and (52, 27); the remaining witnesses appear in the table.
+Comparing their emitted lengths gives first strict tree defeats at
+25,891, 25,889, 25,884, 25,882, 25,877, 25,876, 25,872 and 25,871,
+respectively, within the interval 25,870–25,891. The packed length adds
+twelve characters per input and the tree adds at least fifteen, as in
+the single-word comparison. Larger width sums exceed every listed price.
