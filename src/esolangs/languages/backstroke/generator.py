@@ -93,10 +93,14 @@ def _routed(
 
 
 def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
-    """Space-separate the instructions; with ``width``, wrap lines between them."""
+    """Space-separate the instructions; with ``width``, wrap lines at spaces.
+
+    A wrapped layout may break inside an instruction: the interpreter
+    splits a body on any whitespace, and B_0 alone is about T/2 indices.
+    """
     parts: list[str | InputSlot] = []
     line = 0
-    for unit in _units(truth_table):
+    for unit in _atoms(truth_table) if width else _units(truth_table):
         size = sum(len(u) for u in unit)
         if line:
             gap = "\n" if width and line + 1 + size > width else " "
@@ -107,13 +111,24 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     return layout_fragments(tuple(parts))
 
 
+def _atoms(truth_table: str) -> list[tuple[str | InputSlot, ...]]:
+    """The instructions split at their inner spaces; a slot's stays whole."""
+    atoms: list[tuple[str | InputSlot, ...]] = []
+    for unit in _units(truth_table):
+        if len(unit) == 1 and isinstance(unit[0], str):
+            atoms += [(word,) for word in unit[0].split(" ")]
+        else:
+            atoms.append(unit)
+    return atoms
+
+
 def backstroke_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
     return _layout(request.table)
 
 
 def backstroke_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarest layout: one closed-form line width over the instructions."""
+    """The squarest layout: one closed-form line width over the words."""
     request.template_source()  # balancing contract: plain text raises TypeError
-    sizes = ["x" * sum(map(len, unit)) for unit in _units(request.table)]
+    sizes = ["x" * sum(map(len, unit)) for unit in _atoms(request.table)]
     return _layout(request.table, balanced_token_width(sizes, " "))
