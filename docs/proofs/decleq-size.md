@@ -226,5 +226,31 @@ as in $P_1$. A multiword layout retains at least five inputs; a
 single-word layout retains four and still holds the ignored byte.
 Thus every packed row meets the displayed floor. For $P_1$ the fetch
 dominates both later dictionary addresses (literal 22), and the tree
-length bound ensures the generator selects the packed image. Where
-$L(C)<L(P_1)$ beyond 10,911 the workspace minimum remains open.
+length bound ensures the generator selects the packed image. The same minimum holds whenever another single word of minimum bit
+width wins its own tree race.
+
+In particular, use `1111111101111111` on the last four inputs. All four
+are essential, so the ordinary tree races a single packed word. Literal
+26 costs the same five bits as 22, and moving the read destinations
+preserves both packed prices. At 25,906 inputs the emitted tree and packed
+candidates cost 430,812 and 430,803 characters respectively. Through
+50,000 inputs the packed length grows by exactly twelve per added
+input: the ignored read costs twelve characters including its separator,
+and all relocated decoder addresses retain six digits. The tree adds a
+read with at least five digits in each address. Its aligned header
+cannot shrink, and moving the four selectors and branch targets forward
+cannot shorten any existing field. Hence the packed candidate keeps
+winning throughout this interval and attains the workspace floor.
+Beyond 50,000 inputs the packed candidate is shorter than the constant.
+Put $k=\mathrm{digits}(3n+7)\ge6$. Switching every read destination to
+cell 4 saves $n(k-1)$ characters. Moving the fall-through addresses
+forward by 65,556 shifts the stride-three sequence by 21,852 terms.
+Cancel the overlap. The last 21,852 addresses have at most $k+1$ digits
+each, while the first 21,852 average at least four (all but the first
+333 have at least four digits and more than 999 have five).
+The dictionary and entry cost fewer than 131,120 characters. The four
+retained destinations and the remaining decoder, directory, word and exit
+have fewer than 200 fields, each costing at most $k+3$ with separator.
+Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
+$50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
+10,912 through 25,905 inputs.
