@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 39–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 39–53 inputs are proved below.
 
 At 39 inputs the initial bounds are 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -1547,3 +1547,54 @@ extra location bit, the last-digit floor is
 $486+7+6+147+18+72+1=737$ bits since $R\ge250$.
 Taking any one side adds a pending AND location of at least seven
 bits. The 32-bit product exception only increases this floor.
+
+At 53 inputs the exact minimum is **730 bits**. Sharpen the
+fully normalized low-group bound. A depth-$k$ group exposing an
+ordinary mux has six mux characters, two delimiters and two tight
+operands of length at most $3(k-1)$ each. With $g$ leading unary
+guards the mux depth falls by at least $g$, while those guards add
+at most $3g$. Including four for long-group naming gives
+$6k+6-3g$. A short group plus naming costs at most twenty. A chain
+ending in a literal, call or twin sum also saves at least three
+against $6k+6$ for $k=4,5$: the sum has one literal or explicitly
+grouped operand, costs at most twelve before naming, and each
+leading guard costs at most three.
+
+Pair each mask with its first half. Their depth-five and depth-four
+allowances are 36 and 30. At least three characters can be saved
+from this pair. A missing or unary-rooted depth-five group, or a
+twin there, already gives that saving. For a grouped ordinary mux
+use the actual first half of the representative that supplies its
+body. If that tight operand fits six, it saves six against twelve.
+Otherwise it is a flat AND chain. Its depth-four group is absent
+or unary-rooted, giving the saving there. Charging a first half per
+mask permits this discount even when different masks share it:
+duplicating the half's charge bounds its single actual body.
+The first byte costs at most 24 as before. Together the mask,
+first half and first byte therefore cost at most $87D$.
+
+In one forty-value interval the upper half is fixed unless the
+interval crosses a multiple of $2^{16}$. With a fixed half, the
+second byte has at most two values and the last two bytes are fixed:
+the upper half and three later byte groups cost at most
+$30+4\cdot24=126$. Across a half boundary the second byte is zero
+or 255, both constant. The consecutive upper halves have at most
+three nonconstant bytes between them: if the third byte wraps,
+it too is zero or 255. This gives $2\cdot30+3\cdot24=132$.
+
+Let $t$ be the number of distinct five-digit prefixes. Charge $t-1$
+additional packed nodes, with $t\le p\le40t$. A five-digit prefix
+spans 1600 consecutive mask values, still shorter than $2^{16}$.
+The upper halves and their bytes again cost at most 132 per such
+prefix. The second byte costs at most $2\cdot24$ per six-digit
+prefix. Thus the low groups cost at most
+$$87D+\min(132p,132t+48p).$$
+In the preceding width recurrence require that selector nodes,
+$D$ mask calls and $p+t-2$ additional prefix nodes fit budget
+162, with $D\le40p$. Use the lesser of this low-group charge and
+the earlier 113-character charge per nonconstant mask. The ceiling
+without a constant is 6875. With a constant the ceilings for
+$q=0,\ldots,8$ are 7032, 7108, 7145, 7183, 7195, 7155, 7085,
+6973 and 6797. All are below 7216, ruling out every $R\le255$.
+The twelve-variable witness on row zero attains 730 bits; its
+2182-character lookup beats the 2397-character diagram.
