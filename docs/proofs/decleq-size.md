@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-10,921 through 25,870 inputs.
+10,921 through 25,864 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -362,3 +362,22 @@ Comparing their emitted lengths gives first strict tree defeats at
 respectively, within the interval 25,870–25,891. The packed length adds
 twelve characters per input and the tree adds at least fifteen, as in
 the single-word comparison. Larger width sums exceed every listed price.
+
+For two words let $z=\min(u,v)$. Every row costs at least $F_2$ plus
+$b(u)+b(v)-10+\max(0,b(z-16)+b(z-17)-18)$: even at offset 15 the
+output term can exceed the 17-bit fetch term. Enumerating width sums
+through 22 suffices for premiums through 12. At premiums 8 through 12
+the maximum scores are 314, 314, 338, 343 and 348 respectively.
+At 25,865 through 25,870 inputs the tree-minus-packed margins for
+(216, 406), score 309, are −35, −31, −20, −16, −12 and −1.
+The first strictly winning score gives the following minima. In each
+case selecting the smaller literal keeps the output term within the
+fetch peak even at offset zero. Four or more words already add at
+least 25 initial bits over the two-word floor before any literal premium.
+
+| Inputs | Minimum bits | Literals in table order |
+| --- | --- | --- |
+| 25,865 | $F_2+12$ | 5724, 406 |
+| 25,866 | $F_2+11$ | 390, 2684 |
+| 25,867–25,869 | $F_2+10$ | 390, 1365 |
+| 25,870 | $F_2+8$ | 408, 406 |
