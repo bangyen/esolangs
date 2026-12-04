@@ -180,6 +180,35 @@ arity. It is $6n+6$ through 37, then 231 at 38, 240 at 39 and 242
 from 40 through 44. At 39 the strip wins again, so the execution
 floor of 79 steps is attained there as well.
 
+For $45\le n\le286$ the following integer formula gives the exact
+minimum area. Set $A=6n+6$. For each $2n\le k\le A-3$ price the
+$k$ unit blocks and trailer as above: for each of the three budgets
+multiply the actual greedy width by three for one lane or $L+4$
+otherwise. Minimize over budgets and $k$, taking the smallest minimizing
+$k$ for the witness. The resulting areas include 264 codels at 45
+inputs, 405 at 92 and 925 at 286.
+
+To check the other families, strips cost at least $A$. For a packed
+plain lookup use each of the four $S-2n$ values above and its three
+budgets $C$. Add perfect lane capacities ($C-6$ first, then alternating
+$C-10,C-9$) until their sum reaches $S$; call the count $L_0$.
+Every such lookup fills multiple lanes. Its first rejection precedes
+the trailer, so the first eastward run misses at most one codel and
+its turn gives width at least $C-1$. The area is therefore at least
+$(C-1)(L_0+4)$. Direct substitution across the 242 arities gives
+both this floor and the strip floor at least the unit-block minimum.
+
+For attainment put $d=k-2n$ (at most 15 here). If $d=0$, project one
+bit. Otherwise take the conjunction of $2d$ consecutive inputs,
+negating the first $d$. Its direct product costs $k$ operations;
+summing the opposite polarity needs one additional NOT. Ignored
+positions cost one read/pop pair each. Try placing the retained block
+last, then after $g$ ignored inputs for $0\le g\le19$ that fit.
+Render the default area race and take the first layout reaching the
+formula. These placements attain it throughout the interval, including
+color collisions in the packed renderer. Executing the attaining
+rasters on row zero prints zero at every arity.
+
 Through 37 inputs and at 39 inputs minimum workspace is
 $b(2n+1)+3+b(2n-1)+b(n)$ bits, where $b$ is bit length. In addition
 to the two input counters, every run writes the halt flag. A flat
