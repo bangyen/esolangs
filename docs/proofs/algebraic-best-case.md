@@ -1525,3 +1525,25 @@ $B\ge155$. At budget 162 the same calculation excludes $p\ge11$
 A 729-bit lookup at 53 inputs now requires $248\le R\le255$
 and at most ten distinct six-digit prefixes. At 54 inputs a
 742-bit lookup requires $250\le R\le494$.
+
+At 53 inputs a 729-bit row also restricts the selected 32-bit mask
+$u$, in packed integer order. Write $2^{32}+u=40x+j$, $0\le j<40$,
+and count zero as one bit. The last-digit descent has no spare bits:
+the enclosing locations each need nine, the top two selector
+locations each need eight and the remaining seven each need at
+least seven. Relative to 729 the digit contributes
+$$2(b(x)-27)+2(b(40x)-33)+b(j)-1.$$
+The two copies of $x$ and the two copies of the product are live
+together, and the digit definition has site $j$. If the product
+fits 32 bits, it equals $2^{32}-16$ and $j\ge16$, so the excess
+is at least two. Otherwise every summand is nonnegative.
+Consequently $107374183\le x<2^{27}$ and $j\in\{0,1\}$.
+Only 53,687,090 mask values qualify. The seven deeper selector
+locations must all be below 128.
+
+At 54 inputs every row improving on 744 bits must likewise take the
+zero side at all nine selectors. Even omitting the second selector's
+extra location bit, the last-digit floor is
+$486+7+6+147+18+72+1=737$ bits since $R\ge250$.
+Taking any one side adds a pending AND location of at least seven
+bits. The 32-bit product exception only increases this floor.
