@@ -416,6 +416,42 @@ $125+13(9+6)+27(20+4)+273+2(212+6)+30\cdot12=2037$ characters,
 below 2180. Thus a remaining contender has an all-one mask or a
 complementary pair.
 
+A complementary pair with no constant mask also loses. The low masks
+use at most two diagram nodes up to complementation: equal halves
+collapse, and complementary child pairs intern as opposite signs of
+one node. Every high residual is nonconstant. Its surviving node is
+an ordinary mux or an arithmetic twin. Below the root an ordinary mux
+is always grouped: an AND operand is tight, and the twin explicitly
+groups its positive ordinary operand under addition. Negation already
+groups the mux. A twin has one parenthesized sum and a trailing `%2`.
+Mark these high groups. There are at most thirteen: a mux has the
+same group in either sign, and the two sums of a twin represent its
+two different residuals. Allow twelve characters per high body and
+three per edge for a sign or remainder.
+
+A five-input low expression now costs at most 143 characters. At two
+inputs distinct nonconstant children are complementary literals, so
+even the signed twin costs at most ten characters. At each further
+level a two-child mux adds at most nine characters; a unary or twin
+adds at most twelve to one child. This gives 29, 67 and 143.
+For each low node, mark the first group in each spelling as before,
+including grouping supplied by a high twin. At most two distinct
+groups are marked per node: an AND can occur flat or grouped, an OR
+or ordinary mux is grouped at the boundary, and a twin has two sum
+spellings. A literal needs none. The low node's children are emitted
+identically in either sign and boundary context; only its outer
+group changes. Thus eighteen groups per node cover the previous
+fifteen-group bound and all outer variants. Each marked body fits in
+143 characters: external grouping of a flat AND costs two but the
+unary root uses at most five characters plus its four-input child.
+
+With at most four marked low bodies and 36 low definitions, the
+shared spelling costs at most
+$125+13(12+6)+26(20+4+3)+4(143+6)+36\cdot12=2089$ characters.
+Together the exclusions require a constant mask in every 713-bit
+contender. If the all-one mask is absent, the other two masks must
+be nonconstant complements.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
