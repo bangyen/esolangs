@@ -6,9 +6,9 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 ## Best-case generator bounds
 
 [1-866-025-4037](proofs/phone-profile.md#best-case-bounds),
-[6-5](proofs/6-5-best-case.md),
+[6-5](proofs/6-5-best-case.md), [BFStack](proofs/bfstack-best-case.md),
 [Blindfolded Arithmetic, Chicken and Fargo](proofs/whole-input-best-case.md), [CreativeScript v2](proofs/creativescript-v2-best-case.md),
-[Hot](proofs/hot-profile.md#best-case-bounds),
+[Dimensional](proofs/dimensional-best-case.md), [Hot](proofs/hot-profile.md#best-case-bounds),
 [Q-BAL](proofs/q-bal-best-case.md), [Sonata](proofs/sonata-best-case.md),
 [Super SNUSP](proofs/super-snusp-best-case.md) and [Whitespace](proofs/whitespace-best-case.md)
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
