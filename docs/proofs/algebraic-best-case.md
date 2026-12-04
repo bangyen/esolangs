@@ -137,4 +137,32 @@ of length $2(n-7)+2$, so wins this comparison throughout. The full
 lookup has at least $2^{n-\lfloor\log_2(4n)\rfloor}$ mask literals
 and is longer still. Rendering that winning projected lookup and
 executing row zero yields frame peaks from 107 through 143 in
-increments of six. Exact workspace beyond 33 inputs remains open.
+increments of six.
+
+For $34\le n\le37$ the exact minimum is $9n+b(2n-1)+151$ bits.
+A diagram or a lookup with at most seven retained inputs already
+uses at least 151 frame and line bits on the initial descent: at 34
+inputs the preceding seven-input floor reaches 151, and every further
+ignored AND increases it.
+
+For $8\le m\le12$ the decimal mask offset is $3\cdot2^{32}$.
+The extractor therefore costs at least $3\cdot34+34=136$ frame bits.
+The projected caller's root location needs at least seven bits:
+its descendants include the $2(n-m)+1$ ignored-prefix nodes, the $m$
+retained names, four index additions, four products, the power, the
+literal two and the call. The caller thus costs at least thirteen bits,
+and the line cursor costs two. For $13\le m\le15$ the packed mask
+can save three bits across the three copies of x. Its forty digit
+definitions precede F, raising F's site alone from one bit to six.
+The caller's root still needs seven bits by the same descendant count.
+For $m\ge16$, the three copies of the mask already exceed 151 bits.
+
+A ten-input table attains the floor on row zero at all four arities.
+Take the 32-bit blocks `2265b1f5`, `91b7584a`, `d8f16adf` in hex
+(most significant bit first), numbered from zero. Concatenate them
+in the order `01011121001011202112020100022012` and ignore the
+leading $n-10$ inputs. Before padding, the ordered diagram has 574
+characters and the lookup has 562; the lookup still wins after
+adding the ignored prefix as above. Each execution peaks at 149
+frame bits. Including the line, globals and input cursor gives
+464, 473, 482 and 491 bits. Exact workspace beyond 37 inputs remains open.
