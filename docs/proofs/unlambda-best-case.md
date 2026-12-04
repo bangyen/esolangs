@@ -56,4 +56,21 @@ s to its argument costs another 22 transitions through exit. These last
 one and e receives the argument before it can be applied. Character one
 discards that inner s and cannot take its exit. Thus the exiting path
 costs at least $13n+61$, which meets the constant floor for $n\le59$.
-The exact minimum beyond 59 inputs remains open.
+The leading coefficient is exactly 13. For $n\ge7$, repeat the word
+`10100010` to fill the table and run row zero. At seven inputs the
+generator repeats the word sixteen times. Native execution reads seven
+zeros, prints one and exits on transition 256. From transition one to
+exit, the root argument frame stays on the stack and never receives a
+returned value.
+
+Each further input duplicates the whole table. The new root has equal
+halves. Its four-level sharing window lies entirely in the equal-half
+prefix, where the generator counts each child once. No share qualifies,
+so the source inserts exactly one OPEN inside the outer application.
+Entering its operand costs thirteen transitions. The remaining run
+sees the same seven-input body and unread suffix; its first read
+overwrites the current character. Only the pending outer frames differ,
+and exit discards them before inspecting them. Induction gives
+$256+13(n-7)=13n+165$ steps. Together the witnesses give the upper
+bound $\min(14n+2,13n+165)$ for $n\ge7$, hence a best case of
+$13n+O(1)$. The exact minimum beyond 59 inputs remains open.
