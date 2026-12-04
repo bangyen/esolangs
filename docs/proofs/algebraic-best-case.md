@@ -648,7 +648,83 @@ removes it. The resulting ceilings are:
 
 | Inputs | 39 | 40–41 | 42 | 43–44 | 45 | 46 | 47 | 48–49 | 50 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Maximum possible distinct masks | 13 | 12 | 11 | 10 | 9 | 8 | 7 | 6 | 5 |
+| Selector-count ceiling | 13 | 12 | 11 | 10 | 9 | 8 | 7 | 6 | 5 |
+
+At 50 inputs five masks cannot save the remaining bit. Backtracking
+the seven-stage recurrence for $F_7(5)+5=27$ gives the unique OR
+widths $1,2,2,2,2,2,3$. Each level uses one AND except the last,
+which uses two. Its three zero-side masks and two one-side masks
+are all distinct. Grouping this level with the low inputs gives
+three nonconstant six-input functions. The sixth selector's common
+one-child selects one of these three functions regardless of the
+earlier inputs. Thus each of the two sixth-level selectors combines
+that function with a different one (three children must occur).
+Their outputs are nonconstant and cannot be complements, since
+they agree when the sixth bit is set. Every preceding surviving
+mux is consequently ordinary.
+
+If the three six-input functions have no complementary pair, all
+eleven high muxes are ordinary and unnegated, costing at most eight
+guard and punctuation characters apiece. Sharpen the six-input body
+bound to 279. At two inputs only parity and its complement can
+exceed eight characters: a unary guard, signed literal child and
+outer negation with parentheses cost at most eight. In an ordinary
+three-input mux the two children therefore cost at most $10+8$;
+equal children collapse and complementary children use a twin.
+The three-input maximum is at most $9+10+8=27$, and subsequent
+levels give 63, 135 and 279. A tight six-input shell has at most
+seventeen characters outside its first group: each of at most five
+flat guards costs three, and a literal, negation or remainder costs
+at most two. At most twelve edges leave the high muxes for low
+functions, as at 51 inputs. The diagram costs at most
+$125+11(8+6)+22\cdot4+12\cdot17+3(279+6)+93\cdot8=2170$.
+
+If two six-input functions are complementary, there are only two
+low nodes up to sign. A sixth-level twin can use only the paired
+node as its operand. Its two signs and the twin's explicit grouping
+require at most two marked bodies as in the 52-input twin argument.
+The unpaired node is always emitted tight and needs at most one.
+There are at most $2(31+3)=68$ low groups. Each of at most eleven
+high bodies costs at most twelve characters before naming; there are
+at most 22 edges and at most twelve reach low nodes (a twin has just
+one operand). The earlier six-input estimates give a ceiling of
+$125+11(12+6)+22(4+3)+12\cdot20+3(295+6)+68\cdot8=2164$.
+Both ceilings are below the 2176-character lookup. Thus 681 bits
+at 50 inputs requires at most four masks.
+
+Two masks cannot attain 681 bits either. The high OR limit is
+$H=18$, since two literals and at least seven ANDs use nine of the
+27 available nodes. Reusing the 51-input bounds with the
+eight-character definition allowance gives these diagram ceilings:
+
+| Two masks | Character ceiling at 50 inputs |
+| --- | ---: |
+| Nonconstant, no complements | $125+15H+2H(15+4)+2\cdot149+30\cdot8=1617$ |
+| Nonconstant complements | $125+18H+2H(15+4+3)+2\cdot149+18\cdot8=1683$ |
+| Zero and a nonconstant mask | $125+15H+(2H+1)(15+4)+3\cdot171+149+15\cdot8=1880$ |
+| All-one and a nonconstant mask | $125+H(21+\max(9+2\cdot19,41)+6)+3\cdot149+16\cdot8=2032$ |
+
+Here $(2B+1)U\le171$ for $B+U\le18$. Two constant masks again
+drop all five low variables. Thus only three or four masks remain.
+
+For $D=3,4$ let $H=20-D$ be the high OR limit. With no constant
+mask there are at most $2H$ edges and at most $H+1$ reach the low
+nodes: every other high body needs an incoming edge. The sharper
+five-input body bound is 135. With no complementary pair the ceiling
+is $125+15H+8H+15(H+1)+(141+15\cdot8)D$. With a pair there are at
+most $D-1$ low nodes up to sign, giving a ceiling of
+$125+18H+14H+15(H+1)+(2\cdot141+18\cdot8)(D-1)$. Both are below
+2176 at either mask count (the latter reaches 2170 at four masks).
+
+A zero mask without complements again gives only unary AND chains
+between branching bodies. Contract those chains: among the $2B+1$
+edges including the entry, $B$ are needed to reach the $B$ branch
+bodies. Only $B+1$ can require a low shell. With $B+U\le H$ the
+bound is $125+15H+4(2H+1)+15(H+1)+3(2B+1)U+(141+15\cdot8)(D-1)$.
+The guard factor is at most 153 for $H=17$ and 136 for $H=16$,
+giving at most 1771 and 1943 characters respectively.
+Thus a remaining lookup must have an all-one mask, or zero and a
+nonconstant complementary pair.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
