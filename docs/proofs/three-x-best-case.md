@@ -213,6 +213,65 @@ additional bits, and an ignored read forces ten binding bits.
 With six or more essential reads the payload alone costs at least
 128 bits, exceeding the witness throughout this interval.
 
+At 210 through 215 inputs the exact minima are 114, 115, 116, 116,
+117 and 118 bits. The following five-essential-input words attain them
+on row zero after padding on the left.
+
+| Inputs | Ones | Word |
+| --- | ---: | --- |
+| 210 | 17 | `01101001101110011011100110011000` |
+| 211 | 16 | `01101001101110011001100010010110` |
+| 212–213 | 15 | `01101001101110011001100010001001` |
+| 214 | 14 | `01101001100110001001100010010110` |
+| 215 | 13 | `01101001100110001001100010001001` |
+
+To bound all five-input trees, fix key lengths 10, 10, 7, 7, 4 in
+depth order and one for the result. Frequency ordering and sharing
+can only shorten the plain tree. The root must split into distinct
+16-row halves. Enumerate the 65,536 possible halves separately.
+Price the left with incoming result one and the right with incoming
+result zero, one or unknown, as returned by the left. A constant costs
+zero if unchanged, otherwise six to write zero or three to write one.
+A projection costs three plus its key length and leaves an unknown
+result. Equal halves cost one copy. For a split add its key, two
+opening characters, and one closing character if the right child
+closed a guard or four otherwise. The two child results merge to their
+common value or unknown. The root's right half uses the same closing
+rule. Include five reads, five 20-character scales, five two-character
+stores with their keys, and the nine-character output.
+
+For each ones count and intermediate result, retain the two longest
+distinct halves on each side (including the root closing cost on the
+right). This suffices because each left half excludes only itself on
+the right. For total ones counts 1 through 31, subtract the lookup
+length from the largest combined price $P$ and compute
+$5+\lfloor(P-\mathrm{lookup}-1)/2\rfloor$. These upper limits on the
+last winning arity are, in order,
+
+```
+78 112 136 158 172 186 198 211 212 214 215 215 215 214 213 211
+210 209 209 207 203 198 194 189 178 167 153 139 120 98 70
+```
+
+The five-input payload and guard floors above now give the displayed
+minima; every surviving five-input lookup has a ten-bit instruction
+cursor throughout 210–215. No five-input lookup can win from 216 onward.
+
+At 216 through 356 inputs the minimum is
+$175+\operatorname{bl}(3n+186)+\operatorname{bl}(2n-1)$ bits.
+Concatenate the 211-input and 210-input witness words in that order
+to obtain the essential six-input table. Its tree and lookup have
+905 and 204 characters before padding; at 356 the prices are 1,255
+and 1,254. The 33 ones encode as zeros, giving $33\cdot2+31\cdot3=159$
+payload bits. As above, skipping all guards adds six operand bits,
+and the two bindings cost ten. Entering a guard also pays at least
+six bits beyond the payload. Among six-input tables with $j$ ones,
+the payload costs $192-j$ for $j<34$ and $128+j$ otherwise. Only
+$j=33$ reaches 159 bits, always at the witness length. Another payload
+can save at most one instruction-cursor bit, since only the 64 entries
+and decoder vary. Seven essential reads already cost at least 256
+payload bits, and trees cost at least $2n$ bits.
+
 For all arities the minimum workspace is $\Theta(n)$. A constant gives
 the linear upper bound. Trees retain or bind every input, giving the
 $2n$ floor above. For a winning lookup with $m$ essential inputs, it
@@ -240,5 +299,5 @@ $2n<18\,2^m+m(23+3m)+9$. The lookup needs at least $2\,2^m$
 workspace bits, so a workspace minimizer using a lookup has
 $m=O(\log(n+1))$ by comparison with the constant. Substitution gives
 a workspace floor of $2n/9-O(\log^2(n+1))$ bits. Trees and constants
-already meet this floor. The exact minimum beyond 209 inputs remains
+already meet this floor. The exact minimum beyond 356 inputs remains
 open.
