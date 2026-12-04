@@ -5,7 +5,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the 3 scaling bounds still labelled `at most`.
+Close the 2 scaling bounds still labelled `at most`.
 
 For each open row, prove the maximum across its stated arity range and
 run a witness that attains it in each regime.

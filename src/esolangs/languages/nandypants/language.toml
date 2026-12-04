@@ -8,9 +8,8 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "the first bit of each input byte is read into b and branched on, the other seven are discarded at the head of the next block; equal subtables share one block, laid out in topological chains so every jump is a forward odd label, and a constant subtable reads its remaining bits and prints the answer byte"
-
-definitions = ["S = [label-chain character ceiling](nandypants-size.md)"]
+qualification = "shared chains read and dispatch one bit at a time; from five inputs a competing layout stores the input bits, selects a shared suffix word by backward label and prints at a forward label"
+definitions = ["F = [full word-bank price](nandypants-size.md); E = longest run; V = written workspace"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 85 }
@@ -62,6 +61,27 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 1355
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+
+[ablations.word_banks]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1355, unit = "chars" }
+budget = 15
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "One-hot selector flags share a suffix decoder across prefix banks. Frequency-ranked even labels shorten common words. On the 16-input matching witness the chains use 143,490 characters and the banks 45,784."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
@@ -83,22 +103,29 @@ cases = [
     { through = 1, expression = "29" },
     { through = 2, expression = "40" },
     { through = 3, expression = "52" },
-    { expression = "12n + 16" },
+    { through = 4, expression = "64" },
+    { expression = "E" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.nandypants.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 6]
+arities = [1, 2, 3, 4, 5, 7, 8]
 first = 1
 unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-expression = "bl(R-1) + bl(n) + 16 - C"
-source_terms = { names = ["R", "C"], provider = "esolangs.languages.nandypants.proof_formulas:workspace_terms" }
+cases = [
+    { through = 1, expression = "23" },
+    { through = 3, expression = "25" },
+    { through = 4, expression = "27" },
+    { expression = "V" },
+]
+source_terms = { names = ["V"], provider = "esolangs.languages.nandypants.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: R tokens, C marks the constant prefix" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 cases = [
@@ -106,14 +133,14 @@ cases = [
     { through = 2, expression = "74" },
     { through = 3, expression = "120" },
     { through = 4, expression = "176" },
-    { expression = "S" },
+    { expression = "F" },
 ]
-source_terms = { names = ["S"], provider = "esolangs.languages.nandypants.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
+source_terms = { names = ["F"], provider = "esolangs.languages.nandypants.proof_formulas:scaling_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact n≤4, additive gap O(T/n) thereafter" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

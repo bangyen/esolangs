@@ -1,11 +1,149 @@
-# Nandypants source characters
+# Nandypants worst-case source size
 
-Exhausting all truth tables at one through four inputs gives 50, 74, 120
-and 176 characters. From five inputs the label-chain ceiling exceeds the
-true maximum by at most $O(2^n/n)$ characters. The exact leading term
-depends on where the diagram first contains every possible subtable.
+The maxima at one through four inputs are 50, 74, 120 and 176 characters
+by exhaustive emission. From five inputs the maximum is the full
+uniform word-bank price $F$ below.
 
-## Charging a layer
+## The word banks
+
+Let $T=2^n$. Take the largest $s$ with $w=2^s$ and $w+2s\le n$.
+Set $k=\min(3,\lfloor(n-s-1)/2\rfloor)$, $h=n-k-s$, $q=2^k$,
+$G=2^h$, $M=qG=T/w$ and $c=2^w$. Tape B stores the low bit of
+each input byte in order, with a one sentinel just before the suffix.
+Reading the seven junk bits into the next cell leaves it zero.
+The first $k$ bits mark exactly one of $q$ flags on A. The next $h$
+bits choose one of $G$ banks by forward odd labels. The bank scans
+the flags over the B sentinel: exactly one backward even jump fires.
+Its destination decodes the final $s$ bits. At each level the current B
+bit selects a half-word; equal halves use the blank neighbor of the A flag
+to set B to one and jump unconditionally. At the bottom the two printers
+use odd labels, and a diagonal steps to the blank B cell past the input.
+Both printers enter with A one and B zero. Each prints the selected ASCII byte.
+
+Every even name has one definition. At the top level its other uses are
+the occurrences of that word among the $M$ entries. At a complete lower
+level of $a$ words each is a jump target $2a-1$ times: the next
+level has all $a^2$ pairs and a diagonal needs only one jump.
+Assign even names $0,2,\ldots$ in decreasing order of occurrences.
+An exchange of two names proves this minimizes their total digit cost.
+
+A complete alphabet with uniform top frequencies maximizes that minimum.
+To see this, retain its label slots, including the slots of absent words.
+Assign the most frequent top words to the shortest top slots. Their
+weighted digit sum is at most the uniform sum, since frequencies and
+widths are oppositely ordered and the total frequency is fixed.
+All lower words have at most their complete incoming count, and an absent
+word has no definition. Reassigning all names optimally can only save more.
+Fixed syntax and separators also peak in the complete decoder: every
+fork and bank remains, and each absent word removes its body and boundary.
+
+[The price formula](../../src/esolangs/languages/nandypants/proof_formulas.py)
+sums decimal widths across each cut. There are $q+G-2$ prefix and selector
+forks, each with one move and two occurrences of its odd label starting at 9.
+Setup costs $10n+6$, selector leaves cost $q(q+4)$, the join costs two,
+and bank moves cost $G(q+2)$. At a level of $a^2$ words, bodies contribute
+$2a^2+2a$ fixed characters above the bottom (two extra on diagonals).
+At the bottom the four bodies have two moves each and six one-digit
+printer operands. Add both printers and the spaces: one per fork, one per
+word definition and three more at the root and printer boundaries.
+Counting each numeric token once gives the corresponding maximum $R$ in
+tokens. Constructing the banks costs $O(T)$: even sorting $O(c)$ words of
+up to $w$ bits takes $O(cw^2)\subseteq O(T)$ by the choice of $s$.
+
+If $m\ge5$ inputs are essential and $m<n$, a third candidate uses their
+$m$-input banks. It consumes each omitted byte with eight reads in the
+next free B cell; the final junk bit clears it before reuse. The full
+bank candidate still bounds the winning source. In the matching witnesses
+the upper subtrees are distinct, every mixed pair has unequal words,
+and every word occurs. Thus all input positions are essential.
+
+## A witness for both layouts
+
+Take the matching table constructed below. At the largest complete width
+$2^H$ it contains every word equally often. Since $s\le H$, the same
+holds for its aligned $w$-bit words. XORing every such word with one
+fixed mask permutes both alphabets and preserves the matching order and
+upper tree. These permutations give the execution and workspace witnesses.
+
+Write $C=2^{2^H}$ and $P=T/(2\cdot2^H)$. The chains contain $P-1$
+upper forks, $P$ distinct pair blocks and $C-2$ nonconstant words.
+These use eight reads each except for seven saved at the root; add five
+setup characters and the two twelve-character printers. The upper forks
+each need a jump and its distinct target definition. For $P=C/2$ the
+pair blocks likewise have unique children, so at least $P-2$ further
+jump/definition pairs survive the two constant words.
+
+Otherwise $P\ge C$. No internal word is ready before the last matching.
+Each chain reaches at most one pair block, hence at least $P-C/2-1$
+labeled heads precede the first internal word. At least $2P-4P/C-C/2$
+mixed jumps reach internal words: the two constants occur $4P/C$ times
+and at most $C/2$ edges fall through. All $C-2$ internal words need
+definitions. Their label width is at least that of $2(P-C/2-1)+1$.
+
+[The finite comparison](../../src/esolangs/languages/nandypants/tests/test_banks.py)
+prices these occurrences and exceeds $F$ at each $n=7,\ldots,1024$.
+At five and six inputs the native public generator attains 217 and 291
+characters on all three matching witnesses.
+
+For $n\ge1025$, $w\ge512$, $q=8$, $c\le T/w^2$ and $n/w<2.05$
+by maximality of $s$. There are fewer than $1.01c$ decoder words. Every
+even label has at most $d=.302w+2$ digits. Each definition, body and
+separator costs at most $3d+6$. Each odd fork costs at most $2(.302n+1)+2$
+characters since its label is below $T$. Thus
+$$F\le 11n+200+(G+6)(.604n+4)+10G+Md+1.01c(3d+6)<.48T.$$
+For the chain put $A=\log_{10} P>.297n$. Summing $\log_{10}i$ by
+integration gives at least $(P-1)(A-1)$ digits in $P-1$ distinct names,
+and at least $(P-2)(A-1)$ in $P-2$ names. For $P\ge C$, at least
+$1.998P$ mixed occurrences have labels at least $P-1$. Either case gives
+more than $3.99P(A-2)>.58T$ digits alone, using $T\le2nP$. The banks
+therefore win on the witnesses in every regime.
+
+## Commands and workspace
+
+Setup takes $10n+6$ commands. Selector $i$ costs
+$2k+k-\operatorname{popcount}(i)+2i+7$, including setting the flag and
+joining the prefix root. Each zero adds a definition visit; there are at
+most $q-1-i$ zeros. The last selector maximizes this price and takes all
+$2q+2$ bank commands. The all-zero prefix visits all $3h$ commands.
+A higher suffix diagonal costs six including its definition, any other
+pair at most five. The bottom pair costs at most five. The zero printer
+takes fifteen commands including both end labels. The total maximum is
+$$E=10n+2k+4q+3h+6s+27.$$
+Use the last selector, zero prefix and all-one suffix. XOR the selected
+word to the repeated pair 10: every higher pair is diagonal, the last bit
+takes the longer bottom path and prints zero. The chain ceiling $12n+16$
+is smaller. Through four inputs the prior chain maxima are 29, 40, 52 and 64.
+
+Write $b(x)=\max(1,\operatorname{bitlength}(x))$. B writes only cells
+$0,\ldots,n+1$. The all-one input fills them simultaneously on the last
+byte's junk bits. A writes at most zero and one flag, with maximum index
+$q+1$. The input cursor peaks at $n$. During preload the four buffered
+I/O fields cost at most ten bits and the A pointer is zero. In traversal
+they cost four bits, covering the temporary extra bit when the A pointer
+visits $q+2$. During printing they cost at most eleven: outgoing 49 and
+seven used bits, plus two zero input fields. The pointers cost at most
+$b(q+1)+b(n+1)$. The last pending bit has PC at most $R-2$ because the
+end label follows it; empty buffers cover the later PC increase.
+Set the last word to all ones by XOR. The all-one row takes the bottom
+diagonal to the last printer and attains every component peak. Thus
+$$V=b(R-2)+2b(q+1)+b(n+1)+12+\sum_{i=0}^{n+1}b(i)+b(n).$$
+When chains win, their token count is at most their source size, at most
+$F\le(n+2)R$ by the largest bank label and its optional space.
+Their workspace is at most $b(R-2)+b(2(n+2))+b(n)+16$, below $V$.
+Projection adds $8(n-m)$ commands to an $m$-input bank.
+As $n$ increments, $s,k,h$ never decrease and at most one of them grows.
+Thus $E$ grows by at least ten per input. The full token count also grows
+by at least ten: the setup adds ten, and all fork, bank and decoder
+counts are nondecreasing (there are always $M$ top references and each
+additional decoder level adds its own body and child references).
+Projected pointers and tape extents fit the full bound, even if an omitted
+input reads into the final scratch cell. Through four inputs the chain formula is $b(r-1)+b(n)+16-C_0$ for
+$r$ tokens, where $C_0$ marks a constant prefix. The source maxima
+bound $r$, and their witnesses have 49, 71, 111 and 154 tokens.
+This gives exact workspace maxima of 23, 25, 25 and 27 bits.
+
+## Shared-chain size ceiling
+
 
 Let $x$ be the number of nonconstant parents and $y$ the number of
 nonconstant children in the next layer. Assign each child to its last
