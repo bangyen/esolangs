@@ -1319,6 +1319,16 @@ witness attains 525 bits. At 39 inputs this calculation also
 excludes two through six masks (maximum 2149) and thirteen masks
 (maximum 2152), leaving seven through twelve for a 509-bit lookup.
 
+At 39 inputs seven masks also lose. Order the $B$ zero-mask branch
+bodies by increasing selector depth, starting with index $j=1$.
+A binary selector tree has at most $2^{k+1}-1$ positions through
+depth $k$, so body $j$ has depth at least $\lfloor\log_2 j\rfloor$,
+even after sharing. Its two outgoing chains each have at most
+$\min(6-\lfloor\log_2 j\rfloor,q+1,H-B)$ guards. Summing this
+allowance over branches in the zero-mask ceiling gives 2114 at
+seven masks. The other four ceilings are 1900, 1990, 2118 and 2130.
+All five fall below 2154, leaving eight through twelve masks.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
