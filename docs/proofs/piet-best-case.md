@@ -621,3 +621,32 @@ The all-payload floor and final-lane witnesses now match at 256–258,
 264–270 and 277–281 inputs; they differ by one bit at the other
 fifteen arities through 285. Native runs use 36 bits at 256 and
 37 bits at 265, 270 and 278 inputs.
+
+**At 45 through 105 inputs the exact workspace minimum is**
+$$17+b(2n-1)+b(n).$$
+In this range every linear payload satisfies $93\le t\le3n+7\le322$.
+The retained reads replace ignored pops with at most one combine each.
+A literal product adds at most one NOT per input; a majority adds at
+most $n$ threshold operations, three final comparison operations and
+an optional NOT before output. The trailer costs three codels.
+
+Apply the intermediate-lane area ceiling above with
+$C=\max(18,\lfloor\sqrt t\rfloor+j)$. Its minimum over the three
+budgets is strictly below $3(t-1)$ at every integer payload from 92
+through 323. Thus all linear winners pack. The fourth turn precedes
+output throughout, giving the five-bit stack floor. A packed plain
+lookup already needs eleven stack bits, two direction bits and a halt
+bit; its first eastward corner alone charges at least four position
+bits. Flat lookups likewise exceed the claimed price by the strip and
+stack floors.
+
+For each $n$ minimize $B(t,C)$ for $2n+3\le t\le3n+7$ over all three
+budgets with the same minimum width of eighteen. This minimum is nine
+at every arity in the range. Running the emitted last-input
+projection on row zero attains the floor at all 61 arities. The runs use 30, 31, 32 and 32 bits at
+45, 64, 85 and 105 inputs.
+
+For the preceding five arities, the same area comparison leaves flat
+linear candidates only at payloads 83–85 and 89–91, subject to
+$t\ge2n+3$. The packed last-input witness uses 29 bits at 40–42
+inputs and 30 bits at 43–44.
