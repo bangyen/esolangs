@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 49–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 48–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -829,6 +829,59 @@ five-mask proof used only these facts about the grouped functions
 and the shared sixth-level one-child, so its ceilings of 2170 and
 2164 apply here too. Every ceiling is below the 2174-character
 lookup. The 26-mask witness attains 666 bits.
+
+At 48 inputs the exact minimum is **650 bits**. Pool all groups rooted
+at the final two inputs across the five-input masks. A nontrivial
+two-input node either joins two signed literals with AND or OR, or
+uses the arithmetic twin of the final literal. There are at most eight
+groups of the first kind (two signs per literal and two operators),
+each at most seven characters with parentheses. The four possible
+twin sums, from the operand's sign and the optional `+1`, have length
+at most eight. Signed or externally grouped uses have the same group
+interior. With naming, all bottom groups together cost at most
+$8(7+6)+4(8+6)=160$.
+
+Once these groups are calls, each two-input expression has length
+at most six: a flat signed-literal guard costs at most five, a
+negated call five and a call followed by `%2` six. The ordinary
+mux and twin recurrences now give lengths 21, 51 and 111 at depths
+three through five. There are at most seven group occurrences above
+the bottom two levels in one spelling. At depth three a second pair
+of parentheses around a twin operand belongs to the bottom levels;
+at depths four and five a twin adds at most two groups and has only
+one child, giving the successive group bounds 1, 3 and 7. As in
+the 50-input proof, summing the normalized bodies charges their raw
+spelling once and adds a call and naming allowance per group.
+Thus each low node costs at most $111+7(4+6)=181$ beyond the pooled
+groups. If both signs occur, allow a second twin sum at cost $16+6$,
+raising 181 to 203.
+
+For $D=2,3,4,5,6$ respectively, the width recurrence with budget 31
+gives $H\le22,21,20,19,17$ and $L\le187,180,172,161,143$ in the
+same order. The following ceilings include the pooled 160 characters.
+Here $B$ counts ordinary branching bodies and $q$ counts high
+levels with a constant residual, as in the 49-input argument.
+
+| Mask case | Diagram ceiling | Maximum over $D$ |
+| --- | --- | ---: |
+| Nonconstant, no complementary pair | $140+38H+181D+160$ | 2032 |
+| Nonconstant, with complementary pair | $140+47H+203(D-1)+160$ | 2114 |
+| A constant, with $K\le D-2$ | $133+6L+8H+203(D-2)+160$ | 2099 |
+| All-one, with $K=D-1$ | $133+\max_{0\le q\le7}(H-q)(3q+47)+181(D-1)+160$ | 1998 |
+| Zero, with $K=D-1$ | $125+\max_{0\le B\le H}[15B+4(2B+1)+14(B+1)+3(2B+1)(H-B)]+181(D-1)+160$ | 2029 |
+
+The first two rows count at most $2H$ high edges and $H+1$ low
+shells. Their high charges are respectively $125+15H+8H+15(H+1)$
+and $125+18H+14H+15(H+1)$. The remaining rows use the high bodies
+and constant guard chains already bounded at 49 inputs. Each ceiling
+is below the 2172-character projected lookup, and the 26-mask witness
+attains 650 bits.
+
+At 47 inputs, budget 33 gives $H\le24,23,22,21$ and
+$L\le200,194,186,177$ for $D=2,3,4,5$. The same five rows have maxima
+2003, 2099, 2132, 2025 and 2156 over these four mask counts.
+All are below 2170 characters, so saving the bit requires six or
+seven distinct masks.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
