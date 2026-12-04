@@ -54,13 +54,10 @@ minimize the sampled workspace. These rows cover both values of the
 tested bit. In a unary lookup every other byte is drained by eight
 unconditional pops or appended after the last branch. Its digits
 cost one bit each either way. Constant programs also have fixed control
-and queue lengths. The exact minimum beyond seventeen inputs remains open.
+and queue lengths.
 
-For all arities the minimum is $2\log_2 n+O(1)$ written bits.
-Every run consumes $n$ input characters and exits at the end of a
-source at least $n+8$ characters long. The input cursor and control
-pair therefore charge at least $b(n)+b(n+8)$ bits, where $b$ is bit
-length.
+From seventeen inputs onward the exact minimum is
+$22+b(9n+65)+b(n)$ bits, where $b$ is bit length.
 
 Use the last-input projection. For $n\ge2$ its tree reads the bytes
 in physical order and only tests the last input, two cells left of
@@ -72,9 +69,35 @@ cell zero. The two-input tree has 61 characters, giving $11n+39$.
 The one-essential-input lookup marks cell one, returns to zero, and
 drains each ignored byte with `,--------` before reading the last byte.
 Its marker and decoder cost 80 characters, giving $9n+71$ in total.
-Thus the lookup wins for $n\ge17$. During a drain the scratch queue
-holds at most eight bits, then empties. The decoder starts in the same
-queue state at every arity, and its pointer stays within cells zero
-through six. Only the instruction and input cursors can grow with $n$.
-They cost at most $b(9n+71)+b(n)$ bits plus the bounded pointer width,
-which matches the lower bound to an additive constant.
+Thus the lookup wins for $n\ge17$.
+
+Write $L=9n+71$. The decoder ends at cell six before `<<<.<<<.`.
+The latest instruction cursors at pointer widths three, two and one
+are respectively $L-6,L-3,L$. Thus the control peak is $b(L-6)+3$:
+the final six commands cross at most one width boundary. The input
+cursor costs $b(n)$ and the first print buffers one bit. Each leading
+drain starts and ends empty. On either last bit the queue peak is 18:
+at guard setup the byte at zero costs nine bits, the marker at one
+two, the result at three three and the guard at six four. The following
+branch consumes the guard and the low input bit, and any result flip
+uses at most one temporary extra bit. This gives the stated total.
+
+To compare other routes, every source has at least $n+8$ characters,
+so its control peak is at least $b(n+8)+1$. This can save at most six
+bits against the witness since $9n+65<16(n+8)$. The input cursor and
+partial output are common. The 32 queue bits already proved for a
+multi-input lookup therefore exclude it. Trees hold at least $9n$
+queue bits and constants accumulate $8(n-1)$ scratch bits.
+
+For a unary lookup let $t$ count ignored reads after the tested input.
+Those bytes are appended to cell six before printing, while cell zero
+still holds the seven-bit tail and cell three the one-bit result.
+For $t>0$ these queues cost at least $(8t+3)+8+3=8t+14$ bits. Two
+trailing bytes already outweigh any control saving. With one trailing
+byte the lookup saves at most eight characters: moving one read from
+a leading drain to the end saves eight, and the negated projection's
+decoder is two characters longer. At the same final walk its control
+peak is thus at least $b(L-14)+3$, saving at most one bit. Its 22
+queue bits exclude it too. With no trailing reads both polarities
+have the same marker and the same guard-setup queue floor; the longer
+negated decoder cannot lower the control peak.
