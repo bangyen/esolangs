@@ -11,6 +11,8 @@ admitted = 2026-10-27T11:07:52+00:00
 [proof_status]
 labels = ["tree"]
 qualification = "equal subtables share one block, reached by line-number jumps"
+evidence = "docs/proofs/iebel-size.md"
+definitions = ["B and J = [joint maxima for reads and jumps](iebel-size.md). D counts forced short-address digits."]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 90 }
@@ -81,12 +83,16 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-expression = "n + 274 + min(1,n-1)"
+cases = [
+    { through = 1, expression = "275" },
+    { expression = "271+bl(n)+bl(B+J+6)" },
+]
+source_terms = { names = ["B", "J"], provider = "esolangs.languages.iebel.tests.formulas:layout_counts" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # B and J are attained together. See docs/proofs/iebel-size.md.

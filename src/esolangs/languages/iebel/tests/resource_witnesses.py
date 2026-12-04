@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from itertools import islice
 
 from esolangs.generation.decision import saturated_residual_levels
-from esolangs.languages.iebel.tests.formulas import _claims
+from esolangs.languages.iebel.tests.formulas import _claims, layout_counts
 
 
 def numbered_blocks(n: int) -> tuple[str, int]:
@@ -85,4 +85,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 4:
         # The four distinct nibbles give a 208-character chain layout.
         return (*tables, "0001101101111101")
-    return (*tables, numbered_blocks(n)[0], jump_table(n))
+    joint = jump_table(n)
+    tables += (numbered_blocks(n)[0], joint)
+    counts = layout_counts(n, "")
+    if (counts["B"] + counts["J"] + 6).bit_count() == 1:
+        # Only a power-of-two halt address needs both bottom orientations.
+        tables += ("".join(str(int(bit) ^ (i % 2)) for i, bit in enumerate(joint)),)
+    return tables

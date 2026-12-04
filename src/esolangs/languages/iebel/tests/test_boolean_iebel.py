@@ -110,6 +110,23 @@ def test_read_and_jump_maxima_are_attained_together(n: int) -> None:
     )
 
 
+@pytest.mark.parametrize(("n", "peak"), [(7, 281), (12, 286)])
+def test_workspace_uses_the_actual_halt_address(n: int, peak: int) -> None:
+    from esolangs.languages.iebel.generator import iebel
+    from esolangs.languages.iebel.interpreter import _Machine
+    from esolangs.languages.iebel.tests.resource_witnesses import jump_table
+
+    table = jump_table(n)
+    program = iebel(table)
+    for row in (table.index("0"), table.index("1")):
+        io = ReadFirstIO(f"{row:0{n}b}", expected=n)
+        machine = _Machine(program, io)
+        written = WrittenState(machine.workspace_snapshot())
+        count_steps(machine, 3 * n + 2, written=written)
+        assert io.getvalue() == table[row]
+        assert written.bits == peak
+
+
 def test_jump_counts_cover_every_small_layout() -> None:
     from esolangs.languages.iebel.generator import iebel
     from esolangs.languages.iebel.tests.formulas import scaling_terms

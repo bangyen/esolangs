@@ -152,3 +152,31 @@ The separate numbered-word witness concatenates words 0 through $m-1$,
 with $m=T/w$ and $w$ the smallest power of two allowing $m\le2^w$.
 Its $m-1$ prefix decisions have distinct jump targets, giving the direct
 lower bound $12(m-1)+\sum_{i=2}^{m}\mathrm{digits}(i)$.
+
+## Worst written workspace
+
+A nonconstant program writes registers 1, 2 and 3, each holding a six-bit
+ASCII digit after the first read. The other 253 registers cost one bit
+each, so the register file peaks at 271 bits. At halt the input cursor
+is $n$ and the instruction cursor is the number of instructions. The
+constant route writes at most 266 register bits and has at most $n+2$
+instructions.
+
+For $n\ge3$ the exact maximum instruction count is $R=B+J+6$. The
+six instructions are setup, two prints and two halts. Take the joint
+read/jump witness above. All four bottom pairs occur. The two diagonals
+claim the two printers, so neither printer starts a chain. The last
+chain head and its path to the bottom layer depend only on the layers
+above it. If this chain ends above the bottom it ends in a jump and
+both halts remain. Otherwise, complement the output on every odd row
+if necessary. This permutes the four bottom pairs, preserving all
+higher edges and their order, and exchanges diagonal and off-diagonal
+pairs. The last chain can therefore end at an off-diagonal pair, whose
+two jumps retain both halts. At one input the longest program has seven
+instructions. At two inputs both the joint witness and the upper bound
+have a four-bit halt address.
+
+Thus the worst workspace is 275 bits at one input and
+$271+\mathrm{bl}(n)+\mathrm{bl}(B+J+6)$ thereafter. At seven inputs
+the 124-instruction witness reaches 281 bits. At twelve inputs the
+1,940-instruction witness reaches 286 bits.

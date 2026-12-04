@@ -43,7 +43,7 @@ def _head_discount(n: int, reads: int, jumps: int) -> int:
     return discount + extra
 
 
-def scaling_terms(n: int, _: str) -> dict[str, int]:
+def layout_counts(n: int, _: str) -> dict[str, int]:
     """Count saturated layers from the two output leaves to the root."""
     reads = jumps = 0
     children = 2
@@ -55,4 +55,10 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         jumps += 2 * parents - singletons - _claims(parents, children)
         reads += parents
         children = parents
-    return {"B": reads, "J": jumps, "D": _head_discount(n, reads, jumps)}
+    return {"B": reads, "J": jumps}
+
+
+def scaling_terms(n: int, program: str) -> dict[str, int]:
+    """Deduct the short addresses forced by early chain heads."""
+    counts = layout_counts(n, program)
+    return {**counts, "D": _head_discount(n, counts["B"], counts["J"])}
