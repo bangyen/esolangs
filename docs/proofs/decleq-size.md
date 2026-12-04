@@ -195,7 +195,7 @@ cutoff since even the packed dictionary exceeds that cutoff. The
 generator therefore emits the winning candidate.
 
 Constants also attain the exact workspace minimum above through
-10,911 inputs. In fact every tree meets the constant workspace floor
+10,920 inputs. In fact every tree meets the constant workspace floor
 for all $n\ge65$. Immediately after the reads, its $n$ distinct
 initially zero destination cells have each gained five bits. As for
 source length, sum the read-destination width savings over thresholds,
@@ -229,6 +229,14 @@ dominates both later dictionary addresses (literal 22), and the tree
 length bound ensures the generator selects the packed image. The same minimum holds whenever another single word of minimum bit
 width wins its own tree race.
 
+The packed floor also settles the nine arities immediately beyond
+10,911. Substituting $n=10912,\ldots,10920$ in the displayed workspace
+prices gives packed minus constant differences of 568, 558, 548, 538,
+528, 518, 508, 497 and 483 bits. Hence the constant wins throughout.
+At 10,921 its repeated read destination $3n+7$ crosses 32,768;
+the constant costs 349,652 bits and the packed floor drops below it
+at 339,201 bits.
+
 In particular, use `1111111101111111` on the last four inputs. All four
 are essential, so the ordinary tree races a single packed word. Literal
 26 costs the same five bits as 22, and moving the read destinations
@@ -253,4 +261,4 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-10,912 through 25,905 inputs.
+10,921 through 25,905 inputs.
