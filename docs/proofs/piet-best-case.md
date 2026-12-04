@@ -798,3 +798,16 @@ retain $l+4$ for $C\le21$. For all four lookup prices at every arity
 120–152 the least ceiling is strictly below $3(A+3)$. The packed
 step floor exceeds the triple-strip price throughout. The four-input
 triple witness attains $2n+54$ in native runs at all 33 arities.
+
+**Minimum execution is also $2n+54$ at 256–285 inputs.** Apply the
+preceding lookup ceiling to the same four prices for $153\le n\le285$.
+Subtract the least ceiling over the three budgets from $3(A+3)$:
+the smallest difference is 135 codels. Thus every plain lookup packs.
+The packed step floor above is at least $2n+107$ throughout.
+
+For packed linear programs only payloads $2n+3\le t\le2n+55$ can
+beat the triple witness. Minimizing $t+1+5(l(t,C)-1)$ over that range
+and the three budgets gives at least $2n+74$ throughout. At 256–285
+the workspace proof already excludes every flat linear program by
+area. The four-input triple witness takes $2n+54$ steps on row zero
+at each arity. At 153–255 only a flat linear winner can be faster.
