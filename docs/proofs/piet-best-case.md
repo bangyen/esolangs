@@ -408,13 +408,13 @@ apart from the input counters have bounded width.
 
 Workspace is exact on an unbounded set of arities. Put
 $q=\lfloor\sqrt{2n+3}\rfloor$ and $p=\lfloor\log_2 q\rfloor$.
-For $p\ge6$ and $2^p+5\le q\le2^{p+1}-13$ the minimum is
+For $p\ge5$ and $2^p+5\le q\le2^{p+1}-13$ the minimum is
 $$2b(q)+8+b(2n-1)+b(n)\quad\text{bits}.$$
 
 For any packed payload $S\ge2n+3$ write $u=\lfloor\sqrt S\rfloor$.
 The budget is at most $u+13$. Even at this widest budget the
-perfect-capacity calculation above gives $l(u^2,u+13)=u-3$,
-so $L\ge u-3$. On the last eastward turn the position bound
+perfect capacity $P(u-4,u+13)=u^2-13-\lfloor(u-4)/2\rfloor$
+is smaller than $S$, so $L\ge u-3$. On the last eastward turn the position bound
 above gives a row at least $L-2$ and a column at least $C-6\ge u-1$.
 Both coordinates there need at least $b(q)$ bits. Direction costs two
 bits and halt one.
@@ -422,7 +422,7 @@ bits and halt one.
 A packed linear program also needs five stack bits. At its fourth
 lane end, a west-to-east turn, the number of completed unit operations
 is $4C-35$, odd by the perfect-capacity formula. This end is well
-before the output: even $4C$ is smaller than $S-4$ for $u\ge69$.
+before the output: even $4C$ is smaller than $S-4$ for $u\ge37$.
 Until the first retained input the operations alternate reads and
 pops, so an odd boundary holds a value. Once an input is retained,
 the linear builders keep at least one stack entry until output.
@@ -437,12 +437,13 @@ charges together. Other flat strips lose the area race in this range.
 
 The last-input projection attains the formula on row zero. Each of its
 budgets is between $q+5$ and $q+13$. Perfect capacities give
-$P(q+7,q+5)>(q+1)^2$ for $q\ge69$, so even the narrowest budget
-needs at most $q+7$ lanes. Its width is at most $q+13$ and height at
-most $q+11$ by the gap-one proof. Coordinates start at zero, so both fit in
+$P(q+8,q+5)>(q+1)^2$ for $q\ge37$, so even the narrowest budget
+needs at most $q+8$ lanes. Its width is at most $q+13$ and height at
+most $q+12$ by the gap-one proof. Coordinates start at zero, so both fit in
 $b(q)$ bits throughout. At most one input bit is live under the turn
 operands, the trailer pair stays together and the chooser is fixed.
-Native row-zero runs give 47 bits at 2,379 inputs, 49 at 6,726 and
+The first band covers 683 through 1,350 inputs. Native row-zero runs
+give 41 bits at 683 inputs, 42 at 1,024 and 43 at 1,350. They give 47 bits at 2,379 inputs, 49 at 6,726 and
 53 at 8,850 ($q=69,115,133$).
 The intervals omit only a bounded number of square-root values around
 each power of two: through $n=N$ the omitted arities number
