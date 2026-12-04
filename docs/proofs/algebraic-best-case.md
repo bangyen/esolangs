@@ -538,6 +538,43 @@ default $A$ and the first bit's $B$: a third earlier label would
 require three ORs before the seventh level. Bits six and seven
 introduce $C$ and $D$. This leaves $2^4=16$ patterns up to renaming.
 
+These sixteen patterns also lose. After grouping the seventh selector
+with the low inputs, each of the three six-input functions is
+nonconstant, and all return $D$ when the seventh bit is set. No pair
+are complements. The first six levels thus have at most eleven
+ordinary muxes. With $B$ surviving muxes, at least $B-1$ outgoing
+edges reach other muxes, since each nonroot mux is reachable. At most
+$B+1\le12$ edges need a six-input shell; its cost outside the first
+group is at most $3(6-1)+3=18$. All 22 edges allow a four-character call.
+
+There are at most $4\cdot18+3\cdot2=78$ low groups: the four
+five-input nodes have at most eighteen each across signs and boundary
+contexts, and each sixth selector adds at most two. Inlining a real
+definition can save at most eight characters. Its header and newline
+cost at most six, its call at most four, and the definition omits the
+two parentheses of the inline group. Further references only reduce
+the saving because the rendered group is at least as long as a call.
+Consequently the diagram costs at most
+$125+11(9+6)+22\cdot4+12\cdot18+3(295+6)+78\cdot8=2121$ characters,
+below 2178. This rules out four masks.
+
+For three masks with an all-one mask and no complementary pair, the
+all-one argument at 52 inputs still gives at most one high body per
+selector: there is no constant-zero child or complemented high pair.
+There are at most fifteen high bodies. A tight low edge now costs at
+most $15+4=19$, and a loose low shell including calls costs at most 41.
+Each high body therefore costs at most $21+\max(9+2\cdot19,41)+6=74$
+including naming. For each of the two nonconstant masks, the first
+tight group costs at most 143, and the outermost loose groups together
+cost at most 143 because they are disjoint substrings of one expression.
+Allow three naming charges per mask and at most sixteen low groups per
+mask across both contexts. The diagram costs at most
+$125+15\cdot74+2(2\cdot143+3\cdot6)+32\cdot8=2099$ characters.
+
+Thus 697 bits requires exactly three masks including both a constant
+and a complementary pair. The pair is either zero and all-one, or
+two nonconstant masks alongside a single constant.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
