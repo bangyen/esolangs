@@ -321,6 +321,19 @@ selector bit to one chooses the same child regardless of the preceding
 selector bits at that level. The 26-mask witness instead has exact
 workspace 698 and 714 bits in the two cases.
 
+In the three-mask case at 52 inputs there are exactly 32 possible
+high-selector patterns up to mask renaming. With one common one-child
+per level, the mask depends only on the last high bit set, or on a
+default mask when all seven bits are zero. Label the default $A$ and
+the first bit's mask $B$; essentiality makes them distinct. Before each
+later bit, every mask already seen gives a distinct residual selector:
+zeroing the remaining bits recovers that mask. The thirteen-OR budget
+allows only two residuals at each of these six levels. Thus the next
+five bits each select $A$ or $B$, and only the seventh can introduce
+$C$. Conversely every one of the $2^5$ choices has thirteen selector
+ORs and seven ANDs, and every high bit is essential. The diagram must
+still lose the size comparison for such a lookup to be emitted.
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
