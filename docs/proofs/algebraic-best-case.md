@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 44–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 43–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -1114,6 +1114,64 @@ recurrence gives these ceilings over its feasible $q$:
 
 All are below the 2164-character projected lookup. The 26-mask
 witness attains 586 bits.
+
+At 43 inputs the exact minimum is **570 bits**. Keep the 80-character
+bottom pool. Normalize all high groups and all low groups above depth
+three. At depth three, normalize a group if a high body can use it
+directly as the outermost group of a low operand. Assign its body to
+one low operand exposing it; other occurrences need only a call.
+Here depth counts the input positions left, so groups at depth three
+cannot nest within each other.
+
+Every group the emitter actually names has at least two incoming
+references even with all groups normalized. Otherwise one parent
+contains it once. A named parent or the program entry emits that
+occurrence once. An unnamed repeated parent gives the child exactly
+its own copy count, and its larger raw length would pass the naming
+inequality whenever the child does. This rules out a named child
+with only one incoming reference. Normalizing only the selected
+groups preserves at least as many references as normalizing them all.
+
+Leave the remaining depth-three definitions in place while normalizing.
+If their rendered group including parentheses costs $s$ after
+bottom pooling, a definition and $c\ge2$ calls cost at most
+$s+4+4c$. Its charge per occurrence is at most $\max(s,12)$.
+Thus every unassigned depth-three expression fits twenty characters
+including its sign or remainder, by the depth-three spelling bound
+above. An inline occurrence already fits. Inlining such groups
+introduces no references to other depth-three bodies.
+
+If the low node branches by ordinary muxes at depth five and in both
+children at depth four, no depth-three body need be assigned to it:
+the two depth-four children are tight even when the root is loose.
+Each of the four terminal expressions therefore costs at most 20
+(or just a call and its sign if assigned elsewhere). Repeating the
+call-inclusive count gives $9+2\cdot20+8=57$ for a depth-four child
+and $9+2\cdot57+8=131$ for the root. A short wrapped mux still fits:
+at most fourteen raw characters and a sign, plus at most ten per
+group occurrence above the bottom pool, cover its groups and any
+short inlined group's surcharge. Saving the outermost call gives 127.
+
+For every other shape keep the depth-three ceiling of 28, which also
+covers a body assigned to that low operand. A nonbranching depth-four
+child costs at most $28+12+10=50$: the child bound already includes
+any parentheses explicitly supplied under addition (the same group
+as a signed or tight spelling), and the unary guard or twin adds only
+one group. A skipped level is cheaper still. With the other child
+costing at most 73, the ordinary root costs at most $9+50+73+8=140$.
+A short wrapped root again fits. A unary or twin root instead costs
+at most $73+12+2\cdot10$, with room for the second sum spelling's
+22 characters. Thus 136 per nonconstant low node covers every case.
+An exceptional flat AND still costs at most 83 by the four-input
+bound, saving at least 53.
+
+In the 44-input ceilings substitute 136 for 159 and 53 for 76.
+With selector budget 41, the maximum lengths for $D=2,\ldots,10$
+are 1733, 1833, 1927, 2015, 2061, 2107, 2107, 2087 and 2087.
+All are below the 2162-character lookup. The 26-mask witness attains
+570 bits. At 42 inputs the same ceilings exclude up to five masks
+(maximum 2103 versus 2160), at 41 up to four (2085 versus 2158),
+and at 39 up to three (2149 versus 2154).
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
