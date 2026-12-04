@@ -1449,3 +1449,41 @@ path. Thus a 727-bit witness needs $R\le238$, and a 728-bit
 witness needs $R\le239$. For 727 all seven deeper selector locations
 must also be below 128, since each additional location bit adds one
 to the same live frame.
+
+For fourteen retained inputs let $B=R+1-[2(n-14)+1]-9-6$.
+Removing the ignored prefix, nine selector names and six inner
+digit calls leaves this budget for selector ORs, selector ANDs
+and distinct outermost mask calls. A winning lookup requires
+$B\ge152$.
+
+To see this, take budget 151 and the nine high selector levels in
+order. Let $q$ count the final levels containing a constant residual
+and $c$ indicate membership in that suffix. Start at width one.
+For each transition $w\to t$ consider $2\le t\le2w-c$ and charge
+$w+\max(1,t-w+c,\lceil w/t\rceil)$ nodes: each distinct AND can
+pair with at most $t$ zero-children. Charge the final width $D$
+for the mask calls. The sums of the high widths and of the AND
+counts are each at least $D-1$, by summing $t-w\le w$ and
+$t-w\le a$ over transitions with $a$ ANDs. Thus $D\le51$.
+The high groups and at most ten groups per mask above the six
+pooled bottom groups fit in two-letter names (seven per spelling
+plus the outer variants as at 48 inputs).
+
+Use the mixed-case high-body bound at every level, allowing all
+signs and shapes. Its proof uses the constant suffix only to bound
+guard chains; the number of low masks enters separately. With $r$
+high levels remaining, add $(w-c)(26+6\min(r-1,q+1))$ to the
+diagram ceiling, using the incoming-reference saving at 39 inputs.
+For each width and cumulative node charge keep the largest sum.
+At the end add $113(D-[q>0])+229$: a nonempty constant suffix
+reaches a constant low mask, and 229 covers reads and NOT (125),
+entry (8), the root reference correction (16) and bottom groups
+(80). At budget 151 the maxima for $q=0,\ldots,8$ are
+7188, 7108, 7145, 7153, 7135, 7095, 7019, 6925 and 6777.
+All are below the 7216-character lookup at 53 inputs and the
+7218-character lookup at 54.
+
+Consequently $R\ge245$ at 53 inputs and $R\ge247$ at 54.
+The exact enclosing locations now give **729–730 bits at 53 inputs**
+and **742–744 bits at 54 inputs**. A 729-bit lookup needs
+$245\le R\le255$.
