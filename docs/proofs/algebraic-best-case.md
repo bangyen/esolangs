@@ -1329,6 +1329,20 @@ allowance over branches in the zero-mask ceiling gives 2114 at
 seven masks. The other four ceilings are 1900, 1990, 2118 and 2130.
 All five fall below 2154, leaving eight through twelve masks.
 
+At 39 inputs the zero-mask case with $K=D-1$ also loses for every
+remaining $D$. The $2B+1$ contracted edges reach all $B$ branch
+bodies and all $D-1$ nonconstant low masks, so $B\ge D-2$. Fix a
+guard level containing $u$ distinct unary bodies. Each such body
+follows a unique chain to one destination. At least $B+D-1-u$
+destinations therefore need an edge that skips this level. At most
+$B+2-D+u$ edges can carry a guard there. All guards occur in the
+last $q+1$ high levels, with at most $H-B$ distinct unary bodies
+in total. Cap the preceding guard count by $(q+1)(B+2-D)+H-B$.
+The zero-mask ceilings for eight through twelve masks become 2037,
+2062, 2090, 2118 and 2074, all below 2154. At eight masks only
+the mixed constant case remains, with $q=1$ or $2$ (ceilings 2183
+and 2181).
+
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
 Its zero-side child OR has index $R-1$. Only the two children of the
