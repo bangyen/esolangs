@@ -36,7 +36,27 @@ Minimum workspace at one, two and three inputs is respectively 13,
 all-zero row. For each of these arities, enumerate all $2^{2^n}$ tables,
 generate the default source and run every row to halt, sampling the
 declared workspace initially and after each step. The minima above
-cover all 8, 64 and 2048 table/row pairs respectively. For larger arities the minimum is $\Theta(\log n)$; its exact value
+cover all 8, 64 and 2048 table/row pairs respectively.
+
+At four and five inputs the exact minima are 25 and 27 bits. For the
+two constants and all $2n$ signed input projections, generate the
+default program and run every row. The last input attains both minima;
+the other programs use at least 28 and 29 bits respectively.
+
+Every remaining program either counts or executes a first tree split.
+Both normalize an ASCII byte by building 48: immediately before the
+last doubling the stack contains the byte and two copies of 24,
+costing 16 bits. The input cursor and turn add $b(n)+1$. The main
+pointer reaches at least $p$ and the idle pointer costs at least one
+bit, giving 25 bits at four inputs. At five inputs one more bit beyond
+this argument's 26 is required. A split below the root retains a zero
+from the preceding ignored input. A counted program or root split
+instead has a main line of at least 32 characters. Counting uses five
+nine-command reads. A root split retains at least 25 framing commands
+after both zero/add cancellations, and each child contains four reads
+and a print. The main pointer therefore costs at least six bits.
+
+For larger arities the minimum is $\Theta(\log n)$; its exact value
 remains open.
 
 Every run consumes all $n$ bytes, so the input cursor alone costs
