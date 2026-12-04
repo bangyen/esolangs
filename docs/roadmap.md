@@ -61,7 +61,9 @@ shrinks symmetric ones. Phase is additive within a round, so sharing
 needs a round per level: input copies of length 0 mod P re-appended at
 the front, the node a phase slot. Unbuilt, it is estimated at P^2 for P >= 2n + 2N
 node slots: 484 against 433 at n=8 even when levels share slots, and
-roughly 4,000 when they do not.
+roughly 4,000 when they do not. Levels share slots only when each child
+index is the same function at every level, a level-independent automaton
+that the counted route already covers for symmetric tables.
 
 ## Wiki intake
 
