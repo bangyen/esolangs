@@ -12,6 +12,33 @@ At larger mathematical arities the generator uses the diagram ceiling below.
 The cutoff comes from the guest's binary64 addressing. The proof beyond
 that cutoff prices source text only.
 
+## Beyond binary64 addressing
+
+For a 63-input counterexample, split the row into a 56-bit prefix $a$
+and a seven-bit suffix. Use the suffix to index the 128-bit word
+$2^{62}+a$, most significant bit first. All $2^{56}$ words are distinct
+and nonconstant, so the diagram starts with a complete breadth-first tree.
+Node $i$ (root zero) reads at line $2i+1$ and jumps at $2i+2$, counting
+from zero. Its children require offsets $2i+1$ and $2i+3$. At the first
+node of depth 52, input one requires $2^{53}+1$; the emitted
+`jump X*2+9007199254740991` moves $2^{53}$ lines and misses the read.
+A native replay supplying lines on demand printed one for row 1,024,
+whose suffix is zero and whose answer is zero. The same layout rule
+matched every emitted line of the 9- and 14-input controls.
+
+A universal linear command bound is impossible at unbounded arity.
+A finite binary64 jump moves fewer than $J=2^{1024}$ lines. In $s$
+commands the interpreter can inspect only $2Js+1$ line positions around
+the start. Its commands cannot observe the absolute start index. Each
+position takes at most $B=4001\cdot21$ bits to describe: 4,000 Unicode
+characters with padding and markers for an absent or overlong line.
+Longer lines error if visited. Thus these programs compute at most
+$2^{B(2Js+1)}$ different tables within $s$ commands. Supporting all
+$2^{2^n}$ tables requires $s\ge(2^n/B-1)/(2J)$ in the worst case.
+At $n=1053$ this already exceeds $2n+3$, and doubling the table at
+each further input preserves the inequality. The source-length ceiling
+below still counts the emitted diagram.
+
 ## Packed lookup
 
 The generator races the diagram against a lookup for six or more inputs.
