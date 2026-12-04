@@ -306,3 +306,45 @@ reach 744 bits. For these comparisons the thirteen-input prefix alone
 costs at least $24+S(n-13)$. At $m\ge16$ the packed printing-frame
 site adds five more bits to the 248-bit floor for $m\le31$, and the
 three-mask-copy floor applies above 31.
+
+At 51 and 52 inputs only a twelve-variable lookup can save the last
+bit. For fewer retained inputs an extra ignored AND covers that bit.
+For thirteen retained inputs the prefix costs at least $24+S(n-13)$;
+for fourteen or fifteen the digit floor is at least $224+8(m-13)+7$.
+The larger-mask extractor floor also suffices. In the twelve-variable
+lookup let $D$ count distinct mask literals. The outer OR index is at
+least $2(n-12)+1+12+11+7+13+D$, by the distinct-node count above.
+To stay below index 128 therefore requires $D\le5$ at 51 inputs and
+$D\le3$ at 52. At 52 inputs with three masks, all seven selector
+levels have exactly one distinct AND each. Thus setting any high
+selector bit to one chooses the same child regardless of the preceding
+selector bits at that level. The 26-mask witness instead has exact
+workspace 698 and 714 bits in the two cases.
+
+For the packed digits at 53–54 inputs, let $R$ be the printing
+frame's postorder index of the outermost **mask selector** OR.
+Its zero-side child OR has index $R-1$. Only the two children of the
+root occur at that selector level; essentiality of the root variable
+makes them distinct. Other levels test different variable names.
+Postorder therefore interns the zero-side OR immediately before the
+root OR. Both the F call and the printing frame's outer OR follow $R$.
+
+With $d=m-5$ high levels, the last digit's literal descent costs at
+least $147+2b(R)+8d$ frame bits. This charges nine fixed caller bits,
+27 for its value, a saved zero at the outer OR, both enclosing locations
+at $b(R)$ bits each, and seven location bits plus one guard or zero per
+selector. The callee costs at least 110: eight for its name, 27 for
+its local, four fixed bits, five for locations 4 and 3, and two copies
+of a 33-bit product. A 32-bit product saves two bits but its digit site
+then costs at least five bits as above. Add six line bits and the
+usual globals and input cursor.
+
+The top two selector locations increase this floor by at least
+$b(R)-7$ and $\min(7,b(R-1)-7)$. On the zero side use the exact child
+index. On the one side the extra pending AND costs at least seven
+location bits in addition to its saved guard. Consequently a
+fourteen-variable lookup improving 730 bits at 53 inputs must have
+$R<256$. To improve 744 bits at 54 inputs requires $R<513$ with
+fourteen variables or $R<129$ with fifteen. The fourteen-variable
+witness above has $R=904$ and $906$ respectively: native row-zero
+runs use 735 and 744 bits.
