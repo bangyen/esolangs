@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-10,921 through 25,864 inputs.
+11,793 through 25,864 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -381,3 +381,36 @@ least 25 initial bits over the two-word floor before any literal premium.
 | 25,866 | $F_2+11$ | 390, 2684 |
 | 25,867–25,869 | $F_2+10$ | 390, 1365 |
 | 25,870 | $F_2+8$ | 408, 406 |
+
+The constant workspace formula also wins from 10,921 through 11,792
+inputs. First exclude packed winners with at most fourteen retained
+inputs. At tree depth $d$ there are at most $2^d$ prefixes and only
+$2^{2^{14-d}}-2$ distinct nonconstant suffixes. Summing the smaller
+counts for $0\le d<14$ gives 2,317 decision nodes. Fewer essential
+inputs only reduce the bound. Each node costs at most 19 characters
+including separators, plus at most 11 for its fall-through jump.
+Read cells have five digits or fewer; even six cells per node leave
+all branch addresses below one million.
+
+For a reproducible length comparison, take the tree header with both
+END fields replaced by 999999 and count the actual read triples.
+Allow 14 characters per selector decrement, 30 for the two loop
+controls and 13 for the terminal triple, counting separators and
+subtracting the last one. Add $30\cdot2317$ for the nodes.
+Compare at each arity with the single-word length floor of 251,521
+at 10,921 inputs, adding $6+\mathrm{digits}(65556+3n)$ for each new
+read. Other packed fields have nondecreasing widths. The tree upper
+bound stays below the packed floor throughout; at 11,792 the lengths
+are 259,223 and 261,413 respectively.
+
+A packed winner therefore retains at least fifteen inputs. At 10,921
+inputs the fifteen-input layout with all 2,048 payload literals priced
+at 22 has 359,967 initial memory bits, first payload address 104,580
+and 106,631 cells. Adding inputs or retained selectors cannot shrink
+the old fields by the layout comparison above. Each new read adds at
+least $5+b(65556+3n)$ initial bits. Every row gains at least 76 bits
+from entry and the fifteen retained reads, and 32 more from the two
+live fetch addresses. Add the 17-bit PC and $b(n)$ cursor. Subtracting
+the constant formula gives a packed workspace surplus of 10,454 bits
+at 10,921, falling to two bits at 11,792. The constant witnesses use
+349,652 and 379,266 bits at those endpoints.
