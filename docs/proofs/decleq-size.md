@@ -477,3 +477,33 @@ still fits the all-22 packed length at each arity 12,312 through 12,364.
 At 12,364 the fifteen-input comparison has 16 characters to spare;
 larger layouts exceed the constant workspace. The endpoint constants
 use 396,946 and 398,714 bits.
+
+The constant minimum extends through 12,369 inputs. At fifteen
+retained inputs the byte level allows all 254 nonconstant bytes.
+For each such byte $s$ absent from the zero halves of the selected
+words, deduct ten characters. If $s$ occurs as a one half, its first
+visit there falls straight into its body, saving a ten-character
+jump previously charged to that word. Distinct bytes save distinct
+jumps. If $s$ never occurs, omit its byte node, previously charged
+at least $28-2\cdot4=20$ characters.
+
+For the fractional word bound let $A$ be the available bits, $c_v$
+and $V_v$ the preceding cost and value, and $\lambda=8/3$ characters
+per bit. The upper bound $\lambda A+\sum_v\max(0,V_v-\lambda c_v)$
+pays a deficit of $\max(0,\lambda c_v-V_v)$ for each selected word
+with negative net value. Thus for byte $s$ deduct the lesser of ten
+and the smallest deficit among words with zero half $s$. These word
+sets are disjoint. The zero half is the low byte of the integer
+word before dictionary lookup. The deductions total 168 characters.
+
+For $n=12365,\ldots,12369$, price the all-22 layout directly at
+each arity, with its actual decoder and directory fields. Use the
+five-digit tree header with END bounded by 99999 and the actual
+read and normalization triples on the last retained inputs.
+At fifteen retained inputs the corrected tree ceilings beat the
+packed length floors by at least 155, 120, 79, 44 and 9 characters,
+respectively (round the ceiling down to an integer). For five through
+fourteen retained inputs the preceding word bound already suffices;
+at sixteen the workspace floor exceeds the constant by at least
+13,598 bits and covers all larger layouts. The endpoint constant-zero
+runs attain 398,748 and 398,884 bits.
