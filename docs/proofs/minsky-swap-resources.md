@@ -60,3 +60,25 @@ the full-support length dominates. On the all-ones input the
 full-support pair witness holds index T/2−1 and scratch 2 at the
 same time. It writes the pointer, reaches the full command cursor,
 and sets the dump latch. The same witness attains 13 bits at n=4.
+
+## Best-case bounds
+
+Constant zero attains all three minima on every row. The compact source
+costs $3n+1+\operatorname{digits}(3n+1)$ characters. Execution takes
+one command followed by the post-halt dump. Workspace through the dump
+is $\operatorname{bitlength}(3n)+1$ bits.
+
+The command line begins with a zero-register jump, followed by $n$
+two-character setters separated by $n-1$ swaps. Its only operand,
+on the next line, is the one-based address $3n+1$. The jump skips all
+setters and leaves the cursor at $3n$. Only the cursor and dump flag
+change. Constant one adds three prefix commands and shifts its
+end target forward.
+
+Every cascade emits two setter characters per physical input. Every
+stage also has at least one control command, except the held input
+in the pair cascade, whose final swap covers it. Thus the command
+count $L$ is at least $3n$. Both cascades include a leaf jump to
+$L+1$, so the target line and newline cost at least
+$1+\operatorname{digits}(3n+1)$ characters. Every run executes an
+entry command, reaches a cursor at least $L$, and sets the dump flag.
