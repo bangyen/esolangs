@@ -23,7 +23,10 @@ Tubes, Minsky Swap, ///, Eval and Cyclic tag. For each, race a route
 that emits each distinct subtable once against the shipped build, ship it
 where it is smaller, and update the resource evidence in the same commit.
 Where the language cannot reach shared code in fewer cells than it saves,
-say why in the generator docstring.
+say why in the generator docstring. At n=6 and n=8 Bifunge emits the same
+size for narrow, sparse (2n ones), symmetric and random tables; Bitwise
+Cyclic Tag and Cyclic tag do so for all but symmetric tables, which their
+counted route already shrinks.
 
 ## Wiki intake
 
