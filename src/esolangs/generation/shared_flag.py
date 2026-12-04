@@ -179,6 +179,7 @@ class _FlagTree:
         self.pos = pos
         self.parts: list[str] = []
         self.count = 0
+        self.octets: dict[tuple[int, int], tuple[str, int, _Cost[int]]] = {}
         self.ids = subtree_ids(truth_table) if analysis is None else analysis.ids
         self.selected = {
             (depth, self.ids[depth][row >> (n - depth)]): i
@@ -211,12 +212,30 @@ class _FlagTree:
         start = self.count
         value = self.constant(i + 1, combo)
         if value is None:
+            # Only 256 eight-row residuals recur across the wide Qrain trees.
+            if self.n >= 6 and self.n - (i + 1) == 3:
+                return self.octet(i + 1, combo)
             return self.node(i + 1, combo)
         if value == "1":
             self.move(self.result)
             self.emit(self.spelling.leaf or self.spelling.one)
         # value == "0": the leaf emits nothing
         return _Cost(self.count - start)
+
+    def octet(self, depth: int, combo: int) -> _Cost[int]:
+        """Reuse an eight-row tour with the same entry head and deferred flags."""
+        key = self.ids[depth][combo >> 3], self.pos
+        cached = self.octets.get(key)
+        if cached is not None:
+            text, self.pos, cost = cached
+            self.emit(text)
+            return cost
+        start = len(self.parts)
+        cost = self.node(depth, combo)
+        text = "".join(self.parts[start:])
+        self.parts[start:] = [text]
+        self.octets[key] = text, self.pos, cost
+        return cost
 
     def guarded(
         self, cell: int, i: int, combo: int, *, inverse: bool = False
@@ -312,6 +331,7 @@ class _FlagTree:
             dispatch_test = self.count - tail_start + 1
             self.emit(self.spelling.opener + self.spelling.zero)
             body_start = self.count
+            self.octets.clear()
             del self.selected[depth, self.ids[depth][row >> (self.n - depth)]]
             body_cost = self.node(depth, row)
             body_flat = self.count - body_start
