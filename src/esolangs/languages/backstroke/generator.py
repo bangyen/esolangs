@@ -12,15 +12,19 @@ with the kept half at the same offset, so one program serves every row.
 After the last router, the first entry is the answer and every later one
 is data.  An input the table ignores is followed by two nops, so it reads
 nothing, and the table is projected onto the inputs it reads; a constant
-table is one entry.
+table is one entry.  A symmetric table races its n+1 outputs by set count
+instead: B moves only the first entry behind itself, so each 1 drops one
+and the first left is the count's (:func:`_routed`); it ships from n=2.
 
 Size:
     3 instructions per input and one entry per row read; A_i is
     ``[1 (0)]`` and B_i lists
     2^(k-1) + 3(n-1-i) + 2 entries, k the inputs read from i on.
-    n=4 parity: 324 chars; n=10 random 1847: 13,553 chars.
+    n=4 parity: 193 chars; n=10 random 1847: 13,553 chars.
+    Counted: 3(n-1-i) + 3 entries in B_i; n=10 parity, 724 chars.
 """
 
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -41,9 +45,33 @@ def backstroke(truth_table: str) -> str:
 
 
 def _units(truth_table: str) -> list[tuple[str | InputSlot, ...]]:
+    """Return the instructions, racing a counted profile on symmetric tables."""
     n = len(truth_table).bit_length() - 1
-    used = essential_inputs(truth_table, n)
-    table = read_at(truth_table, used, n) if used else truth_table[0]
+    tree = _routed(truth_table, n, None)
+    if (outputs := counted_outputs(truth_table, n)) is None:
+        return tree
+    counted = _routed(truth_table, n, outputs)
+    return min(tree, counted, key=_text_length)
+
+
+def _text_length(units: list[tuple[str | InputSlot, ...]]) -> int:
+    """Characters of the one-line layout: the units and a space between each two."""
+    return sum(sum(map(len, unit)) for unit in units) + len(units) - 1
+
+
+def _routed(
+    truth_table: str, n: int, outputs: str | None
+) -> list[tuple[str | InputSlot, ...]]:
+    """Halve the table per input, or with ``outputs`` drop one front entry per 1.
+
+    A counted router B moves only the profile's first entry behind itself,
+    so after n inputs the first entry left is ``outputs[set count]``.
+    """
+    used = essential_inputs(truth_table, n) if outputs is None else list(range(n))
+    if outputs is not None:
+        table = outputs
+    else:
+        table = read_at(truth_table, used, n) if used else truth_table[0]
     units: list[tuple[str | InputSlot, ...]] = []
     left = len(used)
     for i in range(n):
@@ -53,7 +81,8 @@ def _units(truth_table: str) -> list[tuple[str | InputSlot, ...]]:
             continue
         left -= 1
         deeper = list(range(2, 2 + 3 * (n - 1 - i)))
-        low = list(range(2 + len(deeper), 2 + len(deeper) + (1 << left)))
+        drop = 1 if outputs is not None else 1 << left
+        low = list(range(2 + len(deeper), 2 + len(deeper) + drop))
         units += [
             ("[(0) ", _INPUT, "]"),
             (_instruction([1, 0]),),
