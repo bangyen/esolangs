@@ -15,13 +15,27 @@ A symmetric table races its n+1 outputs by set count instead: each input
 drops one end, and a staged copy of its bit undoes the reversal, so the
 last entry is the count's (:func:`_counted`); it ships from n=5.
 
+Shared subtables race too (:func:`_diagram`): the quasi-reduced diagram
+(:func:`subtree_ids`), read in groups of levels.  A group pushes a list
+holding, for each subtable at its first depth and each setting of its
+inputs, the binary id of the subtable reached; the same halving picks one
+entry by the id bits the last group staged, then the group's inputs, and
+``=`` stages the entry for the next group.  One group spanning every input
+is the lookup; a dynamic program over each group's characters picks them.
+All race on characters, the earlier build winning ties.
+
 Size:
-    About 1.75T chars from n=6 (2T below), no subtrees to fold or share;
+    About 1.75T chars from n=6 (2T below);
     n=10 random 1847: 1,754 chars, n=16 and: 242 chars (15n+2 counted).
+    A diagram group of r reads and w-bit ids costs 2^(r+1)w + 5r chars.
     Constants: n + 2 chars, n + 3 commands including frame completion.
 """
 
-from esolangs.generation.helpers import _validate_truth_table, permute_truth_table
+from esolangs.generation.helpers import (
+    _validate_truth_table,
+    permute_truth_table,
+    subtree_ids,
+)
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -68,6 +82,9 @@ def _layout(truth_table: str) -> TemplateLayout:
         built = _eval_dual(table, used, n)
     else:
         built = _ordered(table, "", n, used)
+    diagram = _diagram(table, n)
+    if len(diagram.source) < len(built.source):
+        built = diagram
     if (outputs := counted_outputs(truth_table, n)) is None:
         return built
     return min(built, _counted(outputs), key=lambda layout: len(layout.source))
@@ -156,6 +173,79 @@ def _ordered(truth_table: str, ops: str, n: int, used: list[int]) -> TemplateLay
         out.extend(("~=~?*", ";" * remaining))
     out.append(".")
     return layout_fragments(out)
+
+
+def _select(size: int, reads: list[int]) -> list[int]:
+    """Cells left, bottom first, after halving ``size`` cells by ``reads``."""
+    stack = list(range(size))
+    for bit in reads:
+        if bit:
+            stack.reverse()
+        del stack[len(stack) // 2 :]
+    return stack
+
+
+def _bits(value: int, width: int) -> list[int]:
+    return [value >> (width - 1 - i) & 1 for i in range(width)]
+
+
+def _diagram(table: str, n: int) -> TemplateLayout:
+    """Select each level group's child id from a list of ids.
+
+    ``table`` is in reading order, the first input read most significant.
+    """
+    ids = subtree_ids(table)
+    # Each depth's subtables in first-seen order, with the chunk first holding each.
+    levels: list[dict[int, int]] = []
+    for row in ids:
+        first: dict[int, int] = {}
+        for k, node in enumerate(row):
+            first.setdefault(node, k)
+        levels.append(first)
+    # Bits naming a depth's subtable; the leaves are the one output bit.
+    width = [(len(level) - 1).bit_length() for level in levels[:n]] + [1]
+
+    def cost(a: int, b: int) -> int:
+        reads, out = width[a] + b - a, width[b]
+        if not out:
+            return 3 * reads
+        cells = out << reads
+        return 2 * cells - out + 5 * reads + (out if b < n else 0)
+
+    best = [0] * (n + 1)
+    group = [n] * (n + 1)
+    for a in range(n - 1, -1, -1):
+        best[a], group[a] = min((cost(a, b) + best[b], b) for b in range(a + 1, n + 1))
+    index = [{node: i for i, node in enumerate(level)} for level in levels]
+    tokens: list[TemplateToken] = [*(_EVAL_INPUT,) * n]
+    a = 0
+    while a < n:
+        b = group[a]
+        span, out = b - a, width[b]
+        reads = width[a] + span
+        if not out:
+            tokens.append("~;~" * reads)
+            a = b
+            continue
+        cells = [0] * (out << reads)
+        for node, chunk in levels[a].items():
+            prefix = _bits(index[a][node], width[a])
+            for x in range(1 << span):
+                child = ids[b][chunk << span | x]
+                code = child if b == n else index[b][child]
+                left = _select(len(cells), prefix + _bits(x, span))
+                for cell, bit in zip(left, _bits(code, out), strict=True):
+                    cells[cell] = bit
+        tokens.append("".join("`" if bit else "0" for bit in cells))
+        size = len(cells)
+        for _ in range(reads):
+            tokens.append("~=~?*" + ";" * (size // 2))
+            size //= 2
+        if b < n:
+            tokens.append("=" * out)
+        a = b
+    tokens.append(".")
+    return layout_fragments(tokens)
 
 
 def eval_request(request: GenerationRequest) -> TemplateLayout:

@@ -17,13 +17,9 @@ qualification = "fixed reversed stack order selects the indexed row; a symmetric
 "00110110" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
 "0110" = { commands_by_row = { "0" = 21, "1" = 22, "2" = 22, "3" = 23 }, source_units = 22 }
 "01101001" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
-"0110100110010110" = { commands_by_row = { "0" = 57, "1" = 58, "2" = 58, "3" = 59, "4" = 58, "5" = 59, "6" = 59, "7" = 60, "8" = 58, "9" = 59, "10" = 59, "11" = 60, "12" = 59, "13" = 60, "14" = 60, "15" = 61 }, source_units = 60 }
+"0110100110010110" = { commands_by_row = { "0" = 53, "1" = 55, "2" = 55, "3" = 55, "4" = 54, "5" = 56, "6" = 56, "7" = 56, "8" = 54, "9" = 56, "10" = 56, "11" = 56, "12" = 55, "13" = 57, "14" = 57, "15" = 57 }, source_units = 57 }
 "1101001101101101" = { commands_by_row = { "0" = 57, "1" = 58, "2" = 58, "3" = 59, "4" = 58, "5" = 59, "6" = 59, "7" = 60, "8" = 58, "9" = 59, "10" = 59, "11" = 60, "12" = 59, "13" = 60, "14" = 60, "15" = 61 }, source_units = 60 }
 "11111110" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
-
-[catalogue]
-sharing_exempt = "one literal table halved by position"
-folding_constant_local = "_ordered"  # one projected table entry
 
 [schemes]
 folds_without_tree = true
@@ -124,3 +120,15 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/eval/tests/oracle_checks.py::check_raw_eval",
 ]
+
+[ablations.shared_subtables]
+kind = "replay"
+baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
+witness = { arity = 5, rule = "parity" }
+source = { before = 77, after = 72, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.eval.generator:eval_request"
+notes = "Canonical repeated-subtree rule: the quasi-reduced diagram from subtree_ids, read in groups of levels. A group pushes the binary id of the subtable each (subtable, input setting) reaches and the shipped halving selects one entry by the staged id bits, then its inputs; = stages the entry for the next group. A dynamic program over each group's characters (2^(r+1)w + 5r) picks the groups; one group over every input is the lookup. It races the other builds on characters, ties to them. Means vs the baseline (seed 1847+n, 20 tables; narrow 8 from notes/narrow-scan-20261203): narrow n=5/6/7/8/10 -8.2/-8.2/-16.3/-43.7/-70.6%, 2n-one sparse 0/0/0/-1.6/-36.7%, random 0 throughout; 0 larger. Added state: at most w staged id bits beside the inputs. Script: notes/eval-shared-20261204/check_gen.py."

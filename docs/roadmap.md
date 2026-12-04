@@ -36,10 +36,10 @@ and exact area and workspace minima through three inputs.
 
 ## Shared subtables
 
-Five generators give a narrow table, with at most three distinct
+Four generators give a narrow table, with at most three distinct
 subtables per input level and not symmetric, no saving over a random
 one. At n=8 narrow tables average at least 0.95x random, and grow at
-least 2.5x from n=6: Clockwise, Backstroke, Bitwise Cyclic Tag, Eval and
+least 2.5x from n=6: Clockwise, Backstroke, Bitwise Cyclic Tag and
 Cyclic tag. For each, race a route that emits each distinct subtable
 once against the shipped build, ship it where it is smaller, and update
 the resource evidence in the same commit. Where the language cannot
@@ -51,9 +51,10 @@ subtable with a rewrite rule: -69% narrow, -53% random at n=8. Minsky
 Swap holds the node in a register and jumps from one cascade per input
 into + ladders: -75% narrow at n=8. Tubes holds the subtable's id in
 memory, so each level merges back to one path: -59% area narrow at n=8.
-At n=6 and n=8 Bitwise Cyclic Tag and Cyclic tag emit the same size for
-narrow, sparse (2n ones) and random tables; only their counted route
-shrinks symmetric ones.
+Eval stages each level group's subtable id beside the inputs and halves
+a list of child ids: -44% narrow at n=8. At n=6 and n=8 Bitwise Cyclic
+Tag and Cyclic tag emit the same size for narrow, sparse (2n ones) and
+random tables; only their counted route shrinks symmetric ones.
 
 ## Wiki intake
 

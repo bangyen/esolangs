@@ -22,7 +22,6 @@ qualification = "uniform ++/** runs; weighted stages index higher essential inpu
 "1101001101101101" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 17, "3" = 21, "4" = 16, "5" = 16, "6" = 20, "7" = 20, "8" = 26, "9" = 30, "10" = 31, "11" = 31, "12" = 19, "13" = 19, "14" = 22, "15" = 26 }, source_units = 83 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 12, "5" = 12, "6" = 16, "7" = 16 }, source_units = 41 }
 
-
 [schemes]
 folds_without_tree = true
 
