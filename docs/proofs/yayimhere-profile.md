@@ -123,3 +123,45 @@ $\sum_{i=1}^n b(i)$ bits for bit length $b$. The list upper bound $Q$ above
 is $O(n\log(n+1))$ and applies to parity at every $n\ge2$. At one input
 the exact minimum is 211135 bits, attained by constant one on row zero,
 by generating all four tables and measuring both rows of each to halt.
+
+
+At two inputs the exact minimum is 214371 bits, attained only by
+constant one on row 00. Generate all sixteen tables and run their four
+rows to halt, checking the output and sampling WrittenState at each step.
+
+More precisely, the minimum is $59n\log_2 n+O(n)$ bits. The constant-one
+tree has $n$ skips, each allocating 58 reference fields. Its leaf and
+registers add only constantly many references. Both source and runtime
+node counts are $O(n)$, so each address needs at most $\log_2 n+O(1)$
+bits. The remaining fields excluding input indices cost $O(n)$ by the
+tree fragment ledger. The indices add $n\log_2 n+O(n)$ bits.
+
+For the matching tree floor count both address fields of each newly
+allocated application or repeat. In the native opaque-selector check
+the counts, in binary row order, are 58 and 58 for a skip, 120 and
+136 for an ordinary choice, and 760, 776, 762 and 778 for a crossing.
+Each selector returns fresh junk. Thus at least $58n$ reference fields
+persist, and only the first selector can copy the initial junk address
+(at most four copies). Stream, receiver and subsequent junk arguments
+are runtime addresses, each at least the source length and hence at
+least $n$.
+
+The other references target the selector's own source or the roots
+of its opaque children. Distinct visited selectors occupy disjoint
+source fragments, except that a child's root can also be named by its
+parent. Consequently each source address occurs in at most two such
+fragment counts, each of at most 778 fields. Among any $58n-O(1)$
+counted references, the total shortfall from charging $\log_2 n$ per
+field is therefore $O(n)$: at most $1556\cdot 2^k$ source references
+have addresses below $2^k$, and the sum of these bounds through
+$k=\lceil\log_2 n\rceil$ is $O(n)$. The input-index payloads give
+the additional $n\log_2 n+O(n)$ term.
+
+The list cannot attain the minimum for sufficiently large $n$. In the
+native opaque list-step check mark the next fresh address before entry.
+Of the two fields in each newly allocated application or repeat, 104 on
+zero and 162 on one point at or above that mark. These references are
+to allocations within the step, independent of the supplied continuation,
+cell addresses and junk. In the full program their width is at least
+$b(32n+881)$. Across all reads this alone costs at least
+$104n\,b(32n+881)$, exceeding the constant-one upper bound eventually.
