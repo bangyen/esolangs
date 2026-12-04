@@ -31,8 +31,8 @@ and the identity flags, charging at most one atom per pending argument.
 The two initial peaks and the common character, halt and cursor costs
 give the stated workspace.
 
-Best-case execution is $14n+2$ steps through 109 inputs. More generally
-it lies between $\min(14n+2,13n+111)$ and $14n+2$. Each constant READ
+Best-case execution is $14n+2$ steps through 113 inputs. More generally
+it lies between $\min(14n+2,13n+115)$ and $14n+2$. Each constant READ
 takes ten transitions to enter its suffix and four to apply the returned
 function to the pending flag. Evaluating the printer and halting take
 two more.
@@ -74,17 +74,39 @@ with one bound arm and 37 with two promised arms. A promise takes
 three steps to return regardless of its body; a bound arm is the atom i.
 The two flags and their order leave these counts unchanged.
 
-Returning the split through k and the pending flag takes six more
-steps. Applying its s to the share then builds the application of the
-two arms. Before entering any child body the evaluator must expand s,
-descend the outer and left applications, evaluate the left function
-and argument, and apply them. Even when the left function is already
-the selected promise, entering its body takes nine steps from the
-application of s. Other arms must still force a promise to enter a
-child. These $35+6+9$ transitions precede the next OPEN and are
-disjoint from the terminal complement. This gives the $13n+111$
-floor on exiting split paths and the exact constant minimum through
-109 inputs.
+Returning the split through k and the pending flag takes six steps,
+ending with a returned value. At least one more transition handles
+that return before the machine can apply the split's s. The same
+return-to-application transition after the terminal complement is
+separate from its 22 application steps, raising the exit floor to
+$13n+62$ before charging splits.
+
+From application of the split's s to entry into a child body, the
+dispatch costs depend on the selected arm:
+
+| Selected arm | Steps to enter body |
+| --- | ---: |
+| Promised left | 9 |
+| Promised right | 16 |
+| Bound left | 18 |
+
+Expanding s builds the application of two arms to the share. The
+machine descends the outer and left applications and evaluates both
+operands before applying the left arm. A selected promise then opens
+its body applied to the share. A selected right promise first waits
+for the left v to return. A selected bound arm is always placed first:
+i returns the share, the right v returns v, then the share opens on v.
+Counting until evaluation enters the promise body gives the table;
+its contents do not affect dispatch.
+
+Two promised arms therefore cost at least $37+6+1+9=53$ extra steps.
+With a bound arm the selected promise can only be on the right, so
+the cost is at least $35+6+1+16=58$. Each charge ends before the
+next read. An exit with $r$ visited splits costs at least
+$13n+62+53r$. One split gives the exact constant minimum through
+113 inputs. Two splits already cost $13n+168$, above the following
+witness. Thus any run beating the constant and attaining the minimum
+must visit exactly one unequal-half split before the complement.
 
 The leading coefficient is exactly 13. For $n\ge7$, repeat the word
 `10100010` to fill the table and run row zero. At seven inputs the
@@ -103,4 +125,4 @@ overwrites the current character. Only the pending outer frames differ,
 and exit discards them before inspecting them. Induction gives
 $256+13(n-7)=13n+165$ steps. Together the witnesses give the upper
 bound $\min(14n+2,13n+165)$ for $n\ge7$, hence a best case of
-$13n+O(1)$. The exact minimum beyond 109 inputs remains open.
+$13n+O(1)$. The exact minimum beyond 113 inputs remains open.
