@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 47–52 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 46–52 inputs are proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -923,6 +923,75 @@ All are below the 2170-character lookup. The 26-mask witness attains
 $H\le26,25,24,23$ and $L\le214,207,200,192$, respectively.
 The five rows then peak at 1947, 1905, 2144, 2106 and 2159
 characters, below 2168. Saving the bit there requires six to eight masks.
+
+At 46 inputs the exact minimum is **618 bits**. For $D=6,7,8$, the
+width recurrence gives $(H,L)$ bounded by $(22,182),(20,164),(17,143)$.
+Let $q$ count high levels containing a constant residual. These form
+a suffix: splitting a constant gives constant children. Thus at most
+$H-q$ high bodies survive, of total depth at most $L-q(q+11)/2$.
+For eight masks $q=0$. In the width recurrence with budget 35 the
+last width is four or five. Four pairs must have eight distinct
+entries. For width five the only feasible path is $1,2,2,2,2,3,5$,
+using the entire budget with three final ANDs. Five zero-children
+and three one-children must then be disjoint. Neither layout has a
+constant final residual, since every pair has different masks.
+
+For the two nonconstant cases reuse the 47-input rows. A low shell
+including its call costs at most six unless a positive AND root is
+emitted flat. Such a root's entire low-body charge above the pooled
+groups is at most 96: its child costs at most 51 after pooling and
+adds at most three groups; the guard, sign and outer parentheses
+add at most six characters and one group. Thus $57+3\cdot4+4\cdot6
+\le96$ covers both contexts and signs. This saves at least 81 from
+the allowance of 177. Without complements, if no low shell needs
+more than six, replace the extra eleven per low edge by two. With
+exactly one exceptional mask save 81 plus nine on at least one edge
+to each other mask: all distinct masks occur in the ordinary mux
+diagram. With at least two save 162. For a complementary pair, the
+seven characters per edge already cover all short shells; otherwise
+save at least 81 on an exceptional node.
+
+For the cases containing constants, normalize all groups as before.
+An unwrapped high unary guard has a constant child at the next level,
+possibly a low mask, so at most $q+1$ such guards can occur on a
+path. A high body exposes at most one unwrapped high mux. The chains
+on the path to that mux and its two operands together have at most
+$2(q+1)$ guards. Each endpoint of a tight chain needs at most fifteen
+characters for a low operand, or seven for a high reference. With no
+exposed mux, a loose low expression costs at most 32, and a high
+reference or a twin operand costs less. Therefore a high body costs
+at most $50+6q$ including six mux characters, two delimiters and six
+for naming. Each outgoing reference to another high body saves at
+least eight against this bound. This saving also fits a single-chain
+or twin body, which has at most one such reference. All but the entry
+body need an incoming reference. The high-body total is consequently
+at most the smaller of
+$$(H-q)(42+6q)+8,\qquad
+6(L-q(q+11)/2)+8(H-q).$$
+Add $P+8+177(D-2)+160$ when $K\le D-2$.
+
+For all-one with $K=D-1$, the high-body estimate $(47+3q)$ per
+body has only a leading OR chain. Each high-to-high reference is a
+four-character call on a tight mux edge and saves eleven against its
+fifteen-character allowance. A loose low ending has no high references.
+Use $(H-q)(36+3q)+11$ for the high bodies. For zero with $K=D-1$,
+take $B+U\le H-q$. The unnegated ordinary mux costs eight characters,
+so the body charge before edges and guards is $14B$. The entry and
+$2B$ outgoing chains cost at most
+$3[\min(7,q+1,U)+2B\min(6,q+1,U)]$. All other charges are as at
+47 inputs. Maximizing these bounds over $0\le q\le7$ (only zero at
+eight masks) gives:
+
+| Mask case | Six masks | Seven masks | Eight masks |
+| --- | ---: | ---: | ---: |
+| Nonconstant, no complements | 1964 | 2064 | 2130 |
+| Nonconstant, with complements | 1961 | 2058 | 2115 |
+| A constant, $K\le D-2$ | 2103 | 2156 | 2061 |
+| All-one, $K=D-1$ | 2040 | 2118 | 2139 |
+| Zero, $K=D-1$ | 2045 | 2120 | 2150 |
+
+All ceilings are below 2168 characters. The 26-mask witness attains
+618 bits.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
