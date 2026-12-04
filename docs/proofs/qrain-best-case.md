@@ -19,9 +19,42 @@ workspace at entry and after every command. The [workspace model](../../src/esol
 counts the control pair, addressed nonempty queues, pending output bits
 and input cursor.
 
-The larger-arity workspace minimum is open. At eight inputs constant one
-uses 80 bits. XOR of the last two inputs uses just 53 on the all-zero row:
-its lookup drains ignored bytes instead of accumulating them in scratch.
+From four through seventeen inputs the exact minima are:
+
+| Inputs | Written bits | Attaining function on row zero (inputs numbered from one) |
+| --- | ---: | --- |
+| 4–6 | 44 | Input $n-2$ |
+| 7 | 36 | Negate input $n-1$ |
+| 8 | 38 | Negate input $n-1$ |
+| 9–14 | 38 | Input $n-1$ |
+| 15 | 34 | Negate the last input |
+| 16 | 35 | Negate the last input |
+| 17 | 35 | Last input |
+
+Every tree holds all $n$ bytes in distinct queues before splitting the
+first byte, costing at least $9n$ bits including addresses. Its control
+pair costs at least five bits (the source exceeds fifteen characters),
+the input cursor at least three, and the partial output one.
+
+Every lookup with two or more essential inputs has at least two suffix
+reads. Immediately after raising the decoder guard, the first address
+byte and the last byte remain in distinct queues (at least nine and
+ten bits); the result and guard at addresses at least six and nine
+add four and five. With two essential inputs, the nonconstant word
+has at least one marked cell, distinct from these queues and at address
+at least four, adding four bits. With three or more essential inputs
+there is at least one more intact suffix byte instead. At the guard the
+instruction cursor is at least sixteen and the pointer at least nine.
+Together with the input cursor and partial output, this gives at least
+$9+10+4+5+4+9+3+1=45$ bits.
+
+It therefore suffices to generate both constants and both polarities
+of each single input. Run each on the all-zero and all-one rows and
+minimize the sampled workspace. These rows cover both values of the
+tested bit. In a unary lookup every other byte is drained by eight
+unconditional pops or appended after the last branch. Its digits
+cost one bit each either way. Constant programs also have fixed control
+and queue lengths. The exact minimum beyond seventeen inputs remains open.
 
 For all arities the minimum is $2\log_2 n+O(1)$ written bits.
 Every run consumes $n$ input characters and exits at the end of a

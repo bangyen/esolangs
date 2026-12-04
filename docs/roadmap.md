@@ -22,7 +22,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear, with exact minima through 205 inputs.
 [Qrain](proofs/qrain-best-case.md) has exact size and execution minima and
-best-case workspace of $2\log_2 n+O(1)$ bits, exact through three inputs.
+best-case workspace of $2\log_2 n+O(1)$ bits, exact through seventeen inputs.
 [Bleh](proofs/bleh-size.md#best-case-bounds),
 [Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
 [Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
