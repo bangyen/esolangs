@@ -574,3 +574,27 @@ bound. When the two coincide, adding $8+b(2n-1)+b(n)$ gives the exact
 workspace. The test agrees at 8,448 of the 9,715 arities from 286
 through 10,000. Native row-zero runs attain 38 bits at 313 and 325
 inputs and 53 bits at 9,999.
+
+The same lower bound is within one bit at every arity from 286 to
+10,000. To reproduce the upper comparison use the last input and its
+negation, then try $2\le k\le\lfloor(q+20)/5\rfloor$. Complement a
+conjunction on the final $m=\max(2,2k-3)$ inputs, with $k-1$ negative
+literals first and the rest positive. The direct form adds $k$ NOTs.
+The summed form uses at least as many operations and the direct form
+wins a tie. Thus the packed payload is $t=s+k$.
+
+At this payload consider only budgets minimizing $C(L+4)$. Use the
+witness if every such budget has $h\ge2m+k+1$. The retained suffix,
+including output and trailer, occupies $2m+k+3$ codels. Only its first
+read and NOT can precede the final lane. Both preserve hue parity and
+leave at most one input bit under a turn. All intermediate gaps are
+therefore one and the final gap of three isolates the rest of the
+conjunction, whose Boolean operations need at most two stack bits.
+These budgets attain the ideal area. Every other budget has a strictly
+larger area floor, so the largest $B(t,C)$ over the minimizing budgets
+bounds the winner.
+
+Against the all-payload lower bound, the least of these witness prices
+matches at 8,633 arities and exceeds it by one bit at the remaining
+1,082. Native row-zero runs attain 38 bits at 412, 487 and 508 inputs
+and 43 bits at 1,356, with $k=2,3,5,9$ respectively.
