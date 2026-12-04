@@ -250,3 +250,20 @@ also holding a guard or a saved zero. This adds at least eight bits
 to the preceding 214-bit floor, plus eight per level beyond eight.
 Thus the one-bit interval extends through 50 inputs, where it is
 681 to 682 bits.
+
+At 51 through 54 inputs the minimum lies in the intervals
+697–698, 713–714, 724–730 and 737–746 bits, respectively.
+The forty packed digit definitions precede both F and the final
+printing line. The printing frame stores its definition site throughout
+evaluation, which raises its fixed cost by five bits. This adds five to
+both terms inside the packed maximum. Digit evaluation raises the floor by two
+more bits: if $40x\ge2^{32}$, both copies
+of the product need 33 bits. Otherwise $40x=2^{32}-16$, so $j\ge16$
+and the callee's definition site costs at least five bits.
+
+For $16\le m\le31$ the extractor floor of 229 bits is accompanied by
+the projected caller's five fixed bits, its pending outer OR and the
+saved zero. The OR follows all $n$ names and at least twenty ignored ANDs, hence
+needs at least seven bits. The line cursor costs at least two more,
+giving 244 bits. For $m\ge32$ even one mask has at least 129 bits
+and the extractor holds three copies.
