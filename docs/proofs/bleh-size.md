@@ -190,9 +190,9 @@ The diagram has $O(n\log(n+1))$ characters. The packed forms keep at
 least $\lceil n/2\rceil$ selectors even after pairing; across all leaves
 their literal payloads contain at least $2^{\lceil n/2\rceil}/4$
 characters. The diagram wins for all sufficiently large $n$. The exact
-minimum is known through 2,097,151 inputs.
+minimum is known through 4,194,303 inputs.
 
-For $5\le n<2^{21}$ the last-input projection attains exactly
+For $5\le n\le2^{21}$ the last-input projection attains exactly
 $$
 64(n+1)+A(n+1)+233+b(n+1)+b(n).
 $$
@@ -200,11 +200,12 @@ Here $b$ is bit length. The nonconstant diagram floor at four inputs
 applies verbatim: at least one matched read, all raw bytes, and the
 literal print. The projection assigns one node per level, with ids from 2 through
 $n+1$. Four bijective base-52 letters cover these ids, and the largest
-stored address $n$ fits in 21 bits. A skipped stage holds a
+stored address before the final match is $n-2$. A skipped stage holds a
 two-expression sequence: its read alias and successor cost at most
 $8+32+8$ bits. Its frame adds a one-bit index, and the validator adds
 at most $9+2\cdot21$ bits. The final matched stage uses the one-letter
-alias `b`; its continuation costs at most $8+4\cdot21+10$. All fit
+alias `b`; its continuation costs at most $18+2b(n-1)+2b(n)\le104$: the two
+pending matches and two updates each retain their respective address once. All fit
 within the print's 128 control and 105 continuation bits. The heap
 and cursor floors are attained as above. A constant retains the flat
 sequence ($8n+128$ bits) in both control and continuation; this more
@@ -214,7 +215,7 @@ For 5–31 inputs compare the projection's source length with
 `packed_size(n)` and, from six inputs, the folded layout with
 $\lfloor n/2\rfloor$ paired reads and one final single read for odd
 $n$. Both prices exceed or equal the diagram length. From 32 through
-2,097,151 the diagram's header, final branch and single skipped definition
+4,194,303 the diagram's header, final branch and single skipped definition
 per level cost at most $100+32n$ characters. The packed literal lower
 bound above already exceeds this.
 
@@ -229,4 +230,13 @@ run the 64 input rows on the three-selector lookup with an all-zero
 word table. The smallest workspace is 758 bits, above the projection's
 minimum. Substituting another word changes only payload bit values:
 the selector inputs fix every slice length and the final debug result
-is always one bit. Exact minima beyond 2,097,151 inputs remain open.
+is always one bit. For $2^{21}<n<2^{22}$ add one bit to the displayed minimum.
+The projection still uses four-letter names or shorter. Its skipped
+continuations cost at most $48+1+9+2\cdot22=102$ bits. In the final
+match both addresses have width 22, and the two pending matches and
+updates occupy exactly $18+4\cdot22=106$ bits. Every diagram matching
+the final read pays at least this much: its addresses are at least
+$n-1,n$ and its function name takes at least one letter. Skipping that
+read retains the sequence containing the literal print, already over
+106 bits. The constant and packed floors above also cover the extra bit.
+Exact minima beyond 4,194,303 inputs remain open.
