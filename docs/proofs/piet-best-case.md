@@ -824,3 +824,34 @@ $t-2$ on this list with $t\ge2n+3$, omitting the latter if absent.
 In particular, the minimum at 153 inputs is either 359 or 360 steps;
 only a flat strip with payload 361 can attain 359. At 245 inputs the
 interval is 512–544 steps, with payload 514 the only faster possibility.
+
+**The minimum is $2n+54$ at 252–255 inputs.** Only payload 514 can
+beat it. At budget 27 this payload uses 30 lanes. Pair lanes 3–4,
+5–6, through 27–28. Each pair whose 35 operations alternate reads
+with pops or combines saves at least one row against the height
+ceiling of 62. A combine is uniformly add or uniformly multiply;
+the alternation can start on either operation.
+
+If the eastward lane of a pair fits at gap one, the saving is already
+realized. Otherwise it starts at gap two with the first translation
+$(1,0)$: white separates the run from the landing and the preceding
+run is two rows away. Relative to the eastward run's initial color,
+the landing at columns two and three therefore has hue five and
+lightness zero. To check the next gap, paint 18 operations east from
+column five and 17 west from column 24, followed by their usual
+four- and six-codel turns. Start both runs at color zero. Collect
+componentwise color differences modulo $(6,3)$ at columns painted
+on both rows, including the eastward landing. For each combine the
+two alignments have $2^{17}$ and $2^{18}$ possible pop/combine
+sequences. None covers all eighteen differences, so a translation
+fits the westward lane at gap one.
+
+A literal product has $514-(2n+3)\le7$ NOTs. Each spoils at most
+one pair. If the unpaired first retained read spoils another pair,
+the first two lanes contain only ignored reads and pops, so their
+gap saves a row independently. Output lies beyond lane 28, which
+ends after operation 493. Constant endings and majority threshold
+operations also follow that lane (the majority reads alone use
+$2n-1$ operations). Thus at least six gaps save a row in every case.
+The packed area is at most $27(62-6)=1512$ against the flat strip's
+1539 codels. The triple witness runs in 558, 560, 562 and 564 steps.
