@@ -81,7 +81,7 @@ generated and run with the native workspace sampler. At each arity
 both constants' initial memory alone exceeds the listed minimum.
 
 At seventeen inputs minimum workspace lies between **365,028 and
-365,274 bits**. In the packed image charge six bits per printable
+365,221 bits**. In the packed image charge six bits per printable
 glyph in the lookup window, column markers and occupied payload
 cells. Charge the actual decoder glyph widths everywhere else after
 installing the three printers. The least total over the eight printer
@@ -151,3 +151,10 @@ each fixed word answering bit $i$ of 5 in slot $i$. The generated
 image starts at 364,221 memory bits. On row 11,278 the interpreter
 returns zero with peak memory of 365,220 bits. The three 16-bit
 registers, halt bit and five cursor bits bring workspace to 365,274.
+
+A smaller witness uses the same free-word rule. Start each navigation
+word with logical pattern 5 restricted to occupied slots. Override
+words 29524, 29525, 39391, 41391, 59035, 59036 and 59037 with
+patterns 4, 1, 1, 2, 1, 1 and 0 respectively. This gives polarity
+zero. Initial memory is 364,166 bits. On row 11,278 the interpreter
+returns zero using 365,221 workspace bits.
