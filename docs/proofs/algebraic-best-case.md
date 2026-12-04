@@ -180,8 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. Exact workspace
-beyond 38 inputs remains open.
+149 frame, two line-cursor and seven input-cursor bits. The 52-input minimum is proved below.
 
 At 39 inputs the minimum lies between 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -451,6 +450,47 @@ $125+13(12+6)+26(20+4+3)+4(143+6)+36\cdot12=2089$ characters.
 Together the exclusions require a constant mask in every 713-bit
 contender. If the all-one mask is absent, the other two masks must
 be nonconstant complements.
+
+At 52 inputs the exact minimum is **714 bits**. First consider three
+masks. Group the seventh selector with the five low inputs. The two
+six-input functions then select $A,C$ and $B,C$, respectively. Both
+are nonconstant because their two masks differ. They cannot be
+complements because both select $C$ when the seventh bit is one.
+Apply the ordinary-mux count above to the first six selectors: there
+are at most eleven muxes and 22 edges. A six-input expression costs
+at most $2\cdot143+9=295$ characters and has at most 31 groups by
+the same recurrences. Its tight spelling still has at most twenty
+characters outside its first group: at most five unwrapped unary
+guards precede a literal, negation or grouped expression with a
+possible `%2` suffix. The upper bound is therefore
+$125+11(9+6)+22(20+4)+2(295+6)+62\cdot12=2164$, below 2180.
+
+Only the two-mask case with an all-one mask remains. The other mask
+$M$ is nonconstant because the five low inputs are essential. On a
+low row where $M=1$, every high residual is one, ruling out both
+complementary high residuals and constant-zero children. Thus every
+surviving high node is an ordinary mux or a unary OR. Mark every
+high group reached in tight context, and count the loose root as
+one body. There are at most thirteen bodies: each nonroot node has
+only one tight spelling. A tight OR wraps its expression, but its
+child is loose. Its body can therefore contain a chain of up to
+seven OR guards (21 characters), followed by one unwrapped mux or
+the loose low mask. The mux adds at most nine characters and has
+two tight edges costing at most 24 each for a low shell and call.
+The same allowance covers a body starting directly with a mux.
+
+For the loose low mask mark its outermost groups, at most two. An
+unwrapped unary chain has at most five guards before a literal,
+group or mux. Only an unwrapped ordinary mux can expose two children;
+both are tight. Hence the loose low shell including calls costs at
+most $15+9+2(20+4)=72$. Including the tight spelling gives at most
+three marked low groups. The two contexts emit identical children,
+with at most one additional outer group, so at most sixteen distinct
+low groups occur. Each high body now costs at most
+$21+\max(9+2\cdot24,72)=93$ before the naming allowance.
+The diagram costs at most $125+13(93+6)+3(143+6)+16\cdot12=2051$
+characters. This excludes the last 713-bit lookup; the 26-mask
+witness attains 714 bits.
 
 For the packed digits at 53–54 inputs, let $R$ be the printing
 frame's postorder index of the outermost **mask selector** OR.
