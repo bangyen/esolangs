@@ -14,7 +14,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 [Retrograde](proofs/retrograde-best-case.md), [Lorry](proofs/lorry-best-case.md), [Markont](proofs/markont-size.md#best-case-bounds), [Minsky Swap](proofs/minsky-swap-resources.md#best-case-bounds),
 [Nandypants](proofs/nandypants-best-case.md), [Painfuck](proofs/painfuck-size.md#best-case-bounds), [Q-BAL](proofs/q-bal-best-case.md), [Qrain](proofs/qrain-best-case.md), [SendStuff](proofs/sendstuff-best-case.md), [Smallfuck](proofs/smallfuck-size.md#best-case-bounds), [Smu](proofs/smu-size.md#best-case-bounds), [Sonata](proofs/sonata-best-case.md),
 [Subleq and S*bleq](proofs/subleq-best-case.md), [/// and Thue](proofs/slashes-thue-best-case.md),
-[StackFlow](proofs/stackflow-size.md#best-case-bounds), [Stisp](proofs/stisp-best-case.md), [Super SNUSP](proofs/super-snusp-best-case.md), [Trml](proofs/trml-best-case.md), [Turing Code](proofs/turing-code-size.md#best-case-bounds), [Unary](proofs/unary-best-case.md), [Unsquare](proofs/unsquare-best-case.md) and [Whitespace](proofs/whitespace-best-case.md)
+[StackFlow](proofs/stackflow-size.md#best-case-bounds), [Stisp](proofs/stisp-best-case.md), [Super SNUSP](proofs/super-snusp-best-case.md), [Taglate](proofs/taglate-best-case.md), [Trml](proofs/trml-best-case.md), [Turing Code](proofs/turing-code-size.md#best-case-bounds), [Unary](proofs/unary-best-case.md), [Unsquare](proofs/unsquare-best-case.md) and [Whitespace](proofs/whitespace-best-case.md)
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
