@@ -26,7 +26,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inputs, with exact minima through 384 and at 398–697 inputs.
 [Flipscript](proofs/flipscript-size.md#best-case-bounds) has an exact size minimum
 and exact execution and workspace minima through 137 inputs.
-[Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 10,921 through 25,888 inputs.
+[Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 10,921 through 25,884 inputs.
 [Line](proofs/line-sharing.md#best-case-bounds) has an exact execution minimum
 and exact area and workspace minima through three inputs.
 

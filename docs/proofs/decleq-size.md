@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-10,921 through 25,888 inputs.
+10,921 through 25,884 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -298,3 +298,32 @@ read, replacing a three-bit destination by an eighteen-bit guard
 address in the initial image. This alone exceeds the six-bit largest
 premium. Direct substitution in the constant formula exceeds every
 listed price, and the tree floor covers the constant.
+
+The complete single-word comparison closes four more arities. Use the
+same length score for all 65,534 nonconstant words. For literal $v$, a
+lower bound on the premium over $F$ is
+$b(v)-5+\max(0,b(v-16)+b(v-17)-1-22)$: every row fetches the word and
+the final two dictionary addresses are smallest at offset 15. At premiums
+0 through 10 the largest score is 240, at premiums through 16 it is
+259, and over all words it is 263. Literal 5790 attains 259 at premium
+11 and literal 21300 attains 263 at premium 17. For both, the largest
+dictionary addresses (offset zero) have the same bit widths as the
+smallest, so the workspace formula attains the lower bound on every row.
+
+At 25,884 through 25,888 inputs the tree-minus-packed margins for
+literal 27 are respectively −135, −124, −120, −116 and −105.
+Adding the score difference from 138 excludes all single words at
+25,884, gives $F+17$ at 25,885 and $F+11$ at 25,886 through 25,888.
+A multiword layout adds at least 15 initial bits for a guard destination
+and five for the extra literal, exceeding both premiums. The constant
+workspace exceeds both by direct substitution.
+
+No single word wins anywhere in the remaining gap. From 12,000 through
+25,884 each added input costs the tree at least 15 characters for its
+read, and all other fields are nondecreasing with the essential slots
+placed last. The packed length grows by exactly twelve as above.
+Thus even the longest placement loses throughout. For 10,921 through
+12,000 the tree is bounded by its length at 12,000: literal 27 costs
+193,184 characters there and every decision suffix plus normalization
+costs at most $263+5$ (using the six-digit node address upper bound).
+The single-word packed length already exceeds 251,500 at 10,921.
