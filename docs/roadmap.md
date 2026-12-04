@@ -24,7 +24,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $\Theta(n\log(n+1))$ bits of best-case workspace, exact at one input.
 [Pilas](proofs/pilas-best-case.md) has exact size and execution minima and $4\log_2 n+O(1)$ bits of best-case workspace, exact through five inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
-Its best-case workspace is linear, with exact minima through 205 inputs.
+Its best-case workspace is linear, with exact minima through 209 inputs.
 [Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
 [Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
 and an exact workspace minimum through three inputs.

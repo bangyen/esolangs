@@ -191,11 +191,14 @@ six operand, ten binding and seventeen cursor bits. Five essential
 reads already require 64 payload bits, ten binding bits and the input
 cursor; with no ignored reads the payload alone suffices.
 
-At 119 through 205 inputs the minimum is
+At 119 through 209 inputs the minimum is
 $95+\operatorname{bl}(3n+114)+\operatorname{bl}(2n-1)$ bits.
 Use parity of the last five inputs with its all-zero entry changed to
 one. Its five-input tree and lookup have 531 and 129 characters.
-Padding therefore selects the lookup through 205. Row zero skips all
+Padding therefore selects the lookup through 205. For 206 through 209
+use `10011000100110111011100101101001` on the last five inputs.
+Its tree costs $n+533$ characters, its lookup $3n+114$, and it also
+has 17 ones. At 209 the lookup wins by one character. Row zero skips all
 guards. The 17 zeros and 15 threes cost 79 operand bits, the decoder
 adds six and the two bindings cost ten.
 
@@ -219,17 +222,23 @@ entries before the first read, at two or more bits each.
 Bound the length of the competing plain tree by assigning key zero to
 the result and key $m-d$ to the input at depth $d$ (root depth zero).
 The generator's frequency ordering can only shorten this assignment.
-At depth $d$, a node emits a bounded number of commands and keys
-outside its children. Its input key, or any deeper projection key,
-has length $O(1+m-d)$ by the binary key construction. A constant leaf
-uses only the result key. The body therefore costs at most a constant
-times $\sum_{d=0}^m 2^d(1+m-d)=O(2^m)$, since
-$\sum_{h\ge0}(1+h)/2^h=4$. The read prefix has $n$ question marks and
-at most $m$ stores with scaling and keys, adding $O(m^2)=O(2^m)$
-characters beyond the reads. The output suffix has constant length.
+A key with index at most $h=m-d$ costs at most $1+3h$ characters.
+A split emits that key, two opening characters and at most four
+closing characters. A projection emits one result key, its input key
+and two commands. Either fits in $7+3h$ characters outside children.
+A constant writes at most six characters. Charging every potential
+internal node and every bottom leaf therefore bounds the body by
+$$
+6\,2^m+\sum_{h=1}^m2^{m-h}(7+3h)\le19\,2^m .
+$$
+The prefix costs at most $n+m(23+3m)$ for reads, scales, keys and
+stores, and the result-key-zero output suffix costs nine characters.
 
-A winning lookup is shorter than this plain candidate and spends at
-least three characters per physical read. Hence $3n<n+O(2^m)$,
-giving the required linear workspace floor even when the generator
-also considers shared trees. The exact minimum beyond 205 inputs
-remains open.
+A winning lookup has at least $3n$ read characters and $2^m$ payload
+characters. Comparing lengths gives
+$2n<18\,2^m+m(23+3m)+9$. The lookup needs at least $2\,2^m$
+workspace bits, so a workspace minimizer using a lookup has
+$m=O(\log(n+1))$ by comparison with the constant. Substitution gives
+a workspace floor of $2n/9-O(\log^2(n+1))$ bits. Trees and constants
+already meet this floor. The exact minimum beyond 209 inputs remains
+open.
