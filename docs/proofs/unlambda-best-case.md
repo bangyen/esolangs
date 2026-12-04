@@ -31,8 +31,7 @@ and the identity flags, charging at most one atom per pending argument.
 The two initial peaks and the common character, halt and cursor costs
 give the stated workspace.
 
-Best-case execution is $14n+2$ steps through 113 inputs. More generally
-it lies between $\min(14n+2,13n+115)$ and $14n+2$. Each constant READ
+Best-case execution is $\min(14n+2,13n+165)$ steps. Each constant READ
 takes ten transitions to enter its suffix and four to apply the returned
 function to the pending flag. Evaluating the printer and halting take
 two more.
@@ -108,7 +107,64 @@ $13n+62+53r$. One split gives the exact constant minimum through
 witness. Thus any run beating the constant and attaining the minimum
 must visit exactly one unequal-half split before the complement.
 
-The leading coefficient is exactly 13. For $n\ge7$, repeat the word
+Consider a path with one split. Before it, the equal-half nodes have
+one distinct descendant per depth. After selecting its arm, the path
+to the complement is again an equal-half chain, this time the entire
+selected subtable. Binding a share requires two distinct occurrences
+at the same depth (the generator counts equal children once). Thus
+neither immediate arm can be a share supplied above or at this split.
+Both arms are promises.
+
+A nonroot equal-half node never needs to introduce a binding. Its
+child occurs once, and any repeated candidate lies strictly below
+that child and is eligible in the child's own sharing window. Moving
+the binding into the child has the same length: the application and
+delay move past one OPEN. If the child independently chose another
+binding, the outer binding is redundant. The generator breaks ties
+in favor of the node without a new binding. This argument also holds
+with an inherited share: making a share available never lengthens
+the unbound alternative. A direct bound arm replaces a promised tree
+by i, forcing a bound equal child replaces its tree by the shorter
+force fragment, and every independent binding remains available.
+Induction on height covers the other arms.
+
+If there is no binding application on the visited path except the
+root application, every OPEN returns through its k frame. Indeed,
+each equal-half chain evaluates its child as k's operand, and each
+split, force fragment or complement must return its s through all
+those frames before receiving its argument. The application entering
+a promised child supplies its argument outside that chain. The six
+return steps per OPEN put these runs above the constant floor.
+
+Otherwise the split itself introduces a nonroot binding. Its chosen
+share must occur in the selected arm. If it occurred only in the
+other arm, moving the binding into that arm would again tie or
+shorten the source: the arm is already promised, the shared subtree
+is strictly below it, and its own window includes both occurrences.
+The competing split without a new binding wins that tie. Hence an
+equal-half node in the selected arm uses the force fragment to enter
+the bound subtree. This subtree is itself a projection ending in the
+complement, so it introduces no further binding.
+
+In addition to $13n$ read steps, this path pays at least the following
+disjoint costs. Each returned s first passes through its OPEN and then
+receives the argument supplied by the enclosing application. Intervening
+equal-half OPENs can only add returns.
+
+| Stage | Extra steps |
+| --- | ---: |
+| Descend the root and the split's binding applications | 2 |
+| Split: evaluate two promised arms, return through OPEN, receive the delayed share, dispatch | $37+6+5+9=57$ |
+| Force: evaluate s i (k v), return through OPEN, receive the share value, enter its body | $16+6+3+18=43$ |
+| Complement: evaluate, return through OPEN, receive v, apply through exit | $32+6+3+22=63$ |
+
+Receiving a delayed argument takes five steps from the return to the
+application, versus three for an evaluated value. In the force row
+the left i returns the share, the right k v returns v, and applying
+the share enters its body with v. These costs total 165. Together
+with the zero- and multiple-split cases this proves the lower bound.
+
+For $n\ge7$, repeat the word
 `10100010` to fill the table and run row zero. At seven inputs the
 generator repeats the word sixteen times. Native execution reads seven
 zeros, prints one and exits on transition 256. From transition one to
@@ -123,6 +179,5 @@ Entering its operand costs thirteen transitions. The remaining run
 sees the same seven-input body and unread suffix; its first read
 overwrites the current character. Only the pending outer frames differ,
 and exit discards them before inspecting them. Induction gives
-$256+13(n-7)=13n+165$ steps. Together the witnesses give the upper
-bound $\min(14n+2,13n+165)$ for $n\ge7$, hence a best case of
-$13n+O(1)$. The exact minimum beyond 113 inputs remains open.
+$256+13(n-7)=13n+165$ steps. The witnesses tie
+at 163 inputs; the repeated word wins thereafter.
