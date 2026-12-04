@@ -21,7 +21,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Malbolge](proofs/malbolge-best-case.md) has exact size and execution minima at all seventeen arities and exact workspace minima through six inputs.
 [Piet](proofs/piet-best-case.md) has linear best-case area, exact through 44 inputs, and workspace of $3\log_2 n+O(1)$ bits, exact through 39 inputs. Execution is exact through 37 inputs and at 39 inputs; best-case execution is $2n+O(\sqrt n)$.
 [Unlambda](proofs/unlambda-best-case.md) has exact size and workspace minima and linear best-case execution, exact through 59 inputs.
-[Algebraic Programming Language](proofs/algebraic-best-case.md) has exact size and execution minima, with $\Theta(n\log(n+1))$-bit workspace exact through 18 inputs.
+[Algebraic Programming Language](proofs/algebraic-best-case.md) has exact size and execution minima, with $\Theta(n\log(n+1))$-bit workspace exact through 24 inputs.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $\Theta(n\log(n+1))$ bits of best-case workspace, exact at one input.
 [Pilas](proofs/pilas-best-case.md) has exact size and execution minima and $4\log_2 n+O(1)$ bits of best-case workspace, exact through five inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.

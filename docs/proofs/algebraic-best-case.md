@@ -23,7 +23,7 @@ are positive masks. The index evaluates $k$ variables and at least $k-1$
 additions. The exponentiation, line start and frame completion already
 supply the remaining steps for the $2n+3$ floor.
 
-Let $b$ denote bit length. Through 18 inputs the minimum workspace is
+Let $b$ denote bit length. Through 20 inputs the minimum workspace is
 $$9n+b(2n-1)+7+\sum_{j=1}^n b(2j).$$
 The same formula is an attained upper bound at every admitted arity.
 Every run binds the $n$ one-letter globals to one-bit values, consuming
@@ -58,8 +58,29 @@ tree equals a proper subtree. The longer chain has length at least
 $(n-k)/2$, and $d$ distinct location indices cost $\Omega(d\log(d+1))$
 bits together. The constant upper bound has the matching growth.
 
-At 21 inputs the projected five-input table
-`01001111000110001000010001100010` repeated $2^{16}$ times uses 297
-bits on row zero. Its line, globals, frames and input cursor cost
-2, 189, 100 and 6 bits. Constant zero uses 302 bits on that row.
-The exact minima beyond 18 inputs remain open.
+At 19 through 24 inputs every lookup needs at least 102 bits for
+the frames and line cursor combined. For $m\ge8$ the mask offset
+is at least $2^{32}$, so the preceding extractor floor suffices.
+For $5\le m\le7$ the decimal offset is 131,072, hence $b(x)\ge18$.
+On the descent into the literal 2 of the first remainder's divisor,
+x is still the frame value, a local, and the saved left operand.
+The pending locations are now 8, 6, 4, 3 and 1, costing 13 bits.
+With the local names, y and four fixed bits the callee costs at least
+$3\cdot18+16+1+13+4=88$ bits.
+
+These small lookups require an ignored-input prefix. The printing
+frame retains the outer OR and its evaluated zero while F runs. The
+OR's postorder index is at least 32: its children contain the zero,
+$n-m$ distinct ignored names and as many distinct AND nodes, the
+$m$ retained names and the call. These are distinct even under
+structural interning. The caller thus costs at least $5+6+1=12$
+bits, in addition to the callee and two line-cursor bits.
+
+The constant's frame and line costs at 19 and 20 inputs are 95 and
+101 bits. From 21 through 24 they exceed 102. There the projected
+table `01001111000110001000010001100010` repeated $2^{n-5}$ times
+attains the lookup floor on row zero. The emitted programs use 100
+frame bits and two line-cursor bits throughout. Including globals and
+the input cursor, the exact minima at 19 through 24 inputs are 272,
+287, 297, 306, 315 and 324 bits respectively. Exact workspace beyond
+24 inputs remains open.
