@@ -13,6 +13,7 @@ from tests.support.cli_support import call_main
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import assert_every_row, constant_programs
 from tests.support.witness_tables import SMALL_TABLES as TABLES
+from tests.support.witness_tables import asymmetric
 
 
 def test_every_row_prints_its_answer() -> None:
@@ -48,7 +49,7 @@ def _check_constants() -> None:
         assert peak == 5 + (2 * n + 3).bit_length() + (2 * n).bit_length()
     assert (
         sum(len(esolangs.generate("Whitespace", f"{v:08b}").source) for v in range(256))
-        == 22640
+        == 22492
     )
 
 
@@ -63,7 +64,8 @@ def _check_power_steps() -> None:
 
     for n in (1, 2, 3, 5, 8):
         size = 1 << n
-        tables = ["0" * (size - 1) + "1"]
+        # Symmetric tables count set inputs; asymmetric ones keep the powers.
+        tables = ["0" * (size - 1) + "1", "1" + "0" * (size - 2) + "1", *asymmetric(n)]
         # Every single essential position covers ignored reads before/after it.
         tables += [
             "".join(str((row >> (n - 1 - i)) & 1) for row in range(size))

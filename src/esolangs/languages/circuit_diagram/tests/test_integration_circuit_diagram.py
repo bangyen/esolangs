@@ -89,13 +89,13 @@ class TestAFailedRowSaysWhichRow:
         from esolangs.languages.circuit_diagram import interpreter as circuit_diagram
 
         table = dense(9)
-        compile_circuit = circuit_diagram._compile
+        step = circuit_diagram._Machine.step
 
-        def delayed_compile(*args, **kwargs):
+        def delayed_step(machine):
             sleep(0.02)
-            return compile_circuit(*args, **kwargs)
+            return step(machine)
 
-        monkeypatch.setattr(circuit_diagram, "_compile", delayed_compile)
+        monkeypatch.setattr(circuit_diagram._Machine, "step", delayed_step)
         with pytest.raises(esolangs.ExecutionTimeoutError) as caught:
             evaluate_generated("Circuit Diagram", table, timeout=0.005)
         note = "\n".join(getattr(caught.value, "__notes__", []))

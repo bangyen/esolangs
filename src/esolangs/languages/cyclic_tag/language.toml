@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-endpoint_and_marker_cutoff = { tables = [{ arity = 2, rule = "and" }, { arity = 3, rule = "and" }], benchmark = false, test = "test_boolean_cyclic_tag.py::test_constant_uses_one_empty_production_and_deletes_each_embedded_input" }
+endpoint_and_marker_cutoff = { tables = [{ arity = 4, rule = "and" }, { arity = 5, rule = "and" }], benchmark = false, test = "test_boolean_cyclic_tag.py::test_constant_uses_one_empty_production_and_deletes_each_embedded_input" }
 
 [curation]
 backlinks = 91
@@ -12,14 +12,14 @@ labels = ["parameterized lookup"]
 qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase, so one payload bit meets the only appending production; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it; AND/NOR use a two-bit marker and a single one continuation"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 8, "3" = 9, "4" = 10, "5" = 11, "6" = 12, "7" = 14 }, source_units = 28 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 8 }, source_units = 19 }
 "00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }
 "00110110" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 10, "5" = 10, "6" = 11, "7" = 13 }, source_units = 28 }
-"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 6, "3" = 8 }, source_units = 16 }
-"01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 9, "4" = 9, "5" = 11, "6" = 12, "7" = 12 }, source_units = 28 }
-"0110100110010110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 8, "3" = 10, "4" = 10, "5" = 12, "6" = 13, "7" = 13, "8" = 14, "9" = 16, "10" = 17, "11" = 17, "12" = 19, "13" = 19, "14" = 20, "15" = 22 }, source_units = 50 }
+"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 7 }, source_units = 14 }
+"01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 8, "4" = 6, "5" = 8, "6" = 8, "7" = 8 }, source_units = 18 }
+"0110100110010110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 9, "4" = 7, "5" = 9, "6" = 9, "7" = 9, "8" = 7, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 11 }, source_units = 23 }
 "1101001101101101" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 9, "3" = 9, "4" = 11, "5" = 12, "6" = 12, "7" = 13, "8" = 15, "9" = 15, "10" = 16, "11" = 18, "12" = 18, "13" = 19, "14" = 21, "15" = 21 }, source_units = 48 }
-"11111110" = { commands_by_row = { "0" = 5, "1" = 6, "2" = 7, "3" = 8, "4" = 9, "5" = 10, "6" = 11, "7" = 13 }, source_units = 25 }
+"11111110" = { commands_by_row = { "0" = 5, "1" = 6, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 7, "7" = 9 }, source_units = 17 }
 
 [catalogue]
 folding_constant_local = "_layout"  # empty production deletes inputs and a literal bit
@@ -59,7 +59,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 433
+size = 40
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -67,7 +67,15 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 70917
+size = 72
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 41
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -78,13 +86,15 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 witnesses = "esolangs.languages.cyclic_tag.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# AND's extra continuation wins from three inputs. Through n=6 a table
-# that keeps the padded index attains it; at n=7 a projection onto six
-# inputs does (64+n+3). From n=8 the blocks walk n+3+D+2B at Y=0,
+# The popcount route banks at most n zeros. Its marker and continuation
+# cost no more than three extra steps after reading and walking.
+# The marker10 continuation needs a one-hot endpoint, which over every
+# input is AND or NOR and counts; through n=6 any other full-essential
+# table attains T+n+2. At n=7 an AND projection onto six inputs keeps
+# the marker on the padded index (64+n+3). From n=8 the blocks walk n+3+D+2B at Y=0,
 # Z=B-1 with answer 1, for D=2^a, B=2^(n-a), a=floor((n+2)/3).
 cases = [
-    { through = 2, expression = "T+n+2" },
-    { through = 6, expression = "T+n+3" },
+    { through = 6, expression = "T+n+2" },
     { through = 7, expression = "n+67" },
     { expression = "n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3))" },
 ]
@@ -95,13 +105,12 @@ unit = "steps"
 description = { growth = "T**(2/3)", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# The padded queue peaks at T+1 bits; a marker10 adds one from two
-# inputs. At n=7 a projection onto six inputs keeps that peak. From n=8
+# The padded queue peaks at T+1 bits; a marker10 adds one only on a
+# projection (full AND counts). At n=7 AND on six inputs keeps it. From n=8
 # the block queue peaks at D+2B: Z zeros, then the D-Y lead, B payload
 # and trailing 0 of block Y=0.
 cases = [
-    { through = 1, expression = "8T+9+bl(T+n)" },
-    { through = 6, expression = "8T+17+bl(T+n)" },
+    { through = 6, expression = "8T+9+bl(T+n)" },
     { through = 7, expression = "536" },
     { expression = "8*(2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)))+9+bl(n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)))" },
 ]

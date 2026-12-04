@@ -1,5 +1,110 @@
 # Qrain source size
 
+The exact maxima from one through six inputs are 53, 97, 136, 194, 308
+and 462 characters. From three inputs put $k=\min(n,\lfloor\log_2(3n)\rfloor)$,
+$w=2^k$ and $B=2^n/w$. The worst case is
+
+$$B(7w/2+6k+10)+2n+4k+3w/2+50.$$
+
+The first two maxima follow by exhaustion. At ten inputs the formula gives
+5,870, at seventeen 622,744. [Integer price](../../src/esolangs/languages/qrain/proof_formulas.py)
+
+## Word layout
+
+The first $n-k$ inputs select a word. Each full fork costs 19 characters.
+It reads a byte, raises the neighboring zero-arm guard, and clears that
+guard when the low input bit takes the one arm. Both arms start and finish
+two cells to the right. Equal halves need only one read and a round trip
+to the child. A leaf sets the chosen flags with one enqueue apiece. If
+the farthest mark is at $d$, its head travel costs $2d$ characters.
+
+Two flags follow each scratch cell. Each of the next $k-1$ inputs advances
+one group unconditionally and skips a power-of-two number of groups on a
+set bit. All these reads reach fresh scratch. The two flags in the selected
+group say whether to toggle the initial result for last input zero or one.
+The final byte loses its low bit on either branch. Printing the one-bit
+result followed by this seven-bit tail emits exactly the answer byte.
+
+Cell $i$ of the word is at offset $3(k-1+\lfloor i/2\rfloor)+1+(i\bmod2)$.
+Its last two offsets are $L-1,L$, with $L=3k+3w/2-4$. Compare marking
+ones from an initial zero and marking zeros from an initial one. Together
+they enqueue $w$ marks per word. The sum of their farthest offsets is at
+most $2L-1$, attained when the last two bits differ. The mean leaf price
+is therefore at most $2L-1+w/2$. Unfolding an equal-child prefix adds a
+fork and a nonnegative leaf or subtree price. The full tree has $B-1$
+forks. The two fixed suffixes average $2(n-k)+6(k-1)+3(w/2-1)+78$
+characters. Adding these prices gives the displayed bound, which also
+covers direct constants. For a projection retain the $r$ essential inputs.
+An ignored byte costs nine commands in a fresh read queue or one final read
+in the spent guard. Each occurs in at most $B_r$ copies, where $B_r=2^r/w_r$.
+Increasing arity by one adds at least $3.5\cdot2^r$ to the displayed price:
+the word width stays fixed or doubles, and the other terms are nondecreasing
+after doubling the number of rows. This pays $9B_r$ per omitted position from two retained inputs onward.
+The one- and two-input layout prices are 82 and 104, a difference of 22
+for one copy of an ignored read.
+[Emitter](../../src/esolangs/languages/qrain/lookup.py)
+
+A path uses at most 15 commands per prefix fork, $2L+w$ at the leaf,
+$2(n-k)$ getting back to the word, $6(k-1)+3(w/2-1)$ selecting the
+pair and 79 for the final read and print. In total this is at most
+$17n-5k+11w/2+62\le36n+60$. The per-program execution and workspace
+formulas include the discarded reads and follow both outcomes of each unresolved input bit.
+
+## Attainment against the flag tree
+
+The witness uses eight balanced octets ending in 01 and their complements.
+Their nibbles are distinct and nonconstant. Every word ends in opposite
+bits. Half the words end in one and half in zero. Clear one interior set
+bit of the first octet. This gives one fewer mark for the direct layout
+and one more for its complement, exactly offsetting the two-character
+difference between initial results. At three inputs the only word ends
+in zero and needs no edit. The finite witnesses through nineteen inputs
+attain the formula in the public generator.
+[Witnesses](../../src/esolangs/languages/qrain/tests/resource_witnesses.py)
+
+For $n\ge20$ write the octet index as $(U,A,V)$, with $m=\lfloor(n-6)/2\rfloor$
+low bits in $V$, four bits in $A$, and $u=n-7-m$ high bits in $U$.
+Start the octet rank at $A\mathbin{\mathrm{xor}}1$, flip its high bit by
+the parity of $V$, and XOR the $t$-th three-bit chunk of $U$ into its
+low bits for each set bit $t$ of $V$. At fixed $U,V$, varying $A$ visits
+the alphabet once. Since $w/8\le2^m$, word endings balance across $A$.
+
+Sibling blocks within a $V$ range differ in the parity bit. Each full
+$V$ range identifies $A$ from its first rank and $U$ from ranks at positions
+$2^t$, since $3m\ge u$. Hence all larger blocks are distinct. The edited
+octet has odd weight and occurs just once, preserving every prefix split.
+It also makes every within-octet input essential.
+
+The old generator can defer at most one residual per depth. For aligned
+blocks of $2^j$ octets, $0\le j\le m$, their rank differences at positions
+$2^t$, $0\le t<j$, fix $\min(3j,u)$ bits of $U$. At fixed $U$ and aligned
+start in $V$, the first rank fixes $A$. A single deferred value therefore
+covers at most $2^{-4-\min(3j,u)}$ of the octets. The exceptional edited
+block is unique. Above a full $V$ range there are no repeats. Summing the
+fractions gives at most $1/14+(m+1)/2^{u+4}<0.081$ for $n\ge20$.
+
+A surviving octet starts and ends at its own flag, with the result six
+cells beyond its first bit. Count only this tour. For each possible
+deferred nibble (none or 1 through 14) and pair (none, 01 or 10), the
+sixteen octet tours total at least 818 characters and each costs at most
+106. This counts the zero guard and the actual activation in place of a
+deferred child. It omits the shared definitions and all ancestor framing.
+The single-definition form fits the command budget as shown below, so a
+table with repeats always races at least that form. The same tour charges
+apply to each admitted form and to the unshared zero-guard tree.
+[Finite tour count](../../tests/proofs/flag_word_bounds.py)
+
+With $M=2^n/8$ octets the old tree thus costs at least
+$(818/16-106\cdot0.081)M-106$, dropping the edited octet entirely.
+This exceeds $42M$ from twenty inputs. The packed price is below $39M$:
+$k\ge5$ gives $(6k+10)/2^k\le40/32$, and the fixed remainder is at most
+$2n+4k+9n/2+50$. The same witness attains the race at every larger arity.
+
+## Flag-tree bounds
+
+The earlier flag-tree certificates below price the retained competitor.
+Their registered witnesses are in revision `158b8fa13`.
+
 At $n\ge5$ put $N=2^{n-2}$, the number of four-row slots. The input and
 output framing costs $11n+26$ characters. Count each subtree from its own
 flag back to that flag. Entering from or leaving at another cell adds at

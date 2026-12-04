@@ -22,7 +22,7 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
     longest = 0
     while pending:
         state, (tape, stack, pointer) = pending.pop()
-        (positions, values), loops, position, index, _repeat, (low, high) = state
+        (positions, values), loops, position, index, repeat, (low, high) = state
         # An untouched initial tape and pointer are read-only.
         if positions or low != high:
             tape = max(tape, high - low + 1 + sum(_width(v) - 1 for v in values))
@@ -31,7 +31,8 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
             pointer = max(pointer, _width(position - low))
         peaks = tape, stack, pointer
         if index == size:
-            longest = max(longest, sum(peaks))
+            # An explicit halt changes the repeat counter from one to zero.
+            longest = max(longest, sum(peaks) + (repeat == 0))
             continue
         try:
             following, _effects = _advance(state, code, size, (), ())
@@ -43,6 +44,5 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
             )
         else:
             pending.append((following, peaks))
-    # The emitted forms never shift their origin or expose an intermediate
-    # repeat count. The two input counters and final instruction are fixed.
+    # The two input counters and final instruction are fixed.
     return {"P": longest}

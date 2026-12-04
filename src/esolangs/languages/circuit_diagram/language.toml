@@ -2,14 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [deep_arities]
-# Default H routing starts at eight: three rungs per parity need
-# thirteen (6.8s).
 linearity = 13
-# The pool races first, unceilinged, and a rival replaces it only when
-# smaller, so cells <= F (tests/formulas.py), linear.  Chars per dense entry
-# climb toward it (623 at n = 9, 809 at 15; F/T ~ 4.4k): ratio 4.476 on
-# 9, 11, 13, 4.49 on 10, 12, 14.
-linearity_exempt = "area at most the H-tree pool's F, linear in T"
+linearity_exempt = "the row and column address matrix bounds the default rectangle linearly in table length"
 # Loading through n=12 costs 27s.
 execution = 7
 # Below its n=8 route change, which leaves no five rungs in budget past
@@ -22,7 +16,7 @@ admitted = 2026-08-24T18:35:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "complete residual folds with counted atomic definitions or the primitive pool cap"
+qualification = "shared residual folds and a one-hot address matrix"
 evidence = "docs/proofs/circuit-diagram-sharing.md"
 
 [construction_boundaries]
@@ -75,6 +69,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-18" }
 
+[ablations.address_matrix_20261203]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 91200, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+notes = "One-hot row and column decoders share a synchronous XOR return. Minority polarity halves cell gates; one NAND inverts the return. Price the last occupied column before painting. Against the previous public race, three random tables per arity (seeds 184700+n through 184702+n) save 41.3% and 52.2% of cells at n=7/8, rising to 95.5% at n=13 and 94.8% at n=14. Zero and one controls ran in both versions. The dense ten-input seed 1847 uses 91200 cells and 70767 chars, previously 300724 chars. The three-input corpus is byte-identical at 144382 chars and 9480 commands."
+
 [interpreter_ablations]
 archive_refs = [
     "compile_cache",
@@ -113,7 +118,7 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 arity = 10
 rule = "random"
 seed = 1847
-size = 300724
+size = 70767
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
@@ -129,7 +134,7 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 [[evidence.anchors]]
 arity = 8
 rule = "dense"
-size = 52057
+size = 24125
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
@@ -137,7 +142,7 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 [[evidence.anchors]]
 arity = 9
 rule = "dense"
-size = 106751
+size = 38456
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
@@ -146,6 +151,7 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 version = 2
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 corpus = "esolangs.languages.circuit_diagram.tests.resource_witnesses:resource_corpus"
+witnesses = "esolangs.languages.circuit_diagram.tests.resource_witnesses:area_tables"
 
 [resource_evidence.execution]
 expression = "G"
@@ -166,23 +172,15 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants" }
 
 [resource_evidence.scaling]
-# The race charges complete folds and their atomic definitions. Its winner
-# fits the pool. A leaf has k=7 inputs when n is odd and k=8 when even.
-# With G=14+3(2^(k-2)-1)+k gates, the leaf side rounds 4G+10k+59 down
-# to a multiple of eight. Adding 16k+72 yields 768 or 1176 before each
-# pair of prefix levels doubles the side. The final port margin is 8n+8.
-# Through ten inputs, charge high inverse rails against absent octets and
-# freed column groups against adjacent pair boundaries (circuit-diagram-sharing.md).
-cases = [
-    { through = 9, expression = "638397" },
-    { through = 10, expression = "2169725" },
-    { expression = "((1176-408(n-2⌊n/2⌋))·2^(n-4-⌊n/2⌋)-8n-64)^2" },
-]
-exact = false
-arities = [9, 10, 11]
-first = 9
+# The exact large-arity regime and the explicit tags are proved in
+# docs/proofs/circuit-diagram-sharing.md. The finite list names replay points.
+expression = "F"
+source_terms = { names = ["F"], provider = "esolangs.languages.circuit_diagram.proof_formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is the address rectangle from four inputs" }
 
 [semantic_evidence]
 version = 1
@@ -211,11 +209,11 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 kind = "measurement"
 audited = 2026-11-09
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "cells", value = 391395 }
-balanced = { unit = "cells", value = 391395 }
+source = { unit = "cells", value = 91200 }
+balanced = { unit = "cells", value = 91200 }
 scale = 1
 rows = [0, 1023]
 budget = 15
 band = "medium"
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
-notes = "Adds a balanced-only H-pool candidate: existing atomic muxes, leaf extents rounded with unchanged routing clearance, and one retained function definition. Admission preserves the primitive area ceiling and expanded G<=T+n. Default pins and Size anchors remain unchanged. This smoke witness retains its prior winner; direct n=9/10 pool controls execute the new layout. Strict seeded n=10/12 enclosing-square exponent: 1.069, with 12 larger rows within unchanged resource bounds. Text may grow: this repairs shape growth, not source size."
+notes = "Adds a balanced-only H-pool candidate: existing atomic muxes, leaf extents rounded with unchanged routing clearance, and one retained function definition. Admission preserves the primitive area ceiling and expanded G<=T+n. Direct n=9/10 pool controls execute the compact layout. The address matrix now wins this ten-input smoke witness at 91200 cells. Original strict seeded n=10/12 enclosing-square exponent: 1.069, with 12 larger rows within unchanged resource bounds. Text may grow: this repairs shape growth, not source size."

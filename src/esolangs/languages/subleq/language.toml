@@ -6,18 +6,18 @@ backlinks = 82
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "shared direct-jump residual DAG or packed-table decoder; unused byte-I/O targets are zero"
-definitions = ["B = program image bits", "P = cursor ceiling", "G = tree flag", "C = constant flag", "M = essential inputs", "I = ignored last read flag", "D = chunk-pointer growth", "A = offset-copy width in workspace, packed cells in scaling"]
+qualification = "shared direct-jump residual DAG or projected bit or packed lookup"
+definitions = ["B = program image bits", "P = cursor ceiling", "G = memory growth outside the packed decoder", "K = packed flag", "M = essential inputs", "I = ignored last read flag", "D = chunk-pointer growth", "A = offset-copy width in workspace, full-support lookup size in scaling"]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 15, "5" = 15, "6" = 16, "7" = 15 }, source_units = 150 }
-"00001100" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 129 }
-"00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 15, "6" = 16, "7" = 15 }, source_units = 164 }
-"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 12, "3" = 11 }, source_units = 119 }
-"01101001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 16, "3" = 15, "4" = 17, "5" = 16, "6" = 15, "7" = 15 }, source_units = 164 }
-"0110100110010110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 20, "3" = 19, "4" = 21, "5" = 20, "6" = 19, "7" = 19, "8" = 22, "9" = 21, "10" = 20, "11" = 20, "12" = 19, "13" = 19, "14" = 20, "15" = 19 }, source_units = 213 }
-"1101001101101101" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 18, "7" = 18, "8" = 20, "9" = 20, "10" = 20, "11" = 19, "12" = 18, "13" = 18, "14" = 19, "15" = 19 }, source_units = 220 }
-"11111110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 15, "5" = 15, "6" = 16, "7" = 15 }, source_units = 150 }
+"00000001" = { commands_by_row = { "0" = 10, "1" = 11, "2" = 11, "3" = 12, "4" = 11, "5" = 12, "6" = 12, "7" = 13 }, source_units = 122 }
+"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 11, "7" = 11 }, source_units = 97 }
+"00110110" = { commands_by_row = { "0" = 10, "1" = 11, "2" = 11, "3" = 12, "4" = 11, "5" = 12, "6" = 12, "7" = 13 }, source_units = 122 }
+"0110" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 9, "3" = 10 }, source_units = 90 }
+"01101001" = { commands_by_row = { "0" = 10, "1" = 11, "2" = 11, "3" = 12, "4" = 11, "5" = 12, "6" = 12, "7" = 13 }, source_units = 122 }
+"0110100110010110" = { commands_by_row = { "0" = 12, "1" = 13, "2" = 13, "3" = 14, "4" = 13, "5" = 14, "6" = 14, "7" = 15, "8" = 13, "9" = 14, "10" = 14, "11" = 15, "12" = 14, "13" = 15, "14" = 15, "15" = 16 }, source_units = 163 }
+"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 13, "2" = 13, "3" = 14, "4" = 13, "5" = 14, "6" = 14, "7" = 15, "8" = 13, "9" = 14, "10" = 14, "11" = 15, "12" = 14, "13" = 15, "14" = 15, "15" = 16 }, source_units = 163 }
+"11111110" = { commands_by_row = { "0" = 10, "1" = 11, "2" = 11, "3" = 12, "4" = 11, "5" = 12, "6" = 12, "7" = 13 }, source_units = 122 }
 
 [schemes]
 folds_without_tree = true
@@ -42,6 +42,17 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
+
+[ablations.bit_lookup]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 748, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.subleq.generator:subleq_request"
+notes = "One complement cell per projected row and a patched load address replace packed division on short tables. 200 seeded tables per arity saved 37.0%, 36.7% and 22.1% at n=7..9. The packed route won again at n=10. Across all three-input tables, 38,100 chars and 29,396 row-steps fell to 30,018 and 22,928."
 
 [audits]
 trick_prototype = 2026-11-03
@@ -82,17 +93,22 @@ construction = "esolangs.languages.subleq.generator:subleq_request"
 witnesses = "esolangs.languages.subleq.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "8T+(7n+5)(⌊T/n⌋-1)+23n-8"
+cases = [
+    { through = 6, expression = "E" },
+    { through = 9, expression = "5n+2" },
+    { expression = "8T+(7n+5)(⌊T/n⌋-1)+23n-8" },
+]
+source_terms = { names = ["E"], provider = "esolangs.languages.subleq.proof_formulas:execution_terms" }
 exact = true
-arities = [9]
-first = 9
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the packed decoder" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. E counts the longest emitted path" }
 
 [resource_evidence.workspace]
 # The packed peak is the largest of the read, chunk advance and first halving.
-expression = "B+bl(P)+bl(n)+G*(6n+5)+4C+(1-G-C)*max(2M-2,M+4,1+5I+min(1,max(0,M-1))*(bl(2^M-1-M)+2bl(M)-3),5I+min(1,max(0,M-1))*(3M-7-bl(M)+A+D))"
-source_terms = { names = ["B", "P", "G", "C", "M", "I", "A", "D"], provider = "esolangs.languages.subleq.proof_formulas:workspace_terms" }
+expression = "B+bl(P)+bl(n)+G+K*max(2M-2,M+4,1+5I+min(1,max(0,M-1))*(bl(2^M-1-M)+2bl(M)-3),5I+min(1,max(0,M-1))*(3M-7-bl(M)+A+D))"
+source_terms = { names = ["B", "P", "G", "K", "M", "I", "A", "D"], provider = "esolangs.languages.subleq.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5, 9]
 first = 1
@@ -100,13 +116,13 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
-expression = "min(A,H)"
-source_terms = { names = ["A", "H"], provider = "esolangs.languages.subleq.tests.formulas:scaling_terms" }
-exact = [9, 10, 11, 12, 13, 14]
-arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-first = 9
+expression = "A"
+source_terms = { names = ["A"], provider = "esolangs.languages.subleq.tests.formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. A packed, H shared tree, exact n=9..14" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. Bit table through n=9, then packed chunks" }
 
 [semantic_evidence]
 version = 1

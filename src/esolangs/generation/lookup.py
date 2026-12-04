@@ -60,6 +60,13 @@ def symmetric_outputs(table: str, n: int) -> str | None:
     return outputs
 
 
+def counted_outputs(table: str, n: int) -> str | None:
+    """Return the popcount profile of a nonconstant symmetric table, or None."""
+    if constant_output(table) is not None:
+        return None
+    return symmetric_outputs(table, n)
+
+
 def packed_cells(
     table: str, bits: int, *, offset: int = 0, complement: bool = False
 ) -> str:

@@ -61,3 +61,46 @@ def split_residuals(n: int) -> int:
 def second_last_zero(n: int) -> str:
     """Return the table whose only zero is the penultimate row."""
     return "1" * ((1 << n) - 2) + "01"
+
+
+def asymmetric(n: int) -> tuple[str, ...]:
+    """Parity, zero, one and AND with row 1 flipped: positional, never counted.
+
+    Flipping one of the n one-input rows breaks symmetry, so lookups that count
+    set inputs on symmetric tables still build their positional walk here.
+    """
+    if n < 2:
+        return ()
+    rest = (1 << n) - 2
+    return (
+        parity(n)[0] + "0" + parity(n)[2:],
+        "01" + "0" * rest,
+        "10" + "1" * rest,
+        "01" + "0" * (rest - 1) + "1",
+    )
+
+
+def balanced_octets() -> tuple[int, ...]:
+    """Pair eight balanced octets ending in 01 with their complements."""
+    first = [
+        x for x in range(128) if x.bit_count() == 4 and x % 4 == 1 and x // 16 != x % 16
+    ][:8]
+    return (*first, *(255 - x for x in first))
+
+
+def indexed_octets(n: int) -> list[int]:
+    """Balance octet ranks within each block and identify blocks by their slopes."""
+    alphabet = balanced_octets()
+    m = (n - 6) // 2
+    blocks = []
+    for i in range(1 << (n - 3)):
+        v = i % (1 << m)
+        rank = ((i >> m) & 15) ^ (8 * (v.bit_count() % 2))
+        slope = i >> (m + 4)
+        while v:
+            if v & 1:
+                rank ^= slope & 7
+            slope >>= 3
+            v >>= 1
+        blocks.append(alphabet[rank ^ 1])
+    return blocks

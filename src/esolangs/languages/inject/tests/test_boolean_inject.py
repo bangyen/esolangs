@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs.generation.projection import input_weights
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.inject import generator as boolean
 from esolangs.languages.inject.generator import _half_pattern, _Names, _tree
@@ -88,13 +89,31 @@ class TestInject:
             assert halving.call_count == int(n == 5)
             assert_saved_rows(language, artifact, table, range(len(table)))
 
-        assert_analysis_complement("Inject", "input_weights", "0011" * 8)
+        # Seed 0 keeps the halving (448 vs 493 chars), which reads input_weights.
+        rng = random.Random(0)
+        dense = "".join(rng.choice("01") for _ in range(32))
+        assert_analysis_complement("Inject", "input_weights", dense)
         n = 6
         table = "".join(str(row.bit_count() & 1) for row in range(2**n))
         program = boolean.inject(table)
         for row in (0, 1, 2, 7, 31, 32, 62, 63):
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
             assert run_inject(program, bits) == table[row] + "\n"
+
+    def test_shared_tree_wins_structured_tables(self) -> None:
+        """The shared tree wins parity and AND by size from five inputs."""
+
+        language = esolangs.Language("Inject")
+        witnesses = construction_boundaries(language.name)["shared_tree_race"]
+        tables = [witness.table() for witness in witnesses]
+        for n in range(5, 9):
+            parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
+            tables += [parity, "0" * ((1 << n) - 1) + "1"]
+        for table in tables:
+            n = len(table).bit_length() - 1
+            artifact = language.generate(table)
+            assert artifact.source == boolean._inject_ordered(table, n)
+            assert_saved_rows(language, artifact, table, range(len(table)))
 
     @pytest.mark.parametrize("width", [1, 40, 80])
     def test_chunked_lookup_executes_every_row(self, width: int) -> None:
@@ -115,14 +134,13 @@ class TestInject:
         """Input 2 of 7 is read and never tested; the table is indexed without it."""
         small = "".join(str((row * 73 + row // 3) & 1) for row in range(64))
         table = "".join(small[r >> 1 & 32 | r & 31] for r in range(128))
-        program = esolangs.generate("Inject", table, width=1).source
+        # The default may take the narrower tree; test the banded lookup itself.
+        program = boolean._inject_banded(input_weights(table, 7))
         assert program.count("readto ") == 7
-        assert len(program) < 0.7 * len(
-            esolangs.generate("Inject", small + small[::-1], width=1).source
-        )
+        full = small + small[::-1]
+        assert len(program) < 0.7 * len(boolean._inject_banded(input_weights(full, 7)))
         for row in range(128):
             assert run_inject(program, list(f"{row:07b}")) == table[row] + "\n"
-        assert_analysis_complement("Inject", "input_weights", table, width=1)
 
     def test_chunked_source_growth_is_linear(self) -> None:
         sizes = [
@@ -176,7 +194,8 @@ def test_a_width_the_program_exactly_fills_keeps_the_program() -> None:
 
 def test_counted_halving_keeps_the_exact_offset() -> None:
     table = "0" * 32 + "1" + "0" * 31
-    program = boolean.inject(table)
+    # The default sends this sparse table to the smaller tree.
+    program = boolean._inject_halving(input_weights(table, 6))
     assert ".{32}" in program
     for row, expected in enumerate(table):
         assert run_inject(program, list(f"{row:06b}")) == expected + "\n"

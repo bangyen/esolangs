@@ -1,73 +1,85 @@
-"""Price the cyclic witness by its symbol histogram beyond materializable sizes."""
+"""Check the emitted cyclic witness and its histogram beyond materializable tables."""
 
 from collections import Counter
 
-from esolangs.languages.stackflow.generator import _POOL, stackflow
-from esolangs.languages.stackflow.proof_formulas import level_caps, size_terms
+import pytest
+
+from esolangs import Language
+from esolangs.languages.stackflow import generator
+from esolangs.languages.stackflow.interpreter import run
+from esolangs.languages.stackflow.proof_formulas import size_terms
 from esolangs.languages.stackflow.tests.resource_witnesses import resource_tables
+from esolangs.runtime.io import ScriptedIO
 
 
-def _witness_size(n: int) -> int:
-    caps = level_caps(n)
-    # The lower levels contain every nonconstant mask. Higher up, every
-    # position is a distinct node with one definition and one incoming use.
-    boundary = next(i for i, c in enumerate(caps) if c == 1 << (n - i - 1)) - 1
-    masks, parents = caps[boundary : boundary + 2]
-    upper = sum(caps[boundary + 1 :])
-    counts = Counter({2: upper})
-    rules = [2 * c for c in caps[:boundary]]
-    rules += [2 * min(masks, parents), *caps[boundary + 1 :]]
-    if parents >= masks:
-        # Each complete shift covers both sides. The partial shift spells
-        # consecutive residues 0..2r-1 modulo masks, hence floor/ceil counts.
-        assert parents <= masks * masks
-        uses, rem = divmod(2 * parents, masks)
-        counts[2 + uses] += masks - rem
-        counts[3 + uses] += rem
-    else:
-        # The half-cycle overlaps on its first two names. Each appears on
-        # both stacks and has two incoming uses; all other names appear once.
-        assert 2 * parents == masks + 2
-        counts[4] += 2
-        counts[2] += masks - 2
+@pytest.mark.parametrize("n", range(1, 13))
+def test_emitted_cyclic_witness(n: int) -> None:
+    (table,) = resource_tables(n)
+    language = Language("StackFlow")
+    template = language.generate(table)
+    assert len(template.source) == size_terms(n, "")["S"]
+    for row in {table.index("0"), table.index("1"), len(table) // 2, len(table) - 1}:
+        bits = [int(bit) for bit in f"{row:0{n}b}"]
+        io = ScriptedIO()
+        run(language.instantiate(template, bits).source, io)
+        assert io.getvalue() == table[row] + "\n"
 
-    for height, c in enumerate(caps[:boundary]):
-        # Every ordered pair except the two constant masks occurs above.
-        # A particular internal name appears c+2 times on each side.
-        if height + 1 == boundary and parents < masks:
-            # One copy of each pair, plus the repeated first shift pairs
-            # (0,1) and (1,2): four additional uses across three names.
-            uses = 2 + 2 * (c + 2)
-            counts[uses] += c - 3
-            counts[uses + 1] += 2
-            counts[uses + 2] += 1
-        else:
-            counts[2 + 4 * (c + 2)] += c
 
-    # At each width threshold, count every use beyond the shortest names
-    # once more. All levels read their input and both leaves have both rules.
-    size = 252 + 89 * n + 2 * (n + 3)
-    size += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
-    size += 4 * (26 + len(str(n + 3)) + len(str(n + 4)))
-    size += sum(r * (42 + len(str(h + 2))) for h, r in enumerate(rules, 1))
-    capacity = threshold = len(_POOL)
-    while threshold < sum(caps):
-        skip = threshold
-        for frequency in sorted(counts, reverse=True):
-            covered = min(skip, counts[frequency])
-            size += frequency * (counts[frequency] - covered)
-            skip -= covered
-        capacity *= len(_POOL)
+def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A unary alphabet brings the old width limit within an executable diagram.
+    monkeypatch.setattr(generator, "_POOL", ["!"])
+    (table,) = resource_tables(10)
+    language = Language("StackFlow")
+    template = language.generate(table)
+    assert "`" + "!" * 64 + "`" in template.source
+    for bit in "01":
+        row = table.index(bit)
+        io = ScriptedIO()
+        run(language.instantiate(template, [int(b) for b in f"{row:010b}"]).source, io)
+        assert io.getvalue() == bit + "\n"
+
+
+def _extra(counts: Counter[int]) -> int:
+    # Each exhausted width adds a character to every remaining mention.
+    total = threshold = 0
+    capacity = 1
+    while True:
+        capacity *= len(generator._POOL)
         threshold += capacity
-    return size
+        if threshold >= sum(counts.values()):
+            return total
+        skip = threshold
+        for uses, names in sorted(counts.items(), reverse=True):
+            covered = min(skip, names)
+            total += uses * (names - covered)
+            skip -= covered
 
 
-def test_cyclic_spelling_through_name_supply() -> None:
-    supply = sum(len(_POOL) ** width for width in range(1, 64))
-    assert sum(level_caps(414)) <= supply < sum(level_caps(415))
-    for n in range(8, 415):
-        witness = _witness_size(n)
-        assert witness == size_terms(n, "")["S"], n
-        if n <= 12:
-            (table,) = resource_tables(n)
-            assert len(stackflow(table)) == witness
+@pytest.mark.parametrize("n", [7, 11, 12, 19, 20, 37, 38, 415, 416, 521, 1034])
+def test_cyclic_histogram(n: int) -> None:
+    counts: Counter[int] = Counter()
+    p = 1 << (n - 2)
+    height = 1
+    c = 2
+    rules = 42 + len(str(n + 2))
+    while (c + 2) ** 2 - 2 <= p // 2:
+        counts[1 + 2 * (c + 2)] += c
+        rules += 2 * c * (42 + len(str(height + 2)))
+        height += 1
+        p //= 2
+        c = (c + 2) ** 2 - 2
+    # The two half-lists are individually injective, even when they overlap.
+    assert c <= p < 2 * c**2
+    full, partial = divmod(p, c)
+    counts[1 + full] += c - partial
+    counts[2 + full] += partial
+    rules += 2 * c * (42 + len(str(height + 2)))
+    counts[2] += p - 1
+    for h in range(height + 1, n):
+        rules += (1 << (n - h)) * (42 + len(str(h + 2)))
+    fixed = 252 + 89 * n + 2 * (n + 3)
+    fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
+    leaves = 4 * (26 + len(str(n + 3)) + len(str(n + 4)))
+    second = _extra(counts)
+    counts[2] += 1
+    assert size_terms(n, "")["S"] == fixed + rules + leaves + second + _extra(counts)

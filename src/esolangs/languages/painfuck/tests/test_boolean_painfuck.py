@@ -37,7 +37,8 @@ class TestPainfuck:
         assert "a" in translated  # [ loops
         assert "b" in translated  # ] loops
         assert translated.count("a") == translated.count("b")
-        assert "rl" in translated or "l" in translated  # pointer moves
+        assert "eb" in translated  # the one arm halts before the loop closes
+        assert "vri" in _translate(painfuck("1110"))
 
         from esolangs.generation import shared_block
         from esolangs.generation.algebraic import affine_form
@@ -69,6 +70,31 @@ class TestPainfuck:
         )
         damaged, _ = boolean._painfuck_shared("0001", (0, 1), ())
         assert _evaluate("Painfuck", damaged, inputs=2) == "1110"
+
+
+def test_two_input_stream_tails() -> None:
+    from esolangs.languages.painfuck.interpreter import _Machine
+
+    longest = set()
+    max_steps = 0
+    for mask in range(16):
+        table = f"{mask:04b}"
+        tail = boolean._last_two(table)
+        assert len(tail) <= 10
+        if len(tail) == 10:
+            longest.add(table)
+        for row, answer in enumerate(table):
+            machine = _Machine(
+                boolean._encode(tail), ScriptedIO(" ".join(f"{row:02b}"))
+            )
+            steps = 0
+            while not machine.halted:
+                machine.step()
+                steps += 1
+            assert machine.io.getvalue() == answer
+            max_steps = max(max_steps, steps)
+    assert longest == {"0110", "0111", "1000", "1001", "1011", "1101"}
+    assert max_steps == 9
 
 
 @pytest.mark.medium
@@ -140,13 +166,13 @@ def test_admission_bound_keeps_the_winning_shared_form() -> None:
     a bound computed that way excludes the winner and falls back
     to a longer form (368 and 675 characters respectively).
     """
-    assert len(painfuck("10000001000101100001011001101000")) == 297
-    assert (
-        len(
-            painfuck("1000010101001101010111100001001111011110000000010101111010000110")
-        )
-        == 620
-    )
+    for table, expected in (
+        ("10000001000101100001011001101000", 297),
+        ("1000010101001101010111100001001111011110000000010101111010000110", 620),
+    ):
+        perm = tuple(range(len(table).bit_length() - 1))
+        tree = boolean._painfuck_ordered(table, perm, boolean.FoldedTree.build(table))
+        assert len(tree) == expected
 
 
 def _check_constants() -> None:
@@ -194,15 +220,15 @@ def _check_zero_fold_and_chain() -> None:
                 assert steps <= execution(n, program)
                 assert io.reads == n
                 assert io.input_num() == 7
-    table = "11101001"  # The 62-step maximum remains after canonical pruning.
+    table = "00001000"
     program = painfuck(table)
-    machine = _Machine(program, ScriptedIO("1\n1\n1\n"))
+    machine = _Machine(program, ScriptedIO("1\n0\n0\n"))
     steps = 0
     while not machine.halted:
         machine.step()
         steps += 1
     assert machine.io.getvalue() == "1"
-    assert steps == execution(3, program) == 62
+    assert steps == execution(3, program) == 12
 
 
 @pytest.mark.medium

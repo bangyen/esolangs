@@ -1,11 +1,28 @@
 """Named witnesses for the generated resource bounds."""
 
+from esolangs.languages.laserfuck.proof_formulas import crossing
 from tests.proofs._witnesses import _laserfuck_worst
 from tests.proofs.deep.execution import _dense
 from tests.support.witness_tables import parity as _parity
 
 
-# Below five its generic families miss the area worst by a column.
+def spread_table(n: int, ones: int, *, merge_pair: bool = False) -> str:
+    """Spread positives over every available prefix and include the last row."""
+    depth = (ones - 1).bit_length()
+    tail = n - depth
+    rows = ["0"] * (1 << n)
+    for index in range(ones):
+        reverse = int(f"{index:0{depth}b}"[::-1], 2)
+        prefix = ((1 << depth) - 1) ^ reverse
+        suffix = ((1 << tail) - 1) ^ ((prefix.bit_count() ^ depth) & 1)
+        row = (prefix << tail) | suffix
+        if merge_pair and index == ones - 1:
+            # Put the last two sibling prefixes under one parent one level deeper.
+            row ^= (1 << tail) | (1 << (tail - 1))
+        rows[row] = "1"
+    return "".join(rows)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     return _laserfuck_worst(n) if n < 5 else ()
@@ -13,8 +30,14 @@ def resource_tables(n: int) -> tuple[str, ...]:
 
 def resource_corpus(n: int) -> tuple[str, ...] | None:
     """Return the named corpus when the general sweep is unnecessary."""
+    if n < 5:
+        return None
     width = 1 << n
-    if n >= 5:
-        # Retain prior extremes and include the shifted tape's exact witness.
-        return (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
-    return None
+    rows = (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
+    if n < 7:
+        return rows
+    first = crossing(n)
+    rows += (spread_table(n, first - 1), spread_table(n, first))
+    if n == 7:
+        rows += (spread_table(n, first, merge_pair=True),)
+    return rows

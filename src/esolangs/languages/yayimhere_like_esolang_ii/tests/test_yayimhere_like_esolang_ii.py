@@ -95,6 +95,16 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
             )
             assert addresses <= refs
             assert fields - addresses <= fixed
+            if not children:
+                # At eight inputs a maximum-crossing path enters the leaf
+                # with at most 60924 nodes. Only these copies need bit 17.
+                wide = sum(
+                    60924 + address - initial >= 65536
+                    for node in added
+                    if node.op in ("^", "repeat")
+                    for address in (node.first, node.second)
+                )
+                assert wide == (2365 if code == g._LEAVES[0] else 2328)
             if n == 2:
                 assert (
                     sum(
@@ -131,11 +141,11 @@ def test_source_length_limits_path_crossings() -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import (
         yayimhere_like_esolang_ii,
     )
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        _source_limits,
-    )
     from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
         resource_tables,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.workspace_oracle import (
+        _source_limits,
     )
 
     _, largest, crossed = resource_tables(5)[:3]
@@ -152,11 +162,13 @@ def test_twelve_input_workspace_witness() -> None:
         yayimhere_like_esolang_ii,
     )
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        _workspace_bound,
         workspace_terms,
     )
     from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
         resource_tables,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.workspace_oracle import (
+        _workspace_bound,
     )
     from scripts.benchmark import WrittenState
 
@@ -173,7 +185,8 @@ def test_twelve_input_workspace_witness() -> None:
     assert io.getvalue() == table[2047]
     # 434 bits under the bound after pricing the four wrapper references.
     assert meter.bits == 481651
-    assert workspace_terms(12, code)["P"] == 482085
+    assert _workspace_bound(12, len(code)) == 482085
+    assert workspace_terms(12, code)["P"] == 487229
     # The proof is monotone in the supplied length up to the generator maximum.
     assert _workspace_bound(12, 2708 * 512 - 67) >= 482085
 
@@ -271,3 +284,56 @@ def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
         meter.sample(machine.workspace_snapshot())
     assert io.getvalue() == table[int(bits, 2)] == "0"
     assert meter.bits == _two_zero_maximum(len(bits), 2) == expected
+
+
+@pytest.mark.parametrize(("n", "bits"), [(4, "0111"), (5, "00111"), (6, "011111")])
+def test_small_workspace_maxima(n: int, bits: str) -> None:
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        workspace_terms,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
+        resource_tables,
+    )
+    from scripts.benchmark import WrittenState
+
+    table = resource_tables(n)[-1]
+    source = yayimhere_like_esolang_ii(table)
+    io = ScriptedIO("".join(chr(int(bit)) for bit in bits))
+    machine = _Machine(source, io)
+    meter = WrittenState(machine.workspace_snapshot())
+    while not machine.halted:
+        machine.step()
+        meter.sample(machine.workspace_snapshot())
+    assert io.getvalue() == table[int(bits, 2)] == "0"
+    assert meter.bits == workspace_terms(n, source)["P"]
+
+
+def test_counted_bounds_cover_their_slowest_eight_input_row() -> None:
+    """The n=8 counted row that outgrew the tree's workspace maximum."""
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+        yayimhere_like_esolang_ii,
+    )
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
+        execution_terms,
+        workspace_terms,
+    )
+    from scripts.benchmark import WrittenState
+
+    profile = "100111010"
+    table = "".join(profile[row.bit_count()] for row in range(256))
+    source = yayimhere_like_esolang_ii(table)
+    io = ScriptedIO(chr(0) + chr(1) * 7)
+    machine = _Machine(source, io)
+    meter = WrittenState(machine.workspace_snapshot())
+    steps = 0
+    while not machine.halted:
+        machine.step()
+        steps += 1
+        meter.sample(machine.workspace_snapshot())
+    terms = workspace_terms(8, source)
+    assert io.getvalue() == "1"
+    assert steps <= 15239 + 279 * 8 + execution_terms(8, source)["V"]
+    assert terms["P"] < meter.bits == 399053 <= terms["Q"]

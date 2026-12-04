@@ -5,20 +5,26 @@ them with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the
 cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared.  Input order stays the identity (see
 :func:`_laserfuck_pool`).  Above sixty-four entries (without a width)
-the weighted linear-space lookup replaces the tree. Constants without a width
+the tree races the weighted linear-space lookup by area; it is built only
+when its rows times 2n + 1 undercut the lookup, which keeps generation
+O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
     About 14T chars from n=7 (weighted lookup); the tree under it:
     n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
     n=6 random 1847: 4,241 chars, n=10 random 1847: 15,387 chars,
-    n=16 and: 984,713 chars.
+    n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
     Balanced (tiled subtrees from n=7): about 110 cells of area a row at
     n=10..12 (random 4242).
 
 Decisions:
+    Constant subtrees fold in the tree, which wins sparse tables (AND at
+    n=8: 1152 against 9705 cells) and loses random ones (2.2x at n=8)
+    ([ablations.tree_race_20261203]). Equal subtrees are not shared: a
+    shared jump needs its own crossing rows.
     The narrowest-reader (width=1) layout is 13.1% shorter by length at n=4
     (random 1847) but triples the area (-225.9%), so it is not tried.  A
     greedy input order did not pay (measured in :func:`_laserfuck_pool`), so
@@ -29,7 +35,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from itertools import zip_longest
 
-from esolangs.generation.grid import grid_area, grid_width, narrowest_grid
+from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import input_weights
@@ -410,8 +416,33 @@ def _laserfuck_default(
         middle = "|o^" + " " * n + "^  {"
         return top + "\n" + middle + "\n _"
     if len(truth_table) > 64:
-        return _laserfuck_weighted(truth_table)
+        weighted = _laserfuck_weighted(truth_table)
+        # Every tree path ends in a full-depth leaf run of at least 2n+1
+        # cells, so the tree's area is at least rows*(2n+1).  Building it
+        # only below the lookup's area keeps generation O(T).
+        if _tree_rows(truth_table, n) * (2 * n + 1) >= grid_area(weighted):
+            return weighted
+        tree_program = _laserfuck_pool(truth_table, None, tree=tree)
+        return min(weighted, tree_program, key=grid_rank)
     return _laserfuck_pool(truth_table, None, tree=tree)
+
+
+def _tree_rows(truth_table: str, n: int) -> int:
+    """Return the tree block's row count: one plus each reached test node."""
+    ids = subtree_ids(truth_table)
+    rows, stack = 1, [(0, 0)]
+    while stack:
+        depth, place = stack.pop()
+        if depth == n:
+            continue
+        below = ids[depth + 1]
+        if below[2 * place] == below[2 * place + 1]:
+            # Equal halves step past the input along the zero child only.
+            stack.append((depth + 1, 2 * place))
+        else:
+            rows += 1
+            stack.extend(((depth + 1, 2 * place), (depth + 1, 2 * place + 1)))
+    return rows
 
 
 def _laserfuck_pool(

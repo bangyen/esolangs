@@ -114,21 +114,27 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Full-support nonsymmetric doubling attains at five and six inputs.
 # The n=1 identity stays on doubling: count lookup requires m>=2.
 # A projection costs 2**m+2n+2m+80. Pair packing from m=7 instead
-# costs <=2**(m-1)+2n+2m+115, below this ceiling. Row rules take
+# costs <=2**(m-1)+2n+2m+115. Row rules take
 # n=2..4: minority rows plus a constant default, or at n=2 one rule a
-# row when the answers split evenly. The mask layout uses at most
-# T+n+1724 characters from n=55041.
+# row when the answers split evenly. From seven inputs the table with
+# ones only at indices 1 and 2 has full support, is asymmetric and uses
+# both pair rules. Counting costs at most m+1 table chars plus the
+# doubling overhead; plain lookup with m<=6 is shorter as well.
+# A mask costs 2**m+n+161, plus 1563 if n-m>=512. In that case
+# T-2**m>1563. Full support therefore attains the unaugmented price.
 cases = [
     { through = 1, expression = "T+4n+80" },
     { through = 2, expression = "(n+5)T-1" },
     { through = 4, expression = "(n+5)T/2+2n+5" },
-    { expression = "T+4n+80" },
+    { through = 6, expression = "T+4n+80" },
+    { through = 55040, expression = "T/2+4n+115" },
+    { expression = "T+n+161" },
 ]
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 5]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: exact n=1..6, upper bound thereafter" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

@@ -20,15 +20,18 @@ costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 Size:
     O(T) cells, T=2**n over all inputs; n=8 random 1847: 6,223 chars,
     n=10 random 1847: 23,967 chars, n=12 random 1847: 94,703 chars.
+    Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells:
+    n=8 parity: 1,333 chars, n=8 and: 1,335 chars.
 """
 
 from functools import cached_property
+from itertools import pairwise
 from math import ceil
 from typing import NamedTuple
 
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -64,7 +67,13 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
         return _constant_ring(total, bit)
     used = essential_inputs(truth_table, total)
     if len(used) == 1:
+        # A projection's ring beats counting; every one-input table is symmetric.
         return _coordinate_ring(total, used[0], truth_table[0])
+    if (outputs := counted_outputs(truth_table, total)) is not None:
+        indexed = "".join(a + b for a, b in pairwise(outputs))
+        counted = _clockwise_flat(indexed, [_READS] * total, 0, count_ones=True)
+        if width is None or grid_width(counted) <= width:
+            return counted
     return _Lookup(truth_table, total, used).render(width)
 
 
@@ -167,7 +176,7 @@ class _Lookup:
 
     @cached_property
     def flat(self) -> str:
-        return _clockwise_flat(self)
+        return _clockwise_flat(self.indexed, self.reads, self.trailing)
 
     @cached_property
     def stacked(self) -> tuple[_Layout, str]:
@@ -193,7 +202,9 @@ class _Lookup:
         return min(stacked, flat, key=lambda p: (grid_area(p), len(p)))
 
 
-def _clockwise_flat(lookup: _Lookup) -> str:
+def _clockwise_flat(
+    indexed: str, reads: list[int], trailing: int, *, count_ones: bool = False
+) -> str:
     """Lay the gadgets in one two-row band, each east of the last: O(T) area.
 
     Gadget ``l`` returns west and climbs.  Instead of the next head above it,
@@ -204,10 +215,16 @@ def _clockwise_flat(lookup: _Lookup) -> str:
     dip, 1-4 table.  Trailing inputs are read on the return row west of the
     table, or down a left rail when that stretch is too short.
     """
-    trailing, indexed, reads = lookup.trailing, lookup.indexed, lookup.reads
+    group_counts = [
+        2 * (level + 1) if count_ones else 1 << (level + 1)
+        for level in range(len(reads) - 1)
+    ]
     # The table starts east of the digit run, every head and every gadget.
     corner = len(_DIGIT) - 1
-    start = corner + sum(r + 1 + 3 * 2 ** (i + 1) for i, r in enumerate(reads[:-1]))
+    start = corner + sum(
+        read + 1 + 3 * groups
+        for read, groups in zip(reads[:-1], group_counts, strict=True)
+    )
     start += reads[-1] + 3
     on_return = _READS * trailing < start
     top = 1 if on_return or not trailing else _READS * trailing - 1
@@ -219,10 +236,9 @@ def _clockwise_flat(lookup: _Lookup) -> str:
     grid.place(corner + 1, top + 2, "R")
     grid.place(corner, top + 2, "R")
 
-    for level, count in enumerate(reads[:-1]):
+    for count, groups in zip(reads[:-1], group_counts, strict=True):
         grid.lay_head(corner, top, count)
         base = corner + count + 3
-        groups = 1 << (level + 1)
         grid.place(base - 1, top + 1, "R")
         for group in range(groups):
             grid.place(base + 3 * group, top, "!")
@@ -230,7 +246,12 @@ def _clockwise_flat(lookup: _Lookup) -> str:
             if group + 1 < groups:
                 grid.place(base + 3 * group + 1, top, "-")
                 grid.place(base + 3 * group + 1, top + 1, "+")
-                grid.place(base + 3 * group + 2, top + 1, "+")
+                if not count_ones:
+                    grid.place(base + 3 * group + 2, top + 1, "+")
+        if count_ones:
+            # Restore index + 1. The next read clears its low bit and
+            # inserts the next input, leaving 2*count + input.
+            grid.place(base, top - 1, "+")
         east = base + 3 * (groups - 1)
         for x, y in ((base - 1, top - 1), (east + 2, top - 1)):
             grid.place(x, y, "R")

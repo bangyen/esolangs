@@ -86,7 +86,7 @@ exact = true
 arities = [1, 2, 3, 4]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; initial object and halt flag" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; initial object and halt flag" }
 
 [audits]
 trick_prototype = 2026-11-27

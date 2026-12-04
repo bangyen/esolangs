@@ -32,6 +32,7 @@ Exceptions and per-language notes:
 - Unsquare uses Unicode character codes where input framing is unspecified.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
+- Forbin expression calls retain their documented host-recursion limit.
 
 - NQ ignores input whitespace; `R` reads through EOF. Empty-queue reads
   and writes fail. The cyclic-tag example switches `>1` to `>0`.
@@ -227,16 +228,14 @@ and emitted size; a gap closes only with an executed construction or a
 language-wide lower bound, never with measured scaling, and the registry-wide
 regression in `tests/proofs/deep/linearity.py` stays.
 
-- Circuit Diagram loading is dominated by parsing super-linear area (the
-  default's area is bounded by the H-tree pool, `~5.4k T` cells, at every n >= 9).
+- Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
+  Its area per entry tends to 36 cells for odd arities and 48 for even arities.
+  [Proof](proofs/circuit-diagram-sharing.md#exact-default-rectangle)
 
-- FRACTRAN's row-addressing tree costs `Theta(T log T)`, but that is not a
-  language floor. The shipped generator gives equal subtables one state, so
-  it names `O(T / log T)` primes of `O(log T)` digits: `Theta(T)` text, at
-  most `n + 1` fractions fire a run, and at n=12 it emits 3.81 characters
-  per entry versus 23.6 for the tree. The construction and the counting
-  floor are in [fractran](proofs/index.md#fractran-bound) and
-  `src/esolangs/languages/fractran/tests/proof_fractran.py`.
+- FRACTRAN races a shared decision diagram with a packed lookup. Both fit
+  `Theta(T)` worst-case source. The packed maximum is attained from five
+  inputs. Each run uses `O(n)` commands and stores input factors, a row
+  address and at most one bank of answers. [Proof](proofs/fractran-size.md)
 
 #### Sharing repeated subtables
 
@@ -279,14 +278,26 @@ individual maxima cannot all occur together. Exact fenced ranges and
 current formulas live in the ledger. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
-- SMU's scaling maximum is unresolved past n=16. The exhibited family
-  has 98,929 pair slots at n=21 for 131,072 places. A rule for the per-arity
-  optimum or a successor family would reopen it.
+- Bleh reaches its packed source length from five inputs. A zero suffix
+  retains the full literal and attains worst workspace from six inputs.
+  [Source and workspace proof](proofs/bleh-size.md).
+- SMU's packed dictionary attains the size ceiling from ten inputs.
+  [All-arity size proof](proofs/smu-size.md).
+- IEBEL's first six source maxima are 47, 74, 138, 208, 342 and 587
+  characters. Ten inputs reach 5,151. One family attains the maximum read and jump counts together
+  at every arity, within O(T/n) characters of the source ceiling.
+  [Jump and address proof](proofs/iebel-size.md).
+- B-tapemark peaks at 746 written bits on the one-input counted lookup.
+  From two inputs onward the full positional lookup attains the maximum.
+  [Workspace proof](proofs/b-tapemark-workspace.md).
 - INTERCAL uses exact per-program statement counts and worst-row written
-  workspace. All-one inputs attain each named mask's two-bit peak. Its
-  arity-only formulas give conservative ceilings.
-- S*bleq's source bound was attained at n=26–28 in one-off builds. The
-  n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
+  workspace. Its worst-case source size is the packed-word price at every
+  arity. [Proof](proofs/intercal-size.md)
+- Subleq and S*bleq attain their full-support lookup size at every arity.
+  The maximum switches from one cell per bit to packed chunks at n=10
+  and n=11 respectively.
+  S*bleq's n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
+  [Packed source-size proof](proofs/packed-subtract-size.md)
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
@@ -296,7 +307,7 @@ the sparse suite executes packed programs.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 102 languages.
+The collection has 99 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -377,12 +388,19 @@ pairs found none among collected languages, each refuted by a run
 counterexample (S\*bleq reads 0 at EOF where Subleq raises; Piet++ has 32
 commands to Piet's 17). Fame admissions are never excluded.
 
-First implementations must have a semantic constraint that changes how an
-algorithm is constructed. Trace a worked example. IEBEL's AND discards the
-assignment on each comparison branch, leaving an ordinary decision tree.
-Blindfolded Arithmetic qualifies because its fixed cycle forces termination
-to be encoded as a zero divisor. Example size is not an admission threshold.
-This rule applies retroactively and exempts fame admissions.
+First implementations must have a semantic constraint that changes how any
+algorithm in the language is built, read from the page, not from this
+repo's generator. Trace a worked example. Blindfolded Arithmetic qualifies
+because its fixed cycle forces termination to be encoded as a zero divisor;
+so do minimal models (IEBEL's one compare-load-or-jump instruction, Minsky
+Swap's two counters, Kiss's combinators) and models without general control
+or data (CreativeScript v2 has no jump, Forbin only bits). Conventional
+variables, arithmetic and control flow fail however they are spelled:
+Freestajlo's if/while stack, Grapheme's letter commands, BracketOnly's
+bracket-counted calls. Example size is not an admission threshold. This rule
+applies retroactively and exempts fame admissions. This reading replaced a
+generator-level one on 2026-12-03, readmitting IEBEL, Minsky Swap, Forbin and
+CreativeScript v2.
 
 Scaling removes: an uncapped generator whose `O(T)` generation time and
 emitted size are neither proved nor ruled out by a language lower bound
@@ -401,7 +419,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
-| direct scripting or register-machine translation | RAM0, BASICER, IEBEL, Between, Minsky Swap, SwitchCase, NB, Basicfuck, Forbin, lol waht i cant edit talk pages, CreativeScript v2, Help., DINAC, Qoibl, CARP, Packlang |
+| conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
 | scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
@@ -515,6 +533,14 @@ one reading. These are those choices.
   non-ASCII `ø`.  `^` answers the spec's `-1` at end of input, which
   the shell reaches by catching the port's `EOFError`: raising instead made
   the reference's own cat loop, which tests `^` against `-1`, a crash.
+  This interpreter gives bare variable references their numeric index in
+  bitwise operations. Ian Osgood's JavaScript interpreter pushes a string
+  key. The generator uses the literal mask `+1&` for both readings.
+- Subleq input replaces the destination byte and falls through. Oleg
+  Mazonka's `sqrun` adds the input to the destination and conditionally
+  branches. Generated programs that reuse the input cell distinguish these
+  rules. `howerj/subleq` uses replacement input and fixed memory. Append
+  `0 0 -1` when a generated constant falls off the loaded image.
 - FRACTRAN has no I/O in the language, so this package reads the starting
   value from the source's first token and prints the value the run stops on.
   Prime-power products (`2^3*5` is 40) abbreviate starting values that would
@@ -548,19 +574,6 @@ one reading. These are those choices.
   Its storage range is `0..255`, but EXCRETE and PRONOUNCE say modulo 255;
   `cell_modulus` and `io_modulus` select 255 or 256; cells default to 256
   and I/O to the page's 255.
-- Alight retains infix, left-to-right expressions for compatibility with
-  existing programs and generators, despite the explicit postfix rule.
-  Its cat examples use infix expressions; `expression_syntax="postfix"` follows
-  the conflicting Operations section. Three-argument `at` defaults to
-  `list_update="in_place"`, which the reversed cat needs (it discards the
-  result); `"copy"` follows the prose's "return a copy".
-- Grapheme discards LF to run line-wrapped generated programs; this is a
-  source-rule deviation, not a specification gap. It defaults to `integer_conversion="between_letters"`: `FAFY` prints
-  1. `"after_each_letter"` includes the prose's final multiplication and prints
-  10. Both integer mode and string conversion follow this setting; generators
-  adapt their literals. The same page’s truth machine requires 1 rather than
-  the prose’s 10. An unset variable reads as its own name, which the page’s
-  variables example (`VARIABL`) requires.
 - ROTfuck defaults to `rotation="backward"` (`+` turns into `]`): the wiki's
   one-character cat `,[` then echoes; `"forward"` follows the prose (`+` into
   `-`), under which the cat fires an unmatched `]`. A jump seeks its partner
@@ -580,6 +593,9 @@ one reading. These are those choices.
   if blank or a decimal integer, and only decimal `&#N;` unescapes. The
   stack array as an operand, a non-index store address and a load from an
   `undefined` source raise `HaltError`.
+  A blank line is opcode 0 in Chicken. None1's combined interpreter
+  auto-selects MiniChicken when the source contains no `chicken` token, so
+  a blank-line program returns `NaN` there.
 - Shakespeare's word lists are the SPL 1.2.1 lists as carried by shakespearelang
   1.0.0 (the original tarball was unfetchable), in `words.toml`; the
   Python package is a cross-check only. At most two characters stand on
@@ -613,6 +629,30 @@ one reading. These are those choices.
   seven-command `-[>,<-]` encodes 3,082,847 zeros and consumes exactly 255
   inputs using an independent byte counter; all-zero, all-255 and alternating
   streams halt after 1,277 commands and preserve the following byte.
+
+  On admitted tables, the longest command word gives the greatest zero
+  count. Ties compare octal digits in `><+-.,[]` order. The AND guard costs
+  `5n-2` commands, so only its two-input form fits. Every other table
+  with at least two essential inputs uses the decision scaffold. Its read
+  prefix costs `4n-2` commands and even at two inputs the scaffold takes
+  the total past nine. Constants cost n or n+3
+  commands. A last-input projection costs n+2, an earlier one n+4;
+  negation adds one. Of equal-length earlier projections, delaying the
+  move to the penultimate input gives the largest encoding (comma exceeds
+  right). At n=1 and n=6 constant one beats last-input negation (minus
+  exceeds plus). The maxima by input count are:
+
+  | Inputs | Maximizing table | Expanded characters |
+  | ---: | --- | ---: |
+  | 1 | Constant one | 6,903 |
+  | 2 | AND | 27,452,351 |
+  | 3 | Negated penultimate input | 28,594,871 |
+  | 4 | Negated penultimate input | 229,921,463 |
+  | 5 | Penultimate input | 230,066,807 |
+  | 6 | Constant one | 230,087,415 |
+  | 7 | Last input | 230,087,543 |
+  | 8 | Constant zero | 28,760,941 |
+  | 9 | Constant zero | 230,087,533 |
 
   The eight-command AND guard `,>,[<[]]` emits 27,452,351 zeros. All four
   rows execute: three halt, 11 cycles, and each consumes two inputs. The

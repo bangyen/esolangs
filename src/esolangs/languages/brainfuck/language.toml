@@ -10,16 +10,18 @@ backlinks = 2031
 
 [proof_status]
 labels = ["tree"]
-qualification = "zero-pruned decision tree; residuals defer through level flags; affine tables stream; literal conjunctions/disjunctions share ASCII normalization"
+qualification = "zero-pruned decision tree; residuals defer through level flags; affine tables stream; pair-coded words share a suffix decoder"
+
+definitions = ["F = the [worst word lookup or small tree](brainfuck-size.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 240, "1" = 240, "2" = 240, "3" = 240, "4" = 247, "5" = 247, "6" = 254, "7" = 261 }, source_units = 179 }
-"00001100" = { commands_by_row = { "0" = 211, "1" = 211, "2" = 211, "3" = 211, "4" = 230, "5" = 230, "6" = 219, "7" = 219 }, source_units = 230 }
+"00001100" = { commands_by_row = { "0" = 165, "1" = 165, "2" = 170, "3" = 170, "4" = 195, "5" = 195, "6" = 200, "7" = 200 }, source_units = 213 }
 "00110110" = { commands_by_row = { "0" = 218, "1" = 218, "2" = 229, "3" = 229, "4" = 232, "5" = 239, "6" = 243, "7" = 236 }, source_units = 271 }
 "0110" = { commands_by_row = { "0" = 163, "1" = 170, "2" = 174, "3" = 167 }, source_units = 186 }
 "01101001" = { commands_by_row = { "0" = 200, "1" = 216, "2" = 216, "3" = 232, "4" = 216, "5" = 232, "6" = 232, "7" = 248 }, source_units = 263 }
 "0110100110010110" = { commands_by_row = { "0" = 250, "1" = 266, "2" = 266, "3" = 282, "4" = 266, "5" = 282, "6" = 282, "7" = 298, "8" = 266, "9" = 282, "10" = 282, "11" = 298, "12" = 282, "13" = 298, "14" = 298, "15" = 314 }, source_units = 334 }
-"1101001101101101" = { commands_by_row = { "0" = 303, "1" = 303, "2" = 302, "3" = 309, "4" = 288, "5" = 288, "6" = 299, "7" = 299, "8" = 299, "9" = 306, "10" = 310, "11" = 303, "12" = 309, "13" = 309, "14" = 308, "15" = 315 }, source_units = 400 }
+"1101001101101101" = { commands_by_row = { "0" = 320, "1" = 325, "2" = 301, "3" = 306, "4" = 290, "5" = 295, "6" = 325, "7" = 330, "8" = 300, "9" = 305, "10" = 316, "11" = 321, "12" = 326, "13" = 331, "14" = 307, "15" = 312 }, source_units = 388 }
 "11111110" = { commands_by_row = { "0" = 245, "1" = 245, "2" = 245, "3" = 245, "4" = 252, "5" = 252, "6" = 259, "7" = 271 }, source_units = 189 }
 
 [ablations]
@@ -87,7 +89,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 9648
+size = 5234
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -96,6 +98,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 version = 2
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 witnesses = "esolangs.languages.brainfuck.tests.resource_witnesses:resource_tables"
+corpus = "esolangs.languages.brainfuck.tests.resource_witnesses:large_size_tables"
 
 [resource_evidence.execution]
 expression = "75n + 49"
@@ -121,29 +124,13 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; OR fills the shared ASCII counter" }
 
 [resource_evidence.scaling]
-# 35T/2 + 55n + 25: the inherited tree envelope before zero-arm pruning.
-#
-# Reads and the print are 49n + 2(n - 1) + 2(n - 1) + 2n + 49.  A test node is
-# 12 commands plus its arms; a leaf arm moves to the answer cell and back
-# (4(n - i) for a 1, 4(n - i) - 1 under the zero side, nothing for a 0), so the
-# longest tree tests every node with a 1-leaf at the bottom: 16 a bottom node,
-# then 12 + 2 x (child + a 1- or 2-cell hop) a level up.  Folding equal halves
-# only drops nodes; the shared-flag tree and the affine stream are conditional
-# and never counted.  A recurrence over (level, flag the child leaves the
-# pointer on) matches this closed form n = 1..16 and the plain tree exactly
-# on every table n <= 4 before the zero-arm and redundant-move cleanup.
-cases = [
-    { through = 1, expression = "109" },
-    { through = 2, expression = "186" },
-    { through = 3, expression = "286" },
-    { through = 4, expression = "434" },
-    { expression = "35T/2 + 55n + 25" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+expression = "F"
+source_terms = { names = ["F"], provider = "esolangs.languages.brainfuck.proof_formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, exact through n=4" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
@@ -152,3 +139,15 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/brainfuck/tests/test_semantic_oracle.py::test_raw_programs_match_independent_oracle",
 ]
+
+[ablations.word_pairs_20261203]
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 5234 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
+notes = "A prefix writes two answers per cell. Suffix bits address one cell and select its decoded bit. Both output polarities compete. The two-input lookup for 0011 costs 30 workspace bits against the proved 27. Four random seeds per arity save 57.9% at seventeen inputs and 57.1% at eighteen. Sixteen-input parity retains the affine stream at 1186 characters against 246702 packed. Three-input tables total 63525 characters and 455168 commands, down from 64098 and 462650. At ten inputs seed 1847 drops from 9648 to 5234 characters across all 1024 correct outputs. Peak commands rise from 724 to 744 and peak written bits from 49 to 57."

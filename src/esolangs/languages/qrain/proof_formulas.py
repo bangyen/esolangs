@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import NamedTuple
 
 from esolangs.languages.qrain.interpreter import _advance, _State
+from esolangs.languages.qrain.lookup import suffix_bits
 from esolangs.runtime.brackets import match_brackets
 
 # Every read contributes one independent unresolved bit and the ASCII tail.
@@ -99,24 +100,12 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the finite maximum proved in docs/proofs/qrain-size.md."""
-    maxima = (
-        53,
-        97,
-        175,
-        310,
-        536,
-        981,
-        1849,
-        3552,
-        6916,
-        13627,
-        27034,
-        53825,
-        107392,
-        214519,
-        428689,
-        856998,
-        1713674,
-    )
-    return {"F": maxima[n - 1] if 1 <= n <= len(maxima) else 0}
+    """Average the two polarity prices at full width and opposite final bits."""
+    if n <= 2:
+        return {"F": (53, 97)[n - 1]}
+    k = suffix_bits(n)
+    word = 1 << k
+    groups = 1 << (n - k)
+    return {
+        "F": groups * (7 * word // 2 + 6 * k + 10) + 2 * n + 4 * k + 3 * word // 2 + 50
+    }

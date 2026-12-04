@@ -7,7 +7,7 @@ admitted = 2026-10-15T13:25:54-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs"
+qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; a symmetric table compares the input sum with each change of its outputs by count"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 17 }
@@ -17,7 +17,7 @@ qualification = "a node pushes its two child functions and B? invokes one; essen
 "01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 14 }
 "0110100110010110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 16 }
 "1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 42 }
-"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 21 }
+"11111110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 13 }
 
 [catalogue]
 sharing_exempt = "a deeper function literal needs a whole-stack roll to reuse"
@@ -60,7 +60,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 136
+size = 36
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_i.generator:one_i_request"
@@ -81,15 +81,18 @@ witnesses = "esolangs.languages.one_i.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Four commands per branch level, then a twelve-command arithmetic tail.
+# F flags a program with no ``?``, such as a symmetric table's count:
+# nothing is invoked, so each of its L commands runs once.
 cases = [
     { through = 1, expression = "7" },
-    { expression = "4n+4" },
+    { expression = "(1-F)*(4n+4)+F*L" },
 ]
+source_terms = { names = ["F"], provider = "esolangs.languages.one_i.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: four a branch level, twelve in an arithmetic tail" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: four a branch level, twelve in an arithmetic tail; F flags a straight-line program" }
 
 [resource_evidence.workspace]
 # Two retained functions per level, a 17-bit constant tail, and one frame.

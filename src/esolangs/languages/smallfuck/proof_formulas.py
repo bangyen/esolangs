@@ -1,5 +1,6 @@
 """Longest feasible execution of a generated Smallfuck template."""
 
+from esolangs.languages.smallfuck.lookup import suffix_bits
 from esolangs.runtime.brackets import match_brackets
 
 type _State = tuple[int, int, int, int]
@@ -50,3 +51,13 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
                 cursor = brackets[cursor]
         pending.append(((cursor + 1, pointer, ones, unknown), commands + 1))
     return {"E": longest}
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Count full prefix forks, word tours and the address-dependent copies."""
+    if n <= 5:
+        return {"F": (16, 83, 136, 239, 429)[n - 1]}
+    k = suffix_bits(n)
+    rows = 1 << n
+    fixed = n * n + 28 * n + 2 * k * k - 15 * k + (k + 7) * (1 << k) - 48
+    return {"F": 5 * rows // 2 + 15 * (rows >> k) + fixed}

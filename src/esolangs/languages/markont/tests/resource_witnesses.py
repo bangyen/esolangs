@@ -13,17 +13,38 @@ def _pairs(widths: list[int], probe: int, internal: int) -> Iterator[tuple[int, 
         groups[width].append(index)
     prices: dict[int, list[Iterable[tuple[int, int]]]] = defaultdict(list)
     for left, indices in groups.items():
-        prices[24 + probe + left].append(product((-1,), indices))
-        prices[23 + probe + left].append(product(indices, (-1,)))
+        prices[35 + 2 * probe + left].append(product((-1,), indices))
+        prices[34 + 2 * probe + left].append(product(indices, (-1,)))
         prices[23 + 2 * left].append(zip(indices, indices, strict=True))
         for right, others in groups.items():
             distinct = ((i, j) for i, j in product(indices, others) if i != j)
-            prices[35 + probe + left + right].append(distinct)
+            prices[46 + 2 * probe + left + right].append(distinct)
     for price in sorted(prices, reverse=True):
         for pairs in prices[price]:
             for pair in pairs:
                 if pair != (internal, internal):
                     yield pair
+
+
+def _cover(first: int, end: int) -> list[tuple[int, int]]:
+    """Introduce a run of names in order, repeating one if the run is odd."""
+    if end - first < 2:
+        return []
+    return [(i, i + 1 if i + 1 < end else i - 1) for i in range(first, end, 2)]
+
+
+def _transition_cover(short: int, wide: int, parents: int) -> list[tuple[int, int]]:
+    """Cover shorter names while reserving enough slots for wide-wide pairs."""
+    supply = wide * (wide - 1)
+    # Each singleton uses the positive leaf, whose rank is independent
+    # of its first use. The remaining short names occur in disjoint pairs.
+    singles = min(short, max(short % 2, 2 * (parents - supply) - short))
+    leaf = short + wide - 1
+    return [
+        *((i, leaf) for i in range(singles)),
+        *_cover(singles, short),
+        *_cover(short, leaf + 1),
+    ]
 
 
 def _size_table(n: int) -> str:
@@ -41,18 +62,15 @@ def _size_table(n: int) -> str:
         zero = "0" * (1 << (n - depth - 1))
         children = [*blocks, *(["1" * len(zero)] if leaf else [])]
         count = len(children)
-        # When the count is odd, repeat the last internal name: it is
-        # already introduced and at least as wide as the first.
-        cover = (
-            [(i, i + 1 if i + 1 < count else i - 1) for i in range(0, count, 2)]
-            if count > 1
-            else []
-        )
+        cover = _cover(0, count)
         leaf_rank -= leaf
-        if len(cover) < parents:
+        if leaf:
+            widest = name_width(leaf_rank)
             widths = [name_width(starts[depth + 1] + i) for i in range(internal)]
-            if leaf:
-                widths.append(name_width(leaf_rank))
+            widths.append(widest)
+            if n >= 6 and parents < (internal + 2) ** 2 - 2:
+                short = sum(w < widest for w in widths)
+                cover = _transition_cover(short, count - short, parents)
             used = set(cover)
             remaining = (
                 p

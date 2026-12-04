@@ -92,13 +92,23 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.workspace]
 # Diagram frames and head each fit in 2n bytes. Packed frames use b+k+3+2d
 # bytes, leaving the balance of 4n bytes for the mask list.
+# Select AND of the suffix or its complement. The two private chains have
+# n leaves apiece. Each unequal private pair is cheaper inline, and its
+# payload fits the 2n-byte budget through the root. The 2n leaves cost
+# 8n-3 source characters with punctuation; headers and frames give 14n+35.
+# Row equations win at n=1,2. At n=3,4 they cost 81,159 against 77,91
+# for the diagram. At n=5 only the diagram runs.
+# The fixed sizes at 6..9 exceed it. From 10 the packed tiles alone contain
+# T/mask atoms, exceeding 14n+35 (mask=4 at 10,11 and <=16 thereafter).
+# The initial expression and n frames thus attain 32n bits together; the
+# final dump adds one. Constants attain the one-frame ceiling of 8n+9.
 expression = "32n+1-C*(24n-8)"
 source_terms = { names = ["C"], provider = "esolangs.languages.stisp.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks one-frame sources. Exact through n=7" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks one-frame sources" }
 
 [resource_evidence.scaling]
 # The shorter route cannot exceed the fixed lookup. Explicit witnesses

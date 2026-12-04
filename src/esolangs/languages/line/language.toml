@@ -125,7 +125,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} by default ([proof](#line-workspace))" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} by default ([proof](#line-workspace))" }
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.line.tests.formulas:_pixels"

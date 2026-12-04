@@ -33,6 +33,9 @@ _PRINT = (18, 12)
 #: array 16 and the print arrays.
 _POOLS = (2, 4, 6, 8)
 
+#: The count route uses a pool read by DIGEST, so every level can reuse it.
+_COUNT_POOL = 10
+
 
 def _plant(st: _Sums) -> list[str]:
     """Replay and return the ``EXCRETE`` that plants the accumulator as a cell."""
@@ -209,7 +212,12 @@ def _pool_plan(delta: int, pool: int) -> list[int]:
 def _build_pool(st: _Sums, delta: int, pool: int) -> list[str]:
     """Emit the prologue that lays ``pool`` out for :func:`_pool_bank`."""
     tokens = _route(st, pool)
-    for cell in _pool_plan(delta, pool):
+    cells = (
+        [0] * (delta - 1) + [(_W - pool) % _ARRAYS]
+        if pool == _COUNT_POOL
+        else _pool_plan(delta, pool)
+    )
+    for cell in cells:
         tokens += _exact_append(st, cell) if cell else _plant(st)
     tokens += _route(st, 0)
     return tokens
@@ -226,7 +234,13 @@ def _pool_bank(st: _Sums, delta: int, pool: int) -> list[str]:
     a solved chunk would force.
     """
     tokens = _route(st, pool)
-    run = ["CONSUME", "SPRINT", "EXCRETE"]
+    if pool == _COUNT_POOL:
+        # Read the weight from the sum without removing the indexed hop.
+        head = delta - st.rest(pool)
+        seeds = (head - st.heads[pool]) * pow(pool + 1, -1, _MODULUS) % _MODULUS
+        run = [*["SEED"] * seeds, "DIGEST", "SPRINT", "EXCRETE"]
+    else:
+        run = ["CONSUME", "SPRINT", "EXCRETE"]
     before = st.nw
     _replay(st, run)
     if st.ptr != _W or st.nw - before != delta:

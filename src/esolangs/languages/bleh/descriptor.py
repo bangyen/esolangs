@@ -9,7 +9,7 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-_TOKEN = r'"[^\"]*"|::|\w+|[\s\S]'
+_TOKEN = r'"[^\"]*"|::|\.\.|\w+|[\s\S]'
 
 
 def _backend() -> BackendDefinition:

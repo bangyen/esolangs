@@ -13,14 +13,14 @@ labels = ["linear lookup"]
 qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer down that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 321 }
+"00000001" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 170, "5" = 174, "6" = 184, "7" = 188 }, source_units = 305 }
 "00001100" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 106, "5" = 106, "6" = 110, "7" = 110 }, source_units = 187 }
 "00110110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
 "0110" = { commands_by_row = { "0" = 92, "1" = 96, "2" = 106, "3" = 110 }, source_units = 187 }
-"01101001" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 321 }
-"0110100110010110" = { commands_by_row = { "0" = 220, "1" = 224, "2" = 234, "3" = 238, "4" = 254, "5" = 258, "6" = 268, "7" = 272, "8" = 294, "9" = 298, "10" = 308, "11" = 312, "12" = 328, "13" = 332, "14" = 342, "15" = 346 }, source_units = 543 }
+"01101001" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 170, "5" = 174, "6" = 184, "7" = 188 }, source_units = 305 }
+"0110100110010110" = { commands_by_row = { "0" = 208, "1" = 212, "2" = 222, "3" = 226, "4" = 234, "5" = 238, "6" = 248, "7" = 252, "8" = 246, "9" = 250, "10" = 260, "11" = 264, "12" = 272, "13" = 276, "14" = 286, "15" = 290 }, source_units = 449 }
 "1101001101101101" = { commands_by_row = { "0" = 220, "1" = 224, "2" = 234, "3" = 238, "4" = 254, "5" = 258, "6" = 268, "7" = 272, "8" = 294, "9" = 298, "10" = 308, "11" = 312, "12" = 328, "13" = 332, "14" = 342, "15" = 346 }, source_units = 545 }
-"11111110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
+"11111110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 170, "5" = 174, "6" = 184, "7" = 188 }, source_units = 303 }
 
 [catalogue]
 folding_constant_local = "_constant_ring"  # read rotation and literal output
@@ -90,11 +90,30 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 1333
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "and"
+size = 1335
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
+witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
+# Each count stage uses no more groups than the positional stage and puts
+# its bias increment on the existing return route.
 expression = "16T + 22n + 2"
 exact = true
 arities = [2, 3, 5]
@@ -103,14 +122,20 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the pointer's path to the last row" }
 
 [resource_evidence.workspace]
-expression = "57n + 54 + bl(5*2^n+8n+3)"
+# A full positional return reaches accumulator 2^n only when the last
+# entry prints 1 and all preceding entries are zero. Earlier 1 entries
+# reset the accumulator. That AND table is symmetric and takes the count
+# route, whose accumulator is bounded by 2n. Every remaining route fits
+# in n accumulator bits. Parity with row 1 flipped attains the bound.
+expression = "57n + 53 + bl(5*2^n+8n+3)"
 exact = true
-arities = [3, 6]
+arities = [3, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: 7n-character queue" }
 
 [resource_evidence.scaling]
+# The count route occupies five rows of 3n^2 + 9n + 10 columns.
 # 25T + 40n + 20: five rows of 5T + 8n + 4 columns, every input essential.
 #
 # Width 5 * 2^k + 7(n - t) + k + 4 for k essential inputs, t trailing, over

@@ -1,6 +1,9 @@
-"""Painfuck Boolean program generator: a flag-dispatched decision tree.
+"""Painfuck Boolean program generator: streaming branches or shared residuals.
 
-Uses Painfuck's own commands, not transliterated brainfuck: ``i`` reads and
+The streaming tree reads at each split. A set bit takes the arm that prints
+and halts before its closing bracket. A zero skips to the other arm
+([ablations.streaming_tree]).
+The shared tree loads the inputs before dispatch. ``i`` reads and
 ``o`` prints a *number*, so the ASCII offset brainfuck pays twice per
 program (49% of its characters at ``n == 4``, 70% at ``n == 2``) vanishes.
 ``r`` moves two right, the cell layout's stride.  Bit ``k`` sits in cell
@@ -13,12 +16,14 @@ once.  Repeated residuals share through level flags or banks, admitted under a
 command bound; inline text stays a candidate; the tree is also built for the
 complement, with the result preset to 1 and cleared at each leaf, and the
 shorter kept.  An affine table sums its bits and prints the sum mod 2
-([ablations.parity_sum]).
+([ablations.parity_sum]); a symmetric table sums them the same way and
+steps a preset answer through nested loops by count (:func:`_counted`),
+shorter on 503 of 510 symmetric tables at n=8.
 
 Size:
-    Banks shrink popcount>=n//2 from inline 2,131 -> 698 chars at n=8,
-    7,713 -> 1,367 at n=10; n=10 parity: 132 chars, n=10 random 1847: 10,156 chars.
-    OR/NOR use 13n+4 / 13n chars from n=2 (unary: 2 / 4), without flags
+    Worst 7T/2 - 4 chars from two inputs.
+    n=10 parity: 132 chars, n=10 random 1847: 2,834 chars.
+    The OR/NOR chain costs 13n+4 / 13n chars from n=2 (unary: 2 / 4)
     ([ablations.zero_guarded_single_branch_trick]).
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
 """
@@ -26,8 +31,9 @@ Size:
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _validate_truth_table,
-    in_input_order,
+    subtree_ids,
 )
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import (
     FoldedTree,
@@ -81,13 +87,74 @@ def painfuck(truth_table: str) -> str:
     count = truth_table.count(first)
     if count == len(truth_table):
         return _constant(n, int(first))
+    if n <= 4:
+        # All 65,536 four-input tables and all smaller tables kept the stream.
+        return _stream_tree(truth_table, subtree_ids(truth_table))
     if count == 1:
-        return _zero_chain(n, disjunction=first == "0")
-    tree = in_input_order(truth_table, _painfuck_ordered)
-    form = affine_form(truth_table, n)
-    if form is None:
-        return tree
-    return min(tree, _parity_sum(form.bias, form.coefficients), key=len)
+        stream = _stream_tree(truth_table, subtree_ids(truth_table))
+        return min(stream, _zero_chain(n, disjunction=first == "0"), key=len)
+    analysis = FoldedTree.build(truth_table)
+    stream = _stream_tree(truth_table, analysis.ids)
+    tree = _painfuck_ordered(truth_table, tuple(range(n)), analysis)
+    candidates = [stream, tree]
+    if (form := affine_form(truth_table, n)) is not None:
+        candidates.append(_parity_sum(form.bias, form.coefficients))
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        candidates.append(_counted(outputs))
+    return min(candidates, key=len)
+
+
+def _last_pair(pair: str) -> str:
+    """Read the last bit and print its image. On bits, ph sets one and sk negates."""
+    zero, one = pair[0], pair[1]
+    if zero == one:
+        change = "ph" if zero == "1" else "z"
+    else:
+        change = "sk" if zero == "1" else ""
+    return "i" + change + "o"
+
+
+def _last_two(table: str) -> str:
+    zero, one = table[:2], table[2:]
+    if zero == one:
+        return "i" + _last_pair(zero)
+    if zero[0] == zero[1] and one[0] == one[1]:
+        # Preserve the first bit at the origin while reading the second.
+        return "irid" + ("sk" if zero[0] == "1" else "") + "o"
+    branch = "ia" + _last_pair(one) + "eb" + _last_pair(zero)
+    ones = table.count("1")
+    if ones == 2:
+        return branch
+    # A singleton or its complement is a conjunction of two signed inputs.
+    # When the first literal is false, v routes the next read into scratch.
+    index = table.index("1" if ones == 1 else "0")
+    product = "i" + "sk" * (index < 2) + "vri" + "sk" * (index % 2 == 0)
+    product += "d" + "sk" * (ones == 3) + "o"
+    return min(branch, product, key=len)
+
+
+def _stream_tree(table: str, ids: tuple[tuple[int, ...], ...]) -> str:
+    """Read at each split. The one arm halts before its loop can repeat."""
+    n = len(ids) - 1
+    parts: list[str] = []
+
+    def emit(depth: int, index: int) -> None:
+        if depth == n - 2:
+            parts.append(_last_two(table[4 * index : 4 * index + 4]))
+        elif depth == n - 1:
+            parts.append(_last_pair(table[2 * index : 2 * index + 2]))
+        else:
+            left = 2 * index
+            children = ids[depth + 1]
+            parts.append("i")
+            if children[left] != children[left + 1]:
+                parts.append("a")
+                emit(depth + 1, left + 1)
+                parts.append("eb")
+            emit(depth + 1, left)
+
+    emit(0, 0)
+    return _encode("".join(parts))
 
 
 def _zero_chain(n: int, *, disjunction: bool) -> str:
@@ -128,7 +195,30 @@ def _parity_sum(bias: int, coefficients: tuple[int, ...]) -> str:
     return _encode("".join(code))
 
 
-def _painfuck_ordered(table: str, perm: tuple[int, ...]) -> str:
+def _counted(outputs: str) -> str:
+    """Sum the bits as :func:`_parity_sum` does, then step the answer by count.
+
+    The answer sits right of the sum, preset to ``outputs[0]``.  Level k of
+    nested ``a s ... b`` runs only while the sum is at least k, takes one
+    off and adds the profile's step at k; the deepest changing level zeroes
+    the sum, so every loop exits after one pass.
+    """
+    n = len(outputs) - 1
+    steps = [int(outputs[k]) - int(outputs[k - 1]) for k in range(1, n + 1)]
+    depth = max(k for k in range(1, n + 1) if steps[k - 1])
+    code = ["i", "rillasrpsllbr" * (n - 1)]
+    if outputs[0] == "1":
+        code.append("rlpsl")
+    code += ("as" + _STEP[step] for step in steps[:depth])
+    code += ["z", "b" * depth + "rlo"]
+    return _encode("".join(code))
+
+
+#: Add a profile step to the answer cell right of the sum, and return.
+_STEP = {1: "rlpsl", -1: "rlsl", 0: ""}
+
+
+def _painfuck_ordered(table: str, perm: tuple[int, ...], analysis: FoldedTree) -> str:
     """Return the shorter of the table's tree and its complement's flipped tree.
 
     Each 1 leaf costs a move and ``ps``; the flipped tree presets the result
@@ -136,7 +226,7 @@ def _painfuck_ordered(table: str, perm: tuple[int, ...]) -> str:
     """
     flipped = table.translate(str.maketrans("01", "10"))
     return min(
-        _painfuck_polarity(table, perm, flip=False, analysis=FoldedTree.build(table)),
+        _painfuck_polarity(table, perm, flip=False, analysis=analysis),
         _painfuck_polarity(
             flipped, perm, flip=True, analysis=FoldedTree.build(flipped)
         ),

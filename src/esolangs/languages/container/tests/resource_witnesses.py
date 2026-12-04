@@ -1,4 +1,6 @@
-"""Attaining tables for Container's finite size regimes."""
+"""Truth tables attaining Container's source bounds."""
+
+from esolangs.languages.container.generator import block_bits
 
 
 def alternating_with_defect(n: int, defect: int, start: int) -> str:
@@ -15,15 +17,37 @@ def alternating_with_defects(n: int, defects: tuple[int, ...], start: int) -> st
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return the longest one-input tree or a threshold-race witness."""
+    """Return a table attaining the default source maximum at this arity."""
     if n == 1:
         return ("10",)
-    if 2 <= n <= 5:
+    if n <= 4:
         return (alternating_with_defect(n, 1, 0),)
-    if n == 6:
-        return (alternating_with_defect(n, (1 << n) - 2, 1),)
-    if n == 7:
-        return (alternating_with_defects(n, (7, 9, 98), 1),)
-    if n == 8:
-        return (alternating_with_defects(n, (7, 55, 93, 98, 178, 237), 1),)
-    return ()
+    if n == 5:
+        return (f"{0xB4D552D2:032b}",)
+    if n <= 7:
+        return ("11010010" * ((1 << (n - 3)) - 1) + "11110101",)
+    return (packed_witness(n),)
+
+
+def packed_witness(n: int) -> str:
+    """Cycle through descending decimal bands, tagging blocks by row."""
+    s = block_bits(n)
+    size = 1 << s
+    high = n - s
+    limit = (1 << size) - 1
+    cut = 10 ** (len(str(limit)) - 1)
+    top, slack = divmod(limit, cut)
+    span = slack // (top + 1) + 1
+    pattern = ((1 << size) - 1) * 2 // 3
+    words = []
+    for i in range(1 << high):
+        rank = top - i % (top + 1)
+        if n < 14:
+            reverse = int(f"{i:0{high}b}"[::-1], 2)
+            value = rank * (cut + span - 1) + (reverse + pattern) % span
+        else:
+            # Odd parity makes every suffix coordinate essential in a rank-zero block.
+            tag = 2 * i + (1 ^ (i.bit_count() & 1))
+            value = rank * (cut + (1 << (high + 1))) + tag
+        words.append(f"{value:0{size}b}")
+    return "".join(words)

@@ -1,0 +1,126 @@
+# Decleq’s worst emitted length
+
+The shared tree attains 108, 148, 196, 269, 396, 606 and 900 characters
+at one through seven inputs. The first four maxima follow by exhaustion.
+The manifest gives the four-row recurrence for the next three. From eight
+inputs the exact maximum is the full-support packed price $D(n)$, including
+1,143 at eight, 1,785 at ten and 932,343 at twenty-one.
+[Integer price](../../src/esolangs/languages/decleq/proof_formulas.py)
+
+## Packed price
+
+Use words of $w=8$ bits through twenty inputs and $w=16$ thereafter. A
+binary de Bruijn cycle with its first $w-1$ bits repeated contains every
+word once. Store zeros as 1 and ones as 2. Rotate the cycle so cells 48
+and 49 hold 1 and 2. Each ASCII input then supplies the address of a
+single native branch. A word literal points two cells past the end of its
+window. The first decrement copies its end plus one, the selected offset
+decrements it further, and the last copy installs the address to test.
+
+With $r$ retained inputs, pad to $r\ge\log_2 w$ using ignored positions when
+necessary. Set $p$ to the smaller of $2^r/w$ and the least power of two
+at least $4n$. A heap of $G-1$ child pointers addresses $G=2^r/(wp)$
+pages. Each page record points past its last word. Set bits decrement
+the page or window cursor, so words and bits appear in reverse order.
+
+Price the actual fixed operands with one separator each, omitting the last
+separator. The dictionary costs $2(2^w+w-1)$ characters. Child addresses
+form stride-two runs and page records a stride-$p$ run. Count entries beyond
+each decimal threshold. Each of the $2^r/w$ payload cells costs at most one
+separator plus the digits of $2^w+w+5$, the largest word literal.
+
+At fixed $n$ the price depends on the number of retained reads. Moving
+them just permutes their destination fields, all other reads address cell 4.
+Adding a page bit prepends its guard and decrement run. Once the page is full,
+adding a heap level prepends a copy, guard and decrement, relocating the old
+code and directory forward. On the first level the single root load becomes
+a page-record fetch as well. The old root operand can be charged to the new
+root load. Guard destinations, skip addresses, heap and page pointers can
+only gain digits (the last heap level's one-cell correction is smaller than
+the relocation). One additional read now targets a guard. Thus full support
+bounds every projection. Constant programs fit in the read block and fixed
+decoder. A tree accepted before building the dictionary fits in the
+dictionary alone.
+
+## Attainment in the race
+
+At eight inputs take the first 32 words in numeric order having three-digit
+pointers. The tree costs 1,304 characters and the lookup 1,143. For larger
+arities form an alphabet from $2^{w-1}$ nonconstant words whose pointers
+have maximum decimal width. At least 170 eight-bit or 55,558 sixteen-bit
+words qualify before excluding constants. Both popcount parities occur.
+Put an opposite-parity word at rank $2^{w-2}$ relative to rank zero.
+
+Let $s$ be the smallest power of two at least $2w$ such that each half of an
+$s$-row block holds $3+\lceil\log_2(K)/2\rceil$ bits of alphabet ranks,
+where $K=2^n/s$. Write the low and high halves of each block index into its
+left and right halves, least significant rank first. Reserve a bit for
+the side, a bit for membership in the rightmost $K/32$ blocks, and a
+spare high bit. Flip the spare in the first left half if needed to give the
+first block odd weight. Every payload word attains full width. Odd weight
+makes every within-block input essential, and distinct block indices make
+every higher input essential. A threshold or its complement has at most
+$n+1$ distinct cofactors at a level. These tables have $K>n+1$.
+[Witness construction](../../src/esolangs/languages/decleq/tests/resource_witnesses.py)
+
+Through fifteen inputs the emitted trees on these witnesses have lengths
+1,517, 2,526, 4,606, 8,628, 9,437, 18,205 and 35,374 at nine through fifteen.
+Each exceeds the packed price. For $n\ge16$, the tree visits the marked
+rightmost group first. Its $K/32$ distinct blocks force subsequent new
+targets to addresses at least $K/32$. The remaining $M=31K/32$ blocks
+occupy 31 aligned subtrees. Their interiors have $M-31$ branches above
+the blocks, each with a fresh zero-side child. The $M$ block branches
+also have zero targets in the unmarked region, because side and region
+tags distinguish halves. At most $H=2^{\lceil\log_2(K)/2\rceil}$ right
+halves can fall through on their first appearance. Further occurrences
+require a copy jump to an unmarked address. Each charged instruction costs
+at least $5+\operatorname{digits}(K/32)$ including separators. Each block
+branch additionally has two input-cell operands of at least two digits.
+This gives the tree lower bound
+$(3M-31-H)(5+\operatorname{digits}(K/32))+2M$.
+
+Integer comparison verifies this exceeds the packed price through 1,023
+inputs. From 1,024 inputs, rounding $(16/15)(n+8)$ up to a power of two
+suffices for $s$, so $s<2.151n$. Then $3M-31-H>2.90K$ and
+$\operatorname{digits}(K/32)>.296n$, giving a tree longer than
+$.398\cdot 2^n$. The payload costs $6\cdot2^n/16$. The directory has fewer
+than $2G\le2^n/(32n)$ entries of at most $.302n+3$ characters. Including
+the dictionary, fixed code costs at most $200000+500n^2$ (fewer than $45n$
+code cells, each address below $2^{n+1}$). Together these cost less than
+$.387\cdot2^n$. The same coarse packed upper bound is used for the finite
+comparison from 64 inputs.
+[Integer comparison](../../src/esolangs/languages/decleq/tests/test_packed_lookup.py)
+
+## Commands and written bits
+
+A packed run uses $n$ reads, at most three instructions per heap level,
+one guard per page or window bit, at most $p-1+w-1$ pointer decrements
+and twelve fixed instructions. Since $p<8n$ and $w\le16$, the tree's
+$50n+96$ maximum still bounds the race. Its copy-jump witness has ones
+at rows $2^n-1-2^k$ for $1\le k<n$. All inputs are essential. Through
+seventeen inputs the emitted diagram wins. Thereafter at most $n(n-1)$
+nonconstant prefixes suffice. The diagram uses at most $8n^2$ cells of
+at most $n/3$ characters each with separator, hence fewer than $3n^3$
+characters. Even two decimal digits per word literal cost $3\cdot2^n/16$
+with separators, larger from eighteen inputs onward.
+
+For workspace, count sign-magnitude memory bits plus the final PC and
+input-cursor widths. A diagram adds $5n+5$ bits to initial memory at
+normalization pass 16, and a direct constant adds six. For packed memory
+let $g(x)=\operatorname{bitlength}(x)-1$ be the gain from replacing zero
+with an address. Entry and the retained ASCII reads add $1+5r$. For each
+page add $g$ of each patched heap operand along its path, including the
+page-record address when the heap is nonempty. For each word cell $a$
+on that page with literal $v$, add
+$g(a)+\max(g(a+1),g(v-1)+g(v-2)+1)$, and take the maximum over all words.
+
+The first term in the maximum is reached when fetching the word. The
+second is reached at window offset zero after the final jump changes cell
+zero from −1 to −2. Other offsets only decrement the cursor. Before word
+fetch, the largest page cursor occurs at the page end, itself a possible
+fetch. Earlier heap addresses are smaller; a temporary child address
+before selection exceeds the selected one by at most one. Installing the
+next address covers that potential extra bit. An ignored ASCII input can
+temporarily add five scratch bits, cleared by the next guard and covered
+by the word address. The PC and input cursor reach their final widths on
+every row.

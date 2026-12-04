@@ -10,6 +10,11 @@ lookups on O(log T)-bit words; construction and source are O(T).
 
 Size:
     Worst 9 characters at n=1, 9T+4n-15 thereafter; n=10 random 1847: 6,794 chars.
+
+Decisions:
+    A symmetric table keeps the tree: nesting the literal idiom ``*{ }*``
+    computes the XNOR of its controls, not their AND, so a counter's
+    carries need the branch idiom, a tree per counter bit.
 """
 
 from esolangs.generation.helpers import (

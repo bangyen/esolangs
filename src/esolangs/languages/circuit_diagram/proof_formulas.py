@@ -55,3 +55,19 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
         }
         generations += 1
     return {"G": generations}
+
+
+def pool_side(n: int) -> int:
+    """Return the full-support H-tree side including its physical port margin."""
+    atom = 7 if n % 2 else 8
+    coefficient = 768 if n % 2 else 1176
+    return (coefficient << ((n - atom) // 2)) - 8 * n - 64
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Price the default bounding rectangle, counting rows times maximum width."""
+    if n <= 3:
+        return {"F": (6, 345, 1924)[n - 1]}
+    columns = 1 << (n // 2)
+    rows = 1 << ((n + 1) // 2)
+    return {"F": (4 * n + 4 * (rows + columns) + 8) * (10 * n + 6 * columns + 8)}

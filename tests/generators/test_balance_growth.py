@@ -2,7 +2,7 @@
 
 Nothing measured this until 2026-10-29: ABCDirection's ``T / 2`` select run
 held its balanced area at ``T**2 / 4`` (the scan put it at ``T**1.98``), and
-Streetcode, Flowchart, LaserFuck, Packlang and Freestajlo grew as ``T**2``
+Streetcode, Flowchart and LaserFuck grew as ``T**2``
 for the same reason -- one piece as wide as a fraction of the table.
 """
 

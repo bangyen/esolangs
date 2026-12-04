@@ -1,10 +1,50 @@
-"""Nandypants execution witnesses."""
+"""Named execution and source-size witnesses."""
+
+from collections.abc import Iterator
+
+from esolangs.generation.decision import saturated_residual_levels
+
+
+def _chain_slots(pairs: int) -> Iterator[int]:
+    """Visit full-tree leaves in the emitter's ready-child order."""
+    yield pairs - 1
+    for trailing in reversed(range(pairs.bit_length() - 1)):
+        for prefix in range(pairs >> (trailing + 1)):
+            yield ((2 * prefix + 1) << trailing) - 1
+
+
+def _paired_words(count: int, alphabet: int) -> Iterator[tuple[int, int]]:
+    """Each matching covers every word once; all ordered pairs are distinct."""
+    for turn in range(2 * count // alphabet):
+        mask = turn + 1 if turn < alphabet - 1 else 1
+        split = 1 << (mask.bit_length() - 1)
+        for index in range(alphabet // 2):
+            left = 2 * (index // split) * split + index % split
+            right = left ^ mask
+            yield (left, right) if turn < alphabet - 1 else (right, left)
+
+
+def chain_table(n: int) -> str:
+    """Delay the saturated layer's labels until its final perfect matching."""
+    height = saturated_residual_levels(n)
+    bits = 1 << height
+    pairs = 1 << (n - height - 1)
+    chunks = [""] * pairs
+    for slot, (left, right) in zip(
+        _chain_slots(pairs), _paired_words(pairs, 1 << bits), strict=True
+    ):
+        chunks[slot] = f"{left:0{bits}b}{right:0{bits}b}"
+    return "".join(chunks)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return a table attaining the command maximum."""
+    """Include the command witness and a source-size witness."""
+    exact = ("01", "0110", "00110110", "0001001001100011")
     if n <= 3:
-        return (("10", "1001", "11010001")[n - 1],)
+        return (("10", "1001", "11010001")[n - 1], exact[n - 1])
     repeat = "10" * (1 << (n - 3))
     peer = "11" + repeat[2:]
-    return (peer + repeat + "0" * len(repeat) + repeat,)
+    return (
+        peer + repeat + "0" * len(repeat) + repeat,
+        exact[3] if n == 4 else chain_table(n),
+    )

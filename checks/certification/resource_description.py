@@ -187,6 +187,9 @@ def _description(column: str, row: dict[str, Any]) -> ResourceDescription:
         raise ValueError("invalid resource description template") from error
     if not {"claim", "formula"} <= placeholders:
         raise ValueError("resource description must render its claim and formula")
+    if "cases" in row and "unit" in placeholders:
+        # Rendered cases already end in the unit.
+        raise ValueError("resource cases render their unit; drop {unit}")
     clause = template.format(
         claim=raw["claim"],
         formula=formula,

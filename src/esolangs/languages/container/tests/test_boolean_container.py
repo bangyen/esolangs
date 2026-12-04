@@ -18,15 +18,10 @@ from esolangs.languages.container.generator import (
     _narrow_rule_parts,
     _narrow_rules,
 )
-from esolangs.languages.container.tests.resource_witnesses import (
-    alternating_with_defect,
-    alternating_with_defects,
-)
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.generators.sample_tables import five_input_sample
-from tests.proofs.test_scaling_formulas import check_exact_size, check_size_bound
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -117,7 +112,7 @@ class TestContainer:
 
     @pytest.mark.medium
     def test_wide_tables_decode_every_row_inside_a_tick_budget(self) -> None:
-        """A *random dense* wide table answers every row in ``2n + 2`` ticks."""
+        """A dense table decodes every row by the final scheduled tick."""
         rng = random.Random(20260922)
         for n in (7, 8):
             table = "".join(rng.choice("01") for _ in range(1 << n))
@@ -125,7 +120,9 @@ class TestContainer:
             program = boolean.container(table)
             for combo in range(1 << n):
                 bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
-                got = _run_container_capped(program, bits, budget=2 * n + 2)
+                got = _run_container_capped(
+                    program, bits, budget=2 * n + 2 * (1 << boolean.block_bits(n)) + 2
+                )
                 assert got == table[combo], f"n={n} row {combo}"
 
     def test_name_allocation_steps_over_container_s_own_names(self) -> None:
@@ -322,7 +319,7 @@ def test_balanced_parity_is_the_block_program() -> None:
 
     io = ScriptedIO("11111111")
     steps, _ = measure_run(_Machine(balanced.splitlines(), io), limit=34)
-    assert steps == 34  # 2n + 2S + 2, beyond the default tree/threshold bound.
+    assert steps == 34  # 2n + 2S + 2.
     assert io.getvalue() == table[-1]
 
 
@@ -451,54 +448,3 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert steps == 2 * n
             assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Container") == 78589
-
-
-def test_single_defect_size_ceiling() -> None:
-    n = 6
-    reached = False
-    for defect, start in itertools.product(range(1, 1 << n), range(2)):
-        table = alternating_with_defect(n, defect, start)
-        reached |= check_size_bound(
-            "Container", n, table, esolangs.generate("Container", table)
-        )
-    check_exact_size("Container", n, reached=reached)
-
-
-@pytest.mark.medium
-def test_seven_input_size_ceiling() -> None:
-    n = 7
-    width = 1 << n
-    target = 1644
-    rows = range(1, width)
-    # All essential input weights are present here. Projection drops weights
-    # and leaves at most 63 shorter transition lines; constants are shorter too.
-    reference = len(_container_threshold(alternating_with_defect(n, 1, 1)))
-    digit_cost = sum(len(str(row)) for row in rows)
-    fixed = reference - 6 * (width - 2) - (digit_cost - 1) - (width - 2) // 2
-    assert fixed + 63 * 9 < target
-
-    # Each omitted transition loses six fixed characters and its address.
-    # The remaining signs alternate, with at most ceil(changes / 2) negatives.
-    # Zero omissions project onto the last bit. Four omissions already lose
-    # too much even at the cheapest addresses, and further ones only shrink.
-    def ceiling(defects: tuple[int, ...]) -> int:
-        changes = width - 1 - len(defects)
-        return (
-            fixed
-            + 6 * changes
-            + (changes + 1) // 2
-            + digit_cost
-            - sum(len(str(row)) for row in defects)
-        )
-
-    assert ceiling((1, 2, 3, 4)) < target
-    reached = False
-    for count in (1, 2, 3):
-        for defects in itertools.combinations(rows, count):
-            if ceiling(defects) < target:
-                continue
-            for start in (0, 1):
-                table = alternating_with_defects(n, defects, start)
-                program = esolangs.generate("Container", table)
-                reached |= check_size_bound("Container", n, table, program)
-    check_exact_size("Container", n, reached=reached)

@@ -13,4 +13,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     a, b = "0010", "1000"
     for _ in range(n - 2):
         a, b = a + b, b + a
-    return (parity, a, b)
+    # Parity counts from n=5; row 2 flipped keeps it a tree.
+    flipped = parity[:2] + str(1 - int(parity[2])) + parity[3:]
+    return (parity, a, b, flipped)

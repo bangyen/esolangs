@@ -295,19 +295,14 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | Caballo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
 | Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Dimensional | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Fargo | `row_index` | `0`/`1` | `'5\n'` |
 | Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Forþ | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Freestajlo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Grapheme | `line_per_bit` | `%`/`A` | `'A\n%\nA\n'` |
-| HQ9+ with headers | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Lorry | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Modulous | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Parenthesys | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Q-BAL | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
@@ -320,7 +315,7 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | kxgxyo | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
 
 The other 44 that read stdin take one `0`/`1` character per bit -- `'101'`.
-The remaining 24 embed their inputs and read no stdin: `instantiate` fills them.
+The remaining 26 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.
 
@@ -374,7 +369,7 @@ including the languages it does not affect (`"none"`).
 
 `describe(language).dialect_settings` lists a language's choices and
 defaults. Create overrides with
-`esolangs.Language("Alight").settings(expression_syntax="postfix")`, then pass
+`esolangs.Language("ROTfuck").settings(rotation="forward")`, then pass
 them as `settings=` to `generate`, `run` or `make_debugger`. On the CLI, use
 `--settings JSON` or the repeatable `--set KEY=VALUE`.
 

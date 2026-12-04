@@ -83,7 +83,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: Q prefix steps" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: Q prefix steps" }
 
 [resource_evidence.workspace]
 # Peaks summed: the instruction index reaches the program length, the
@@ -101,7 +101,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: P prefix chars, peak depot R, tank K, tape V" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: P prefix chars, peak depot R, tank K, tape V" }
 
 [resource_evidence.scaling]
 # P prefix chars (proof_formulas.py).  With every input read, at most
@@ -117,7 +117,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: P prefix chars" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: P prefix chars" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 60, "2" = 69, "3" = 83, "4" = 87, "5" = 101, "6" = 110, "7" = 135 }, source_units = 135 }

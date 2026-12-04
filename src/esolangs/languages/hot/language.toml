@@ -10,7 +10,7 @@ admitted = 2026-10-16T17:25:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "the table is a tree of Church pairs, equal halves folded to `K`, applied to the bits that one fixed reader stage an input takes from `A`"
+qualification = "the table is a tree of Church pairs, equal halves folded to `K`, applied to the bits that one fixed reader stage an input takes from `A`; a symmetric table instead let-binds one pair per level and set count"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 144, "5" = 144, "6" = 145, "7" = 146 }, source_units = 368 }
@@ -23,7 +23,7 @@ qualification = "the table is a tree of Church pairs, equal halves folded to `K`
 "11111110" = { commands_by_row = { "0" = 140, "1" = 140, "2" = 140, "3" = 140, "4" = 145, "5" = 145, "6" = 150, "7" = 150 }, source_units = 382 }
 
 [catalogue]
-sharing_exempt = "no names: binding a repeated subtree by abstraction adds S and K to every pair above it"
+sharing_exempt = "no names: binding a repeated subtree by abstraction adds S and K to every pair above it; only symmetric tables, whose levels are narrow, let-bind"
 
 [ablations]
 archive_refs = [
@@ -80,24 +80,47 @@ construction = "esolangs.languages.hot.generator:hot_request"
 witnesses = "esolangs.languages.hot.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# [ablations.majority_pair_rule] uses fewer rewrites; other witnesses attain the tree bound.
-expression = "35n+45 - C*(31n+42)"
-source_terms = { names = ["C"], provider = "esolangs.languages.hot.proof_formulas:execution_terms" }
+# [ablations.majority_pair_rule] uses fewer rewrites; other witnesses attain
+# the tree bound. A symmetric table's let-bound program wins from n=5; the
+# maxima for n=5..7 come from every symmetric table. Only the head is
+# rewritten and a row follows one path through the levels, so a source
+# combinator reaches the head at most once and a 1 twice (it becomes K);
+# appended F and the B, A, bits, D and C it introduces add at most 4 per input
+# and 4 more. A counts the source's combinators and N its 1s.
+cases = [
+    { through = 4, expression = "35n+45 - C*(31n+42)" },
+    { through = 5, expression = "284" },
+    { through = 6, expression = "405" },
+    { through = 7, expression = "632" },
+    { expression = "A+N+4n+4" },
+]
+source_terms = { names = ["C", "A", "N"], provider = "esolangs.languages.hot.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "rewrites"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: C marks the constant spine" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤7" }
 
 [resource_evidence.workspace]
 # Shorter bottom terms duplicate only literal bits and stay below the replaced pairs.
-expression = "C*(32n+27)+(1-C)*max(88T+232n+235,132T+24n-53)+bl(n)"
-source_terms = { names = ["C"], provider = "esolangs.languages.hot.proof_formulas:execution_terms" }
+# The expression is charged unshared, so a let-bound value S copies counts
+# again: n=5..7 are the maxima over every symmetric table. Beyond, an S
+# rewrite at most doubles the expression and every other rule adds at most
+# two combinators, so A+2 combinators of 8 bits double at most once per
+# rewrite: loose, but valid.
+cases = [
+    { through = 4, expression = "C*(32n+27)+(1-C)*max(88T+232n+235,132T+24n-53)+bl(n)" },
+    { through = 5, expression = "6566" },
+    { through = 6, expression = "26030" },
+    { through = 7, expression = "94102" },
+    { expression = "8(A+2)*2^(A+N+4n+4)+bl(n)+64" },
+]
+source_terms = { names = ["C", "A", "N"], provider = "esolangs.languages.hot.proof_formulas:execution_terms" }
 exact = true
 arities = [2, 3, 6]
 first = 2
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks the constant spine" }
+description = { growth = "unmeasured", claim = "at most", template = "{claim} {formula}, exact n≤7" }
 
 [resource_evidence.scaling]
 expression = "27T/2 + 73n + 86"

@@ -40,6 +40,15 @@ from tests.support.generator_support import (
 )
 
 
+def _shared(table: str) -> str:
+    n = len(table).bit_length() - 1
+    if len(set(table)) == 1:
+        return intercal(table)
+    layout = generator._intercal_shared(table, tuple(range(n)))
+    assert layout is not None
+    return layout.source
+
+
 def _run(table: str, row: int) -> str:
     n = len(table).bit_length() - 1
     output = run_filled(run, intercal(table), [PAIR] * n, row, n, TEMPLATE_CHAR)
@@ -51,7 +60,7 @@ def _run(table: str, row: int) -> str:
 def test_constant_mux_folds_preserve_assignments_and_execute(
     table: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    folded = intercal(table)
+    folded = _shared(table)
 
     def raw_mux(selector, zero, one, negated=None, mask=None):
         negated = negated or _Expr("not", children=(selector,))
@@ -60,7 +69,7 @@ def test_constant_mux_folds_preserve_assignments_and_execute(
 
     with monkeypatch.context() as patch:
         patch.setattr(generator, "_mux", raw_mux)
-        unfolded = intercal(table)
+        unfolded = _shared(table)
     targets = r"(?m)^(DO|PLEASE) (.*?) <- "
     assert re.findall(targets, folded) == re.findall(targets, unfolded)
     assert len(folded) < len(unfolded)
@@ -102,7 +111,7 @@ def _unshared(table: str) -> str:
 def test_repeated_subexpressions_are_assigned_once() -> None:
     assert_analysis_complement("INTERCAL", "reduced_diagram")
     parity = "01101001100101101001011001101001"
-    template = intercal(parity)
+    template = _shared(parity)
     assert [k for k in range(7, 14) if f".{k} <- " in template] == [7, 8]
     assert (len(template), len(_unshared(parity))) == (345, 583)
     for tables, pinned in (
@@ -111,7 +120,7 @@ def test_repeated_subexpressions_are_assigned_once() -> None:
     ):
         old = new = 0
         for table in tables:
-            before, after = len(_unshared(table)), len(intercal(table))
+            before, after = len(_unshared(table)), len(_shared(table))
             old, new = old + before, new + after
         assert (old, new) == pinned
 
@@ -133,10 +142,13 @@ def test_names_past_the_cap_spill_to_arrays_and_execute(
     """A lowered variable cap spills the top names; every row still computes."""
     monkeypatch.setattr(generator, "_VARIABLE_MAX", cap)
     table = _intercal_worst(n)
-    template = intercal(table)
+    template = _shared(table)
     assert " SUB #" in template
     assert max(int(k) for k in re.findall(r"\.(\d+)", template)) <= cap
-    assert "".join(_run(table, row) for row in range(1 << n)) == table
+    for row, expected in enumerate(table):
+        assert run_filled(run, template, [PAIR] * n, row, n, TEMPLATE_CHAR) == (
+            "I\n" if expected == "1" else "_\n\n"
+        )
 
 
 def test_spill_width_is_zero_at_the_cap_and_a_ceiling_root_past_it() -> None:
@@ -225,7 +237,7 @@ def test_constants_reuse_one_variable_and_print_the_literal() -> None:
             assert esolangs.read_answer("INTERCAL", stream.getvalue()) == bit
             if not options:
                 assert written.bits == workspace(n, template.source)
-    assert three_input_corpus_size("INTERCAL") == 34795
+    assert three_input_corpus_size("INTERCAL") == 24577
 
 
 def _check_emitted_resource_routes() -> None:

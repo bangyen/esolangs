@@ -10,8 +10,10 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.intercal.generator import (
+    _intercal_shared,
     _intercal_tokens,
     _wrap_layout,
+    balance_intercal,
     intercal,
 )
 from tests.support.evaluation import _evaluate
@@ -19,7 +21,7 @@ from tests.support.evaluation import _evaluate
 
 def test_intercal_token_floor_and_wrapped_corpus_size() -> None:
     assert max(map(len, intercal("0110", 1).splitlines())) == 6
-    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 46244
+    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 35064
 
 
 @pytest.mark.parametrize("width", [1, 6, 40])
@@ -93,15 +95,17 @@ def test_balance_stays_within_five_percent_of_every_fit_width(seed: int) -> None
 
 
 @pytest.mark.parametrize(
-    ("n", "side"), [(7, 52), pytest.param(8, 65, marks=pytest.mark.medium)]
+    ("n", "side"), [(7, 34), pytest.param(8, 41, marks=pytest.mark.medium)]
 )
 def test_balance_packs_short_statements_into_shared_rows(n: int, side: int) -> None:
     """Seed n: statements start at DO/PLEASE, so a row holds several."""
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("INTERCAL", table, balance=True)
     assert balance_score(balanced.source)[0] == side
+    shared = _intercal_shared(table, tuple(range(n)))
+    assert shared is not None
     assert any(
         row.count("DO ") + row.count("PLEASE ") > 1
-        for row in balanced.source.split("\n")
+        for row in balance_intercal(shared).source.splitlines()
     )
     assert _evaluate("INTERCAL", balanced, inputs=n) == table

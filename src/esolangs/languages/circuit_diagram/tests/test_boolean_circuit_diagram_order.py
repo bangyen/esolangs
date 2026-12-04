@@ -85,8 +85,9 @@ def test_projected_fold_preserves_original_read_order() -> None:
         for row in range(4096)
     )
     model = _best_linear_fold(table, 12)
-    assert circuit_diagram(table) == model.render()
-    _execute(table, model.render())
+    code = circuit_diagram(table)
+    assert grid_area(code) <= grid_area(model.render())
+    _execute(table, code)
 
 
 @pytest.mark.parametrize(

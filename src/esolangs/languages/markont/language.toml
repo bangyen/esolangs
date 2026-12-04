@@ -108,17 +108,16 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices peak order-book, price and control storage over input rows" }
 
 [resource_evidence.scaling]
-# Number nodes by level and bound each name by its rank with earlier
-# levels full. Price distinct ordered pairs by both child widths, deduct
-# mandatory references to narrower children, and maximize over reachable
-# level counts. The saturation witness attains that bound through n=22.
+# Fill every reachable level. At the first level with shared children,
+# reserve one reference per short name and fill by descending pair cost.
+# Missing parents pay for any earlier leaves (docs/proofs/markont-size.md).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 17, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}, exact through n=22. S prices distinct nodes and swept children" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices distinct nodes and swept children" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 35, "5" = 36, "6" = 46, "7" = 51 }, source_units = 782 }

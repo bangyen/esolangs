@@ -68,7 +68,7 @@ def _controls(tmp_path, monkeypatch):
     archive = ablations.load(REFERENCE)
     assert archive is not None
     data = tomllib.loads((ablations.ROOT / archive.path).read_text())["ablations"]
-    key = next(iter(archive.records))
+    key = data["archive_refs"][0]
     compact = copy.deepcopy(data)
     for refs in (None, "record", [key, key], [""], [False], [{}]):
         with pytest.raises(ValueError, match="references"):

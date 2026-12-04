@@ -127,7 +127,7 @@ exact = true
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; expanded code, stack and bindings" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; expanded code, stack and bindings" }
 
 [resource_evidence.scaling]
 # Exhaustive through n=4. At n=5,6 at most 34 shared nodes can be named

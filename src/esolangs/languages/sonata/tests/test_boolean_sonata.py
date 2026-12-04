@@ -99,6 +99,7 @@ def test_projection_mask_avoids_the_unicode_name_boundary() -> None:
 
     n = _MASK_FROM
     source = _masked_program(n, [0, n - 1], "0110")
+    assert len(source) == n + 4 + 1724
     plan = prepare_machine(source.encode("utf-8").decode("utf-8"), {})
     middle = "01" * (n // 2 - 1) + "1"
     assert len(middle) == n - 2
@@ -138,10 +139,12 @@ def test_public_generator_switches_to_masks_for_nonconstant(
     language = Language("Sonata")
     # Past the row-rule band (n <= 4), so this reaches the second
     # `n >= _MASK_FROM` arm that the n=3 tables above never take.
-    table = "0" * 16 + "1" * 16
-    source = language.generate(table).source
-    for row, answer in enumerate(table):
-        assert language.run(source, stdin=f"{row:05b}").unwrap().output == f"={answer}"
+    for table, entries in (("0" * 16 + "1" * 16, 2), ("0110" + "0" * 28, 32)):
+        source = language.generate(table).source
+        assert len(source) == entries + 5 + 161
+        for row, answer in enumerate(table):
+            result = language.run(source, stdin=f"{row:05b}").unwrap()
+            assert result.output == f"={answer}"
 
 
 def test_one_rule_per_row_answers_in_two_steps() -> None:

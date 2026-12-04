@@ -11,8 +11,8 @@ bf_derivative = true
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a five-level banded prefix writes four Davio coefficients; three spare cells hold the suffix weights, then two destructive input loops update the answer; deferred definitions advance in depth"
-definitions = ["P = band-five prefix ceiling over continuation cells"]
+qualification = "a banded Davio tree, affine chain and packed word lookup compete; suffix inputs fold the selected word down to one answer"
+definitions = ["F = the [worst word lookup or small tree](smallfuck-size.md)"]
 
 
 [generator_sizes]
@@ -64,7 +64,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 9595
+size = 6362
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -89,6 +89,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 version = 2
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 witnesses = "esolangs.languages.smallfuck.tests.formulas:resource_tables"
+corpus = "esolangs.languages.smallfuck.tests.formulas:large_size_tables"
 
 [resource_evidence.execution]
 expression = "E"
@@ -108,35 +109,13 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: one tape bit per source character and one native output-phase bit" }
 
 [resource_evidence.scaling]
-# The band-five prefix prices every continuation cell. The ordered
-# suffix crosses the tape twice. Its 27 non-move commands give at most
-# 15n+30 from n=4; the larger bound also covers the n=2/3 flag kernels.
-# At n=5 unequal nonconstant halves enter at cell 1 and close at
-# cell 1 (lower) or 0 (upper). The four plain polarity costs add
-# the two half prices to 143, 156, 150 or 163, with input reversal
-# swapping the halves. Each side has 65 componentwise maximal
-# price vectors over its 16-bit halves. The largest pairwise
-# minimum is 429. A single nonconstant half costs at most 165
-# before the outer scaffold; equal or constant halves stay below 429.
-# At n=6, plain quarter prices and the repeat-free and shallow
-# sharing bounds exclude those layouts at 787. Competing selector
-# prices leave 408399 quarter profiles. Exact pricing excludes
-# every remaining profile at 787. The registered table attains 786.
-cases = [
-    { through = 1, expression = "16" },
-    { through = 2, expression = "83" },
-    { through = 3, expression = "136" },
-    { through = 4, expression = "239" },
-    { through = 5, expression = "429" },
-    { through = 6, expression = "786" },
-    { expression = "P+20n+100" },
-]
-source_terms = { names = ["P"], provider = "esolangs.languages.smallfuck.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+expression = "F"
+source_terms = { names = ["F"], provider = "esolangs.languages.smallfuck.proof_formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤6" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [semantic_evidence]
 version = 1
@@ -146,3 +125,15 @@ tests = [
     "src/esolangs/languages/smallfuck/tests/test_smallfuck.py::test_bounded_programs_match_the_oracle",
     "src/esolangs/languages/smallfuck/tests/test_smallfuck.py::test_oracle_controls",
 ]
+
+[ablations.answer_words]
+kind = "measurement"
+audited = 2026-12-03
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 6362 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+notes = "Both polarities write one flag per answer in the gap before the suffix inputs. At ten inputs seed 1847 fell from 9595 to 6362 characters with all 1024 answers correct. Peak commands rose from 422 to 482 and the head still reached cell 30. Four random seeds at fourteen inputs saved 51.95% in aggregate. Sixteen-input parity kept its 272-character XOR chain against 287429 packed."

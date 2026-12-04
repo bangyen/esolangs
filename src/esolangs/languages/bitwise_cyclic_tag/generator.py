@@ -10,17 +10,21 @@ fires ``a`` or, two zeros later, ``b``, and the trailing ``00`` eats a 1 answer
 so no indexed row cascades; a 0 answer is inert and the next delete eats it.
 Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
 Emission is ``program,data``; the count and why a cell needs seven characters:
-``docs/proofs/index.md``.
+``docs/proofs/index.md``.  The walk reaches a row by eating every cell
+before it, so a constant or repeated span has no subtree to fold or share:
+at n=8 a constant half or a repeated quarter costs 1.00x random.
 
 Size:
     Theta(T) chars, 13/2 per row, independent of the table's values;
     n=10 random 1847: 6,679 chars, n=12 random 1847: 26,651 chars.
+    Symmetric tables count set bits from three inputs: n=8 parity: 132 chars,
+    n=8 and: 132 chars.
 """
 
 from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -52,13 +56,25 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments(("0,", *(_INPUT,) * n, bit))
+    counted = None
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        # A set bit advances one complete two-row cell; use its first entry.
+        reads = _read(2) * n
+        rows = "".join("1" + answer + "00100" for answer in outputs)
+        counted = layout_fragments((f"{reads}110{rows},", *(_INPUT,) * n, _SENTINEL))
     # An ignored input appends nothing either way: its command is a bare ``0``.
     weights, table = input_weights(truth_table, n)
     reads = "".join(_read(weight) for weight in weights)
     rows = "".join(
         "1" + table[i] + "0" + table[i + 1] + "100" for i in range(0, len(table), 2)
     )
-    return layout_fragments((f"{reads}1{_SENTINEL}0{rows},", *(_INPUT,) * n, _SENTINEL))
+    positional = layout_fragments(
+        (f"{reads}1{_SENTINEL}0{rows},", *(_INPUT,) * n, _SENTINEL)
+    )
+    # Counting costs a fixed 9 characters more, so it loses only below n=3.
+    if counted is not None and len(counted.source) < len(positional.source):
+        return counted
+    return positional
 
 
 def bitwise_cyclic_tag_request(request: GenerationRequest) -> TemplateLayout:

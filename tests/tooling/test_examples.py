@@ -138,8 +138,8 @@ def test_boolean_examples_cover_every_committed_file() -> None:
         if p.suffix in (".txt", ".png", ".gz")
     }
     expected = {
-        f"{canonical_id(stem.replace('-', ' '))}/{example.filename}"
-        for stem, example in BOOLEAN_GENERATED.items()
+        f"{example.language}/{example.filename}"
+        for example in BOOLEAN_GENERATED.values()
     }
     unregistered = sorted(on_disk - expected)
     assert not unregistered, (
@@ -175,7 +175,7 @@ def _halts(name: str, program: str, _inputs: list[str]) -> bool:
 def test_every_boolean_generator_has_an_example() -> None:
     """Every registered boolean generator has a committed example."""
     registered = {lang.id for lang in LANGUAGES.values() if lang.backend}
-    covered = {canonical_id(stem.replace("-", " ")) for stem in BOOLEAN_GENERATED}
+    covered = {example.language for example in BOOLEAN_GENERATED.values()}
     missing = sorted(registered - covered)
     assert not missing, f"no committed example for {missing}; {CHECK}"
 

@@ -33,7 +33,7 @@ def canonical_id(name: str) -> str:
     s = unicodedata.normalize("NFKD", s)
     s = "".join(c for c in s if not unicodedata.combining(c))
     # A non-ASCII letter that survives decomposition is named, not dropped:
-    # ``Forþ`` is ``for_thorn``, which leaves ``forth`` to Forth.
+    # ``þ`` becomes ``_thorn_``, so ``Forþ`` would not collide with Forth.
     s = "".join(
         f"_{unicodedata.name(c, '').rsplit(' ', 1)[-1].lower()}_"
         if c.isalnum() and not c.isascii()

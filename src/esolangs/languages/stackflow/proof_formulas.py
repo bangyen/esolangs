@@ -2,9 +2,9 @@
 
 from collections import Counter
 from functools import cache
-from itertools import pairwise
 
 from esolangs._bindings import TEMPLATE_CHAR
+from esolangs.languages.stackflow.generator import _POOL
 from esolangs.languages.stackflow.interpreter import _flat, _Image
 
 
@@ -58,86 +58,39 @@ def level_caps(n: int) -> list[int]:
     return caps
 
 
-def _mentions(pairs: int, children: int) -> int:
-    """Maximum internal child mentions among distinct ordered pairs."""
-    both = min(pairs, children * children)
-    return 2 * both + min(pairs - both, 4 * children)
-
-
-def _rule_size(caps: list[int], split: int = -1, least: int = 0) -> int:
-    n = len(caps)
-    copies = [2 * min(c, p) for c, p in pairwise(caps)] + [1]
-    rules = sum(r * (42 + len(str(h + 2))) for h, r in enumerate(copies, 1))
-    frequencies: Counter[int] = Counter()
-    for h, nodes in enumerate(caps):
-        incoming = 1  # initial root
-        if h + 1 < n:
-            parents = copies[h + 1]
-            # Two copies per pair; C² pairs spell two internal children,
-            # 4C pairs spell one (either bit leaf on either side).
-            both = min(parents, 2 * nodes * nodes)
-            incoming = 2 * both + min(parents - both, 8 * nodes)
-            if h + 1 == split:
-                # Each distinct parent has one first copy and at most one
-                # repeat. Marginal child mentions decrease from 2 to 1 to 0.
-                incoming = _mentions(least, nodes) + _mentions(parents - least, nodes)
-        # Pad to the level cap, then balance the spelling counts. Moving
-        # one use from a common name to a rarer one can only raise the
-        # minimum naming cost, even when names from all levels compete.
-        count, extra = divmod(copies[h] + incoming, nodes)
-        frequencies[count] += nodes - extra
-        frequencies[count + 1] += extra
-    width, left, capacity = 1, 88, 88
-    for count in sorted(frequencies, reverse=True):
-        names = frequencies[count]
-        while names:
-            take = min(left, names)
-            rules += take * count * (width - 1)
-            names -= take
+def _spelling(frequencies: Counter[int]) -> int:
+    """Extra characters beyond one letter per mention on one stack."""
+    width, left, capacity = 1, len(_POOL), len(_POOL)
+    extra = 0
+    for uses, names in sorted(frequencies.items(), reverse=True):
+        remaining = names
+        while remaining:
+            take = min(left, remaining)
+            extra += take * uses * (width - 1)
+            remaining -= take
             left -= take
             if not left:
                 width += 1
-                capacity *= 88
+                capacity *= len(_POOL)
                 left = capacity
-    return rules
+    return extra
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Bound copies and child mentions jointly where internal pairs run out."""
-    # The finite-name estimate first beats the diagram estimate at 417.
-    # Reading an essential input requires at least one named node.
-    if n >= 417:
-        supply = sum(88**width for width in range(1, 64))
-        reads = min(n, supply)
-        digits = len(str(reads + 4))
-        # Two copies per node except the root; at most 63 characters per
-        # name, including the root in the initial stack (one already priced).
-        rules = (2 * supply - 1) * (39 + 3 * 63 + digits)
-        fixed = 252 + 62 + 85 * reads + 4 * n + 2 * (reads + 3)
-        headings = 2 * (reads + 4) * (digits - 1)
-        return {"S": fixed + headings + 4 * (26 + 2 * digits) + rules}
-    caps = level_caps(n)
-    rules = _rule_size(caps)
-    for h in range(1, n - 1):
-        cap, half = caps[h], caps[h + 1]
-        if cap <= max(half, caps[h - 1] ** 2):
-            continue
-        # At most 2*half copies. Counts below half fit the first band
-        # starting at half by padding both sets of distinct pairs.
-        # In [lo, hi], hi bounds the number of names; lo maximizes the
-        # mentions from first and repeat copies by concavity of _mentions.
-        hi, span, worst = cap, 1, 0
-        while hi >= half:
-            lo = max(half, hi - span + 1)
-            caps[h] = hi
-            worst = max(worst, _rule_size(caps, h, lo))
-            hi = lo - 1
-            span *= 2
-        rules = min(rules, worst)
-        break
-    # Four fixed stacks (63, 59, 59, 71 chars), n input stacks (85),
-    # n slots, separators, and two occurrences of each heading number.
+    """Price each continuation stack at its maximum balanced name frequencies."""
     fixed = 252 + 89 * n + 2 * (n + 3)
     fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
     leaves = (2 if n == 1 else 4) * (26 + len(str(n + 4)) + len(str(n + 3)))
-    return {"S": fixed + leaves + rules}
+    rules = 42 + len(str(n + 2))  # Root rule, on stack 1 only.
+    frequencies: Counter[int] = Counter()
+    for height, names in enumerate(level_caps(n - 1), 1):
+        rules += 2 * names * (42 + len(str(height + 2)))
+        # One target per parent occurrence; at most two rule copies of
+        # each ordered pair, with either child or either bit on the other side.
+        incoming = min(1 << (n - height - 1), 2 * names * (names + 2))
+        uses, rem = divmod(incoming, names)
+        frequencies[1 + uses] += names - rem
+        frequencies[2 + uses] += rem
+    extra = _spelling(frequencies)
+    frequencies[2] += 1  # Root definition and initial stack entry.
+    return {"S": fixed + leaves + rules + extra + _spelling(frequencies)}

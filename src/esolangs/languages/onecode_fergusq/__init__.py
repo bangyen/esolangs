@@ -1,1 +1,0 @@
-"""Fergusq's standalone Onecode."""

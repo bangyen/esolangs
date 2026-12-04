@@ -78,7 +78,7 @@ exact = true
 arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; full counter followed by the empty dequeue" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; full counter followed by the empty dequeue" }
 
 [resource_evidence.workspace]
 # The peak is the second refill of E before the sink is emptied.
@@ -101,7 +101,7 @@ exact = true
 arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; named queues and cursors" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; named queues and cursors" }
 
 [resource_evidence.scaling]
 # Split minus single is 2T+29-94c on a full lookup, so split wins
@@ -116,7 +116,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; full positional lookup" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; full positional lookup" }
 
 [catalogue]
 folding_constant_local = "input_weights"  # no essential input: a one-entry table and no counter words

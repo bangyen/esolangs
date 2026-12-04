@@ -1,0 +1,114 @@
+"""Tests for the Emblema interpreter: one test per stated rule."""
+
+import itertools
+
+import pytest
+
+from esolangs import ExecutionLimits, Language
+from esolangs.exceptions import HaltError
+from esolangs.languages.emblema.interpreter import _advance, _parse, run
+from esolangs.runtime.io import ScriptedIO
+
+PAGE_MINSKY = """\
+init + i1
+i1 { ! + + ! } * ! { ! + ! } i2
+i2 { ! + + ! } * ! { ! + ! } i3
+i3 { ! + f3 + f3 + ! } ! * ! { ! + r r ! } i4
+f3 * ! i4
+i4 { ! + f4 + ! } ! * ! { ! + r ! } i5
+f4 * ! i6
+i5 { ! + + + ! } * ! { ! + ! } i4
+i6 i6
+"""
+
+
+def _out(code: str) -> str:
+    io = ScriptedIO()
+    run(code, io)
+    return io.getvalue()
+
+
+def test_increment_zero_and_swap_act_on_the_current_register() -> None:
+    assert _out("st + + ! + hh\nhh hh") == "2 1"
+    assert _out("st + + * ! + hh\nhh hh") == "0 1"
+
+
+def test_a_line_jumps_to_its_end_label_and_halts_on_its_own() -> None:
+    assert _out("aa + bb\ncc + + cc\nbb ! + cc") == "1 3"
+
+
+def test_a_block_repeats_the_current_register_times() -> None:
+    # The page's doubling snippet moves 2a into b.
+    assert _out("st + + + { ! + + ! } hh\nhh hh") == "3 6"
+
+
+def test_r_shortens_the_block() -> None:
+    # Six passes of r less one each: divide by three.
+    assert _out("st + + + + + + { ! + r r ! } hh\nhh hh") == "6 2"
+
+
+def test_a_mid_line_label_jumps_when_the_registers_are_equal() -> None:
+    assert _out("st ! + ! no + no yy\nno no\nyy yy") == "1 1"
+    assert _out("st ! + ! no yy\nno no\nyy * yy") == "0 1"
+
+
+def test_a_block_over_zero_is_an_error() -> None:
+    with pytest.raises(HaltError, match="at 0"):
+        run("st { + } st", ScriptedIO())
+
+
+def test_the_page_minsky_example_never_halts() -> None:
+    """Its doubling leaves a copy behind; no reading of ``!`` repairs it."""
+    outcome = Language("Emblema").run(
+        PAGE_MINSKY, limits=ExecutionLimits(max_steps=20_000)
+    )
+    assert outcome.error is not None
+    assert outcome.observation.output == ""
+
+
+def _final(code: str, *, swap_values: bool) -> tuple[int, int]:
+    lines = _parse(code)
+    state = (0, 0, (0, 0), 0, None)
+    for _ in range(100_000):
+        line, pos, regs, _, _ = state
+        ops, _, tail = lines[line]
+        if pos == len(ops) and tail == line:
+            return regs
+        state = _advance(state, lines, swap_values=swap_values)
+    raise AssertionError("no halt")
+
+
+def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
+    api = Language("Emblema")
+    for n in (1, 2, 3):
+        for table in map("".join, itertools.product("01", repeat=1 << n)):
+            template = api.generate(table)
+            for row in range(1 << n):
+                bits = [(row >> (n - 1 - k)) & 1 for k in range(n)]
+                source = str(api.instantiate(template, bits).source)
+                bit = int(table[row])
+                assert _final(source, swap_values=False) == (bit, bit)
+                assert _final(source, swap_values=True) == (bit, bit)
+    # The readings differ on a program that leaves a and b apart.
+    assert _final("st + ! hh\nhh hh", swap_values=True) == (0, 1)
+    assert _final("st + ! hh\nhh hh", swap_values=False) == (1, 0)
+
+
+@pytest.mark.parametrize(
+    ("code", "match"),
+    [
+        (" \n", "at least one line"),
+        ("st +", "starts and ends with a label"),
+        ("st + x", "shorter than two"),
+        ("st - st", "not an Emblema command"),
+        ("st + qq", "names no line"),
+        ("st st\nst st", "repeated"),
+        ("st { { } } st", "nested"),
+        ("st } st", "closes no block"),
+        ("st { + st", "not closed"),
+        ("st r st", "inside a block"),
+    ],
+)
+def test_malformed_programs_are_refused(code: str, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        run(code, ScriptedIO())

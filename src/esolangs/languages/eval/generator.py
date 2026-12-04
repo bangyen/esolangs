@@ -11,13 +11,18 @@ its own Gray layout. Every input is staged on both stacks, and a conditional
 ``~`` exposes the chosen half. A one on the second stack costs ``0+``;
 ``^`` extends a run, since backtick pushes zero there.
 
+A symmetric table races its n+1 outputs by set count instead: each input
+drops one end, and a staged copy of its bit undoes the reversal, so the
+last entry is the count's (:func:`_counted`); it ships from n=5.
+
 Size:
     About 1.75T chars from n=6 (2T below), no subtrees to fold or share;
-    n=10 random 1847: 1,754 chars, n=16 and: 98,450 chars.
+    n=10 random 1847: 1,754 chars, n=16 and: 242 chars (15n+2 counted).
     Constants: n + 2 chars, n + 3 commands including frame completion.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, permute_truth_table
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -60,8 +65,27 @@ def _layout(truth_table: str) -> TemplateLayout:
     # With carried orientation, the two-stack saving is R/2-runs-2n-1.
     # At most R/4 one-runs makes R>=8n+4 sufficient, without a program race.
     if 0 in used and 2 ** len(used) >= 8 * n + 4:
-        return _eval_dual(table, used, n)
-    return _ordered(table, "", n, used)
+        built = _eval_dual(table, used, n)
+    else:
+        built = _ordered(table, "", n, used)
+    if (outputs := counted_outputs(truth_table, n)) is None:
+        return built
+    return min(built, _counted(outputs), key=lambda layout: len(layout.source))
+
+
+#: Copy the input bit, reverse on 1, drop the top, reverse back on the copy.
+_COUNT_STEP = "~^=~?*;~=~?*"
+
+
+def _counted(outputs: str) -> TemplateLayout:
+    """Drop one end of the n+1 outputs per input: the top on 0, the bottom on 1.
+
+    The copy staged by ``^`` restores the orientation, so whatever the order
+    the last entry left is ``outputs[set count]``.
+    """
+    n = len(outputs) - 1
+    values = "".join("`" if bit == "1" else "0" for bit in outputs)
+    return layout_fragments((*(_EVAL_INPUT,) * n, values, _COUNT_STEP * n, "."))
 
 
 def eval_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:

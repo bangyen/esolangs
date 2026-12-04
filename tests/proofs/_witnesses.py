@@ -2,7 +2,6 @@
 
 import random
 from collections.abc import Callable
-from decimal import Decimal
 from typing import NamedTuple
 
 import pytest
@@ -125,36 +124,6 @@ def _dimensional_worst(n: int) -> str:
     return table + "1" * (2**n - len(table))
 
 
-# language-owners: ["Freestajlo"]
-def _freestajlo_worst(n: int) -> str:
-    """Sixteen plain entries to n = 6, the others ignored; then 7-bit words."""
-    if n <= 2:
-        return ("10", "0010")[n - 1]
-    if n <= 4:
-        return "10" * (2 ** (n - 1) - 1) + "01"
-    if n <= 6:
-        return "".join(c * 2 ** (n - 4) for c in "10" * 7 + "01")
-    return "0110" + "1" * (2**n - 4)
-
-
-# language-owners: ["Grapheme"]
-def _grapheme_worst(n: int) -> tuple[str, ...]:
-    """The longest lift, 10^(d-1) - 1, and the largest: the top valid residue."""
-    t = 1 << n
-    span = 1 << t
-    d = len(str(Decimal(span)))
-    top = f"{10 ** (d - 1) - 1:0{t}b}"
-    covered = []
-    for j in range(d):
-        lo = 10**j % span
-        hi = lo + 10**j
-        covered += [(lo, hi)] if hi <= span else [(lo, span), (0, hi - span)]
-    v = 10**d % span - 1
-    while (hit := next((lo for lo, hi in covered if lo <= v < hi), None)) is not None:
-        v = hit - 1 if hit else span - 1
-    return top, f"{v:0{t}b}"
-
-
 # language-owners: ["Quassaunt"]
 def _quassaunt_worst(n: int) -> str:
     """Height-k blocks pairing every value, so each level is full or all distinct."""
@@ -180,7 +149,7 @@ def _quassaunt_stack(n: int) -> str:
 def _laserfuck_worst(n: int) -> tuple[str, ...]:
     """The tree's: nodes all distinct, the all-ones row ending on a one.
 
-    Past six, retain old extremes; last-onehot attains the new tape peak.
+    Past six, retain the single-positive and single-negative lookup controls.
     """
     width = 1 << n
     if n < 7:
@@ -535,6 +504,18 @@ def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
 #: consecutive weekly runs (2026-11-02), again with the formula holding;
 #: a repeat overrun at that margin is the band, not a flake.
 _WITNESS_BAND = {
+    ("Smallfuck", 15): "medium",  # One dense source-size witness takes 1.4 s.
+    ("Smallfuck", 16): "medium",
+    ("Smallfuck", 17): "slow",
+    ("Smallfuck", 18): "slow",
+    ("Smallfuck", 19): "slow",
+    ("Smallfuck", 20): "slow",
+    ("brainfuck", 15): "medium",
+    ("brainfuck", 16): "medium",
+    ("brainfuck", 17): "medium",
+    ("brainfuck", 18): "slow",  # One dense size witness takes over ten seconds.
+    ("brainfuck", 19): "slow",
+    ("brainfuck", 20): "slow",
     ("Line", 8): "medium",  # 3.6 s to materialize the scaling corpus.
     ("Line", 9): "medium",  # 5.2 s to materialize the scaling corpus.
     ("Line", 10): "medium",  # 17 s to materialize the scaling corpus.

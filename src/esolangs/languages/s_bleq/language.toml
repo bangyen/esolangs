@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-packed_decoder_race_cutoff = { tables = [{ arity = 4, rule = "dense" }, { arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_s_bleq.py::test_parity_still_runs_the_race_and_ships_the_tree" }
+packed_decoder_race_cutoff = { tables = [{ arity = 10, rule = "dense" }, { arity = 11, rule = "dense" }], benchmark = false, test = "test_boolean_s_bleq.py::test_packed_race_cutoff_and_parity_tree" }
 
 [curation]
 backlinks = 4
@@ -10,18 +10,18 @@ admitted = 2026-08-12T17:01:43-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "packed chunks decoded after the hoisted read block, against a hoisted tree that lays out each distinct subtable once and jumps to it"
-definitions = ["A = extra decimal address widths of the packed decoder"]
+qualification = "projected bit or packed lookup against a hoisted tree in either polarity"
+definitions = ["A = full-support lookup size"]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 10, "7" = 10 }, source_units = 129 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 115 }
-"00110110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 11, "5" = 10, "6" = 11, "7" = 10 }, source_units = 156 }
-"0110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 9, "3" = 8 }, source_units = 118 }
-"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 11, "3" = 10, "4" = 12, "5" = 11, "6" = 10, "7" = 10 }, source_units = 159 }
-"0110100110010110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 13, "3" = 12, "4" = 14, "5" = 13, "6" = 12, "7" = 12, "8" = 15, "9" = 14, "10" = 13, "11" = 13, "12" = 12, "13" = 12, "14" = 13, "15" = 12 }, source_units = 202 }
-"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 11, "7" = 11, "8" = 13, "9" = 13, "10" = 13, "11" = 12, "12" = 11, "13" = 11, "14" = 12, "15" = 12 }, source_units = 209 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 10, "7" = 10 }, source_units = 129 }
+"00000001" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 8, "3" = 7, "4" = 8, "5" = 7, "6" = 7, "7" = 6 }, source_units = 111 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 6, "7" = 6 }, source_units = 85 }
+"00110110" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 8, "3" = 7, "4" = 8, "5" = 7, "6" = 7, "7" = 6 }, source_units = 111 }
+"0110" = { commands_by_row = { "0" = 7, "1" = 6, "2" = 6, "3" = 5 }, source_units = 78 }
+"01101001" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 8, "3" = 7, "4" = 8, "5" = 7, "6" = 7, "7" = 6 }, source_units = 111 }
+"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 10, "2" = 10, "3" = 9, "4" = 10, "5" = 9, "6" = 9, "7" = 8, "8" = 10, "9" = 9, "10" = 9, "11" = 8, "12" = 9, "13" = 8, "14" = 8, "15" = 7 }, source_units = 152 }
+"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 10, "2" = 10, "3" = 9, "4" = 10, "5" = 9, "6" = 9, "7" = 8, "8" = 10, "9" = 9, "10" = 9, "11" = 8, "12" = 9, "13" = 8, "14" = 8, "15" = 7 }, source_units = 152 }
+"11111110" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 8, "3" = 7, "4" = 8, "5" = 7, "6" = 7, "7" = 6 }, source_units = 111 }
 
 [ablations]
 archive_refs = [
@@ -45,6 +45,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
 
+[ablations.bit_lookup]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 755, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
+notes = "One complement cell per projected row and a patched load address replace packed division on short tables. 200 seeded tables per arity saved 35.6%, 35.9%, 34.6% and 20.6% at n=7..10. The packed route won again at n=11. Across all three-input tables, 35,480 chars and 19,186 row-steps fell to 27,188 and 15,136."
+
 [audits]
 trick_prototype = 2026-11-02
 docstring_reimplementation = 2026-10-30
@@ -67,7 +78,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2987
+size = 2371
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
@@ -102,6 +113,17 @@ bands = { "21" = "slow", "22" = "weekly", "23" = "weekly", "24" = "weekly", "25"
 
 [resource_evidence.execution]
 # Tree: an entry jump, n reads and at most n tests and n-1 relays, then print and halt.
+# Parity attains all n-1 relays in either polarity. Below the root each level
+# has two complementary residuals. From the second-placed residual its
+# fallthrough needs a relay to the second-placed child (including the leaf).
+# Take the root's branch and then fall through at every test.
+# Parity keeps a tree at n=6..18 by direct check. Above that, the plain
+# parity tree has n reads, 2n-1 tests, n-1 relays and four leaf instructions.
+# Even with one target cell per test or relay, its compact image has fewer
+# than 24n+40 cells. Each takes at most n characters including its separator
+# (addresses below 24n+40, signed literals at least -49). The packed image
+# needs ceil(2^n/n) chunk cells alone. At n=19, n^2(24n+40) < 2^n and
+# the left side grows by at most (20/19)^3 per input, preserving the gap.
 # Packed global envelope: 8T+(7n+5)(⌊T/n⌋-1)+26n-7, attained with the last full chunk all ones.
 expression = "E+(1-K)*(3n+3)"
 source_terms = { names = ["K", "E"], provider = "esolangs.languages.s_bleq.proof_formulas:execution_terms" }
@@ -109,7 +131,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "instructions"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} through n=9, at most beyond. Packed route K costs E" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the emitted path on lookups and small trees. Parity attains the tree bound from n=6" }
 
 [resource_evidence.workspace]
 expression = "P + bl(R) + bl(n)"
@@ -121,20 +143,13 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts peak written memory and R counts cells" }
 
 [resource_evidence.scaling]
-# The packed route adds two separators and the decimal literal
-# width for each chunk. At n=5..10 the generator races the tree;
-# under five inputs only the tree is available.
-cases = [
-    { through = 4, expression = "Q" },
-    { through = 10, expression = "min(Q,175n+717+2(digits(n)-1)+A+⌊T/n⌋(2+digits(T-1))+min(1,T%n)(2+digits(2^(T%n)-1)))" },
-    { expression = "175n+717+2(digits(n)-1)+A+⌊T/n⌋(2+digits(T-1))+min(1,T%n)(2+digits(2^(T%n)-1))" },
-]
-source_terms = { names = ["A", "Q"], provider = "esolangs.languages.s_bleq.tests.formulas:scaling_terms" }
-exact = [11, 12, 13, 19, 20, 21, 22, 23, 24, 25]
-arities = [5, 8, 10, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25]
-first = 11
+expression = "A"
+source_terms = { names = ["A"], provider = "esolangs.languages.s_bleq.tests.formulas:scaling_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25]
+first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; through n=28" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. Bit table through n=10, then packed chunks" }
 
 [semantic_evidence]
 version = 1

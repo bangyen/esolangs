@@ -2,8 +2,6 @@
 
 from math import isqrt
 
-from esolangs.languages.b_tapemark.proof_formulas import workspace
-
 _STAGE = (
     "|/    \\",
     "*\\-|\\ 0",
@@ -31,7 +29,7 @@ def _wide(n: int, m: int | None = None) -> tuple[int, int, int]:
         + rows
         - 1
     )
-    return chars, 3 * t + n + 4, rows
+    return chars, max(3 * t + n + 4, n + 11 + t // 2), rows
 
 
 def _weights(n: int, m: int) -> list[int]:
@@ -68,7 +66,7 @@ def _candidates(n: int, m: int) -> list[tuple[str, int, int, tuple[int, int, int
     half = 18 * n - 9
     best = (half + isqrt(half * half + 48 * t)) // 6
     area_copy = max(5, isqrt(104 * t // (63 * n)))
-    for c in dict.fromkeys([best, best * 17 // 20, area_copy]):
+    for c in {best, best * 17 // 20, area_copy}:
         r = max(1, 3 * c - 12)
         if c < 1 << m:
             out.append(("fold", c, r, _fold(n, c, r, m)))
@@ -76,7 +74,9 @@ def _candidates(n: int, m: int) -> list[tuple[str, int, int, tuple[int, int, int
 
 
 def _cells(n: int, _: str) -> int:
-    """A: cells (width x rows) of the least-area of wide and three folds."""
+    """Unary counted area, then the least area of the full positional layouts."""
+    if n == 1:
+        return 9 * 14
     return min(w * h for *_, (_, w, h) in _candidates(n, n))
 
 
@@ -111,9 +111,12 @@ def _steps(n: int, _: str) -> int:
     """E: the longest all-zero row over the essential counts m (T > n entries).
 
     Fewer essential inputs mean fewer table entries but still a stage each
-    for the ignored ones, so maximize over the essential counts.
+    for the ignored ones, so maximize over the essential counts.  A
+    symmetric table may take the counted narrow layout, whose longest row
+    is 50n + 24 commands (n + 1 answers, unit stages); it wins at n <= 2.
     """
-    return max(_steps_for(n, m) for m in range(1, n + 1) if 1 << m > n)
+    positional = max(_steps_for(n, m) for m in range(1, n + 1) if 1 << m > n)
+    return max(positional, 50 * n + 24)
 
 
 def _bits(v: int) -> int:
@@ -126,75 +129,98 @@ def _mark(x: int, y: int) -> int:
     return 8 + _bits(x) + _bits(y)
 
 
-def _program(
-    n: int, c: int, r: int
-) -> tuple[dict[tuple[int, int], str], list[tuple[int, int]]]:
-    """Rendered cells of the shipped layout, m = n, and each stage's origin.
+def _width_prefix(stop: int) -> int:
+    """Discrete integral of signed-coordinate widths from zero to stop."""
+    if stop < 0:
+        return -(_width_prefix(1 - stop) - 1 - stop)
+    if stop == 0:
+        return 0
+    bits = (stop - 1).bit_length()
+    return stop * bits - (1 << bits) + 2
 
-    The start marker is a cell here (it fixes the render); the stage origins
-    are where the beam enters a stage heading down.
-    """
-    cells: dict[tuple[int, int], str] = {}
-    stages: list[tuple[int, int]] = []
 
-    def put(x: int, y: int, text: str) -> None:
-        for i, char in enumerate(text):
-            if char != " ":
-                cells[x + i, y] = char
+def _strips(x: int, y: int, width: int, rows: int = 1) -> int:
+    """Charge width adjacent cells in each of rows spaced two apart."""
+    xbits = _width_prefix(x + width) - _width_prefix(x)
+    if rows == 1:
+        return xbits + width * (8 + _bits(y))
+    # Repeated strips start above y=1, so bl(y+2j) = 1+bl(y//2+j).
+    half = y // 2
+    ybits = rows + _width_prefix(half + rows) - _width_prefix(half)
+    return rows * (8 * width + xbits) + width * ybits
 
+
+def _stage_marks(x: int, y: int, extra: int) -> dict[tuple[int, int], str]:
+    return {
+        (x + col, y + row + (extra if row >= 4 else 0)): char
+        for row, line in enumerate(_STAGE)
+        for col, char in enumerate(line)
+        if char != " "
+    }
+
+
+def _grid_charge(n: int, c: int, r: int) -> tuple[int, int, int]:
+    """Program-cell bits, copy origin x and last stage y of the selected layout."""
     t = 1 << n
-    # Copy: the beam runs west over t triples ``|d*``, the start on its east end.
+    climb, y = n + 2, 2 * n + 1
     width = c or t
-    east = 3 * width + (2 if c else 1)
-    for i in range(t):
-        put(east - 3 - 3 * (i % width), 2 * (i // width), "|0*")
-    put(east, 0, "<")
-    strips = -(-t // width)
-    for k in range(strips - 1):
-        put(1, 2 * k, "/")
-        put(1, 2 * k + 1, "\\")
-        put(east, 2 * k + 1, "\\")
-        put(east, 2 * k + 2, "/")
-    last = 2 * (strips - 1)
-    put(0, last, "\\")
-    for k in range(1, 2 * n + 1):
-        put(0, -k, "|")
-    put(0, -2 * n - 1, "\\")
-    put(-1, -2 * n - 1, "/")
+    east = climb + 3 * width + (2 if c else 1)
+    full, rest = divmod(t, width)
+    links = (t - 1) // width
+    grid = _strips(east - 3 * width, y, 3 * width, full)
+    grid += _strips(east - 3 * rest, y + 2 * full, 3 * rest)
+    if links:
+        grid += sum(
+            _strips(x, row, 1, links)
+            for x, row in (
+                (climb + 1, y),
+                (climb + 1, y + 1),
+                (east, y + 1),
+                (east, y + 2),
+            )
+        )
+    last = y + 2 * links
+    grid += _mark(climb, last) + _strips(1, climb, 2 * n)
+    grid += _mark(climb, 0) + _mark(climb - 1, 0)
     top = last + 1
-    for i in range(n):
-        w = 1 << (n - 1 - i)
-        stages.append((-1, top))
-        turn = [r] * (w // r) + ([w % r] if w % r else []) if c else [w]
-        extra = max(0, 2 * len(turn) - 4)
-        for k, line in enumerate(_STAGE):
-            put(-1, top + k + (extra if k >= 4 else 0), line)
-        run = 9 if c else 8
-        for k, length in enumerate(turn):
-            y = top + 1 + 2 * k
-            put(run, y, "|" * length + "\\")
-            if k + 1 < len(turn):
-                put(run + length, y + 1, "/")
-                put(run - 1, y + 1, "/")
-                put(run - 1, y + 2, "\\")
-            else:
-                put(run + length, top + 4 + extra, "/")
+    start = climb + (9 if c else 8)
+    for level in range(n):
+        weight = 1 << (n - 1 - level)
+        stride = r or weight
+        regular, remaining = divmod(weight - 1, stride)
+        extra = max(0, 2 * regular - 2)
+        grid += sum(_mark(*p) for p in _stage_marks(climb - 1, top, extra))
+        if regular:
+            grid += _strips(start, top + 1, stride + 1, regular)
+            grid += sum(
+                _strips(x, row, 1, regular)
+                for x, row in (
+                    (start + stride, top + 2),
+                    (start - 1, top + 2),
+                    (start - 1, top + 3),
+                )
+            )
+        grid += _strips(start, top + 1 + 2 * regular, remaining + 2)
+        grid += _mark(start + remaining + 1, top + 4 + extra)
         top += 7 + extra
-    put(-1, top, "/")
-    put(-n - 1, top, "+" + "|" * (n - 1))
-    put(-n - 2, top, "!")
-    # Render: the bounding box, shifted to the origin.
-    x0 = min(x for x, _ in cells)
-    y0 = min(y for _, y in cells)
-    return (
-        {(x - x0, y - y0): char for (x, y), char in cells.items()},
-        [(x - x0, y - y0) for x, y in stages],
-    )
+    return grid + _strips(0, top, climb), east, top - 7
+
+
+def _exit_grid(n: int, top: int, *, folded: bool) -> dict[tuple[int, int], str]:
+    """The weight-one last stage and the westward printing tail."""
+    x = n + 1
+    cells = _stage_marks(x, top, 0)
+    start = x + (10 if folded else 9)
+    cells[start, top + 1] = "|"
+    cells[start + 1, top + 1] = "\\"
+    cells[start + 1, top + 4] = "/"
+    for i, char in enumerate("!+" + "|" * (n - 1) + "/"):
+        cells[i, top + 7] = char
+    return cells
 
 
 def _tail(
     cells: dict[tuple[int, int], str],
-    data: dict[tuple[int, int], str],
     at: tuple[int, int],
     pointer: tuple[int, int],
     digit: str,
@@ -208,7 +234,7 @@ def _tail(
     vertically swaps grids when the data cell equals it, ``%`` swaps on a
     mark, ``!`` halts.
     """
-    grids = [cells, data]
+    grids = [cells, {}]
     where = [at, pointer]
     swapped, heading, written, peak = 0, 1, 0, 0
     pending = [digit]
@@ -247,43 +273,27 @@ def _tail(
     return peak
 
 
-def _model_workspace(n: int) -> int:
-    """W: the largest snapshot, all n inputs essential, over every row.
-
-    A snapshot counts the program's cells (8 + both coordinates, the start
-    marker apart), the data grid's marks the same way, both pointers, the swap,
-    the heading and the halted flag, and bl(n) for the input consumed.  The
-    layout is a function of n alone and never reads a table digit, so any
-    table with every input essential reaches W.  The marks are the table's T
-    at (x0 - k, y0), then for stage s, y = y0 - 2n + 2s: the input at (x, y)
-    and the pair ``\\`` ``%`` at (x, y + 1), (x + 1, y + 1), with x = x0 - T + s
-    plus the weights of the zero bits before s.
-    The peak falls in the last stage's exit: earlier stages sum in closed
-    form and ``_tail`` walks the last. Actual VM peaks over every row at
-    n=3..8 match this model. Every ignored-input set's program-cell bound B
-    stays below W at those arities (independent of the table digits).
-    """
+def _workspace(n: int, _: str) -> int:
+    """Peak configuration plus input cursor; see b-tapemark-workspace.md."""
+    if n == 1:
+        return 746  # Both counted unary tables attain it on either row.
     t = 1 << n
     _, c, r, _ = min(_candidates(n, n), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
-    cells, stages = _program(n, c, r)
-    x0, y0 = next(k for k, v in cells.items() if v in "<>^v")
-    del cells[x0, y0]
-    table = {(x0 - k, y0): "0" for k in range(t)}
-    base = sum(_mark(*p) for p in table)
+    grid, x0, top = _grid_charge(n, c, r)
+    y0 = 2 * n + 1
+    table = _strips(x0 - t + 1, y0, t)
+    cells = _exit_grid(n, top, folded=bool(c))
+    # Beyond eight inputs the leftmost folded prefix, or rightmost wide
+    # prefix, dominates every previous mark and every final-stage position.
+    prefixes = range(t // 2) if n <= 8 else (t // 2 - 1 if c else 0,)
     worst = 0
-    for row in range(t):
-        data, marks, x = dict(table), base, x0 - t
+    for prefix in prefixes:
+        x, marks = x0 - t, 0
         for s in range(n - 1):
-            y = y0 - 2 * n + 2 * s
-            for p in ((x, y), (x, y + 1), (x + 1, y + 1)):
-                data[p] = "0"
-                marks += _mark(*p)
-            x += 1 + (0 if row >> (n - 1 - s) & 1 else 1 << (n - 1 - s))
-        last = (x, y0 - 2)
-        worst = max(worst, marks + _tail(cells, data, stages[-1], last, str(row & 1)))
-    return sum(_mark(*p) for p in cells) + worst + n.bit_length()
-
-
-def _workspace(n: int, program: str) -> int:
-    """W to n = 8; past it the program-cell bound B, which holds for every n."""
-    return _model_workspace(n) if n <= 8 else workspace(n, program)
+            y = 1 + 2 * s
+            marks += _mark(x, y) + _mark(x, y + 1) + _mark(x + 1, y + 1)
+            weight = 1 << (n - 1 - s)
+            x += 1 + (0 if (prefix << 1) & weight else weight)
+        for digit in "01":
+            worst = max(worst, marks + _tail(cells, (n + 1, top), (x, y0 - 2), digit))
+    return grid + table + worst + n.bit_length()

@@ -1,19 +1,30 @@
-"""Bifunge Boolean generator with an alternating horizontal and vertical tree.
+"""Bifunge Boolean generator racing a tree, a reduced diagram and a lattice.
 
 XOR-fold each essential ASCII digit and AND-fold each ignored digit to zero.
 OR discards that zero without changing the previous bit. A leading ignored
 digit leaves its explicit zero below the routing bits. The stack routes
-the IP through the tree from the last input to the first. Each leaf writes
-its answer byte and halts. Midpoint splits leave each subtree in its own
-rectangle. The final split enters either leaf immediately. The tree area
-is O(T), and the reader adds O(n√T) characters, also O(T). Each cell is
-placed and rendered once.
+the IP from the last input to the first, and each leaf writes its answer
+byte and halts.  Three layouts race, the smallest is emitted:
+
+- An alternating horizontal and vertical tree.  Midpoint splits leave each
+  subtree in its own rectangle; the final split enters either leaf
+  immediately.  The tree area is O(T), and the reader adds O(n√T)
+  characters, also O(T).
+- The reduced decision diagram (:func:`_bifunge_diagram`), one node per
+  distinct subtable at each level, so repeated subtables share one wire.
+  Its area is sized before it is built, since a wide diagram outgrows O(T).
+- A symmetric table's lattice of (n+1)(n+2)/2 nodes routed by set-input
+  count (:func:`_bifunge_counted`), (2n+1) rows by 16n+25 columns.
 
 Size:
-    O(T) characters, n=4 parity: 4,487 chars.
+    O(T) characters, n=4 parity: 2,171 chars (diagram).
 """
 
-from esolangs.generation.helpers import _validate_truth_table
+from itertools import pairwise
+
+from esolangs.generation.grid import grid_rank
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
@@ -49,8 +60,52 @@ def _render(grid: list[bytearray]) -> str:
     )
 
 
+def _bifunge_counted(outputs: str, n: int) -> str:
+    """Route by the set-input count through a lattice, one node per count.
+
+    A nonconstant symmetric table reads every input, so the reader pushes n
+    bits along row 0.  Node (d, k), with d bits popped and k of them set,
+    sits at column L+1+d, row n+d-2k: a popped 1 goes up to (d+1, k+1), a 0
+    down to (d+1, k).  Neighbouring nodes share the arrow between them, so
+    paths with equal counts merge.  Leaf k starts at column L+1+n, row
+    2n-2k.
+    """
+    reader = _READ * n
+    start = len(reader) + 1
+    grid = [bytearray(start + n + _LEAF_LENGTH) for _ in range(2 * n + 1)]
+    grid[0][: len(reader)] = bytes(reader)
+    grid[0][len(reader)] = Command.DOWN
+    grid[n][len(reader)] = Command.RIGHT
+    for depth in range(n):
+        for count in range(depth + 1):
+            x, y = start + depth, n + depth - 2 * count
+            grid[y][x] = Command.VERTICAL
+            grid[y - 1][x] = grid[y + 1][x] = Command.RIGHT
+    for count, bit in enumerate(outputs):
+        row = grid[2 * n - 2 * count]
+        row[start + n :] = bytes((_DIGITS[int(bit)], *_TAIL))
+    return _render(grid)
+
+
 def bifunge(truth_table: str) -> str:
-    """Emit a loop-less playfield with one halting leaf per table row."""
+    """Emit a loop-less playfield; race the tree, diagram and counted lattice."""
+    best = _bifunge_tree(truth_table)
+    n = len(truth_table).bit_length() - 1
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        best = min(best, _bifunge_counted(outputs, n), key=grid_rank)
+    reader, table = _reader(truth_table)
+    if len(table) > 1:
+        levels = _levels(table)
+        rows, cols = _diagram_shape(len(reader), levels)
+        # Rank it before building: a wide diagram's area outgrows O(T).
+        # Each command is 2x2 text cells; the text has 2*rows-1 newlines.
+        if (4 * rows * cols, 4 * rows * cols + 2 * rows - 1) < grid_rank(best):
+            best = _bifunge_diagram(reader, levels, rows, cols)
+    return best
+
+
+def _reader(truth_table: str) -> tuple[bytearray, str]:
+    """Return the input strip and the table over its essential inputs."""
     inputs = _validate_truth_table(truth_table)
     weights, table = input_weights(truth_table, inputs)
     reader = bytearray(
@@ -60,6 +115,80 @@ def bifunge(truth_table: str) -> str:
         # No previous bit exists. Keep the explicit zero and the reader
         # length, which fixes the locations and distances of the branches.
         reader[len(_DISCARD) - 1] = Command.NOP
+    return reader, table
+
+
+type _Level = dict[int, tuple[int, int]]
+
+
+def _levels(table: str) -> list[_Level]:
+    """Return each level's distinct subtables and their (zero, one) children.
+
+    The stack pops the last input first, so level d fixes the low d index
+    bits: :func:`subtree_ids` of the bit-reversed table, in O(T).  The last
+    level maps each leaf answer to itself.
+    """
+    n = len(table).bit_length() - 1
+    flip = [0] * len(table)
+    for index in range(1, len(table)):
+        flip[index] = (flip[index >> 1] >> 1) | ((index & 1) << (n - 1))
+    ids = subtree_ids("".join(table[index] for index in flip))
+    levels: list[_Level] = []
+    for depth in range(n):
+        level: _Level = {}
+        below = ids[depth + 1]
+        for k, node in enumerate(ids[depth]):
+            level.setdefault(node, (below[2 * k], below[2 * k + 1]))
+        levels.append(level)
+    levels.append({leaf: (leaf, leaf) for leaf in dict.fromkeys(ids[n])})
+    return levels
+
+
+def _diagram_shape(reader: int, levels: list[_Level]) -> tuple[int, int]:
+    """Rows and columns: three rows a node, a column a level and a child."""
+    rows = 3 * max(map(len, levels))
+    cols = reader + 1 + sum(1 + len(level) for level in levels[1:]) + _LEAF_LENGTH
+    return rows, cols
+
+
+def _bifunge_diagram(
+    reader: bytearray, levels: list[_Level], rows: int, cols: int
+) -> str:
+    """Route through the reduced diagram, one node per distinct subtable.
+
+    Node i of a level sits on row 3i+1 of its column; a popped 1 leaves on
+    row 3i, a 0 on row 3i+2.  Each child owns a channel column before the
+    next level, where every edge into it turns toward row 3j+1 and then
+    right.  Exit rows are never node rows, so a wire crosses other wires
+    only on NOPs and merges only into its own child's channel.
+    """
+    grid = [bytearray(cols) for _ in range(rows)]
+    grid[0][: len(reader)] = bytes(reader)
+    grid[0][len(reader)] = Command.DOWN
+    grid[1][len(reader)] = Command.RIGHT
+    x = len(reader) + 1
+    for level, below in pairwise(levels):
+        slot = {node: j for j, node in enumerate(below)}
+        for i, (zero, one) in enumerate(level.values()):
+            row = 3 * i + 1
+            grid[row][x] = Command.VERTICAL
+            for exit_row, child in ((row + 1, zero), (row - 1, one)):
+                j = slot[child]
+                target = 3 * j + 1
+                grid[exit_row][x] = Command.RIGHT
+                grid[exit_row][x + 1 + j] = (
+                    Command.DOWN if exit_row < target else Command.UP
+                )
+                grid[target][x + 1 + j] = Command.RIGHT
+        x += 1 + len(below)
+    for j, leaf in enumerate(levels[-1]):
+        grid[3 * j + 1][x:] = bytes((_DIGITS[leaf], *_TAIL))
+    return _render(grid)
+
+
+def _bifunge_tree(truth_table: str) -> str:
+    """Emit a loop-less playfield with one halting leaf per table row."""
+    reader, table = _reader(truth_table)
     n = len(table).bit_length() - 1
     if not n:
         reader.extend((_DIGITS[int(table[0])], *_TAIL))

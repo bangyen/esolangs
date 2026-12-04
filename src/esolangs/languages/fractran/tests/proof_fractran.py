@@ -1,4 +1,4 @@
-"""FRACTRAN's shared decision diagram: linear text, a firing a level."""
+"""Compare the shipped FRACTRAN generator with a row-addressed tree."""
 
 from __future__ import annotations
 
@@ -9,11 +9,9 @@ from esolangs.generation.helpers import constant_span_test
 from esolangs.languages.fractran.descriptor import PAIR
 from esolangs.languages.fractran.generator import _primes, _tree, fractran
 from esolangs.languages.fractran.interpreter import _choose, _parse
+from esolangs.languages.fractran.proof_formulas import execution_terms
 from tests.support.witness_tables import row_bits
 
-#: Cost band; see ``__main__.py``.  Cheap because a run is a firing a level:
-#: the size claim is a text measurement, and the rows it executes are the
-#: correctness claim, which no spot check would make.
 BAND = "ci"
 COST = 4.0
 
@@ -124,8 +122,8 @@ def _check_rows(failures: list[str]) -> int:
                 continue
             checked += 2 << n
             worst, widest = max(worst, steps), max(widest, bits)
-            if steps > n + 1:
-                failures.append(f"n={n} fired {steps} > n + 1 fractions")
+            if steps + 1 > execution_terms(n, fractran(table))["E"]:
+                failures.append(f"n={n} exceeded the command bound")
             if tree_steps > 2 * n + 1:
                 failures.append(f"n={n} tree ran {tree_steps} > 2n+1 steps")
         print(
@@ -171,7 +169,7 @@ def main() -> int:
         for line in failures:
             print(f"  FAIL: {line}")
         return 1
-    print("  the shared diagram is linear, and answers every row it was given")
+    print("  generated sources fit the size controls and answered every tested row")
     return 0
 
 

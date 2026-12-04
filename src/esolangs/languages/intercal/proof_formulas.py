@@ -37,17 +37,42 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
     return {"S": len(_STATEMENT.findall(program))}
 
 
-def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Price the final write set; all-one inputs attain every mask's two bits.
+def _packed_bits(n: int, statements: list[str]) -> int:
+    """Price the mask registers and peak Boolean stash entries."""
+    high = sum(bool(re.match(r":\d+\s*<-", stmt)) for stmt in statements)
+    ignored = sum(bool(re.match(r"\.6\s*<-", stmt)) for stmt in statements)
+    n -= ignored
+    bits = 9 + (1 << min(n, 4)) + 40 * high + _bl_sum(high)
+    if ignored:
+        bits += 8 + (6).bit_length() + 1
+    if n <= high + 4:
+        return bits
+    # .2 holds a selector (two bits), .3, .4 and .5 hold answers.
+    bits += sum(8 + i.bit_length() + (2 if i == 2 else 1) for i in range(2, 6))
+    keys: set[int] = set()
+    live = peak = 0
+    for stmt in statements:
+        if m := re.match(r"(STASH|RETRIEVE)\s+\.(\d+)", stmt):
+            k = int(m[2])
+            if k not in keys:
+                keys.add(k)
+                live += 8 + k.bit_length()
+            live += 1 if m[1] == "STASH" else -1
+            peak = max(peak, live)
+    return bits + peak
 
-    Inputs, negations, shared nodes and result are Boolean. A named selector
-    mask is 1 or 2; all selectors equal to one make every mask 2 together.
-    Entries persist, and the final cursor maximizes its width. Constants
-    overwrite .1, so their repeated assignments contribute one scalar.
+
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """Price the packed masks and stashes or the diagram's final write set.
+
+    An all-one input attains the diagram's two-bit selector masks. Constants
+    overwrite .1, so repeated assignments contribute one scalar.
     """
     scalars: dict[tuple[str, int], int] = {}
     arrays: dict[int, tuple[int, set[int]]] = {}
     statements = _STATEMENT.split(program)[1:]
+    if re.search(r'READ\s+OUT\s+"|\bSTASH\s+\.2', program):
+        return {"B": _packed_bits(n, statements), "S": len(statements)}
     for statement in statements:
         matched = _ASSIGNMENT.match(statement)
         if matched is None:

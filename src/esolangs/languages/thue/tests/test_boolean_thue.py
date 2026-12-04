@@ -11,6 +11,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_width
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.thue import generator as boolean
@@ -24,8 +25,8 @@ from scripts.docs.evidence import construction_boundaries
 from tests.generators.reader_support import _TABLES
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_saved_rows, constant_programs
+from tests.support.witness_tables import asymmetric, witnesses
 from tests.support.witness_tables import row_bits as _bits
-from tests.support.witness_tables import witnesses
 
 
 def test_short_tree_interns_constant_residuals() -> None:
@@ -147,24 +148,25 @@ def test_thue_proof_text_counts_the_emitted_rules() -> None:
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
     """From four inputs, the table plus a constant: ``T + 187`` characters."""
-    sizes = [
-        len(boolean.thue("".join(str(row.bit_count() & 1) for row in range(1 << n))))
-        for n in (4, 5, 6)
-    ]
+    # Parity with row 1 flipped is asymmetric, so it keeps the lookup.
+    sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (4, 5, 6)]
     assert sizes == [2**n + 187 for n in (4, 5, 6)]
 
 
 def test_one_rule_a_row_through_three_inputs() -> None:
-    """Every nonconstant table takes ``(n + 7)T + 18n - 4`` characters."""
+    """Asymmetric tables take ``(n + 7)T + 18n - 4`` characters; counts are shorter."""
     for n in (1, 2, 3):
         width = 1 << n
-        sizes = {
-            len(boolean.thue(f"{value:0{width}b}"))
-            for value in range(1, (1 << width) - 1)
-        }
-        assert sizes == {(n + 7) * width + 18 * n - 4}
+        rows, counted = set(), set()
+        for value in range(1, (1 << width) - 1):
+            table = f"{value:0{width}b}"
+            # Every one-input table is symmetric, but counting loses there.
+            plain = n == 1 or symmetric_outputs(table, n) is None
+            (rows if plain else counted).add(len(boolean.thue(table)))
+        assert rows == {(n + 7) * width + 18 * n - 4}
+        assert all(size < (n + 7) * width + 18 * n - 4 for size in counted)
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 33096
+    assert total == 32312
 
 
 @pytest.mark.parametrize("table", _TABLES)
@@ -275,11 +277,8 @@ def test_a_constant_half_is_stored_once_and_stays_deterministic() -> None:
 
 
 def test_the_emissions_grow_by_a_line() -> None:
-    """Thue drops an ignored input's round, so it is measured on parity."""
-    sizes = [
-        len(thue("".join(str(row.bit_count() & 1) for row in range(2**n))))
-        for n in (8, 10, 12)
-    ]
+    """Flipping parity at row one retains a full positional lookup."""
+    sizes = [len(thue(asymmetric(n)[0])) for n in (8, 10, 12)]
     assert (sizes[2] - sizes[1]) / (sizes[1] - sizes[0]) == 4.0
 
 

@@ -55,6 +55,26 @@ def test_every_row_results_in_its_answer() -> None:
             assert io.input_char() == ord("7")
 
 
+@pytest.mark.parametrize("n", [2, 3, 8, 10, 15])
+def test_workspace_witness_fills_the_selected_layout(n: int) -> None:
+    from esolangs.languages.stisp.tests.resource_witnesses import workspace_witness
+
+    table = workspace_witness(n)
+    lang = esolangs.Language("Stisp")
+    template = lang.generate(table)
+    assert len(template.source) == (45 if n == 2 else 14 * n + 35)
+    for bit in (0, 1):
+        bits = [bit] + [1] * (n - 1)
+        io = ScriptedIO()
+        machine = _Machine(lang.instantiate(template, bits).source, io)
+        written = WrittenState(machine.workspace_snapshot())
+        while not machine.rendered:
+            machine.step()
+            written.sample(machine.workspace_snapshot())
+        assert io.getvalue() == str(1 - bit)
+        assert written.bits == (25 if n == 2 else 32 * n + 1)
+
+
 def test_the_and_template_is_the_documented_one() -> None:
     assert stisp("0001") == esolangs.generate("Stisp", "0001").source
     assert esolangs.generate("Stisp", "0001").source == (

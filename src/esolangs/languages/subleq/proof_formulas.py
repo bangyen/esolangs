@@ -1,8 +1,21 @@
 """Snapshot-bit bounds."""
 
+from esolangs.generation.branch_decoder import tree_steps
 from esolangs.generation.packed_decoder import _sbleq_constant, read_direct_layout
 
 bl = int.bit_length
+
+
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """Exact worst row below the arity where parity retains its entire tree."""
+    if n >= 7:
+        return {"E": 0}
+    cells = list(map(int, program.split()))
+    if cells[0] == -1:
+        return {"E": n + 1}
+    if cells[3] == 48:
+        return {"E": n + 2 * (cells[2] - 6) + 4}
+    return {"E": tree_steps(cells, n, direct=True)}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
@@ -11,23 +24,32 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     image = sum(bl(v) + (v == 0) + (v < 0) for v in cells)
     size = len(cells)
     if cells[0] == 0:
-        return {
-            "B": image,
-            "P": size - 3,
-            "G": 1,
-            "C": 0,
-            "M": 0,
-            "I": 0,
-            "A": 0,
-            "D": 0,
-        }
-    if cells[:2] == [-1, 0]:
+        if cells[3] == 48:
+            m = cells[2] - 6
+            data = size - (1 << m)
+            load = data - 9
+            last_active = cells[load - 3 : load] != [-1, 4, 0]
+            # At the last raw-byte read TMP gains five bits. On the
+            # all-ones prefix the pointer already includes every prior weight.
+            growth = 5 + bl(data + (1 << m) - 1 - last_active) - bl(data)
+            pc = data - 3
+        else:
+            growth = 6 * n + 5
+            pc = size - 3
+    elif cells[:2] == [-1, 0]:
         if not any(
             cells == list(map(int, _sbleq_constant(n, bit, direct=True).split()))
             for bit in "01"
         ):
             raise ValueError("invalid constant reader")
-        return {"B": image, "P": size, "G": 0, "C": 1, "M": 0, "I": 0, "A": 0, "D": 0}
+        growth = 4
+        pc = size
+    else:
+        return _packed_workspace(n, cells, image)
+    return {"B": image, "P": pc, "G": growth, "K": 0, "M": 0, "I": 0, "A": 0, "D": 0}
+
+
+def _packed_workspace(n: int, cells: list[int], image: int) -> dict[str, int]:
     regions = read_direct_layout(cells, n)
     if (
         cells[regions.chunk_load] != regions.chunks
@@ -43,7 +65,7 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         "B": image,
         "P": regions.last_instruction,
         "G": 0,
-        "C": 0,
+        "K": 1,
         "M": m,
         "I": int(regions.reader + 3 == regions.decoder),
         "A": max((2 * bl(o) + bl(m - o) for o in range(1, m)), default=0),

@@ -35,7 +35,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 324
+size = 193
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -62,7 +62,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input i is the identity or a swap of the next two instructions, so router A_i runs on 0 and B_i on 1; A_i moves only the other router behind itself, B_i also moves the table's low half, and both leave the pointer on x_(i+1) with the kept half at the same offset; after n routers the first entry past the last is the row's, and every later instruction is an inert table entry"
+qualification = "input i is the identity or a swap of the next two instructions, so router A_i runs on 0 and B_i on 1; A_i moves only the other router behind itself, B_i also moves the table's low half, and both leave the pointer on x_(i+1) with the kept half at the same offset; after n routers the first entry past the last is the row's, and every later instruction is an inert table entry; a symmetric table instead keeps its outputs by set count, each B dropping one entry"
 
 [resource_evidence]
 version = 2
@@ -104,11 +104,11 @@ unit = "characters"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. S sums router digits, input slots and entries" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 177 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 135 }
 "00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 6, "7" = 7 }, source_units = 131 }
 "00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 183 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 99 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 183 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 324 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 87 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 137 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 193 }
 "1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 328 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 189 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 139 }

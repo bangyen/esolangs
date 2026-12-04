@@ -1,41 +1,36 @@
-"""Fill each continuation stack with distinct subtables at each height."""
-
-from collections.abc import Iterator
-from itertools import islice
-
-from esolangs.languages.stackflow.proof_formulas import level_caps
+"""Cyclic pairs balancing each continuation stack's child references."""
 
 
-def _pairs(count: int, parents: int) -> Iterator[tuple[int, int]]:
-    # Complete cyclic shifts use each name equally on both sides. Reserve
-    # a shift for the partial cycle that spreads its two ends furthest.
-    full, rest = divmod(min(parents, count * count), count)
-    partial = rest or 0
-    shifts = (s % count for s in range(1, count + 1))
-    for shift in islice((s for s in shifts if not rest or s != partial), full):
-        for i in range(count):
-            yield i, (i + shift) % count
-    for i in range(rest):
-        yield i, (i + partial) % count
-    for bit in (count, count + 1):
-        for i in range(count):
-            yield i, bit
-            yield bit, i
-    yield count, count + 1
-    yield count + 1, count
+def _join(zero: str, one: str) -> str:
+    """Join on the last input, which StackFlow reads first."""
+    return "".join(a + b for a, b in zip(zero, one, strict=True))
 
 
 def resource_tables(n: int) -> tuple[str]:
-    """Cover both sides cyclically, then fill with distinct ordered pairs."""
-    caps = level_caps(n)
-    children = ["01", "10"][: caps[0]]
-    for parents in caps[1:]:
-        count = len(children)
-        rows = len(children[0])
-        children.extend(("0" * rows, "1" * rows))
-        cover = islice(_pairs(count, parents), parents)
-        children = [
-            "".join(x + y for x, y in zip(children[a], children[b], strict=True))
-            for a, b in cover
-        ]
-    return (children[0],)
+    """Fill the last complete mask layer, then give every higher slot its own rule."""
+    if n < 3:
+        return ("01" if n == 1 else "0110",)
+    rows, names, positions = 2, 2, 1 << (n - 2)
+    while (names + 2) ** 2 - 2 <= positions // 2:
+        rows *= 2
+        names = (names + 2) ** 2 - 2
+        positions //= 2
+    children = [format(i, f"0{rows}b") for i in range(1, names + 1)]
+    half = positions // 2
+    period = max(names**2, half)
+
+    def parent(i: int) -> str:
+        rank = i % period
+        shift, left = divmod(rank, names)
+        if shift >= names:
+            # Six inputs need eight distinct pairs per side of just two masks.
+            return _join(children[left], str(shift - names) * rows)
+        return _join(children[left], children[(left + shift + 1) % names])
+
+    # Offset the second list if both halves would be identical, so this
+    # selector is essential even when a half fills the pair alphabet.
+    offset = int(half == period)
+    level = [_join(parent(i), parent(half + i + offset)) for i in range(half)]
+    while len(level) > 1:
+        level = [_join(level[i], level[i + 1]) for i in range(0, len(level), 2)]
+    return (level[0],)

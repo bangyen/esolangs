@@ -1,0 +1,76 @@
+language = "1-866-025-4037"
+oldid = 205496
+
+[[examples]]
+id = "truth-machine-0"
+note = "the page's truth machine prints 0 once on input 0"
+source = '``?``````rrrq````rrr`````rrrq`o`kkr````rrr`````rrrq`o`kkr```rrrk`````rrrq```rrr`````rrrq`o`kkr```rrrq10'
+stdin = "0"
+expected = "0"
+
+[[spec_triggers]]
+program = '```k1`0`kkk'
+stdin = ""
+expect = "output"
+output = "0"
+claim = "K'xy = y"
+
+[[spec_triggers]]
+program = '``o`kk`1`kk'
+stdin = ""
+expect = "output"
+output = "11"
+claim = "Oxy = y(xy)"
+
+[[spec_triggers]]
+program = '```q`kk`0`kk`1`kk'
+stdin = ""
+expect = "output"
+output = "01"
+claim = "Qxyz = y(xz)"
+
+[[spec_triggers]]
+program = '```r`1`kk`0`kkk'
+stdin = ""
+expect = "output"
+output = "0"
+claim = "Rxyz = yzx"
+
+[[spec_triggers]]
+program = '``?`1`kk`0`kk'
+stdin = "1"
+expect = "output"
+output = "1"
+claim = "? returns its first argument on input 1"
+
+[[spec_triggers]]
+program = '``?`1`kk`0`kk'
+stdin = "0"
+expect = "output"
+output = "0"
+claim = "? returns its second argument on input 0"
+
+[[spec_triggers]]
+program = '``?`1`kk`0`kk'
+stdin = ""
+expect = "output"
+output = ""
+claim = "? returns neither argument on EOF"
+
+[[spec_triggers]]
+program = '``?`1`kk`0`kk'
+stdin = "2"
+expect = "ArgumentError"
+claim = "an input bit is 0 or 1"
+
+[[spec_triggers]]
+program = '`k'
+stdin = ""
+expect = "ProgramError"
+claim = "a backtick applies two terms"
+
+[[spec_triggers]]
+program = 's'
+stdin = ""
+expect = "ProgramError"
+claim = "the combinators are k, o, q, r, 0, 1 and ?"

@@ -30,7 +30,7 @@ def test_plain_cli_source_can_exceed_the_stream_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     language = "Monotonic Boolfuck"
-    table = "".join(str(row.bit_count() % 2) for row in range(16))
+    table = "".join(str((row.bit_count() + (row == 3)) % 2) for row in range(16))
     source = call_main(["generate", "--plain", language, table], capsys)
     path = tmp_path / "program"
     assert path.write_text(source, encoding="utf-8") > 256
@@ -71,4 +71,4 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 36526
+    assert three_input_corpus_size("Monotonic Boolfuck") == 36170

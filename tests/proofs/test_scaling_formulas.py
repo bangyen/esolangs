@@ -78,8 +78,13 @@ def check_size_bound(
 ) -> bool:
     """Check the measured size and report whether it reaches the bound."""
     formula, _, _ = FORMULAS[name]
-    text = str(program.source)
     unit = _UNIT[name]
+    # Unary's expanded length is available even when raw export exceeds its cap.
+    text = (
+        program.source
+        if unit == "characters" and isinstance(program.source, esolangs.CompressedText)
+        else str(program.source)
+    )
     size = (
         len(text)
         if unit == "characters"

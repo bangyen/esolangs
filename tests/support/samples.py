@@ -70,6 +70,7 @@ def bits_of(value: int) -> str:
 # any more cheaply than the import does.
 DUMPS_ON_THE_POST_HALT_STEP = frozenset(
     {
+        "Minsky Swap",
         "Smallfuck",
         "Bitdeque",
         "Bitwise Cyclic Tag",
@@ -114,7 +115,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "6-5": ("55A", ""),
     "A Painter Ant": ("Pnn", ""),
     "Algebraic Programming Language": ("a + 1", "41\n"),
-    "Alight": ("begin;var c;set c 65;out c;end;", ""),
     "BFStack": (">+.", ""),
     "Back": ("-*", ""),
     "Befunge": ("99*.@", ""),
@@ -145,11 +145,10 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Eval": ("0+.", ""),
     "FALSE": ("'A,", ""),
     "Fargo": ("$", "0\n"),
-    "Forþ": ("65.", ""),
+    "Forbin": ("main { x = 1; }", ""),
     # Conway's two-fraction addition, which halts once no 2 is left.
     "FRACTRAN": ("2^3*3 3/2", ""),
     "Fish": ("23+n;", ""),
-    "Grapheme": ("FAFY", ""),
     # A corrected truth machine (the wiki's own is inverted -- see the
     # interpreter's module docstring), on the input that halts: the "1"
     # branch loops forever.
@@ -157,7 +156,7 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "INTERCAL": ("PLEASE .1 <- #4\nDO READ OUT .1\nDO GIVE UP", ""),
     "LaserFuck": ("ÿ   x\n    +\n    o", ""),
     "Malbolge": ("Q", ""),
-    "Modulous": ("[PSH INT 5][DUP][PRT INT]", ""),
+    "Minsky Swap": ("+", ""),
     "Painfuck": ("pp", ""),
     "ROTfuck": (".", ""),
     "S*bleq": ("-3 11 3", ""),

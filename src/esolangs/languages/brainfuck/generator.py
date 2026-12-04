@@ -1,4 +1,4 @@
-"""brainfuck Boolean program generator: a flag-guarded tree or an affine stream.
+"""brainfuck Boolean program generator: a flag tree, an affine stream or a word lookup.
 
 Input bits sit at cells ``2i`` with flags at ``2i+1``; zero arms omit their
 flag and body, and one final print reads the result. Equal sibling halves
@@ -12,7 +12,7 @@ and disjunctions share a two-pass ASCII subtraction counter.
 Size:
     O(T) for dense tables, O(n) for affine ones; n=10 parity: 760 chars,
     n=12 parity: 902 chars, n=10 and: 501 chars,
-    n=10 random 1847: 9,648 chars. Constants from n=2: n+22+b chars,
+    n=10 random 1847: 5,234 chars. Constants from n=2: n+22+b chars,
     n+82+b commands and 16+bl(n+22+b)+bl(n) written bits, b the answer.
 
 Decisions:
@@ -36,6 +36,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_flag import flag_tree_body, shared_flag_tree
+from esolangs.languages.brainfuck.lookup import shorter_lookup
 from esolangs.runtime._program import Program
 
 __all__ = ["brainfuck"]
@@ -55,7 +56,9 @@ def brainfuck(truth_table: str) -> str:
         key=len,
     )
     affine = _affine_stream(truth_table)
-    return min((tree, affine), key=len) if affine is not None else tree
+    best = min((tree, affine), key=len) if affine is not None else tree
+    # At n=2, 0011 needs 30 bits against 27 ([ablations.word_pairs_20261203]).
+    return shorter_lookup(truth_table, n, best) if n >= 3 else best
 
 
 def _command_budget(n: int) -> int:

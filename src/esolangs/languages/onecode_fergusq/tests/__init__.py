@@ -1,1 +1,0 @@
-"""Standalone Onecode tests."""

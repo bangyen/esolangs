@@ -29,7 +29,6 @@ from esolangs.generation.wrap import DEFAULT_WIDTH
 from esolangs.raster import Raster
 from esolangs.registry import (
     LanguageDeclaration,
-    canonical_id,
     example_stems,
     get_catalog,
     resolve,
@@ -129,8 +128,9 @@ class BooleanExample:
 
     @property
     def language(self) -> str:
-        """Return the canonical id of the language ``stem`` names."""
-        return canonical_id(self.stem.replace("-", " "))
+        """Return the registered id of the language ``stem`` names."""
+        catalog = get_catalog()
+        return catalog.languages[catalog.resolve(self.stem.replace("-", " "))].id
 
     def build(
         self, width: int | None = DEFAULT_WIDTH, *, balance: bool = False

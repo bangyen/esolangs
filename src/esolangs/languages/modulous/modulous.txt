@@ -1,8 +1,0 @@
-[PSH STR "001"]
-[INP INT]
-[JMP F 2 IF 0]
-[POP][POP]
-[INP INT]
-[JMP F 2 IF 0]
-[POP][POP]
-[PRT STR][END]

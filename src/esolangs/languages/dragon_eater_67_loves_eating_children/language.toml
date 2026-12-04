@@ -61,7 +61,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; no program emits : or ;, moves above the start queue or dequeues an empty queue"
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue"
 
 [resource_evidence]
 version = 2
@@ -70,8 +70,10 @@ witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.reso
 
 [resource_evidence.execution]
 # The 17n-3 load runs once; parity takes a tested branch at every level,
-# then the tail's marked walk and the dump.
-expression = "32n - 9"
+# then the tail's marked walk and the dump. A counted template (C=1)
+# runs each command once and retests each input's two loops.
+expression = "(1-C)*(32n-9) + C*(L+2n)"
+source_terms = { names = ["C"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
@@ -80,17 +82,20 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
-# level's flags until its node runs.
+# level's flags until its node runs. A counted template (C=1) makes at
+# most E+2 queues, each 16 bits in the current queue's peak, the parents'
+# and the printed dump; the instruction and pending count add bl(L)+8.
 cases = [
     { through = 1, expression = "198" },
     { through = 2, expression = "328" },
-    { expression = "161n+5" },
+    { expression = "(1-C)*(161n+5) + C*(48*(E+2)+bl(L)+8)" },
 ]
+source_terms = { names = ["C", "E"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree.  The worst last-level node is
@@ -105,7 +110,7 @@ exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }

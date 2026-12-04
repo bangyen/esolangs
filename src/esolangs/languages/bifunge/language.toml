@@ -2,10 +2,6 @@
 backlinks = 5
 admitted = 2026-11-15T13:34:00-05:00
 
-[catalogue]
-folding_constant_local = "input_weights"
-sharing_exempt = "the alternating-axis layout gives each descendant one incoming wire and reserves disjoint rectangles for the branches"
-
 [audits]
 trick_prototype = 2026-11-27
 plain_rewrite = 2026-11-27
@@ -21,7 +17,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 4487
+size = 2171
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -33,7 +29,7 @@ archive_context = {}
 [ablations.alternating_tree]
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
-witness = { arity = 4, rule = "parity" }
+witness = { arity = 4, rule = "random", seed = 1847 }
 source = { before = 6272, after = 4224, unit = "cells" }
 budget = 30
 band = "fast"
@@ -42,15 +38,34 @@ audited = 2026-11-27
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "The last vertical split enters either tail in one step. The same layout covers all nonconstant tables with no extra path or state. On 64 random tables at each of n=7/8 (seed 1847 + arity), grid area fell 39.45%/38.55%. All arity-3 tables total 692088 to 451960 cells and 355584 to 234752 commands."
 
+[ablations.reduced_diagram]
+kind = "replay"
+baseline_revision = "9eae657f6e3f4ed0b609d0e45ad79b0c1f12ae7d"
+witness = { arity = 8, rule = "parity" }
+source = { before = 9928, after = 3888, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "Canonical repeated-subtree rule: a reduced decision diagram (one node per distinct subtable, ranked by grid area before it is built) races the tree and the counted lattice by grid_rank. It is never larger: 200 random tables at each of n=7/8/10 (seed 1847 + arity) keep 25,152, 52,224 and 185,856 cells, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 58.9%/77.3%/90.0% at n=7/8/10; 2n-one sparse tables 30.4%/52.9%/77.3%. The lattice stays: it beats the diagram on 14,272 of 16,356 symmetric tables through n=12. All arity-3 tables total 451,624 to 444,568 cells. Added state: the per-level subtable map from subtree_ids of the bit-reversed table, since the stack pops the last input first."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
+witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The input walk reaches the root at distance p+X+Y. Horizontal hops
 # total X-1. Vertical hops and the 17 leaf commands total Y.
 # Adding an essential input decreases p by one and doubles one radius.
-expression = "15n+2*2^⌊n/2⌋+18*2^⌈n/2⌉-1"
+# At n=1 both nonconstant tables are symmetric and take the counted lattice,
+# whose rows all take 18n+18 steps (measured n=1..9); the tree's bound
+# exceeds that from n=1, so it stays the worst case elsewhere.
+cases = [
+    { through = 1, expression = "36" },
+    { expression = "15n+2*2^⌊n/2⌋+18*2^⌈n/2⌉-1" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5]
 first = 1
@@ -98,11 +113,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
+"00000001" = { commands_by_row = { "0" = 79, "1" = 85, "2" = 79, "3" = 85, "4" = 79, "5" = 85, "6" = 79, "7" = 82 }, source_units = 1739 }
 "00001100" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 85, "5" = 85, "6" = 85, "7" = 85 }, source_units = 1475 }
 "00110110" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
-"0110" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69 }, source_units = 1187 }
-"01101001" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
-"0110100110010110" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 139, "5" = 139, "6" = 139, "7" = 139, "8" = 139, "9" = 139, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 139, "15" = 139 }, source_units = 4487 }
+"0110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 54, "3" = 54 }, source_units = 1009 }
+"01101001" = { commands_by_row = { "0" = 79, "1" = 82, "2" = 82, "3" = 83, "4" = 82, "5" = 83, "6" = 83, "7" = 86 }, source_units = 1739 }
+"0110100110010110" = { commands_by_row = { "0" = 99, "1" = 102, "2" = 102, "3" = 103, "4" = 102, "5" = 103, "6" = 103, "7" = 106, "8" = 102, "9" = 103, "10" = 103, "11" = 106, "12" = 103, "13" = 106, "14" = 106, "15" = 107 }, source_units = 2171 }
 "1101001101101101" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 139, "5" = 139, "6" = 139, "7" = 139, "8" = 139, "9" = 139, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 139, "15" = 139 }, source_units = 4487 }
-"11111110" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
+"11111110" = { commands_by_row = { "0" = 79, "1" = 85, "2" = 79, "3" = 85, "4" = 79, "5" = 85, "6" = 79, "7" = 82 }, source_units = 1739 }

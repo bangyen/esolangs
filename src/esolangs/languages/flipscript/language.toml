@@ -19,7 +19,7 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "the quasi-reduced decision diagram, root level first; a node reads one input line and jumps X*A+B lines down to its zero or one child; a constant child lands in a run of reads ending in its output"
+qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words and exactly addressed banks of up to 512 rows"
 
 [evidence]
 version = 1
@@ -36,7 +36,7 @@ construction = "esolangs.languages.flipscript.generator:flipscript_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 6547
+size = 1176
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
@@ -48,13 +48,25 @@ archive_context = {}
 [ablations.shared_diagram_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 6547, unit = "chars" }
+source = { value = 1176, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-17
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "Shipped (shared diagram, downward computed jumps): 6,547 chars; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py)."
+notes = "The shared diagram measured 6,547 chars before the packed race; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py)."
+
+[ablations.packed_lookup_20261203]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1176, unit = "chars" }
+budget = 15
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-03
+construction = "esolangs.languages.flipscript.generator:flipscript_request"
+notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables."
 
 [resource_evidence]
 version = 2
@@ -62,18 +74,18 @@ construction = "esolangs.languages.flipscript.generator:flipscript_request"
 witnesses = "esolangs.languages.flipscript.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# start, two lines an input, then output and stop.
-expression = "2n + 3"
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.flipscript.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: one read and one computed jump a level" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: longer of the diagram path and direct bank lookup" }
 
 [resource_evidence.workspace]
-# Every run reaches line R, reads n framed bits and writes only numeric X.
-expression = "96+bl(R)+bl(2n)"
-source_terms = { names = ["R"], provider = "esolangs.languages.flipscript.proof_formulas:workspace_terms" }
+
+expression = "V+bl(R)+bl(2n)"
+source_terms = { names = ["V", "R"], provider = "esolangs.languages.flipscript.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
@@ -81,54 +93,14 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} for R source lines" }
 
 [resource_evidence.scaling]
-# At most sum_k min(2^k, 2^2^(n-k)) nodes, O(T/n), of 25 chars plus two
-# offsets of O(n) digits; that count stays under 17T + 64 for n <= 63 and
-# its ratio to T only falls after.  Random tables measure 3.6T at n = 18.
-# At n=5, canonicalize the eight four-row blocks by equality, fixing
-# both constant blocks. Each of 94,828 patterns fixes the first three
-# layers and the last two-row order and constant read debts give at most
-# 20 scenarios. Charging each four-row jump independently leaves two
-# scenarios at 514 or above. A subset DP assigns distinct nonconstant
-# masks, enforcing the first two-row visits and constant debts, for 517.
-# At n=6, price constant regions against the lost upper nodes and
-# independently maximize the four- and two-row layer prices. Twelve
-# distinct nonconstant four-row masks are necessary to exceed 882.
-# For 12, 13, 14 masks, the 8,158,878, 359,380, 9,860 respective equality
-# patterns fix the upper jumps and read debts. For each debt pair the
-# lower jumps depend only on the mask count and order, so the subset DP
-# can price them separately. The highest totals are 870, 893, and 916.
-# At n=7,8, fix the layer counts and both terminal read debts. A child
-# either revisits an earlier rank, introduces the next rank, or enters
-# its terminal run. Maximize each layer over that rank sequence and
-# charge the four-row layer by subset assignment. Filling all upper
-# layers with distinct pairs attains the relaxed maxima in both cases.
-# At n=9, the same debt and mask screen leaves 263 contexts above
-# 4059. The rank DP and independent tail prices cap all at 4059.
-# Full layers and distinct pairs attain the cap with both debts two.
-# At n=10, count at most 2P-C parents with a revisited or constant
-# child at each layer (P parents, C distinct nonconstant children).
-# Sum those counts across layers and bound the eight-row layer by
-# distinct pair prices. Matching caps the seven remaining cases.
-# At n=11, also price the sixteen-row layer by first-encounter rank.
-# All 25 remaining cases fit; both read debts are three at the maximum.
-# At n=12..18, the independent sixteen-row slot cap rises faster
-# than the upper allowance falls as that layer grows. Use its maximum
-# count, screen the eight-row pair prices, then match the final cases.
-# Both read debts are three and all sixteen-row slots are distinct.
-# At n=19,20, count distinct sixteen-row pairs by gap and price
-# decimal left-offset widths separately. Reserve slots in descending
-# order of required left address. For the only competing contexts,
-# price the exceptional thirty-two-row parents in encounter order.
-cases = [
-    { through = 20, expression = "F" },
-    { expression = "17T+64" },
-]
+# The tagged banks attain F through the exact binary64 address range.
+expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; F exact for n≤20" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact for n≤62, within O(T/n) characters thereafter" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }

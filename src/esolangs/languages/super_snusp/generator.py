@@ -8,7 +8,9 @@ n=2 four nonconstant tables use a fixed short form.
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
-    n=2 parity: 16 chars, n=16 and: 19,876 chars, n=16 parity: 19,875 chars.
+    n=2 parity: 16 chars, n=16 and: 136 chars, n=16 parity: 136 chars.
+    Symmetric tables count set bits: n=8 parity: 78 chars,
+    n=8 and: 78 chars.
 
 Decisions:
     A packed integer has no subtrees to fold or share.  A bounded ANF
@@ -24,6 +26,7 @@ from math import isqrt
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -71,7 +74,13 @@ class _Lookup(NamedTuple):
 
 def _lookup_plan(truth_table: str, n: int) -> _Lookup:
     """Prepare the row reader and the shorter decimal polarity."""
-    weights, projected = input_weights(truth_table, n)
+    outputs = counted_outputs(truth_table, n)
+    if outputs is None:
+        weights, projected = input_weights(truth_table, n)
+        read = "*>,%{<+$"
+    else:
+        weights, projected = (1,) * n, outputs
+        read = ">,%{<+$"
     # The projected source is reversed so bit i is row i.
     value = int(projected[::-1], 2)
     opposite = (1 << len(projected)) - 1 - value
@@ -80,7 +89,7 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
     # Keep the persistent 2 above the ASCII offset. Ignored inputs use
     # scratch cell 1, which the next read or literal overwrites.
     # See [ablations.stacked_two_horner] and [ablations.stacked_ascii_zero].
-    reads = "".join("*>,%{<+$" if weight else ">,<" for weight in weights)
+    reads = "".join(read if weight else ">,<" for weight in weights)
     return _Lookup(
         f'"{49 if flip else 48}{{2{{0{reads}',
         other if flip else plain,

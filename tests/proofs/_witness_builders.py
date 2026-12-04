@@ -61,6 +61,19 @@ def _sbleq_worst(n: int) -> str:
     return "".join(bits) + "1" * rest
 
 
+# language-owners: ["Forbin"]
+def _forbin_worst(n: int) -> str:
+    """The b = 7 build's worst: 2^(n-7) distinct nonconstant 128-entry blocks.
+
+    Block j is j + 1 in binary; the race reaches it only at n = 12, 13.
+
+    Below n = 7 the one-hot table: the whole table is one nonconstant block.
+    """
+    if n < 7:
+        return "0" * ((1 << n) - 1) + "1"
+    return "".join(format(j + 1, "0128b") for j in range(1 << (n - 7)))
+
+
 # language-owners: ["Suffolk"]
 def _suffolk_worst(n: int) -> str:
     """Alternating first half, a second half with one equal adjacent pair."""
@@ -149,7 +162,7 @@ def _befunge_worst(n: int) -> str:
     return "".join(str((i >> (n - k)).bit_count() & 1) for i in range(1 << n))
 
 
-# language-owners: ["Circlefuck", "Modulous"]
+# language-owners: ["Circlefuck"]
 def _row_one(n: int) -> str:
     """Row 1 only: every input essential, not symmetric."""
     return "01" + "0" * ((1 << n) - 2)

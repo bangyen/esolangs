@@ -1,11 +1,33 @@
-"""Parity and cyclic triples of maximum-size subtrees."""
+"""Parity, cyclic triples of maximum-size subtrees and the slowest counted profiles."""
+
+# The symmetric profile (output by set count) whose counted program takes
+# the most steps, from an exhaustive search of every symmetric table.
+_SLOWEST_COUNTED = {2: "010", 3: "0110", 4: "00110", 5: "100110", 6: "0110010"}
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Each witness and its complement: the 0 leaf is the slower one."""
     tables = _tables(n)
     flip = str.maketrans("01", "10")
-    return tables + tuple(t.translate(flip) for t in tables)
+    witnesses = tables + tuple(t.translate(flip) for t in tables)
+    if profile := _SLOWEST_COUNTED.get(n):
+        counted = "".join(profile[row.bit_count()] for row in range(1 << n))
+        witnesses = (*witnesses, counted)
+    if n == 2:
+        return (*witnesses, "0100")  # The largest tree once 0110 and 1001 count.
+    if n == 3:
+        return (*witnesses, "01000110")
+    if 4 <= n <= 6:
+        path = "10010110"  # Cross 10 and 01, then reach output zero on 111.
+        sibling = _tables(3)[1]
+        if n == 6:
+            path = path + sibling + sibling + path
+        else:
+            path += sibling
+        if n >= 5:
+            path += _tables(n - 1)[1]
+        return (*witnesses, path)
+    return witnesses
 
 
 def _tables(n: int) -> tuple[str, ...]:

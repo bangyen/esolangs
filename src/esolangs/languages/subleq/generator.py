@@ -1,12 +1,12 @@
-"""Subleq Boolean program generator: a shared residual DAG or a packed-table decoder.
+"""Subleq Boolean program generator: a shared tree or a projected lookup.
 
 Hoisted reads normalize bytes before direct branches. Equal residuals share
 one entry; constant subtrees and ignored tests disappear. O(T/n) distinct
-residuals have O(n)-digit addresses. Packed chunks remain the source-size floor.
+residuals have O(n)-digit addresses. Large tables use packed chunks.
 Unused byte-I/O branch operands are zero; literal-bearing constant cells stay.
 
 Size:
-    O(T) text either way, the shorter of the two; n=10 random 1847: 1,981
+    O(T) text, the shortest lookup or tree; n=10 random 1847: 1,981
     chars, n=10 parity: 537 chars. Constants use 7n+7 chars and n+1 commands;
     written bits are loaded-image bits + 4 + bl(3n+3) + bl(n).
 """
@@ -20,12 +20,12 @@ from esolangs.runtime._program import Program
 
 
 def subleq(truth_table: str) -> str:
-    """Compare shared trees with packed decoders; constants read and print."""
+    """Emit the shorter shared tree or lookup; constants read and print."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit, direct=True)
-    packed = _packed_nonconstant(truth_table, n, direct=True)
-    return min(packed, in_input_order(truth_table, _subleq_shared), key=len)
+    lookup = _packed_nonconstant(truth_table, n, direct=True, race_bits=True)
+    return min(lookup, in_input_order(truth_table, _subleq_shared), key=len)
 
 
 def _subleq_shared(table: str, perm: tuple[int, ...]) -> str:

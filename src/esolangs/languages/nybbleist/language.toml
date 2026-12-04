@@ -93,7 +93,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; packed deque, registers and cursors" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; packed deque, registers and cursors" }
 
 [resource_evidence.scaling]
 # Each early selector uses four labels of width d(i), the hex width of
@@ -109,7 +109,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; exact hex widths for packed selectors" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; exact hex widths for packed selectors" }
 
 [semantic_evidence]
 version = 1

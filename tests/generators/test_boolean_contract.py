@@ -226,12 +226,12 @@ def test_every_generator_builds_up_to_five_inputs(name: str) -> None:
     assert built, f"{name} never built a positive control"
 
 
-# language-owners: ["Grapheme"]
 # The build sweep above proves every generator *returns* a program up to five
 # inputs.  It never runs one, and nothing else ran one past
-# four inputs either.  Grapheme's variable keys collided with two of its own
-# command characters from slot 5 onward, so from six essential inputs it
-# emitted a program its own interpreter could not execute -- and the sweep
+# four inputs either.  Grapheme's (since removed) variable keys collided
+# with two of its own command characters from slot 5 onward, so from six
+# essential inputs it emitted a program its own interpreter could not
+# execute -- and the sweep
 # saw a healthy non-empty string every time.
 #
 # The property that matters is not table *size* but how many inputs are

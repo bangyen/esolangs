@@ -1,5 +1,7 @@
 """Sweep lengths and peak live tape payload for the generated layouts."""
 
+from decimal import Decimal
+
 from esolangs.languages.turing_code.interpreter import _parse
 
 
@@ -63,24 +65,26 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     return {"W": fixed + best + _width(end) + 8}
 
 
+def _digits(value: int) -> int:
+    """Decimal width without the interpreter's integer-to-string limit."""
+    return Decimal(value).adjusted() + 1
+
+
 def _digits_through(last: int) -> int:
-    total = last + 1
-    power = 10
-    while power <= last:
-        total += last - power + 1
-        power *= 10
-    return total
+    width = _digits(last)
+    power: int = 10**width
+    return width * (last + 1) - (power - 10) // 9
 
 
 def _packed_cost(m: int, depth: int) -> int:
-    """Price full dictionaries and first-appearance tape codes at this depth."""
+    """Price complete dictionaries and a uniformly used tape alphabet."""
     if not depth:
         return 265 + (2 << m)
     counts = [1 << (1 << level) for level in range(depth + 1)]
     # True is code 1. The top alphabet starts at 2, then its children,
     # with false last. A full level contains every ordered child pair.
     end = 2 + sum(counts[1:])
-    widths = [1 + len(str(end))]
+    widths = [1 + _digits(end)]
     for count in counts[1:]:
         widths.append(_digits_through(end - 1) - _digits_through(end - count - 1))
         end -= count
@@ -91,10 +95,7 @@ def _packed_cost(m: int, depth: int) -> int:
         if level < depth:
             rules += 6 * count + 2 * width  # B crosses every lower code.
     cells = 1 << (m - depth)
-    # Tape codes follow first appearance: each code once, then every other
-    # cell on the widest, 2 + counts[depth] - 1.
-    widest = len(str(1 + counts[depth]))
-    return rules + cells + widths[depth] + (cells - counts[depth]) * widest
+    return rules + cells + (cells // counts[depth]) * widths[depth]
 
 
 def full_depth(m: int) -> int:
@@ -105,19 +106,19 @@ def full_depth(m: int) -> int:
     return depth
 
 
+def _body(m: int) -> int:
+    return min(_packed_cost(m, depth) for depth in range(full_depth(m) + 1))
+
+
 def size_and_inputs(n: int) -> tuple[int, int]:
-    """Maximum size and the projected input count that attains it."""
-    return max(
-        (
-            36
-            + 2 * n
-            + 2 * (n - m)
-            + 51 * (m < n)
-            + min(_packed_cost(m, d) for d in range(full_depth(m) + 1)),
-            m,
-        )
-        for m in range(1, n + 1)
-    )
+    """Return the worst source length and an attaining essential input count."""
+    header = 36 + 2 * n
+    full = (header + _body(n), n)
+    if n == 1:
+        return full
+    # The body grows by at least two characters per input. The largest
+    # skipped-input candidate therefore has just one skip and its 51-char rules.
+    return max(full, (header + 53 + _body(n - 1), n - 1))
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:

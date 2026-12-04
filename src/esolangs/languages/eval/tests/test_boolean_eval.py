@@ -39,11 +39,12 @@ class TestEvalBoolean:
 
     def test_ignored_inputs_shrink_the_lookup(self) -> None:
         """A constant table pushes one result; its staged inputs never drain."""
-        from tests.support.witness_tables import parity
+        from esolangs.languages.eval.tests.resource_witnesses import _parity_flipped
 
         assert not {"_EVAL_TREE_STACK", "_EVAL_READ_STACK"} & vars(boolean).keys()
         assert_analysis_complement("Eval", "read_at")
-        assert_analysis_complement("Eval", "read_at", parity(6))
+        # Parity itself now counts; one flipped row keeps the two-stack build.
+        assert_analysis_complement("Eval", "read_at", _parity_flipped(6))
         _check_constants()
         full = boolean.eval("10010110")
         folded = boolean.eval("11111111")
@@ -170,15 +171,18 @@ class TestEvalBoolean:
 
     def test_scales_to_more_inputs(self) -> None:
         """Size stays linear and a wider generated program executes."""
+        from esolangs.languages.eval.tests.resource_witnesses import _parity_flipped
+
+        # Parity itself counts; one flipped row keeps the literal table.
         sizes = []
         for width in range(6, 13):
-            parity = "".join(str(i.bit_count() & 1) for i in range(2**width))
-            sizes.append(len(boolean.eval(parity)) / len(parity))
+            table = _parity_flipped(width)
+            sizes.append(len(boolean.eval(table)) / len(table))
         assert sizes == sorted(sizes, reverse=True)
         assert sizes[-1] < 2.1
 
         n = 6
-        table = "".join("1" if (i).bit_count() % 2 else "0" for i in range(2**n))
+        table = _parity_flipped(n)
         template = esolangs.generate("Eval", table)
         # The template is the exact shape of every program it fills to.
         assert len(template.source) == len(self.instantiate(template, [0] * n)) == 167
@@ -200,12 +204,15 @@ class TestEvalBoolean:
             assert artifact.source.count(TEMPLATE_CHAR) == (2 if n == 5 else 3) * n
             assert_saved_rows(language, artifact, table, range(len(table)))
 
+        from esolangs.languages.eval.tests.resource_witnesses import _parity_flipped
+
+        # Symmetric tables count, so these are one row off parity and AND.
         for table in (
-            "".join("1" if (i).bit_count() % 2 else "0" for i in range(2**5)),
-            "0" * 31 + "1",
+            _parity_flipped(5),
+            "0" * 30 + "10",
             "0110100110010110",
-            "".join(str(i.bit_count() % 2) for i in range(64)),
-            "0" * 127 + "1",
+            _parity_flipped(6),
+            "0" * 126 + "10",
         ):
             n = len(table).bit_length() - 1
             template = esolangs.generate("Eval", table)

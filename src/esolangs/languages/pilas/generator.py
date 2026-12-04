@@ -8,9 +8,12 @@ shortening, each nested subtree pushes one 0; ``+`` folds it into the flag and
 each node, like each leaf, leaves one 0 for its parent.  A span whose
 halves are opposite constants reads the rest, then prints its first input's
 byte, or 97 minus it. Adjacent zero-push/add identities are omitted.
+A symmetric table races a sum of its bits, then one equality test per
+count that prints that count's output (:func:`_counted`); it is shorter
+for every symmetric table from n=4.
 
 Size:
-    Worst 20 chars at n=1, 20T-22 otherwise; n=4 parity: 250 chars.
+    Worst 20 chars at n=1, 20T-22 otherwise; n=4 parity: 116 chars.
     Root constants retain k bytes: 3n+13-2k+2b chars, 4n-2k+15+4b steps;
     6k+14+bl(3n+10)+bl(n) written bits at most, within 3n+24.
 
@@ -20,7 +23,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -45,6 +48,36 @@ def pilas(truth_table: str) -> str:
         )
         bump = "1+" if bit == "1" else ""
         return "," * keep + ",{}" * (n - keep) + _ZERO_BYTE + bump + ".\n0{0}"
+    tree = _tree(truth_table, n)
+    if (outputs := counted_outputs(truth_table, n)) is None:
+        return tree
+    return min(tree, _counted(outputs), key=len)
+
+
+def _number(k: int) -> str:
+    """Push ``k >= 1`` from digits: nines, then the rest, added."""
+    nines, rest = divmod(k, 9)
+    digits = ["9"] * nines + ([str(rest)] if rest else [])
+    return digits[0] + "".join(digit + "+" for digit in digits[1:])
+
+
+def _counted(outputs: str) -> str:
+    """Sum the bits, then let each count's test print its output.
+
+    ``:k-{`` enters only when the sum is k; the body prints that output's
+    byte and pushes 1, which the reentered ``{`` pops to leave.  Exactly one
+    test prints, and the sum stays below each test.
+    """
+    n = len(outputs) - 1
+    code = [_READ, (_READ + "+") * (n - 1)]
+    for k, bit in enumerate(outputs):
+        test = ":" if k == 0 else ":" + _number(k) + "-"
+        code.append(test + "{" + _ZERO_BYTE + ("1+" if bit == "1" else "") + ".1}")
+    return "".join(code) + "\n0{0}"
+
+
+def _tree(truth_table: str, n: int) -> str:
+    """The decision tree on line one, line two idling."""
     ids = subtree_ids(truth_table)
     parts: list[str] = []
 

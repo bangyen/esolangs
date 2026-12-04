@@ -14,12 +14,16 @@ data from ``ba>qAqBqBqA`` through
 
 The table is a literal with no subtrees to fold or share.  Constants parse
 the input letters as a rule pattern that cannot match their literal answer.
+A symmetric table races a count instead: ``/b/*//a//`` leaves one star per
+set input, and the same sweeps index its n+1 outputs by set count
+(:func:`_counted`); it ships for every symmetric table from n=5.
 
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
     Beyond, O(T) chars: run sweeps expand from one fixed macro
     ([ablations.sweep_macro_runs_20261102]); n=10 random
-    1847: 2,404 chars, n=12 random 1847: 9,297 chars.
+    1847: 2,404 chars, n=12 random 1847: 9,297 chars.  Counted: n=10
+    parity, 111 chars.
     Constants: n + 4 chars and three commands.
 
 Decisions:
@@ -30,7 +34,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -45,6 +49,8 @@ from esolangs.languages.slashes.descriptor import PAIR
 
 #: Binary to unary, most significant bit first: the row as that many ``*``.
 _UNARY = "/b/a*//*a/a**//a//"
+#: A symmetric table's count instead: each 1 is a star, each 0 goes.
+_COUNT = "/b/*//a//"
 #: One sweep: a star deletes a ``qA`` at the cursor, then one deletes a
 #: ``qB``.  The pattern's ``\>`` keeps this sweep from rewriting later ones:
 #: unescaped, they become ``/>/>/`` and every non-constant row through n=2
@@ -117,8 +123,28 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         # The a/b pattern is parsed but cannot match the literal digit.
         return layout_fragments(("/", *(_INPUT,) * n, "//" + bit))
+    counted = (
+        _counted(outputs, n) if (outputs := counted_outputs(truth_table, n)) else None
+    )
     if n <= _ROW_RULES_TO:
-        return layout_fragments(_row_rules(truth_table, n))
+        tree = layout_fragments(_row_rules(truth_table, n))
+    else:
+        tree = _rows(truth_table, n)
+    return (
+        tree
+        if counted is None
+        else min(tree, counted, key=lambda layout: len(layout.source))
+    )
+
+
+def _counted(outputs: str, n: int) -> TemplateLayout:
+    """Count the set inputs in stars and sweep to that entry of the profile."""
+    table = "".join("qA" if bit == "0" else "qB" for bit in outputs)
+    rules = _COUNT + _sweep_rules(outputs) + _DECODE
+    return layout_fragments((rules, *(_INPUT,) * n, ">" + table))
+
+
+def _rows(truth_table: str, n: int) -> TemplateLayout:
     weights, bits = input_weights(truth_table, n)
     table = "".join("qA" if bit == "0" else "qB" for bit in bits)
     prefix = _IGNORE if 0 in weights else ""

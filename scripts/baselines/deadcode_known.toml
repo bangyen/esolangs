@@ -14,6 +14,11 @@
     "line: return (table[0],)",
 ]
 
+# itertools.count() never exhausts; consumers close the name generator.
+"forbin/generator.py" = [
+    "arm: for candidate in count(): -> <exit>",
+]
+
 # project()'s plan domain is exactly the eight cached prepare() results
 # (pinned_slots is 3 wide), and check_cover() calls project() once per
 # physical value: no plan ever yields a None bucket or an empty projection,
