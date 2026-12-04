@@ -1,6 +1,6 @@
-"""2D-Reverse template: the table written into memory 2, indexed by the inputs.
+"""2D-Reverse template: a table lookup or a decision diagram, the shorter.
 
-Row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
+Lookup: row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
 ``.`` for 0, a ``1`` after each, leaving memory pointer 1 on a zero cell.
 The pointer then climbs a serpentine that writes the table into memory 2,
 a memory row per program row: ``2`` steps memory pointer 2, and ``+s``
@@ -20,25 +20,38 @@ on the row's cell.  ``s`` swaps it to memory 1; ``X`` sends nonzero to a
 are embedded and stepped over but never tested; a constant table is the
 input row and its bit.
 
+Diagram: the quasi-reduced diagram (:func:`subtree_ids`) flows east, level d
+testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
+sends 0 north and 1 south; a ``1`` per level steps the pointer on.  The
+language is reversible, so two paths meet only on an ``x`` that tells them
+apart by the cell: :func:`_merge` tags the input's spent cell first.
+Edges into a constant halt where they branch.
+
 Size:
-    About 3 chars per row of the table read: a ``2`` per cell, ``+s`` per
+    A lookup costs about 3 chars per row of the table read: a ``2`` per cell, ``+s`` per
     stored 1, and every other turn a row of padding.
-    n=4 parity: 183 chars; n=10 random 1847: 5,009 chars.
+    n=4 parity: 183 chars; n=10 random 1847: 5,009 chars (both lookups).
+    A diagram costs a few columns a level and three rows a node.
 
 Decisions:
-    A decision tree (the probe) cannot share subtrees here: paths may
-    only join where a stored bit tells them apart.  It took 9,768 chars at
-    n=8 random 1847 against 1,383 for the table.
+    The two race on characters, the lookup winning ties.  The diagram
+    wins on narrow tables (at most three subtables a level) by 27% at
+    n=6, 64% at n=8 and 85% at n=10, and loses on random ones.
 """
 
-from esolangs.generation.helpers import _validate_truth_table
+from itertools import pairwise
+
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.two_d_reverse.descriptor import PAIR, TEMPLATE_CHAR
 
 type _Canvas = dict[tuple[int, int], str | InputSlot]
+type _Edges = dict[int, list[tuple[int, int | None]]]
 _INPUT = InputSlot(1, PAIR)
+#: Diagram rows start under the input row and the rewind row.
+_TOP = 2
 
 
 def two_d_reverse(truth_table: str) -> str:
@@ -141,6 +154,17 @@ def _layout(truth_table: str) -> TemplateLayout:
         tail = "+@" if truth_table[0] == "1" else "@"
         inputs: list[str | InputSlot] = [_INPUT, "1"] * n
         return layout_fragments(("$", *inputs, tail), char=TEMPLATE_CHAR)
+    best = _lookup(truth_table, n, used)
+    size = _chars(best)
+    # Pitch 3 is smaller; 4 leaves a join row where 3 runs out of them.
+    for pitch in (3, 4):
+        diagram = _diagram(truth_table, n, pitch)
+        if diagram is not None and _chars(diagram) < size:
+            best, size = diagram, _chars(diagram)
+    return _render(best)
+
+
+def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
     vert, horiz, stored = _table(truth_table, n, used)
     canvas: _Canvas = {}
     width = 4 + n + sum(2 if i in vert else (1 << horiz.index(i)) + 2 for i in used)
@@ -164,7 +188,198 @@ def _layout(truth_table: str) -> TemplateLayout:
     _column(canvas, 0, line - 1, "1/", -1)
     _put(canvas, 1, line - 2, "+@")
     canvas[(0, line + 1)] = "@"
-    return _render(canvas)
+    return canvas
+
+
+def _diagram(truth_table: str, n: int, pitch: int) -> _Canvas | None:
+    """The quasi-reduced diagram flowing east, or None if a join lacks a row.
+
+    Level d's nodes sit on rows ``pitch`` or more apart, pointer 1 on input
+    d: ``X`` turns 0 north and 1 south onto the edge rows beside the node.
+    """
+    ids = subtree_ids(truth_table)
+    levels = []
+    for d in range(n):
+        level: dict[int, tuple[int, int]] = {}
+        below = ids[d + 1]
+        for k, node in enumerate(ids[d]):
+            level.setdefault(node, (below[2 * k], below[2 * k + 1]))
+        levels.append(level)
+    canvas: _Canvas = {}
+    # The input row, a row back west rewinding pointer 1 to input 0, and a
+    # column down to the root's row.
+    _put(canvas, 0, 0, "$")
+    for i in range(n):
+        canvas[(1 + 2 * i, 0)] = _INPUT
+        canvas[(2 + 2 * i, 0)] = "1"
+    _put(canvas, 2 * n + 1, 0, "\\")
+    _put(canvas, n, 1, "/" + "1" * n + "/")
+    _put(canvas, n, _TOP + 1, "\\")
+    rows = {ids[0][0]: _TOP + 1}
+    x = n + 1
+    for d, level in enumerate(levels):
+        edges, wide = _branch(canvas, level, rows, x, pitch)
+        if not edges:
+            break
+        joins = _join_rows(edges)
+        if joins is None:
+            return None
+        x, final = _merge(canvas, edges, joins, x + 2 + wide)
+        for row in final.values():
+            canvas[(x, row)] = "1"
+        x, rows = _spread(canvas, final, levels[d + 1], x + 1, pitch)
+    return canvas
+
+
+def _branch(
+    canvas: _Canvas,
+    level: dict[int, tuple[int, int]],
+    rows: dict[int, int],
+    b: int,
+    pitch: int,
+) -> tuple[_Edges, bool]:
+    """Branch column ``b``; return each child's (row, bit) edges.
+
+    An edge into a constant halts at once: ``@`` when the input's cell
+    already holds the answer, ``s`` zeroing it from untouched memory 2, or
+    ``+`` heading east.  ``wide`` is set when a halt needs two more columns.
+    """
+    edges: _Edges = {}
+    wide = False
+    for node, (zero, one) in level.items():
+        if node < 2:  # a constant: it halted as a child a level up
+            continue
+        r = rows[node]
+        if zero == one:  # the input is ignored: no test, bit unknown
+            edges.setdefault(zero, []).append((r, None))
+            continue
+        canvas[(b, r)] = "X"
+        for row, bit, child, turn in ((r - 1, 0, zero, "/"), (r + 1, 1, one, "\\")):
+            if child == bit:
+                canvas[(b, row)] = "@"
+            elif child > 1:
+                canvas[(b, row)] = turn
+                edges.setdefault(child, []).append((row, bit))
+            elif bit and pitch > 3:  # room below for the halt
+                _column(canvas, b, row, "s@", 1)
+            else:
+                _put(canvas, b, row, turn + ("s" if bit else "+") + "@")
+                wide = True
+    return edges, wide
+
+
+def _join_rows(edges: _Edges) -> dict[int, int] | None:
+    """A free row between each merged child's lowest two edges, or None.
+
+    The tightest children pick first; edge rows and other picks are taken.
+    """
+    taken = {row for pairs in edges.values() for row, _ in pairs}
+    joins = {}
+    merged = [child for child, pairs in edges.items() if len(pairs) > 1]
+    lowest = {child: sorted(edges[child], reverse=True)[:2] for child in merged}
+    for child in sorted(merged, key=lambda c: lowest[c][0][0] - lowest[c][1][0]):
+        (low, _), (high, _) = lowest[child]
+        row = next((y for y in range(high + 1, low) if y not in taken), None)
+        if row is None:
+            return None
+        joins[child] = row
+        taken.add(row)
+    return joins
+
+
+def _merge(
+    canvas: _Canvas, edges: _Edges, joins: dict[int, int], x: int
+) -> tuple[int, dict[int, int]]:
+    """Join each child's edges into one path; return the next column and rows.
+
+    ``x`` joins a path heading north on a nonzero cell with one heading
+    south on a zero cell, both leaving east.  Paths only meet where the
+    cell tells them apart, so the input's cell becomes a tag: the lowest
+    edge rises with it made nonzero (``+``), the others descend with it
+    zeroed (``C``, which turns (1, 0) into (0, -1)), and a ``+`` between
+    joins keeps the merged path nonzero.  The cell is never read again.
+    """
+    norm = x - 1
+    final = {}
+    for child, unsorted in edges.items():
+        pairs = sorted(unsorted, reverse=True)
+        if len(pairs) == 1:
+            final[child] = pairs[0][0]
+            continue
+        if pairs[0][1] != 1:
+            canvas[(norm, pairs[0][0])] = "+"
+        for row, bit in pairs[1:]:
+            if bit != 0:
+                canvas[(norm, row)] = "C"
+        canvas[(x, pairs[0][0])] = "/"
+        canvas[(x, pairs[1][0])] = "\\"
+        canvas[(x, joins[child])] = "x"
+        row = joins[child]
+        for (above, _), (newcomer, _) in pairwise(pairs[1:]):
+            _put(canvas, x + 1, row, "+/")
+            canvas[(x + 2, above)] = "x"
+            canvas[(x + 2, newcomer)] = "\\"
+            row, x = above, x + 2
+        final[child] = row
+        x += 1
+    return x, final
+
+
+def _spread(
+    canvas: _Canvas,
+    final: dict[int, int],
+    level: dict[int, tuple[int, int]],
+    x: int,
+    pitch: int,
+) -> tuple[int, dict[int, int]]:
+    """Move paths onto rows ``pitch`` apart, keeping their order.
+
+    Two nodes whose facing edges share a child sit 4 apart, leaving their
+    join a row.  A path turns off a row before another turns onto it, so
+    the channels go in dependency order: in row order no cycle forms.
+    """
+    order = sorted(final, key=final.__getitem__)
+    dest: dict[int, int] = {}
+    row, above = _TOP + 1 - pitch, None
+    for node in order:
+        zero, one = level[node]
+        gap = pitch
+        if above is not None and zero != one and zero > 1:
+            up_zero, up_one = level[above]
+            if up_zero != up_one and up_one == zero:
+                gap = max(gap, 4)
+        row = dest[node] = max(final[node], row + gap)
+        above = node
+    occupant = {final[node]: node for node in order}
+    channels: list[int] = []
+    seen: set[int] = set()
+
+    def visit(node: int) -> None:
+        if node in seen:
+            return
+        seen.add(node)
+        held = occupant.get(dest[node])
+        if held is not None and held != node:
+            visit(held)
+        if dest[node] != final[node]:
+            channels.append(node)
+
+    for node in order:
+        visit(node)
+    for node in channels:
+        turn = "/" if dest[node] < final[node] else "\\"
+        canvas[(x, final[node])] = canvas[(x, dest[node])] = turn
+        x += 1
+    return x, dest
+
+
+def _chars(canvas: _Canvas) -> int:
+    """Rendered length: each row to its last cell, newlines between."""
+    ends: dict[int, int] = {}
+    for x, y in canvas:
+        ends[y] = max(ends.get(y, -1), x)
+    height = max(ends) + 1
+    return sum(ends.get(y, -1) + 1 for y in range(height)) + height - 1
 
 
 def _render(canvas: _Canvas) -> TemplateLayout:

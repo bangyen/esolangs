@@ -5,9 +5,6 @@
 backlinks = 0
 admitted = 2026-12-01T18:00:00+00:00
 
-[catalogue]
-folding_constant = "a lookup writes every cell: a constant span still costs a 2 per cell; only a constant whole table drops the table"
-
 [ablations]
 version = 1
 archive_context = {}
@@ -21,7 +18,19 @@ band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "the table written into memory 2 and indexed by blocks that join their two paths again on x: 1527 chars against 9768 for a decision tree, whose paths cannot join (n=8 random 1847); 183 against 368 at n=4"
+notes = "the table written into memory 2 and indexed by blocks that join their two paths again on x: 1527 chars against 9768 for a decision tree, whose paths do not join (n=8 random 1847); 183 against 368 at n=4"
+
+[ablations.reduced_diagram]
+kind = "replay"
+baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
+witness = { arity = 8, rule = "parity" }
+source = { before = 1311, after = 401, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
+notes = "Canonical repeated-subtree rule: the quasi-reduced decision diagram from subtree_ids (MSB first, flowing east) races the lookup on characters, the lookup winning ties, at node pitch 3 and 4 (3 can run out of join rows: 1-2% of tables). Never larger: 50 random tables at each of n=6/7/8/10 (seed 1847 + arity) keep their size, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 27.3%/42.9%/64.3%/84.7% at n=6/7/8/10; 2n-one sparse tables 0.0%/0.0%/0.3%/4.1%. All arity-3 tables total 32,991 to 25,655 chars. Paths in this reversible language meet only on an x that tells them apart, so each merge tags the spent input cell: + on the lowest edge, C on the others, + between joins. Added state: none beyond the per-level subtable map."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -61,7 +70,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1"
+qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1; or the diagram: level d's X sends input d's 0 north and 1 south, a child's edges meet on x heading north on a nonzero cell and south on a zero one (+ on the lowest edge, C on the rest, + between joins), the spent cell is never read again, and an edge into a constant halts with the answer under pointer 1 (as is, s from untouched memory 2, or +)"
 
 [resource_evidence]
 witnesses = "esolangs.languages.two_d_reverse.tests.resource_witnesses:resource_tables"
@@ -73,21 +82,24 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 # A=2^m/B columns. The right turn is the maximum of the input width 2n+5,
 # index width 3+n+2m+A, and A+2p for p ones on the densest stored row.
 # A full row keeps every input essential while another row varies, so
-# p<=A is attained. The witness starts with this full row, then one cell.
-# All inputs are essential, and row zero takes the four-command one exit.
+# p<=A is attained. The witness is that row over seeded bits.
 #
 # The input row costs R-2; writing costs B(R+1)+1 plus B-1 turns.
 # The return column costs 2B+1. The index line costs R+1 plus two per
 # tested input and at most 2(B-1) extra vertical steps (all zero).
 # The exit and dump add at most five. R, B and m are nondecreasing
 # with essential count, so the maximum is at m=n.
-expression = "(B+2)*R+6B+2n+3"
-source_terms = { names = ["B", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
-exact = true
+#
+# A diagram's run never revisits a cell, so its area plus the print step
+# D bounds it. Below n=5 the diagram wins on every full-row table, so the
+# lookup's maximum is only a bound there.
+expression = "max((B+2)*R+6B+2n+3,D)"
+source_terms = { names = ["B", "R", "D"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
+exact = [5, 6]
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B rows turn at column R" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B rows turn at column R; D is a diagram's area" }
 
 [resource_evidence.workspace]
 # W prices the source's stored cells. Memory 2 peaks when the last stored
@@ -97,13 +109,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # at the far side of the last table row. Only the exit can exceed them.
 # Maximize their joint price over addressed cells, setting ignored inputs
 # to one. The program pointer reaches both width maxima on its return.
+# A diagram's W sums component bounds instead; below n=5 every program
+# measured is a diagram.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.two_d_reverse.proof_formulas:workspace_terms" }
-exact = true
+exact = [5, 6]
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. W prices the written cells and pointer peaks over input rows" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. W prices the written cells and pointer peaks over input rows, or bounds a diagram's" }
 
 [resource_evidence.scaling]
 # Through the index line, 2B+2 source rows reach the return column R+1.
@@ -113,21 +127,23 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # Count the intervening newlines. As m rises with V fixed, A doubles:
 # its increase >=B/2 covers the one-column loss on these final B/2 rows.
 # If V rises, A stays fixed and both their width and count increase.
-# Thus m=n attains the maximum. Constants use at most 2n+3 chars.
+# Thus m=n attains the maximum. Constants use at most 2n+3 chars. A
+# diagram ships only when shorter than the table's lookup; below n=5 it
+# is shorter on every full-row table, so the maximum is a bound there.
 expression = "(2B+2)*(R+3)+1+3n+A+B*(3+3V)/2"
 source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
-exact = true
+exact = [5, 6, 7, 8, 9, 10, 11, 12, 13]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. A columns, B rows and V vertical inputs" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 82, "1" = 82, "2" = 82, "3" = 82, "4" = 80, "5" = 80, "6" = 80, "7" = 83 }, source_units = 134 }
-"00001100" = { commands_by_row = { "0" = 64, "1" = 64, "2" = 64, "3" = 64, "4" = 65, "5" = 65, "6" = 62, "7" = 62 }, source_units = 105 }
-"00110110" = { commands_by_row = { "0" = 82, "1" = 82, "2" = 85, "3" = 85, "4" = 80, "5" = 83, "6" = 83, "7" = 80 }, source_units = 134 }
-"0110" = { commands_by_row = { "0" = 60, "1" = 63, "2" = 61, "3" = 58 }, source_units = 99 }
+"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 22, "5" = 22, "6" = 26, "7" = 26 }, source_units = 68 }
+"00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 54 }
+"00110110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 31, "5" = 31, "6" = 34, "7" = 34 }, source_units = 133 }
+"0110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 25, "3" = 25 }, source_units = 77 }
 "01101001" = { commands_by_row = { "0" = 82, "1" = 85, "2" = 85, "3" = 82, "4" = 83, "5" = 80, "6" = 80, "7" = 83 }, source_units = 134 }
 "0110100110010110" = { commands_by_row = { "0" = 112, "1" = 115, "2" = 115, "3" = 112, "4" = 115, "5" = 112, "6" = 112, "7" = 115, "8" = 113, "9" = 110, "10" = 110, "11" = 113, "12" = 110, "13" = 113, "14" = 113, "15" = 110 }, source_units = 183 }
 "1101001101101101" = { commands_by_row = { "0" = 115, "1" = 115, "2" = 112, "3" = 115, "4" = 112, "5" = 112, "6" = 115, "7" = 115, "8" = 110, "9" = 113, "10" = 113, "11" = 110, "12" = 113, "13" = 113, "14" = 110, "15" = 113 }, source_units = 183 }
-"11111110" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 83, "5" = 83, "6" = 83, "7" = 80 }, source_units = 134 }
+"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 25, "5" = 25, "6" = 30, "7" = 30 }, source_units = 83 }
