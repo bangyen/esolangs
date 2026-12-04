@@ -31,13 +31,29 @@ and the identity flags, charging at most one atom per pending argument.
 The two initial peaks and the common character, halt and cursor costs
 give the stated workspace.
 
-Best-case execution lies between $13n$ and $14n+2$ steps. In a nonconstant
-node, starting with evaluation of OPEN, ten transitions reach the delayed
-body applied to its success flag and enter the body. Three more enter
-k's operand. A collapsed-leaf SKIP takes fourteen transitions to enter
-its suffix. These prefixes complete before the next read on the path.
-For a constant, each READ takes ten transitions to enter its suffix and
-four to apply the returned function to the pending flag. Evaluating the
-printer atom and halting take two more. Generating every table and
-executing every row through three inputs gives exact minima of 16, 30
-and 44 steps. The exact execution minimum above three inputs remains open.
+Best-case execution is $14n+2$ steps through 59 inputs. More generally
+it lies between $\min(14n+2,13n+61)$ and $14n+2$. Each constant READ
+takes ten transitions to enter its suffix and four to apply the returned
+function to the pending flag. Evaluating the printer and halting take
+two more.
+
+In a nonconstant node, OPEN takes ten transitions to enter the delayed
+body and three more to enter k's operand. A collapsed-leaf SKIP takes
+fourteen transitions to enter its suffix. These charges finish before
+the next read. On normal return each OPEN also handles the returned
+operand in its pending function frame for k, a separate transition.
+Printing and halting thus give the $14n+2$ floor on every normal run.
+
+Only the terminal complement contains the exit combinator e. An exiting
+run has already paid at least $13n$ for the reads and one transition
+to descend from the root application. After the last OPEN enters k's
+operand, evaluating the complement fragment on character zero takes 32
+transitions to return its partially applied s. The six transitions that
+follow apply k to that value, evaluate the pending success flag and
+apply the resulting constant function to the flag. Applying the returned
+s to its argument costs another 22 transitions through exit. These last
+22 can be counted with an opaque value as argument: the inner s prints
+one and e receives the argument before it can be applied. Character one
+discards that inner s and cannot take its exit. Thus the exiting path
+costs at least $13n+61$, which meets the constant floor for $n\le59$.
+The exact minimum beyond 59 inputs remains open.
