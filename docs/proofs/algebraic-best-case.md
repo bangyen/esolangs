@@ -180,7 +180,7 @@ All eleven variables are essential. The reduced ordered diagram has
 1,101 characters and the lookup has 1,074. Padding with 27 ignored
 inputs adds 54 characters to the diagram and 56 to the lookup, which
 therefore wins. On row zero the generated lookup uses 342 global,
-149 frame, two line-cursor and seven input-cursor bits. The minima at 39–53 inputs are proved below.
+149 frame, two line-cursor and seven input-cursor bits. The minima at 39–54 inputs are proved below.
 
 At 39 inputs the initial bounds are 509 and 510 bits inclusive.
 The preceding lower-bound argument still applies: the ignored prefix
@@ -1637,3 +1637,14 @@ for $R=512$. These increments come from the F and outer OR locations
 $R+16,R+17$ and the top two selectors $R,R-1$. Thus a 742-bit
 witness needs $258\le R\le494$ and $e\le2$. At $R=512$ a
 743-bit witness needs $e=0$.
+
+At 54 inputs the exact minimum is **742 bits**. Retain the final
+fourteen variables. Start with 512 masks of value 24, writing each
+32-bit mask least significant bit first in the truth table. For
+$i=0,\ldots,68$ set $j=2i+256$ if $i<64$, and $j=2i$ otherwise.
+Replace masks $j,j+1$ by $65800+i$ and $65869+(i\bmod46)$.
+All fourteen retained inputs are essential. The padded diagram
+measures 7221 characters and the projected lookup 7218, so the
+lookup wins. Its outer selector has index 491. On row zero it
+returns zero and peaks at 742 bits, attaining the lower bound.
+This covers all 54 input names of the generator.
