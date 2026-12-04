@@ -21,7 +21,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Pilas](proofs/pilas-best-case.md) has exact size and execution minima and logarithmic best-case workspace, exact through three inputs.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear, with exact minima through 205 inputs.
-[Bleh](proofs/bleh-size.md#best-case-bounds) has exact size and execution minima and a workspace minimum known within additive $O(\log(n+1))$ bits, exact through four inputs.
+[Bleh](proofs/bleh-size.md#best-case-bounds) has exact size and execution minima and a workspace minimum known within additive $O(\log(n+1))$ bits, exact through 65,535 inputs.
 [Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds) and
 [Boolfuck](proofs/boolfuck-size.md#best-case-bounds) have exact size and execution minima
 and an exact workspace minimum through three inputs.
