@@ -18,6 +18,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
 source length over admitted tables, and execution steps and peak workspace
 over complete runs on valid rows. Exhibit a witness for each minimum.
+[ROTfuck](proofs/rotfuck-best-case.md) has exact size and execution minima and best-case workspace within an additive constant, exact through two inputs.
 [Unlambda](proofs/unlambda-best-case.md) has exact size and workspace minima and linear best-case execution, exact through 59 inputs.
 [Algebraic Programming Language](proofs/algebraic-best-case.md) has exact size and execution minima, with $\Theta(n\log(n+1))$-bit workspace exact through 18 inputs.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $\Theta(n\log(n+1))$ bits of best-case workspace, exact at one input.
