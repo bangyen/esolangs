@@ -885,3 +885,44 @@ $k-1$ for summed products. Constants and majority read prefixes have
 no NOTs. Subtract the guaranteed savings from $2L+2$ before comparing
 packed and flat areas. For example, at $(n,t)=(153,361)$ the direct
 and majority ceilings are 1,008 and 1,056 codels against a flat 1,080.
+
+**At 153 through 174 inputs the exact minimum is $2n+54$.**
+Only payloads 361–385 and 387–399 survive the earlier flat-strip
+comparison in this range. Use width 24. For summed products, keep the
+actual sequence of gap choices across full intermediate lanes.
+
+Normalize each row's starting color to zero and paint its payload and
+turn. Enumerate the same fragments of read/pop, read/add and read/NOT/add
+tokens as above. Record a directed edge between two row strings if a
+gap of two is possible for some incoming phase. Include the extra
+eastward landing codel only for the first phase, which is the only
+phase used after a gap of two. Allowing that extra codel also on a
+first-phase gap of one enlarges the edge set. There are 104 distinct
+east-to-west edges and 91 west-to-east edges.
+
+For each transition index $i$ and target row, keep the largest number
+of two-row gaps with the last one at $i$. On each recorded edge allow
+one plus the overall maximum through $i-3$ (zero before the first
+transition). For a preceding two-row gap at $i-1$, require its target
+to equal the new source and require the new gap to fail at spacing one
+given the known first phase. For one at $i-2$, join its target to the
+new source by a legal token continuation. Require that intervening
+gap to succeed at spacing one, take the first admissible translation
+in packer order, then check that the new gap fails at spacing one.
+These three cases cover every possible preceding failure.
+
+For $j=1,2,3$ successive full-row transitions the maxima are 1, 2, 2
+starting east and 1, 2, 3 starting west. For $4\le j\le27$ the
+respective maxima are $\lfloor(j+2)/2\rfloor$ and
+$\lfloor(j+3)/2\rfloor$. To bound the strip, try every lane containing
+the first retained read. Earlier read/pop gaps fit at spacing one.
+Skip the seed lane and its successor, then apply the transition bound
+to consecutive full intermediate lanes ending by operation $t-7$.
+For majority reads use $2n-1$ instead. Allow spacing two for every
+unpriced intermediate gap. Take the smaller of this height ceiling
+and the preceding disjoint-pair ceiling for each family; the direct
+product already has the unrestricted multiply-pair bound. Comparing
+all surviving payloads gives packed area strictly below $3(t-1)$ at
+every arity in the range. At $(153,361)$ the summed-product ceiling
+is 1,032 codels against a flat 1,080. The triple witness attains the
+step bound on row zero at all 22 arities.
