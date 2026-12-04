@@ -598,3 +598,26 @@ Against the all-payload lower bound, the least of these witness prices
 matches at 8,633 arities and exceeds it by one bit at the remaining
 1,082. Native row-zero runs attain 38 bits at 412, 487 and 508 inputs
 and 43 bits at 1,356, with $k=2,3,5,9$ respectively.
+
+The one-bit workspace bound extends down to 256 inputs. For
+$256\le n\le285$ every linear payload satisfies $515\le t\le1150$.
+At each budget use the perfect lane sizes, subtracting $d$ from the
+penultimate lane. Count intermediate lanes (excluding the first and
+last) whose payload plus turn occupies at least eighteen codels; call
+this count $z$. The seventeen-codel phase argument gives an area
+ceiling $C(L+4+z)$. Over all 636 integer payloads the least of the
+three ceilings is strictly below the flat area $3(t-1)$. This check
+uses only $P(i,C)-P(i-1,C)$ for each intermediate lane and turn
+sizes four east and six west.
+
+Here $q\ge22$, so $P(q+9,q+5)>(q+1)^2$ and the projection ceiling
+and packed lookup exclusion still apply. Even a flat plain lookup
+requires eleven stack bits, one halt bit and $b(2n+1)+1$ position
+bits, exceeding the projection ceiling. The triple-strip argument is
+unchanged. The fourth unit lane ends before output since
+$4(q+13)<q^2-4$, also for every larger payload root.
+
+The all-payload floor and final-lane witnesses now match at 256–258,
+264–270 and 277–281 inputs; they differ by one bit at the other
+fifteen arities through 285. Native runs use 36 bits at 256 and
+37 bits at 265, 270 and 278 inputs.
