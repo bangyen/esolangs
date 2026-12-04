@@ -30,6 +30,41 @@ and exact execution and workspace minima through 137 inputs.
 [Line](proofs/line-sharing.md#best-case-bounds) has an exact execution minimum
 and exact area and workspace minima through three inputs.
 
+## Sharing exemptions past n=8
+
+19 generators state a `sharing_exempt` reason under `[catalogue]`:
+!dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, Caballo,
+Collatz Multiverse, Container, Emblema, Globe, Hot, Kiss, kxgxyo,
+LaserFuck, Monotonic Boolfuck, Piet, Pilas, Retrograde, Taglate, Trml and
+Unsquare. Cyclic tag's exemption held at n=8 and failed from n=14, where a
+P^2 diagram overtakes an exponential walk. For each, price the cheapest
+sharing route's growth against the shipped one on narrow tables, find the
+crossover, and build it there, or turn the reason into a growth argument.
+
+## T log T resources
+
+Workspace is T log T in A Painter Ant, B-tapemark, Backstroke, Collatz
+Multiverse, Dimensional, Flipscript, Globe, Tubes, Turing Code, Unlambda
+and 2D-Reverse; Backstroke's scaling and Flipscript's execution are too.
+For each, ship a linear route or prove the log factor is forced.
+
+## Constant folding exceptions
+
+25 generators fold a constant span only locally (`folding_constant_local`):
+A Painter Ant, artppeice, B-tapemark, Befunge, bit~, Blindfolded
+Arithmetic, Chicken, Circlefuck, Collatz Multiverse, Dimensional, EGL,
+Fargo, Fish, Globe, moar cheese :3, Nybbleist, oBrainfuck, Q-BAL, ROTfuck,
+SLOW ACV MAMMALIAN, Sonata, StackFlow, Super SNUSP, Taglate and Turing
+Code; 8 give a reason (`folding_constant`): CreativeScript v2, Emblema,
+Lorry, Malbolge, Piet, Shakespeare, Unsquare and Whitespace. Race a
+`subtree_ids` or `constant_span_test` fold on tables with a constant half
+or quarter, ship it where smaller, and drop the exception.
+
+## Unmeasured execution
+
+Befunge, Malbolge and Unary declare execution `unmeasured`. Replace each
+with a measured worst over the witnesses or a proved bound.
+
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
