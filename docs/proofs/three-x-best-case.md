@@ -179,4 +179,35 @@ inputs, giving the ten binding bits. With five or more essential inputs
 the payload costs at least 64 bits by itself, in addition to the eight
 input cursor bits.
 
-The exact workspace minimum beyond 116 inputs remains open.
+At 117 and 118 inputs the minima are 73 and 74 bits. For each
+four-essential-input table, subtract the lookup length from the tree
+length at four inputs. Grouping by the number of ones from 1 to 15,
+the maxima are 127, 174, 202, 227, 230, 230, 230, 227, 225, 220,
+211, 202, 180, 152 and 114. A lookup wins exactly when its difference
+exceeds $2(n-4)$. The cheapest surviving payload therefore costs 40
+bits at 117 and 41 at 118. On row zero the last-four-input tables
+`0110100110010110` and `0110100110011000` attain these floors plus
+six operand, ten binding and seventeen cursor bits. Five essential
+reads already require 64 payload bits, ten binding bits and the input
+cursor; with no ignored reads the payload alone suffices.
+
+At 119 through 205 inputs the minimum is
+$95+\operatorname{bl}(3n+114)+\operatorname{bl}(2n-1)$ bits.
+Use parity of the last five inputs with its all-zero entry changed to
+one. Its five-input tree and lookup have 531 and 129 characters.
+Padding therefore selects the lookup through 205. Row zero skips all
+guards. The 17 zeros and 15 threes cost 79 operand bits, the decoder
+adds six and the two bindings cost ten.
+
+No four-input lookup wins from 119 onward. With five essential reads
+and $j$ ones, the payload costs $96-j$ bits for $j<18$ and $64+j$
+otherwise. Only $j=17$ attains 79, and all such lookups have the
+witness length. Every other payload costs at least one extra bit.
+It can save at most one instruction-cursor bit: only the payload
+and decoder lengths vary, saving at most sixteen characters from
+$3n+114$. Skipping or entering a guard still costs at least six
+additional bits, and an ignored read forces ten binding bits.
+With six or more essential reads the payload alone costs at least
+128 bits, exceeding the witness throughout this interval.
+
+The exact workspace minimum beyond 205 inputs remains open.
