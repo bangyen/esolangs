@@ -161,4 +161,57 @@ substitution gives $2(D+3n)-1\ge L(C)$ and
 $D+n(3+\operatorname{bl}(D))\ge B(C)+6$.
 Both nonconstant layouts write memory and fall off images at least as
 long in cells as the constant, so they also pay both cursor peaks.
-Size and workspace beyond 64 inputs remain open.
+
+For $n\ge65$ the exact minimum source length is $\min(L(C),L(P_1))$.
+Here $P_1$ is a single packed word with its four selectors in the
+first four input slots. Use the first 16 dictionary digits, reversed
+and decoded, as the projected table: `1111011111110111`. This is
+nonconstant, costs literal 22, and padding its essential inputs to
+four recovers those same slots. At 50,000 inputs the constant costs
+813,030 characters and the single word costs 719,931.
+
+Every tree reads to $17+i$ instead of the constant's $3n+7$. Its
+fall-through addresses are larger. Sum the possible decimal-digit
+savings of the read destinations by powers of ten. The highest
+threshold costs at most $n$ digits and all lower thresholds together
+cost at most $(3n+7)/9$. The tree header alone has at least $n+17$
+cells, costing at least $2(n+17)$ characters counting one separator
+per cell. After paying for the read savings this covers the constant's
+twelve trailing cells: they cost at most
+$12(1+\mathrm{digits}(3n+9))+1$ including the negative sign.
+The inequality holds at 65 and at each later decimal-width jump;
+between jumps only the available allowance grows. Charging separators
+this way adds one to both complete lengths.
+
+For packed programs, read positions permute destination fields without
+changing total length. The fixed code and directory prices are
+nondecreasing as retained inputs are added, by the packed-price
+comparison above. Every word literal takes at least two digits, so
+one word at 22 attains the payload floor as well. If $P_1$ is shorter
+than the constant, its tree is longer, and it passes the early tree
+cutoff since even the packed dictionary exceeds that cutoff. The
+generator therefore emits the winning candidate.
+
+Constants also attain the exact workspace minimum above through
+10,911 inputs. In fact every tree meets the constant workspace floor
+for all $n\ge65$. Immediately after the reads, its $n$ distinct
+initially zero destination cells have each gained five bits. As for
+source length, sum the read-destination width savings over thresholds,
+now powers of two. Those below $n$ sum to less than $2n$. At most
+two others can contribute $n$ each since $3n+7<4n$. Thus the tree
+has more than $n$ bits left from the gains, plus at least $n$ bits
+of initial header. Together these cover $C$'s twelve trailing cells
+and its six gained bits: $12(b(3n+9)+1)+6\le2n$ for $n\ge65$,
+where $b$ is bit length. The entry decrement does not decrease the
+header cost, and both cursor floors still hold.
+
+For $65\le n\le10911$ the packed dictionary alone costs 98,332 bits.
+In the read block, $-1$ and the destination (at least 4) cost at least
+five bits per triple. The fall-through addresses are $65556+3i$ for
+$i=1,\ldots,n$. Adding these three terms gives at least $B(C)+6$
+throughout this range. The finite comparison needs only two running
+sums: add $b(65556+3n)$ to the packed sum and $b(3n)$ to the
+constant sum at each arity, then price the repeated operands and
+twelve-cell tail directly. At 10,912 the packed floor is 338,396
+memory bits against 338,406 for $C$. The exact workspace minimum
+beyond 10,911 remains open.
