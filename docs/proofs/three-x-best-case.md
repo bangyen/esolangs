@@ -338,12 +338,43 @@ workspace bits, so a workspace minimizer using a lookup has
 $m=O(\log(n+1))$ by comparison with the constant. Substitution gives
 a workspace floor of $2n/9-O(\log^2(n+1))$ bits.
 
-The 16-row groups sharpen the coefficient. Over all 16-row words and
-incoming states, body cost less the shorter of the two literal payload
-lengths has maximum 165 (subtract $16+\min(j,16-j)$). The levels
-above these blocks cost at most $2^m\sum_{h\ge5}(7+3h)/2^h
-=25\,2^m/16$. Thus body cost less payload is at most $190\,2^m/16$
-for $m\ge4$, including collapsed branches that omit blocks. Comparing
-against three characters per lookup read as before gives the stronger
-floor $32n/95-O(\log^2(n+1))$ bits. Trees and constants already meet
-this floor.
+For $n\ge37{,}749{,}720$, minimum workspace is at least
+$14n/29$ bits. Price the source and operand bits of each lookup entry
+together. Within a 256-row block let $k$ count the two-character
+entries. Its payload has length $L=256+k$ and costs $P=768-k$ bits.
+The generator uses one decoder for the whole table; globally there
+are at most $2^{m-1}+1$ two-character entries.
+
+Use the fixed-key group recurrence above through height eight. At each
+height the maximum body prices over all incoming states are 187, 387,
+787, 1587 and 3190 for heights four through eight. Let $C_j$ be the
+height-eight maximum at ones count $j$, including all outgoing states.
+The following maxima over $0\le k\le256$ give the block inequality
+$7(C_j-L)-29P\le762+\lambda(k-128)$ for either decoder.
+
+| Two-character entries | $j$ | $\lambda$ | $\max_k(7C_j-94\cdot256+22k-\lambda(k-128))$ |
+| --- | ---: | ---: | ---: |
+| Ones | $k$ | 11 | 762 |
+| Zeros | $256-k$ | 32 | 762 |
+
+For $B=2^{m-8}$ blocks, summing the last term adds at most 32, since
+the decoder is fixed and $\sum k\le128B+1$. Collapsed branches can
+omit block costs. Above the blocks, splits cost at most $|K_h|+6$
+at height $h$. Per block their sum is at most $19+3/64$: heights
+9–15 use 13-character keys, and from 16 onward the excess above 13
+is at most $3(h-15)$, weighted by $2^{8-h}$. This allowance also
+covers a projection or constant at an internal node.
+
+Beyond the three characters per physical read, the lookup guards
+emit at least $2^{m-1}-1=128B-1$ discard commands (sum half of each
+weight greater than one). Write $P_{\rm total}$ for all payload bits.
+A winning lookup therefore satisfies
+$$
+14n < 29P_{\rm total}
+ + [762+7(19+3/64-128)]B+32+7[m(23+3m)+10].
+$$
+The coefficient of $B$ is $-43/64$. The total correction is $-7102$
+at $m=23$; thereafter $B$ doubles while the positive terms grow by
+less than a factor of two. For $m\le22$ the earlier length comparison
+requires $2n<75{,}499{,}439$. The full payload is live before
+the first read, and trees and constants already cost at least $2n$.
