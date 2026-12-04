@@ -21,6 +21,10 @@ def test_constant_uses_one_empty_production_and_deletes_each_embedded_input(
 ) -> None:
     if n == 1 and bit == "0":
         _check_constants()
+    if n == 3 and bit == "0":
+        _check_diagram_terms()
+    if n == 8 and bit == "0":
+        _check_diagram_at_n14()
     table = bit * (1 << n)
     template = esolangs.generate("Cyclic tag", table)
     assert template.source == "," + "$" * n + bit
@@ -119,3 +123,84 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: its run appends only short early productions."""
     t = 1 << n
     assert worst_commands("Cyclic tag", n) >= sqrt(t) - 1
+
+
+def _diagram_runs(table: str):
+    """Yield (source, steps, written bits) of a forced tag diagram, every row."""
+    from esolangs.generation.projection import essential_inputs, read_at
+    from esolangs.generation.tag_diagram import TagDiagram
+    from esolangs.generation.template import layout_fragments
+    from esolangs.languages.cyclic_tag.generator import _INPUT
+    from esolangs.languages.cyclic_tag.interpreter import run
+    from tests.support.generator_support import measure_run
+
+    n = len(table).bit_length() - 1
+    used = essential_inputs(table, n)
+    plan = TagDiagram(n, used, read_at(table, used, n), _INPUT)
+    layout = layout_fragments((";".join(plan.productions()) + ",", *plan.queue()))
+    head, _, queue = layout.source.partition(",")
+    for row in range(1 << n):
+        bits = iter(f"{row:0{n}b}")
+        program = head + "," + "".join(c if c in "01" else next(bits) for c in queue)
+        steps, written = measure_run(_Machine(program, ScriptedIO()))
+        io = ScriptedIO()
+        run(program, io)
+        assert io.getvalue() == table[row], (n, row)
+        yield layout.source, steps, written.bits
+
+
+def _check_diagram_terms() -> None:
+    """K is every diagram's worst row; W bounds every row.
+
+    The second table ignores its last input, read at an empty phase.
+    """
+    from esolangs.languages.cyclic_tag.tests import formulas
+    from tests.support.witness_tables import mod3_narrow
+
+    for table in (mod3_narrow(5), "".join(c + c for c in mod3_narrow(4))):
+        runs = list(_diagram_runs(table))
+        source = runs[0][0]
+        assert (
+            max(steps for _, steps, _ in runs)
+            == (formulas.execution_terms(5, source)["K"])
+        )
+        assert (
+            max(bits for _, _, bits in runs)
+            <= (formulas.workspace_terms(5, source)["W"])
+        )
+    # Positive control: another route has no diagram terms.
+    plain = esolangs.generate("Cyclic tag", "0110").source
+    assert formulas.execution_terms(2, plain)["K"] == 0
+    assert formulas.workspace_terms(2, plain)["W"] == 0
+
+
+def _check_diagram_at_n14() -> None:
+    """Size 3P(m-1) + (2P-1)N' + 2N'' + 3m + 2 + 2N beats the blocks."""
+    from esolangs.generation.tag_diagram import TagDiagram
+    from esolangs.languages.cyclic_tag import generator
+    from esolangs.languages.cyclic_tag.interpreter import run
+    from esolangs.languages.cyclic_tag.tests import formulas
+    from tests.support.generator_support import measure_run
+    from tests.support.witness_tables import mod3_narrow
+
+    n = 14
+    table = mod3_narrow(n)
+    plan = TagDiagram(n, list(range(n)), table, generator._INPUT)
+    last = sum(depth == n - 1 for depth, _, _ in plan.halves)
+    inner, period = len(plan.halves) - last, plan.period
+    assert period == 3 * n + 2 + 2 * (inner + last)
+    size = 3 * period * (n - 1) + (2 * period - 1) * inner + 2 * last
+    size += 3 * n + 2 + 2 * (inner + last)
+    template = esolangs.generate("Cyclic tag", table)
+    assert len(template.source) == size
+    assert size < len(generator._blocks(n, list(range(n)), table).source)
+    k = formulas.execution_terms(n, template.source)["K"]
+    for row in (0, 1 << (n - 1), (1 << n) - 1):
+        bits = [row >> (n - 1 - i) & 1 for i in range(n)]
+        filled = esolangs.Language("Cyclic tag").instantiate(template, bits).source
+        steps, _ = measure_run(_Machine(filled, ScriptedIO()))
+        io = ScriptedIO()
+        run(filled, io)
+        assert io.getvalue() == table[row]
+        assert steps <= k
+    assert steps == k

@@ -34,40 +34,6 @@ and exact size and workspace minima through 64 inputs.
 [Line](proofs/line-sharing.md#best-case-bounds) has an exact execution minimum
 and exact area and workspace minima through three inputs.
 
-## Shared subtables
-
-Two generators give a narrow table, with at most three distinct
-subtables per input level and not symmetric, no saving over a random
-one. At n=8 narrow tables average at least 0.95x random, and grow at
-least 2.5x from n=6: Bitwise Cyclic Tag and Cyclic tag. For
-each, race a route that emits each distinct subtable once against the
-shipped build, ship it where it is smaller, and update the resource
-evidence in the same commit. Where the language cannot reach shared code
-in fewer cells than it saves, say why in the generator docstring.
-Bifunge's reduced diagram is the template: it cut narrow tables 77% at
-n=8, and 2D-Reverse's 64%, where a reversible grid joins paths only
-after tagging the spent input cell. /// names each shared subtable with
-a rewrite rule: -69% narrow, -53% random at n=8. Minsky Swap holds the
-node in a register and jumps from one cascade per input into + ladders:
--75% narrow at n=8. Tubes holds the subtable's id in memory, so each
-level merges back to one path: -59% area narrow at n=8. Eval stages each
-level group's subtable id beside the inputs and halves a list of child
-ids: -44% narrow at n=8. Backstroke keeps one router pair per subtable,
-each fetching its child's pair behind the next input: -75% narrow at
-n=8. Clockwise rebuilds each subtable's rank in the accumulator from one
-lane per child, zeroed before it merges: -83% area narrow at n=8. Bitwise Cyclic Tag and Cyclic tag shrink only symmetric tables (the
-counted route). On narrow tables their size grows exponentially:
-Cyclic tag 257-433 chars at n=8, 9,617-18,577 at n=14; Bitwise Cyclic Tag
-851-1,683 and 53,279-106,527. Phase is additive within a round, so sharing
-needs a round per level: input copies of length 0 mod P re-appended at the
-front, the node a phase slot. Unbuilt, it is estimated at P^2 chars for
-P >= 2n + 2N node slots (about 2x that for Bitwise Cyclic Tag). Levels
-share slots only for a level-independent automaton, which the counted
-route already covers, so N is the sum of level widths: P ~ 106 at n=14,
-~11,200 chars for Cyclic tag and ~22,400 for Bitwise Cyclic Tag. That
-loses at n=8 and is estimated to win from n~12 (Bitwise Cyclic Tag) and
-n~14 (Cyclic tag). Build it and race it there.
-
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds

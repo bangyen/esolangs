@@ -124,3 +124,18 @@ def uniform_word_cycle(n: int) -> str:
         )
     )
     return "".join(f"{word:0{width}b}" for word in words)
+
+
+def mod3_narrow(n: int) -> str:
+    """A level-dependent mod-3 counter: s <- 2s + x + d, answer s == 1.
+
+    Three subtables a level from the third and never symmetric past n = 2:
+    a narrow table whose levels share no node.
+    """
+    rows = []
+    for row in range(1 << n):
+        state = 0
+        for depth in range(n):
+            state = (2 * state + (row >> (n - 1 - depth) & 1) + depth) % 3
+        rows.append("1" if state == 1 else "0")
+    return "".join(rows)

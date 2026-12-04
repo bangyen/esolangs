@@ -16,9 +16,9 @@ production: the inputs are deleted unread, then the literal answer.
 From five essential inputs the shorter of that and :func:`_blocks` ships:
 the a = floor((m + 2)/3) high inputs pad to one of D = 2^a blocks, and the
 low ones delay its read so one of its B payload bits meets the only
-appending production.  The pointer passes one production a row, so a constant
-or repeated span has no subtree to fold or share: at n=8 a constant half or a
-repeated quarter costs 1.00x random.
+appending production.  The pointer passes one production a row, so neither
+folds a constant or repeated span.  :class:`TagDiagram` races both: one round
+a level keeps each level's distinct subtables once.
 
 Size:
     3T + 2n + 1 chars at most through n = 4.  Blocks take
@@ -26,12 +26,17 @@ Size:
     n + 3 + D + 2B steps in the worst case.
     Symmetric tables count set bits from two inputs: n=8 parity: 41 chars,
     n=8 and: 40 chars, n=16 and: 72 chars.
+    The shared diagram takes 3P(m-1) + (2P-1)N' + 2N'' + 3m + 2 + 2N with
+    P = 3m + 2 + 2N, N' inner and N'' last-level nodes over m essential
+    inputs: about P^2, under the blocks on narrow tables from n=14, in
+    L0 + 2 + mP + Pm(m-1)/2 steps for an L0-bit queue.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tag_diagram import TagDiagram
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -99,8 +104,16 @@ def _layout(truth_table: str) -> TemplateLayout:
     used = essential_inputs(truth_table, n)
     if len(used) < 2:
         return direct
-    blocks = _blocks(n, used, read_at(truth_table, used, n))
-    return min(direct, blocks, key=lambda layout: len(layout.source))
+    projected = read_at(truth_table, used, n)
+    best = min(
+        direct, _blocks(n, used, projected), key=lambda layout: len(layout.source)
+    )
+    plan = TagDiagram(n, used, projected, _INPUT)
+    # Productions, one separator fewer, the comma and the queue.
+    if plan.rule_bits() + plan.period + plan.queue_bits() < len(best.source):
+        rules = ";".join(plan.productions())
+        return layout_fragments((rules + ",", *plan.queue()))
+    return best
 
 
 def _direct(truth_table: str, n: int) -> TemplateLayout:

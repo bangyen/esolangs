@@ -11,22 +11,27 @@ so no indexed row cascades; a 0 answer is inert and the next delete eats it.
 Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
 Emission is ``program,data``; the count and why a cell needs seven characters:
 ``docs/proofs/index.md``.  The walk reaches a row by eating every cell
-before it, so a constant or repeated span has no subtree to fold or share:
-at n=8 a constant half or a repeated quarter costs 1.00x random.
+before it, so it folds no constant or repeated span; the shared tag
+diagram (:class:`TagDiagram`), compiled one ``1c`` a bit and a ``0`` a
+production, races it.
 
 Size:
     Theta(T) chars, 13/2 per row, independent of the table's values;
     n=10 random 1847: 6,679 chars, n=12 random 1847: 26,651 chars.
     Symmetric tables count set bits from three inputs: n=8 parity: 132 chars,
     n=8 and: 132 chars.
+    The compiled diagram is twice the tag productions plus P, under
+    13T/2 on narrow tables from n=12; every tag step runs its production's
+    commands, so it takes up to ceil(S/P) passes over the program.
 """
 
 from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tag_diagram import TagDiagram
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -72,9 +77,26 @@ def _layout(truth_table: str) -> TemplateLayout:
         (f"{reads}1{_SENTINEL}0{rows},", *(_INPUT,) * n, _SENTINEL)
     )
     # Counting costs a fixed 9 characters more, so it loses only below n=3.
+    best = positional
     if counted is not None and len(counted.source) < len(positional.source):
-        return counted
-    return positional
+        best = counted
+    used = essential_inputs(truth_table, n)
+    if len(used) < 2:
+        return best
+    plan = TagDiagram(n, used, read_at(truth_table, used, n), _INPUT)
+    # A ``1`` per production bit, a closing ``0`` each, the comma and queue.
+    size = 2 * plan.rule_bits() + plan.period + 1 + plan.queue_bits()
+    if size < len(best.source):
+        return _compiled(plan)
+    return best
+
+
+def _compiled(plan: TagDiagram) -> TemplateLayout:
+    """Compile the tag diagram: ``1c`` a production bit, then ``0``."""
+    rules = "".join(
+        "".join("1" + bit for bit in rule) + "0" for rule in plan.productions()
+    )
+    return layout_fragments((rules + ",", *plan.queue()))
 
 
 def bitwise_cyclic_tag_request(request: GenerationRequest) -> TemplateLayout:
