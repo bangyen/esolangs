@@ -12,7 +12,10 @@ from esolangs import run as execute
 from esolangs.languages.brainif import generator as boolean
 from esolangs.languages.brainif._linear import _Strip
 from esolangs.languages.brainif.generator import _brainif_tree
-from esolangs.languages.brainif.tests.resource_witnesses import larger_size_witness
+from esolangs.languages.brainif.tests.resource_witnesses import (
+    larger_size_witness,
+    size_witness,
+)
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -394,7 +397,14 @@ def test_exhaustive_four_input_size() -> None:
     ],
 )
 def test_larger_size_witness_runs(n: int) -> None:
-    table = larger_size_witness(n)
+    table = size_witness(n)
+    if n >= 8:
+        from esolangs.languages.brainif.tests.formulas import scaling_terms
+
+        assert (
+            len(boolean._brainif_dag(larger_size_witness(n)))
+            == scaling_terms(n, "")["S"]
+        )
     program = esolangs.generate("BrainIf", table)
     assert check_size_bound("BrainIf", n, table, program)
     assert _evaluate("BrainIf", program, inputs=n, max_rows=1 << n) == table

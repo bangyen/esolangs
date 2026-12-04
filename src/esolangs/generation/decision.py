@@ -8,6 +8,32 @@ from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import _LEAF_BITS, _parent_row
 
 
+def bank_bits(n: int) -> tuple[int, int]:
+    """Return selector and suffix widths for a table with at least six inputs."""
+    suffix = n.bit_length() - 1
+    while (1 << suffix) + 2 * suffix > n + 1:
+        suffix -= 1
+    # At six and seven inputs two flags keep the setup smaller than the tree.
+    return min(3, max(1, n - 6)), suffix
+
+
+def ordered_address_digits(count: int, address: Callable[[int], int]) -> int:
+    """Sum decimal widths over an increasing sequence of positive addresses."""
+    total = count
+    cut = 10
+    while cut <= address(count - 1):
+        low, high = 0, count
+        while low < high:
+            mid = (low + high) // 2
+            if address(mid) < cut:
+                low = mid + 1
+            else:
+                high = mid
+        total += count - low
+        cut *= 10
+    return total
+
+
 def saturated_residual_levels(n: int) -> int:
     """Count terminal-side internal levels whose subtables fit their positions."""
     if n <= 1:

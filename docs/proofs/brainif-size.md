@@ -1,4 +1,6 @@
-# BrainIf source size at eighteen through twenty-five inputs
+# BrainIf residual DAG size at eighteen through twenty-five inputs
+
+The default generator also considers the [suffix-word layout](brainif-banks.md) from eight inputs.
 
 The upper layers have at most $2P-1$ nodes down through sixteen-row
 blocks, where $P=16384$. The eight-, four- and two-row layers add at

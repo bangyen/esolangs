@@ -5,7 +5,8 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact worst-case resource bounds
 
-Close the last scaling bound still labelled `at most`.
+Close the execution and workspace bounds still labelled `at most` for
+Kiss, Hot, 1-866-025-4037 and Yayimhere-like esolang II.
 
 For each open row, prove the maximum across its stated arity range and
 run a witness that attains it in each regime.

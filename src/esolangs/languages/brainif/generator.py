@@ -1,14 +1,15 @@
 """BrainIf Boolean program generator: guarded gotos over input cells.
 
 Each input is read and tested with guarded commands; the residual DAG shares
-equal cofactors. Width requests retain the tree or
+equal cofactors. From eight inputs, a competing layout stores a selector and
+shares suffix words. Width requests retain the tree or
 linear spatial lookup, which stores the table one cell an entry and walks
 to the selected one, its widest levels by loop.
 Whole constants use one read chain and only their own output tail.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,645 chars, n=10 random 1847:
-    12,424 chars; n=8 or: 615 chars. Constants: 28n+770 chars for zero,
+    9,427 chars; n=8 or: 615 chars. Constants: 28n+770 chars for zero,
     28n+11 for one;
     n=8 zero: 994 chars.
 
@@ -21,12 +22,18 @@ Decisions:
 from itertools import count, pairwise
 from typing import NamedTuple
 
-from esolangs.generation.decision import decision_layers, fold_subtables
+from esolangs.generation.decision import (
+    DecisionLayers,
+    bank_bits,
+    decision_layers,
+    fold_subtables,
+)
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.brainif._assembly import _climb, _Lines, _resolve
+from esolangs.languages.brainif._banks import bank_program
 from esolangs.languages.brainif._linear import _brainif_linear
 from esolangs.runtime._program import Program
 
@@ -66,7 +73,13 @@ def brainif(truth_table: str, width: int | None = None) -> str:
             # Two-digit output jumps overflow a narrow width; zero jumps are shorter.
             return _brainif_zero_jumps(truth_table)
         return plain
-    return _brainif_dag(truth_table)
+    dag = _brainif_dag(truth_table)
+    if n >= 8:
+        selector, suffix = bank_bits(n)
+        # Each top-word reference alone takes at least twelve characters.
+        if len(dag) > 12 * (len(truth_table) >> suffix):
+            return min(dag, bank_program(truth_table, selector, suffix), key=len)
+    return dag
 
 
 def _zero_jump_tree(
@@ -154,11 +167,19 @@ def _brainif_dag(table: str) -> str:
     )
     if not or_family and trailing:
         projected = read_at(table, kept, n)
-    diagram = decision_layers(projected)
-    layers = diagram.children[::-1]
     # Layer ``depth`` reads kept input ``kept[-1 - depth]``, after the
     # dropped ones between it and the kept input before it.
     skips = [b - a - 1 for a, b in pairwise([-1, *kept])][::-1]
+    return _dag_source(
+        decision_layers(projected), skips, or_family=or_family, trailing=trailing
+    )
+
+
+def _dag_source(
+    diagram: DecisionLayers, skips: list[int], *, or_family: bool, trailing: int
+) -> str:
+    """Place a DAG's read blocks and guarded fallthroughs."""
+    layers = diagram.children[::-1]
     top = len(layers) - 1
 
     def name(depth: int, node: int) -> str:

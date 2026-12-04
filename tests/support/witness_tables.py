@@ -2,6 +2,7 @@
 
 import random
 
+from esolangs.generation.decision import saturated_residual_levels
 from scripts.docs.evidence import dense as dense
 
 
@@ -104,3 +105,22 @@ def indexed_octets(n: int) -> list[int]:
             v >>= 1
         blocks.append(alphabet[rank ^ 1])
     return blocks
+
+
+def uniform_word_cycle(n: int) -> str:
+    """Cover each suffix word equally with distinct ordered pairs above it."""
+    height = saturated_residual_levels(n)
+    width = 1 << height
+    alphabet = 1 << width
+    pairs = 1 << (n - height - 1)
+    words = (
+        iter(range(alphabet))
+        if pairs == alphabet // 2
+        else (
+            word
+            for shift in range(1, pairs // alphabet + 1)
+            for i in range(alphabet)
+            for word in (i, (i + shift) % alphabet)
+        )
+    )
+    return "".join(f"{word:0{width}b}" for word in words)

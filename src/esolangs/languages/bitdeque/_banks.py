@@ -5,17 +5,9 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 
+from esolangs.generation.decision import bank_bits as bank_bits
 from esolangs.generation.template import InputSlot, TemplateToken
 from esolangs.runtime.memory import format_integer
-
-
-def bank_bits(n: int) -> tuple[int, int]:
-    """Return selector and suffix widths for a table with at least six inputs."""
-    suffix = n.bit_length() - 1
-    while (1 << suffix) + 2 * suffix > n + 1:
-        suffix -= 1
-    # At six and seven inputs two flags keep the setup smaller than the tree.
-    return min(3, max(1, n - 6)), suffix
 
 
 def _leaf_commands(rank: int) -> int:

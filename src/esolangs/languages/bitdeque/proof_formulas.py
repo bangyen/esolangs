@@ -1,9 +1,11 @@
 """Written-workspace bounds, including post-halt finalization."""
 
-from collections.abc import Callable
 from functools import partial
 
-from esolangs.generation.decision import saturated_residual_levels
+from esolangs.generation.decision import (
+    ordered_address_digits,
+    saturated_residual_levels,
+)
 from esolangs.languages.bitdeque._banks import Banks, bank_bits, entry_ops, selector_ops
 
 
@@ -29,22 +31,6 @@ def full_layout(n: int) -> Banks:
     return Banks(n, n, selector, suffix, blocks)
 
 
-def _digit_sum(count: int, address: Callable[[int], int]) -> int:
-    total = count
-    cut = 10
-    while cut <= address(count - 1):
-        low, high = 0, count
-        while low < high:
-            mid = (low + high) // 2
-            if address(mid) < cut:
-                low = mid + 1
-            else:
-                high = mid
-        total += count - low
-        cut *= 10
-    return total
-
-
 def _right(layout: Banks, depth: int, rank: int) -> int:
     return layout.prefix_address(depth + 1, 2 * rank + 1)
 
@@ -63,11 +49,13 @@ def bank_price(n: int) -> int:
         halves = 1 << (1 << (level - 1))
         words = halves**2
         total += 21 * halves + 25 * (words - halves) + (2 * halves - 1) * child_digits
-        child_digits = _digit_sum(words, partial(_address, start))
+        child_digits = ordered_address_digits(words, partial(_address, start))
         start += 4 * words
     for depth in range(layout.height):
         forks = 1 << depth
-        total += 12 * forks + _digit_sum(forks, partial(_right, layout, depth))
+        total += 12 * forks + ordered_address_digits(
+            forks, partial(_right, layout, depth)
+        )
     entries = 1 << (n - layout.suffix)
     alphabet = 1 << (1 << layout.suffix)
     return total + 10 * entries + (entries // alphabet) * child_digits
