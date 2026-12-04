@@ -3,17 +3,6 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Exact worst-case resource bounds
-
-Close the execution and workspace bounds still labelled `at most` for
-Yayimhere-like esolang II.
-
-For each open row, prove the maximum across its stated arity range and
-run a witness that attains it in each regime.
-
-Track results in the [generator ledger](proofs/index.md#generator-ledger).
-Update the owning `language.toml` and run `just docs` as each proof lands.
-
 ## Shared subtables
 
 Nine generators give a narrow table, with at most three distinct subtables

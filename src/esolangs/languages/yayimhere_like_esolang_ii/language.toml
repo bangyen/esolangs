@@ -13,7 +13,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1819
+size = 1009
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -56,7 +56,20 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A symmetric table instead let-binds one node per level and set count"
+definitions = ["P = [workspace maximum by arity](yayimhere-profile.md#workspace)"]
+qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md)"
+
+[ablations.profile_list]
+kind = "measurement"
+witness = { arity = 4, rule = "parity" }
+source = { value = 1009, unit = "chars" }
+rows = [0, 5, 10, 15]
+budget = 15
+band = "fast"
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "Each one advances an R pair. Literal i and r select different output arms at equal source cost. Four-input parity fell from 1819 to 1009 characters."
 
 [resource_evidence]
 version = 2
@@ -72,7 +85,7 @@ witnesses = "esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witness
 # or reversal. A plain pair beats 34+M[h-1] and 497+2M[h-2].
 cases = [
     { through = 1, expression = "691" },
-    # 0110 and 1001 count as whole tables, so n=2 peaks at 0100's 1125;
+    # 0110 and 1001 use lists as whole tables; n=2 peaks at 0100's 1125;
     # as height-two subtrees they still reach 1447 from n=3.
     { through = 2, expression = "1125" },
     { expression = "2708*2^(n-3)-67" },
@@ -84,79 +97,31 @@ unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.execution]
-# The wrapper costs one step. Starting with pair, input and opaque junk,
-# each fragment restores that argument shape at its selected child.
-# Skip costs 54; plain at most 139; crossed at most 774 for two bits.
-# A crossed pair needs a nonconstant grandchild, leaving at least one
-# bit. On all ones, 11 selects the repeated first grandchild, so every
-# crossed pair, remaining plain node and the 15242-step 0 leaf attain peak:
-# 15243+139n+496floor((n-1)/2), which is n=1's maximum.
-# A counted program (every symmetric table from n=2) runs 3 wrapper steps,
-# 48 for the root, one cost per let-bound level, then per decision a node
-# 264+15b (274+15b before a leaf) less 14 if its children bind in reverse
-# and 14 more before a skip, a skip 96 (120 before a leaf), and the leaf:
-# 15178 for 0, 15077 for 1. Level d's m values cost 23m - 11 skips + 12 per
-# later value a name passes (C), 85 per later value using it (S), and 14 per
-# outer name routed through an inner one (PL). These decompose every row
-# at n<=6 and every level at n<=9 exactly. Each value after a level's first
-# introduces at most one name, so V sums proof_formulas' level bound, and
-# 279 per decision and the 0 leaf give the rest; it tops the tree since
-# each level adds at least 272. Maxima for n=2..6 are exhaustive.
 cases = [
     { through = 1, expression = "15382" },
-    { through = 2, expression = "16013" },
-    { through = 3, expression = "16600" },
-    { through = 4, expression = "17391" },
-    { through = 5, expression = "18384" },
-    { through = 6, expression = "19649" },
-    { expression = "15239+279n+V" },
+    { expression = "15275+467n" },
 ]
-source_terms = { names = ["V"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤6" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# Four initial nodes, <=31 per skip, <=70 per plain node, <=393 per
-# crossed pair and <=7705 per leaf. Crossed pairs leave one input.
-# Application and repeat nodes store two addresses. Excluding addresses
-# and input indices, the initial graph costs 195 bits. A leaf costs at
-# most 14798 addresses + 81491 bits, a plain node 136 + 795, a crossed
-# pair 778 + 3867. A skip is cheaper. Charge 15 more addresses for head,
-# tail and arguments. Empty force frames cost zero. Input indices 0..n
-# use (n+1)bl(n)-2^bl(n)+2 bits; n input bytes hold one bit apiece.
-# The all-ones crossed path in a left subtree beside a maximum-size
-# right subtree places its fragment addresses above the right subtree
-# in reverse parse order, giving 389n^2+n log2(n)+O(n) bits.
-# At n=2 0110 and 1001 count, so 0110's 253571 is the maximum. Counted
-# programs stay below the other maxima through n=6 (exhaustive) and
-# are bounded by Q: their allocations decompose like their steps
-# (14 applications per value, 6 per C, 43 per S, 7 per PL), so Q charges
-# full-width addresses to that allocation bound (proof_formulas).
-cases = [
-    { through = 1, expression = "240169" },
-    { through = 2, expression = "253571" },
-    { through = 3, expression = "272669" },
-    { through = 4, expression = "289391" },
-    { through = 5, expression = "312548" },
-    { through = 6, expression = "330321" },
-    { expression = "max(P,Q)" },
-]
-source_terms = { names = ["P", "Q"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
+expression = "P"
+source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, exact n≤6" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. List at two inputs, tree otherwise" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 15963, "1" = 15963, "2" = 15963, "3" = 15963, "4" = 16146, "5" = 16146, "6" = 16329, "7" = 16243 }, source_units = 1235 }
+"00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }
 "00001100" = { commands_by_row = { "0" = 15475, "1" = 15475, "2" = 15475, "3" = 15475, "4" = 15459, "5" = 15459, "6" = 15575, "7" = 15575 }, source_units = 1227 }
 "00110110" = { commands_by_row = { "0" = 15545, "1" = 15545, "2" = 15459, "3" = 15459, "4" = 15630, "5" = 15544, "6" = 15544, "7" = 15660 }, source_units = 2275 }
-"0110" = { commands_by_row = { "0" = 15997, "1" = 15911, "2" = 15897, "3" = 16013 }, source_units = 1107 }
-"01101001" = { commands_by_row = { "0" = 16491, "1" = 16405, "2" = 16391, "3" = 16507, "4" = 16377, "5" = 16493, "6" = 16507, "7" = 16421 }, source_units = 1463 }
-"0110100110010110" = { commands_by_row = { "0" = 16985, "1" = 16899, "2" = 16885, "3" = 17001, "4" = 16871, "5" = 16987, "6" = 17001, "7" = 16915, "8" = 16857, "9" = 16973, "10" = 16987, "11" = 16901, "12" = 17001, "13" = 16915, "14" = 16901, "15" = 17017 }, source_units = 1819 }
+"0110" = { commands_by_row = { "0" = 15927, "1" = 15969, "2" = 15969, "3" = 16209 }, source_units = 945 }
+"01101001" = { commands_by_row = { "0" = 16253, "1" = 16295, "2" = 16295, "3" = 16535, "4" = 16295, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }
+"0110100110010110" = { commands_by_row = { "0" = 16579, "1" = 16621, "2" = 16621, "3" = 16861, "4" = 16621, "5" = 16861, "6" = 16861, "7" = 16903, "8" = 16621, "9" = 16861, "10" = 16861, "11" = 16903, "12" = 16861, "13" = 16903, "14" = 16903, "15" = 17143 }, source_units = 1009 }
 "1101001101101101" = { commands_by_row = { "0" = 15568, "1" = 15568, "2" = 15754, "3" = 15668, "4" = 15684, "5" = 15684, "6" = 15598, "7" = 15598, "8" = 15754, "9" = 15668, "10" = 15668, "11" = 15784, "12" = 15598, "13" = 15598, "14" = 15784, "15" = 15698 }, source_units = 4575 }
-"11111110" = { commands_by_row = { "0" = 15862, "1" = 15862, "2" = 15862, "3" = 15862, "4" = 16045, "5" = 16045, "6" = 16228, "7" = 16344 }, source_units = 1235 }
+"11111110" = { commands_by_row = { "0" = 16154, "1" = 16295, "2" = 16295, "3" = 16436, "4" = 16295, "5" = 16436, "6" = 16436, "7" = 16676 }, source_units = 977 }

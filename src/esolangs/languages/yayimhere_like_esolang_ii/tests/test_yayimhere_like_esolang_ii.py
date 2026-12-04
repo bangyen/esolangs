@@ -311,13 +311,11 @@ def test_small_workspace_maxima(n: int, bits: str) -> None:
     assert meter.bits == workspace_terms(n, source)["P"]
 
 
-def test_counted_bounds_cover_their_slowest_eight_input_row() -> None:
-    """The n=8 counted row that outgrew the tree's workspace maximum."""
+def test_eight_input_list_replaces_the_oversized_shared_levels() -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import (
         yayimhere_like_esolang_ii,
     )
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        execution_terms,
         workspace_terms,
     )
     from scripts.benchmark import WrittenState
@@ -333,7 +331,57 @@ def test_counted_bounds_cover_their_slowest_eight_input_row() -> None:
         machine.step()
         steps += 1
         meter.sample(machine.workspace_snapshot())
-    terms = workspace_terms(8, source)
+    assert len(source) == 32 * 8 + 881
     assert io.getvalue() == "1"
-    assert steps <= 15239 + 279 * 8 + execution_terms(8, source)["V"]
-    assert terms["P"] < meter.bits == 399053 <= terms["Q"]
+    assert io.progress() == 8
+    assert steps == 15275 + 326 * 8 + 141 * 7 - 99
+    assert meter.bits < workspace_terms(8, source)["P"]
+
+
+def test_list_fragments_compose_with_opaque_arguments() -> None:
+    from collections import Counter
+
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+
+    def run(machine, steps, stop, apps, others):
+        start = len(machine._nodes)
+        for _ in range(steps):
+            assert len(machine._args) <= 12
+            assert not any(machine._force)
+            assert machine._nodes[machine._head].op not in ("m", "y")
+            machine.step()
+        assert machine._nodes[machine._head].op == stop
+        counts = Counter(node.op for node in machine._nodes[start:])
+        assert counts.pop("^", 0) == apps
+        assert sum(counts.values()) == others
+
+    for reader, steps, apps in ((g._ITERATE, 55, 29), (g._T, 15, 6)):
+        code = "".join(g._tokens(g._app(reader, "y", "m")))
+        machine = _Machine(code, ScriptedIO(""))
+        run(machine, steps, "m", apps, 0)
+        machine._head = machine._args.pop()
+        run(machine, 3 if reader == g._ITERATE else 0, "y", 0, 0)
+        if reader == g._ITERATE:
+            assert machine._nodes[machine._args[-1]].op == "m"
+
+    for bit in (0, 1):
+        data = g._app("r", "a", g._app("r", "y"))
+        code = "".join(g._tokens(g._app(g._LIST_STEP, "m", data, "i")))
+        machine = _Machine(code, ScriptedIO(chr(bit)))
+        cursor = machine._nodes[machine._nodes[machine._head].first].second
+        tail = machine._nodes[machine._nodes[cursor].second].second
+        run(machine, 272 + 141 * bit, "m", 132 + 70 * bit, 3 + bit)
+        pair, stream, _junk, selected = machine._args
+        assert selected == (tail if bit else cursor)
+        assert pair == machine._pair
+        assert machine._nodes[stream].op == "input"
+        assert machine._nodes[stream].payload == 1
+
+    for bit, literal in enumerate(("i", "r")):
+        data = g._app("r", literal, g._app("r", "y"))
+        code = "".join(g._tokens(g._app(g._LIST_DONE, data, "y")))
+        io = ScriptedIO("")
+        machine = _Machine(code, io)
+        run(machine, 15317 - 99 * bit, "count", 7435 - 35 * bit, 306 + bit)
+        assert io.getvalue() == str(bit)
+        assert machine.halted

@@ -1,66 +1,14 @@
-"""Workspace terms for the lazy selector graph."""
+"""Workspace maxima for the lazy selector graph."""
 
 
-def workspace_terms(n: int, source: str) -> dict[str, int]:
-    """Return the tree's all-table maximum P and the counted bound Q.
-
-    Both are used from seven inputs.
-    """
-    counted = _counted_workspace(n, len(source))
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Price the finite peaks, then the two-zero and maximum-crossing paths."""
     if n <= 6:
-        tree = (240169, 258009, 272669, 289391, 312548, 330321)[n - 1]
-        return {"P": tree, "Q": counted}
+        return {"P": (240169, 259568, 272669, 289391, 312548, 330321)[n - 1]}
     maximum = _two_zero_maximum(n, (n - 3) // 2)
     if n % 2 == 0:
         maximum = max(maximum, _even_maximum(n))
-    return {"P": maximum, "Q": counted}
-
-
-def _counted_widths(n: int) -> list[int]:
-    """Bound the values at each let-bound level d = 2..n of a counted program.
-
-    Level d's values are the distinct length n-d+2 profile slices: at most
-    d, and at most 2^(n-d+2).
-    """
-    return [min(d, 1 << (n - d + 2)) for d in range(2, n + 1)]
-
-
-def _counted_level(m: int, value: int, carry: int, share: int, route: int) -> int:
-    """Bound one let-bound level's cost from its m values.
-
-    A level costs value*m, less per skip, plus carry for each later value a
-    name passes (C), share for each later value that also uses it (S), and
-    route for each outer name routed through an inner one's combinator
-    (PL).  Each value after the first introduces at most one new name, so
-    name i first occurs at value i-1 or later and at most m+1 names exist:
-    C+S <= 2(m-1)+(m-1)(m-2)/2, S <= 2m-2 and PL <= m(m+1)(m+2)/6.
-    """
-    passes = 2 * (m - 1) + (m - 1) * (m - 2) // 2
-    pairs = m * (m + 1) * (m + 2) // 6
-    return value * m + carry * passes + (share - carry) * (2 * m - 2) + route * pairs
-
-
-def execution_terms(n: int, _: str) -> dict[str, int]:
-    """Return V, the let-bound levels' step bound for a counted program."""
-    return {"V": sum(_counted_level(m, 23, 12, 85, 14) for m in _counted_widths(n))}
-
-
-def _counted_workspace(n: int, length: int) -> int:
-    """Bound a counted program's workspace, every address at full width.
-
-    Application nodes: 28 for the root, the levels, at most 135 per inner
-    decision and 141 for the last, and 7365 for a leaf.  Other nodes: one,
-    at most four per decision and 306 for a leaf.  An application costs
-    9 bits besides its addresses, another node at most 57.  The argument
-    stack holds at most 10 more addresses than the widest level has names.
-    """
-    apps = 28 + sum(_counted_level(m, 14, 6, 43, 7) for m in _counted_widths(n))
-    apps += 135 * (n - 1) + 141 + 7365
-    others = 4 * n + 307
-    width = (length + 3 + apps + others).bit_length()
-    widest = max(min(d + 1, 1 << (n - d + 1)) for d in range(n + 1))
-    graph = apps * (9 + 2 * width) + others * (57 + 2 * width) + 196
-    return graph + (12 + widest) * width + n + 9
+    return {"P": maximum}
 
 
 def _even_maximum(n: int) -> int:
