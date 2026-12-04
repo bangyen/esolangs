@@ -124,3 +124,41 @@ next address covers that potential extra bit. An ignored ASCII input can
 temporarily add five scratch bits, cleared by the next guard and covered
 by the word address. The PC and input cursor reach their final widths on
 every row.
+
+## Best-case bounds
+
+Either constant takes exactly $n+3$ commands on every row: $n$ reads,
+one print, a jump and the terminal decrement. Every nonconstant tree and
+packed lookup also executes an entry jump, all reads, a print and the
+terminal decrement. This proves the command minimum for every $n$.
+
+Through 64 inputs the same constants minimize characters and written bits.
+Let $d=3n+6$. Form the cell sequence $C$ from the triples
+$(-1,d+1,3i+3)$ for $0\le i<n$, followed by
+$(-2,d,d-3,d+2,d+2,d+3,48,0,0,d,d,d+3)$.
+For a sequence $X$, let $L(X)$ count its decimal characters including
+single separators, and $B(X)$ sum its magnitude bit lengths (one for
+zero) plus one per negative sign. The minima are $L(C)$ characters and
+$B(C)+6+\operatorname{bl}(d+6)+\operatorname{bl}(n)$ bits.
+The shared scratch changes from zero to an ASCII bit, gaining five bits.
+The jump changes a zero to $-1$, gaining one more. The terminal decrement
+preserves the digit's width. The instruction and input cursors peak at
+the image length and $n$.
+
+The following finite comparisons use only the layout at each arity.
+For $1\le n\le64$, take the single-selector tree built by
+`_CodeBuilder("01", n, [0])`. Keep its prefix through the preamble
+(the first `builder.code + 3*n + 9` cells), replacing the two END
+operands at indices 8 and 14 by zero. For this prefix $P$,
+$L(P)\ge L(C)$ and $B(P)\ge B(C)+6$ throughout the range.
+Every nonconstant tree contains that header and read block, one or more
+selector decrements and the two loop controls. Retaining only the first
+selector decrement gives operands at least as wide as in $P$.
+
+For $8\le n\le64$ the packed image has $D=2^w+w-1$ dictionary cells
+and $3n$ read operands. Each read's third operand exceeds $D$. Direct
+substitution gives $2(D+3n)-1\ge L(C)$ and
+$D+n(3+\operatorname{bl}(D))\ge B(C)+6$.
+Both nonconstant layouts write memory and fall off images at least as
+long in cells as the constant, so they also pay both cursor peaks.
+Size and workspace beyond 64 inputs remain open.

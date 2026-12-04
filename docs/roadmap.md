@@ -21,6 +21,8 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 Its workspace minimum remains open beyond six inputs.
 [Qrain](proofs/qrain-best-case.md) has exact size and execution minima and
 an open workspace minimum beyond three inputs.
+[Decleq](proofs/decleq-size.md#best-case-bounds) has an exact execution minimum
+and exact size and workspace minima through 64 inputs.
 
 ## Shared subtables
 
