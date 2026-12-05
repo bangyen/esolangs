@@ -561,11 +561,53 @@ layouts lose the length race throughout. Sixteen words already
 cost at least $F_8+122$ by direct layout pricing, and the constant
 and tree floors exceed $F_8+82$ throughout.
 
+For a lower bound at smaller arities, pool both nonconstant two-bit
+patterns. Optionally include the four-bit patterns with exactly one
+one, or all fourteen nonconstant four-bit patterns. Charge each
+pooled pattern once at its full price $30-5H$, where $H$ is
+its number of constant halves. For each literal, sum the unpooled
+pattern prices within that word, deducting eleven when the first
+occurrence is on a one edge, then subtract its decimal digit count.
+Ignoring overlap between words only increases this score.
+
+Let $A_b$ be the largest such word score at bit charge
+$b=\operatorname{bitlength}(v)-5$. Starting with $D_0(p)=0$, take
+$D_{i+1}(p)=\max_{0\le b\le p}(D_i(p-b)+A_b)$ over represented
+charges. Add the pooled prices and 373 to $D_8(p)$: the root and
+the two, four and eight aligned slices down to width sixteen cost
+at most $30+49+98+196$. The ceiling excludes all tables with total
+charge at most $p$ when it falls below the winning threshold.
+
+| Inputs | Four-bit patterns pooled | Excluded charge $p$ | Score ceiling | Winning threshold |
+| ---: | ---: | ---: | ---: | ---: |
+| 25,750 | All | 47 | 1113 | 1117 |
+| 25,751 | All | 43 | 1109 | 1113 |
+| 25,754 | All | 29 | 1093 | 1094 |
+| 25,760 | Single one | 19 | 1048 | 1056 |
+| 25,765 | Single one | 17 | 1021 | 1022 |
+| 25,770 | None | 15 | 993 | 995 |
+| 25,776 | None | 13 | 954 | 957 |
+| 25,782 | None | 11 | 915 | 919 |
+| 25,786 | None | 9 | 876 | 889 |
+| 25,790 | None | 8 | 865 | 866 |
+
+Each exclusion extends back to 25,750 by the read-length increments.
+
 The following tables lower the upper bound further. Each wins from
 the listed arity through 25,812. The peak is measured at its first win.
 
 | First inputs | Extra bits over $F_8$ | Peak bits | Literals in table order |
 | ---: | ---: | ---: | --- |
+| 25,751 | 74 | 669,665 | 5054, 12837, 8889, 4101, 9370, 27076, 6194, 3630 |
+| 25,754 | 58 | 669,718 | 114, 46588, 6218, 43079, 881, 454, 1541, 61854 |
+| 25,760 | 42 | 669,840 | 241, 4048, 985, 1390, 674, 1949, 494, 1381 |
+| 25,765 | 36 | 669,949 | 161, 7996, 432, 226, 10462, 209, 645, 35 |
+| 25,770 | 28 | 670,056 | 638, 27, 416, 35, 353, 1941, 241, 805 |
+| 25,774 | 23 | 670,143 | 496, 27, 677, 217, 28, 98, 480, 710 |
+| 25,776 | 21 | 670,187 | 249, 1510, 112, 27, 29, 218, 966, 113 |
+| 25,780 | 18 | 670,276 | 224, 28, 345, 98, 35, 422, 400, 27 |
+| 25,782 | 16 | 670,320 | 209, 121, 27, 472, 98, 454, 28, 35 |
+| 25,786 | 13 | 670,409 | 29, 98, 121, 416, 241, 27, 28, 112 |
 | 25,790 | 12 | 670,500 | 29, 27, 241, 98, 121, 28, 470, 35 |
 | 25,792 | 11 | 670,545 | 249, 28, 27, 29, 98, 454, 113, 26 |
 | 25,794 | 10 | 670,590 | 28, 26, 98, 29, 27, 472, 121, 81 |
