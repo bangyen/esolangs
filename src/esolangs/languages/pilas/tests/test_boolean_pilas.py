@@ -16,9 +16,10 @@ def test_every_row_prints_its_answer() -> None:
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
+            _check_shared_route()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 23738
+            assert three_input_corpus_size("Pilas") == 19914
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -78,3 +79,37 @@ def _check_constants() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= 3 * n + 24
+
+
+def _check_shared_route() -> None:
+    """The shared route answers, its bounds are exact, and each move counts."""
+    from esolangs.languages.pilas.shared import shared_bounds, shared_pilas
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow
+
+    table = mod3_narrow(16)
+    program = esolangs.generate("Pilas", table).source
+    assert program == shared_pilas(table)
+    assert len(program) == 557
+    for row in range(0, 1 << 16, 1021):
+        stdin = esolangs.encode_inputs("Pilas", list(map(int, f"{row:016b}")))
+        io = ScriptedIO(stdin)
+        run(program, io)
+        assert io.getvalue() == table[row], row
+    for table in ("0110", "1000", "00100111", mod3_narrow(4), "1101001101101101"):
+        program = shared_pilas(table)
+        assert program is not None
+        assert shared_bounds(program) == measure(
+            "Pilas", table, written=True, program=program
+        )
+    # Positive control: without its last move "1000" misanswers a row.
+    program = shared_pilas("1000")
+    assert program is not None
+    last = program.rindex(":", 0, program.rindex("{"))
+    cut = program[:last] + program[program.rindex("}") + 1 :]
+    answers = ""
+    for row in range(4):
+        io = ScriptedIO(esolangs.encode_inputs("Pilas", [row >> 1, row & 1]))
+        run(cut, io)
+        answers += io.getvalue()
+    assert answers != "1000"

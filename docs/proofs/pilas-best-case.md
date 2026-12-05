@@ -2,9 +2,11 @@
 
 Let $b$ denote bit length, $f=3n+10$, and
 $k=\min(n,\max(0,\lfloor(f-b(f)-b(n))/6\rfloor))$.
-Let $p=3$ at one input and $p=4n-3$ otherwise. The shortest
-source has $\min(p+5,3n+13-2k)$ characters. The fastest run takes
-$\min(2p-1,4n-2k+15)$ steps.
+Let $p=3$ at one input and $p=4n-3$ otherwise. From two inputs the
+shortest source has $\min(p+5,3n+13-2k)$ characters and the fastest
+run takes $\min(2p-1,4n-2k+15)$ steps. At one input the shared
+route's identity `,.` (7 characters, 3 steps) is one character shorter
+than the tree's `,.0`, whose root residue is never folded.
 
 The two witnesses are the last input and constant zero. The last-input
 tree drops each preceding byte with `,:-`, then reads and prints its
@@ -31,12 +33,33 @@ number of main steps. A counted program executes its nine-command
 read and normalization for every byte before the output tests,
 which also covers $p$.
 
-Minimum workspace at one, two and three inputs is respectively 13,
+A shared program (the route holding the subtable id on line one's
+stack) is never shorter or faster than these. Its first byte stays
+as read, so every id after the first level is at least 48. Each later
+level reads a byte, scales it, subtracts a literal of at least 96 and
+adds; a level of $m_k$ subtables with $m_{k+1}$ children then makes
+$2m_k-m_{k+1}$ moves, at least $n-1$ in all since the counts telescope
+from $m_0=1$ to $m_n=2$. A head after the first has at least six
+characters and a move at least six (`:{w+1}` with $w\ne0$), so the
+first line has $L\ge12n-10$ characters. Every head, every move's
+duplicate and brace, each read and the print run on every row: at
+least $8n-6\ge p$ main commands.
+
+Minimum workspace at one, two and three inputs is respectively 12,
 21 and 23 written bits. The last-input projection attains each on the
-all-zero row. For each of these arities, enumerate all $2^{2^n}$ tables,
+all-zero row (at one input as the shared identity `,.`). For each of these arities, enumerate all $2^{2^n}$ tables,
 generate the default source and run every row to halt, sampling the
 declared workspace initially and after each step. The minima above
 cover all 8, 64 and 2048 table/row pairs respectively.
+
+A shared program from two inputs uses at least $23+b(n)+b(12n-10)$
+bits. Just before its second level's literal finishes, the stack holds
+the id (at least 48), the scaled byte (at least 48) and the literal's
+last two parts, which sum to at least 96: one is at least 87, or both
+at least 48, so 8 bits at least. Those 20 bits persist across an idle
+step, before or after which the idle stack holds a zero. The pointers
+reach $b(L)+1$ at halt, and the turn and cursor add $1+b(n)$. This
+exceeds every minimum below through 36 inputs.
 
 At four and five inputs the exact minima are 25 and 27 bits. For the
 two constants and all $2n$ signed input projections, generate the
@@ -112,10 +135,14 @@ $$
 T=n+14+b(n)+b(4n-3),\qquad
 C=19+b(n)+\max(b(L)+1,b(L-14)+2)+[n=67].
 $$
-The exact minimum is $\min(T,C)$. At seven and eight inputs the last
-input wins with 29 and 31 bits. At nine it ties AND at 33 bits.
-Thereafter AND on row zero attains the minimum, except that at 20
-inputs NOR on row zero attains 35 bits.
+The exact minimum is $\min(T,C)$ through 36 inputs. At seven and eight
+inputs the last input wins with 29 and 31 bits. At nine it ties AND at
+33 bits. Thereafter AND on row zero attains the minimum, except that at
+20 inputs NOR on row zero attains 35 bits. From 37 inputs AND takes the
+shared route (28n-15 characters against 1,022 counted at 37), so it no
+longer attains $C$. The minimum from 37 inputs is open: it is at least
+$\min(T,C,23+b(n)+b(12n-10))$, the first two for tree and counted
+programs and the last for shared ones.
 
 For a nonconstant tree, immediately before either of its last two
 reads, earlier reads have left at least one stack entry each. If the
@@ -154,8 +181,9 @@ Each split retains at least 23 framing commands after cancellations,
 and its constant sibling drops all remaining inputs. The tree lower
 bound $23(n-1)+3n(n-1)/2$ exceeds $L$ throughout the range.
 
-For $n\ge128$ the following gives the exact minimum with at most
-$2(n+1)$ explicit runs. For each $0\le s\le n$ use row
+For $n\ge128$ the following gave the exact minimum, with at most
+$2(n+1)$ explicit runs, before the shared route took AND: it is now
+the minimum over counted programs only. For each $0\le s\le n$ use row
 $0^{n-s}1^s$. Let $W(n,s,j)$ be the written bits of the counted
 program whose sole one output is at count $j$, on this row. Then
 $$

@@ -12,7 +12,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 [FRACTRAN](proofs/fractran-size.md#best-case-bounds), [REFRACTRAN](proofs/refractran-size.md#best-case-bounds), [!dragon!eater!67!loves!eating!children!](proofs/dragon-eater-best-case.md), [Dimensional](proofs/dimensional-best-case.md), [EGL](proofs/egl-best-case.md), [Emblema](proofs/emblema-best-case.md), [Eval and Underload](proofs/eval-underload-best-case.md), [Globe](proofs/globe-best-case.md), [Hot](proofs/hot-profile.md#best-case-bounds),
 [Inject](proofs/inject-best-case.md), [INTERCAL](proofs/intercal-size.md#best-case-bounds), [IEBEL and Quassaunt](proofs/quassaunt-iebel-best-case.md), [kxgxyo](proofs/kxgxyo-best-case.md), [Kiss](proofs/kiss-profile.md#best-case-bounds),
 [Retrograde](proofs/retrograde-best-case.md), [LaserFuck](proofs/laserfuck-race.md#best-case-bounds), [Line](proofs/line-sharing.md#best-case-bounds), [Lorry](proofs/lorry-best-case.md), [Markont](proofs/markont-size.md#best-case-bounds), [Minsky Swap](proofs/minsky-swap-resources.md#best-case-bounds), [moar cheese :3](proofs/moar-cheese-best-case.md),
-[Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds), [Nandypants](proofs/nandypants-best-case.md), [Nybbleist](proofs/nybbleist-best-case.md), [oBrainfuck](proofs/obrainfuck-best-case.md), [Painfuck](proofs/painfuck-size.md#best-case-bounds), [Pilas](proofs/pilas-best-case.md), [Q-BAL](proofs/q-bal-best-case.md), [Qrain](proofs/qrain-best-case.md), [ROTfuck](proofs/rotfuck-best-case.md), [SendStuff](proofs/sendstuff-best-case.md), [Shakespeare](proofs/shakespeare-best-case.md), [SLOW ACV MAMMALIAN](proofs/slow-acv-best-case.md), [Smallfuck](proofs/smallfuck-size.md#best-case-bounds), [Smu](proofs/smu-size.md#best-case-bounds), [Sonata](proofs/sonata-best-case.md),
+[Monotonic Boolfuck](proofs/monotonic-boolfuck-workspace.md#best-case-bounds), [Nandypants](proofs/nandypants-best-case.md), [Nybbleist](proofs/nybbleist-best-case.md), [oBrainfuck](proofs/obrainfuck-best-case.md), [Painfuck](proofs/painfuck-size.md#best-case-bounds), [Q-BAL](proofs/q-bal-best-case.md), [Qrain](proofs/qrain-best-case.md), [ROTfuck](proofs/rotfuck-best-case.md), [SendStuff](proofs/sendstuff-best-case.md), [Shakespeare](proofs/shakespeare-best-case.md), [SLOW ACV MAMMALIAN](proofs/slow-acv-best-case.md), [Smallfuck](proofs/smallfuck-size.md#best-case-bounds), [Smu](proofs/smu-size.md#best-case-bounds), [Sonata](proofs/sonata-best-case.md),
 [Subleq and S*bleq](proofs/subleq-best-case.md), [/// and Thue](proofs/slashes-thue-best-case.md),
 [StackFlow](proofs/stackflow-size.md#best-case-bounds), [Stisp](proofs/stisp-best-case.md), [Suffolk](proofs/suffolk-best-case.md), [Super SNUSP](proofs/super-snusp-best-case.md), [Taglate](proofs/taglate-best-case.md), [Trml](proofs/trml-best-case.md), [Tubes](proofs/tubes-best-case.md), [Turing Code](proofs/turing-code-size.md#best-case-bounds), [Unary](proofs/unary-best-case.md), [Unlambda](proofs/unlambda-best-case.md), [Unsquare](proofs/unsquare-best-case.md) and [Whitespace](proofs/whitespace-best-case.md)
 have proofs of all three minima for every input count. For the remaining generators, include constants and minimize
@@ -21,21 +21,22 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Malbolge](proofs/malbolge-best-case.md) has exact size and execution minima at all seventeen arities and exact workspace minima through sixteen inputs. At seventeen inputs its minimum workspace is between 365,028 and 365,221 bits.
 [Piet](proofs/piet-best-case.md) has exact best-case area at every arity, growing as $2n+\Theta(\sqrt n)$ codels, and workspace of $3\log_2 n+O(1)$ bits, exact through 159 inputs and at all but $O(\sqrt N)$ arities through $N$. Execution is exact through 174 inputs and from 252 onward.
 [Yayimhere-like esolang II](proofs/yayimhere-profile.md#best-case-bounds) has exact size and execution minima and $59n\log_2 n+O(n)$ bits of best-case workspace, exact through fifteen inputs.
+[Pilas](proofs/pilas-best-case.md) has exact size and execution minima and exact workspace minima through 36 inputs. From 37 inputs AND takes the shared route, and the workspace minimum is only bounded below.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inputs, with exact minima through 384 and at 398–697 inputs.
 [Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 12,370–25,802 and 25,813–25,829 inputs.
 
 ## Sharing exemptions past n=8
 
-12 generators state a `sharing_exempt` reason under `[catalogue]`:
+11 generators state a `sharing_exempt` reason under `[catalogue]`:
 !dragon!eater!67!loves!eating!children!, Caballo, Collatz Multiverse,
-Emblema, LaserFuck, Monotonic Boolfuck, Piet, Pilas, Retrograde, Taglate,
-Trml and Unsquare. Cyclic tag's exemption held at n=8 and failed from n=14,
+Emblema, LaserFuck, Monotonic Boolfuck, Piet, Retrograde, Taglate, Trml
+and Unsquare. Cyclic tag's exemption held at n=8 and failed from n=14,
 where a P^2 diagram overtakes an exponential walk. They grow about 4x per
-two inputs on narrow tables, as on random ones. Eleven have a loop or
-conditional jump, which can hold the node id as Minsky Swap, Tubes and
-kxgxyo (1,455 chars narrow at n=16) do. For each, build the route and race
-it, or turn the reason into a growth argument.
+two inputs on narrow tables, as on random ones. Ten have a loop or
+conditional jump, which can hold the node id as Minsky Swap, Tubes,
+kxgxyo (1,455 chars narrow at n=16) and Pilas (557) do. For each, build
+the route and race it, or turn the reason into a growth argument.
 
 ## T log T resources
 

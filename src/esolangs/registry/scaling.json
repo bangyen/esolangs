@@ -61,7 +61,7 @@
   "one_i": "linear: at most 9T/2 - 6 characters past n = 1: six a node",
   "painfuck": "linear: worst 5 (n=1), 7T/2-4 (n\u22652) characters, streaming decision tree",
   "piet": "linear: worst 18 (n=1), 114 (n=2), 159 (n=3), 3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2)) (n\u22654) codels",
-  "pilas": "linear: worst 20 (n=1), 20T-22 (n\u22652) characters",
+  "pilas": "linear: at most 20 (n=1), 20T-22 (n\u22652) characters",
   "q_bal": "linear: worst 13 (n=1), digits(2^T-1)+power2_digits_sum(n)+4n+9 (n\u22652) characters, attained by OR from n=2",
   "qrain": "linear: worst F",
   "quassaunt": "linear: worst characters: maximal layers with balanced references",
