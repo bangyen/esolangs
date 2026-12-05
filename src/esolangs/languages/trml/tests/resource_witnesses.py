@@ -2,7 +2,12 @@
 
 from itertools import combinations, product
 
-_LARGE_COUNTER_LOSSES = {22: 32_268, 23: 126_816, 24: 234_942}
+_LARGE_COUNTER_LOSSES = {
+    22: (32_268,),
+    23: (126_816,),
+    24: (234_942,),
+    25: (534_535, 534_536),
+}
 
 
 def counter_height(n: int) -> int:
@@ -18,7 +23,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n < 6:
         return ()
     if n in _LARGE_COUNTER_LOSSES:
-        return (_large_counter(n),)
+        return tuple(_large_counter(n, loss) for loss in _LARGE_COUNTER_LOSSES[n])
     height = counter_height(n)
     width = 1 << (height - 1)
     orientations = "".join(f"{group:0{width}b}" for group in range(1 << (n - height)))
@@ -29,9 +34,8 @@ def _split_codes(count: int) -> list[str]:
     return ["".join(code) for code in product(("01", "10"), repeat=count)]
 
 
-def _large_counter(n: int) -> str:
+def _large_counter(n: int, loss: int) -> str:
     """Pack all light four- and eight-row states into distinct counter groups."""
-    loss = _LARGE_COUNTER_LOSSES[n]
     constants = ("00", "11")
     clean16 = _split_codes(8)
     clean8 = _split_codes(4)
@@ -53,15 +57,32 @@ def _large_counter(n: int) -> str:
     # Every group registers a clean height-five state on the left. Give
     # distinct companions to the dirty states before reusing clean codes.
     singleton_count = loss - 2 * len(doubles8)
-    singles32 = [
-        singles16[i % len(singles16)] + clean16[i // len(singles16)]
-        for i in range(singleton_count)
-    ]
-    dirty32 = singles32 + [tile + clean8[0] + clean16[0] for tile in doubles8]
+    capacity = len(singles16) * len(clean16)
+    dirty32 = []
+    for i in range(singleton_count):
+        side, variant = divmod(i, capacity)
+        companion, tile = divmod(variant, len(singles16))
+        left, right = singles16[tile], clean16[companion]
+        dirty32.append(right + left if side else left + right)
+    dirty32.extend(tile + clean8[0] + clean16[0] for tile in doubles8)
     clean32 = _split_codes(16)
+    groups = 1 << (n - 6)
+    if len(dirty32) > groups:
+        # Keep all right halves distinct. Overflow fits on the left
+        # while the earlier left halves still register every clean code.
+        overflow = len(dirty32) - groups
+        return "".join(
+            (
+                clean32[i % len(clean32)]
+                if i < groups - overflow
+                else dirty32[i + overflow]
+            )
+            + dirty32[i]
+            for i in range(groups)
+        )
     return "".join(
         clean32[index]
         + (dirty32[i] if i < len(dirty32) else clean32[index ^ (bank + 1)])
-        for i in range(1 << (n - 6))
+        for i in range(groups)
         for bank, index in (divmod(i, len(clean32)),)
     )

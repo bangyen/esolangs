@@ -118,17 +118,31 @@ def _check_large_counter_bounds() -> None:
         (24, 234_942, 33_084_742, 33_084_747, 264_676_777, 5),
     )
     for n, loss, source, shared, workspace, names in cases:
-        _check_large_upper(n, loss, source)
+        assert _tree_price(n, loss) == source
+        _check_large_upper(n, loss - 1, source)
         (table,) = resource_tables(n)
         _check_large_witness(table, n, loss, shared, names)
         assert 8 * (source - 145) + 1 == workspace
 
+    n = 25
+    loss = 534_535
+    source = 66_039_989
+    _check_large_upper(n, loss, source)
+    # Up through this loss a full-support tree is larger than the shared
+    # ceiling. Above it a tree fits the next lower even source size.
+    assert _tree_price(n, loss) == source + 1
+    assert _tree_price(n, loss + 1) == source - 1
+    source_table, workspace_table = resource_tables(n)
+    _check_large_witness(source_table, n, loss, source, 5)
+    _check_large_witness(workspace_table, n, loss + 1, source + 40, 5)
+    assert 8 * (source - 1 - 145) + 1 == 528_318_745
+
+
+def _tree_price(n: int, loss: int) -> int:
+    return 146 + 2 * (1 << n) + 2 * n - 2 * loss
+
 
 def _check_large_upper(n: int, loss: int, source: int) -> None:
-    gross = 146 + 2 * (1 << n) + 2 * n
-    assert gross - 2 * loss == source
-
-    # If the tree beats the target it loses fewer than this many nodes.
     # Each dirty h4 occurrence of cost e pays one dirty h5 reference,
     # one dirty h4 label if e >= 2, and at most e - 2 expensive h3
     # labels. At e = 1 there are only 8*2**8 possible h4 labels.
@@ -137,7 +151,7 @@ def _check_large_upper(n: int, loss: int, source: int) -> None:
     clean5 = 1 << 16
     cheap3 = 16 + 64 + 80  # 96 two-defect states minus 16 with a constant h2.
     regular = high + clean4 + clean5 + cheap3 + 14
-    extras = loss - 1 + 8 * clean4
+    extras = loss + 8 * clean4
     width = 4 if n <= 23 else 5
     assert regular + extras + 4 <= 26**width
     # Price every clean h4/h5, light h3 and h2 label at its actual rule cost.
@@ -154,7 +168,11 @@ def _check_large_witness(
 ) -> None:
     assert len(table) == 1 << n
     # Count aligned unsplit pairs and rule out compressed height-two blocks.
-    assert sum(a == b for a, b in zip(table[::2], table[1::2], strict=True)) == loss
+    # Compare the two bits in each pair at its low bit position.
+    packed = int(table, 2)
+    low_bits = ((1 << len(table)) - 1) // 3
+    splits = ((packed ^ (packed >> 1)) & low_bits).bit_count()
+    assert len(table) // 2 - splits == loss
     height_six = 1 << (n - 6)
     blocks = {table[i : i + 64] for i in range(0, len(table), 64)}
     widths = (height_six, 65_536 + loss - 80, 2384, 160, 14)
