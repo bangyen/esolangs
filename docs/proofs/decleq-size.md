@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370 through 25,839 inputs.
+12,370 through 25,829 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -420,18 +420,23 @@ these arities gives a workspace floor of $F_2+62$, also covering
 larger layouts. At 25,858 even score 384 loses by two characters;
 the read-length increments above exclude two words back to 12,370.
 
-Four-word lookups attain the minimum at 25,840 through 25,858
+Four-word lookups attain the minimum at 25,830 through 25,858
 inputs. Let $F_4$ be the all-22 four-word initial image in bits,
 plus 31 for entry and the six retained reads, 34 for the live fetch
 addresses, and the final PC and input-cursor widths. Each row costs
 at least $F_4+s$, where $s=\sum_{i=1}^4(b(v_i)-5)$. Selecting the
-smallest listed literal attains this bound: it is below 128, so its
+smallest listed literal attains this bound: it is at most 216, so its
 output addresses fit within the fetch peak. Eight or more words add
 at least four five-bit payload cells over the four-word layout,
 exceeding every premium in the table.
 
 | Inputs | Minimum bits | Dictionary literals in table order |
 | --- | --- | --- |
+| 25,830–25,832 | $F_4+16$ | 225, 216, 974, 773 |
+| 25,833 | $F_4+14$ | 225, 112, 480, 710 |
+| 25,834–25,835 | $F_4+13$ | 241, 225, 462, 216 |
+| 25,836–25,837 | $F_4+12$ | 225, 112, 974, 113 |
+| 25,838–25,839 | $F_4+11$ | 98, 121, 209, 406 |
 | 25,840 | $F_4+10$ | 98, 121, 472, 112 |
 | 25,841–25,844 | $F_4+9$ | 98, 121, 209, 112 |
 | 25,845 | $F_4+8$ | 121, 27, 98, 406 |
@@ -457,6 +462,31 @@ With the six essential slots last, literals (22, 25, 27, 30) score
 517, 513, 509, 498, 494, 490, 479, 475, 471, 460, 456, 452, 441,
 437, 433, 422, 418, 414 and 403 at the successive arities. At
 25,839 the threshold is 528, above every score through premium ten.
+
+At premiums through 11 to 16 the successive maximum scores are
+534, 547, 562, 567, 569 and 587. In the pair comparison, subtract
+the exact overlap charge for common two- and four-bit slices before
+examining larger slices. The earlier pair in table order loses its
+slice charge, less eleven if it first reached the slice on a one
+edge. Omitting all larger overlap charges still bounds the score.
+At 25,830 through 25,839 the winning thresholds from the same
+anchor are 585, 574, 570, 566, 555, 551, 547, 536, 532 and 528.
+
+Four-word lookups cannot win anywhere from 12,370 through 25,812.
+At six retained inputs the nonconstant slice counts from root to
+bottom are at most 1, 2, 4, 8, 14 and 2. With $P$ parents and $C$
+nonconstant children, charge $19P+11\min(P,2P-C)$ before saving
+five per constant half. At full counts this totals 787. The fourteen
+four-bit patterns have twelve constant halves in total; the two
+two-bit patterns have four. Using full counts bounds smaller sets:
+adding a parent gains at least 30 before its at most ten in
+constant-half savings and costs at most eleven in the preceding
+level's jump allowance. Subtracting the eighty saved characters
+and at least eight literal digits bounds the score by 699. Equality
+requires four two-digit literals, hence premium at most eight and
+score at most 491. At 25,812 the winning threshold is 699. Moving
+to smaller arities only worsens the length comparison by the read
+increments above.
 
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
