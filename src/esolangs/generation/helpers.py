@@ -54,6 +54,34 @@ def constant_span_test(truth_table: str) -> Callable[[int, int], bool]:
     return constant
 
 
+def constant_spans(truth_table: str, least: int) -> list[tuple[int, int, str]]:
+    """Maximal runs of aligned constant spans of at least ``least`` rows.
+
+    Walks the table top-down with :func:`constant_span_test`, keeping a
+    constant span whole and descending into the rest, then merges
+    neighbouring spans of one bit.  Each run is ``(start, stop, bit)``,
+    in row order; O(T / least) tests.
+    """
+    constant = constant_span_test(truth_table)
+    runs: list[tuple[int, int, str]] = []
+
+    def walk(start: int, stop: int) -> None:
+        if stop - start < least:
+            return
+        if constant(start, stop):
+            bit = truth_table[start]
+            if runs and runs[-1][1] == start and runs[-1][2] == bit:
+                start = runs.pop()[0]
+            runs.append((start, stop, bit))
+            return
+        mid = (start + stop) // 2
+        walk(start, mid)
+        walk(mid, stop)
+
+    walk(0, len(truth_table))
+    return runs
+
+
 def subtree_ids(truth_table: str) -> tuple[tuple[int, ...], ...]:
     """Return immutable subtable ids, equal ones at a level sharing one.
 
