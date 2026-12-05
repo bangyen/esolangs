@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, replace
 from math import gcd, lcm
 
 from esolangs.generation.projection import read_at
+from esolangs.languages.slow_acv_mammalian._quarter import QuarterFold, quarter_routes
 from esolangs.languages.slow_acv_mammalian._sums import (
     _aim,
     _crossing_pair,
@@ -409,11 +410,40 @@ class _Chain:
         assert pad >= 0
         return [*tokens, *before, *["SEED"] * pad, "SPRINT", *after], kept
 
+    def quarter_guard(
+        self, state: _State, pos: int, inputs: int, fold: QuarterFold
+    ) -> tuple[list[str], _State]:
+        """Bank a quarter offset and merge before the lower input chain."""
+        # Each window covers a bank of at most two strides, plus the
+        # read and jumps across the surrounding windows.
+        width = 4096 + inputs + 10 * -(-(2 * fold.stride) // 253)
+        joined: list[_State] = []
+
+        def jump(branch: _State, target: int) -> list[str]:
+            return self.jump(branch, target)[0]
+
+        def finish(branch: _State, index: int, target: int) -> list[str]:
+            if index == fold.index:
+                return self.drain_and_print(branch, inputs, fold.digit)
+            offset = fold.offset(index)
+            out = self.route(branch, self.weight, short=True)
+            out += self.raise_to(branch, branch.rest[self.weight] + offset)
+            out += self.route(branch, 0, short=True)
+            out += jump(branch, target)
+            branch.rest[self.weight] -= offset
+            joined.append(branch)
+            return out
+
+        tokens = quarter_routes(state, pos, width, self.read_node, jump, finish)
+        assert all(branch == joined[0] for branch in joined)
+        return tokens, joined[0]
+
     def emit(
         self,
         plan: list[tuple[int, int | None]],
         table: int,
         constant_half: tuple[int, int] | None,
+        quarter: QuarterFold | None = None,
     ) -> tuple[list[str], int]:
         """Return everything but the leaf bodies, and where the leaf table starts.
 
@@ -440,6 +470,9 @@ class _Chain:
             )
             tokens += guard
         tokens += self.plant_tables(state, plan, base)
+        if quarter is not None:
+            guard, state = self.quarter_guard(state, len(tokens), len(plan), quarter)
+            tokens += guard
         for weight, pool in plan:
             level, state = self.level(state, weight, len(tokens), pool)
             tokens += level
@@ -460,6 +493,7 @@ class _Chain:
         *,
         essential: list[int] | None = None,
         constant_half: tuple[int, int] | None = None,
+        constant_quarter: tuple[int, int] | None = None,
     ) -> str:
         original_inputs = inputs
         used = essential or list(range(inputs))
@@ -472,19 +506,25 @@ class _Chain:
             plan = [kept.get(i, (0, None)) for i in range(original_inputs)]
             table = read_at(table, used, original_inputs)
         groups = 1 << (inputs - free)
-        tokens, base = self.emit(
-            plan, (groups - 1) * stride + (unit << free), constant_half
-        )
+        quarter = None
+        extent = (groups - 1) * stride + (unit << free)
+        if constant_quarter is not None:
+            quarter = QuarterFold(*constant_quarter, groups * stride)
+            extent += 2 * quarter.stride
+        tokens, base = self.emit(plan, extent, constant_half, quarter)
         # Leaf offsets need no shared alignment: LEAPFROG addresses tokens.
-        for group in range(groups):
-            for offset in range(1 << free):
-                suffix = int(f"{offset:0{free}b}"[::-1], 2)
-                digit = table[(group << free) | suffix]
-                start = base + group * stride + offset * unit
-                leaf = _leaf(int(digit) * self.digit_seeds, unit=unit)
-                tokens[start : start + unit] = leaf
-                # Group gaps are padding, not a preceding leaf's guard.
-                tokens[start - 1] = "SPRINT"
+        for bank in range(3 if quarter is not None else 1):
+            bank_base = base if quarter is None else base + bank * quarter.stride
+            bank_row = bank << inputs
+            for group in range(groups):
+                for offset in range(1 << free):
+                    suffix = int(f"{offset:0{free}b}"[::-1], 2)
+                    digit = table[bank_row + (group << free) + suffix]
+                    start = bank_base + group * stride + offset * unit
+                    leaf = _leaf(int(digit) * self.digit_seeds, unit=unit)
+                    tokens[start : start + unit] = leaf
+                    # Group gaps are padding, not a preceding leaf's guard.
+                    tokens[start - 1] = "SPRINT"
         return " ".join(tokens)
 
 
@@ -496,8 +536,13 @@ def compact_chain(
     io_modulus: int | None = None,
     essential: list[int] | None = None,
     constant_half: tuple[int, int] | None = None,
+    constant_quarter: tuple[int, int] | None = None,
 ) -> str:
     """Emit pooled-weight chains with leaves in I/O-aligned blocks."""
     return _Chain(modulus, io_modulus=io_modulus).build(
-        table, inputs, essential=essential, constant_half=constant_half
+        table,
+        inputs,
+        essential=essential,
+        constant_half=constant_half,
+        constant_quarter=constant_quarter,
     )

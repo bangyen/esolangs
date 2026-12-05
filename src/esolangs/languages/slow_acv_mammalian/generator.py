@@ -19,12 +19,13 @@ a jump sized against its own end (:func:`_emit`); an arm merges at its
 chunk window's end (:func:`_merge_address`); ballast is a division
 (:func:`_ballast`). A constant leading or trailing half races a one-bit guard:
 its constant arm drains and prints, and the other arm enters a half-size
-leaf bank.
+leaf bank. A two-bit guard similarly banks offsets into the live quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 260,455 chars, n=12 random 1847: 583,406 chars.
     n=16 leading zero half: 3,374,706 chars, or 3,828,363 with the coprime-array chain.
+    n=16 leading zero quarter: 6,229,008 chars.
     From two inputs symmetric tables reuse one eight-token weight:
     n=8 parity: 138,910 chars, n=8 and: 138,910 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
@@ -58,6 +59,7 @@ from esolangs.languages.slow_acv_mammalian._banking import (
 )
 from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
+from esolangs.languages.slow_acv_mammalian._quarter import QuarterFold, quarter_routes
 from esolangs.languages.slow_acv_mammalian._sums import (
     _IO_MODULUS,
     _J2,
@@ -490,8 +492,32 @@ def _program(
     if (constant := constant_output(truth_table)) is not None:
         return _constant_read(constant, n)
     if moduli.cell_modulus == 255:
-        return _program_255(truth_table, n, moduli.io_modulus)
-    return _program_256(truth_table, n, moduli.io_modulus)
+        best = _program_255(truth_table, n, moduli.io_modulus)
+    else:
+        best = _program_256(truth_table, n, moduli.io_modulus)
+    # Five guard windows and the doubled tail alone cost over 200,000
+    # characters. Tiny positional banks cannot amortize them.
+    if n >= 8:
+        span = len(truth_table) // 4
+        for index in range(4):
+            start = index * span
+            stop = start + span
+            if (digit := constant_output(truth_table[start:stop])) is None:
+                continue
+            live = truth_table[:start] + truth_table[stop:]
+            constant_quarter = (index, _ASCII_ZERO + int(digit))
+            if moduli.cell_modulus == 256 and moduli.io_modulus == 255:
+                candidate = _quarter_256(live, n - 2, constant_quarter)
+            else:
+                candidate = compact_chain(
+                    live,
+                    n - 2,
+                    modulus=moduli.cell_modulus,
+                    io_modulus=moduli.io_modulus,
+                    constant_quarter=constant_quarter,
+                )
+            best = min(best, candidate, key=len)
+    return best
 
 
 def _unprojected_255(truth_table: str, n: int, io_modulus: int) -> str:
@@ -583,13 +609,15 @@ def _positional_256(
     return " ".join(_with_leaves(tokens, base, truth_table, weights, unit=unit))
 
 
-def _drain_and_print(st: _Sums, inputs: int, digit: int) -> list[str]:
-    """Consume the unread inputs, print from fresh array 6, and halt."""
+def _drain_and_print(
+    st: _Sums, inputs: int, digit: int, *, array: int = 6
+) -> list[str]:
+    """Consume the unread inputs, print from a fresh array, and halt."""
     clear = _plant(st)
     # ACCEPT only appends to array 0. Routing with a clear accumulator
     # uses its head, so the unread bytes need no simulation.
-    route = _route(st, 6)
-    seeds = (digit - st.heads[6]) * pow(7, -1, _MODULUS) % _MODULUS
+    route = _route(st, array)
+    seeds = (digit - st.heads[array]) * pow(array + 1, -1, _MODULUS) % _MODULUS
     # EXCRETE leaves a nonzero last byte and a zero accumulator. The
     # positive print head then makes LEAPFROG halt at a negative address.
     return [
@@ -643,6 +671,88 @@ def _half_guard(
     ], continuation
 
 
+def _raise_zero(st: _Sums, target: int) -> list[str]:
+    """Put the array-zero sum at an exact read landing or join pre-sum."""
+    out = _plant(st) if st.acc else []
+    maximum = st.io_modulus - 1
+    while target - st.n0 > maximum:
+        chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
+        _replay(st, chunk)
+        out += chunk
+    assert target >= st.n0
+    if target > st.n0:
+        out += _exact_append(st, target - st.n0)
+    return out
+
+
+def _quarter_guard(
+    st: _Sums, pos: int, inputs: int, fold: QuarterFold
+) -> tuple[list[str], _Sums]:
+    """Bank each live quarter's offset before entering the lower chain."""
+    # Weight raises cost at most 17 tokens per 238, plus two exact
+    # tail writes. Reserve the other room for reads and cross-window jumps.
+    width = 4096 + inputs + 20 * -(-(2 * fold.stride) // 238)
+    joined: list[_Sums] = []
+
+    def read(branch: _Sums, landing: int) -> tuple[list[str], _Sums, _Sums]:
+        out = _raise_zero(branch, landing + 15)
+        node, _, _, actual = _node(branch.arr0(), 0, io_modulus=branch.io_modulus)
+        assert actual == landing
+        zero, one = branch.clone(), branch.clone()
+        _replay(zero, node, bit=0)
+        _replay(one, node, bit=1)
+        return out + node, zero, one
+
+    def finish(branch: _Sums, index: int, target: int) -> list[str]:
+        if index == fold.index:
+            # The prologue may have planted array 6 as a weight pool.
+            return _drain_and_print(branch, inputs, fold.digit, array=22)
+        offset = fold.offset(index)
+        out = _route(branch, _W)
+        out += _w_raise(branch, offset)
+        out += _route(branch, 0)
+        # Equal pre-sums force the same closing hop and final heads.
+        out += _raise_zero(branch, target - branch.io_modulus + 1)
+        out += _jump(branch, target)
+        branch.nw -= offset
+        joined.append(branch)
+        return out
+
+    tokens = quarter_routes(st, pos, width, read, _jump, finish)
+    shared = joined[0]
+    assert all(
+        (branch.heads, branch.cells, branch.n0, branch.nw, branch.ptr, branch.acc)
+        == (shared.heads, shared.cells, shared.n0, shared.nw, shared.ptr, shared.acc)
+        for branch in joined
+    )
+    return tokens, shared
+
+
+def _quarter_256(table: str, inputs: int, constant_quarter: tuple[int, int]) -> str:
+    """Use seven-token slots once the live quarters span multiple groups."""
+    io_modulus = 255
+    free = min(inputs, _FREE)
+    unit = _COMPACT_UNIT if inputs > free else _LEAF_UNIT
+    stride = io_modulus if inputs > free else _MODULUS
+    weights = _weights(inputs, stride=stride, unit=unit)
+    pools: list[int | None] = [None] * (inputs - free + 1) + list(_POOLS[: free - 1])
+    extent = sum(weights) + unit
+    quarter = QuarterFold(*constant_quarter, -(-extent // io_modulus) * io_modulus)
+    tokens, base = _emit(
+        weights, pools, io_modulus=io_modulus, unit=unit, quarter=quarter
+    )
+    rows = 1 << inputs
+    for bank in range(3):
+        tokens = _with_leaves(
+            tokens,
+            base + bank * quarter.stride,
+            table[bank * rows : (bank + 1) * rows],
+            weights,
+            unit=unit,
+        )
+    return " ".join(tokens)
+
+
 def _emit(
     weights: Sequence[int],
     pools: Sequence[int | None],
@@ -650,6 +760,7 @@ def _emit(
     io_modulus: int = _IO_MODULUS,
     unit: int = _LEAF_UNIT,
     constant_half: tuple[int, int] | None = None,
+    quarter: QuarterFold | None = None,
 ) -> tuple[list[str], int]:
     """Return everything but the leaf bodies, and where the leaf table starts.
 
@@ -660,6 +771,8 @@ def _emit(
     """
     st = _Sums(io_modulus=io_modulus)
     table = sum(weights) + unit
+    if quarter is not None:
+        table += 2 * quarter.stride
     cont = _merge_address(st.h0, st.n0, table, io_modulus)
     base = cont - table
     tokens = _jump(st, cont)
@@ -671,6 +784,9 @@ def _emit(
         guard, st = _half_guard(st, len(tokens), len(weights), *constant_half)
         tokens += guard
     tokens += _prologue(st, pairs, base)
+    if quarter is not None:
+        guard, st = _quarter_guard(st, len(tokens), len(weights), quarter)
+        tokens += guard
     pos = len(tokens)
     for weight, pool in zip(weights, pools, strict=True):
         level, st, pos = _level(st, weight, pool, pos)
