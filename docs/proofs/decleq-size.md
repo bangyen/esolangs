@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370–25,805 and 25,813–25,829 inputs.
+12,370–25,802 and 25,813–25,829 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -569,8 +569,8 @@ the listed arity through 25,812. The peak is measured at its first win.
 | 25,795 | 12 | 670,615 | 218, 28, 654, 36, 29, 35, 89, 27 |
 | 25,797 | 10 | 670,659 | 27, 28, 29, 82, 480, 53, 36, 112 |
 | 25,798 | 9 | 670,681 | 27, 249, 29, 28, 113, 98, 51, 35 |
-| 25,801 | 8 | 670,749 | 98, 216, 28, 57, 29, 26, 81, 27 |
-| 25,804 | 7 | 670,817 | 29, 115, 27, 28, 52, 114, 81, 26 |
+| 25,800 | 8 | 670,726 | 241, 29, 98, 89, 26, 28, 52, 27 |
+| 25,803 | 7 | 670,794 | 28, 98, 29, 27, 54, 26, 113, 89 |
 | 25,806 | 6 | 670,862 | 26, 89, 24, 29, 28, 27, 98, 113 |
 | 25,810 | 5 | 670,953 | 52, 28, 23, 106, 26, 29, 27, 89 |
 
@@ -611,6 +611,15 @@ ordered pairs gives maximum 743, attained by
 81, 90, 28, 29, 53, 26, 23, 27. The threshold is already 748
 at 25,809. The six-bit witness scores 770 against a threshold of
 767 at 25,806 and wins through 25,809.
+
+**The minimum is $F_8+7$ from 25,803 through 25,805.** At six
+extra literal bits the same group bound gives 809. A constant half
+leaves at most two extra bits for its partner, which scores at most
+389. With cutoff 770, exact pricing of the 11,787,264 surviving
+ordered pairs gives maximum 770, attained by the six-bit witness
+above. It ties the tree at 25,805, where a packed win requires 771.
+The seven-bit witness scores 787 and wins against thresholds 786,
+775 and 771, respectively.
 
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
