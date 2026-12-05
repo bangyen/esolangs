@@ -1,4 +1,4 @@
-"""Named witnesses for Retrograde workspace."""
+"""Named witnesses for Retrograde resource bounds."""
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
@@ -22,18 +22,41 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (first, "".join(blocks))
     if n == 9:
         sparse = ("0001", "0010", "0100", "1000")
-        clean = constant_right + constant_left
-        # Register all but one pair of a singleton and a maximal quartet.
-        head = (
-            "".join(defect + block for block in clean for defect in sparse)[:-8]
-            + blocks[0]
+        clean = constant_left + constant_right
+        _, middle, upper, last = clean
+        # Register all target indices. Put the other two writes of index zero
+        # on the near leaves of the shared route.
+        head = [
+            defect + block
+            for defect, block in zip(sparse[1:] + sparse[:1], clean, strict=True)
+        ]
+        zero = sparse[1]
+        head.extend((zero + last, last + zero))
+        head.extend((sparse[3] + middle, sparse[0] + middle, sparse[0] + upper))
+        head.extend(defect + last for defect in sparse[2:])
+        head.extend(last + defect for defect in sparse if defect != zero)
+        opening = [(index, index + 1) for index in range(0, len(blocks), 2)]
+        # After registering the clean motifs, use the most expensive compatible
+        # pairs first so the shared route does not shorten the tree.
+        prices = [
+            2 * target.bit_length() + target.bit_count()
+            for target in range(len(head), len(head) + len(blocks))
+        ]
+        pairs = sorted(
+            (
+                (left, right)
+                for left in range(len(blocks))
+                for right in range(len(blocks))
+                if left ^ right not in (0, 3) and (left, right) not in opening
+            ),
+            key=lambda pair: (prices[pair[0]] + prices[pair[1]], pair[0]),
+            reverse=True,
         )
+        slots = (1 << (n - 4)) - len(head) // 2
         tail = "".join(
-            block + blocks[index ^ mask]
-            for mask in range(4, 7)
-            for index, block in enumerate(blocks)
+            blocks[left] + blocks[right] for left, right in (opening + pairs)[:slots]
         )
-        return (first, head + tail)
+        return (first, "".join(head) + tail)
     high = len(blocks) - 1
     if n == 8:
         sparse = ("0001", "0010", "0100", "1000")
