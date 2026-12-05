@@ -11,6 +11,8 @@ n+5m+13+bias lines and at most 273+bl(n+5m+15)+bl(2n-1) bits, dominated by
 the same bounds for n>=3; m<=n counts selected inputs.
 """
 
+from esolangs.languages.collatz_multiverse.shared import shared_bounds
+
 
 def _constants(n: int) -> set[int]:
     """The closure of 48, 4c (0 < c < m) and the weights 2^j under _cm_plan."""
@@ -31,16 +33,36 @@ def _constant(program: str) -> bool:
     return program.startswith("r=z x+input,NOT PRINT.")
 
 
+def _shared(program: str) -> tuple[int, int]:
+    """A shared program's exact worst lines and bits; zeros for a lookup.
+
+    Only the shared route assigns ``lineNumber``.
+    """
+    if "\nlineNumber=" not in program:
+        return 0, 0
+    return shared_bounds(program)
+
+
 def execution_terms(n: int, program: str) -> dict[str, int]:
-    """Identify constant readers and count the constants in the table layout."""
+    """Identify constant readers and count the constants in the table layout.
+
+    E is a shared program's exact worst line count over every row.
+    """
     constant = _constant(program)
-    return {"C": int(constant), "K": 0 if constant else len(_constants(n))}
+    return {
+        "C": int(constant),
+        "K": 0 if constant else len(_constants(n)),
+        "E": _shared(program)[0],
+    }
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Count the registers and arrays of the all-ones snapshot."""
+    """Count the registers and arrays of the all-ones snapshot.
+
+    W is a shared program's exact peak written bits over every row.
+    """
     if _constant(program):
-        return {"C": 1, "K": 0, "R": 0, "A": 0, "D": 0}
+        return {"C": 1, "K": 0, "R": 0, "A": 0, "D": 0, "W": 0}
     bl = int.bit_length
     cells, high = 1 << (n - 2), n - 2
     m = min(16, cells)
@@ -55,4 +77,11 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     a += (cells - 1) * bl(4 * (m - 1))
     pops = sorted(range(16), key=lambda v: (v.bit_count(), v))[16 - m :]
     d = 8 + sum(v.bit_count() * (bl(cap_d + 4 * c + 4) + 1) for c, v in enumerate(pops))
-    return {"C": 0, "K": len(consts), "R": regs, "A": a, "D": d}
+    return {
+        "C": 0,
+        "K": len(consts),
+        "R": regs,
+        "A": a,
+        "D": d,
+        "W": _shared(program)[1],
+    }

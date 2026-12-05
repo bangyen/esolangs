@@ -5,10 +5,15 @@ address that indexes an array ``A`` of packed cells; the last two or three
 inputs select a bit inside the decoded cell. Affine tables stream through
 two registers instead. A constant table reads every input and
 prints one constant, deriving its ASCII byte by signed halving with odd
-precursors. The shortest build over the essential inputs wins.
+precursors. The shortest build over the essential inputs wins. The
+default build also races a shared route (shared.py): one table of
+subtable blocks a level, entered by a ``lineNumber`` jump on the block's
+index, and taken where strictly shorter.
 
 Size:
-    O(T) for packed tables, O(n) for affine ones.
+    O(T) for packed tables, O(n) for affine ones; the shared route is
+    about six lines a subtable, so poly n on narrow tables (mod3_narrow
+    n=16: 10,543 chars against the lookup's 455,708).
     n=10 parity: 1,531 chars, n=10 and: 3,689 chars,
     n=10 random 1847: 11,408 chars. Constants use 23n+228+20bit chars;
     n=8 zero: 412 chars.
@@ -478,7 +483,13 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         key=len,
     )
     if width is None:
-        return program
+        # The shared route races only the default build; ties keep the lookup.
+        from esolangs.languages.collatz_multiverse.shared import (
+            shared_collatz_multiverse,
+        )
+
+        shared = shared_collatz_multiverse(table)
+        return shared if shared and len(shared) < len(program) else program
     fitted = _cm_layout(program, width)
     if grid_width(fitted) <= width:
         return fitted

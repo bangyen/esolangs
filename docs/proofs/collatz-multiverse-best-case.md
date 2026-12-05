@@ -31,3 +31,11 @@ names negativeOne, k1, k2 and k48 alone exceed 132 bits. Every
 packed program has at least two inputs and retains negativeOne,
 w0, w1, s, t and o, already 144 name bits. Both alternatives also
 reach at least the constant program's instruction-cursor width.
+
+The shared route, taken only where strictly shorter, meets none of
+these minima. Its prologue alone builds 48 and 49 from the captures k1
+and k2 in at least fourteen lines, all executed, and each level adds a
+read-and-jump line, two sets, a pad and a jump, at least four of them
+executed. So it runs more than $n+10$ lines and has more than fifteen
+non-read lines, and its reads are 31-character jumps. Its registers
+negativeOne, k1, k2, k48, k49, s and o already cost 184 name bits.

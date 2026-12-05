@@ -11,7 +11,7 @@ admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it"
+qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; where shorter, a shared route jumps through one table of subtable blocks a level, the block's index held in one register"
 definitions = ["K = the constants closure", "A = the cell array, an (index, value) pair per entry", "D = the decoder array, one entry per set bit of a cell"]
 
 [generator_sizes]
@@ -23,10 +23,6 @@ definitions = ["K = the constants closure", "A = the cell array, an (index, valu
 "0110100110010110" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37, "8" = 37, "9" = 37, "10" = 37, "11" = 37, "12" = 37, "13" = 37, "14" = 37, "15" = 37 }, source_units = 793 }
 "1101001101101101" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 995 }
 "11111110" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35 }, source_units = 823 }
-
-[catalogue]
-sharing_exempt = "indexed packed cells, one line each, with no subtable branch; only its at most 15 cell decoders are shared (B C C B 0.72x at n=6, 0.93x at n=8)"
-folding_constant_local = "_cm_constant_program"  # reads followed by literal output
 
 [schemes]
 folds_without_tree = true
@@ -112,23 +108,26 @@ witnesses = "esolangs.languages.collatz_multiverse.tests.resource_witnesses:reso
 
 [resource_evidence.execution]
 # Every unhosted line runs once. The decoder has up to 16 distinct four-row cells.
-expression = "C*(n+10)+(1-C)*(T/4+3n+4min(16,T/4)+2K+10)"
-source_terms = { names = ["C", "K"], provider = "esolangs.languages.collatz_multiverse.proof_formulas:execution_terms" }
+# E: a shared program's exact worst, rows run in lockstep and merged at each
+# dispatch (shared.py:shared_bounds); its constants and five lines a level.
+expression = "max(C*(n+10)+(1-C)*(T/4+3n+4min(16,T/4)+2K+10),E)"
+source_terms = { names = ["C", "K", "E"], provider = "esolangs.languages.collatz_multiverse.proof_formulas:execution_terms" }
 exact = true
 arities = [3, 5, 6, 8]
 first = 3
 unit = "lines"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: constant C, one step per line" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: constant C, E shared worst" }
 
 [resource_evidence.workspace]
 # Constants retain five registers, then the instruction and input cursors.
-expression = "bl(2n-1)+C*(132+bl(n+11))+(1-C)*(R+A+D+bl(T/4+3n+4min(16,T/4)+2K+11))"
-source_terms = { names = ["C", "K", "R", "A", "D"], provider = "esolangs.languages.collatz_multiverse.proof_formulas:workspace_terms" }
+# W: a shared program's exact peak: its constants, s, o and the cursors.
+expression = "max(bl(2n-1)+C*(132+bl(n+11))+(1-C)*(R+A+D+bl(T/4+3n+4min(16,T/4)+2K+11)),W)"
+source_terms = { names = ["C", "K", "R", "A", "D", "W"], provider = "esolangs.languages.collatz_multiverse.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 4, 5, 6, 7, 9]
 first = 3
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: R registers, A and D arrays" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: R registers, A, D arrays, W shared" }
 
 [resource_evidence.scaling]
 # F prices the unhosted constants and address phase; higher_bound.py proves the two tail regimes.
@@ -144,10 +143,13 @@ cases = [
     { through = 9, expression = "7427" },
     { through = 10, expression = "11685" },
     { through = 12, expression = "32(T/4)+F+1210" },
+    # From 13 the attaining family (one filler mask, rare cells elsewhere)
+    # shares whole subtables, so the shared route undercuts it: there this
+    # is an upper bound, exact only where listed below.
     { expression = "33(T/4)+F+112" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
-exact = true
+exact = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 arities = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 3
 unit = "characters"

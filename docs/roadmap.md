@@ -28,15 +28,16 @@ Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inp
 
 ## Sharing exemptions past n=8
 
-11 generators state a `sharing_exempt` reason under `[catalogue]`:
-!dragon!eater!67!loves!eating!children!, Caballo, Collatz Multiverse,
-Emblema, LaserFuck, Monotonic Boolfuck, Piet, Retrograde, Taglate, Trml
-and Unsquare. Cyclic tag's exemption held at n=8 and failed from n=14,
-where a P^2 diagram overtakes an exponential walk. They grow about 4x per
-two inputs on narrow tables, as on random ones. Ten have a loop or
-conditional jump, which can hold the node id as Minsky Swap, Tubes,
-kxgxyo (1,455 chars narrow at n=16) and Pilas (557) do. For each, build
-the route and race it, or turn the reason into a growth argument.
+10 generators state a `sharing_exempt` reason under `[catalogue]`:
+!dragon!eater!67!loves!eating!children!, Caballo, Emblema, LaserFuck,
+Monotonic Boolfuck, Piet, Retrograde, Taglate, Trml and Unsquare.
+Cyclic tag's exemption held at n=8 and failed from n=14, where a P^2
+diagram overtakes an exponential walk. They grow about 4x per two inputs
+on narrow tables, as on random ones. Nine have a loop or conditional
+jump, which can hold the node id as Minsky Swap, Tubes, kxgxyo (1,455
+chars narrow at n=16), Pilas (557) and Collatz Multiverse (10,543) do;
+Trml has neither. For each, build the route and race it, or turn the
+reason into a growth argument.
 
 ## T log T resources
 
@@ -47,10 +48,9 @@ For each, ship a linear route or prove the log factor is forced.
 
 ## Constant folding exceptions
 
-25 generators fold a constant span only locally (`folding_constant_local`):
+24 generators fold a constant span only locally (`folding_constant_local`):
 A Painter Ant, artppeice, B-tapemark, Befunge, bit~, Blindfolded
-Arithmetic, Chicken, Circlefuck, Collatz Multiverse, Dimensional, EGL,
-Fargo, Fish, Globe, moar cheese :3, Nybbleist, oBrainfuck, Q-BAL, ROTfuck,
+Arithmetic, Chicken, Circlefuck, Dimensional, EGL, Fargo, Fish, Globe, moar cheese :3, Nybbleist, oBrainfuck, Q-BAL, ROTfuck,
 SLOW ACV MAMMALIAN, Sonata, StackFlow, Super SNUSP, Taglate and Turing
 Code; 8 give a reason (`folding_constant`): CreativeScript v2, Emblema,
 Lorry, Malbolge, Piet, Shakespeare, Unsquare and Whitespace. Race a
