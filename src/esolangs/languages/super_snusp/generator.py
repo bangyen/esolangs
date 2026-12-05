@@ -2,18 +2,20 @@
 
 Horner's rule folds the inputs into a row in cell 0; cell 1 holds the table
 as one decimal literal (a digit run is ``cell * 10 + digit``), shifts it by
-the row and takes the low bit.  The random ``=`` opcode is never used.  At
-n=2 four nonconstant tables use a fixed short form.
+the row and takes the low bit.  A constant run of 64 or more rows is shifted
+in (``[``) rather than written, when that is shorter.  The random ``=``
+opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
     n=2 parity: 16 chars, n=16 and: 136 chars, n=16 parity: 136 chars.
+    At n=16 a zero half takes 10,035 chars against 19,875 random.
     Symmetric tables count set bits: n=8 parity: 78 chars,
     n=8 and: 78 chars.
 
 Decisions:
-    A packed integer has no subtrees to fold or share.  A bounded ANF
+    A packed integer has no subtrees to share.  A bounded ANF
     evaluator beat the former ``*``-per-entry lookup by only 2.83% at its n=4
     cap (all 65,536 tables; 0.80% without the polarity pass), under the 10%
     bar, and the decimal literal is smaller still.  The balanced layout writes
@@ -25,7 +27,7 @@ import re
 from math import isqrt
 from typing import NamedTuple
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
@@ -70,6 +72,47 @@ class _Lookup(NamedTuple):
     decimal: str
     value: int
     flip: bool
+    rows: int = 0
+
+
+#: Shortest constant run shifted in rather than written: 64 rows are 19
+#: digits against the 12 or so commands of a shift.
+_LEAST_RUN = 64
+
+
+def _folded(value: int, rows: int) -> str | None:
+    """Leave ``value`` in cell 1 from cell 2, its constant runs shifted in.
+
+    Rows run from the top by Horner's rule, cell 2 staging each operand on
+    the stack: a dense stretch shifts cell 1 left by its length (``[``) and
+    adds its literal, a zero run only shifts, and a one run adds one before
+    the shift and subtracts it after.  None when no run is 64 rows long.
+    """
+    bits = format(value, f"0{rows}b")[::-1]
+    runs = constant_spans(bits, _LEAST_RUN)
+    if not runs:
+        return None
+    parts: list[str] = []
+    done = rows
+    for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        if stretch := bits[stop:done]:
+            literal = _decimal(int(stretch[::-1], 2))
+            if parts:
+                parts.append(f"{len(stretch)}{{<[>$")
+                if literal != "0":
+                    parts.append(f"{literal}{{<+>$")
+            elif literal != "0":
+                parts.append(f"<{literal}>")
+        if stop > start and (parts or bit == "1"):
+            shift = f"{stop - start}{{<[>$"
+            if bit == "0":
+                parts.append(shift)
+            elif parts:
+                parts.append(f"1{{<+>${shift}1{{<->$")
+            else:
+                parts.append(f"<1>{shift}1{{<->$")
+        done = start
+    return "".join(parts) + "<"
 
 
 def _lookup_plan(truth_table: str, n: int) -> _Lookup:
@@ -95,6 +138,7 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
         other if flip else plain,
         opposite if flip else value,
         flip,
+        len(projected),
     )
 
 
@@ -106,6 +150,9 @@ def _emit_lookup(lookup: _Lookup, chunk_digits: int = 0) -> str:
         literal = _chunked(lookup.value, bits)
     else:
         literal = "<" + lookup.decimal
+        folded = _folded(lookup.value, lookup.rows)
+        if folded is not None and len(folded) < len(literal):
+            literal = folded
     suffix = "<{>]$%$^." if lookup.flip else "<{>]$%$+."
     return lookup.prefix + ">>" + literal + suffix
 
