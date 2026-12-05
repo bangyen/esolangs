@@ -3,21 +3,85 @@
 Each nybble holds four consecutive table bits. The high selectors keep
 one half of the deque at a time until one nybble remains. The last two
 essential bits select its answer by shifting twice or once on zero.
-Affine tables XOR selected inputs into X.
+Affine tables XOR selected inputs into X.  A table with a constant subtree
+branches on its leading inputs instead, when shorter: a constant subtree
+reads the rest and prints its bit, any other runs the plain program over
+the rest in brackets.
 
 Size:
     O(T) characters, n=4 parity: 32 chars, n=8 and: 311 chars.
+    At n=16 a zero half takes 24,889 chars against 49,405 random.
 """
 
+from functools import cache
+
 from esolangs.generation.algebraic import affine_form
+from esolangs.generation.helpers import constant_span_test
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
 
 def nybbleist_request(request: GenerationRequest) -> Program:
+    """Emit the shorter of the plain program and its constant-subtree split."""
+    shipped = _program(request.table)
+    folded = _folded(request.table)
+    return folded if folded is not None and len(folded) < len(shipped) else shipped
+
+
+def _folded(table: str) -> str | None:
+    """Branch on the leading inputs down to constant and dense subtrees.
+
+    A split reads its input and jumps on a one past its zero side's code; a
+    constant subtree reads the rest into Y and prints its bit from X, which
+    every split leaves zero; any other subtree is the plain program over
+    the rest, in brackets so its labels stay local.  A node splits where its
+    halves' estimates are shorter.  None for a table with no split.
+    """
+    arity = len(table).bit_length() - 1
+    constant = constant_span_test(table)
+    labels = iter(range(2 * arity + 1, 1 << 64))
+
+    def tail(depth: int, bit: str) -> str:
+        return "?Y?Y" * (arity - depth) + ("^X1" if bit == "1" else "") + "!3X@"
+
+    @cache
+    def plan(start: int, depth: int) -> tuple[int, str | None]:
+        span = len(table) >> depth
+        if constant(start, start + span):
+            return 4 * (arity - depth) + 7, None
+        whole = span // 4 + 10 * (arity - depth) + 17
+        if span <= 4:
+            return whole, ""
+        low = plan(start, depth + 1)[0]
+        high = plan(start + span // 2, depth + 1)[0]
+        if low + high + 10 < whole:
+            return low + high + 10, "split"
+        return whole, ""
+
+    def emit(start: int, depth: int) -> str:
+        span = len(table) >> depth
+        sub = table[start : start + span]
+        _, kind = plan(start, depth)
+        if kind is None:
+            return tail(depth, sub[0])
+        if not kind:
+            return f"[{_program(sub)}]"
+        label = f"{next(labels):X}"
+        return (
+            f"?X?X~X{label}"
+            + emit(start, depth + 1)
+            + f":{label}"
+            + emit(start + span // 2, depth + 1)
+        )
+
+    if plan(0, 0)[1] != "split":
+        return None
+    return emit(0, 0)
+
+
+def _program(table: str) -> str:
     """Emit one forward branch per essential input."""
-    table = request.table
     arity = len(table).bit_length() - 1
     if (affine := affine_form(table, arity)) is not None:
         reads = ("?Y?Y^XY" if needed else "?Y?Y" for needed in affine.coefficients)
