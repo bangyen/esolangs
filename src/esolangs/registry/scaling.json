@@ -52,7 +52,7 @@
   "markont": "linear: worst S characters. S prices distinct nodes and swept children",
   "minsky_swap": "linear: at most 40n+11 (n=1..5), 5T/2+8n+23+7digits(T+6n+13)+2D (n\u22656) characters. D sums stage target widths",
   "moar_cheese_3": "linear: worst 61 (n=1), 150 (n=2), 2T+20n+104 (n\u22653) characters, n=1..10",
-  "monotonic_boolfuck": "linear: at most 48n-11 (n=1..2), 53T/2-28 (n=3..5), 53T/2-21-7*max(n-4,2n-11,3n-21) (n=6..12), 53T/2+392-42n (n=13..15), 53T/2-294 (n=16), 53T/2-357 (n=17), 53T/2-441 (n=18), 53T/2-28 (n\u226519) characters",
+  "monotonic_boolfuck": "linear: at most 48n-11 (n=1..2), 53T/2-28 (n=3..5), 53T/2-21-7*max(n-4,2n-11,3n-21) (n=6..12), 53T/2+392-42n (n=13..15), 53T/2-21-7ceil(48*(5/4)^(n-17)) (n=16..19), 53T/2-28 (n\u226520) characters",
   "nandypants": "linear: worst 50 (n=1), 74 (n=2), 120 (n=3), 176 (n=4), F (n\u22655) characters",
   "nybbleist": "linear: worst 14 (n=1), 3T/4+9n+13+(4n-1)ceil(bl(2n-2)/4)-2(16^ceil(bl(2n-2)/4)-16)/15-max(1,ceil(bl(2n-4)/4))+2ceil(bl(2n)/4) (n\u22652) characters; exact hex widths for packed selectors",
   "obrainfuck": "linear: worst 4T + 52n + 47 characters",
