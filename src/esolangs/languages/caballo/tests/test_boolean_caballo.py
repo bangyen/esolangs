@@ -1,5 +1,8 @@
 """Tests for the Caballo Boolean generator."""
 
+from collections import Counter
+from itertools import combinations, permutations
+
 import esolangs
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
@@ -9,6 +12,7 @@ from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
+    _check_seven_input_size_ceiling()
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
@@ -59,3 +63,78 @@ def _check_shared_route() -> None:
         stdin = esolangs.encode_inputs("Caballo", bits)
         outputs += esolangs.run("Caballo", cut, stdin=stdin).unwrap().output + ","
     assert outputs != "".join(("[]", "[1]")[int(b)] + "," for b in parity(6))
+
+
+def _check_seven_input_size_ceiling() -> None:
+    """Certify the local loss and label budgets used by the seven-input proof."""
+    from esolangs.languages.caballo.generator import _tree
+
+    tiles = [f"{value:04b}" for value in range(16)]
+    loss_profiles = {
+        tile: (21 - (len(_tree(tile, 2)) if "1" in tile else 0), tile.count("1") - 2)
+        for tile in tiles
+    }
+    clean = tuple(tile for tile in tiles if loss_profiles[tile][0] == 0)
+    assert clean == ("0110", "1001")
+    budgets = {(0, 0, 0, 0, 0)}
+    for cost, balance in loss_profiles.values():
+        if cost == 0:
+            continue
+        budgets = {
+            (
+                loss + count * cost,
+                ones + count * balance,
+                defects + count,
+                kinds + (count > 0),
+                costly + count * (cost not in (1, 7)),
+            )
+            for loss, ones, defects, kinds, costly in budgets
+            for count in range(1 + (35 - loss) // cost)
+        }
+    for loss, balance, defects, kinds, costly in budgets:
+        if balance > 0 or (balance == 0 and loss > 33):
+            continue
+        assert defects <= 8
+        assert kinds <= 5
+        assert kinds < 5 or defects <= 5
+        assert kinds < 4 or defects <= 6
+        if defects >= 7:
+            assert costly == 0
+        if defects == 8:
+            assert balance == 0
+
+    sparse = [(2, c) for c in range(2)] + [(c, 2) for c in range(2)]
+    dense = [(d, c) for d in (3, 4) for c in range(2)]
+    dense += [(c, d) for d in (3, 4) for c in range(2)]
+    motifs = (*clean, "1000", "1011", "1110")
+    ceiling = 0
+    for dense_pairs in combinations(dense, 4):
+        if len({d for pair in dense_pairs for d in pair if d >= 3}) < 2:
+            continue
+        pairs = [(0, 1), (1, 0), *sparse, *dense_pairs]
+        counts = Counter(child for pair in pairs for child in pair)
+        for order in permutations(range(5)):
+            indices = {child: index for index, child in enumerate(order)}
+            if not _can_introduce_in_order(pairs, indices):
+                continue
+            first_sum = sum(indices[child] * count for child, count in counts.items())
+            targets = [part for i in order for part in (motifs[i][:2], motifs[i][2:])]
+            ranks = {part: i for i, part in enumerate(dict.fromkeys(targets))}
+            ceiling = max(ceiling, first_sum + sum(ranks[part] for part in targets))
+    assert ceiling == 60
+
+
+def _can_introduce_in_order(
+    pairs: list[tuple[int, int]], indices: dict[int, int]
+) -> bool:
+    """Ignore visits that introduce no index and retain the possible prefixes."""
+    ranked_pairs = [(indices[left], indices[right]) for left, right in pairs]
+    prefixes = {0}
+    for prefix in range(len(indices)):
+        if prefix not in prefixes:
+            continue
+        for pair in ranked_pairs:
+            new = tuple(dict.fromkeys(index for index in pair if index >= prefix))
+            if new == tuple(range(prefix, prefix + len(new))):
+                prefixes.add(prefix + len(new))
+    return len(indices) in prefixes

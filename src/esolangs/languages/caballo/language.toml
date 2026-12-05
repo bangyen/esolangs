@@ -123,17 +123,51 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # sum is at most k(k-1)/2+(2m-k)(k-1): each child occurs at least once.
 # The last target sum is at most 2m. Including the opening q gives
 # 1+32+55+109+109+109+99=514, below 517.
+# At seven inputs, beating 1025 requires loss <=33 in the ordinary
+# tree or <=35 in the strict minority tree. A shortcut above height
+# three costs at least 59. A height-three equal-half shortcut costs
+# at least 32, ruling out sparse tiles and hence dense tiles. A
+# single-arm shortcut costs 26 and accounts for one zero tile. The
+# remaining budget and balance allow at most one sparse and two
+# dense tiles, so these cases fit within the four-defect caps.
+# With full branches, count each defective tile by loss and change
+# in ones from two. The finite loss/balance certificate in the
+# Boolean tests gives at most five distinct defective motifs. Five
+# distinct implies at most five defects, with caps (1,2,4,8,7,7,4)
+# costing 1013. Six defects or fewer with at most four different
+# motifs fit (1,2,4,8,8,6,4), costing 1020. Seven defects must be
+# cheap, with caps (1,2,4,8,9,5,4) costing 1025.
+# Eight defects are four cheap sparse and four cheap dense tiles.
+# The preceding cap suffices if height three has at most nine
+# states. If it has ten, all eight defective parents are singletons
+# and the other two are clean. At height-four width at most seven
+# the cap is 1025. At height-two width four, child frequencies are
+# bounded by (8,4,4,4), saving at least 18 from the gross cap 1028.
+# Full widths (1,2,4,8,10,5,4) cost 842 before target indices.
+# The first three sums are 1,6,28 and the last sum is 4. For the
+# height-four transition six to eight defective parents introduce
+# eight defective children and the two clean children. With six
+# defective parents, at most two are double, so the first clean
+# index a<=5. Before the second clean index b, at least b-1 distinct
+# defects appeared. Doubles account for at most four, and the
+# introducing parent at most one. The two clean parents add two
+# low references. Thus at least max(1,b-5) of the six duplicates
+# use a. With seven defective parents a<=3 and at least max(0,b-4)
+# duplicates are low. With eight a<=1 and at least max(0,b-3) are
+# low. The sum is at most 84. The Boolean tests certify the joint
+# remaining target sums <=60, giving 842+1+6+28+84+60+4=1025.
 cases = [
     { through = 4, expression = "33T/4+n-4" },
     { through = 5, expression = "260" },
     { through = 6, expression = "517" },
+    { through = 7, expression = "1025" },
     { expression = "33T/4+n-4" },
 ]
-exact = [2, 3, 4, 5, 6]
-arities = [2, 3, 4, 5, 6]
+exact = [2, 3, 4, 5, 6, 7]
+arities = [2, 3, 4, 5, 6, 7]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤6)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤7)" }
 
 [semantic_evidence]
 version = 1

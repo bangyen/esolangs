@@ -10,6 +10,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     parity = _morse("0110", "1001", n)
     inverse = _morse("1001", "0110", n)
     witnesses = (parity, inverse, _caballo_chain(n))
+    if n == 7:
+        return (*witnesses, _eight_defects())
     if n not in (5, 6):
         return witnesses
     flip = str.maketrans("01", "10")
@@ -32,3 +34,21 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     )
     return (*witnesses, size, inverse[:half] + varied)
+
+
+def _eight_defects() -> str:
+    """Pack early defects so the frequently used clean states get late indices."""
+    early, late = "1001", "0110"
+    forward, backward = early + late, late + early
+    sparse, dense, first = "1000", "1011", "1110"
+    groups = (
+        (first + early, dense + early),
+        (sparse + early, early + sparse),
+        (sparse + late, forward),
+        (late + sparse, forward),
+        (dense + late, backward),
+        (late + dense, backward),
+        (forward, backward),
+        (backward, forward),
+    )
+    return "".join(left + right for left, right in groups)
