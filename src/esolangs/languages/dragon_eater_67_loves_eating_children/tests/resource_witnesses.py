@@ -44,15 +44,23 @@ def resource_tables(n: int) -> tuple[str, ...]:
 
 
 def _eight_input_size() -> str:
-    """Use both cheap doubles and repeat a singleton with its other companion."""
+    """Register four dirty states before the first clean companion."""
     p, q = "1000", "0010"
     x, y, z = "1011", "1110", "1001"
-    first, second = q + p, p + q
-    motifs = [z + p, p + z, x + y, y + x]
-    for clean in (p, q):
-        if clean == q:
-            motifs.append(z + q)
-        motifs.extend(pair for tile in (x, y) for pair in (tile + clean, clean + tile))
-    groups = [motif + (first if i < 7 else second) for i, motif in enumerate(motifs)]
-    groups.extend((motifs[-1] + first, first + second, second + first))
+    a, b = q + p, p + q
+    motifs = [z + p, x + y, y + x]
+    motifs.extend(
+        left + right
+        for tile in (x, y)
+        for clean in (p, q)
+        for left, right in ((tile, clean), (clean, tile))
+    )
+    groups = [motifs[0] + motifs[1], motifs[2] + motifs[3]]
+    groups.extend(motif + a for motif in motifs[4:])
+    groups.extend((a + b, b + a))
+    groups.extend(
+        [group for motif in reversed(motifs[-3:]) for group in (motif + b, b + motif)][
+            :5
+        ]
+    )
     return "".join(groups)

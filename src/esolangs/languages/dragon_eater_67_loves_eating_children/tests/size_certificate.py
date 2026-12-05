@@ -3,7 +3,7 @@
 from functools import cache
 from itertools import combinations, pairwise, permutations
 
-_LOSS = 19
+_LOSS = 20
 
 
 @cache
@@ -65,6 +65,50 @@ def _repeats(m: int, u: int, defects: int) -> int:
                             a = min(b - 1, 2 * double + 1)
                             best = max(best, firsts + low * a + (repeats - low) * b)
     return min(best, _firsts(m, u))
+
+
+@cache
+def _exact_stage(m: int, u: int, clean: int, refs: int) -> int:
+    """Price distinct ordered pairs with the actual clean and dirty widths."""
+    dirty = u - clean
+    peak = -1
+    for pure in range(3 if clean == 2 else 1):
+        mixed = m - pure
+        doubles = refs - mixed
+        dirty_repeats = refs - dirty
+        clean_repeats = 2 * m - refs - clean
+        if not 0 <= doubles <= mixed or dirty_repeats < 0 or clean_repeats < 0:
+            continue
+        firsts = u * (u - 1) // 2
+        if clean == 0:
+            if not clean_repeats:
+                peak = max(peak, firsts + dirty_repeats * (u - 1))
+            continue
+        for a in range(min(u - 1, 2 * doubles + 1) + 1):
+            for b in range(a + 1, u) if clean == 2 else (-1,):
+                # A late dirty label cannot use doubles that introduced
+                # the first a dirty labels before or beside the first clean.
+                late_doubles = doubles - a // 2
+                remaining = dirty_repeats
+                charge = 0
+                for rank in reversed(range(u)):
+                    if rank in (a, b):
+                        continue
+                    available = late_doubles if rank > a else doubles
+                    count = min(remaining, 2 * clean + available - 1)
+                    charge += rank * count
+                    remaining -= count
+                if remaining:
+                    continue
+                if clean == 2:
+                    low = max(0, max(0, b - 2 - 2 * doubles) + pure - 1)
+                    if low > clean_repeats:
+                        continue
+                    charge += low * a + (clean_repeats - low) * b
+                else:
+                    charge += clean_repeats * a
+                peak = max(peak, firsts + charge)
+    return 17 + 36 * m + 2 * peak if peak >= 0 else 0
 
 
 def _prefix_sums(values: list[int]) -> list[int]:
@@ -138,12 +182,29 @@ def _joint_tail(palette: tuple[int, ...], clean: int, dirty: int, refs: int) -> 
     pairs = [(a, b) for a in palette for b in palette if a != b]
     pure = [pair for pair in pairs if sum(loss[tile] for tile in pair) == 0]
     mixed = [pair for pair in pairs if pair not in pure]
+    budget = _LOSS - (refs - dirty)
+    pricey = [cost for cost in loss.values() if cost >= 4]
+    if pricey:
+        cheap = _prefix_sums(
+            [loss[a] + loss[b] for a, b in mixed if max(loss[a], loss[b]) < 4]
+        )
+        fewest = max((len(pricey) + 1) // 2, dirty - len(cheap) + 1)
+        # Each pricey tile must occur. Every additional pair with a
+        # pricey child spends at least the cheapest such child's loss.
+        if all(
+            sum(pricey) + max(0, k - len(pricey)) * min(pricey) + cheap[dirty - k]
+            > budget
+            for k in range(fewest, dirty + 1)
+        ):
+            return 0
     best = 0
     for chosen in combinations(mixed, dirty):
-        if sum(loss[tile] for pair in chosen for tile in pair) > _LOSS - (refs - dirty):
+        if sum(loss[tile] for pair in chosen for tile in pair) > budget:
             continue
         for clean_pairs in combinations(pure, clean):
             motifs = [*clean_pairs, *chosen]
+            if len({tile for pair in motifs for tile in pair}) != len(palette):
+                continue
             for order in permutations(palette):
                 if not _introduces(motifs, order):
                     continue
@@ -159,7 +220,7 @@ def _joint_tail(palette: tuple[int, ...], clean: int, dirty: int, refs: int) -> 
 
 
 def check_eight_input_size_ceiling() -> None:
-    """An expensive tree must share to at most 2930 in every palette profile."""
+    """An expensive tree must share to at most 2929 in every palette profile."""
     all_losses = [_loss(i) for i in range(16)]
     assert all_losses == [20, 8, 0, 5, 8, 24, 4, 9, 0, 4, 16, 1, 5, 9, 1, 21]
     cheap = sorted(all_losses)
@@ -194,21 +255,23 @@ def check_eight_input_size_ceiling() -> None:
                             continue
                         refs = min(defects, dirty + _LOSS - used)
                         prefix = sum(_stage(a, b) for a, b in pairwise((1, 2, 4, 8)))
-                        prefix += _stage(8, h4, defects) + _stage(h4, h3, refs)
+                        prefix += _stage(8, h4, defects)
+                        h4_cost = {
+                            q: _exact_stage(h4, h3, clean, q)
+                            for q in range(max(dirty, h4 - pure), refs + 1)
+                        }
+                        head = prefix + max(h4_cost.values(), default=0)
                         h3_cost = _stage(h3, width, defects)
-                        if prefix + h3_cost + tail <= 2930:
+                        if head + h3_cost + tail <= 2929:
                             continue
                         h3_cost = min(
                             h3_cost,
                             17 + 36 * h3 + 2 * _weighted(palette, clean, dirty, budget),
                         )
-                        if prefix + h3_cost + tail <= 2930:
+                        if head + h3_cost + tail <= 2929:
                             continue
-                        for q in range(max(dirty, h4 - pure), refs + 1):
-                            cap = (
-                                prefix
-                                - _stage(h4, h3, refs)
-                                + _stage(h4, h3, q)
-                                + _joint_tail(palette, clean, dirty, q)
-                            )
-                            assert cap <= 2930, (palette, h4, clean, dirty, q, cap)
+                        for q, cost in h4_cost.items():
+                            if prefix + cost + h3_cost + tail <= 2929:
+                                continue
+                            cap = prefix + cost + _joint_tail(palette, clean, dirty, q)
+                            assert cap <= 2929, (palette, h4, clean, dirty, q, cap)

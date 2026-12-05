@@ -140,7 +140,7 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # most seven times and a clean child at most ten because at least
 # six height-three parents choose a defective child. This saves
 # another six characters, leaving at most 1510.
-# An eight-input tree above 2930 loses at most 19. At h3 a skip
+# An eight-input tree above 2929 loses at most 20. At h3 a skip
 # retains at most 26 plus four syntax characters versus 70 for
 # a full branch; constant bodies are shorter. Neither can fit.
 # The tests price the possible h2 palettes using embedded costs
@@ -148,21 +148,24 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # a distinct ordered pair of h2 tiles. Every such state occurs
 # in the representative h4 pairs; repeated dirty h3 references
 # spend at least one additional loss each. Count first references
-# and cap expensive index multiplicities by the loss budget.
+# and cap expensive index multiplicities by the loss budget. A late
+# dirty index cannot use the double-dirty pairs preceding the first clean.
+# The witness registers four dirty states before its first clean and
+# emits 2929 (the shared candidate measures 2949).
 cases = [
     { through = 1, expression = "25" },
     { through = 4, expression = "11T+19n-18" },
     { through = 5, expression = "428" },
     { through = 6, expression = "798" },
     { through = 7, expression = "1515" },
-    { through = 8, expression = "2930" },
+    { through = 8, expression = "2929" },
     { expression = "11T+19n-18" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤7)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤8)" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }

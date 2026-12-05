@@ -17,7 +17,8 @@ on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
 
 Size:
     11T + 19n - 18 chars at most for n>=2, 25 at n=1;
-    n=4 parity: 218 chars, n=10 random 1847: 8,965 chars.
+    n=4 parity: 218 chars, exact n=8 worst: 2,929 chars.
+    n=10 random 1847: 8,965 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces both:
     mod3_narrow n=16 2,041 chars against 655,650.
 
