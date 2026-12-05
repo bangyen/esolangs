@@ -101,18 +101,35 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.scaling]
 # Height two allows at most one literal beside a constant-one child.
-# Their full branch costs 23; each larger full branch adds 13.  From
-# n = 5 the witness takes the shared route (211 against 293 chars), so
-# the formula only bounds there.
+# Their full branch costs 23. Each larger full branch adds 13.
+# Vary the literal polarity and side to keep the tree through n=6.
+# At n=7 exceeding 1160 requires every subtree to maximize: the next
+# height-two price loses 5 and higher shortcuts lose more. Maximal
+# height-three states pair different constant sides, with two choices
+# of literal polarity per side. The shared state counts are therefore
+# at most 1,2,4,8,8,4,3. Pad the registers to three bits.
+# Setup and between-stage moves cost at most 80. A stage pays 9 for
+# the input branch and 9 per internal trie branch. Each arm's moves
+# to tested bits cost at most 6, 10, 18 for 2, 4, 8 states. A nonzero
+# target j at distance d left of the input costs
+# 2(d+1+floor(log2(j)))+popcount(j). Price each possible target once,
+# then charge the largest for the rest. In stage 4 each height-two
+# target occurs at most 4 times. In stage 5 the constant child occurs
+# at most 4 times and each literal at most 2. In stage 6 there are
+# at most 4 answer writes. The stage ceilings are
+# 12,71,157,331,263,133,97, including earlier trie leaves. Their sum
+# plus setup is 1144. A single height-two loss attains 1160 instead.
 cases = [
     { through = 1, expression = "9" },
+    { through = 6, expression = "9T+4n-15" },
+    { through = 7, expression = "1160" },
     { expression = "9T+4n-15" },
 ]
-exact = true
-arities = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤7)" }
 
 [semantic_evidence]
 version = 1

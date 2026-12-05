@@ -30,10 +30,11 @@ def crossing(n: int) -> int:
 
 
 def area(n: int, _: str) -> int:
-    """Worst emitted grid area over all truth tables."""
-    if n == 5:
-        return 30 * (12 * n + 32)  # See docs/proofs/laserfuck-race.md.
-    if n <= 6:
+    """Bound the emitted grid area over all truth tables."""
+    if n in (5, 6):
+        lost = 2 * (n - 4)  # See docs/proofs/laserfuck-race.md.
+        return ((1 << n) - lost) * (12 * n + 32)
+    if n <= 4:
         return max(1 << n, 3) * (12 * n + 32)
     first = crossing(n)
     return max(min(race_areas(n, ones)) for ones in (first - 1, first))

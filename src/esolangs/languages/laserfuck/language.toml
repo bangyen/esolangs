@@ -168,11 +168,11 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
 
 [resource_evidence.scaling]
-# Two collapsed pairs attain the five-input ceiling. Gray suffixes
+# Collapsed pairs attain the ceilings at n = 5 and 6. Gray suffixes
 # attain the lookup ceiling at n = 7 and 8.
 provider = "esolangs.languages.laserfuck.proof_formulas:area"
 exact = true
-arities = [1, 2, 3, 4, 5, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} from the tree/lookup race; the shared route only lowers it", formula = "A" }

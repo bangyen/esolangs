@@ -106,14 +106,34 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; nested frames, W shared" }
 
 [resource_evidence.scaling]
-# From n = 5 parity takes the shared route (237 against 265 chars), so
-# the formula only bounds there.
-expression = "33T/4 + n - 4"
-exact = true
-arities = [2, 3, 4]
+# A full branch adds 12. Height-two bodies cost at most 21, attained
+# only by 0110 and 1001. The other balanced bodies lose at least 13,
+# one-one bodies at least 7 (only 1000 loses 7), and three-one bodies
+# at least 1. A shortcut above height two loses at least 26.
+# With no sparse tile, a minority table is balanced, and only parity
+# survives without a loss of 13. Both orientations share to 237 at n=5
+# and 288 at n=6. At n=5 a sparse tile loses at least 7 and the
+# complement wrapper adds at most 2: 265-7+2=260.
+# At n=6, beating 517 needs loss <13 for the ordinary wrapper or <15
+# for the complement. The ordinary case has at most one sparse and one
+# dense tile. The complement has at most two sparse tiles and no dense
+# tile (two sparse and one dense already lose 15). Thus the shared state
+# counts are bounded by 1,2,4,4,4,4. A stage with m states pays
+# 15+15m+m² plus the target-index sum. For at most k child states, that
+# sum is at most k(k-1)/2+(2m-k)(k-1): each child occurs at least once.
+# The last target sum is at most 2m. Including the opening q gives
+# 1+32+55+109+109+109+99=514, below 517.
+cases = [
+    { through = 4, expression = "33T/4+n-4" },
+    { through = 5, expression = "260" },
+    { through = 6, expression = "517" },
+    { expression = "33T/4+n-4" },
+]
+exact = [2, 3, 4, 5, 6]
+arities = [2, 3, 4, 5, 6]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: parity" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤6)" }
 
 [semantic_evidence]
 version = 1

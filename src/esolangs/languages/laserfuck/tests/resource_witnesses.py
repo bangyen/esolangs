@@ -41,6 +41,19 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
     if n == 5:
         # Two collapsed pairs under one eight-row subtree. All other tests survive.
         rows += (_parity(4) + _parity(3) + "00010010", _parity(n)[::-1])
+    if n == 6:
+        # Replace the first pair of every quarter, keeping their defects distinct.
+        clean = _parity(3)
+        inverted = clean.translate(str.maketrans("01", "10"))
+        witness = "".join(
+            tile + _parity(2) + outer
+            for tile, outer in zip(
+                ("0001", "1101", "1110", "0111"),
+                (clean, inverted, inverted, inverted),
+                strict=True,
+            )
+        )
+        return (*rows, witness)
     if n < 7:
         return rows
     first = crossing(n)

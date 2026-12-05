@@ -15,4 +15,11 @@ def resource_tables(n: int) -> tuple[str, ...]:
         a, b = a + b, b + a
     # Parity counts from n=5; row 2 flipped keeps it a tree.
     flipped = parity[:2] + str(1 - int(parity[2])) + parity[3:]
-    return (parity, a, b, flipped)
+    witnesses = (parity, a, b, flipped)
+    if n == 5:
+        return (*witnesses, "1011" + a[4:])
+    if n == 6:
+        # Put one loss in each half, with distinct bottom motifs.
+        half = len(a) // 2
+        return (*witnesses, "1011" + a[4:half] + "1110" + a[half + 4 :])
+    return witnesses

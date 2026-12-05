@@ -97,21 +97,29 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
-# Load 17n-3 and tail 2n+3 around the tree.  The worst last-level node is
-# 6 chars (10), the worst pair under one node {10, 00} costs 26, and each
-# level above adds 18 plus two distinct worst children: 11T-18.  Maximum
-# over every table through n = 4 (65,536 at n = 4).  From n = 5 the
-# shared route takes the witness (418 against 429), so the formula only
-# bounds.
+# Load 17n-3 and tail 2n+3 around the tree. A full branch adds 18.
+# The two height-two maxima pair 10 (6 chars) with 00 (2 chars).
+# Pairing 10 with 11 loses one character. A skip or constant above
+# height two loses at least two. The only trees losing zero are the
+# two alternating orientations of the maximal motifs. Both share to
+# 418 at n=5 and 511 at n=6.
+# With one loss at n=6 the shared counts are at most 1,2,3,3,3,3.
+# Each nonfinal stage with m states costs at most 17+44m: 17 fixed,
+# 36 per state, and two characters per target index (at most 2).
+# The last stage costs at most 17+32m. Including the nine-character
+# setup, the total is at most 735, below the 798 tree with two losses.
 cases = [
     { through = 1, expression = "25" },
-    { expression = "11*2^n+19n-18" },
+    { through = 4, expression = "11T+19n-18" },
+    { through = 5, expression = "428" },
+    { through = 6, expression = "798" },
+    { expression = "11T+19n-18" },
 ]
-exact = true
-arities = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤6)" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }

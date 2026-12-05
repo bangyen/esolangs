@@ -13,7 +13,7 @@ three columns respectively to leaf cleanup. A skipped bit contributes four
 columns in total. Output and halt add one or two columns. Thus the width
 is at most $w$, attained on a fully tested path to a one. Each surviving
 test adds one row. Through four inputs parity attains $w\max(3,T)$ cells,
-including the startup funnel. At six inputs this is a ceiling.
+including the startup funnel.
 
 ### Five inputs
 
@@ -47,6 +47,35 @@ and 172, and cleanup at most 25. The three-row shared layout thus costs
 at most $3\cdot919=2757$ cells. A parity block of 16 rows followed by
 a parity block of 8 rows and `00010010` loses two bottom tests and
 ships the 2760-cell tree.
+
+### Six inputs
+
+A tree of at most 60 rows costs at most $60w=6240$ cells. For a taller
+tree, the missing-test count is at most three. A split adds its
+children's missing-test counts. A skip adds its retained child's count
+plus the size of the skipped complete half, including the skipped test.
+Every distinct subtable at each depth occurs in the retained tree walk:
+a discarded child has identical content to the retained child. Thus
+at most three distinct states a depth can have missing tests. The
+complete states contribute at most two parity orientations, and the
+last level has at most four two-bit subtables. The shared counts are
+bounded by 1, 2, 4, 5, 5, 4.
+
+Pad the two regions to five entries to price their separation at 12.
+The reader, exit and pointer moves cost $59+2b+6m-7$ per stage at
+base $b$ with $m$ states. The nonfinal dispatch starts at $58m$,
+with the same index adjustment as at five inputs. With $k$ possible
+child indices their sum is at most $k(k-1)/2+(2m-k)(k-1)$, since
+each occurs at least once. On high-to-low stages it is at least zero.
+These ceilings give at most 126, 218, 354, 482 and 394 columns before
+the final stage. That stage has at most four answer writes, at most
+two on the farthest state. Dispatch costs at most $32+2(33)+29+25$,
+giving at most 258 columns including its reader and moves. The prefix
+and cleanup cost at most 10 and 53. Total width is at most 1895,
+giving 5685 shared cells. The witness collapses one pair in each
+quarter, preserving all other tests, and ships the 6240-cell tree.
+
+### Lookup crossing
 
 For $1\le s\le T/2$, put $k=\lceil\log_2 s\rceil$. At depth $d$ each
 surviving test needs a positive row in its own disjoint subtable. There
