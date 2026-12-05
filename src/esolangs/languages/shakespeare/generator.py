@@ -9,12 +9,15 @@ input into Juliet and multiplies himself by ``1 + bit * (2**w - 1)``, where
 ``w`` is that input's weight and ``2**w`` is ``w`` as a power of two reached
 by squaring ``2`` (``the square of`` nested ``log2 w`` times).  Romeo ends as
 ``2**row``; ``Hamlet / Romeo`` taken mod 2 is the answer.  A table with more
-ones than zeros packs its complement and subtracts from 1.  The play is one
+ones than zeros packs its complement and subtracts from 1.  A constant run
+of 32 or more rows is one step, a product with ``2**L`` (a one run adds
+joy before and takes it after), when that packs shorter.  The play is one
 line of single-spaced words, so the squarest layout is a plain re-wrap.
 
 Size:
     at most ``16 * T`` characters for ``T = 2**m`` rows of the essential inputs
-    plus ``O(m**2 + n)`` for the readers, so linear in T; n=4 parity: 524 chars
+    plus ``O(m**2 + n)`` for the readers, so linear in T; n=4 parity: 524 chars.
+    At n=16 a zero half takes 418,813 chars against 624,359 unfolded.
 
 Decisions:
     * A stack of ``Remember`` sentences would pop once per row. Packing
@@ -26,7 +29,7 @@ Decisions:
 from __future__ import annotations
 
 from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -73,6 +76,74 @@ def _pack(bits: str) -> str:
     return " ".join(sentences) if rest else "You are joy."
 
 
+#: Shortest constant run written as a power: ``2**32`` and its product cost
+#: about 100 characters against 32 digits of at least ``twice``.
+_LEAST_RUN = 32
+
+
+def _sentences(steps: list[str]) -> str:
+    """Return Romeo's sentences applying Horner ``steps`` to Hamlet from zero.
+
+    Each step is a template whose ``{}`` is the number so far; 64 steps fill
+    a sentence, as in :func:`_pack`.
+    """
+    sentences = []
+    acc = "nothing"
+    for start in range(0, len(steps), _CHUNK):
+        for step in steps[start : start + _CHUNK]:
+            acc = step.format(acc)
+        sentences.append(f"You are {acc}.")
+        acc = "yourself"
+    return " ".join(sentences)
+
+
+def _scale(length: int) -> str:
+    """Return ``2 ** length`` as a product of squared twos, one a set bit."""
+    terms = [_power(bit) for bit in range(length.bit_length()) if length >> bit & 1]
+    product = terms[0]
+    for term in terms[1:]:
+        product = f"the product of {term} and {product}"
+    return product
+
+
+def _pack_runs(stored: str) -> str | None:
+    """Pack ``stored`` with each constant run of 32+ rows one power of two.
+
+    Rows run from the top: a dense stretch adds its signed digits by
+    Horner's rule (a carry out of the stretch adds joy first), a zero run
+    multiplies by ``2**L``, and a one run maps ``x`` to ``(x + 1) 2**L - 1``.
+    None when no run is long enough.
+    """
+    runs = constant_spans(stored, _LEAST_RUN)
+    if not runs:
+        return None
+    steps: list[str] = []
+    done = len(stored)
+    for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        if stretch := stored[stop:done]:
+            digits = _naf(int(stretch[::-1], 2)) if "1" in stretch else ""
+            if len(digits) > len(stretch):
+                steps.append("the sum of {} and joy")
+                digits = digits[1:]
+            digits = digits.rjust(len(stretch), "0")
+            steps += [
+                "twice {}"
+                if d == "0"
+                else f"the sum of twice {{}} and {'joy' if d == '1' else 'pig'}"
+                for d in digits
+            ]
+        if stop > start:
+            power = _scale(stop - start)
+            steps.append(
+                f"the product of {{}} and {power}"
+                if bit == "0"
+                else f"the difference between the product of the sum of {{}} "
+                f"and joy and {power} and joy"
+            )
+        done = start
+    return _sentences(steps)
+
+
 def _power(exponent: int) -> str:
     """Return ``2 ** (2 ** exponent)`` as nested squares of two."""
     return "the square of " * exponent + _TWO
@@ -90,12 +161,14 @@ def _program(table: str, n: int, essential: list[int], *, invert: bool) -> str:
     """Return the play for the reduced ``table`` over ``essential`` inputs."""
     m = len(essential)
     stored = "".join("1" if c == ("0" if invert else "1") else "0" for c in table)
-    bits = _naf(int(stored[::-1], 2))
+    packed = _pack(_naf(int(stored[::-1], 2)))
+    if (folded := _pack_runs(stored)) is not None and len(folded) < len(packed):
+        packed = folded
     parts = [
         _HEAD,
         "[Enter Romeo and Hamlet]",
         "Romeo:",
-        _pack(bits),
+        packed,
         "[Exit Hamlet] [Enter Juliet]",
         "Juliet: You are joy.",
     ]
