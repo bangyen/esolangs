@@ -25,3 +25,13 @@ workspace floor. On the witness the inputs are pairs of switches, so
 neither register exceeds one. The position peaks at the end of the
 first line, the only other line has index one, and no repetition counter
 is written.
+
+The shared route, taken only where strictly shorter, meets none of
+these minima. Each of its $n$ level lines spells `*+`, the slot,
+`{!+!}*` and two labels, more than five characters an input, and runs
+its `*+`, the slot and at least one block pass (three commands and the
+braces) before it can jump. Its runs write the repetition counter.
+Every level line's position passes ten tokens, its last level line has
+index at least $n-1$, and the registers, current register, counter and
+printed flag add at least five bits, so its workspace is at least
+$b(n-1)+9\ge 5+b(5n+1)$ bits.
