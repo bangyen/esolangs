@@ -12,12 +12,15 @@ For each, ship a linear route or prove the log factor is forced.
 
 ## Constant folding exceptions
 
-23 generators fold a constant span only locally (`folding_constant_local`):
-A Painter Ant, artppeice, B-tapemark, Befunge, bit~, Blindfolded
-Arithmetic, Chicken, Circlefuck, Dimensional, EGL, Fargo, Fish, Globe, moar cheese :3, Nybbleist, oBrainfuck, Q-BAL, ROTfuck,
-SLOW ACV MAMMALIAN, Sonata, StackFlow, Super SNUSP and Turing Code; 5 give a reason (`folding_constant`): CreativeScript v2, Lorry,
-Malbolge, Shakespeare and Whitespace. Race a
-`subtree_ids` or `constant_span_test` fold on tables with a constant half
+Ten generators fold a constant span only locally (`folding_constant_local`);
+n=16 zero half against random, characters (Befunge at its n=13 cap): SLOW ACV MAMMALIAN 6,522,496 / 6,522,496,
+B-tapemark 578,826 / 578,826, artppeice 264,095 / 264,095, bit~ 164,250 /
+180,716, moar cheese :3 131,496 / 131,496, EGL 83,422 / 99,797, Circlefuck
+66,552 / 66,552, Globe 16,394 / 17,089, Fish 11,049 / 11,049, Befunge
+1,545 / 1,545. Lorry gives a reason (625,739 / 790,765; skipping a run
+needs a counter built at run time). Chicken, oBrainfuck and ROTfuck fold a
+leading half but not a quarter. StackFlow, Dimensional, Turing Code and A
+Painter Ant keep native folds (a zero half 0.50-0.65x random). Race a fold on tables with a constant half
 or quarter, ship it where smaller, and drop the exception.
 
 ## Unmeasured execution

@@ -29,7 +29,7 @@ evidence = "docs/proofs/index.md#malbolge-bound"
 "11111110" = { commands_by_row = { "0" = 8743, "1" = 8743, "2" = 8743, "3" = 8743, "4" = 8743, "5" = 8743, "6" = 8744, "7" = 8744 }, source_units = 13340 }
 
 [catalogue]
-folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17"
+folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (15,260 characters at n=12), and from n=16 every table fills the 59,049-word store"
 folding_ignored = "every nonconstant table from n=16 fills the 59,049-word store; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
 
 

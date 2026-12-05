@@ -6,7 +6,7 @@ backlinks = 0
 admitted = 2026-12-02T23:00:00+00:00
 
 [catalogue]
-folding_constant = "a lookup chain, not a tree: a constant run costs one 6-char step and its bracket per index with no update, and a trailing constant run is dropped"
+folding_constant = "a lookup chain, not a tree: a constant run costs one 6-char step and its bracket per index with no update, and a trailing constant run is dropped; n=16 zero half 625,739 chars against 790,765 random, and skipping a run needs its length built and counted down at run time"
 
 [ablations]
 version = 1
