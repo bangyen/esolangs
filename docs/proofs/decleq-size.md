@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-13,785–25,799 inputs.
+13,900–25,799 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -987,3 +987,50 @@ words for the first one position and all 1,024 zero positions; use
 26 for every subsequent one position. At all 104 arities the emitted
 margin attains the applicable ceiling, and selecting 26 at offset
 fifteen attains the stated workspace.
+
+**From 13,785 through 13,899 inputs the minimum is $F+A$**, where
+$F$ and $B$ are as above and $A$ is the least integer satisfying
+$$5B+23A-20518-3((A-4196)\bmod5)\ge5.$$
+The endpoint minima are 427,435 and 429,818 bits. The same layout
+floors exclude sixteen or more retained inputs, the length comparison
+excludes fourteen or fewer, and the witnesses beat the constant.
+
+Use the preceding distinct-count bound with $M=10$, pricing one bit
+at $23/5$ characters. When the first one child of a 32-bit parent is
+nonconstant, it saves ten characters. In fifths of a character, put
+$g_v=5(V_v+10)-23c_v$; the positive gains sum to 32,632. Repeat
+the low-byte group minimization modulo five: a missing unequal-byte
+representative costs 50 and an unused bit costs 23. The losses in
+residue order are 1,912, 1,900, 1,903, 1,906 and 1,909. Subtract
+these and $5\cdot1025\cdot10$ from $5B+23A+32632$ to get the
+displayed margin ceiling.
+
+If the first one child is constant, its jump saves four characters.
+A missing 32-bit parent already saves eighteen more, so suppose all
+1,024 occur. The constant literal costs at least one bit outside
+the nonconstant word charges. If the first zero child is constant
+too, two bits are spent. If its literal costs more than five bits,
+the next distinct parent's one child is new (saving ten), constant
+(costing another bit), or repeats that more expensive literal
+(also costing another bit). Two bits cost 46 units against the
+30-unit jump allowance; even the largest residue loss exceeds the
+smallest by only twelve.
+
+Otherwise the first zero literal is between 22 and 31. Each has a
+nonconstant high byte, first visited on a one edge. Charge 50 for
+that byte regardless of its group's flag. Minimizing over those high
+bytes gives residue losses 1,922, 1,925, 1,928, 1,931 and 1,919.
+At residue $A-1$ these losses, less seven for the 30-unit allowance
+and 23-unit bit cost, are at least the original losses at residue
+$A$. Additional unused bits are already covered by the recurrence.
+
+For attainment write $A-4196=5t+s$, $0\le s<5$. Start with the
+1,000-word minimum-charge representative set for $(4,7)$ above.
+Make its first $s$ one-bit switches and add the smallest $t$ remaining
+zero-gain literals of charge five. Start the visitation order as
+before with 35 and 26. Pair each subsequent fresh zero word with
+one word 26. Complete the 1,024 distinct pairs with previously used
+five-bit literals: take one words 27 through 31 in order, and for
+each take zero words 22 through 31 in order. Stop when full. The
+emitted tree attains the ceiling at all 115 arities; the packed run
+selecting 26 at offset fifteen attains $F+A$.
