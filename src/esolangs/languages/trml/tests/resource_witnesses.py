@@ -15,8 +15,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Use a padded binary counter to vary split-pair orientations."""
     if n < 6:
         return ()
-    if n == 22:
-        return (_twenty_two_input_counter(),)
+    if n in (22, 23):
+        return (_large_counter(n),)
     height = counter_height(n)
     width = 1 << (height - 1)
     orientations = "".join(f"{group:0{width}b}" for group in range(1 << (n - height)))
@@ -27,8 +27,9 @@ def _split_codes(count: int) -> list[str]:
     return ["".join(code) for code in product(("01", "10"), repeat=count)]
 
 
-def _twenty_two_input_counter() -> str:
+def _large_counter(n: int) -> str:
     """Pack all light four- and eight-row states into distinct counter groups."""
+    loss = 32_268 if n == 22 else 126_816
     constants = ("00", "11")
     clean16 = _split_codes(8)
     clean8 = _split_codes(4)
@@ -49,12 +50,16 @@ def _twenty_two_input_counter() -> str:
 
     # Every group registers a clean height-five state on the left. Give
     # distinct companions to the dirty states before reusing clean codes.
+    singleton_count = loss - 2 * len(doubles8)
     singles32 = [
-        tile + clean16[companion] for companion in range(16) for tile in singles16
-    ][: 32_268 - 2 * len(doubles8)]
+        singles16[i % len(singles16)] + clean16[i // len(singles16)]
+        for i in range(singleton_count)
+    ]
     dirty32 = singles32 + [tile + clean8[0] + clean16[0] for tile in doubles8]
     clean32 = _split_codes(16)
     return "".join(
-        code + (dirty32[i] if i < len(dirty32) else clean32[i ^ 1])
-        for i, code in enumerate(clean32)
+        clean32[index]
+        + (dirty32[i] if i < len(dirty32) else clean32[index ^ (bank + 1)])
+        for i in range(1 << (n - 6))
+        for bank, index in (divmod(i, len(clean32)),)
     )

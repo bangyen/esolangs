@@ -12,7 +12,7 @@ from esolangs.operations.instantiation import instantiate
 def test_folded_and_wrapped_templates() -> None:
     _check_shared_route()
     _check_counter_extrema()
-    _check_twenty_two_input_bounds()
+    _check_large_counter_bounds()
     for table in ("00000000", "00001111", "00010111", "01101001"):
         native = generate("Trml", table)
         wrapped = generate("Trml", table, width=11)
@@ -108,15 +108,24 @@ def _check_counter_extrema() -> None:
     assert run("Trml", source).unwrap().output == table[-1]
 
 
-def _check_twenty_two_input_bounds() -> None:
+def _check_large_counter_bounds() -> None:
     """Charge expensive height-three states to their height-four parents."""
     from esolangs.languages.trml.tests.resource_witnesses import resource_tables
 
-    n = 22
+    cases = (
+        (22, 32_268, 8_324_262, 8_324_292, 66_592_937, 4),
+        (23, 126_816, 16_523_776, 18_273_945, 132_189_049, 5),
+    )
+    for n, loss, source, shared, workspace, names in cases:
+        _check_large_upper(n, loss, source)
+        (table,) = resource_tables(n)
+        _check_large_witness(table, n, loss, shared, names)
+        assert 8 * (source - 145) + 1 == workspace
+
+
+def _check_large_upper(n: int, loss: int, source: int) -> None:
     gross = 146 + 2 * (1 << n) + 2 * n
-    loss = 32_268  # Each omitted binary node saves two tree characters.
-    source = gross - 2 * loss
-    assert source == 8_324_262
+    assert gross - 2 * loss == source
 
     # If the tree beats the target it loses fewer than this many nodes.
     # Each dirty h4 occurrence of cost e pays one dirty h5 reference,
@@ -134,7 +143,14 @@ def _check_twenty_two_input_bounds() -> None:
     fixed = 16 + 2 * n + 4 + 2 * 28 + 2 * 20
     assert fixed + 36 * (regular + extras) - 16 * equal <= source
 
-    (table,) = resource_tables(n)
+    if n == 23:
+        # The budget stops exactly before the first five-character name.
+        assert regular + extras + 4 == 26**4
+
+
+def _check_large_witness(
+    table: str, n: int, loss: int, shared: int, name_length: int
+) -> None:
     assert len(table) == 1 << n
     # Count aligned unsplit pairs and rule out compressed height-two blocks.
     assert sum(a == b for a, b in zip(table[::2], table[1::2], strict=True)) == loss
@@ -144,7 +160,10 @@ def _check_twenty_two_input_bounds() -> None:
     )
     regular = 0
     equal = 0
-    for height, expected in enumerate((2, 14, 160, 2384, 97724, 65536), start=1):
+    height_six = 1 << (n - 6)
+    for height, expected in enumerate(
+        (2, 14, 160, 2384, 65_536 + loss - 80, height_six), start=1
+    ):
         block = 1 << height
         states = {table[i : i + block] for i in range(0, len(table), block)}
         states.difference_update({"0" * block, "1" * block})
@@ -154,6 +173,11 @@ def _check_twenty_two_input_bounds() -> None:
             equal += sum(state[: block // 2] == state[block // 2 :] for state in states)
         if height == 6:
             assert all(state[:32] != state[32:] for state in states)
-    shared = fixed + 36 * (regular + high - (1 << (n - 6))) - 16 * equal
-    assert shared == 8_324_292
-    assert 8 * (source - 145) + 1 == 66_592_937
+    regular += height_six - 1
+    assert 26 ** (name_length - 1) < regular + 4 <= 26**name_length
+    fixed = 16 + 2 * n + name_length + 2 * (3 * name_length + 16)
+    fixed += 4 * (name_length + 6)
+    assert (
+        fixed + (4 * name_length + 20) * regular - (2 * name_length + 8) * equal
+        == shared
+    )

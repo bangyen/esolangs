@@ -65,33 +65,37 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # 8324262 omits fewer than 32268 nodes. Charge each dirty height-five
 # label, costly height-three label and all but 2048 dirty height-four
 # labels to those omissions. The shared route then costs at most
-# 8324256. The counter witness emits the tree.
+# 8324256. At n=23 the same count permits at most four characters
+# per state name before the tree reaches 16523776. The witness adds
+# the first five-character name and makes the tree shorter.
 cases = [
     { through = 5, expression = "148+2n" },
     { through = 21, expression = "146+2T+2n" },
     { through = 22, expression = "8324262" },
+    { through = 23, expression = "16523776" },
     { expression = "146+2T+2n" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
 arities = [1, 2, 3, 4, 5, 6, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤22)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤23)" }
 
 [resource_evidence.workspace]
 # Every rewrite shortens the object, and the halt flag changes.
 # Through n=5 constants maximize the initial object; row rules and the
 # n=5 parity state are shorter. From n=6 the largest tree's object has
-# 2T+2n+1 characters. At n=22 the same tree reaches the exact
+# 2T+2n+1 characters. At n=22 and n=23 the tree reaches the exact
 # source ceiling. Its description and separator use 145 characters;
 # the shared route starts with only its root name and input stack.
 cases = [
     { through = 5, expression = "16n+25" },
     { through = 21, expression = "16T+16n+9" },
     { through = 22, expression = "66592937" },
+    { through = 23, expression = "132189049" },
     { expression = "16T+16n+9" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"

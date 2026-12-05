@@ -9,7 +9,8 @@ Size:
     metavariable, raced against the tree. Otherwise at most
     146 + 2T + 2n characters for T rows and n inputs.
     Parity uses 121 + 2n characters, rows (n + 3)T/2 + 4n + 8 at most.
-    n=4 parity: 80 chars. The n=22 counter emits 8,324,262 characters.
+    n=4 parity: 80 chars. The n=22 and n=23 counters emit 8,324,262
+    and 16,523,776 characters.
     Where shorter, a shared route (:mod:`.shared`) names each distinct
     subtable: mod3_narrow n=16 1,280 chars against 109,404.
 """
