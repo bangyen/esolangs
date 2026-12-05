@@ -47,6 +47,7 @@ def _reference(code: str) -> tuple[int, int, set[int]]:
 
 def check_boolean_tables() -> None:
     _check_constants()
+    _check_shared_route()
     assert retrograde("0110") == esolangs.generate("Retrograde", "0110").source
     n3_source = 0
     for n in (1, 2, 3):
@@ -98,3 +99,30 @@ def _check_constants() -> None:
             assert io.getvalue() == bit
             assert io.reads == 0
             assert io.input_char() == ord("7")
+
+
+def _check_shared_route() -> None:
+    """The shared route answers, its bounds are exact, and each leaf counts."""
+    from esolangs.languages.retrograde.shared import shared_bounds, shared_retrograde
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow
+
+    language = esolangs.Language("Retrograde")
+    for table in (mod3_narrow(6), mod3_narrow(7)):
+        layout = shared_retrograde(table)
+        assert layout is not None
+        assert esolangs.generate("Retrograde", table).source == layout.source
+        assert evaluate_generated("Retrograde", table) == table
+    assert shared_bounds(layout.source) == measure("Retrograde", table, written=True)
+    assert len(esolangs.generate("Retrograde", mod3_narrow(16)).source) == 1352
+    # Positive control: the last toggle (the answer's) removed, ones read zero.
+    at = layout.source.rindex("*}")
+    cut = layout.source[:at] + layout.source[at + 1 :]
+    template = esolangs.generate("Retrograde", table)
+    answers = ""
+    for bits in product((0, 1), repeat=7):
+        source = language.instantiate(template, bits).source
+        fill = iter(source[i] for i, c in enumerate(template.source) if c == "$")
+        mutant = "".join(next(fill) if c == "$" else c for c in cut)
+        answers += execute("Retrograde", mutant).unwrap().output
+    assert answers != table

@@ -6,9 +6,6 @@ admitted = 2026-11-01T17:12:11-05:00
 labels = ["parameterized tree"]
 qualification = "a single turn chooses one emitted child in either direction when its two functions match the siblings; backward ids are interned bottom-up; input bits and entry direction are restored, ordered setters precede the tree and the final cell carries the answer"
 
-[catalogue]
-sharing_exempt = "the inline tree nests each body under paired lexical turns; there are no named calls or arbitrary target jumps for a local subtree-sharing rule"
-
 [ablations]
 archive_refs = [
     "constant_fold",
@@ -77,36 +74,42 @@ construction = "esolangs.languages.retrograde.generator:retrograde_request"
 witnesses = "esolangs.languages.retrograde.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "12n - 2"
+# E: a shared template's exact worst, rows in lockstep (shared.py).
+expression = "max(12n - 2,E)"
+source_terms = { names = ["E"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: native decisions and one final dump" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: native decisions and one final dump; E shared" }
 
 [resource_evidence.workspace]
 # Only cells 0..n can write. The AB/BA witness uses a full root branch,
 # prints 1 after reversing, and has 9T+4n-15 characters from n=2.
 cases = [
-    { through = 1, expression = "10" },
-    { through = 2, expression = "13" },
-    { expression = "2n+8+bl(n)" },
+    { through = 1, expression = "max(10,W)" },
+    { through = 2, expression = "max(13,W)" },
+    { expression = "max(2n+8+bl(n),W)" },
 ]
+# W: a shared template's exact peak (shared.py:shared_bounds).
+source_terms = { names = ["W"], provider = "esolangs.languages.retrograde.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
 # Height two allows at most one literal beside a constant-one child.
-# Their full branch costs 23; each larger full branch adds 13.
+# Their full branch costs 23; each larger full branch adds 13.  From
+# n = 5 the witness takes the shared route (211 against 293 chars), so
+# the formula only bounds there.
 cases = [
     { through = 1, expression = "9" },
     { expression = "9T+4n-15" },
 ]
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 4]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
