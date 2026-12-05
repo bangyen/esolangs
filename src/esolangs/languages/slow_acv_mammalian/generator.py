@@ -17,13 +17,14 @@ no-op because the accumulator, a token address, exceeds every array here.
 Every address is solved, none searched: the leaf table sits first, behind
 a jump sized against its own end (:func:`_emit`); an arm merges at its
 chunk window's end (:func:`_merge_address`); ballast is a division
-(:func:`_ballast`).  The banked weight addresses one leaf slot a row, so a
-constant or repeated span has no subtree to fold or share: at n=8 a constant
-half or a repeated quarter costs 1.00x random.
+(:func:`_ballast`). A constant leading or trailing half races a one-bit guard:
+its constant arm drains and prints, and the other arm enters a half-size
+leaf bank.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 260,455 chars, n=12 random 1847: 583,406 chars.
+    n=16 leading zero half: 3,374,706 chars.
     From two inputs symmetric tables reuse one eight-token weight:
     n=8 parity: 138,910 chars, n=8 and: 138,910 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
@@ -528,6 +529,35 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
     # ignored one's node banks 0 with no pool, so it reads and the leaf rows
     # it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
+    positional = _positional_256(truth_table, n, io_modulus, essential)
+    half = len(truth_table) // 2
+    if n >= 4:
+        for side in (0, 1):
+            start = side * half
+            if (
+                digit := constant_output(truth_table[start : start + half])
+            ) is not None:
+                start = (1 - side) * half
+                folded = _positional_256(
+                    truth_table[start : start + half],
+                    n - 1,
+                    io_modulus,
+                    list(range(n - 1)),
+                    constant_half=(side, _ASCII_ZERO + int(digit)),
+                )
+                return min(positional, folded, key=len)
+    return positional
+
+
+def _positional_256(
+    truth_table: str,
+    n: int,
+    io_modulus: int,
+    essential: list[int],
+    *,
+    constant_half: tuple[int, int] | None = None,
+) -> str:
+    """Emit one leaf bank, optionally reached from a constant-half guard."""
     m = len(essential)
     unit, stride = _LEAF_UNIT, _MODULUS
     if io_modulus == 255 and m > _FREE:
@@ -539,8 +569,70 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
     pools: list[int | None] = [None] * n
     for i, weight, pool in zip(essential, kept, kept_pools, strict=True):
         weights[i], pools[i] = weight, pool
-    tokens, base = _emit(weights, pools, io_modulus=io_modulus, unit=unit)
+    tokens, base = _emit(
+        weights, pools, io_modulus=io_modulus, unit=unit, constant_half=constant_half
+    )
     return " ".join(_with_leaves(tokens, base, truth_table, weights, unit=unit))
+
+
+def _drain_and_print(st: _Sums, inputs: int, digit: int) -> list[str]:
+    """Consume the unread inputs, print from fresh array 6, and halt."""
+    clear = _plant(st)
+    # ACCEPT only appends to array 0. Routing with a clear accumulator
+    # uses its head, so the unread bytes need no simulation.
+    route = _route(st, 6)
+    seeds = (digit - st.heads[6]) * pow(7, -1, _MODULUS) % _MODULUS
+    # EXCRETE leaves a nonzero last byte and a zero accumulator. The
+    # positive print head then makes LEAPFROG halt at a negative address.
+    return [
+        *clear,
+        *["ACCEPT"] * inputs,
+        *route,
+        *["SEED"] * seeds,
+        "DIGEST",
+        "PRONOUNCE",
+        "EXCRETE",
+        "LEAPFROG",
+    ]
+
+
+def _half_guard(
+    st: _Sums, pos: int, inputs: int, side: int, digit: int
+) -> tuple[list[str], _Sums]:
+    """Read the first bit and return the state entering the reduced chain."""
+    tokens, pos = _node_prefix(st, 0, None, pos)
+    # Reserve room for the read, drain, and either side's head solves.
+    # Each chunk advances the landing by >=254 and costs <=4 after
+    # the first residue settles, so the extra room costs O(inputs) tokens.
+    while st.n0 - 15 < pos + 2 * inputs + 768:
+        chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
+        _replay(st, chunk)
+        tokens += chunk
+        pos += len(chunk)
+    node, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
+    zero, one = st.clone(), st.clone()
+    _replay(zero, node, bit=0)
+    _replay(one, node, bit=1)
+    if side == 0:
+        before, after = _drain_and_print(zero, inputs, digit), []
+        continuation = one
+    else:
+        after = _drain_and_print(one, inputs, digit)
+        # Laundering appends 48; landing starts 15 below the prior sum.
+        # Keep the continuation strictly beyond both even for a short drain.
+        after += ["SEED"] * max(0, 63 - len(after)) + ["SPRINT"]
+        continuation = _laundered(zero)
+        before = _lead(zero) + _jump(continuation, landing + len(after))
+    padding = landing - pos - len(node) - len(before) - 1
+    assert padding >= 0
+    return [
+        *tokens,
+        *node,
+        *before,
+        *["SEED"] * padding,
+        "SPRINT",
+        *after,
+    ], continuation
 
 
 def _emit(
@@ -549,6 +641,7 @@ def _emit(
     *,
     io_modulus: int = _IO_MODULUS,
     unit: int = _LEAF_UNIT,
+    constant_half: tuple[int, int] | None = None,
 ) -> tuple[list[str], int]:
     """Return everything but the leaf bodies, and where the leaf table starts.
 
@@ -566,6 +659,9 @@ def _emit(
         raise AssertionError("the table jump leaves no guard before the table")
     tokens += ["SEED"] * (cont - len(tokens))
     pairs = [(w, p) for w, p in zip(weights, pools, strict=True) if p is not None]
+    if constant_half is not None:
+        guard, st = _half_guard(st, len(tokens), len(weights), *constant_half)
+        tokens += guard
     tokens += _prologue(st, pairs, base)
     pos = len(tokens)
     for weight, pool in zip(weights, pools, strict=True):
