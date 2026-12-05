@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-13,681–25,799 inputs.
+13,785–25,799 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -932,3 +932,58 @@ therefore attains the margin bound. Place the fifteen selectors last
 and select literal 26 at offset fifteen: its output addresses fit
 under the fetch peak. The emitted length comparisons and row executions
 attain the formula at every arity in the interval.
+
+**From 13,681 through 13,784 inputs the exact minimum is $F+A$.**
+Keep $d$ and $F$ as above and let
+$B=-22838+15\lfloor d/3\rfloor+3(d\bmod3)$ be tree length minus
+packed length before word gains. Take the least integer $A$ satisfying
+both $B+3A+2877\ge1$ and $B+4A-1511\ge1$. The endpoint minima are
+425,295 and 427,413 bits. The length exclusions through fourteen
+retained inputs and the workspace floor from sixteen still apply.
+
+To see why the distinct word count matters, let $D$ count nonconstant
+words and $P\le1024$ count nonconstant 32-bit parents. Their preceding
+length allowance is $38P-10D$, with $P$ set to 1024. The actual
+parent price is at most $28P-h$: the first one's child either falls
+through to a new word ($h=10$) or jumps to a constant ($h=4$).
+Omitting a parent can restore at most ten characters at the level
+above. Thus the previous ceiling exceeds the actual price by at least
+$10(1024-D)+18(1024-P)+h$ whenever this is positive.
+
+Use $(L,M)=(3,2)$ or $(4,7)$ and credit each distinct word with
+$g_v=V_v+M-Lc_v$. Subtract $1025M$ from the total allowance. For
+$D\ge1025$ the count adjustment only increases the ceiling. For
+$D<1025$ the parent saving pays $M(1025-D)$. In the constant-child
+case a constant literal also consumes at least one bit outside the
+nonconstant word charges, contributing $L$ to the allowance; here
+$4+L\ge M$.
+
+For each nonconstant low byte deduct the least loss $\max(0,-g_v)$
+among words with unequal bytes and that low byte, capped at ten as
+above. The sums of positive gains and byte deductions are respectively
+5,128 and 201 for the first pair, and 6,002 and 338 for the second.
+Including $LA-1025M$ gives the two margin ceilings in the formula.
+
+For attainment use the first pair when $A\ge4388$, the second
+otherwise. Include every positive-gain word. For each nonconstant
+low byte choose an unequal-byte representative minimizing loss,
+preferring an already included positive word. Break remaining ties
+by smaller bit charge, then smaller literal. This gives 1,000 words
+of total charge 4,263 or 4,196 respectively. Fill 25 slots with
+zero-gain words. With the cheapest fillers the starting charges are
+4,388 and 4,321.
+
+Raise the charge one bit at a time to $A$. In increasing low-byte
+order switch a representative to the cheapest literal of the next
+charge with the same loss and inclusion preference. There are 63
+such switches for the first pair and 67 for the second. Choose the
+fillers after these switches, in increasing charge and literal order.
+For the first pair a further 25 increments are available by replacing
+charge-five fillers with charge-six fillers of zero gain.
+
+Visit the representatives in literal order, inserting 26 after 35,
+then visit the remaining selected words in literal order. Use fresh
+words for the first one position and all 1,024 zero positions; use
+26 for every subsequent one position. At all 104 arities the emitted
+margin attains the applicable ceiling, and selecting 26 at offset
+fifteen attains the stated workspace.
