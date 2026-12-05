@@ -1,4 +1,4 @@
-"""Named witnesses for Monotonic Boolfuck workspace."""
+"""Named witnesses for Monotonic Boolfuck resources."""
 
 from tests.support.witness_tables import mod3_narrow, parity
 
@@ -16,4 +16,24 @@ def resource_tables(n: int) -> tuple[str, ...]:
     row = (1 << n) - (2 if n % 2 else 3)
     worst = plain[:row] + ("1" if plain[row] == "0" else "0") + plain[row + 1 :]
     counted = "".join("0" if row.bit_count() == n - 1 else "1" for row in range(1 << n))
-    return inverted, flipped, worst, counted, mod3_narrow(n)
+    witnesses = (inverted, flipped, worst, counted, mod3_narrow(n))
+    if n == 6:
+        patches = ((0, "0010"), (len(plain) // 2, "1011"))
+    elif n == 7:
+        # Cluster two defects early to put the shared indices at higher cost.
+        patches = ((0, "0010"), (len(plain) // 8, "1110"), (len(plain) // 4, "1011"))
+    elif n == 8:
+        quarter = len(plain) // 4
+        patches = (
+            (0, "0010"),
+            (quarter, "1110"),
+            (2 * quarter, "1011"),
+            (3 * quarter, "1000"),
+            (quarter // 2, "0010"),
+        )
+    else:
+        return witnesses
+    table = list(plain)
+    for offset, tile in patches:
+        table[offset : offset + len(tile)] = tile
+    return (*witnesses, "".join(table))

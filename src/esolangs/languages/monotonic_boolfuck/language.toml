@@ -100,22 +100,42 @@ unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# A tree of height h >= 2 with distinct halves costs at most
-# P(h) = 23 + 2P(h-1), P(2) = 23 + 25 + 35: a node's read and two loops,
-# then pairs 01 (25) and 10 (35); so 2 + P(n) = 53T/2 - 21, by parity
-# only.  A skip or a constant half costs far more than it pays: the least
-# loss is a constant pair beside 10, whose leading consume drops a "><"
-# (23 + 35 + 18 = 76 against 83), and halves differ, so it stays 7
-# below at every level above.  Parity counts from n=3 in O(n^2) chars,
-# below that; parity one row off in a 01 pair gives the tree ceiling
-# 53T/2 - 28 before racing the shared layout.
+# A full tree has body P(2)=23+25+35=83 and P(h)=23+2P(h-1).
+# Its only maximal tiles are the two parity orientations, so adding
+# the setup gives 53T/2-21, attained only by parity. The next four
+# height-two tiles replace 01 with a constant and cost 76: the
+# constant consumes its input before printing, with opposite moves
+# cancelled. Other height-two tiles lose at least 17. A skip or
+# constant at a greater height loses at least 35.
+# Parity counts from n=3, leaving at most 53T/2-28. A tree beating
+# the n=6,7,8 attainers loses fewer than 14,21,35 characters
+# respectively, so has at most 1,2,4 nonmaximal tiles. A level has
+# at most two clean parity states plus one state per defective tile,
+# and the last input has at most four two-row states.
+# With M the maximum state count, a band of m states has stride
+# s=m+M+3. Its guards cost m(19-2m)+(2s-1)m(m+1)/2 plus the next
+# stride times the child-index sum. For k child indices that sum is
+# at most k(k-1)/2+(2m-k)(k-1), since each occurs at least once.
+# Setup pays the guard band spans, one answer stride, two moves and
+# one set cell per guard plus three for the answers. Printing adds 11.
+# The level caps (1,2,3,3,3,3,2), (1,2,4,4,4,4,4,2), and
+# (1,2,4,6,6,6,6,4,2) give shared ceilings 1175, 2607, and 6835.
+# At n=8 a penultimate band of width at most five cuts at least 279
+# from 6835. At width six all four defects must cost 7 and be
+# distinct. Then 10 occurs six times among the children, the other
+# three twice each. Index 10 is at most 1 because the first tile
+# contains it. The target sum is at most 16, cutting at least 182.
 cases = [
     { through = 1, expression = "37" },
     { through = 2, expression = "85" },
-    { expression = "53T/2 - 28" },
+    { through = 5, expression = "53T/2-28" },
+    { through = 6, expression = "1661" },
+    { through = 7, expression = "3350" },
+    { through = 8, expression = "6728" },
+    { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

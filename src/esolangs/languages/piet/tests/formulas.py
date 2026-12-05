@@ -294,7 +294,9 @@ def source_witness(n: int) -> str:
 
 
 def execution_witness(n: int) -> str:
-    """Three zero rows force the complemented sparse triple lookup."""
+    """Use the sparse triple strip or a longer surviving shared strip."""
+    if n == 8:
+        return "".join("1" if row % 7 < 3 else "0" for row in range(1 << n))
     return "000" + "1" * ((1 << n) - 3)
 
 
