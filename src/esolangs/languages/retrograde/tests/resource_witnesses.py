@@ -20,26 +20,30 @@ def resource_tables(n: int) -> tuple[str, ...]:
         blocks.append(left[index & 1] + right[(index >> 1) & 1])
     if n <= 6:
         return (first, "".join(blocks))
+    high = len(blocks) - 1
+    if n == 8:
+        sparse = ("0001", "0010", "0100", "1000")
+        # Register each defect immediately before its clean counterpart.
+        head = "".join(
+            defect + block[4:] + block
+            for defect, block in zip(sparse, blocks[:4], strict=True)
+        ) + "".join(blocks[4:])
+        # Spend the expensive target indices on the repeated pairs.
+        runner_up, upper = blocks[-2:]
+        middle = "".join(
+            upper + blocks[partner] + blocks[partner] + upper
+            for partner in range(high - 2, 0, -1)
+            if partner != high ^ 3
+        )
+        # Only one direction of the two highest motifs is unused.
+        tail = upper + runner_up + middle + runner_up + blocks[high ^ 3]
+        return (first, head + tail)
     # Repeat the highest registered motif beside descending partners. Flipping
     # both polarity bits is its reversal, so omit that partner.
-    high = len(blocks) - 1
     tail = "".join(
         blocks[high] + blocks[partner]
         for partner in range(high - 1, 1, -1)
         if partner != high ^ 3
     )
-    if n == 8:
-        motifs = blocks + [tail[i : i + 8] for i in range(0, len(tail), 8)]
-        motifs += motifs[::-1]
-        # Break the repeated height-four group without losing a branch.
-        motifs[23] = blocks[4]
-        table = list("".join(motifs))
-        sparse = ("0001", "0010", "0100", "1000")
-        # Keep six dispersed defects on full branches.
-        for rank, group in enumerate((0, 8, 4, 12, 2, 10)):
-            offset = (rank ^ (rank >> 1)) & 3
-            start = 16 * group + 4 * offset
-            table[start : start + 4] = sparse[rank & 3]
-        return (first, "".join(table))
     # Replace the last height-two motif with the next cheaper branch.
     return (first, "".join(blocks) + tail[:-4] + "0001")
