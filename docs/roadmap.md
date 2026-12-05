@@ -31,7 +31,7 @@ Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inp
 For each fixed generated program, derive the exact mean execution steps
 and mean peak workspace over uniformly chosen valid input rows. At small
 arities, run every valid row and check both formulas against those means.
-[Chicken](proofs/chicken-average-case.md) and [Blindfolded Arithmetic](proofs/blindfolded-arithmetic-average-case.md) have both formulas.
+[Chicken](proofs/chicken-average-case.md), [Blindfolded Arithmetic](proofs/blindfolded-arithmetic-average-case.md) and [Unary](proofs/unary-average-case.md) have both formulas.
 
 ## Sharing exemptions past n=8
 
