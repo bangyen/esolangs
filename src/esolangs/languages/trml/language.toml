@@ -5,12 +5,9 @@
 backlinks = 1
 admitted = 2026-11-22T08:26:21-05:00
 
-[catalogue]
-sharing_exempt = "a literal prefix tree has no named term references; each selected branch is a substring"
-
 [proof_status]
 labels = ["tree"]
-qualification = "through five inputs minority-row rules may rewrite the bound inputs to their answer; otherwise root rules select a prefix-tree child or carry parity while consuming each bound input, then unwrap the output bit"
+qualification = "through five inputs minority-row rules may rewrite the bound inputs to their answer; otherwise root rules select a prefix-tree child, carry parity or name the reached subtable while consuming each bound input, then emit the output bit"
 
 [semantic_evidence]
 version = 1
@@ -68,7 +65,7 @@ cases = [
     { expression = "146+2T+2n" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 6, 10]
+arities = [1, 2, 3, 4]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} for the largest emitted tree" }

@@ -10,6 +10,8 @@ Size:
     146 + 2T + 2n characters for T rows and n inputs.
     Parity uses 121 + 2n characters, rows (n + 3)T/2 + 4n + 8 at most.
     n=4 parity: 80 chars.
+    Where shorter, a shared route (:mod:`.shared`) names each distinct
+    subtable: mod3_narrow n=16 1,280 chars against 109,404.
 """
 
 from collections.abc import Iterator
@@ -25,6 +27,7 @@ from esolangs.generation.template import (
     layout_fragments,
 )
 from esolangs.languages.trml.descriptor import PAIR
+from esolangs.languages.trml.shared import shared_trml
 
 _INPUT_TERMS = "0;1;N;C(b)(r);D(b)(r);"
 _TREE_HEADER = _INPUT_TERMS + (
@@ -102,13 +105,18 @@ def _row_rules(table: str, arity: int) -> Iterator[TemplateToken]:
 
 
 def trml(truth_table: str) -> TemplateLayout:
-    """Render an ordered slot per input and the selected root rules."""
+    """Render an ordered slot per input and the selected root rules.
+
+    The shared route (:mod:`.shared`) races the others; ties keep them.
+    """
     arity = _validate_truth_table(truth_table)
-    tree = layout_fragments(_fragments(truth_table), char="@")
+    layouts = [layout_fragments(_fragments(truth_table), char="@")]
     if 2 <= arity <= _ROW_RULES_TO and len(set(truth_table)) == 2:
-        rows = layout_fragments(_row_rules(truth_table, arity), char="@")
-        return min(tree, rows, key=lambda layout: len(layout.source))
-    return tree
+        layouts.append(layout_fragments(_row_rules(truth_table, arity), char="@"))
+    shared = shared_trml(truth_table)
+    if shared is not None:
+        layouts.append(shared)
+    return min(layouts, key=lambda layout: len(layout.source))
 
 
 def trml_request(request: GenerationRequest) -> TemplateLayout:
