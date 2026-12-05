@@ -286,11 +286,58 @@ def _dispersed_chunks(n: int, count: int, first: int, second: int) -> list[int]:
     return [first if pos in selected else second for pos in positions]
 
 
+def _signature_chunks(n: int, high_count: int, *, workspace: bool) -> list[int]:
+    """Encode distinct high-prefix groups while preserving optimal chunk counts."""
+    depth = (n + 1) // 2 + 2
+    groups = 1 << depth
+    block = 1 << (n - depth)
+    full_chunks = _chunk_count(n) - 1
+    low, high = (4, 2) if workspace else (0, 7)
+    chunks = [low] * full_chunks
+    free = []
+    if workspace:
+        # End the special group between the two possible positions of a one.
+        special = 0 if block % 3 == 2 else 1
+        end = (special + 1) * block
+        enclosed = end // 3 - (special * block) // 3
+        used = 0
+        if enclosed % 2 == 0:
+            chunks[end // 3] = high
+            used = 1
+    else:
+        special = 0
+        chunks[1] = high
+        used = 1
+    for group in range(groups):
+        first = (group * block + 2) // 3
+        stop = (group + 1) * block // 3
+        if workspace and group in (special, special + 1):
+            free.extend(range(first, stop))
+        elif group != special:
+            if not workspace:
+                chunks[first + 1] = high
+                used += 1
+            # The two marker chunks distinguish group alignments modulo three.
+            for bit in range(depth):
+                chunks[first + 2 + 2 * bit + ((group >> bit) & 1)] = high
+            used += depth
+            free.extend(range(first + 2 + 2 * depth, stop))
+    missing = high_count - used
+    assert 0 <= missing <= len(free)
+    for index in free[:missing]:
+        chunks[index] = high
+    return chunks
+
+
 def source_witness(n: int) -> str:
     """Balanced endpoint chunks attain the source maximum from four inputs."""
     count = _chunk_count(n)
     ones = (count - 1) // 2 if n % 2 else count // 2
-    return _chunk_table([*_dispersed_chunks(n, ones, 7, 0), 3 if n % 2 else 1], n)
+    if n >= 20:
+        chunks = _signature_chunks(n, ones, workspace=False)
+    else:
+        chunks = _dispersed_chunks(n, ones, 7, 0)
+    return _chunk_table([*chunks, 3 if n % 2 else 1], n)
 
 
 def execution_witness(n: int) -> str:
@@ -304,7 +351,9 @@ def workspace_witness(n: int) -> str:
     """Chunks 4/2 saturate the source-choice bit inequality."""
     count = _chunk_count(n)
     twos = (count + 1) // 4 if n % 2 else (count - 2) // 4
-    if n < 7:
+    if n >= 20:
+        chunks = _signature_chunks(n, twos, workspace=True)
+    elif n < 7:
         chunks = [4] * (count - 1 - twos) + [2] * twos
     else:
         chunks = _dispersed_chunks(n, twos, 2, 4)

@@ -148,11 +148,33 @@ def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> N
 
 def test_emitted_pixels_are_linear_in_the_table() -> None:
     _check_shared_route()
+    _check_signature_witnesses()
     for inputs in range(1, 9):
         entries = 2**inputs
         program = generate("01" * (entries // 2) if entries > 1 else "0")
         assert len(program.rows) * len(program.rows[0]) <= 64 * entries
         assert len(program.to_png()) <= 110 * entries
+
+
+def _check_signature_witnesses() -> None:
+    """Check the first signature arity without drawing its losing raster."""
+    from esolangs.generation.helpers import subtree_ids
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.piet.tests.formulas import source_witness, workspace_witness
+
+    n = 20
+    depth = (n + 1) // 2 + 2
+    full = ((1 << n) + 2) // 3 - 1
+    for witness, chunks in (
+        (source_witness, {"000": full - (full + 1) // 2, "111": (full + 1) // 2}),
+        (workspace_witness, {"001": full - (full - 1) // 4, "010": (full - 1) // 4}),
+    ):
+        table = witness(n)
+        stored = [table[offset : offset + 3] for offset in range(0, 3 * full, 3)]
+        assert {chunk: stored.count(chunk) for chunk in chunks} == chunks
+        assert table[3 * full :] == "1"
+        assert len(essential_inputs(table, n)) == n
+        assert len(set(subtree_ids(table)[depth])) >= (1 << depth) - 2
 
 
 def test_ignored_inputs_are_read_but_not_indexed() -> None:

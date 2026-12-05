@@ -118,7 +118,7 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
-# Disperse equal-price chunks so the shared route stays longer.
+# Disperse equal-price chunks, using group signatures from n=20.
 cases = [
     { through = 1, expression = "18" },
     { through = 2, expression = "114" },
@@ -126,7 +126,7 @@ cases = [
     { expression = "3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2))" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "codels"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
