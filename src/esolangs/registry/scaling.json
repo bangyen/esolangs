@@ -84,7 +84,7 @@
   "taglate": "linear: worst 3T+12n\u00b2+17n+12 characters past n = 2: nibble leaves",
   "three_x": "linear: worst 24 (n=1), 40 (n=2), 2T+11n+11 (n\u22653) characters, reverse stack lookup",
   "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n\u22657) characters; pairs pack from n = 7",
-  "trml": "linear: at most 148+2n (n=1..5), 146+2T+2n (n\u22656) characters (exact n\u226421)",
+  "trml": "linear: at most 148+2n (n=1..5), 146+2T+2n (n=6..21), 8324262 (n=22), 146+2T+2n (n\u226523) characters (exact n\u226422)",
   "tubes": "linear: at most 3max(2T, T + 3n + 4) (n=1..12), 36T (n\u226513) cells",
   "turing_code": "linear: at most S (n=1..15), 32T (n\u226516) characters. S prices the best packed depth on a uniform block alphabet",
   "two_d_reverse": "linear: at most (2B+2)*(R+3)+1+3n+A+B*(3+3V)/2 (n=1..13), 256T (n\u226514) characters",

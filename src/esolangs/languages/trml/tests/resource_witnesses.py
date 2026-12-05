@@ -1,5 +1,7 @@
 """Named witnesses for the Trml source and workspace bounds."""
 
+from itertools import combinations, product
+
 
 def counter_height(n: int) -> int:
     """First height with room to name every group using pair orientations."""
@@ -13,7 +15,46 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Use a padded binary counter to vary split-pair orientations."""
     if n < 6:
         return ()
+    if n == 22:
+        return (_twenty_two_input_counter(),)
     height = counter_height(n)
     width = 1 << (height - 1)
     orientations = "".join(f"{group:0{width}b}" for group in range(1 << (n - height)))
     return ("".join("01" if bit == "0" else "10" for bit in orientations),)
+
+
+def _split_codes(count: int) -> list[str]:
+    return ["".join(code) for code in product(("01", "10"), repeat=count)]
+
+
+def _twenty_two_input_counter() -> str:
+    """Pack all light four- and eight-row states into distinct counter groups."""
+    constants = ("00", "11")
+    clean16 = _split_codes(8)
+    clean8 = _split_codes(4)
+    singles16 = [
+        code[:offset] + constant + code[offset:]
+        for offset in range(0, 16, 2)
+        for constant, code in product(constants, _split_codes(7))
+    ]
+    doubles8 = []
+    for positions in combinations(range(4), 2):
+        for defects, split in product(product(constants, repeat=2), _split_codes(2)):
+            dirty = iter(defects)
+            clean = iter(split[i : i + 2] for i in (0, 2))
+            tiles = [next(dirty) if i in positions else next(clean) for i in range(4)]
+            if tiles[0] == tiles[1] in constants or tiles[2] == tiles[3] in constants:
+                continue
+            doubles8.append("".join(tiles))
+
+    # Every group registers a clean height-five state on the left. Give
+    # distinct companions to the dirty states before reusing clean codes.
+    singles32 = [
+        tile + clean16[companion] for companion in range(16) for tile in singles16
+    ][: 32_268 - 2 * len(doubles8)]
+    dirty32 = singles32 + [tile + clean8[0] + clean16[0] for tile in doubles8]
+    clean32 = _split_codes(16)
+    return "".join(
+        code + (dirty32[i] if i < len(dirty32) else clean32[i ^ 1])
+        for i, code in enumerate(clean32)
+    )

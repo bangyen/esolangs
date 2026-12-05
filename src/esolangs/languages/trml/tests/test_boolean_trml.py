@@ -2,13 +2,17 @@
 
 from itertools import product
 
+import pytest
+
 from esolangs import generate, run
 from esolangs.operations.instantiation import instantiate
 
 
+@pytest.mark.medium
 def test_folded_and_wrapped_templates() -> None:
     _check_shared_route()
     _check_counter_extrema()
+    _check_twenty_two_input_bounds()
     for table in ("00000000", "00001111", "00010111", "01101001"):
         native = generate("Trml", table)
         wrapped = generate("Trml", table, width=11)
@@ -46,18 +50,15 @@ def _check_shared_route() -> None:
         assert run("Trml", source).unwrap().output != table[ordinal]
 
 
-def _counter_shared_price(n: int, *, upper: bool = False) -> int:
-    """Price the witness or bound every split-pair table, without building it."""
+def _counter_shared_price(n: int) -> int:
+    """Price the split-pair counter without building it."""
     from esolangs.languages.trml.tests.resource_witnesses import counter_height
 
     height = counter_height(n)
     states = []
     for level in range(2, n + 1):
         digits = 1 << (level - 1)
-        if upper:
-            distinct = 1 << min(n - level, digits)
-            equal = 0
-        elif level > height:
+        if level > height:
             distinct = 1 << (n - level)
             equal = 0
         else:
@@ -88,7 +89,6 @@ def _check_counter_extrema() -> None:
 
     for n in range(6, 22):
         assert _counter_shared_price(n) >= 146 + 2 * (1 << n) + 2 * n
-    assert _counter_shared_price(22, upper=True) < 146 + 2 * (1 << 22) + 44
 
     n = 10
     (table,) = resource_tables(n)
@@ -106,3 +106,54 @@ def _check_counter_extrema() -> None:
         written.sample(_capture_workspace(machine))
     assert written.bits == 16 * len(table) + 16 * n + 9
     assert run("Trml", source).unwrap().output == table[-1]
+
+
+def _check_twenty_two_input_bounds() -> None:
+    """Charge expensive height-three states to their height-four parents."""
+    from esolangs.languages.trml.tests.resource_witnesses import resource_tables
+
+    n = 22
+    gross = 146 + 2 * (1 << n) + 2 * n
+    loss = 32_268  # Each omitted binary node saves two tree characters.
+    source = gross - 2 * loss
+    assert source == 8_324_262
+
+    # If the tree beats the target it loses fewer than this many nodes.
+    # Each dirty h4 occurrence of cost e pays one dirty h5 reference,
+    # one dirty h4 label if e >= 2, and at most e - 2 expensive h3
+    # labels. At e = 1 there are only 8*2**8 possible h4 labels.
+    high = sum(1 << (n - height) for height in range(6, n + 1))
+    clean4 = 1 << 8
+    clean5 = 1 << 16
+    cheap3 = 16 + 64 + 80  # 96 two-defect states minus 16 with a constant h2.
+    regular = high + clean4 + clean5 + cheap3 + 14
+    extras = loss - 1 + 8 * clean4
+    assert regular + extras + 4 <= 26**4
+    # Clean h4/h5, light h3 and h2 equal-child labels each save 16.
+    equal = 16 + 256 + 12 + 2
+    fixed = 16 + 2 * n + 4 + 2 * 28 + 2 * 20
+    assert fixed + 36 * (regular + extras) - 16 * equal <= source
+
+    (table,) = resource_tables(n)
+    assert len(table) == 1 << n
+    # Count aligned unsplit pairs and rule out compressed height-two blocks.
+    assert sum(a == b for a, b in zip(table[::2], table[1::2], strict=True)) == loss
+    assert not any(
+        a == b == c == d
+        for a, b, c, d in zip(*(table[i::4] for i in range(4)), strict=True)
+    )
+    regular = 0
+    equal = 0
+    for height, expected in enumerate((2, 14, 160, 2384, 97724, 65536), start=1):
+        block = 1 << height
+        states = {table[i : i + block] for i in range(0, len(table), block)}
+        states.difference_update({"0" * block, "1" * block})
+        assert len(states) == expected
+        if height > 1:
+            regular += len(states)
+            equal += sum(state[: block // 2] == state[block // 2 :] for state in states)
+        if height == 6:
+            assert all(state[:32] != state[32:] for state in states)
+    shared = fixed + 36 * (regular + high - (1 << (n - 6))) - 16 * equal
+    assert shared == 8_324_292
+    assert 8 * (source - 145) + 1 == 66_592_937
