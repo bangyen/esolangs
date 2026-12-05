@@ -13,6 +13,7 @@ def test_folded_and_wrapped_templates() -> None:
     _check_shared_route()
     _check_counter_extrema()
     _check_large_counter_bounds()
+    _check_weighted_counter_bounds()
     for table in ("00000000", "00001111", "00010111", "01101001"):
         native = generate("Trml", table)
         wrapped = generate("Trml", table, width=11)
@@ -194,3 +195,65 @@ def _check_large_witness(
 def _shared_price(n: int, regular: int, equal: int, width: int) -> int:
     fixed = 16 + 2 * n + width + 2 * (3 * width + 16) + 4 * (width + 6)
     return fixed + (4 * width + 20) * regular - (2 * width + 8) * equal
+
+
+def _check_weighted_counter_bounds() -> None:
+    """Price a dirty h5 label at two omissions after the singleton palette."""
+    from .weighted_counter import OMISSIONS, counter_palettes
+
+    n = 26
+    third, (clean, single, double, triple) = counter_palettes()
+
+    def equal(blocks: tuple[str, ...]) -> int:
+        return sum(
+            block[: len(block) // 2] == block[len(block) // 2 :] for block in blocks
+        )
+
+    assert tuple(map(len, third)) == (16, 64, 80, 48, 36, 8)
+    assert tuple(map(equal, third)) == (4, 0, 8, 0, 2, 0)
+    assert tuple(map(len, (clean, single, double, triple))) == (256, 2048, 6656, 11776)
+    assert tuple(map(equal, (clean, single, double, triple))) == (16, 0, 64, 0)
+
+    high = (1 << (n - 5)) - 1
+    clean_five = len(clean) ** 2
+    regular = high + clean_five + len(clean) + sum(map(len, third[:4])) + 14
+    equal_regular = len(clean) + equal(clean) + sum(map(equal, third[:4])) + 2
+    single_five = 2 * len(clean) * len(single)
+    assert regular + OMISSIONS + len(single) + 4 <= 26**5
+
+    # Every h5 beyond the singleton palette pays two loss units. One
+    # representative per h5 covers each dirty h4, so add its excess
+    # loss above two. At 20 chars per unit this leaves h4 credits of
+    # 40, 40 and 20 for costs one, two and three, less equal-child savings.
+    base = _shared_price(n, regular, equal_regular, 5)
+    base += 20 * single_five + 40 * (len(single) + len(double)) - 18 * equal(double)
+    base += 20 * len(triple)
+    # A cost-four h3 is paid outright; a cost-five h3 also needs
+    # at least one extra unit from its parent; higher costs net zero.
+    base += 40 * len(third[4]) - 18 * equal(third[4]) + 20 * len(third[5])
+    assert base == 108_077_243
+    # The sum of h4 excesses at equality is even. Sharing with odd
+    # loss forgoes at least 20 chars, via an unused loss unit or a credit.
+    assert (len(triple) + 2 * len(third[4]) + 3 * len(third[5])) % 2 == 0
+    source = 131_841_498
+    assert base + 20 * (OMISSIONS - 2) == 131_841_483 < source
+    assert _tree_price(n, OMISSIONS) == source
+    assert 8 * (source - 145) + 1 == 1_054_730_825
+
+    # The counter takes every positive credit, and fills spare units
+    # two at a time using different singleton h4 children on each side.
+    used = (
+        single_five
+        + 2 * len(double)
+        + 3 * len(triple)
+        + 4 * len(third[4])
+        + 5 * len(third[5])
+    )
+    fill, spare = divmod(OMISSIONS - used, 2)
+    assert not spare
+    assert 0 <= fill <= len(single) * (len(single) - 1)
+    assert (
+        clean_five + len(double) + len(triple) + len(third[4]) + len(third[5]) + fill
+        <= single_five
+    )
+    assert base + 20 * OMISSIONS == 131_841_523 > source

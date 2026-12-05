@@ -73,6 +73,11 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # loss at most 534535 gives shared source at most 66039989.
 # Larger loss already bounds the tree by 66039988. The witness
 # at 534535 loss emits the shared route and meets its ceiling.
+# At n=26, price all singleton h5 labels and two omissions per
+# remaining dirty h5. The h4 and h3 credits give 108077243+20D
+# shared characters at loss D, with a 20-character saving for odd D.
+# This wins below 1188214 omissions; at 1188214 the counter emits
+# the tree, attaining the 131841498-character ceiling.
 cases = [
     { through = 5, expression = "148+2n" },
     { through = 21, expression = "146+2T+2n" },
@@ -80,13 +85,14 @@ cases = [
     { through = 23, expression = "16523776" },
     { through = 24, expression = "33084742" },
     { through = 25, expression = "66039989" },
+    { through = 26, expression = "131841498" },
     { expression = "146+2T+2n" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
 arities = [1, 2, 3, 4, 5, 6, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤25)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Every rewrite shortens the object, and the halt flag changes.
@@ -97,6 +103,7 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # the shared route starts with only its root name and input stack.
 # At n=25 the tree can win only from loss 534536 (or after projection,
 # which costs much less). The second witness hits that first loss.
+# At n=26 the tree reaches its exact source ceiling again.
 cases = [
     { through = 5, expression = "16n+25" },
     { through = 21, expression = "16T+16n+9" },
@@ -104,9 +111,10 @@ cases = [
     { through = 23, expression = "132189049" },
     { through = 24, expression = "264676777" },
     { through = 25, expression = "528318745" },
+    { through = 26, expression = "1054730825" },
     { expression = "16T+16n+9" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"

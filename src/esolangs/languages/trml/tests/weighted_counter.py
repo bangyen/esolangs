@@ -1,0 +1,63 @@
+"""A Trml counter that saturates the singleton height-five states."""
+
+from itertools import islice, product
+
+OMISSIONS = 1_188_214
+
+# The omitted node counts are zero for two split pairs, one for a single
+# unsplit pair, two for opposite constants and three for a constant tile.
+_HEIGHT_TWO = (
+    ("0101", "0110", "1001", "1010"),
+    ("0001", "0010", "0100", "0111", "1000", "1011", "1101", "1110"),
+    ("0011", "1100"),
+    ("0000", "1111"),
+)
+
+
+def _higher(motifs: tuple[tuple[str, ...], ...], loss: int) -> tuple[str, ...]:
+    return tuple(
+        left + right
+        for cost in range(max(0, loss - len(motifs) + 1), min(loss + 1, len(motifs)))
+        for left, right in product(motifs[cost], motifs[loss - cost])
+    )
+
+
+def counter_palettes() -> tuple[
+    tuple[tuple[str, ...], ...], tuple[tuple[str, ...], ...]
+]:
+    """List the loss bands that receive a positive rule credit."""
+    height_three = tuple(_higher(_HEIGHT_TWO, loss) for loss in range(6))
+    height_four = tuple(_higher(height_three, loss) for loss in range(4))
+    return height_three, height_four
+
+
+def weighted_counter() -> str:
+    """Give every height-six group a distinct singleton right half."""
+    height_three, (clean, single, double, triple) = counter_palettes()
+    pairs = len(clean) * len(single)
+    left_halves = [a + b for a, b in product(clean, repeat=2)]
+    left_halves.extend(tile + clean[0] for tile in (*double, *triple))
+    left_halves.extend(
+        tile + height_three[0][0] + clean[0]
+        for tile in (*height_three[4], *height_three[5])
+    )
+    spent = (
+        2 * pairs
+        + 2 * len(double)
+        + 3 * len(triple)
+        + 4 * len(height_three[4])
+        + 5 * len(height_three[5])
+    )
+    distinct = (a + b for a, b in product(single, repeat=2) if a != b)
+    left_halves.extend(islice(distinct, (OMISSIONS - spent) // 2))
+    return "".join(
+        (left_halves[i] if i < len(left_halves) else left_halves[0])
+        + (
+            single[dirty] + clean[companion]
+            if side == 0
+            else clean[companion] + single[dirty]
+        )
+        for i in range(2 * pairs)
+        for side, index in (divmod(i, pairs),)
+        for dirty, companion in (divmod(index, len(clean)),)
+    )
