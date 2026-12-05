@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- through seventeen-input witnesses."""
+"""Price shared routes above the thirteen- through eighteen-input witnesses."""
 
 from functools import cache
 from itertools import pairwise
@@ -32,13 +32,19 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
-    coarse = (14, 18, 24, 26, 35)[n - 13]
+    coarse = (14, 18, 24, 26, 35, 47)[n - 13]
     assert (loss - (96 - 7)) // 7 <= coarse
     assert _loose_shared_price(n, coarse + 2) < source
 
-    if n == 17:
-        assert _loose_shared_price(n, 40) == 3_413_156 < source
-        for minimum, budget in ((39, 42), (43, 45), (46, 46), (47, 47)):
+    if n >= 17:
+        if n == 17:
+            loose_budget = 38
+            groups = ((39, 42), (43, 45), (46, 46), (47, 47))
+        else:
+            loose_budget = 47
+            groups = ((48, 52), (53, 56), (57, 58), (59, 59))
+        assert _loose_shared_price(n, loose_budget + 2) < source
+        for minimum, budget in groups:
             palette = 6 + (loss - 7 * minimum) // 10
             assert _shared_price(n, budget, palette, cap_repeats=True) < source
         return source

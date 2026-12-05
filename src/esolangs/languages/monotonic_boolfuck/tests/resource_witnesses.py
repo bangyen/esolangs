@@ -5,7 +5,7 @@ from itertools import count
 
 from tests.support.witness_tables import mod3_narrow, parity
 
-_LATE_PARITY_DEFECTS = (19, 25, 31, 39, 48)
+_LATE_PARITY_DEFECTS = (19, 25, 31, 39, 48, 60)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
@@ -38,7 +38,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
-    elif 13 <= n <= 17:
+    elif 13 <= n <= 18:
         return (*witnesses, _late_parity_witness(n))
     else:
         return witnesses
@@ -83,8 +83,9 @@ def _late_parity_witness(n: int) -> str:
     """Register the two parity states after most of the distinct defects."""
     type Node = tuple[str, int]
     defects = _LATE_PARITY_DEFECTS[n - 13]
-    wide_depth = 5 if n < 15 else 6
-    splits = (1, 2, 3, 7, min(14, defects - 14), defects - 28)
+    wide_depth = 5 + (n >= 15) + (n >= 18)
+    parity_depth = min(5, wide_depth - 1)
+    splits = (1, 2, 3, 7, min(14, defects - 14), min(28, defects - 28), defects - 56)
     root = ("dirty", 0)
     current = [root]
     levels: list[dict[Node, tuple[Node, Node]]] = []
@@ -112,14 +113,16 @@ def _late_parity_witness(n: int) -> str:
                     ("dirty", next(next_dirty)),
                     (
                         "parity",
-                        int(depth == wide_depth - 1 and d >= max(10, defects // 2)),
+                        int(depth == parity_depth and d >= max(10, defects // 2)),
                     ),
                 )
             elif depth < n - 4 or d < 16:
                 pair = (("dirty", d), ("parity", int(rank > first_parity)))
+            elif d >= 48:
+                pair = (("parity", 0), ("dirty", d - 48))
             elif d >= 32:
                 repeat = d - 32
-                pair = (("dirty", repeat), ("parity", int(repeat == 0)))
+                pair = (("dirty", repeat), ("parity", int(repeat < first_parity)))
             else:
                 # Reuse the last height-three motifs with the
                 # parity companion on the other side.
