@@ -6,7 +6,9 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 ## Sharing exemptions past n=8
 
 2 generators state a `sharing_exempt` reason under `[catalogue]`:
-Monotonic Boolfuck and Piet. Cyclic tag's exemption
+Monotonic Boolfuck and Piet. Monotonic Boolfuck's is a growth sketch:
+without clearing a bit, a pointer index shares only symmetric tables.
+Cyclic tag's exemption
 held at n=8 and failed from n=14, where a P^2 diagram overtakes an
 exponential walk. They grow about 4x per two inputs on narrow tables,
 as on random ones. Two have a loop or conditional jump, which can

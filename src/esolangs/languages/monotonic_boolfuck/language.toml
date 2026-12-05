@@ -13,7 +13,7 @@ qualification = "a symmetric table walks one block right per set input and print
 definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)"]
 
 [catalogue]
-sharing_exempt = "structured loops only, no names or jumps: code runs once per place it is written"
+sharing_exempt = "no bit clears, so a subtable index lives in fresh cells or the pointer; translations and scans over set runs keep same-tape rows in order, so only symmetric tables share (one block per count); mod3_narrow n=16 stays 1,605,612 chars"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 69, "7" = 69 }, source_units = 117 }
