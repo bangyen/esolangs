@@ -19,7 +19,7 @@ loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 Size:
     Ceiling in T = 2^n: 53T/2 - 21 chars at n=2, 53T/2 - 28 from n=3.
     Counted route: n=4 parity: 202 chars. Shared route: n=16 parity: 1,550 chars.
-    Exact maxima at n=13..16: 216,934, 433,980, 868,114 and 1,736,410 chars.
+    Exact maxima at n=13..17: 216,934, 433,980, 868,114, 1,736,410 and 3,473,051 chars.
     Shared tape bands:
     mod3_narrow n=16 uses 3,302 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.

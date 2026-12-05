@@ -5,6 +5,8 @@ from itertools import count
 
 from tests.support.witness_tables import mod3_narrow, parity
 
+_LATE_PARITY_DEFECTS = (19, 25, 31, 39, 48)
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Provide the inverted final pair on the root-zero witness row.
@@ -36,7 +38,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
-    elif 13 <= n <= 16:
+    elif 13 <= n <= 17:
         return (*witnesses, _late_parity_witness(n))
     else:
         return witnesses
@@ -80,7 +82,7 @@ def _distinct_defects(table: str, n: int) -> str:
 def _late_parity_witness(n: int) -> str:
     """Register the two parity states after most of the distinct defects."""
     type Node = tuple[str, int]
-    defects = 39 if n == 16 else 6 * n - 59
+    defects = _LATE_PARITY_DEFECTS[n - 13]
     wide_depth = 5 if n < 15 else 6
     splits = (1, 2, 3, 7, min(14, defects - 14), defects - 28)
     root = ("dirty", 0)
@@ -115,7 +117,7 @@ def _late_parity_witness(n: int) -> str:
                 )
             elif depth < n - 4 or d < 16:
                 pair = (("dirty", d), ("parity", int(rank > first_parity)))
-            elif n == 16 and d >= 32:
+            elif d >= 32:
                 repeat = d - 32
                 pair = (("dirty", repeat), ("parity", int(repeat == 0)))
             else:

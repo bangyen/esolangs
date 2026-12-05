@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- through sixteen-input witnesses."""
+"""Price shared routes above the thirteen- through seventeen-input witnesses."""
 
 from functools import cache
 from itertools import pairwise
@@ -10,6 +10,8 @@ from esolangs.languages.monotonic_boolfuck.generator import (
     _consume,
 )
 
+from .resource_witnesses import _LATE_PARITY_DEFECTS
+
 
 def check_size_bound(n: int) -> int:
     """Price shared routes for trees above the measured source maximum."""
@@ -17,7 +19,7 @@ def check_size_bound(n: int) -> int:
         len(_tile_body(f"{value:04b}").replace("><", "")) for value in range(16)
     )
     assert costs == (28, 66, 76, 59, 66, 35, 83, 66, 76, 83, 45, 76, 59, 66, 76, 28)
-    defects = 39 if n == 16 else 6 * n - 59
+    defects = _LATE_PARITY_DEFECTS[n - 13]
     loss = 7 * defects - 1
     source = 53 * (1 << n) // 2 - 21 - 7 * defects
 
@@ -30,9 +32,16 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
-    coarse = (14, 18, 24, 26)[n - 13]
+    coarse = (14, 18, 24, 26, 35)[n - 13]
     assert (loss - (96 - 7)) // 7 <= coarse
     assert _loose_shared_price(n, coarse + 2) < source
+
+    if n == 17:
+        assert _loose_shared_price(n, 40) == 3_413_156 < source
+        for minimum, budget in ((39, 42), (43, 45), (46, 46), (47, 47)):
+            palette = 6 + (loss - 7 * minimum) // 10
+            assert _shared_price(n, budget, palette, cap_repeats=True) < source
+        return source
 
     if n == 16:
         assert _loose_shared_price(n, 32) == 1_675_340 < source

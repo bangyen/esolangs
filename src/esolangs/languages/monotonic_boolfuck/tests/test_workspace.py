@@ -71,6 +71,7 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
         14,
         pytest.param(15, marks=pytest.mark.slow),
         pytest.param(16, marks=pytest.mark.slow),
+        pytest.param(17, marks=pytest.mark.slow),
     ],
 )
 def test_large_input_size_bound(n: int) -> None:

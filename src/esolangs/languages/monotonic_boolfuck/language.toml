@@ -174,16 +174,20 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # label twice, plus its incidences in the remaining double pairs.
 # At least floor(a/2) double pairs precede first parity rank a.
 # Capping those repeats gives a shared ceiling of 1733138.
+# At n=17, the 48-defect witness leaves at most 335 loss for an
+# improving tree. Width 40 covers up to 38 defects. Incidence caps
+# and the h2 palette cover 39..47 defects below the emitted tree.
 cases = [
     { through = 2, expression = "48n-11" },
     { through = 5, expression = "53T/2-28" },
     { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
     { through = 15, expression = "53T/2+392-42n" },
     { through = 16, expression = "53T/2-294" },
+    { through = 17, expression = "53T/2-357" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
