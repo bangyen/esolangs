@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370–25,799 inputs.
+13,681–25,799 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -867,3 +867,68 @@ fourteen retained inputs the preceding word bound already suffices;
 at sixteen the workspace floor exceeds the constant by at least
 13,598 bits and covers all larger layouts. The endpoint constant-zero
 runs attain 398,748 and 398,884 bits.
+
+**Packed workspace first beats the constant at 12,370 inputs.** From
+12,370 through 13,680 it uses fifteen retained inputs. Put
+$d=n-12370$, $F=391984+22d$ and
+$K=-55407+45\lfloor d/3\rfloor+9(d\bmod3)$. The minimum is $F+A$,
+where $A$ is the least integer with
+$K+8A-((-A)\bmod6)\ge3$ (residues are 0 through 5).
+The endpoint minima are 398,911 and 425,276 bits.
+
+Here $F$ prices the all-22 layout, entry, retained reads, live fetch
+and final cursors as above. Another read costs 22 initial bits.
+Sixteen or more retained inputs add at least 2,048 five-bit payload
+cells, exceeding $A\le6927$. Up through fourteen, the length
+exclusions above apply. Every tree meets the constant floor; the
+packed witness beats it by seven bits at 12,370 and by more thereafter.
+
+To bound tree length minus packed length at workspace at most $F+A$,
+use the preceding word costs $c_v$ and values $V_v$ and put
+$g_v=3V_v-8c_v$. The sum of positive $g_v$ over nonconstant words
+is 13,643. At 12,370 the five-digit tree ceiling with the word count
+zero is 22,838 characters below the all-22 packed length. Each further
+read adds 15 tree characters and twelve packed characters. Every third
+read adds three zero cells to the aligned tree preamble, another six
+characters. All other field widths stay fixed.
+
+For a nonconstant byte $s$, a first visit on a zero edge requires
+a selected word with low byte $s$ and high byte different from $s$:
+the builder visits the high byte first. Without such a word, deduct
+ten characters for the first visit on a one edge or at least twenty
+for an absent byte. In units of one third of a character, omitting
+word $v$ costs $\max(0,g_v)$ and selecting it costs $\max(0,-g_v)$
+against the sum of positive gains.
+
+Group words by low byte. Within each group minimize loss by total
+charge modulo six and a flag for selecting a word with unequal
+bytes. Start at zero residue with the flag clear. Omitting a word
+adds its omission loss; selecting it adds its selection loss, advances
+the residue by $c_v$, and sets the flag for unequal bytes. Charge
+30 for a clear final flag in groups 1 through 254. Add group minima
+with residues modulo six. In residue order the losses are
+536, 541, 540, 539, 538 and 537. Unused bits or bits spent on
+repeated or constant words cost eight units each and cannot lower
+these minima. Thus three times the length margin is at most
+$K+8A-((-A)\bmod6)$. A packed win requires at least three.
+
+For an attaining table take, for each low byte 1 through 254, the
+unequal-byte word minimizing $(\max(0,-g_v),v)$ in lexicographic
+order. Together with all positive-gain words these give 1,000 distinct
+literals of total charge 4,326. Set $e=(-A)\bmod6$ and
+$j=(A-4326-5e)/6$. Add the smallest $j$ remaining literals with
+$(c_v,V_v)=(6,16)$ and the smallest $e$ with $(c_v,V_v)=(5,13)$.
+
+Order the 254 byte representatives by increasing literal, inserting
+26 immediately after the first (35), then append the other selected
+literals in increasing order. In right-to-left visitation order, take
+a fresh literal from this list in all 1,024 zero positions and the
+first $D-1024$ one positions, where $D=1000+j+e$. Fill the remaining
+one positions with 26. All six residues occur; $1025\le D\le1434$.
+The distinct zero words give distinct pairs and hence distinct larger
+blocks. In representative order every new nonconstant byte, nibble
+and two-bit slice is first visited on a zero edge. The emitted tree
+therefore attains the margin bound. Place the fifteen selectors last
+and select literal 26 at offset fifteen: its output addresses fit
+under the fetch peak. The emitted length comparisons and row executions
+attain the formula at every arity in the interval.
