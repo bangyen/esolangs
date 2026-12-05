@@ -5,9 +5,8 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## T log T resources
 
-Workspace is T log T in A Painter Ant, B-tapemark, Backstroke, Collatz
-Multiverse, Dimensional, Flipscript, Globe, Tubes, Turing Code, Unlambda
-and 2D-Reverse; Backstroke's scaling and Flipscript's execution are too.
+Workspace is T log T in B-tapemark, Backstroke, Collatz Multiverse,
+Dimensional, Flipscript, Globe, Tubes, Turing Code, Unlambda and 2D-Reverse; Backstroke's scaling and Flipscript's execution are too.
 For each, ship a linear route or prove the log factor is forced.
 
 ## Constant folding exceptions
