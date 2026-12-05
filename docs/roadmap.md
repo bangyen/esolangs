@@ -13,8 +13,7 @@ artppeice 264,095 / 264,095, bit~ 164,250 / 180,716, moar cheese :3
 16,394 / 17,089, Fish 11,049 / 11,049, Befunge 1,545 / 1,545. StackFlow,
 Dimensional, Turing Code and A Painter Ant keep native folds (a zero half
 0.50-0.65x random). SLOW ACV MAMMALIAN folds either constant half at
-cell modulus 256 (3,374,706 / 6,522,496); quarters and cell modulus 255
-remain. Two give a reason (`folding_constant`): Lorry (625,739 /
+both cell moduli (3,374,706 / 6,522,496 at the default); quarters remain. Two give a reason (`folding_constant`): Lorry (625,739 /
 790,765; skipping a run needs a counter built at run time) and Malbolge (a
 constant half costs what random does, 15,260 at n=12; from n=16 every table
 fills the 59,049-word store). Chicken, oBrainfuck and ROTfuck fold a leading

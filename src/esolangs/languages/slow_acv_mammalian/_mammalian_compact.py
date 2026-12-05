@@ -374,8 +374,46 @@ class _Chain:
         tokens += self.route(state, 0, short=True)
         return tokens
 
+    def drain_and_print(self, state: _State, inputs: int, digit: int) -> list[str]:
+        """Drain to array 0, then print and halt with a fresh print array."""
+        return [
+            *self.clear(state),
+            *["ACCEPT"] * inputs,
+            *self.route(state, self.prints[0], short=True),
+            *self.set_head(state, digit),
+            "DIGEST",
+            "PRONOUNCE",
+            "EXCRETE",
+            "LEAPFROG",
+        ]
+
+    def half_guard(
+        self, state: _State, pos: int, inputs: int, side: int, digit: int
+    ) -> tuple[list[str], _State]:
+        """Read the first bit, keeping only the nonconstant side's state."""
+        prefix, _ = self.regions(state, 0, pos, None)
+        # The extra region holds the drain and the raise across its length.
+        landing = pos + prefix + self.reserve(inputs + 2 * (self.modulus + 1))
+        tokens, zero, one = self.read_node(state, landing)
+        if side == 0:
+            before, after = self.drain_and_print(zero, inputs, digit), []
+            kept = one
+        else:
+            after = self.drain_and_print(one, inputs, digit)
+            # The read raised the sum to landing + 15. Leave room for
+            # the zero arm's clear before its jump, even on short drains.
+            after += ["SEED"] * max(0, 16 + self.io_modulus - len(after)) + ["SPRINT"]
+            before, _ = self.jump(zero, landing + len(after))
+            kept = zero
+        pad = landing - pos - len(tokens) - len(before) - 1
+        assert pad >= 0
+        return [*tokens, *before, *["SEED"] * pad, "SPRINT", *after], kept
+
     def emit(
-        self, plan: list[tuple[int, int | None]], table: int
+        self,
+        plan: list[tuple[int, int | None]],
+        table: int,
+        constant_half: tuple[int, int] | None,
     ) -> tuple[list[str], int]:
         """Return everything but the leaf bodies, and where the leaf table starts.
 
@@ -396,6 +434,11 @@ class _Chain:
         # The fill token before the table guards the first leaf slot,
         # as each leaf's own last token guards the next.
         tokens[base - 1] = "SPRINT"
+        if constant_half is not None:
+            guard, state = self.half_guard(
+                state, len(tokens), len(plan), *constant_half
+            )
+            tokens += guard
         tokens += self.plant_tables(state, plan, base)
         for weight, pool in plan:
             level, state = self.level(state, weight, len(tokens), pool)
@@ -411,7 +454,12 @@ class _Chain:
         return [*tokens, "SPRINT", "CONSUME", "PRONOUNCE"], base
 
     def build(
-        self, table: str, inputs: int, *, essential: list[int] | None = None
+        self,
+        table: str,
+        inputs: int,
+        *,
+        essential: list[int] | None = None,
+        constant_half: tuple[int, int] | None = None,
     ) -> str:
         original_inputs = inputs
         used = essential or list(range(inputs))
@@ -424,7 +472,9 @@ class _Chain:
             plan = [kept.get(i, (0, None)) for i in range(original_inputs)]
             table = read_at(table, used, original_inputs)
         groups = 1 << (inputs - free)
-        tokens, base = self.emit(plan, (groups - 1) * stride + (unit << free))
+        tokens, base = self.emit(
+            plan, (groups - 1) * stride + (unit << free), constant_half
+        )
         # Leaf offsets need no shared alignment: LEAPFROG addresses tokens.
         for group in range(groups):
             for offset in range(1 << free):
@@ -445,8 +495,9 @@ def compact_chain(
     modulus: int,
     io_modulus: int | None = None,
     essential: list[int] | None = None,
+    constant_half: tuple[int, int] | None = None,
 ) -> str:
     """Emit pooled-weight chains with leaves in I/O-aligned blocks."""
     return _Chain(modulus, io_modulus=io_modulus).build(
-        table, inputs, essential=essential
+        table, inputs, essential=essential, constant_half=constant_half
     )

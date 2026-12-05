@@ -23,7 +23,7 @@ qualification = "a read chain banks each bit on array 16 and the dispatch's `DIG
 "11111110" = { commands_by_row = { "0" = 2953, "1" = 2958, "2" = 2958, "3" = 2963, "4" = 2958, "5" = 2963, "6" = 2963, "7" = 2967 }, source_units = 84566 }
 
 [catalogue]
-folding_constant_local = "_half_guard"  # halves at cell modulus 256; smaller spans stay positional
+folding_constant_local = "_constant_half"  # half guards cover both cell moduli
 
 [schemes]
 folds_without_tree = true
@@ -172,7 +172,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The constant construction is linear and shorter. The constant-half route
 # races the old source by length. It cannot increase its bound, and the
 # attaining positional witnesses at n>=4 have two nonconstant halves.
-# Its guard contributes O(n) source, executed drainage and workspace.
+# The same race applies at cell modulus 255. Its reserved guard adds O(n)
+# source, executed drainage and workspace, as does the default guard.
 # The other path banks n-1 inputs, so the positional O(T) bounds still hold.
 #
 # For n=13..16, use tests/projection_census.py. Fixing m sets the jumping prefix,

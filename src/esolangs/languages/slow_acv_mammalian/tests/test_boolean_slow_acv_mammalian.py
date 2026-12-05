@@ -1150,3 +1150,30 @@ def test_constant_half_races_the_positional_bank() -> None:
                 for resume in ("at", "after"):
                     _check_table(folded, table, io_modulus=io, leapfrog_resume=resume)
     assert len(boolean.slow_acv_mammalian("0" * 128 + dense(7))) == 149499
+
+
+def test_compact_cell255_constant_half() -> None:
+    from tests.support.witness_tables import dense
+
+    suffix = dense(3)
+    for io in (255, 256):
+        for bit in "01":
+            for table in (bit * 8 + suffix, suffix + bit * 8):
+                source = boolean.slow_acv_mammalian(
+                    table, cell_modulus=255, io_modulus=io
+                )
+                assert len(source) < len(
+                    compact_chain(table, 4, modulus=255, io_modulus=io)
+                )
+                for resume in ("at", "after"):
+                    _check_table(
+                        source,
+                        table,
+                        cell_modulus=255,
+                        io_modulus=io,
+                        leapfrog_resume=resume,
+                    )
+    assert (
+        len(boolean.slow_acv_mammalian("0" * 128 + dense(7), cell_modulus=255))
+        == 351239
+    )

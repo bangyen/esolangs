@@ -24,7 +24,7 @@ leaf bank.
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 260,455 chars, n=12 random 1847: 583,406 chars.
-    n=16 leading zero half: 3,374,706 chars.
+    n=16 leading zero half: 3,374,706 chars, or 3,828,363 with the coprime-array chain.
     From two inputs symmetric tables reuse one eight-token weight:
     n=8 parity: 138,910 chars, n=8 and: 138,910 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
@@ -504,17 +504,35 @@ def _unprojected_255(truth_table: str, n: int, io_modulus: int) -> str:
 def _program_255(truth_table: str, n: int, io_modulus: int) -> str:
     """Cell modulus 255: a coprime-array chain, or a tree below its break-even.
 
-    A table with ignored inputs also races the chain projected onto its
-    essential inputs, keeping the shorter while preserving every input read.
+    Race essential-input projection and a guarded constant half when either
+    applies. Both preserve every input read.
     """
     legacy = _unprojected_255(truth_table, n, io_modulus)
     used = essential_inputs(truth_table, n)
-    if not used or len(used) == n:
-        return legacy
-    projected = compact_chain(
-        truth_table, n, modulus=255, io_modulus=io_modulus, essential=used
-    )
-    return min(legacy, projected, key=len)
+    if used and len(used) < n:
+        projected = compact_chain(
+            truth_table, n, modulus=255, io_modulus=io_modulus, essential=used
+        )
+        legacy = min(legacy, projected, key=len)
+    if (fold := _constant_half(truth_table, n)) is not None:
+        table, half = fold
+        folded = compact_chain(
+            table, n - 1, modulus=255, io_modulus=io_modulus, constant_half=half
+        )
+        return min(legacy, folded, key=len)
+    return legacy
+
+
+def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | None:
+    """Return the remaining table and the constant arm's branch and byte."""
+    if n < 4:
+        return None
+    half = len(truth_table) // 2
+    low, high = truth_table[:half], truth_table[half:]
+    for side, arm, other in ((0, low, high), (1, high, low)):
+        if (digit := constant_output(arm)) is not None:
+            return other, (side, _ASCII_ZERO + int(digit))
+    return None
 
 
 def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
@@ -530,22 +548,12 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
     # it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
     positional = _positional_256(truth_table, n, io_modulus, essential)
-    half = len(truth_table) // 2
-    if n >= 4:
-        for side in (0, 1):
-            start = side * half
-            if (
-                digit := constant_output(truth_table[start : start + half])
-            ) is not None:
-                start = (1 - side) * half
-                folded = _positional_256(
-                    truth_table[start : start + half],
-                    n - 1,
-                    io_modulus,
-                    list(range(n - 1)),
-                    constant_half=(side, _ASCII_ZERO + int(digit)),
-                )
-                return min(positional, folded, key=len)
+    if (fold := _constant_half(truth_table, n)) is not None:
+        table, half = fold
+        folded = _positional_256(
+            table, n - 1, io_modulus, list(range(n - 1)), constant_half=half
+        )
+        return min(positional, folded, key=len)
     return positional
 
 
