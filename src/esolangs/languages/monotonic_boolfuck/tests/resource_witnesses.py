@@ -1,5 +1,8 @@
 """Named witnesses for Monotonic Boolfuck resources."""
 
+from functools import cache
+from itertools import count
+
 from tests.support.witness_tables import mod3_narrow, parity
 
 
@@ -33,6 +36,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
+    elif n in (13, 14):
+        return (*witnesses, _late_parity_witness(n))
     else:
         return witnesses
     table = list(plain)
@@ -70,3 +75,69 @@ def _distinct_defects(table: str, n: int) -> str:
         start = group * group_size
         output[start : start + group_size] = subtree
     return "".join(output)
+
+
+def _late_parity_witness(n: int) -> str:
+    """Register the two parity states after most of the distinct defects."""
+    type Node = tuple[str, int]
+    defects = 6 * n - 59
+    root = ("dirty", 0)
+    current = [root]
+    levels: list[dict[Node, tuple[Node, Node]]] = []
+    for depth in range(n - 3):
+        next_dirty = count()
+        dirty_rank = 0
+        first_parity = next(
+            (i for i, (kind, _) in enumerate(current) if kind == "parity"),
+            len(current),
+        )
+        pairs = {}
+        for rank, node in enumerate(current):
+            kind, value = node
+            if kind == "parity":
+                pairs[node] = (("parity", value), ("parity", 1 - value))
+                continue
+            d = dirty_rank
+            dirty_rank += 1
+            # Split the first dense groups into two dirty halves.
+            # The remaining groups contribute one each to the wide band.
+            if depth < 5 and d < (1, 2, 3, 7, defects - 14)[depth]:
+                pair = (("dirty", next(next_dirty)), ("dirty", next(next_dirty)))
+            elif depth < 5:
+                pair = (
+                    ("dirty", next(next_dirty)),
+                    ("parity", int(depth == 4 and d >= max(10, defects // 2))),
+                )
+            elif depth < n - 4 or d < 16:
+                pair = (("dirty", d), ("parity", int(rank > first_parity)))
+            else:
+                # Reuse the last height-three motifs with the
+                # parity companion on the other side.
+                pair = (("parity", 1), ("dirty", d - (defects - 16)))
+            pairs[node] = pair
+        levels.append(pairs)
+        current = list(
+            dict.fromkeys(child for pair in pairs.values() for child in pair)
+        )
+
+    motifs = ("0010", "1011", "1110", "1000")
+    dirty = tuple(
+        tile
+        for motif in motifs
+        for clean in ("0110", "1001")
+        for tile in (motif + clean, clean + motif)
+    )
+    flip = str.maketrans("01", "10")
+
+    @cache
+    def expand(depth: int, node: Node) -> str:
+        kind, value = node
+        if kind == "parity":
+            clean = parity(n - depth)
+            return clean.translate(flip) if value else clean
+        if depth == len(levels):
+            return dirty[value]
+        left, right = levels[depth][node]
+        return expand(depth + 1, left) + expand(depth + 1, right)
+
+    return expand(0, root)

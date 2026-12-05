@@ -63,6 +63,15 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
     )
 
 
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [13, 14])
+def test_large_input_size_bound(n: int) -> None:
+    from .resource_witnesses import resource_tables
+    from .size_certificate import check_size_bound
+
+    assert len(monotonic_boolfuck(resource_tables(n)[-1])) == check_size_bound(n)
+
+
 def _shared_size_ceiling(n: int, loss: int) -> int:
     """Price potentially longer trees without ranging over truth tables."""
     maximum = 0
