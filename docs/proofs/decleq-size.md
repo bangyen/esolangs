@@ -488,6 +488,86 @@ score at most 491. At 25,812 the winning threshold is 699. Moving
 to smaller arities only worsens the length comparison by the read
 increments above.
 
+In the open workspace interval, the length race excludes the following
+packed layouts. The last column gives the tree upper bound minus the
+packed lower bound at the listed endpoint.
+
+| Retained inputs | Excluded from 12,370 through | Character margin |
+| ---: | ---: | ---: |
+| 7 | 25,745 | −1 |
+| 8 | 25,633 | −2 |
+| 9 | 25,411 | −2 |
+| 10 | 24,960 | −4 |
+| 11 | 24,046 | −2 |
+| 12 | 22,873 | −1 |
+| 13 | 21,030 | −6 |
+| 14 | 17,430 | −5 |
+
+Use the prefix and nonconstant suffix count caps at each level.
+Bound the END address by the exact preamble plus
+$3\sum(P+\min(P,2P-C))$ cells, and let $t$ be its decimal width.
+Price the preamble with the retained reads last. At each level charge
+$(13+t)P+(5+t)\min(P,2P-C)$ characters. At slice widths two, four
+and eight subtract $t-1$ per constant half, taking the cheapest
+patterns up to the count cap. At width sixteen also charge each
+distinct literal's extra digits above two to the packed length:
+take the cheapest combined half and digit penalties from the actual
+dictionary. Increasing a count gains at least $18+2t$ before
+penalties, loses at most $5+t$ at its parent, and costs at most
+$2(t-1)+3$ in penalties, so using the full caps bounds the score.
+Compare with the emitted layout priced at literal 22 in every
+position. Through each endpoint the tree ceiling grows at least
+fifteen characters per added read, against twelve in the packed
+floor; the aligned header and END width cannot shrink.
+
+For eight words the decision-node ceiling before literal digits is
+1165, including the constant-half savings at the two bottom levels.
+Every dictionary word with literal below 1000 has a constant
+four-bit quarter (the first literal without one is 4378).
+Charge four literal digits per word. For each cheaper position,
+select a byte containing such a quarter. A distinct nonconstant
+selected byte saves five characters on its constant half. A
+constant or repeated selected byte uses one of the missing slots
+from the sixteen-byte cap, saving at least $30-11=19$ before
+constant-half discounts at that level. Even after paying the one
+or two missing literal digits, any cheap position saves at least
+three against the four-digit charge. If all words cost at least
+four digits, a missing byte or constant nibble saves at least five.
+With neither, all sixteen bytes occur with nonconstant halves, and the
+first byte's one edge discovers a new nibble, saving eleven from
+the sixteen allowed jumps. Hence the score is at most
+$1165-32-3=1130$. At 25,748 the anchor (22 through 29 in order)
+scores 567 and needs 1132 to win; eight words therefore lose
+through that arity.
+
+From **25,750 through 25,812 inputs the minimum uses exactly eight
+words**. Let $F_8$ price the all-22 eight-word initial memory, the
+36-bit entry and retained-read gain, the 34-bit fetch gain and the
+final cursors. Each row below gives an attained upper bound from
+its first winning arity onward in this interval.
+
+| First inputs | Upper bound | Literals in table order |
+| ---: | --- | --- |
+| 25,750 | $F_8+82$ | 6430, 6974, 4986, 53836, 15882, 37008, 11262, 30816 |
+| 25,756 | $F_8+53$ | 713, 906, 3012, 3933, 1904, 3435, 3860, 3094 |
+| 25,767 | $F_8+32$ | 458, 392, 494, 281, 280, 457, 304, 407 |
+| 25,792 | $F_8+16$ | 85, 84, 115, 112, 83, 68, 98, 113 |
+
+Their scores are 1123, 1084, 1016 and 857; their first winning
+length margins are 7, 6, 3 and 7 characters. Select the smallest
+literal at offset fifteen. The respective native peaks at those
+endpoints are 669,650, 669,759, 669,991 and 670,550 bits. Shorter
+layouts lose the length race throughout. Sixteen words already
+cost at least $F_8+122$ by direct layout pricing, and the constant
+and tree floors exceed $F_8+82$ throughout.
+
+Even $F_8+1$ cannot be attained there. Enumerating four-word halves
+with zero or one extra literal bit gives score ceilings 345 and 356
+without requiring local essentiality. The eight-word root adds at
+most 25, so a total of one extra bit allows at most 726. The winning
+threshold is 729 even at 25,812. Thus $F_8+2$ is a workspace lower
+bound throughout these 63 arities.
+
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
 inputs. At tree depth $d$ there are at most $2^d$ prefixes and only
