@@ -26,6 +26,12 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inputs, with exact minima through 384 and at 398–697 inputs.
 [Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 13,900–25,799 inputs.
 
+## Average-case generator formulas
+
+For each fixed generated program, derive the exact mean execution steps
+and mean peak workspace over uniformly chosen valid input rows. At small
+arities, run every valid row and check both formulas against those means.
+
 ## Sharing exemptions past n=8
 
 9 generators state a `sharing_exempt` reason under `[catalogue]`:
