@@ -115,6 +115,7 @@ def _check_large_counter_bounds() -> None:
     cases = (
         (22, 32_268, 8_324_262, 8_324_292, 66_592_937, 4),
         (23, 126_816, 16_523_776, 18_273_945, 132_189_049, 5),
+        (24, 234_942, 33_084_742, 33_084_747, 264_676_777, 5),
     )
     for n, loss, source, shared, workspace, names in cases:
         _check_large_upper(n, loss, source)
@@ -137,11 +138,11 @@ def _check_large_upper(n: int, loss: int, source: int) -> None:
     cheap3 = 16 + 64 + 80  # 96 two-defect states minus 16 with a constant h2.
     regular = high + clean4 + clean5 + cheap3 + 14
     extras = loss - 1 + 8 * clean4
-    assert regular + extras + 4 <= 26**4
-    # Clean h4/h5, light h3 and h2 equal-child labels each save 16.
+    width = 4 if n <= 23 else 5
+    assert regular + extras + 4 <= 26**width
+    # Price every clean h4/h5, light h3 and h2 label at its actual rule cost.
     equal = 16 + 256 + 12 + 2
-    fixed = 16 + 2 * n + 4 + 2 * 28 + 2 * 20
-    assert fixed + 36 * (regular + extras) - 16 * equal <= source
+    assert _shared_price(n, regular + extras, equal, width) <= source
 
     if n == 23:
         # The budget stops exactly before the first five-character name.
@@ -154,30 +155,24 @@ def _check_large_witness(
     assert len(table) == 1 << n
     # Count aligned unsplit pairs and rule out compressed height-two blocks.
     assert sum(a == b for a, b in zip(table[::2], table[1::2], strict=True)) == loss
-    assert not any(
-        a == b == c == d
-        for a, b, c, d in zip(*(table[i::4] for i in range(4)), strict=True)
-    )
-    regular = 0
-    equal = 0
     height_six = 1 << (n - 6)
-    for height, expected in enumerate(
-        (2, 14, 160, 2384, 65_536 + loss - 80, height_six), start=1
-    ):
-        block = 1 << height
-        states = {table[i : i + block] for i in range(0, len(table), block)}
-        states.difference_update({"0" * block, "1" * block})
-        assert len(states) == expected
-        if height > 1:
-            regular += len(states)
-            equal += sum(state[: block // 2] == state[block // 2 :] for state in states)
-        if height == 6:
-            assert all(state[:32] != state[32:] for state in states)
-    regular += height_six - 1
+    blocks = {table[i : i + 64] for i in range(0, len(table), 64)}
+    widths = (height_six, 65_536 + loss - 80, 2384, 160, 14)
+    regular = height_six - 1
+    equal = 0
+    for height, expected in zip(range(6, 1, -1), widths, strict=True):
+        half = 1 << (height - 1)
+        assert "0" * (2 * half) not in blocks
+        assert "1" * (2 * half) not in blocks
+        assert len(blocks) == expected
+        regular += len(blocks)
+        equal += sum(block[:half] == block[half:] for block in blocks)
+        blocks = {block[i : i + half] for block in blocks for i in (0, half)}
+    assert blocks == {"00", "01", "10", "11"}
     assert 26 ** (name_length - 1) < regular + 4 <= 26**name_length
-    fixed = 16 + 2 * n + name_length + 2 * (3 * name_length + 16)
-    fixed += 4 * (name_length + 6)
-    assert (
-        fixed + (4 * name_length + 20) * regular - (2 * name_length + 8) * equal
-        == shared
-    )
+    assert _shared_price(n, regular, equal, name_length) == shared
+
+
+def _shared_price(n: int, regular: int, equal: int, width: int) -> int:
+    fixed = 16 + 2 * n + width + 2 * (3 * width + 16) + 4 * (width + 6)
+    return fixed + (4 * width + 20) * regular - (2 * width + 8) * equal

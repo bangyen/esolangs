@@ -2,6 +2,8 @@
 
 from itertools import combinations, product
 
+_LARGE_COUNTER_LOSSES = {22: 32_268, 23: 126_816, 24: 234_942}
+
 
 def counter_height(n: int) -> int:
     """First height with room to name every group using pair orientations."""
@@ -15,7 +17,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Use a padded binary counter to vary split-pair orientations."""
     if n < 6:
         return ()
-    if n in (22, 23):
+    if n in _LARGE_COUNTER_LOSSES:
         return (_large_counter(n),)
     height = counter_height(n)
     width = 1 << (height - 1)
@@ -29,7 +31,7 @@ def _split_codes(count: int) -> list[str]:
 
 def _large_counter(n: int) -> str:
     """Pack all light four- and eight-row states into distinct counter groups."""
-    loss = 32_268 if n == 22 else 126_816
+    loss = _LARGE_COUNTER_LOSSES[n]
     constants = ("00", "11")
     clean16 = _split_codes(8)
     clean8 = _split_codes(4)
