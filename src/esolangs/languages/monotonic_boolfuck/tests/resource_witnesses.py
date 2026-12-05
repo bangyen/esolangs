@@ -36,7 +36,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
-    elif n in (13, 14):
+    elif n in (13, 14, 15):
         return (*witnesses, _late_parity_witness(n))
     else:
         return witnesses
@@ -81,6 +81,8 @@ def _late_parity_witness(n: int) -> str:
     """Register the two parity states after most of the distinct defects."""
     type Node = tuple[str, int]
     defects = 6 * n - 59
+    wide_depth = 5 if n < 15 else 6
+    splits = (1, 2, 3, 7, min(14, defects - 14), defects - 28)
     root = ("dirty", 0)
     current = [root]
     levels: list[dict[Node, tuple[Node, Node]]] = []
@@ -101,19 +103,22 @@ def _late_parity_witness(n: int) -> str:
             dirty_rank += 1
             # Split the first dense groups into two dirty halves.
             # The remaining groups contribute one each to the wide band.
-            if depth < 5 and d < (1, 2, 3, 7, defects - 14)[depth]:
+            if depth < wide_depth and d < splits[depth]:
                 pair = (("dirty", next(next_dirty)), ("dirty", next(next_dirty)))
-            elif depth < 5:
+            elif depth < wide_depth:
                 pair = (
                     ("dirty", next(next_dirty)),
-                    ("parity", int(depth == 4 and d >= max(10, defects // 2))),
+                    (
+                        "parity",
+                        int(depth == wide_depth - 1 and d >= max(10, defects // 2)),
+                    ),
                 )
             elif depth < n - 4 or d < 16:
                 pair = (("dirty", d), ("parity", int(rank > first_parity)))
             else:
                 # Reuse the last height-three motifs with the
                 # parity companion on the other side.
-                pair = (("parity", 1), ("dirty", d - (defects - 16)))
+                pair = (("parity", 1), ("dirty", d - (16 if n == 15 else defects - 16)))
             pairs[node] = pair
         levels.append(pairs)
         current = list(

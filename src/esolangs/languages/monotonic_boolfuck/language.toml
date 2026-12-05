@@ -161,23 +161,23 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # At height two there are at most six cheap states plus one per
 # ten surplus loss characters. The recurrence certifies shared
 # ceilings 54105 and 107500, below the emitted trees.
-# At n=13,14 the witnesses delay clean indices with 19 and 25
-# cheap defects. Beating them leaves loss at most 132 or 174.
+# At n=13..15 the witnesses delay clean indices with 19, 25 and 31
+# cheap defects. Beating them leaves loss at most 132, 174 or 216.
 # Mark nonmaximal h2 tiles and higher pairs of equal parity children.
 # A higher mark spends at least 96, so a coarse width cap suffices.
 # Otherwise every dirty parent has a dirty child. Carry the first
 # clean parent's rank to bound the next second clean rank and
 # deduct repeated dirty references from the remaining defect budget.
-# The refined shared ceilings are 198672 and 433218.
+# The refined shared ceilings are 198672, 433218 and 850391.
 cases = [
     { through = 2, expression = "48n-11" },
     { through = 5, expression = "53T/2-28" },
     { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
-    { through = 14, expression = "53T/2+392-42n" },
+    { through = 15, expression = "53T/2+392-42n" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

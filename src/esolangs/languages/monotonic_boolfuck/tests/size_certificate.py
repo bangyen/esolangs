@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- and fourteen-input witnesses."""
+"""Price shared routes above the thirteen- through fifteen-input witnesses."""
 
 from functools import cache
 from itertools import pairwise
@@ -30,7 +30,7 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
-    coarse = 14 if n == 13 else 18
+    coarse = (14, 18, 24)[n - 13]
     assert (loss - (96 - 7)) // 7 <= coarse
     assert _loose_shared_price(n, coarse + 2) < source
 
@@ -42,7 +42,7 @@ def check_size_bound(n: int) -> int:
         _shared_price(n, budget, min(16, 6 + (loss - 7 * minimum) // 10))
         for budget, minimum in budgets
     ]
-    assert max(prices) == (198_672 if n == 13 else 433_218) < source
+    assert max(prices) == (198_672, 433_218, 850_391)[n - 13] < source
     return source
 
 
@@ -155,15 +155,20 @@ def _shared_price(n: int, defects: int, h2_cap: int) -> int:
                             key = (children, child_clean, loss, child_first)
                             cost = fixed + charge * (children + padding)
                             following[key] = max(following.get(key, 0), cost)
-        # More available loss and more prior characters dominate.
+        # A later first clean rank only raises the next band's cap.
+        # At fixed widths, greater remaining loss, rank and cost dominate.
         states = {}
-        peaks: dict[tuple[int, int, int], int] = {}
+        peaks: dict[tuple[int, int], list[int]] = {}
         for key, cost in sorted(following.items(), reverse=True):
             children, clean, _, first = key
-            order = (children, clean, first)
-            if cost > peaks.get(order, -1):
+            scores = peaks.setdefault((children, clean), [-1] * (children + 1))
+            rank = first + 1
+            if cost > scores[rank]:
                 states[key] = cost
-                peaks[order] = cost
+                for earlier in range(rank, -1, -1):
+                    if scores[earlier] >= cost:
+                        break
+                    scores[earlier] = cost
 
     return max(
         size
