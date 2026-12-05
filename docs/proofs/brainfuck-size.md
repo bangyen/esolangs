@@ -101,3 +101,49 @@ generator keeps its original choices. OR still attains the registered
 command and workspace bounds. Its counter uses at most $47n+51$
 characters, while a full-support word lookup needs at least $49n+49$
 for the normalized reads and print alone.
+
+## Best-case bounds
+
+For $n\ge2$, constant zero minimizes source at $n+22$ characters and
+execution at $n+82$ commands. The final-input projection on the all-zero
+row minimizes workspace at $8+\operatorname{bl}(n+120)+\operatorname{bl}(n)$
+written bits. At one input the three minima are 99, 99 and 16,
+all attained by constant zero on row zero.
+
+The constant reads $n$ bytes into one cell, then runs a six-iteration
+loop adding eight to the output cell each time. Outside the commas,
+its source has 22 characters. The opening bracket executes once and
+the twelve-command body including the closing bracket executes six times;
+the initial move, six setup increments, final move and print bring
+the total to 82 commands. Constant one adds an increment.
+
+Every nonconstant route executes all $n$ commas, at least 48 input
+decrements and at least 48 output increments. The counter reader
+subtracts 24 twice per byte. Affine streams normalize every selected
+byte; the packed decoder always normalizes the final selected input.
+Thus even skipping every data-dependent loop body cannot beat the
+constant's execution.
+
+For $n\ge3$ each nonconstant source has at least $n+120$ characters.
+The affine stream has one comma per input, at least one selected
+byte's 48 decrements and 22-character toggle, and a 50-character
+output tail. Ordinary tree readers spend 49 characters per input
+before their output tails; counter readers spend $35n-7$ before a
+tail of at least 49. Both exceed $n+120$. The direct packed decoder
+alone costs 141 characters with one comma; the other $n-1$ commas
+are additional, and the inverse decoder is longer. The last-input
+projection emits exactly the minimum-length affine stream.
+
+At halt the instruction cursor reaches the source length, and the
+input cursor reaches $n$. Every nonconstant run moves the pointer and
+has at least two allocated cells by output, including a six-bit ASCII
+answer. This adds at least eight bits. The projection reads into cell
+zero, skips its toggle on the all-zero row, then moves to cell one
+to form ASCII zero. Its tape peaks at seven bits and its pointer at
+one bit. Either constant instead pays 16 bits for tape and pointer;
+the shorter cursor saves at most three bits since $n+120<8(n+22)$.
+
+At one and two inputs, exhaust the four and sixteen tables respectively,
+running every row to halt and measuring the generated source, commands
+and written components. At two inputs the minima are 24, 84 and 17,
+agreeing with the formulas.

@@ -6,9 +6,14 @@ A ``~`` cascade routes row pairs to four fixed leaves. Symmetric tables keep
 their popcount reader ([ablations.symmetric_count]); a narrow ``width``
 switches to RMSN, one command per line.
 
+The quasi-reduced diagram races both (:func:`_diagram`): the node sits in
+the second register, each input's run adds its bit there, and one cascade
+per input jumps to a ladder setting the child; it ships when shorter
+([ablations.shared_subtables]).
+
 Size:
     O(T): one ``~`` per row pair; n=8 random 1847: 684 chars, n=10 random 1847:
-    2,343 chars, n=12 random 1847: 8,913 chars. Constants: n=8: 27/30
+    2,343 chars, n=12 random 1847: 8,913 chars. Constants: n=8: 20/23
     chars, two/five commands including the dump.
 
 Decisions:
@@ -21,7 +26,7 @@ from collections.abc import Sequence
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.grid import grid_width
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import input_weights, symmetric_lookup
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -60,12 +65,9 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     if constant:
         bit = int(truth_table[0])
         run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
-        tokens: list[TemplateToken] = [
-            "*+*~" if bit else "~",
-            *(run, "*") * (n - 1),
-            run,
-        ]
-        resolved = [3 * n + 1 + 3 * bit]
+        # The jump skips every run, so the runs need no separating swaps.
+        tokens: list[TemplateToken] = ["*+*~" if bit else "~", *(run,) * n]
+        resolved = [2 * n + 2 + 3 * bit]
     else:
         # Symmetric tables count inputs into n+1 rows instead of a binary index.
         symmetric = symmetric_lookup(input_weights(truth_table, n))
@@ -73,6 +75,9 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             tokens, resolved = _cascade(*symmetric)
         else:
             tokens, resolved = _pair_cascade(*input_weights(truth_table, n))
+        diagram = _diagram(truth_table)
+        if len(_render(*diagram).source) < len(_render(tokens, resolved).source):
+            tokens, resolved = diagram
     program = _render(tokens, resolved)
     if width is None or grid_width(program.source) <= width:
         return program
@@ -134,6 +139,74 @@ def _cascade(
     targets += [one_leaf if bit == "1" else zero_leaf for bit in table]
     pos += len(table)
 
+    end = pos + 1
+    return tokens, [end if t is None else t for t in targets]
+
+
+def _state_values(count: int) -> list[int]:
+    """The first ``count`` values that are 0 or 1 mod 4: v and v + 2 never meet."""
+    return [4 * (k // 2) + k % 2 for k in range(count)]
+
+
+def _diagram(table: str) -> tuple[list[TemplateToken], list[int]]:
+    """The quasi-reduced diagram, its node held in the second register.
+
+    Level d's nodes hold 0, 1, 4, 5, ...; input d's run adds 0 or 2, so one
+    ``~`` cascade over the sum reaches every (node, bit) and jumps into a
+    ladder of ``+`` that leaves the child's value, falling into input d+1.
+    A constant child jumps to a shared leaf instead.
+    """
+    ids = subtree_ids(table)
+    n = len(ids) - 1
+    # Line 1 jumps the leaves: line 2 halts on a zero second register, lines
+    # 3-5 (``+ * ~``) set it to 1 and halt.  Then ``*`` keeps the pointer on
+    # the second register for good.
+    tokens: list[TemplateToken] = ["~", "~", "+", "*", "~", "*"]
+    targets: list[int | None] = [6, None, None]
+    leaf = {0: 2, 1: 3}
+    run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
+    pos = 6  # commands so far; the next is line pos + 1
+    values = {ids[0][0]: 0}
+    for d in range(n):
+        below = ids[d + 1]
+        children: dict[int, tuple[int, int]] = {}
+        for k, node in enumerate(ids[d]):
+            if node > 1:
+                children.setdefault(node, (below[2 * k], below[2 * k + 1]))
+        if not children:  # every path has halted: the rest are never run
+            tokens += [run] * (n - d)
+            pos += len(run) * (n - d)
+            break
+        nexts = list(
+            dict.fromkeys(c for pair in children.values() for c in pair if c > 1)
+        )
+        new = dict(zip(nexts, _state_values(len(nexts)), strict=True))
+        sums: dict[int, int] = {}
+        for node, pair in children.items():
+            for bit, child in enumerate(pair):
+                sums[values[node] + 2 * bit] = child
+        top = max(sums)
+        tokens.append(run)
+        order = sorted(new, key=new.__getitem__, reverse=True)
+        # The top sum falls through the cascade with the register at 0: into
+        # the ladder's head if that is its child, else one more ``~`` jumps.
+        jump = sums[top] <= 1 or sums[top] != order[0]
+        cascade = top + jump
+        pos += len(run) + cascade
+        # The ladder: entries in falling value order, the last falling into
+        # input d+1's run; a value-0 child enters at that run itself.
+        entry = dict(leaf)
+        rungs = ""
+        for i, child in enumerate(order):
+            entry[child] = pos + len(rungs) + 1
+            below_value = new[order[i + 1]] if i + 1 < len(order) else 0
+            rungs += "+" * (new[child] - below_value)
+        # An unused sum is never reached: its ``~`` only decrements.
+        tokens += ["~"] * cascade
+        targets += [entry[sums[m]] if m in sums else 1 for m in range(cascade)]
+        tokens.append(rungs)
+        pos += len(rungs)
+        values = new
     end = pos + 1
     return tokens, [end if t is None else t for t in targets]
 

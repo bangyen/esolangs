@@ -7,7 +7,7 @@ admitted = 2026-12-03T13:34:20+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; the other register then counts from 2^m by two, and each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit"
+qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; the other register then counts from 2^m by two, and each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; where shorter, a shared route keeps 4 times the subtable index in b, adds 1 + 2 bit a level and jumps on the counted point to the child's line"
 
 [ablations]
 version = 1
@@ -24,9 +24,6 @@ audited = 2026-12-03
 construction = "esolangs.languages.emblema.generator:emblema_request"
 notes = "{+} doubles a register in place, for the index and for the count's 2^m offset: 854 chars against 989 for the first version, which moved twice the index into the other register with {!++!}*! and ran + to the offset (n=8 random 1847), 3174 against 3697 at n=10; adding the first input before the leading + then saves 6 chars and was dropped"
 
-[catalogue]
-sharing_exempt = "a lookup, not a tree: equality with a counter is the only test, so each row is one counted step and equal subtables sit at different counts"
-folding_constant = "a span of equal rows still steps the counter once a row; it drops its labels, and a trailing span of the default bit is dropped whole"
 
 [evidence]
 version = 1
@@ -42,7 +39,7 @@ construction = "esolangs.languages.emblema.generator:emblema_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 3174
+size = 563
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -58,30 +55,35 @@ witnesses = "esolangs.languages.emblema.tests.resource_witnesses:resource_tables
 # (n <= 3) or by doubling (2T + n - 1).  Row T - 2 on a default row scans
 # every row: 2(T - 1), M = T/2 - 1 tests, the line end, then the 1 halt
 # line's six.
+# E: a shared template's exact worst, rows run in lockstep and merged at
+# each level line (shared.py:shared_bounds).
 cases = [
-    { through = 1, expression = "17" },
-    { through = 3, expression = "19T/2-n" },
-    { expression = "21T/2-1" },
+    { through = 1, expression = "max(17,E)" },
+    { through = 3, expression = "max(19T/2-n,E)" },
+    { expression = "max(21T/2-1,E)" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.emblema.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: doublings, the count, then the rows" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, E a shared run" }
 
 [resource_evidence.workspace]
 # Per-component peaks: line 2 (the 0 halt line), the position of the last
 # label or the line end, both registers at the index 3T - 2, r at the last
 # block's 3T/2 - 2, the current register and the printed flag.
+# W: a shared template's exact peak (shared.py:shared_bounds).
 cases = [
-    { through = 1, expression = "14" },
-    { expression = "4+bl(5T/2+5n-1+min(T,3n+1))+2bl(3T-2)+bl(3T/2-2)" },
+    { through = 1, expression = "max(14,W)" },
+    { expression = "max(4+bl(5T/2+5n-1+min(T,3n+1))+2bl(3T-2)+bl(3T/2-2),W)" },
 ]
+source_terms = { names = ["W"], provider = "esolangs.languages.emblema.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, W a shared peak" }
 
 [resource_evidence.scaling]
 # Five chars per essential input, the count's offset as T pluses or as

@@ -92,3 +92,39 @@ level with a spare slot. The finite profile check maximizes the sorted
 pair prices and sweep costs over feasible child counts. The maxima are
 342, 684, 1,137, 1,738 and 2,807 characters. The constructed tables attain
 each one.
+
+## Best-case bounds
+
+The constant-zero table on the all-zero row attains all three minima.
+Let $w_i$ be the length of the $i$th nonempty name over the 25-letter
+alphabet excluding O, ordered by length then alphabetically, starting
+at $i=1$. For every $n\ge1$ the minima are
+
+- $45+3w_{n+1}+\sum_{i=1}^n(34+3w_i)$ characters,
+- $2n+5$ commands,
+- $5n+15+\operatorname{bitlength}(3n)$ written bits.
+
+Every template starts with the same initialization block. Its guard and
+opening trade use the initialization name three times. Each input gets a
+trade at 5 and a one-digit BUY quantity at 9, using its name three times.
+The zero root ends the block with the twelve-character zero-quantity order
+`BUY0O LIMIT0`. Every other root uses two orders there. Counting the
+fixed text and the closing brace gives the character formula.
+
+The machine selects the initialization block, executes its opening pair
+and both price-setting orders per input, detects termination and prints
+the prices. The zero row skips every input bid; the zero root skips its
+last order. These $2n+5$ commands are mandatory on every run.
+
+The workspace metric sums component peaks. Every image has at least the
+$n$ input symbols, the initialization symbol and O. By the end of the
+input orders each input price costs three bits for 5, so prices cost at
+least $3n+2$. The books hold two one-bit market counts per symbol. The
+first input's resting bid at 5 adds four bits for its price and quantity,
+giving at least $2(n+2)+4$. The active set initially includes block zero
+and changes when its opening pair trades. Its peak costs at least one
+bit. The cursor must reach the last input's SELL at instruction index
+$3n$, costing at least two more bits for block and quantity in addition
+to the index width. Halting and printing each write one flag. On the
+witness only block zero runs, each bid clears before the next, and the
+last SELL is the highest executed index. All component floors are exact.

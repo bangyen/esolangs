@@ -95,3 +95,36 @@ comes from a conversion prefix or bank entry, plus the final print flag.
 For a default diagram the root has the largest state prime and all input
 primes coexist with it initially. A constant starts with its inputs and
 the optional factor of 2. These maxima use the native prime-exponent map.
+
+## Best-case bounds
+
+Let $D_n$ sum the decimal digit counts of the first $n$ primes.
+The shortest source has $6n-1+2D_n$ characters through nine inputs
+and $4n+46$ thereafter. At every arity the fewest steps and least
+workspace are one step and one written bit.
+
+Constant zero uses the first $n$ primes in both its initial product and
+its clears. Counting separators gives $C_n=6n-1+2D_n$. Constant one
+adds a root and shifts to larger primes. A diagram also shifts the
+input primes and adds a root. For each input it emits either a clear or
+the one-edge fraction of a node at that depth. Its denominator includes
+the input prime, so the fraction and separator occupy at least as many
+characters as the corresponding constant clear. Distinct depths charge
+distinct fractions.
+
+From five inputs the negation of the last input admits a packed layout
+of width two. Its header is a three-character root, $n$ four-character
+slots and one extra digit for base 25. Its single bank fraction
+`3/5^4` and six decoder fractions occupy another 42 characters with
+separators. Any packed layout has width at least two, the same minimum
+header cost and at least one bank fraction with a one-character numerator
+and a denominator of length at least three. Its decoder includes the
+same two lowest offsets. Thus the packed minimum is $4n+46$ before the
+race with the diagram. Through nine inputs $C_n$ is smaller; at ten it
+is 91 against 86 and subsequently grows by at least eight per input.
+The generator's shorter-source choice therefore attains both ranges.
+
+On the all-zero row the constant-zero product starts at one. No clear
+applies, so its only step prints one. Only the printed flag changes,
+costing one bit. Every complete run executes the print step and sets
+that flag.

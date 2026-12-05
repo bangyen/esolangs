@@ -1,4 +1,7 @@
-"""Geometry of the widest generated serpentine with all n inputs essential."""
+"""Geometry of the widest generated serpentine with all n inputs essential.
+
+A diagram program has no ``Xs1`` index line; its terms are loose bounds.
+"""
 
 
 def geometry(n: int, _: str) -> dict[str, int]:
@@ -11,10 +14,25 @@ def geometry(n: int, _: str) -> dict[str, int]:
     return {"V": vertical, "B": rows, "A": columns, "R": right}
 
 
+def _diagram(program: str) -> tuple[int, int] | None:
+    """A diagram program's rows and padded width, or None for a lookup."""
+    lines = program.split("\n")
+    if len(lines) == 1 or any(line.startswith("Xs1") for line in lines):
+        return None
+    return len(lines), max(map(len, lines))
+
+
 def execution_terms(n: int, program: str) -> dict[str, int]:
-    """Only rows and the turn column affect the longest path."""
+    """Only rows and the turn column affect the longest path.
+
+    D bounds a diagram's run: past the input rows the pointer never heads
+    west and leaves each column once, so no cell runs twice; one more step
+    prints.  A lookup's D is 0.
+    """
     layout = geometry(n, program)
-    return {key: layout[key] for key in ("B", "R")}
+    shape = _diagram(program)
+    area = shape[0] * shape[1] + 1 if shape else 0
+    return {"B": layout["B"], "R": layout["R"], "D": area}
 
 
 def _bits(x: int) -> int:
@@ -38,6 +56,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Exact component peaks for the costliest reachable table cell."""
     lines = program.splitlines()
     inputs = sum(_bits(i) + 3 for i in range(n))
+    if (shape := _diagram(program)) is not None:
+        return {"W": _diagram_workspace(n, program, *shape)}
     if len(lines) == 1:
         result = program.endswith("+@")
         memory = inputs + result * (_bits(n) + 3)
@@ -88,3 +108,19 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     # The return corner attains both program-coordinate widths. The heading
     # takes two bits and the halt flag one; input is embedded in the grid.
     return {"W": joint + memory2 + _pair(right + 1, line) + 3}
+
+
+def _diagram_workspace(n: int, program: str, rows: int, width: int) -> int:
+    """A bound on a diagram's peak, component by component.
+
+    Only input cells 0..n-1 are written.  Each ``+`` runs heading east, at
+    most once a run, so horizontal values stay in 0..1+P for P pluses; ``C``
+    only meets an untouched input, leaving vertical 0 or -1.  Memory 2
+    gets at most the input ``s`` swaps in; pointer 1 stays in 0..n and
+    pointer 2 at the origin.
+    """
+    tag = _bits(1 + program.count("+"))
+    memory1 = sum(_bits(i) + 1 + tag + 2 for i in range(n))
+    memory2 = _pair(0, 0) + _pair(1, 0)
+    pointers = _pair(n, 0) + _pair(0, 0)
+    return memory1 + memory2 + pointers + _pair(width - 1, rows - 1) + 3

@@ -4,11 +4,14 @@ One ``!`` per entry in a row of ``!``/``-`` pairs, a Horner-rule index (MSB
 first) in the accumulator, and one doubling gadget per input (widths double
 upward).  An ignored input's seven reads run just before the next indexed
 input's, which overwrite the bit they leave; inputs past the last essential
-one are read on the return rail after printing.  A literal row has no
-subtrees to fold or share.  Constants read a full input rotation, clear the
-accumulator and emit the seven answer bits on a closed two-column ring.  A
-``width`` exceeded rotates the program counterclockwise (two columns for
-n <= 2; otherwise the rail width includes trailing ignored inputs).
+one are read on the return rail after printing.  :func:`_diagram` races
+it on area with each distinct subtable's two entries laid once a level:
+narrow n=8 6,740 -> 1,134 cells, n=8 parity 1,370 -> 805; wrapped into bands
+under a ``width`` (60: 12,348 -> 1,200) and raced in ``balance``.  Constants read
+a full input rotation, clear the accumulator and emit the seven answer
+bits on a closed two-column ring.  A ``width`` exceeded rotates the
+program counterclockwise (two columns for n <= 2; otherwise the rail
+width includes trailing ignored inputs).
 ``balance`` may instead split the table into strips the first inputs select
 (:func:`_clockwise_banded`): n=6 random
 184 -> 106 on a side, n=9 1107 -> 270.  The default is
@@ -20,8 +23,10 @@ costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 Size:
     O(T) cells, T=2**n over all inputs; n=8 random 1847: 6,223 chars,
     n=10 random 1847: 23,967 chars, n=12 random 1847: 94,703 chars.
-    Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells:
-    n=8 parity: 1,333 chars, n=8 and: 1,335 chars.
+    Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells.
+    Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
+    below the root, M the most a level, m indexed inputs, t trailing;
+    n=8 parity: 793 chars, n=8 and: 795 chars.
 """
 
 from functools import cached_property
@@ -30,7 +35,7 @@ from math import ceil
 from typing import NamedTuple
 
 from esolangs.generation.grid import grid_area, grid_width
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -69,12 +74,18 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
     if len(used) == 1:
         # A projection's ring beats counting; every one-input table is symmetric.
         return _coordinate_ring(total, used[0], truth_table[0])
+    best = None
     if (outputs := counted_outputs(truth_table, total)) is not None:
         indexed = "".join(a + b for a, b in pairwise(outputs))
         counted = _clockwise_flat(indexed, [_READS] * total, 0, count_ones=True)
         if width is None or grid_width(counted) <= width:
-            return counted
-    return _Lookup(truth_table, total, used).render(width)
+            best = counted
+    if best is None:
+        best = _Lookup(truth_table, total, used).render(width)
+    shared = _diagram(truth_table, total, used, width)
+    if shared is None or (width is not None and grid_width(shared) > width):
+        return best
+    return min(best, shared, key=lambda p: (grid_area(p), len(p)))
 
 
 def _constant_ring(inputs: int, bit: str, width: int = 2) -> str:
@@ -282,6 +293,159 @@ def _clockwise_flat(
         for y in range(1, top + 3):
             grid.place(0, y, "." if y <= _READS * trailing else "+")
     return grid.render()
+
+
+def _diagram(
+    table: str, total: int, used: list[int], width: int | None = None
+) -> str | None:
+    """Lay the quasi-reduced diagram: one block per level, each east of the last.
+
+    A block takes ``2c`` (``c`` its subtable's rank) on row ``top``, reads
+    the input into the low bit and counts down a ``!``/``-`` row of two
+    entries per subtable.  Each entry drops to its child's westbound lane,
+    turning there on ``!``; a ``+`` west of each later join keeps the
+    lane's earlier traffic passing.  Merging zeroes the difference a join
+    needs, so each lane runs ``S`` and climbs to row ``top - 1``, where
+    rank ``c`` joins ``2c`` increments west of the block's east loop: the
+    accumulator rebuilds ``2c`` for the next block.  The last block prints
+    like :func:`_clockwise_flat`'s table, on a return row under every lane.
+    Past ``width`` the blocks wrap into bands: a band's exit drops down an
+    east column, runs west under the next band and climbs column 1 into
+    it.  None when the trailing reads outrun the return row or a block
+    alone is too wide.
+    """
+    indexed = read_at(table, used, total)
+    reads = _head_widths(total, used)
+    trailing = total - used[-1] - 1
+    m = len(used)
+    ids = subtree_ids(indexed)
+    # Each level's subtables by first occurrence: id -> its first chunk.
+    first: list[dict[int, int]] = []
+    for row in ids:
+        level: dict[int, int] = {}
+        for k, node in enumerate(row):
+            level.setdefault(node, k)
+        first.append(level)
+    order = [list(level) for level in first]
+    rank = [{node: i for i, node in enumerate(level)} for level in order]
+    sizes = [len(level) for level in order]
+    spans = [3 * sizes[d + 1] + reads[d] + 4 * sizes[d] - 1 for d in range(m - 1)]
+    spans.append(reads[-1] + 4 * sizes[m - 1] - 1)
+    corner = len(_DIGIT) - 1
+    bands = _bands(spans, corner + 2, width)
+    if bands is None:
+        return None
+    # A band's rows reach its deepest lane, and at least the loop's row.
+    depth = [max([2] + [sizes[d + 1] for d in band if d + 1 < m]) for band in bands]
+    grid = _Grid()
+    for i, char in enumerate(_DIGIT):
+        grid.place(i, 0, char)
+    top = 1
+    for x, y in ((corner + 1, 0), (corner + 1, top + 2), (corner, top + 2)):
+        grid.place(x, y, "R")
+    grid.place(corner, top, "R")
+    p = corner + 2
+    for b, band in enumerate(bands):
+        if b:
+            # Drop from the last band's exit, run west under this band and
+            # climb column 1 into it; drops alternate so corridors cross them.
+            above, top = top, top + depth[b - 1] + (2 if b == 1 else 3)
+            drop, corridor = width - 1 - b % 2, top + depth[b] + 1  # type: ignore[operator]
+            for x, y in ((drop, above), (drop, corridor), (1, corridor), (1, top)):
+                grid.place(x, y, "R")
+            p = 2
+        for d in band:
+            if d < m - 1:
+                p = _diagram_level(grid, p, top, reads[d], order, first, rank, ids, d)
+    # The return row runs under the last band and the corridor into it.
+    ret = top + depth[-1] + (2 if len(bands) > 1 else 1)
+    for i in range(reads[-1]):
+        grid.place(p + i, top, ".")
+    start = p + reads[-1]
+    if _READS * trailing >= start:
+        return None
+    bits = [ids[m][2 * first[m - 1][node] + x] for node in order[m - 1] for x in (0, 1)]
+    for entry, bit in enumerate(bits):
+        col = start + 2 * entry
+        grid.place(col, top, "!")
+        if bit:
+            grid.place(col, top + 1, "+")
+        grid.place(col, top + 2, ";")
+        grid.place(col, ret, "?" if bit else "!")
+        if entry + 1 < len(bits):
+            grid.place(col + 1, top, "-")
+        if entry:
+            grid.place(col - 1, ret, "S" if bits[entry - 1] else "+")
+    grid.place(0, ret, "R")
+    for col in range(1, _READS * trailing + 1):
+        grid.place(col, ret, ".")
+    return grid.render()
+
+
+def _bands(spans: list[int], start: int, width: int | None) -> list[list[int]] | None:
+    """Split blocks of the given spans into bands; None if one alone is too wide.
+
+    Wrapping keeps every block off the two drop columns at the east edge.
+    """
+    if width is None or start + sum(spans) <= width:
+        return [list(range(len(spans)))]
+    bands: list[list[int]] = [[]]
+    p = start
+    for d, span in enumerate(spans):
+        if p + span > width - 2:
+            if not bands[-1] or 2 + span > width - 2:
+                return None
+            bands.append([])
+            p = 2
+        bands[-1].append(d)
+        p += span
+    return bands
+
+
+def _diagram_level(
+    grid: _Grid,
+    p: int,
+    top: int,
+    reads: int,
+    order: list[list[int]],
+    first: list[dict[int, int]],
+    rank: list[dict[int, int]],
+    ids: tuple[tuple[int, ...], ...],
+    d: int,
+) -> int:
+    """Lay level ``d``'s block from column ``p``; return the next block's column."""
+    below = len(order[d + 1])
+    climbs = [p + 3 * (below - 1 - c) for c in range(below)]
+    x = p + 3 * below - 2
+    for i in range(reads):
+        grid.place(x + i, top, ".")
+    start = x + reads
+    entries = 2 * len(order[d])
+    joins: list[list[int]] = [[] for _ in range(below)]
+    for j in range(entries):
+        col = start + 2 * j
+        grid.place(col, top, "!")
+        if j + 1 < entries:
+            grid.place(col + 1, top, "-")
+        chunk = first[d][order[d][j // 2]]
+        child = rank[d + 1][ids[d + 1][2 * chunk + j % 2]]
+        grid.place(col, top + 1 + child, "!")
+        joins[child].append(col)
+    for c, cols in enumerate(joins):
+        lane = top + 1 + c
+        for col in cols[1:]:
+            grid.place(col - 1, lane, "+")
+        grid.place(climbs[c] + 1, lane, "S")
+        grid.place(climbs[c], lane, "R")
+        grid.place(climbs[c], top - 1, "!")
+        if c:
+            grid.place(climbs[c] + 1, top - 1, "+")
+            grid.place(climbs[c] + 2, top - 1, "+")
+    east = start + 2 * entries
+    for x, y in ((east, top - 1), (east, top + 1), (east - 1, top + 1)):
+        grid.place(x, y, "R")
+    grid.place(east - 1, top, "R")
+    return east + 1
 
 
 def _clockwise_banded(
@@ -589,7 +753,7 @@ def _balance(table: str, default: str | None = None) -> str:
     # k//3 (k essential inputs), k//3+1 guards the rounding.
     k = len(used)
     splits = {min(max(s, 1), k - 1) for s in (k // 3, k // 3 + 1)}
-    return min(
+    best = min(
         default,
         rotated,
         lean,
@@ -597,6 +761,38 @@ def _balance(table: str, default: str | None = None) -> str:
         *(_clockwise_banded(table, s, lookup=lookup) for s in sorted(splits)),
         key=balance_score,
     )
+    whole = _diagram(table, inputs, used)
+    # Wrapping only adds rows, so a diagram twice the area cannot square up.
+    if whole is None or grid_area(whole) > 2 * grid_area(best):
+        return best
+    wrapped = (_diagram(table, inputs, used, w) for w in _wrap_widths(table, used))
+    return min(
+        best,
+        whole,
+        *(program for program in wrapped if program is not None),
+        key=balance_score,
+    )
+
+
+def _wrap_widths(table: str, used: list[int]) -> list[int]:
+    """Each width that fits some run of blocks into one band exactly.
+
+    The band split only changes at these widths, so they cover every
+    wrapped diagram.
+    """
+    total = len(table).bit_length() - 1
+    reads = _head_widths(total, used)
+    sizes = [len(set(row)) for row in subtree_ids(read_at(table, used, total))]
+    m = len(used)
+    spans = [3 * sizes[d + 1] + reads[d] + 4 * sizes[d] - 1 for d in range(m - 1)]
+    spans.append(reads[-1] + 4 * sizes[m - 1] - 1)
+    widths = set()
+    for i in range(m):
+        run = len(_DIGIT) + 1 if i == 0 else 2
+        for span in spans[i:]:
+            run += span
+            widths.add(run + 2)
+    return sorted(widths)
 
 
 def clockwise_request(request: GenerationRequest) -> Program:

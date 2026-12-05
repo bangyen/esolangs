@@ -66,15 +66,20 @@ def test_programs_outside_the_commands_are_rejected(code: str) -> None:
 
 @pytest.mark.parametrize("table", ["10110000", "01001111", "10001000"])
 def test_workspace_attained_on_each_layout(table: str) -> None:
-    from esolangs import Language
+    """The lookup's W is exact; at n=3 the race ships diagrams instead."""
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.two_d_reverse.descriptor import PAIR
+    from esolangs.languages.two_d_reverse.generator import _lookup, _render
     from esolangs.languages.two_d_reverse.proof_formulas import workspace_terms
     from scripts.benchmark import WrittenState
 
-    language = Language("2D-Reverse")
-    template = language.generate(table)
+    template = _render(_lookup(table, 3, essential_inputs(table, 3)))
     peak = 0
     for row, answer in enumerate(table):
-        source = language.instantiate(template, list(map(int, f"{row:03b}"))).source
+        bits = iter(f"{row:03b}")
+        source = "".join(
+            PAIR[int(next(bits))] if c == "?" else c for c in template.source
+        )
         machine = _Machine(source, ScriptedIO())
         written = WrittenState(machine.workspace_snapshot())
         while not machine.halted:

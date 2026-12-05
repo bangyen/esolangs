@@ -1,6 +1,8 @@
 """Covers :mod:`esolangs.languages.eval.generator`."""
 
+import contextlib
 from collections import deque
+from collections.abc import Iterator
 from math import factorial
 from unittest.mock import patch
 
@@ -23,6 +25,14 @@ from tests.support.witness_tables import row_bits
 _X = TEMPLATE_CHAR * len(PAIR[0])
 
 
+@contextlib.contextmanager
+def _without_diagram() -> Iterator[None]:
+    """Pin the lookup builds: the shared-subtable diagram never wins."""
+    never = boolean.layout_fragments(("~" * 10**5,))
+    with patch.object(boolean, "_diagram", return_value=never):
+        yield
+
+
 class TestEvalBoolean:
     """Input-by-substitution boolean generator for the no-input language Eval."""
 
@@ -43,8 +53,11 @@ class TestEvalBoolean:
 
         assert not {"_EVAL_TREE_STACK", "_EVAL_READ_STACK"} & vars(boolean).keys()
         assert_analysis_complement("Eval", "read_at")
-        # Parity itself now counts; one flipped row keeps the two-stack build.
-        assert_analysis_complement("Eval", "read_at", _parity_flipped(6))
+        # Parity itself now counts; one flipped row keeps the two-stack build
+        # once the diagram, which shares its two subtables a level, is off.
+        with _without_diagram():
+            assert_analysis_complement("Eval", "read_at", _parity_flipped(6))
+        assert_analysis_complement("Eval", "subtree_ids", _parity_flipped(6))
         _check_constants()
         full = boolean.eval("10010110")
         folded = boolean.eval("11111111")
@@ -184,8 +197,9 @@ class TestEvalBoolean:
         n = 6
         table = _parity_flipped(n)
         template = esolangs.generate("Eval", table)
-        # The template is the exact shape of every program it fills to.
-        assert len(template.source) == len(self.instantiate(template, [0] * n)) == 167
+        # The template is the exact shape of every program it fills to; the
+        # diagram ships here (the two-stack build is 167).
+        assert len(template.source) == len(self.instantiate(template, [0] * n)) == 148
         for combo in range(2**n):
             bits = row_bits(combo, n)
             got = self.run_eval(self.instantiate(template, bits))
@@ -198,7 +212,10 @@ class TestEvalBoolean:
             "one_to_two_stack_lookup_cutoff"
         ]:
             n, table = witness.arity, witness.table()
-            with patch.object(boolean, "_eval_dual", wraps=boolean._eval_dual) as dual:
+            with (
+                _without_diagram(),
+                patch.object(boolean, "_eval_dual", wraps=boolean._eval_dual) as dual,
+            ):
                 artifact = language.generate(table)
             assert dual.call_count == int(n == 6)
             assert artifact.source.count(TEMPLATE_CHAR) == (2 if n == 5 else 3) * n
@@ -215,7 +232,8 @@ class TestEvalBoolean:
             "0" * 126 + "10",
         ):
             n = len(table).bit_length() - 1
-            template = esolangs.generate("Eval", table)
+            with _without_diagram():
+                template = esolangs.generate("Eval", table)
             assert template.source.count(TEMPLATE_CHAR) == (3 if n >= 6 else 2) * n
             for combo in range(2**n):
                 program = self.instantiate(template, row_bits(combo, n))

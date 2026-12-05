@@ -3,6 +3,7 @@
 import pytest
 
 import esolangs
+from esolangs.languages.iebel.generator import _chains
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.proofs.test_scaling_formulas import check_exhaustive_size
@@ -75,13 +76,14 @@ def test_numbered_blocks_force_distinct_jumps(n: int) -> None:
     table, count = numbered_blocks(n)
     language = esolangs.Language("IEBEL")
     program = language.generate(table)
+    chain = _chains(table, n)
     targets = {
         int(target)
-        for a, b, target in map(str.split, program.source.splitlines())
+        for a, b, target in map(str.split, chain.splitlines())
         if a == "2" and b in {"1", "3"}
     }
     assert len(targets) >= count - 1
-    assert len(program.source) >= 12 * (count - 1) + sum(
+    assert len(chain) >= 12 * (count - 1) + sum(
         len(str(i)) for i in range(2, count + 1)
     )
     width = len(table) // count
@@ -98,16 +100,33 @@ def test_read_and_jump_maxima_are_attained_together(n: int) -> None:
     table = jump_table(n)
     language = esolangs.Language("IEBEL")
     artifact = language.generate(table)
-    lines = artifact.source.splitlines()
+    chain = _chains(table, n)
+    lines = chain.splitlines()
     targets = [int(line.split()[-1]) for line in lines[2:]]
     counts = scaling_terms(n, "")
     assert lines.count("2 2 -3") == counts["B"]
     assert sum(target >= 0 for target in targets) == counts["J"]
     if n in (5, 6, 10):
-        assert len(artifact.source) == {5: 342, 6: 587, 10: 5151}[n]
+        assert len(chain) == {5: 342, 6: 587, 10: 5151}[n]
     assert_saved_rows(
         language, artifact, table, (table.index("0"), table.index("1"), len(table) - 1)
     )
+
+
+@pytest.mark.parametrize(("n", "peak"), [(7, 281), (12, 286)])
+def test_chain_workspace_uses_the_actual_halt_address(n: int, peak: int) -> None:
+    from esolangs.languages.iebel.interpreter import _Machine
+    from esolangs.languages.iebel.tests.resource_witnesses import jump_table
+
+    table = jump_table(n)
+    program = _chains(table, n)
+    for row in (table.index("0"), table.index("1")):
+        io = ReadFirstIO(f"{row:0{n}b}", expected=n)
+        machine = _Machine(program, io)
+        written = WrittenState(machine.workspace_snapshot())
+        count_steps(machine, 3 * n + 2, written=written)
+        assert io.getvalue() == table[row]
+        assert written.bits == peak
 
 
 def test_jump_counts_cover_every_small_layout() -> None:

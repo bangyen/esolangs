@@ -1,13 +1,21 @@
 """Tests for the kxgxyo interpreter."""
 
+import random
+from typing import Any
+
 import pytest
 
 import esolangs
 from esolangs.debugger import make_debugger
 from esolangs.exceptions import HaltError
-from esolangs.languages.kxgxyo.interpreter import _execute, _Machine
+from esolangs.languages.kxgxyo.generator import kxgxyo
+from esolangs.languages.kxgxyo.interpreter import _advance, _execute, _Machine, _parse
+from esolangs.languages.kxgxyo.shared import shared_kxgxyo
+from esolangs.languages.kxgxyo.tests.formulas import execution_terms, workspace_terms
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
+from tests.proofs.measurement import measure
+from tests.support.witness_tables import mod3_narrow, parity, row_bits
 
 
 def _run(code: str, stdin: str = "") -> tuple[str, Completion]:
@@ -37,8 +45,53 @@ def test_page_loop_example_keeps_adding_to_the_peeked_top() -> None:
     assert machine.stack == [13]
 
 
-def test_zero_test_skips_past_the_loop_and_peeks() -> None:
+def test_zero_test_peeks_and_shared_programs_answer_either_way() -> None:
     assert _stack_after("k 0 z k 1 r k 2", 3) == [0, 2]
+    _check_shared_route()
+
+
+def _run_popping(program: str, bits: list[int]) -> str:
+    """Run to the closing spin under the other reading: a zero test pops."""
+    image = _parse(program)
+    core: Any = (0, None, 0)
+    out, inputs = [], iter(bits)
+    while core[0] < len(image.ops) - 2:
+        op = image.ops[core[0]]
+        if op in "xz" and core[2] < (2 if op == "x" else 1):
+            return "short stack"
+        nxt: Any
+        nxt, char = _advance(core, image, next(inputs, 0) if op == "a" else None)
+        if op == "z" and core[1][0] == 0:
+            nxt = (nxt[0], nxt[1][1], nxt[2] - 1)
+        out += [char] if char else []
+        core = nxt
+    return "".join(out)
+
+
+def _check_shared_route() -> None:
+    """A narrow table takes the shared route; its terms are its exact worst."""
+    n, table = 16, mod3_narrow(16)
+    program = str(esolangs.generate("kxgxyo", table).source)
+    assert program.startswith("k 0 ")
+    assert len(program) <= 1455, len(program)
+    for row in random.Random(16).sample(range(1 << n), 24):
+        bits = row_bits(row, n)
+        stdin = esolangs.encode_inputs("kxgxyo", bits, truth_table=table)
+        result = esolangs.run("kxgxyo", program, stdin=stdin).unwrap()
+        assert esolangs.read_answer("kxgxyo", result.output) == table[row]
+        assert _run_popping(program, bits) == "01"[int(table[row])]
+    # Every row at small n: K and W are the measured worst, a tree's are 0.
+    sample = "".join(random.Random(3).choices("01", k=32))
+    for table in (mod3_narrow(5), parity(6), sample):
+        source = shared_kxgxyo(table)
+        n = len(table).bit_length() - 1
+        terms = (execution_terms(n, source)["K"], workspace_terms(n, source)["W"])
+        assert measure("kxgxyo", table, written=True, program=source) == terms
+    assert execution_terms(4, kxgxyo("0110" * 4)) == {"K": 0}
+    # Positive control: one reservoir zero short, the popping reading fails.
+    short = shared_kxgxyo(mod3_narrow(5)).replace("k 0 g ", "k 0 ", 1)
+    answers = "".join(_run_popping(short, row_bits(row, 5)) for row in range(32))
+    assert answers != mod3_narrow(5)
 
 
 def test_print_and_halt() -> None:

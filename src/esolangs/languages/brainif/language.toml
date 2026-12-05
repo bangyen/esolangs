@@ -12,8 +12,8 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "equal cofactors share a layered DAG; OR uses a known-zero entry and holds its answer beside trailing input; width requests retain tree/spatial readers"
-definitions = ["N = layered DAG nodes", "A = goto-address digits", "S = exact size after elision"]
+qualification = "equal cofactors share a layered DAG; from eight inputs it competes with a selector cell and shared suffix words; width requests retain tree/spatial readers"
+definitions = ["F = [full suffix-word layout](brainif-banks.md)", "E = longest DAG or bank path", "V = three cells and the full bank cursor"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 58, "1" = 58, "2" = 58, "3" = 58, "4" = 59, "5" = 59, "6" = 60, "7" = 12 }, source_units = 1024 }
@@ -41,6 +41,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-27" }
+
+[ablations.suffix_words]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 9427, unit = "chars" }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 15
+band = "fast"
+audited = 2026-12-04
+construction = "esolangs.languages.brainif.generator:brainif_request"
+notes = "One selector cell shares suffix words across prefix groups; the DAG keeps short sparse and parity programs. Across seeds 1847–1854 source falls 5.92% at eight inputs, 53.60% at eighteen, 52.34% at nineteen and 47.75% at twenty. The 23-input cycle emits 20,763,874 characters and its all-one row executes 150 commands in 46 written bits."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -73,7 +85,7 @@ construction = "esolangs.languages.brainif.generator:brainif_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 12424
+size = 9427
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainif.generator:brainif_request"
@@ -107,25 +119,33 @@ cases = [
     { through = 1, expression = "55" },
     { through = 2, expression = "58" },
     { through = 3, expression = "62" },
-    { expression = "4n+49" },
+    { through = 7, expression = "4n+49" },
+    { expression = "E" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.brainif.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 6]
+arities = [1, 2, 3, 4, 6, 8, 9]
 first = 1
 unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} for the default layout" }
 
 [resource_evidence.workspace]
-expression = "C + bl(R) + bl(n)"
-source_terms = { names = ["C", "R"], provider = "esolangs.languages.brainif.proof_formulas:workspace_terms" }
+cases = [
+    { through = 1, expression = "20" },
+    { through = 3, expression = "22" },
+    { through = 5, expression = "23" },
+    { through = 7, expression = "24" },
+    { expression = "V" },
+]
+source_terms = { names = ["V"], provider = "esolangs.languages.brainif.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: cell storage C and R lines" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# N counts layered nodes, A counts goto-address digits. Each node
+# Legacy DAG price before the bank race. N counts layered nodes, A counts goto-address digits. Each node
 # pays 52 characters including line separators; the root saves 17.
 # The fixed climb and output tail add 840 plus both done-address widths and a 17-character landing.
 # For n=5,6, outside the gotos the normal layouts cost 1348 or
@@ -323,15 +343,17 @@ cases = [
     { through = 2, expression = "983" },
     { through = 3, expression = "1166" },
     { through = 4, expression = "1361" },
-    { through = 25, expression = "S" },
-    { expression = "max(28n+770,52N+840+A+2digits(4N+54))" },
+    { through = 5, expression = "1755" },
+    { through = 6, expression = "2548" },
+    { through = 7, expression = "3357" },
+    { expression = "F" },
 ]
-source_terms = { names = ["A", "N", "S"], provider = "esolangs.languages.brainif.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+source_terms = { names = ["F"], provider = "esolangs.languages.brainif.proof_formulas:scaling_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact n≤25" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

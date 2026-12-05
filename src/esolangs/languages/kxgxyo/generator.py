@@ -1,8 +1,8 @@
 """kxgxyo Boolean program generator: a decision tree no branch ever leaves.
 
 Each node reads its input byte (0 or 1) and tests it: ``a z <one> r
-<zero>``.  With no subtraction a value never returns to zero, so the
-one-branch is never left: every leaf prints its answer and then spins in
+<zero>``.  A tree pushes no negative literal, so a value never returns
+to zero and the one-branch is never left: every leaf prints its answer and then spins in
 an empty loop on a nonzero top (``z r``), ending the run by an exact
 repeat.  Hence no ``r`` closing a node is ever reached and the zero test
 is never run on a zero that is read again, so the answers do not depend
@@ -14,23 +14,40 @@ reads the inputs it ignores (output follows the last read) and is then a
 leaf; a node whose halves agree reads its input untested.
 
 Size:
-    61T/4 - 7 chars at most for n>=2, reached by parity (31 at n=1, by
-    ``10``); n=4 parity: 237 chars, n=10 random 1847: 11,203 chars.
+    61T/4 - 7 chars at most for n>=2, reached by parity through n=4 (31
+    at n=1, by ``10``); n=4 parity: 237 chars.  The shared route
+    (shared.py) is taken where shorter: about 34 chars a merge, and
+    ``2m - m'`` merges a level of ``m`` subtables with ``m'`` children,
+    so poly n on narrow tables (mod3_narrow n=16: 1,455 chars against the
+    tree's 895,656), from n=5 on parity, and from about n=8 on random
+    tables (n=10 random 1847: 7,667 chars against the tree's 11,203).
 
 Decisions:
-    Repeated subtrees are not shared: kxgxyo has no names or jumps
-    outside a loop, and a loop body runs where it is written.
-    A symmetric table is not counted: with no subtraction and inputs
-    read as bytes 0/1, a sum's only test is zero.
+    The tree writes a repeated subtree once per place it is reached: a
+    loop body runs where it is written.  The shared route instead keeps
+    the subtable id as a value and pays a reservoir zero per merge.
+    A symmetric table is not counted apart: its levels hold at most
+    n + 1 subtables, which the shared route already merges.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.kxgxyo.shared import shared_kxgxyo
 from esolangs.runtime._program import Program
 
 
 def kxgxyo(truth_table: str) -> str:
-    """Build a kxgxyo program printing ``truth_table[row]`` for the inputs."""
+    """Build a kxgxyo program printing ``truth_table[row]`` for the inputs.
+
+    The tree races the shared route and wins ties.
+    """
+    tree = _tree(truth_table)
+    shared = shared_kxgxyo(truth_table)
+    return shared if len(shared) < len(tree) else tree
+
+
+def _tree(truth_table: str) -> str:
+    """The decision tree, every node and leaf written where it is reached."""
     n = _validate_truth_table(truth_table)
     ids = subtree_ids(truth_table)
     out: list[str] = []

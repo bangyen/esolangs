@@ -1,19 +1,43 @@
-"""Source counts for the counted programs' commands and written bits."""
-
-from esolangs.languages.monotonic_boolfuck.generator import _PRINT_BLOCK
+"""Written-state peaks of the maximum counted layout."""
 
 
-def source_terms(_: int, program: str) -> dict[str, int]:
-    """Flag a counted program and count the cells its setup sets.
-
-    A counted program sets its block cells walking left from the top one,
-    so it alone opens ``1<``; trees open ``1>`` or read at once.  Its
-    setup sets one cell per ``1`` and each set input one read cell more.
-    """
-    return {**execution_terms(_, program), "O": program.count("1")}
+def _bits(value: int) -> int:
+    return (value.bit_length() or 1) + (value < 0)
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Flag a counted program, which runs its whole setup once."""
-    counted = program.startswith("1<") and program.endswith(_PRINT_BLOCK)
-    return {"C": int(counted)}
+def _fixed_cells(n: int, width: int) -> int:
+    # Absolute addresses j*width + 0,2,...,2n. All except zero also pay a sign bit.
+    cells = (n + 1) ** 2
+    bits = 2 * cells - 1
+    cut = 2
+    while cut <= n * width + 2 * n:
+        whole, rest = divmod(cut, width)
+        shorter = whole * (n + 1) + min(n + 1, (rest + 1) // 2)
+        bits += cells - shorter
+        cut *= 2
+    return bits
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """Price the all-one row on the table that rejects exactly one zero."""
+    if n < 3:
+        return {"V": 0}
+    width = 2 * n + 3
+    top = (n + 1) * width - 1
+    length = 5 * n**2 + 27 * n + 16
+    setup = 3 * n**2 + 8 * n + 6
+    tape = _fixed_cells(n, width)
+    tape += sum(_bits(k * width - top) for k in range(n + 1) if k != n - 1)
+    control = _bits(length - 1) + _bits(2 - width) + 11
+    for i in range(n):
+        pc = setup + i * (width + 14)
+        ptr = i * width + 3 + 2 * i - top
+        tape += _bits(ptr)
+        # The first read leaves 24 with seven bits buffered. The next move
+        # keeps those buffers and can cross a cursor-width boundary.
+        control = max(
+            control,
+            _bits(pc + 1) + _bits(ptr) + 10,
+            _bits(pc + 2) + _bits(ptr + 1) + 10,
+        )
+    return {"V": tape + control + _bits(n)}

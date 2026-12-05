@@ -115,3 +115,37 @@ dump flags two. A proper projection has $S\le T/2$, and the pre-sweep
 phase also stays below the full endpoint at $c\le T/2$. The full spread
 table at $c$ takes every arm, selects its positive last row, and attains
 all the component charges. The maximum is $12T+n+8+2\,\mathrm{bl}(n)-c$.
+
+## Best-case bounds
+
+Constant zero on the all-zero row with an initial up heading attains
+all three minima: $3(n+9)$ text cells, $n+478$ steps to halt, and
+$12+b(n+7)+2b(n)$ written bits including the dump, where $b$ is bit
+length. The same run has the default reproducible heading. The constant
+has three rows and width $n+9$; constant one adds a column. A default
+tree has at least three rows and its reader alone reaches column
+$6n+30$. A weighted lookup has three rows and width exceeding $49n$.
+
+The constant ring overwrites one cell on each read. With final digit
+zero it makes 48 decrement passes, one fewer than the 49-pass run
+above, saving ten steps. Printing one adds an increment, and the
+other funnel entrances cannot save a step. The tree path formula
+above exceeds this minimum even when every bit is skipped.
+
+From ten inputs even the lookup's $49n$ straight read and decrement
+commands exceed $n+478$. For $7\le n\le9$, a lookup with at most three
+essential inputs cannot win: its tree has at most eight rows including
+the funnel (ignored levels never split), so its area is at most
+$8(12n+32)<3(49n)$. A winning lookup therefore has $S\ge16$. Its width
+minus one is at least $49n+10S+3$ by the lookup formula, exceeding the
+constant time throughout this interval. Below seven the race omits it.
+
+The constant stores one six-bit digit and its touch flag. The skip and
+dump flags cost one bit apiece. The right-moving beam reaches column
+$n+7$ before entering the halt cell, where it is removed. Its row and
+heading cost three more bits together, including on the return leg
+(which stays on rows zero and one). The input cursor and read count
+both reach $n$. No other component changes on the witness. Every tree
+and lookup likewise writes a raw digit, executes a hash skip, dumps,
+and visits a column at least $n+7$ heading right. These components
+therefore give the same lower bound on every row.

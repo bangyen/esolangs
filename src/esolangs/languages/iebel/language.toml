@@ -10,7 +10,9 @@ admitted = 2026-10-27T11:07:52+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "equal subtables share one block, reached by line-number jumps"
+qualification = "shared chains race banks of suffix words from seven inputs; the prefix selects a register and only used words enter the decoder"
+evidence = "docs/proofs/iebel-size.md"
+definitions = ["F = [full word-bank price](iebel-size.md); E = longest run; V = written workspace"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 90 }
@@ -60,53 +62,74 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.iebel.generator:iebel_request"
 
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 3159
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.iebel.generator:iebel_request"
+
+[ablations.selector_banks]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 3159, unit = "chars" }
+budget = 15
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.iebel.generator:iebel_request"
+notes = "Up to eight selector registers share one dispatch instruction per word. Inserting the decoder between banks gives every complete word entry the same decimal width. The chain route preserves sparse tables. Across twelve seeds source falls 15.17% at eight inputs and 49.29% at sixteen; four seeds save 42.84% at twenty. Across the next word-width change, seed 1847 drops from 13,869,526 to 10,905,498 characters at 23 and from 27,057,642 to 15,839,878 at 24."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.iebel.generator:iebel_request"
 witnesses = "esolangs.languages.iebel.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Setup and output/halt take two commands each. Each input costs at
-# most three. At depths zero and one a distinct-child node always gets
-# a fall-through: at most one earlier node has claimed a child.
-# A singleton reads once. Constants take at most n+2 commands.
 cases = [
     { through = 1, expression = "6" },
-    { expression = "3n+2" },
+    { through = 6, expression = "3n+2" },
+    { expression = "E" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.iebel.tests.bank_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 7, 8, 10]
 first = 1
 unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-expression = "n + 274 + min(1,n-1)"
+cases = [
+    { through = 1, expression = "275" },
+    { through = 6, expression = "n+275" },
+    { expression = "V" },
+]
+source_terms = { names = ["V"], provider = "esolangs.languages.iebel.tests.bank_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 7, 10]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# B and J are attained together. See docs/proofs/iebel-size.md.
-# Two setup lines, at most two print/halt pairs, and one seven-character
-# read per block (newlines included). Each jump is five characters plus
-# its address; even the last line index is at most B+J+5. Drop the final
-# newline. Constants use at most 8n+6, below this bound.
 cases = [
     { through = 1, expression = "47" },
     { through = 2, expression = "74" },
     { through = 3, expression = "138" },
     { through = 4, expression = "208" },
-    { expression = "41+7B+(5+digits(B+J+5))J-D" },
+    { through = 5, expression = "342" },
+    { through = 6, expression = "587" },
+    { expression = "F" },
 ]
-source_terms = { names = ["B", "J", "D"], provider = "esolangs.languages.iebel.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 10]
-arities = [1, 2, 3, 4, 5, 6, 8, 10]
+source_terms = { names = ["F"], provider = "esolangs.languages.iebel.tests.bank_formulas:size_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. Exact n≤6 and n=10, gap O(T/n)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

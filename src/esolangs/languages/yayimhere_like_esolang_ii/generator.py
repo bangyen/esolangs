@@ -7,15 +7,15 @@ and the remaining input beyond Church 257. The leaf numerals are
 spelled closed-form: a numeral m applied to n is n^m, so 257 is
 succ(16^2), 49 is 7^2 and 50 is 2*5^2. Every node emits fixed-size
 syntax, so both construction time and output size are linear in T.
-A symmetric table instead let-binds one node per level and set count
-(:func:`_counted`), O(n^3) characters, smaller from two inputs.
+A nonconstant symmetric table from two inputs walks an R-pair list in
+set-count order, carrying discarded arguments unevaluated.
 
 Size:
     69 chars per node, 34 per skip, 497 per crossed pair, 331 or 289 per
-    leaf; at most 2708*2^(n-3) - 67 from n=3. n=4 parity: 1,819 chars.
+    leaf; worst 2708*2^(n-3) - 67 from n=3. n=4 parity: 1,009 chars.
 """
 
-from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -139,44 +139,50 @@ def _skip(child: _Term) -> _Term:
 _SKIP_BEFORE, _SKIP_AFTER = "".join(_tokens(_skip("L"))).split("L")
 
 
-def _counted(outputs: str) -> str:
-    """Share one node per (level, set count): at most n + 1 per level.
+def _list_step() -> _Term:
+    """Read one digit, taking the tail on one and preserving the unused branch."""
+    zero = _lambda(
+        _app("f", "data", _app("unused", "junk")), "unused", "f", "data", "junk"
+    )
+    take = _lambda(
+        _app("f", "tail", _app("bit", _app("unused", "junk"))),
+        "bit",
+        "tail",
+        "unused",
+        "f",
+        "junk",
+    )
+    one = _lambda(_app("data", take, "unused", "f"), "unused", "f", "data")
+    # Church 1 and 2 use T to put zero or one first. The selected arm
+    # receives its sibling, continuation, cursor, junk, and input tail.
+    callback = _lambda(_app("ch", _T, zero, _app(_T, one), "f", "data", "junk"), "ch")
+    return _lambda(_app("stream", callback), "f", "data", "junk", "stream")
 
-    A symmetric table's residual after d reads with k set is the profile
-    slice ``outputs[k : k + n - d + 1]``, so equal slices are one subtree.
-    Each level is let-bound, an abstraction over its slices applied to
-    their nodes, which name the next level's slices.  Bracket abstraction
-    over at most n + 1 names keeps a level O(n^2) and the program O(n^3);
-    over a random table's wide levels it grows past the tree from n = 9.
-    """
-    n = len(outputs) - 1
 
-    def name(piece: str) -> str:
-        return f"v{len(piece)}_{piece}"
+def _list_done() -> _Term:
+    """Select the leaf with i or r, putting its sibling and tail in the junk."""
+    arms = [
+        _lambda(_app(leaf, _app("unused", "tail", "junk")), "unused", "tail", "junk")
+        for leaf in _LEAF_TERMS
+    ]
+    return _app(_T, _lambda(_app("bit", *arms), "bit"))
 
-    def node(piece: str) -> _Term:
-        zero, one = piece[:-1], piece[1:]
-        return _skip(name(zero)) if zero == one else _node(name(zero), name(one))
 
-    def children(piece: str) -> tuple[str, ...]:
-        zero, one = piece[:-1], piece[1:]
-        return (zero,) if zero == one else (zero, one)
+_LIST_STEP = _list_step()
+_LIST_DONE = _list_done()
+_ITERATE = _app(_B, _W, _app(_C, _B))  # O h f = f (h f)
 
-    body = node(outputs)
-    level = dict.fromkeys(children(outputs))
-    for _ in range(n):
-        pieces = list(level)
-        if len(pieces[0]) == 1:
-            values = [_LEAF_TERMS[int(piece)] for piece in pieces]
-            following: dict[str, None] = {}
-        else:
-            values = [node(piece) for piece in pieces]
-            following = dict.fromkeys(c for piece in pieces for c in children(piece))
-        body = _app(_lambda(body, *map(name, pieces)), *values)
-        level = following
-        if not level:
-            break
-    return "".join(_tokens(_app(body, "i")))
+
+def _profile_list(outputs: str) -> str:
+    """Read the whole input, then print the head of the remaining list."""
+    data: _Term = "i"
+    for bit in reversed(outputs):
+        # r b (r d) s = s b d; i selects the first output arm, r the second.
+        data = _app("r", "i" if bit == "0" else "r", _app("r", data))
+    reader = _app(_T, _LIST_DONE)
+    for _ in range(len(outputs) - 2):
+        reader = _app(_ITERATE, reader)
+    return "".join(_tokens(_app(reader, _LIST_STEP, data, "i")))
 
 
 _CROSSED = "^^" + "".join(
@@ -186,11 +192,10 @@ _CROSSED = "^^" + "".join(
 
 def yayimhere_like_esolang_ii(truth_table: str) -> str:
     """Return a program that prints the selected Boolean digit."""
-    tree = _tree(truth_table)
-    n = len(truth_table).bit_length() - 1
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        return min(tree, _counted(outputs), key=len)
-    return tree
+    n = _validate_truth_table(truth_table)
+    if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
+        return _profile_list(outputs)
+    return _tree(truth_table)
 
 
 def _tree(truth_table: str) -> str:

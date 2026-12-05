@@ -7,6 +7,7 @@ from math import isqrt
 
 from esolangs.languages.brainif.tests.formulas import _upper_chains
 from tests.proofs._witness_builders import _brainif_worst
+from tests.support.witness_tables import uniform_word_cycle
 
 
 def _longest_path(n: int) -> str:
@@ -407,10 +408,18 @@ def _six_input_size() -> str:
     return "".join(symbols[a] + symbols[b] for a, b in pairs)
 
 
+def size_witness(n: int) -> str:
+    """Attain the public size maximum; the bank also prints zero on all ones."""
+    if n < 8:
+        return larger_size_witness(n)
+    table = uniform_word_cycle(n)
+    return table.translate(str.maketrans("01", "10")) if table[-1] == "1" else table
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     size = ("", "10", "1110", "11100100", "1110010011010101")
     extra = (size[n],) if n <= 4 else ()
-    if 5 <= n <= 25:
-        extra = (larger_size_witness(n),)
+    if n >= 5:
+        extra = (size_witness(n),)
     return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

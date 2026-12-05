@@ -1,4 +1,4 @@
-"""IEBEL Boolean program generator: a shared decision diagram in chains.
+"""IEBEL Boolean generator: shared decision chains and word banks.
 
 Two setup lines store 49 in register 1 and 48 in register 3.  Each
 distinct subtable is one block, emitted once: it reads the next input into
@@ -8,7 +8,8 @@ block falls into the other: ``2 1 Z`` jumps on ``'0'``, ``2 3 O`` on ``'1'``.
 register 1 or 3 (``1 3 -2`` / ``3 1 -2``) and halts (``0 0 -1``).
 
 Size:
-    O(T) lines: one block per distinct subtable; n=4 parity: 130 chars.
+    O(T) characters for shared chains or word banks; n=4 parity: 130 chars.
+    n=10 random 1847: 3,159 chars.
     Constants: 8n+6 chars through n=7, 7n+13 thereafter; n+1/n+2 commands.
 
 Decisions:
@@ -22,6 +23,7 @@ Decisions:
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.iebel._banks import bank_layout, bank_lookup, suffix_bits
 from esolangs.runtime._program import Program
 
 #: Register 1 holds '1' (49), register 3 holds '0' (48).
@@ -40,6 +42,18 @@ def iebel(truth_table: str) -> str:
             # The read also initializes r0; later equal loads restore that same literal.
             return "\n".join([*[f"0 {value} -3"] * n, "0 1 -2"])
         return "\n".join([*["0 0 -3"] * n, f"1 {value} 0", "1 2 -2"])
+    chain = _chains(truth_table, n)
+    if n < 7:
+        return chain
+    suffix = suffix_bits(n)
+    # Even the shortest bank needs six characters per word with its separator.
+    if len(chain) < 6 * (len(truth_table) >> suffix):
+        return chain
+    packed = bank_lookup(truth_table, bank_layout(n, suffix))
+    return chain if len(chain) <= len(packed) else packed
+
+
+def _chains(truth_table: str, n: int) -> str:
     diagram = decision_layers(truth_table)
     by_level = [
         [(depth, node) for node in layer]

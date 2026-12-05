@@ -109,3 +109,22 @@ $9n$. Prefix tests and leaf writes use at most $14n+3w$. The suffix
 rounds cost at most $6nk+kw+7w+3k$, apart from at most $15n+6k+4$
 for reaching selectors and copying the answer. With $k\le n/2$ and
 $w\le n$, the result fits the tree's $9n^2+100n+20$ command cap.
+
+## Best-case bounds
+
+Constant zero on the all-zero row attains $4n$ characters, $4n$
+commands before the post-halt dump, and
+$\operatorname{bitlength}(4n)+\operatorname{bitlength}(3n)+1$ written bits.
+
+Every default template includes one four-character setter per input.
+Each setter executes either a no-op or a flip, then three right moves.
+All setters execute consecutively starting at cell zero; the optional
+constant-one prefix returns there before the first setter. The tape has
+one cell per source character, so the walk to cell $3n$ fits even at
+the minimum length. The instruction cursor reaches at least $4n$, the
+pointer reaches $3n$, and the dump writes one flag.
+
+For the zero table the tree emits the setters alone: its zero leaf
+needs no flip or test. On the all-zero row every setter is `x>>>`.
+The tape stays zero, cell 2 prints zero, and the two cursors attain
+their floors exactly. Printing takes one further machine step.

@@ -1,5 +1,6 @@
 """minsky_swap generator tests."""
 
+import contextlib
 from itertools import pairwise
 from unittest.mock import patch
 
@@ -159,8 +160,10 @@ class TestParameterizedMinskySwap:
         emits: every later stage's skip target is counted from it, so
         a drift of one lands each later skip a command too far.
         """
-        assert_analysis_complement("Minsky Swap", "input_weights")
-        assert_analysis_complement("Minsky Swap", "symmetric_lookup", "0001")
+        assert_analysis_complement("Minsky Swap", "subtree_ids")
+        with _without_diagram():
+            assert_analysis_complement("Minsky Swap", "input_weights")
+            assert_analysis_complement("Minsky Swap", "symmetric_lookup", "0001")
         _check_pair_leaves()
         for table in ("1010", "0011", "0101", "01010000", "00001111"):
             n = len(table).bit_length() - 1
@@ -200,14 +203,27 @@ def _check_constant_templates() -> None:
                     assert esolangs.read_answer("Minsky Swap", io.getvalue()) == bit
                     assert (
                         written.bits
-                        == (3 * n + 3 * int(bit)).bit_length() + 3 * int(bit) + 1
+                        == (2 * n + 1 + 3 * int(bit)).bit_length() + 3 * int(bit) + 1
                     )
                 assert len(sizes) == 1
-    assert three_input_corpus_size("Minsky Swap") == 21396
+    assert three_input_corpus_size("Minsky Swap") == 12528
+
+
+def _without_diagram() -> contextlib.AbstractContextManager[object]:
+    """Pin the cascade routes: the diagram is shorter on these tables."""
+    never = (["~"] * 100_000, [1] * 100_000)
+    return patch(
+        "esolangs.languages.minsky_swap.generator._diagram", return_value=never
+    )
 
 
 def _check_pair_leaves() -> None:
     """Pair leaves and ignored tails preserve their held bit in both notations."""
+    with _without_diagram():
+        _check_pair_leaves_now()
+
+
+def _check_pair_leaves_now() -> None:
     import esolangs
     from esolangs.languages.minsky_swap.generator import minsky_swap_setters
     from esolangs.languages.minsky_swap.interpreter import _Machine
@@ -235,6 +251,11 @@ def _check_pair_leaves() -> None:
 
 def _check_pair_source_cap() -> None:
     """A single non-10 pair retains every input and maximizes target digits."""
+    with _without_diagram():
+        _check_pair_source_cap_now()
+
+
+def _check_pair_source_cap_now() -> None:
     from esolangs.languages.minsky_swap.generator import minsky_swap
     from esolangs.languages.minsky_swap.tests.formulas import _full_chars
 

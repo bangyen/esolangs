@@ -15,4 +15,5 @@ def resource_tables(n: int) -> tuple[str, ...]:
     plain = parity(n)
     row = (1 << n) - (2 if n % 2 else 3)
     worst = plain[:row] + ("1" if plain[row] == "0" else "0") + plain[row + 1 :]
-    return inverted, flipped, worst
+    counted = "".join("0" if row.bit_count() == n - 1 else "1" for row in range(1 << n))
+    return inverted, flipped, worst, counted

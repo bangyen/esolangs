@@ -80,10 +80,12 @@ witnesses = "esolangs.languages.tubes.tests.resource_witnesses:resource_tables"
 # Row 0 enters at most 2T - 1 cells. Weights sum to at most T - 1.
 # The longest gadget takes w + 5 commands, a bare read one. The entry
 # to row 1 and the exit take seven. The single-zero witness attains
-# all maxima with every input zero.
-expression = "3T + 5n + 5"
-exact = true
-arities = [1, 2, 3, 6]
+# all maxima with every input zero through n=4; at n=1 and from n=5 its
+# smaller diagram ships. A diagram enters no cell twice: K cells.
+expression = "max(3T + 5n + 5, K)"
+source_terms = { names = ["K"], provider = "esolangs.languages.tubes.tests.formulas:execution_terms" }
+exact = [2, 3, 4]
+arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
@@ -98,13 +100,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # T/2 lookup entries save more in row zero than row one can gain.
 # The same leading-zero run attains pointer peaks n+3, 2 and n+1,
 # since it takes the rightmost detour. Small arities are exhaustive.
+# A diagram writes at most the read cell and the id cell a level; it
+# ships at n=1 and from n=5 on the witnesses, so exact through n=4.
 cases = [
     { through = 1, expression = "19" },
     { through = 2, expression = "33" },
     { through = 3, expression = "62" },
     { expression = "(n+1)T+n²+4n+5+bl(2n-1)" },
 ]
-exact = true
+exact = [2, 3, 4]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
@@ -113,16 +117,14 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
 # T_k + 2k + n + 4 <= T + 3n + 4 for k essential inputs. Both widths
-# are attained by the single-zero witness.
+# are attained by the single-zero witness through n=4; at n=1 and from
+# n=5 its diagram is smaller, and a diagram ships only when smaller.
 expression = "3max(2T, T + 3n + 4)"
-exact = true
+exact = [2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
-
-[catalogue]
-folding_constant_local = "input_weights"  # no essential input: one table cell, every read bare
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 28, "3" = 26, "4" = 28, "5" = 26, "6" = 26, "7" = 24 }, source_units = 51 }
@@ -138,3 +140,15 @@ folding_constant_local = "input_weights"  # no essential input: one table cell, 
 trick_prototype = 2026-11-27
 plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-27
+
+[ablations.shared_subtables]
+kind = "replay"
+baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
+witness = { arity = 3, rule = "random", seed = 223 }
+source = { before = 33, after = 24, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-04
+construction = "esolangs.languages.tubes.generator:tubes_request"
+notes = "Canonical repeated-subtree rule: the quasi-reduced diagram from subtree_ids flows east with the current subtable's id in memory, so every level merges back to one path; it races the lookup on grid area (grid_rank), the lookup winning ties, and applies while no level holds more than three subtables. Witness 01010101 (only the last input essential) draws one row of reads. Narrow tables (at most three subtables a level, notes/narrow-scan-20261203, 8 each) lose 5.4/0/28.5/59.1/87.3% of their area at n=5/6/7/8/10 (chars 5.8/0/33.3/62.2/87.8%); random and 2n-one sparse tables (20 each, seed 1847+n) never qualify past n=4 and keep their size. Pieces route by the cell's parity, so a bus merges even ids only: two children take 0 and 2, three merge on a zero cell and turn west once onto the id. Added state: up to two written cells a level. Script: notes/tubes-shared-20261204/area_gen.py."

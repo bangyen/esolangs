@@ -28,7 +28,7 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.backstroke.generator", "backstroke_request"
         ),
         layout=SourceLayout(
-            no_wrap="a break inside brackets splits an instruction",
+            no_wrap="a break inside an index splits the number",
             balance=OperationRef[BalanceRequest, TemplateLayout](
                 "esolangs.languages.backstroke.generator",
                 "backstroke_balance_request",

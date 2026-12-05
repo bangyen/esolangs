@@ -49,12 +49,24 @@ def packed_witness(n: int) -> str:
     return data.decode()
 
 
+def wide_bit(n: int, row: int) -> str:
+    """Read one row of the all-width witness without materializing its banks."""
+    position = (row >> (n - 60)) % 512
+    if position % 16 >= 13:
+        return str(int(position % 16 != 15 or position // 48 % 2 or position >= 480))
+    prefix = row >> (n - 56)
+    selector = (row >> (n - 63)) % 128
+    tag = (prefix >> selector) & 1 if selector < 56 else int(selector == 56)
+    extra = row & ((1 << (n - 63)) - 1)
+    return str(tag ^ (extra.bit_count() % 2))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Attain the sizes of the small diagrams and the exactly addressed banks."""
     if 6 <= n <= 62:
         return (packed_witness(n),)
     if n > 62:
-        return (_wide_jump_table(n),)
+        return ("".join(wide_bit(n, row) for row in range(1 << n)),)
     small = (
         "10",
         "1001",

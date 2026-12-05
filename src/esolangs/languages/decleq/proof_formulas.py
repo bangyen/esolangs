@@ -10,7 +10,9 @@ def _bits(value: int) -> int:
     return (value.bit_length() or 1) + (value < 0)
 
 
-def _lookup_growth(layout: Lookup, cells: list[int], retained: int) -> int:
+def _lookup_growth(
+    layout: Lookup, cells: list[int], retained: int, n_inputs: int
+) -> int:
     """Price the two live addresses before word fetch and after bit selection."""
     groups = layout.groups
     high = groups.bit_length() - 1
@@ -31,6 +33,8 @@ def _lookup_growth(layout: Lookup, cells: list[int], retained: int) -> int:
             # At offset zero both dictionary addresses are largest; the
             # final jump changes -1 to -2, adding one more sign-magnitude bit.
             fetch = (address + 1).bit_length() - 1
+            if layout.page == groups == 1 and retained < n_inputs:
+                fetch += 5  # No guard has cleared the ignored ASCII byte.
             output = (word - 1).bit_length() + (word - 2).bit_length() - 1
             maximum = max(
                 maximum, common + address.bit_length() - 1 + max(fetch, output)
@@ -49,7 +53,7 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     else:
         start = cells[2]
         inputs = [i for i in range(n) if cells[start + 3 * i + 1] != 4]
-        growth = _lookup_growth(Lookup(n, inputs), cells, len(inputs))
+        growth = _lookup_growth(Lookup(n, inputs), cells, len(inputs), n)
     return {"W": base + growth + len(cells).bit_length() + n.bit_length()}
 
 

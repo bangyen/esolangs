@@ -1,7 +1,7 @@
-"""Nandypants Boolean program generator: a label-DAG over the shared decision diagram.
+"""Nandypants Boolean program generator: label chains and shared suffix words.
 
-Both tapes start at 1 (``v^``) and ``a`` stays 1 for the whole run, so a test
-``NAND(a, b)`` is the complement of ``b``.  Each node of the quasi-reduced
+The chains start both tapes at 1 (``v^``) and keep ``a`` at 1, so
+``NAND(a, b)`` is the complement of ``b``. Each node of the quasi-reduced
 decision diagram (equal subtables at one depth are one block) is the code
 ``7 junk reads, /, tests``: the first bit of an input byte is its value, the
 other seven are discarded at the head of the next block.  ``/ L0`` jumps to
@@ -14,9 +14,13 @@ byte, with b moved to a second cell holding 1 so ``^`` toggles a between bits.
 Constants at depth > 0 share one ladder per answer: a block reads 8 per level
 down to the next entry and falls into it, and only the last entry prints.
 
+From five inputs the chains race a banked layout. Input bits stay on tape B;
+a one-hot selector on tape A dispatches to a shared suffix word by even label.
+
 Size:
     Theta(T / log T) blocks of O(log T) digits: Theta(T) characters; n=4
-    parity: 130 chars. Constants: 8n+11+2b characters and commands, b the answer.
+    parity: 130 chars. n=10 random 1847: 1,355 chars.
+    Constants: 8n+11+2b characters and commands, b the answer.
 
 Decisions:
     A space separates adjacent labels, since any digit run is one number.
@@ -26,7 +30,9 @@ from heapq import heapify, heappop, heappush
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.nandypants._banks import bank_lookup, bank_shape
 from esolangs.runtime._program import Program
 
 #: The answer byte (ASCII ``0`` / ``1``, low bit first) as ``\`` and ``^``
@@ -99,6 +105,25 @@ def nandypants(truth_table: str) -> str:
         # Reads leave a at zero; v makes the current b a NAND toggle partner.
         prefix, tail = ("v^", _PRINT[bit][1:]) if bit == "1" else ("v", _PRINT[bit][2:])
         return "/" * (8 * n) + prefix + tail
+    chain = _chains(truth_table, n)
+    if n < 5:
+        return chain
+    best = chain
+    inputs = essential_inputs(truth_table, n)
+    positions = [inputs, list(range(n))] if 5 <= len(inputs) < n else [list(range(n))]
+    for kept in positions:
+        shape = bank_shape(len(kept))
+        # Each bank entry needs a selector move and at least one label digit.
+        if len(best) <= 2 * (1 << (len(kept) - shape.suffix)):
+            continue
+        table = read_at(truth_table, kept, n)
+        banks = bank_lookup(table, shape, _PRINT, kept, n)
+        if len(banks) < len(best):
+            best = banks
+    return best
+
+
+def _chains(truth_table: str, n: int) -> str:
     ids = subtree_ids(truth_table)
     # (depth, id) -> (child ids) for a node, None for a constant block.
     order: list[tuple[int, int]] = []

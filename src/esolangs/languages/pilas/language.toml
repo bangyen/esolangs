@@ -7,20 +7,17 @@ admitted = 2026-10-27T10:54:26+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a symmetric table sums its bits and one equality test per count prints that output"
-
-[catalogue]
-sharing_exempt = "no names or jumps across lines: code runs once per place it is written"
+qualification = "a symmetric table sums its bits and one equality test per count prints that output; where shorter, a shared route holds the subtable id on line one's stack, adds each read byte times a stride to it, and merges points with equal children by a loop moving the id from c to its survivor"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 113, "5" = 113, "6" = 93, "7" = 93 }, source_units = 86 }
+"00000001" = { commands_by_row = { "0" = 107, "1" = 117, "2" = 117, "3" = 127, "4" = 117, "5" = 127, "6" = 117, "7" = 117 }, source_units = 79 }
 "00001100" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 79, "5" = 79, "6" = 79, "7" = 79 }, source_units = 64 }
 "00110110" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 55, "3" = 55, "4" = 93, "5" = 93, "6" = 117, "7" = 117 }, source_units = 78 }
-"0110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 71, "3" = 71 }, source_units = 46 }
-"01101001" = { commands_by_row = { "0" = 107, "1" = 111, "2" = 111, "3" = 107, "4" = 111, "5" = 107, "6" = 107, "7" = 111 }, source_units = 92 }
-"0110100110010110" = { commands_by_row = { "0" = 135, "1" = 139, "2" = 139, "3" = 135, "4" = 139, "5" = 135, "6" = 135, "7" = 139, "8" = 139, "9" = 135, "10" = 135, "11" = 139, "12" = 135, "13" = 139, "14" = 139, "15" = 135 }, source_units = 116 }
-"1101001101101101" = { commands_by_row = { "0" = 163, "1" = 163, "2" = 139, "3" = 139, "4" = 101, "5" = 101, "6" = 101, "7" = 101, "8" = 139, "9" = 139, "10" = 163, "11" = 163, "12" = 163, "13" = 163, "14" = 139, "15" = 139 }, source_units = 214 }
-"11111110" = { commands_by_row = { "0" = 111, "1" = 111, "2" = 111, "3" = 111, "4" = 111, "5" = 111, "6" = 111, "7" = 107 }, source_units = 94 }
+"0110" = { commands_by_row = { "0" = 63, "1" = 73, "2" = 63, "3" = 73 }, source_units = 45 }
+"01101001" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 113, "3" = 113, "4" = 123, "5" = 123, "6" = 113, "7" = 113 }, source_units = 73 }
+"0110100110010110" = { commands_by_row = { "0" = 143, "1" = 143, "2" = 153, "3" = 153, "4" = 163, "5" = 163, "6" = 153, "7" = 153, "8" = 173, "9" = 173, "10" = 163, "11" = 163, "12" = 153, "13" = 153, "14" = 163, "15" = 163 }, source_units = 101 }
+"1101001101101101" = { commands_by_row = { "0" = 181, "1" = 191, "2" = 171, "3" = 191, "4" = 181, "5" = 181, "6" = 191, "7" = 201, "8" = 181, "9" = 201, "10" = 191, "11" = 181, "12" = 191, "13" = 201, "14" = 181, "15" = 201 }, source_units = 131 }
+"11111110" = { commands_by_row = { "0" = 113, "1" = 123, "2" = 123, "3" = 133, "4" = 123, "5" = 133, "6" = 123, "7" = 103 }, source_units = 77 }
 
 [ablations]
 archive_refs = [
@@ -56,7 +53,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 116
+size = 101
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"
@@ -68,46 +65,53 @@ witnesses = "esolangs.languages.pilas.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The inverted one-bit leaf takes 15 main commands and 14 idle commands.
+# E: a shared program's exact worst, every row run in lockstep with
+# merged states (shared.py:shared_bounds); each merge runs its test.
 cases = [
-    { through = 1, expression = "29" },
-    { expression = "46n - 21" },
+    { through = 1, expression = "max(29,E)" },
+    { expression = "max(46n-21,E)" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.pilas.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, E a shared program's worst run" }
 
 [resource_evidence.workspace]
 # An inverted span tops out at three ASCII bytes, plus its zero
 # residues and the idle bit. Constant roots instead keep K bytes.
+# W: a shared program's exact peak over every row; its stack holds the
+# id, a byte and a literal of n + O(1) bits, its pointer bl(L).
 cases = [
-    { through = 1, expression = "25" },
-    { through = 2, expression = "29" },
-    { through = 3, expression = "32" },
-    { expression = "bl(n)+max(2n+25,6K+12+P)" },
+    { through = 1, expression = "max(25,W)" },
+    { through = 2, expression = "max(29,W)" },
+    { through = 3, expression = "max(32,W)" },
+    { expression = "max(bl(n)+max(2n+25,6K+12+P),W)" },
 ]
-source_terms = { names = ["K", "P"], provider = "esolangs.languages.pilas.proof_formulas:workspace_terms" }
+source_terms = { names = ["K", "P", "W"], provider = "esolangs.languages.pilas.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, K retained constant bytes and P peak pointer bits" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; K kept bytes, P pointer bits, W shared peak" }
 
 [resource_evidence.scaling]
 # Including the caller add, 10 and 11 both cost 14 after cancellation.
 # A full branch adds 26 to its two charged children. Constants, literal
 # spans and ignored tests are cheaper. Repeatedly join the two distinct
 # maximizers in both orders. The root trades its add for a five-char tail.
+# The race only shortens: from n=2 the shared route takes the maximizers
+# (exhaustive worst 53 at n=2 and 97 at n=3).
 cases = [
     { through = 1, expression = "20" },
     { expression = "20T-22" },
 ]
-exact = true
+exact = [1]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

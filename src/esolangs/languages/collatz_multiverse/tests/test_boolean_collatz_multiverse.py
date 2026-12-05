@@ -71,6 +71,7 @@ class TestCollatzMultiverse:
         """Every row of sampled tables, with ignored inputs among them."""
         if n == 4:
             _check_affine_stream()
+            _check_shared_route()
         rng = random.Random(n)
         for _ in range(4):
             table = "".join(rng.choice("01") for _ in range(2**n))
@@ -462,3 +463,37 @@ def _check_affine_stream() -> None:
 @pytest.mark.medium
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Collatz Multiverse")
+
+
+def _check_shared_route() -> None:
+    """The shared route answers, its bounds are exact, and each set counts."""
+    from esolangs.languages.collatz_multiverse.shared import (
+        shared_bounds,
+        shared_collatz_multiverse,
+    )
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow
+
+    table = mod3_narrow(16)
+    program = collatz_multiverse(table)
+    assert program == shared_collatz_multiverse(table)
+    assert len(program) == 10543
+    for row in range(0, 1 << 16, 4093):
+        got = run_collatz_multiverse(program, row_bits(row, 16))
+        assert got == table[row], row
+    for small in ("0110", "1000", "00100111", mod3_narrow(4)):
+        shared = shared_collatz_multiverse(small)
+        assert shared is not None
+        measured = measure("Collatz Multiverse", small, written=True, program=shared)
+        assert shared_bounds(shared) == measured
+    # Positive control: the root's one branch sent to its zero child (target
+    # 1), "1000" misanswers.
+    shared = shared_collatz_multiverse("1000")
+    assert shared is not None
+    lines = shared.splitlines()
+    first = next(i for i, line in enumerate(lines) if "x+input" in line)
+    lines[first + 2] = "s=z x+k1,NOT PRINT."
+    answers = "".join(
+        run_collatz_multiverse("\n".join(lines), row_bits(row, 2)) for row in range(4)
+    )
+    assert answers != "1000"

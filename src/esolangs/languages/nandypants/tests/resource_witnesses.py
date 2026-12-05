@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 
 from esolangs.generation.decision import saturated_residual_levels
+from esolangs.languages.nandypants._banks import bank_shape
 
 
 def _chain_slots(pairs: int) -> Iterator[int]:
@@ -37,14 +38,40 @@ def chain_table(n: int) -> str:
     return "".join(chunks)
 
 
+def _set_word(table: str, width: int, slot: int, word: int) -> str:
+    """XOR every aligned word by the mask that sets the requested slot."""
+    start = slot * width
+    mask = int(table[start : start + width], 2) ^ word
+    data = bytearray(table, "ascii")
+    swap = bytes.maketrans(b"01", b"10")
+    for i in range(width):
+        if mask & (1 << (width - 1 - i)):
+            data[i::width] = data[i::width].translate(swap)
+    return data.decode()
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Include the command witness and a source-size witness."""
     exact = ("01", "0110", "00110110", "0001001001100011")
     if n <= 3:
         return (("10", "1001", "11010001")[n - 1], exact[n - 1])
+    if n >= 5:
+        selector, prefix, suffix = bank_shape(n)
+        width = 1 << suffix
+        table = chain_table(n)
+        return (
+            table,
+            _set_word(
+                table,
+                width,
+                ((1 << selector) - 1) << prefix,
+                int("10" * (width // 2), 2),
+            ),
+            _set_word(table, width, len(table) // width - 1, (1 << width) - 1),
+        )
     repeat = "10" * (1 << (n - 3))
     peer = "11" + repeat[2:]
     return (
         peer + repeat + "0" * len(repeat) + repeat,
-        exact[3] if n == 4 else chain_table(n),
+        exact[3],
     )

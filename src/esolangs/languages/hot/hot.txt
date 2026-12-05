@@ -1,11 +1,4 @@
-S(KK)(S(K(S(0K)))(S(KK)
-(S(KK)(S(K(S(0K)))(S(K(
-S(0K)))(S(KK)(S(K(S(KK)
-(S(K(S(0K)))(S(KK)(S(KK
-)(S(K(S(0K)))(S(K(S(0K)
-))(S(KK)(S(K(S(KK)(S(K(
-S(0K)))(S(KK)(S(K(S(KK)
-))(S(K(S(0K)))(S(KK)(S(
-K(S(S(KS)K)))(S(S(KS)(S
-(KS)))(K(K(0K))))))))))
-))))))))))))))))))(SSK)
+AA0(AA0
+(DDC)(D
+CC))(A0
+A0DCC)

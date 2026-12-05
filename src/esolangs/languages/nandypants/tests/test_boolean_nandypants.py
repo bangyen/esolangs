@@ -44,7 +44,11 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert io.past_end == 0
                     peak = max(peak, written.bits)
-                    assert written.bits == workspace(n, program)
+                    assert (
+                        written.bits
+                        == (commands - 1).bit_length() + n.bit_length() + 15
+                    )
+                    assert written.bits <= workspace(n, program)
                     assert machine.state.remaining == 0
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Nandypants") == 25214

@@ -291,3 +291,106 @@ the right side doubles faster than the square grows. Hence
 $16K^2\ge256\cdot2^n$ for every $n\ge14$. The inline area is strictly
 below $255\cdot2^n$ layout units squared by the formula above, so the
 shared drawing cannot displace the attaining inline witness.
+
+## Best-case bounds
+
+The minimum is $n+3$ commands for every $n\ge1$. The zero table reads
+all $n$ inputs into one cell, moves to the unused zero cell, outputs it
+and halts. Through five inputs the projected chain wins or ties the
+loaded constant on this command count (direct enumeration of the five
+zero tables). From six inputs it is the inline construction. A constant
+has one residual per level and no join, so the streaming fold drops out.
+
+Every path executes $n$ reads, an output and a terminal transition.
+A constant also moves to the fresh answer cell. A nonconstant tree,
+including a projected tree, reaches a test before it can take either
+answer path. Skipping identical halves at the root preserves a
+nonconstant residual until that first test. A streaming fold likewise
+executes a test or a pointer move after its first reader. Each supplies
+the extra command.
+
+| Inputs | Minimum pixels at scale one | Minimum written bits |
+| ---: | ---: | ---: |
+| 1 | 9,447 | 3 |
+| 2 | 12,267 | 5 |
+| 3 | 15,087 | 6 |
+
+For each arity above, generate all $2^{2^n}$ default rasters, measure the
+rendered width times height, and run every row with newline-separated
+digits. Sample the native workspace components through halt. The zero
+table attains minimum area; projecting the final input on the all-zero
+row attains minimum workspace. The exact workspace minimum at every arity is
+$$1+b(n)+b(2n-1)$$
+bits, where $b$ is bit length.
+
+The input cursor reaches $2n-1$ on newline-separated bits. Let $B,I$
+be the peak widths of the frame number and instruction offset. Both
+components are written: the frame reaches halt and the offset advances
+on a read. Each generated path is acyclic. An inline path descends
+the tree; in a streaming fold each arm advances to the next input
+level, including when it joins another stem. Thus the $n$ reads and
+the output occupy distinct pairs of nonnegative frame and offset
+indices. At most $2^{B+I}$ such pairs fit, so $B+I\ge b(n)$.
+Any pointer move supplies the additional bit in the formula.
+
+On a path without a pointer move, all $n$ reads occur in the initial
+frame. Indeed the full loader separates its cells with moves; a
+projected loader moves after every retained input except the last
+physical input. An inline tree moves before every subsequent test
+and uses a spare cell for trailing reads. A constant and every
+streaming terminal move to a fresh output cell. The only remaining
+case from four inputs onward is a single test of the final input.
+The offset reaches $n$ before that test, and the frame number costs
+at least one bit independently.
+
+Project the final input on the all-zero row. Its initial frame has
+$n$ reads followed by the test, whose zero branch is frame 1 with
+just an output. The pointer stays at zero and the sparse tape stays
+empty. From six inputs this is the inline construction; its residuals
+have a single successor until the final fork, whose two terminals
+differ, so no shared join is eligible. At four and five inputs the
+default raster yields the same path, with measured minima of seven
+and eight bits. The table above covers the first three arities.
+
+The minimum raster area in pixels at the default 20-pixel unit and
+scale one is
+$$
+\begin{cases}
+47(60n+141),&1\le n\le5,\\
+20^2\cdot4(6n+13),&n\ge6.
+\end{cases}
+$$
+Constant zero attains both prices with $n$ reads, a move and an output.
+The small renderer gives each read and the output 60 pixels of forward
+advance and the move 40. Its final stem adds 20, the arrow allowance
+14 and the margins and inclusive endpoint seven. The read's sideways
+excursion spans 40 pixels, giving width 47. Every straight constant
+candidate contains these commands. Every nonconstant small tree forks,
+so its two arms span at least 60 pixels before margins. Along a path
+all child stems still face south. The reads, output, final stem and
+margins alone give height at least $60n+101$. Thus a fork costs at
+least $67(60n+101)>47(60n+141)$.
+
+For the large renderer, measure sides $W,H$ in instruction units,
+including the two units of margin. The straight zero program spans
+two units sideways, advances six per read, five for the move and six
+for output. Constant one also includes an increment. In any nonconstant
+inline tree, choose the east arm when heading south and the south arm
+when heading east. Each read and the output increase the sum of the
+two coordinates by six. Pointer moves add five, and even a correction
+diagonal that moves sideways against the chosen axis still makes a
+positive net contribution. The first fork adds a stem of two and an
+arm of at least one. Including both side margins gives
+$W+H\ge6n+6+3+4=6n+13$. The initial southbound read ensures $H\ge8$.
+At the first fork both arms advance at least five along opposite
+horizontal headings in their first opcode, so $W\ge8$ as well.
+Now $(W-4)(H-4)\ge16$ gives $WH\ge4(W+H)$, the required floor.
+
+Finally, a nonconstant streaming fold has two terminal stems at least
+eight units apart, hence width at least ten. The next level's base
+is four units below the preceding fork and its fork is at least twenty
+below that base. Comparing the first and final stem starts gives height
+at least $24n$ units. Thus every fold costs at least $240n$ square
+units before pixel conversion, exceeding both claimed minima in their
+respective ranges. Constants have no join. At five and six inputs the
+native zero rasters measure $47\times441$ and $80\times980$ pixels.

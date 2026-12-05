@@ -2,7 +2,7 @@
 
 from esolangs.languages.decleq.generator import decleq
 from esolangs.languages.decleq.interpreter import _Machine
-from esolangs.languages.decleq.lookup import word_bits
+from esolangs.languages.decleq.lookup import Lookup, word_bits
 from esolangs.languages.decleq.proof_formulas import source_terms, workspace_terms
 from esolangs.languages.decleq.tests.resource_witnesses import _size_witness, block_size
 from esolangs.runtime.io import ScriptedIO
@@ -45,3 +45,14 @@ def test_ignored_input_in_packed_lookup() -> None:
         assert io.input_char() == ord("Q")
         peak = max(peak, written.bits)
     assert peak == workspace_terms(9, source)["W"]
+
+    # With one word, the first guard runs only after the fetch.
+    n = 65
+    table = "1111011111110111"
+    source = Lookup(n, range(4)).emit(table)
+    io = ScriptedIO("0" * n)
+    machine = _Machine(source, io)
+    _, written = measure_run(machine, limit=128)
+    assert machine.halted
+    assert io.getvalue() == table[0]
+    assert workspace_terms(n, source)["W"] == written.bits

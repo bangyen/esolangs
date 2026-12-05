@@ -34,7 +34,7 @@ def test_public_abba_class_bank_executes_every_row() -> None:
     table = a + b + b + a
     code = circuit_diagram(table)
     lines = code.splitlines()
-    assert len(lines) * max(map(len, lines)) == 152_100
+    assert len(lines) * max(map(len, lines)) == 91_200
     _execute(table, code)
 
 

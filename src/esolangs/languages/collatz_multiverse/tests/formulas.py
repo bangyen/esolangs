@@ -1,5 +1,7 @@
 """Collatz Multiverse source-size terms and attaining tables."""
 
+import random
+
 from esolangs.languages.collatz_multiverse.generator import (
     _cm_constants,
     _cm_emit_address,
@@ -24,8 +26,12 @@ def size_witness(n: int) -> str:
             f"{mask:04b}"[::-1] * (count + extra) for mask, count in enumerate(counts)
         )
         if n == 12:
-            # Rotate 36 cells to keep the address weights out of array pads.
-            table = table[144:] + table[:144]
+            # Its sorted cells repeat whole subtables, which the shared route
+            # takes; this fixed shuffle keeps the address weights out of
+            # array pads and leaves the packed lookup shorter.
+            cells = [table[i : i + 4] for i in range(0, len(table), 4)]
+            random.Random(4).shuffle(cells)
+            table = "".join(cells)
         return table
     rare = (0, 0, 8, 9, 9, 10, 11, 12, 13, 13, 15)
     table = "".join(f"{mask:04b}"[::-1] for mask in rare)

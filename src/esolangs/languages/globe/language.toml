@@ -7,7 +7,6 @@ admitted = 2026-11-29T22:00:00+00:00
 
 [catalogue]
 folding_constant_local = "_layout"  # a constant table prints from the initial state
-sharing_exempt = "a parity filter over the flat table: rows keep their positions, so no subtable is drawn"
 
 [ablations]
 version = 1

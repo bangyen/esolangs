@@ -16,9 +16,14 @@ majority bit.  A halt line leaves both registers at its bit, ``on*+!*+on``
 or ``zr*!*zr``, so the answer does not depend on which register ``!`` makes
 current.
 
+The template races a shared route (shared.py), one line a level holding
+4 times the subtable index, taken where strictly shorter.
+
 Size:
     Theta(T): 2 chars a row, 2 more a non-default row; n=4 parity: 102 chars,
-    n=10 parity: 3,174 chars.
+    n=10 parity: 563 chars by the shared route (3,174 by the lookup).
+    The shared route is poly n on narrow tables (mod3_narrow n=16:
+    1,402 chars against the lookup's 174,912).
 """
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -27,6 +32,7 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
+from esolangs.languages.emblema.shared import shared_emblema
 
 _INPUT = InputSlot(2, PAIR)
 #: A block over the current register that increments it: twice it, in place.
@@ -121,8 +127,15 @@ def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
 
 
 def emblema_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit source through the declared generation request interface."""
-    return _layout(request.table)
+    """Emit source through the declared generation request interface.
+
+    The lookup races the shared route (shared.py) and keeps ties.
+    """
+    lookup = _layout(request.table)
+    shared = shared_emblema(request.table)
+    if shared is not None and len(shared.source) < len(lookup.source):
+        return shared
+    return lookup
 
 
 def emblema_balance_request(request: BalanceRequest) -> TemplateLayout:

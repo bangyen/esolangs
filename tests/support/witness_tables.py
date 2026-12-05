@@ -2,6 +2,7 @@
 
 import random
 
+from esolangs.generation.decision import saturated_residual_levels
 from scripts.docs.evidence import dense as dense
 
 
@@ -104,3 +105,50 @@ def indexed_octets(n: int) -> list[int]:
             v >>= 1
         blocks.append(alphabet[rank ^ 1])
     return blocks
+
+
+def uniform_word_cycle(n: int) -> str:
+    """Cover each suffix word equally with distinct ordered pairs above it."""
+    height = saturated_residual_levels(n)
+    width = 1 << height
+    alphabet = 1 << width
+    pairs = 1 << (n - height - 1)
+    words = (
+        iter(range(alphabet))
+        if pairs == alphabet // 2
+        else (
+            word
+            for shift in range(1, pairs // alphabet + 1)
+            for i in range(alphabet)
+            for word in (i, (i + shift) % alphabet)
+        )
+    )
+    return "".join(f"{word:0{width}b}" for word in words)
+
+
+def narrow_automaton(n: int, states: int, seed: int) -> str:
+    """A random automaton's parity: at most ``states`` subtables a level."""
+    rng = random.Random(seed)
+    step = [[rng.randrange(states) for _ in range(2 * states)] for _ in range(n)]
+    rows = []
+    for row in range(1 << n):
+        state = 0
+        for depth in range(n):
+            state = step[depth][2 * state + (row >> (n - 1 - depth) & 1)]
+        rows.append("01"[state % 2])
+    return "".join(rows)
+
+
+def mod3_narrow(n: int) -> str:
+    """A level-dependent mod-3 counter: s <- 2s + x + d, answer s == 1.
+
+    Three subtables a level from the third and never symmetric past n = 2:
+    a narrow table whose levels share no node.
+    """
+    rows = []
+    for row in range(1 << n):
+        state = 0
+        for depth in range(n):
+            state = (2 * state + (row >> (n - 1 - depth) & 1) + depth) % 3
+        rows.append("1" if state == 1 else "0")
+    return "".join(rows)

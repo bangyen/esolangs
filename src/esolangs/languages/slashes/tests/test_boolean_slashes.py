@@ -109,6 +109,7 @@ def test_ignored_input_template_is_recognized_only_while_canonical() -> None:
     template = esolangs.generate("///", table)
     tail = template.source[template.source.index("$$X$$$>") :]
     assert _is_unfilled_template(template.source)
+    assert template.source.startswith("/")  # shared-subtable rules lead
     body = template.source.removesuffix(tail)
     assert not _is_unfilled_template(body + tail.replace("$", "1", 1))  # filled
     assert not _is_unfilled_template(body + tail[:-1] + "X")  # a foreign cell
@@ -286,10 +287,10 @@ def test_balanced_program_folds_behind_the_newline_rule(table: str) -> None:
 
 
 def test_balanced_side_is_square_at_n8() -> None:
-    """Seed 8 folds to 18 x 38 behind the newline rule."""
+    """Seed 8 folds to a 28-wide side behind the newline rule."""
     table = format(random.Random(8).getrandbits(256), "0256b")
     balanced = esolangs.generate("///", table, balance=True)
-    assert balance_score(balanced.source)[0] == 38
+    assert balance_score(balanced.source)[0] == 28
     assert balanced.source.startswith("/\n//")
 
 

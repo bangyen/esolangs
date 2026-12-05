@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from esolangs.languages.flipscript._sweep import PREFIX_BITS
+
 _EXACT_SIZES = (64, 114, 197, 303, 517, 367, 450, 625, 940)
 
 
@@ -29,8 +31,19 @@ def _jump_ceiling(n: int) -> int:
     return size + _odd_digits(lines, gap_digits)
 
 
+def sweep_size(n: int, prefix: int) -> int:
+    """Price a complete tree of widest banks, including every line separator."""
+    height = n - prefix
+    groups = 1 << height
+    banks = 1 << (prefix - 9)
+    header = 731 + 24 * (prefix - 10) + len(str(banks))
+    group = 206 * banks + 86 + len(str(2 * banks + 7)) + len(str(2 * banks + 8))
+    nodes = 162 * (groups - 2) + 83 + 36 * (groups - height - 1)
+    return header + 57 + groups * group + nodes
+
+
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price the fixed decoder and banks, or the large-arity diagram ceiling."""
+    """Price the winning diagram, direct bank lookup or swept lookup."""
     if n <= 9:
         return {"F": _EXACT_SIZES[n - 1]}
     if n <= 62:
@@ -39,4 +52,4 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         return {
             "F": 1190 + (n - 10) * high_read + (banks - 2) * 206 + len(str(banks)) - 1
         }
-    return {"F": _jump_ceiling(n)}
+    return {"F": sweep_size(n, PREFIX_BITS)}

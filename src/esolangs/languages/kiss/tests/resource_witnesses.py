@@ -20,6 +20,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
         # Parity with row 1 flipped: not symmetric, still no equal halves.
         flipped = _parity(n)
         tables += (flipped[0] + "10"[int(flipped[1])] + flipped[2:],)
+    if n >= 8:
+        tables += ("".join("001"[row.bit_count() % 3] for row in range(1 << n)),)
+    if 11 <= n <= 13:
+        tables += ("0" + "1" * ((1 << n) - 1),)
     counted = tuple(
         "".join(profile[row.bit_count()] for row in range(1 << n))
         for profile in _SLOWEST_COUNTED.get(n, ())

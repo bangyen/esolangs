@@ -19,7 +19,8 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words and exactly addressed banks of up to 512 rows"
+evidence = "docs/proofs/flipscript-size.md"
+qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words; sweeps combine exactly addressed groups above 62 retained inputs"
 
 [evidence]
 version = 1
@@ -66,7 +67,7 @@ rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables."
+notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 62 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024."
 
 [resource_evidence]
 version = 2
@@ -80,7 +81,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: longer of the diagram path and direct bank lookup" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}; E counts the wide lookup passes above 62 inputs" }
 
 [resource_evidence.workspace]
 
@@ -90,17 +91,17 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} for R source lines" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}; V prices written registers, direction and decay counters" }
 
 [resource_evidence.scaling]
-# The tagged banks attain F through the exact binary64 address range.
+# Tagged groups attain the swept price beyond the direct address range.
 expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; exact for n≤62, within O(T/n) characters thereafter" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} characters; F prices the direct or swept lookup from six inputs" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }

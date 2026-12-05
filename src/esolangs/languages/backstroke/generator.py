@@ -16,14 +16,24 @@ table is one entry.  A symmetric table races its n+1 outputs by set count
 instead: B moves only the first entry behind itself, so each 1 drops one
 and the first left is the count's (:func:`_routed`); it ships from n=2.
 
+Shared subtables race too (:func:`_shared`): instructions move but never
+copy, so each subtable of the quasi-reduced diagram keeps one router pair
+in its depth's block, and the router running fetches its child's pair
+behind the next input instead of carrying a table half.  A router lists
+2k + 3 indices for k subtables a depth below, so the diagram wins on
+tables with few subtables a level.  All race on characters, the earlier
+winning ties.
+
 Size:
     3 instructions per input and one entry per row read; A_i is
     ``[1 (0)]`` and B_i lists
     2^(k-1) + 3(n-1-i) + 2 entries, k the inputs read from i on.
     n=4 parity: 193 chars; n=10 random 1847: 13,553 chars.
     Counted: 3(n-1-i) + 3 entries in B_i; n=10 parity, 724 chars.
+    Shared: two routers of 2k + 3 indices per subtable above k.
 """
 
+from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -47,7 +57,7 @@ def backstroke(truth_table: str) -> str:
 def _units(truth_table: str) -> list[tuple[str | InputSlot, ...]]:
     """Return the instructions, racing a counted profile on symmetric tables."""
     n = len(truth_table).bit_length() - 1
-    tree = _routed(truth_table, n, None)
+    tree = min(_routed(truth_table, n, None), _shared(truth_table, n), key=_text_length)
     if (outputs := counted_outputs(truth_table, n)) is None:
         return tree
     counted = _routed(truth_table, n, outputs)
@@ -92,11 +102,57 @@ def _routed(
     return units
 
 
+def _shared(truth_table: str, n: int) -> list[tuple[str | InputSlot, ...]]:
+    """The quasi-reduced diagram: a router pair per subtable, a level a block.
+
+    The tape is x_0, the root's pair, then per depth d from 1 its
+    subtables' pairs and x_d, then ``0`` and ``1``.  Reaching x_d, the
+    node's pair follows it.
+    The pair's router runs on [self, other, the next depth's pairs, x_(d+1)]
+    and writes [other, the unused pairs, self, x_(d+1), the child's pair],
+    so the pointer, following it, lands on x_(d+1) with everything else
+    behind it.  The last routers move the ``0`` behind themselves for 1.
+    """
+    ids = subtree_ids(truth_table)
+    levels: list[dict[int, int]] = []
+    for row in ids:
+        first: dict[int, int] = {}
+        for k, node in enumerate(row):
+            first.setdefault(node, k)
+        levels.append(first)
+    slot: tuple[str | InputSlot, ...] = ("[(0) ", _INPUT, "]")
+    units: list[tuple[str | InputSlot, ...]] = [slot]
+    for d in range(n):
+        below = list(levels[d + 1])
+        for chunk in levels[d].values():
+            for bit in (0, 1):
+                child = ids[d + 1][2 * chunk + bit]
+                if d == n - 1:
+                    mapping = [1, 2, 0, 3] if child else [1, 0, 2, 3]
+                else:
+                    c = below.index(child)
+                    others = [
+                        i
+                        for j in range(len(below))
+                        if j != c
+                        for i in (2 + 2 * j, 3 + 2 * j)
+                    ]
+                    mapping = [1, *others, 0, 2 * len(below) + 2, 2 + 2 * c, 3 + 2 * c]
+                units.append((_instruction(mapping),))
+        if d:
+            units.append(slot)
+    return [*units, (ZERO,), (ONE,)]
+
+
 def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
-    """Space-separate the instructions; with ``width``, wrap lines between them."""
+    """Space-separate the instructions; with ``width``, wrap lines at spaces.
+
+    A wrapped layout may break inside an instruction: the interpreter
+    splits a body on any whitespace, and B_0 alone is about T/2 indices.
+    """
     parts: list[str | InputSlot] = []
     line = 0
-    for unit in _units(truth_table):
+    for unit in _atoms(truth_table) if width else _units(truth_table):
         size = sum(len(u) for u in unit)
         if line:
             gap = "\n" if width and line + 1 + size > width else " "
@@ -107,13 +163,24 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     return layout_fragments(tuple(parts))
 
 
+def _atoms(truth_table: str) -> list[tuple[str | InputSlot, ...]]:
+    """The instructions split at their inner spaces; a slot's stays whole."""
+    atoms: list[tuple[str | InputSlot, ...]] = []
+    for unit in _units(truth_table):
+        if len(unit) == 1 and isinstance(unit[0], str):
+            atoms += [(word,) for word in unit[0].split(" ")]
+        else:
+            atoms.append(unit)
+    return atoms
+
+
 def backstroke_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
     return _layout(request.table)
 
 
 def backstroke_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarest layout: one closed-form line width over the instructions."""
+    """The squarest layout: one closed-form line width over the words."""
     request.template_source()  # balancing contract: plain text raises TypeError
-    sizes = ["x" * sum(map(len, unit)) for unit in _units(request.table)]
+    sizes = ["x" * sum(map(len, unit)) for unit in _atoms(request.table)]
     return _layout(request.table, balanced_token_width(sizes, " "))

@@ -149,3 +149,36 @@ least 13 fewer one-bit locals and shorter names. Its frame advantage is
 under ten bits. For $n\ge16$ take $i=\lfloor h/2\rfloor$ so both cursor
 widths are within four of $\mathrm{bl}(n)$. The smaller cases follow by
 direct pricing. The original scope and loop prices apply through five.
+
+## Best-case bounds
+
+Either constant attains all three minima on every row. Source takes
+56 characters at one input and $2n+64$ thereafter. Execution takes
+two statements and workspace takes $21+2\operatorname{bitlength}(n)$
+written bits.
+
+The unary constant assigns eight input bits directly. At larger arities
+a local function reads one byte per call; its assignment in main has
+$n$ one-letter targets and $n-1$ commas. The remaining text costs 65
+characters. Both constant digits have the same eight-bit output spelling.
+Every nonconstant image has a main assignment with $8n$ targets, hence
+at least $16n+7$ characters including its right-hand side. Its register
+definition also spells an eight-argument output. Together these exceed
+the constant price from three inputs. Exhausting the four unary and
+sixteen binary tables gives the stated size minima at the two smaller
+arities.
+
+Main executes the read assignment and the output return. Calls within
+expressions finish within the enclosing statement. Every nonconstant
+layout likewise executes the read assignment before its output statement
+or dispatch.
+
+On the constant run the main frame peaks at five bits (function site 4,
+scope reference 1 and statement position 0 or 1). The live environments
+peak at thirteen: four for main's function and parent, eight for the name
+`a` and one for its value. Returning removes the frame and main scope.
+At statement boundaries the byte buffer is empty. The input cursor and
+bit-read counter reach $n$ and $8n$, giving the formula. Every nonconstant
+main has the same initial frame and stores at least a scratch bit and a
+retained input bit in distinct locals after the read. It pays at least
+the same frame, environment and input-counter costs.

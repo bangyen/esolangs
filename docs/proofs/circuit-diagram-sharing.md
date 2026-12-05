@@ -216,3 +216,27 @@ supplying three rungs per parity after default H routing begins at eight.
 It reads 4.480 against the 4.4 threshold (4.476 before the transposes were retired); the language is exempt by its linear area ceiling, not by passing it. The former cap
 of ten mixed routing regimes and reported 4.758 before and after this change.
 These finite diagnostics are not the linearity proof above.
+
+## Best-case bounds
+
+For every $n\ge1$, returning any one input attains all three minima:
+$2n$ rectangle cells ($2n$ emitted characters), two generations and
+$n+1$ written bits. Its drawing has one row per input. The selected
+row is `-:` and every other row is a single dash.
+
+Every drawing has at least $n$ rows because each physical port starts
+its own row, including ignored inputs. The output colon needs a dash
+immediately to its left, forcing width at least two. The $n$ port
+characters, one colon and at least $n-1$ newlines also give the
+character floor.
+
+Each input port drives its own one-bit signal in generation zero.
+The direct layouts use separate horizontal wires. The routed layouts
+assign distinct signals to the physical ports and keep them separate
+at crossings. Even a zero bit counts as an arrival. The final quiet
+generation has no signals, so the signal component changes and its
+initial $n$ bits count. The stopped flag adds one more bit, and an
+active initial generation and a quiet final generation take at least
+two steps. On the direct wire the first generation prints the selected
+bit and clears the arrivals. The second halts, with no gate latch or
+clock state written.

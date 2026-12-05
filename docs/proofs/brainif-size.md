@@ -1,4 +1,6 @@
-# BrainIf source size at eighteen through twenty-five inputs
+# BrainIf residual DAG size at eighteen through twenty-five inputs
+
+The default generator also considers the [suffix-word layout](brainif-banks.md) from eight inputs.
 
 The upper layers have at most $2P-1$ nodes down through sixteen-row
 blocks, where $P=16384$. The eight-, four- and two-row layers add at
@@ -223,3 +225,39 @@ owners to the repeat supply. The sources measure 33,259,431,
 62,900,544 and 122,155,551 characters. Executing the native interpreter
 and reusing equal input continuations reproduces all three tables.
 Replay the upper bounds with `uv run python -m scripts.brainif.wide_pair_bound`.
+
+## Best-case bounds
+
+Constant one attains all three minima on every row: $28n+11$ characters,
+$2n+1$ executed lines and $6+\operatorname{bitlength}(2n+1)+
+\operatorname{bitlength}(n)$ written bits.
+
+Its first read is `if 0 input`. Each of the next $n-1$ reads has two
+lines: increment a 48, then read on 49. The final two lines increment
+a 48 and output on 49. Every line is visited regardless of its guard.
+Counting newlines gives the stated length. Constant zero keeps the same
+reader and adds the longer climb before printing.
+
+In the residual DAG, follow any root-to-output path. The read blocks
+are distinct along the path. They supply the same first read and later
+two-line reads. For OR with trailing ignored inputs, the first trailing
+read uses a fresh cell; moving right and reading on zero still takes at
+least two visited lines, and the two stored move guards and the read
+exceed the usual pair in characters. Every nonconstant path encounters
+at least one conditional jump at a split and executes an output. Thus it
+visits at least $2n+1$ lines. For source length, the two distinct output
+lines and a split jump together exceed the constant's final two lines.
+
+In the bank layout the selector, prefix and suffix likewise consume all
+$n$ inputs at distinct stages. Only the first suffix read replaces the
+usual pair with a list of rank-guarded reads. The list has at least two
+entries and execution visits every guard. The entry jump and final
+output supply the two other commands. The fixed output climb alone
+covers the source cost of both the displaced read pair and the constant
+output tail.
+
+Every layout therefore contains at least $2n+1$ lines. At halt the
+instruction cursor reaches the end, the input cursor reaches $n$, and
+reading even one ASCII digit writes a six-bit tape cell. Constant one
+uses that single cell throughout, never moves the pointer, and reaches
+exactly the stated cursor widths.

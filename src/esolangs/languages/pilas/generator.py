@@ -10,14 +10,22 @@ halves are opposite constants reads the rest, then prints its first input's
 byte, or 97 minus it. Adjacent zero-push/add identities are omitted.
 A symmetric table races a sum of its bits, then one equality test per
 count that prints that count's output (:func:`_counted`); it is shorter
-for every symmetric table from n=4.
+than the tree for every symmetric table from n=4.  The shared route
+(shared.py) holds the subtable id on line one's stack and merges points
+with equal children; all three race, the first of equal lengths kept.
 
 Size:
-    Worst 20 chars at n=1, 20T-22 otherwise; n=4 parity: 116 chars.
+    At most 20 chars at n=1, 20T-22 otherwise; n=4 parity: 101 chars.
+    A shared merge is ``:c-{w+1}`` plus its two literals, ``2m - m'`` a
+    level of ``m`` subtables with ``m'`` children: poly n on narrow
+    tables (mod3_narrow n=16: 557 chars against the tree's 1,157,788)
+    and about 0.4 of the tree on random tables from n=6.
     Root constants retain k bytes: 3n+13-2k+2b chars, 4n-2k+15+4b steps;
     6k+14+bl(3n+10)+bl(n) written bits at most, within 3n+24.
 
 Decisions:
+    The tree writes a repeated subtree once per place it is reached; the
+    shared route reaches it once by value instead of by position.
     Residues fold with ``+``, not ``~``: a moved value would land on line
     two's stack, where its ``{`` would pop it instead of its own 0.
 """
@@ -25,6 +33,7 @@ Decisions:
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.pilas.shared import shared_pilas
 from esolangs.runtime._program import Program
 
 #: Pushes 48, the byte ``'0'``.
@@ -48,10 +57,13 @@ def pilas(truth_table: str) -> str:
         )
         bump = "1+" if bit == "1" else ""
         return "," * keep + ",{}" * (n - keep) + _ZERO_BYTE + bump + ".\n0{0}"
-    tree = _tree(truth_table, n)
-    if (outputs := counted_outputs(truth_table, n)) is None:
-        return tree
-    return min(tree, _counted(outputs), key=len)
+    candidates = [_tree(truth_table, n)]
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        candidates.append(_counted(outputs))
+    if (shared := shared_pilas(truth_table)) is not None:
+        candidates.append(shared)
+    # min keeps the first of equal lengths: tree, then counted, then shared.
+    return min(candidates, key=len)
 
 
 def _number(k: int) -> str:

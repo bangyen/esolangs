@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from itertools import islice
 
 from tests.proofs._witnesses import _bitdeque_tokens, _bitdeque_worst
+from tests.support.witness_tables import uniform_word_cycle
 
 
 def _named_witnesses(n: int) -> tuple[str, ...]:
@@ -48,6 +49,13 @@ def _pointer_table(n: int) -> str:
     return "".join(blocks[0][i ^ mask] for i in range(1 << n))
 
 
+def cycle_table(n: int) -> str:
+    """Give each canonical word equal frequency, introducing fresh words on one."""
+    seen = uniform_word_cycle(n)
+    mask = sum(1 << i for i in range(n - 2, -1, -2))
+    return "".join(seen[row ^ mask] for row in range(len(seen)))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional cases in the order used for resource measurement."""
     width = 1 << n
@@ -55,7 +63,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tables += ("10" + "01" * (width // 2 - 1),)
     tables += _named_witnesses(n)
     size = ("", "10", "1101", "10110100", "1110110111001011")
-    if n >= 4:
+    if n >= 6:
+        tables += (cycle_table(n),)
+    elif n >= 4:
         tables += (_pointer_table(n),)
     if n == 3:
         tables += ("01001011",)

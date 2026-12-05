@@ -14,3 +14,34 @@ def test_every_row_dumps_its_answer(monkeypatch) -> None:
         # Copying instead of doubling: the index misses its rows.
         patch.setattr(generator, "_DOUBLE", "{!+!}*!")
         assert evaluate_generated("Emblema", "00010111") != "00010111"
+    _check_shared_route()
+
+
+def _check_shared_route() -> None:
+    """The shared route answers, its bounds are exact, and each test counts."""
+    import esolangs
+    from esolangs.languages.emblema.descriptor import PAIR
+    from esolangs.languages.emblema.shared import shared_bounds, shared_emblema
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow, parity
+
+    for table in (mod3_narrow(8), mod3_narrow(9), parity(10)):
+        template = esolangs.generate("Emblema", table)
+        layout = shared_emblema(table)
+        assert layout is not None
+        assert template.source == layout.source
+        assert evaluate_generated("Emblema", table) == table
+        assert shared_bounds(template.source) == measure("Emblema", table, written=True)
+    assert len(esolangs.generate("Emblema", mod3_narrow(16)).source) == 1402
+    # Positive control: the last level's first test removed, parity misanswers.
+    layout = shared_emblema(parity(6))
+    assert layout is not None
+    cut = layout.source.replace("+on", "+", 1)
+    answers = ""
+    for row in range(64):
+        source = cut
+        for k in range(6):
+            source = source.replace("$$", PAIR[row >> (5 - k) & 1], 1)
+        output = esolangs.run("Emblema", source).unwrap().output
+        answers += esolangs.read_answer("Emblema", output)
+    assert answers != parity(6)

@@ -7,18 +7,27 @@ halves agree above the leaves still reads its bit, as ``SS(SKK)X``: that
 reduces to ``S X (SKK X)``, whose two branches both reach ``X``, written
 once.  Output follows the last read: a constant over the last bits is the same
 skip over a leaf (``S(KK)(KK)`` for one bit; printing first was 3 chars, 7
-for two, shorter but wrote before the input was read).  A symmetric table
-instead races a tree that let-binds one node per level and set count
-(:func:`_counted`); it wins most profiles from n=8.
+for two, shorter but wrote before the input was read). Symmetric tables race
+shared levels at small arities. From eight inputs a list stores the outputs
+by set count and each input one takes its tail.  Every table also races
+:func:`_shared`: one term a level over the level's distinct subtables,
+whose state is a selector, so a narrow table pays per level, not per row.
 
 Size:
     Theta(T) text worst case, 7 chars a row on a table with no equal
     halves; n=4 parity: 89 chars, n=10 parity: 293 chars (7,163 as a tree).
+    The list costs 26n+74 chars; n=10 majority: 334 chars.  The shared
+    levels cost 55 chars a level plus their selector vectors: on a narrow
+    mod-3 counter (three subtables a level) 1,072 chars at n=8 (1,787 as a
+    tree), 1,630 at n=12 (28,667) and 2,202 at n=16 (458,747).  Their
+    state thunks are forced only at the leaves, so workspace can reach
+    T**2: speed is traded for size.
 """
 
 from collections.abc import Sequence
+from itertools import pairwise
 
-from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -35,8 +44,22 @@ _I: _Term = ("S", "K"), "K"  # S K K x -> x
 
 def kiss(truth_table: str) -> str:
     """Build a Kiss program printing ``truth_table[row]`` for the inputs."""
+    n = _validate_truth_table(truth_table)
+    best = _unshared(truth_table, n)
+    return _shared(truth_table, n, len(best)) or best
+
+
+def _unshared(truth_table: str, n: int) -> str:
+    """Return the tree, the counted levels or the profile list."""
+    outputs = counted_outputs(truth_table, n)
+    if n >= 8 and outputs is not None:
+        listed = _profile_list(outputs)
+        # Only parity and the two endpoint tests can save space by binding
+        # levels here. From 17 inputs their 33 chars per interior level lose too.
+        if n < 17 and len(set(pairwise(outputs))) <= 2:
+            return min(listed, _render(_counted(outputs)), key=len)
+        return listed
     ids = subtree_ids(truth_table)
-    n = len(ids) - 1
     parts: list[str] = []
     # A stack of nodes and closing text, emitted in order: O(T).
     work: list[tuple[int, int] | str] = [(0, 0)]
@@ -59,9 +82,102 @@ def kiss(truth_table: str) -> str:
             parts.append("S(")
             work += [")", (depth + 1, hi), ")(", (depth + 1, lo)]
     tree = "".join(parts)
-    if (outputs := counted_outputs(truth_table, n)) is not None:
+    if outputs is not None:
         return min(tree, _render(_counted(outputs)), key=len)
     return tree
+
+
+#: λr s. r (v s), for a vector v.
+_KS: _Term = "K", "S"
+_THEN: _Term = "S", (("S", _KS), "K")
+
+
+def _shared(truth_table: str, n: int, limit: int) -> str | None:
+    """Compose one term a level over its distinct subtables, if under ``limit``.
+
+    Level d's state is a selector over its w distinct subtables, and
+    ``R = λr s. S (r (A s)) (r (C s))`` reads a bit, where the vectors
+    ``A = λs. s A_1 .. A_w`` and ``C`` hold each subtable's child selectors.
+    ``R_n`` is the leaf vector.  The program is ``R_0 (R_1 (.. R_n)) I``:
+    ``R_d`` is spelled once, whatever the number of rows below it.  Sizes
+    are priced before any term is built, so wide tables cost O(T).
+    """
+    ids = subtree_ids(truth_table)
+    nodes = [list(dict.fromkeys(level)) for level in ids]
+    if n == 0 or len(nodes[0]) != 1:
+        return None
+    vectors: list[tuple[list[int], list[int]]] = []
+    length = 5 + _vector_length([7] * len(nodes[n]))  # (SKK) and R_n
+    for depth in range(n):
+        index = {node: j for j, node in enumerate(nodes[depth + 1])}
+        level = ids[depth + 1]
+        children = {
+            node: (index[level[2 * k]], index[level[2 * k + 1]])
+            for k, node in enumerate(ids[depth])
+        }
+        width = len(nodes[depth + 1])
+        halves = (
+            [children[node][0] for node in nodes[depth]],
+            [children[node][1] for node in nodes[depth]],
+        )
+        # R's fixed spelling around both vectors, and the parentheses around
+        # the composition it is applied to.
+        length += 55 + sum(
+            _vector_length([3 + _paren(_select_length(width, j)) for j in half])
+            for half in halves
+        )
+        if length >= limit:
+            return None
+        vectors.append(halves)
+    program: _Term = _vector([_LEAF_TERM[str(bit)] for bit in nodes[n]])
+    for depth in range(n - 1, -1, -1):
+        width = len(nodes[depth + 1])
+        zero, one = (
+            _vector([_select(width, j) for j in half]) for half in vectors[depth]
+        )
+        reader = ("S", ("K", ("S", _KS))), (_THEN, ("K", zero))
+        program = (("S", (("S", _KS), reader)), (_THEN, ("K", one))), program
+    source = _render((program, _I))
+    assert len(source) == length, (len(source), length)
+    return source
+
+
+def _paren(length: int) -> int:
+    """Return an argument's rendered length: compound arguments add two."""
+    return length if length == 1 else length + 2
+
+
+def _vector(items: Sequence[_Term]) -> _Term:
+    """λs. s x_1 .. x_k, spelled as bracket abstraction spells it."""
+    term: _Term = ("S", _I), ("K", items[0])
+    for item in items[1:]:
+        term = ("S", term), ("K", item)
+    return term
+
+
+def _vector_length(items: Sequence[int]) -> int:
+    """Rendered length of :func:`_vector`, given each ``(K x)``'s length."""
+    return 6 + items[0] + sum(3 + item for item in items[1:])
+
+
+def _select(width: int, j: int) -> _Term:
+    """λa_0 .. a_{width-1}. a_j: K once per argument skipped."""
+    rest = width - 1 - j
+    term: _Term = _I if rest == 0 else "K"
+    for _ in range(rest - 1):
+        term = ("S", ("K", "K")), term
+    for _ in range(j):
+        term = "K", term
+    return term
+
+
+def _select_length(width: int, j: int) -> int:
+    """Rendered length of :func:`_select`."""
+    rest = width - 1 - j
+    core = 3 if rest == 0 else 1 if rest == 1 else 7 * rest - 8
+    if j == 0:
+        return core
+    return core + 3 * j if core > 1 else 3 * j - 1
 
 
 def _abstract(name: str, term: _Term) -> _Term:
@@ -156,6 +272,23 @@ def _counted(outputs: str) -> _Term:
             body = body, node(piece)
         level = children(level)
     return body
+
+
+def _profile_list(outputs: str) -> str:
+    """Read once per input, advancing a Church pair only on one."""
+    # pair b p = λs.s b p; the final cell only needs to answer the head request.
+    data: _Term = "K", _LEAF[outputs[-1]][0]
+    for bit in reversed(outputs[:-1]):
+        data = ("S", (("S", _I), ("K", _LEAF[bit][0]))), ("K", data)
+    # step f x = S (f x) (f (tail x)); done x = x K K prints the head.
+    tail = _abstract("x", ("x", ("K", _I)))
+    step = _abstract("f", _abstract("x", (("S", ("f", "x")), ("f", (tail, "x")))))
+    done = _abstract("x", (("x", "K"), "K"))
+    # H0 r = done; H(i+1) r = r (Hi r). Spell the step once.
+    reader: _Term = "K", done
+    for _ in range(len(outputs) - 1):
+        reader = ("S", _I), reader
+    return _render(((reader, step), data))
 
 
 def kiss_request(request: GenerationRequest) -> Program:

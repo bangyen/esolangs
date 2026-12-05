@@ -57,7 +57,12 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
 
 
 def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
-    """Size is exactly ``13T/2 + 2n + 3`` for the positional lookup."""
+    """Size is exactly ``13T/2 + 2n + 3`` for the positional lookup.
+
+    A narrow table compiles the shared tag diagram instead from n=12.
+    """
+    _check_diagram_terms()
+    _check_diagram_at_n12()
     for n in (1, 2, 3, 4, 8):
         rows = 2**n
         size = 13 * rows // 2 + 2 * n + 3
@@ -146,3 +151,59 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: each command reads at most three bits."""
     t = 1 << n
     assert worst_commands("Bitwise Cyclic Tag", n) >= t / 3
+
+
+def _check_diagram_at_n12() -> None:
+    """Twice the tag productions plus one ``0`` each beats 13T/2."""
+    from esolangs.generation.tag_diagram import TagDiagram
+    from esolangs.languages.bitwise_cyclic_tag.tests import formulas
+    from tests.support.generator_support import measure_run
+    from tests.support.witness_tables import mod3_narrow
+
+    n = 12
+    table = mod3_narrow(n)
+    plan = TagDiagram(n, list(range(n)), table, boolean._INPUT)
+    template = esolangs.generate("Bitwise Cyclic Tag", table)
+    assert template.source == boolean._compiled(plan).source
+    assert len(template.source) < 13 * (1 << n) // 2 + 2 * n + 3
+    k = formulas.execution_terms(n, template.source)["K"]
+    for row in (0,):
+        bits = [row >> (n - 1 - i) & 1 for i in range(n)]
+        filled = esolangs.Language("Bitwise Cyclic Tag").instantiate(template, bits)
+        steps, _ = measure_run(BctMachine(filled.source, ScriptedIO()))
+        io = ScriptedIO()
+        run_bct(filled.source, io)
+        assert io.getvalue() == table[row]
+        assert steps <= k
+
+
+def _check_diagram_terms() -> None:
+    """K and W bound every row; the second table ignores its last input."""
+    from esolangs.generation.projection import essential_inputs, read_at
+    from esolangs.generation.tag_diagram import TagDiagram
+    from esolangs.languages.bitwise_cyclic_tag.tests import formulas
+    from tests.support.generator_support import measure_run
+    from tests.support.witness_tables import mod3_narrow
+
+    for table in (mod3_narrow(4), "".join(c + c for c in mod3_narrow(3))):
+        n = 4
+        used = essential_inputs(table, n)
+        plan = TagDiagram(n, used, read_at(table, used, n), boolean._INPUT)
+        source = boolean._compiled(plan).source
+        head, _, queue = source.partition(",")
+        worst = (0, 0)
+        for row in range(1 << n):
+            bits = iter(f"{row:0{n}b}")
+            program = (
+                head + "," + "".join(c if c in "01" else next(bits) for c in queue)
+            )
+            steps, written = measure_run(BctMachine(program, ScriptedIO()))
+            io = ScriptedIO()
+            run_bct(program, io)
+            assert io.getvalue() == table[row], row
+            worst = (max(worst[0], steps), max(worst[1], written.bits))
+        assert worst[0] <= formulas.execution_terms(n, source)["K"]
+        assert worst[1] <= formulas.workspace_terms(n, source)["W"]
+    plain = esolangs.generate("Bitwise Cyclic Tag", "0110").source
+    assert formulas.execution_terms(2, plain)["K"] == 0
+    assert formulas.workspace_terms(2, plain)["W"] == 0

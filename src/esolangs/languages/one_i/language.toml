@@ -7,7 +7,8 @@ admitted = 2026-10-15T13:25:54-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; a symmetric table compares the input sum with each change of its outputs by count"
+definitions = ["W = a straight-line program's most stack bits over every row, plus its frame and cursor"]
+qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; a symmetric table compares the input sum with each change of its outputs by count; where shorter, a straight line keeps the index of the current distinct subtable and steps it by comparisons each level"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 17 }
@@ -18,9 +19,6 @@ qualification = "a node pushes its two child functions and B? invokes one; essen
 "0110100110010110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 16 }
 "1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 42 }
 "11111110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 13 }
-
-[catalogue]
-sharing_exempt = "a deeper function literal needs a whole-stack roll to reuse"
 
 [ablations]
 archive_refs = [
@@ -92,7 +90,8 @@ exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: four a branch level, twelve in an arithmetic tail; F flags a straight-line program" }
+# The shared route is straight-line and shorter than the tree, so L is O(T).
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: four a branch level, twelve in an arithmetic tail; F flags a straight-line program" }
 
 [resource_evidence.workspace]
 # Two retained functions per level, a 17-bit constant tail, and one frame.
@@ -103,24 +102,29 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # constant frame needs three command bits; its stack is two bits larger
 # than the four-command-bit arithmetic tail. Small offset boundaries are explicit.
 cases = [
-    { through = 2, expression = "24" },
-    { through = 3, expression = "64" },
-    { through = 4, expression = "112" },
-    { expression = "2n²+34n-61+bl(2n-1)" },
+    { through = 2, expression = "max(24,W)" },
+    { through = 3, expression = "max(64,W)" },
+    { through = 4, expression = "max(112,W)" },
+    { expression = "max(2n²+34n-61+bl(2n-1),W)" },
 ]
-exact = true
+# W is a straight-line program's exact worst (proof_formulas).  The shared
+# route's stack holds O(w) numbers built by its own text, so W is O(T).
+source_terms = { names = ["W"], provider = "esolangs.languages.one_i.proof_formulas:workspace_terms" }
+exact = false
 arities = [2, 3, 4, 5, 6, 7, 8, 9]
 first = 2
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: default frame, stack and input position" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: default frame, stack and input position" }
 
 [resource_evidence.scaling]
+# Exhaustive at n=2..3.  A maximal tree has few distinct subtables, which
+# the shared route undercuts at n=6, so larger n only bound it.
 expression = "9T/2 - 6"
-exact = true
+exact = [2, 3]
 arities = [2, 3, 6]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
 
 [semantic_evidence]
 version = 1

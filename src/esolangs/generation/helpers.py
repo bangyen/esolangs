@@ -88,6 +88,30 @@ def subtree_ids(truth_table: str) -> tuple[tuple[int, ...], ...]:
     return tuple(ids)
 
 
+def subtable_levels(
+    truth_table: str,
+) -> tuple[list[list[tuple[int, int]]], list[int]]:
+    """Return each level's child pairs over the next level's distinct subtables.
+
+    Level d lists its distinct subtables in first-occurrence order (one at
+    the root); ``levels[d][j]`` is subtable j's (zero child, one child), as
+    indices into level d+1's list.  The second list is the bit of each
+    distinct row.  A program over it pays per distinct subtable, not per row.
+    """
+    ids = subtree_ids(truth_table)
+    nodes = [list(dict.fromkeys(level)) for level in ids]
+    levels = []
+    for depth in range(len(ids) - 1):
+        index = {node: j for j, node in enumerate(nodes[depth + 1])}
+        below = ids[depth + 1]
+        children = {
+            node: (index[below[2 * k]], index[below[2 * k + 1]])
+            for k, node in enumerate(ids[depth])
+        }
+        levels.append([children[node] for node in nodes[depth]])
+    return levels, nodes[-1]
+
+
 def subtree_slot(
     ids: Sequence[Sequence[int]], level: int, block: int, *, skip: bool
 ) -> tuple[int, int, tuple[int, int]]:
