@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- through fifteen-input witnesses."""
+"""Price shared routes above the thirteen- through sixteen-input witnesses."""
 
 from functools import cache
 from itertools import pairwise
@@ -17,7 +17,7 @@ def check_size_bound(n: int) -> int:
         len(_tile_body(f"{value:04b}").replace("><", "")) for value in range(16)
     )
     assert costs == (28, 66, 76, 59, 66, 35, 83, 66, 76, 83, 45, 76, 59, 66, 76, 28)
-    defects = 6 * n - 59
+    defects = 39 if n == 16 else 6 * n - 59
     loss = 7 * defects - 1
     source = 53 * (1 << n) // 2 - 21 - 7 * defects
 
@@ -30,9 +30,16 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
-    coarse = (14, 18, 24)[n - 13]
+    coarse = (14, 18, 24, 26)[n - 13]
     assert (loss - (96 - 7)) // 7 <= coarse
     assert _loose_shared_price(n, coarse + 2) < source
+
+    if n == 16:
+        assert _loose_shared_price(n, 32) == 1_675_340 < source
+        for minimum, budget in ((31, 34), (35, 37), (38, 38)):
+            palette = 6 + (loss - 7 * minimum) // 10
+            assert _shared_price(n, budget, palette, cap_repeats=budget == 38) < source
+        return source
 
     # Without higher marks every dirty parent has a dirty child.
     # Group the lower budgets at their greatest width and largest
@@ -82,6 +89,52 @@ def _loose_shared_price(n: int, width: int) -> int:
     return total
 
 
+def _repeat_price(
+    dirty_repeats: int, children: int, clean: int, first: int, double: int
+) -> int:
+    # Every pair can use a dirty rank once, except its unique self-pair.
+    # At least first // 2 double pairs precede any higher rank.
+    late = double - first // 2
+    late_limit = 2 * clean + late + bool(late) - 1
+    used = min(dirty_repeats, (children - first - 1) * late_limit)
+    full, part = divmod(used, late_limit)
+    cost = late_limit * full * (2 * children - 1 - full) // 2
+    cost += part * (children - 1 - full)
+    early_limit = 2 * clean + double + bool(double) - 1
+    remaining = dirty_repeats - used
+    if remaining > first * early_limit:
+        return -1
+    full, part = divmod(remaining, early_limit)
+    return (
+        cost
+        + early_limit * full * (2 * first - 1 - full) // 2
+        + part * (first - 1 - full)
+    )
+
+
+def _clean_price(
+    first: int, cap: int, repeats: int, clean_parents: int, double: int
+) -> int:
+    # The clean charge is linear before the low-reference floor rises,
+    # then quadratic with its peak at the clipped vertex.
+    minimum = max(0, clean_parents - 1)
+    allowance = 3 + 2 * double - clean_parents
+    if minimum > repeats:
+        return -1
+    cap = min(cap, allowance + repeats)
+    if first >= cap:
+        return -1
+    plateau = allowance + minimum
+    low_end = min(cap, plateau)
+    best = minimum * first + (repeats - minimum) * low_end if first < low_end else -1
+    high_start = max(first + 1, plateau)
+    if high_start <= cap:
+        b = max(high_start, min(cap, (repeats + allowance + first) // 2))
+        low = b - allowance
+        best = max(best, low * first + (repeats - low) * b)
+    return best
+
+
 @cache
 def _ranks(
     parent_count: int,
@@ -90,6 +143,8 @@ def _ranks(
     child_count: int,
     clean_children: int,
     dirty_refs: int,
+    *,
+    cap_repeats: bool,
 ) -> tuple[tuple[int, int], ...]:
     """Upper target charges indexed by the first clean child."""
     dirty_children = child_count - clean_children
@@ -117,21 +172,30 @@ def _ranks(
             second_cap, first_clean_parent + min(double, first_clean_parent) + 1
         )
     prices = []
-    for a in range(min(child_count - 1, 2 * double + 1) + 1):
-        if clean_children == 1:
-            prices.append((a, firsts + clean_repeats * a))
+    best = -1
+    for a in range(min(child_count - 1, 2 * double + 1), -1, -1):
+        charge = (
+            _repeat_price(dirty_repeats, child_count, clean_children, a, double)
+            if cap_repeats
+            else firsts - introductions
+        )
+        if charge < 0:
             continue
-        peak = -1
-        for b in range(a + 1, second_cap + 1):
-            low = max(0, clean_parents - 1, b - 3 - 2 * double + clean_parents)
-            if low <= clean_repeats:
-                peak = max(peak, firsts + low * a + (clean_repeats - low) * b)
-        if peak >= 0:
-            prices.append((a, peak))
+        clean_price = (
+            clean_repeats * a
+            if clean_children == 1
+            else _clean_price(a, second_cap, clean_repeats, clean_parents, double)
+        )
+        if clean_price >= 0 and charge + clean_price > best:
+            # At equal cost, the later rank allows taller next-band targets.
+            best = charge + clean_price
+            prices.append((a, introductions + best))
     return tuple(prices)
 
 
-def _shared_price(n: int, defects: int, h2_cap: int) -> int:
+def _shared_price(
+    n: int, defects: int, h2_cap: int, *, cap_repeats: bool = False
+) -> int:
     padding = defects + 5
     states = {(1, 0, defects, -1): 0}
     for depth in range(1, n - 1):
@@ -150,7 +214,13 @@ def _shared_price(n: int, defects: int, h2_cap: int) -> int:
                     ):
                         loss = remaining - (refs - distinct_dirty)
                         for child_first, charge in _ranks(
-                            parents, clean, first, children, child_clean, refs
+                            parents,
+                            clean,
+                            first,
+                            children,
+                            child_clean,
+                            refs,
+                            cap_repeats=cap_repeats,
                         ):
                             key = (children, child_clean, loss, child_first)
                             cost = fixed + charge * (children + padding)
