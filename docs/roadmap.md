@@ -5,10 +5,8 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## T log T resources
 
-Workspace is T log T in Collatz Multiverse, Flipscript, Tubes and
-2D-Reverse.
-Backstroke's scaling and Flipscript's execution are too.
-For each, ship a linear route or prove the log factor is forced.
+Backstroke's source scaling is T log T. Find a linear-size route or prove
+the log factor is forced.
 
 ## Constant folding exceptions
 

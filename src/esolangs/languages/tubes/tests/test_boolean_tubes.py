@@ -22,3 +22,21 @@ def test_the_diagram_shares_subtables() -> None:
     assert grid_area(str(program.source)) == 192
     assert evaluate_generated("Tubes", table) == table
     assert_analysis_complement("Tubes", "subtree_ids", "01")
+    _check_spatial_tree()
+
+
+def _check_spatial_tree() -> None:
+    from random import Random
+
+    from esolangs.languages.tubes.generator import _spatial_tree
+    from esolangs.languages.tubes.interpreter import run
+    from esolangs.runtime.io import ScriptedIO
+
+    n = 6
+    table = f"{Random(1847).getrandbits(1 << n):0{1 << n}b}"
+    source = _spatial_tree(table, n)
+    for row, bit in enumerate(table):
+        stdin = esolangs.encode_inputs("Tubes", list(map(int, f"{row:0{n}b}")))
+        io = ScriptedIO(stdin)
+        run(source, io)
+        assert io.getvalue() == bit

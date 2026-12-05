@@ -9,11 +9,14 @@ from esolangs.languages.collatz_multiverse.generator import (
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price the unhosted sixteen-mask constants and the direct address phase."""
+    """Price four-row lookup overhead and the upper bound from thirteen inputs."""
+    if n >= 16:
+        return {"F": 0, "G": 256 << n}
     needed = {48, *range(4, 61, 4), *(1 << j for j in range(n - 2))}
     lines = _cm_constants(needed)
     _cm_emit_address(lines, n, list(range(n)), n - 2, 1)
-    return {"F": len("\n".join(lines))}
+    overhead = len("\n".join(lines))
+    return {"F": overhead, "G": (33 << (n - 2)) + overhead + 112}
 
 
 def size_witness(n: int) -> str:

@@ -77,31 +77,31 @@ witnesses = "esolangs.languages.flipscript.tests.resource_witnesses:resource_tab
 [resource_evidence.execution]
 expression = "E"
 source_terms = { names = ["E"], provider = "esolangs.languages.flipscript.proof_formulas:execution_terms" }
-exact = true
+exact = [1, 2, 3, 6]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}; E counts the wide lookup passes above 62 inputs" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; E bounds the Gray scan above 62 inputs" }
 
 [resource_evidence.workspace]
 
 expression = "V+bl(R)+bl(2n)"
 source_terms = { names = ["V", "R"], provider = "esolangs.languages.flipscript.proof_formulas:workspace_terms" }
-exact = true
+exact = [1, 2, 3, 6]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}; V prices written registers, direction and decay counters" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}; V prices written registers and direction" }
 
 [resource_evidence.scaling]
-# Tagged groups attain the swept price beyond the direct address range.
+# The Gray scan gives an upper bound beyond the direct address range.
 expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.flipscript.tests.formulas:scaling_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} characters; F prices the direct or swept lookup from six inputs" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} characters; F prices the direct lookup or Gray scan from six inputs" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 144 }
