@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370–25,799 and 25,813–25,829 inputs.
+12,370–25,799 and 25,813–25,824 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -420,18 +420,22 @@ these arities gives a workspace floor of $F_2+62$, also covering
 larger layouts. At 25,858 even score 384 loses by two characters;
 the read-length increments above exclude two words back to 12,370.
 
-Four-word lookups attain the minimum at 25,830 through 25,858
+Four-word lookups attain the minimum at 25,813 through 25,858
 inputs. Let $F_4$ be the all-22 four-word initial image in bits,
 plus 31 for entry and the six retained reads, 34 for the live fetch
 addresses, and the final PC and input-cursor widths. Each row costs
 at least $F_4+s$, where $s=\sum_{i=1}^4(b(v_i)-5)$. Selecting the
-smallest listed literal attains this bound: it is at most 216, so its
-output addresses fit within the fetch peak. Eight or more words add
-at least four five-bit payload cells over the four-word layout,
-exceeding every premium in the table.
+smallest listed literal attains this bound: it is at most 424 in the exact-minimum table, so its
+output addresses fit within the fetch peak. Through 25,829 the eight-word
+floor is $F_4+82$ by direct pricing of the two all-22 layouts at each
+arity; larger layouts cost at least as much. From 25,830 onward the
+four extra five-bit payload cells alone exceed every listed premium.
 
 | Inputs | Minimum bits | Dictionary literals in table order |
 | --- | --- | --- |
+| 25,825–25,827 | $F_4+20$ | 974, 2956, 225, 773 |
+| 25,828 | $F_4+18$ | 480, 424, 797, 710 |
+| 25,829 | $F_4+17$ | 225, 472, 933, 710 |
 | 25,830–25,832 | $F_4+16$ | 225, 216, 974, 773 |
 | 25,833 | $F_4+14$ | 225, 112, 480, 710 |
 | 25,834–25,835 | $F_4+13$ | 241, 225, 462, 216 |
@@ -471,6 +475,33 @@ slice charge, less eleven if it first reached the slice on a one
 edge. Omitting all larger overlap charges still bounds the score.
 At 25,830 through 25,839 the winning thresholds from the same
 anchor are 585, 574, 570, 566, 555, 551, 547, 536, 532 and 528.
+
+At charges 17, 18 and 19 the maximum scores are 592, 597 and 603. For a
+fixed total charge, group the cheaper pairs by their mask of nonconstant
+two- and four-bit slices. Before joining a more expensive pair, bound
+each partner group by its maximum score minus the shared slice prices,
+discounting every shared price by eleven. This covers either order.
+The exact overlap comparison above then prices the surviving pairs.
+At 25,825 through 25,829 the winning thresholds are 612, 608,
+604, 593 and 589. The charge-19 maximum ties the tree at 25,827;
+the charge-20 witness scores 616.
+
+At 25,813 the four-word witness below scores 689 against a threshold
+of 688. Selecting the smallest literal at offset fifteen attains the
+listed peak. Each witness continues to win at larger arities in this
+interval by the read-length increments. The largest premium is 44,
+below the eight-word floor. One and two words already lose the length
+race, and the constant and tree workspace floors exceed these peaks.
+
+| First inputs | Upper bound | Peak bits | Literals in table order |
+| ---: | ---: | ---: | --- |
+| 25,813 | $F_4+44$ | 670,979 | 27341, 15229, 9914, 5710 |
+| 25,814 | $F_4+34$ | 670,992 | 9205, 26821, 398, 61606 |
+| 25,816 | $F_4+32$ | 671,036 | 486, 32421, 2436, 58986 |
+| 25,819 | $F_4+30$ | 671,103 | 5732, 3428, 7482, 742 |
+| 25,820 | $F_4+28$ | 671,124 | 1813, 21986, 901, 710 |
+| 25,822 | $F_4+24$ | 671,166 | 217, 53451, 974, 773 |
+| 25,823 | $F_4+23$ | 671,188 | 942, 121, 741, 59704 |
 
 Four-word lookups cannot win anywhere from 12,370 through 25,812.
 At six retained inputs the nonconstant slice counts from root to
