@@ -2,7 +2,12 @@
 
 from itertools import islice, product
 
-OMISSIONS = 1_188_214
+
+def counter_omissions(n: int) -> int:
+    """First even loss after the tree and weighted share ceilings cross."""
+    tree_minus_shared_base = 3 * (1 << n) // 4 - 24_190_965
+    return 2 * (tree_minus_shared_base // 44 + 1)
+
 
 # The omitted node counts are zero for two split pairs, one for a single
 # unsplit pair, two for opposite constants and three for a constant tile.
@@ -31,13 +36,14 @@ def counter_palettes() -> tuple[
     return height_three, height_four
 
 
-def weighted_counter() -> str:
-    """Give every height-six group a distinct singleton right half."""
+def weighted_counter(n: int) -> str:
+    """Give every height-six group a distinct dirty right half."""
+    omissions = counter_omissions(n)
     height_three, (clean, single, double, triple) = counter_palettes()
     pairs = len(clean) * len(single)
-    left_halves = [a + b for a, b in product(clean, repeat=2)]
-    left_halves.extend(tile + clean[0] for tile in (*double, *triple))
-    left_halves.extend(
+    pure = [a + b for a, b in product(clean, repeat=2)]
+    dirtier = [tile + clean[0] for tile in (*double, *triple)]
+    dirtier.extend(
         tile + height_three[0][0] + clean[0]
         for tile in (*height_three[4], *height_three[5])
     )
@@ -49,7 +55,27 @@ def weighted_counter() -> str:
         + 5 * len(height_three[5])
     )
     distinct = (a + b for a, b in product(single, repeat=2) if a != b)
-    left_halves.extend(islice(distinct, (OMISSIONS - spent) // 2))
+    dirtier.extend(islice(distinct, (omissions - spent) // 2))
+
+    if n == 27:
+        # All right halves differ. Overflow fits on the left after the
+        # complete clean palette, and is disjoint from the right halves.
+        dirty_halves = [a + b for a, b in product(single, clean)]
+        dirty_halves.extend(tile[16:] + tile[:16] for tile in dirty_halves[:])
+        dirty_halves.extend(dirtier)
+        groups = 1 << (n - 6)
+        overflow = len(dirty_halves) - groups
+        return "".join(
+            (
+                pure[i % len(pure)]
+                if i < groups - overflow
+                else dirty_halves[i + overflow]
+            )
+            + dirty_halves[i]
+            for i in range(groups)
+        )
+
+    left_halves = pure + dirtier
     return "".join(
         (left_halves[i] if i < len(left_halves) else left_halves[0])
         + (

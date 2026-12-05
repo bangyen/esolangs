@@ -198,10 +198,9 @@ def _shared_price(n: int, regular: int, equal: int, width: int) -> int:
 
 
 def _check_weighted_counter_bounds() -> None:
-    """Price a dirty h5 label at two omissions after the singleton palette."""
-    from .weighted_counter import OMISSIONS, counter_palettes
+    """Price two omissions per dirty h5 label past the singleton palette."""
+    from .weighted_counter import counter_omissions, counter_palettes
 
-    n = 26
     third, (clean, single, double, triple) = counter_palettes()
 
     def equal(blocks: tuple[str, ...]) -> int:
@@ -214,34 +213,27 @@ def _check_weighted_counter_bounds() -> None:
     assert tuple(map(len, (clean, single, double, triple))) == (256, 2048, 6656, 11776)
     assert tuple(map(equal, (clean, single, double, triple))) == (16, 0, 64, 0)
 
-    high = (1 << (n - 5)) - 1
     clean_five = len(clean) ** 2
-    regular = high + clean_five + len(clean) + sum(map(len, third[:4])) + 14
-    equal_regular = len(clean) + equal(clean) + sum(map(equal, third[:4])) + 2
     single_five = 2 * len(clean) * len(single)
-    assert regular + OMISSIONS + len(single) + 4 <= 26**5
+    equal_regular = len(clean) + equal(clean) + sum(map(equal, third[:4])) + 2
 
     # Every h5 beyond the singleton palette pays two loss units. One
     # representative per h5 covers each dirty h4, so add its excess
     # loss above two. At 20 chars per unit this leaves h4 credits of
     # 40, 40 and 20 for costs one, two and three, less equal-child savings.
-    base = _shared_price(n, regular, equal_regular, 5)
-    base += 20 * single_five + 40 * (len(single) + len(double)) - 18 * equal(double)
-    base += 20 * len(triple)
+    price_credit = (
+        20 * single_five + 40 * (len(single) + len(double)) - 18 * equal(double)
+    )
+    price_credit += 20 * len(triple)
     # A cost-four h3 is paid outright; a cost-five h3 also needs
     # at least one extra unit from its parent; higher costs net zero.
-    base += 40 * len(third[4]) - 18 * equal(third[4]) + 20 * len(third[5])
-    assert base == 108_077_243
-    # The sum of h4 excesses at equality is even. Sharing with odd
-    # loss forgoes at least 20 chars, via an unused loss unit or a credit.
+    price_credit += 40 * len(third[4]) - 18 * equal(third[4]) + 20 * len(third[5])
+    # A deficit smaller than 20 retains every positive credit and
+    # leaves even h4 excess. Optional equal cost-four states cost
+    # 18 chars but still contribute even excess. Odd loss wastes a unit.
     assert (len(triple) + 2 * len(third[4]) + 3 * len(third[5])) % 2 == 0
-    source = 131_841_498
-    assert base + 20 * (OMISSIONS - 2) == 131_841_483 < source
-    assert _tree_price(n, OMISSIONS) == source
-    assert 8 * (source - 145) + 1 == 1_054_730_825
 
-    # The counter takes every positive credit, and fills spare units
-    # two at a time using different singleton h4 children on each side.
+    expensive = len(third[4]) + len(third[5])
     used = (
         single_five
         + 2 * len(double)
@@ -249,11 +241,31 @@ def _check_weighted_counter_bounds() -> None:
         + 4 * len(third[4])
         + 5 * len(third[5])
     )
-    fill, spare = divmod(OMISSIONS - used, 2)
-    assert not spare
-    assert 0 <= fill <= len(single) * (len(single) - 1)
-    assert (
-        clean_five + len(double) + len(triple) + len(third[4]) + len(third[5]) + fill
-        <= single_five
-    )
-    assert base + 20 * OMISSIONS == 131_841_523 > source
+    cases = ((26, 131_841_498, 1_054_730_825), (27, 261_483_624, 2_091_867_833))
+    for n, source, workspace in cases:
+        omissions = counter_omissions(n)
+        groups = 1 << (n - 6)
+        high = 2 * groups - 1
+        regular = high + clean_five + len(clean) + sum(map(len, third[:4])) + 14
+        assert regular + omissions + len(single) + 4 <= 26**5
+        base = _shared_price(n, regular, equal_regular, 5) + price_credit
+        assert base == 5 * (1 << n) // 4 + 2 * n + 24_191_111
+        assert base + 20 * (omissions - 2) < source < base + 20 * omissions
+        assert _tree_price(n, omissions) == source
+        assert 8 * (source - 145) + 1 == workspace
+
+        # The counter takes every positive credit. Distinct ordered
+        # pairs of singleton h4 labels spend the spare loss two at a time.
+        fill, spare = divmod(omissions - used, 2)
+        assert not spare
+        assert 0 <= fill <= len(single) * (len(single) - 1)
+        dirtier = len(double) + len(triple) + expensive + fill
+        if n == 26:
+            assert clean_five + dirtier <= groups == single_five
+        else:
+            assert 0 < single_five + dirtier - groups < groups - clean_five
+        names = (
+            regular + single_five + dirtier + len(single) + len(double) + len(triple)
+        )
+        names += 2 * expensive + 4
+        assert 26**4 < names <= 26**5

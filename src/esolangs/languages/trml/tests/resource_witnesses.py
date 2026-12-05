@@ -22,10 +22,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Use a padded binary counter to vary split-pair orientations."""
     if n < 6:
         return ()
-    if n == 26:
+    if n in (26, 27):
         from .weighted_counter import weighted_counter
 
-        return (weighted_counter(),)
+        return (weighted_counter(n),)
     if n in _LARGE_COUNTER_LOSSES:
         return tuple(_large_counter(n, loss) for loss in _LARGE_COUNTER_LOSSES[n])
     height = counter_height(n)
