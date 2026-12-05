@@ -110,10 +110,19 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: C bootstrap layouts, B setup commands, R their tokens, W shared" }
 
 [resource_evidence.scaling]
-# The seeded corpus still attains the ceiling when parity takes the shared route.
+# The full m-input lookup costs 3*2^m+12m²+17m+12. Its seed
+# costs 6m+2^(m-1)+4, so each ignored input adds at most
+# 7m+2^(m-1)+6, below every full-lookup increment for k>=m.
+# Constants and one-input affine lookups also stay below the cap.
+# The seeded corpus attains it through n=8. Then equality of the
+# two floor(n/2)-bit fields, inverted by the extra odd input,
+# gives L=2^ceil(n/2) distinct residuals at depth ceil(n/2).
+# Each of the 2L scan bodies at that depth costs at least
+# 2L+n-ceil(n/2)+5. Even 4L² exceeds the cap at n=9 and n>=11,
+# and the full expression gives 4736 > 4454 at n=10.
 expression = "3T+12n²+17n+12"
 exact = true
-arities = [3, 4, 5]
+arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: nibble leaves" }

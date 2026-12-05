@@ -58,17 +58,22 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Through n=5 constants reach the case: row rules take at most
 # (n+3)T/2+4n+8 characters, 156 at n=5, and the 145-character tree
-# header never beats them there. From n=6, split every adjacent pair
-# and disperse their orientations to keep the shared route longer.
+# header never beats them there. From n=6, split adjacent pairs and
+# encode the group prefix in their orientations. This keeps the
+# shared program longer through n=21. The Boolean tests price the
+# distinct states from the padded counters. At n=22 every full-tree
+# table splits all pairs, bounding the number of height-h states by
+# min(2^(n-h),2^(2^(h-1))). Even pricing all of those as two-rule
+# states gives a shorter shared program, so the old ceiling is loose.
 cases = [
     { through = 5, expression = "148+2n" },
     { expression = "146+2T+2n" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 arities = [1, 2, 3, 4, 5, 6, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} for the largest emitted tree" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤21)" }
 
 [resource_evidence.workspace]
 # Every rewrite shortens the object, and the halt flag changes.
@@ -79,11 +84,11 @@ cases = [
     { through = 5, expression = "16n+25" },
     { expression = "16T+16n+9" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; initial object and halt flag" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; initial object and halt flag" }
 
 [audits]
 trick_prototype = 2026-11-27
