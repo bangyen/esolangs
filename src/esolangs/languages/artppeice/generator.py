@@ -19,6 +19,8 @@ for small tables, two queues naming ``P`` at the 0s and at the 1s.
 
 The weights are the essential inputs' binary place values, or 1 each with
 the table by popcount for a symmetric table; the shortest program ships.
+When the leading essential input's half is constant, that input instead
+prints the constant and halts, weighing 0: the half costs one block.
 
 Size:
     2 characters per counter word and per entry, about 110 per input:
@@ -30,7 +32,7 @@ Decisions:
     passes instead.
 """
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
@@ -46,13 +48,49 @@ def _name(i: int) -> str:
     return letters[i] if i < 26 else f"{letters[i % 26]}{i // 26}"
 
 
-def _log(lookup: WeightedLookup, *, split: bool) -> str:
-    """Emit ``lookup``; ``split`` keeps one table queue per digit."""
+def _lead(name: str, side: int, digit: str) -> list[str]:
+    """Print ``digit`` and halt when input ``name`` reads ``side``.
+
+    Fresh queues ``0`` and ``1`` stand in for the sink and counter while the
+    bit routes ``digit`` into one; quitting queue ``side`` prints it, and
+    dequeuing the other halts when it is empty.  The refill is the other
+    side, so later passes fall through.
+    """
+    return [
+        "-!- 0 has changed nick to X.",
+        "-!- 1 has changed nick to Y.",
+        "-!- 0 has joined. ()",
+        "-!- 1 has joined. ()",
+        f"<{name}> {digit}",
+        # Later passes must read the other side, or they print again.
+        f"<E> {1 - side}",
+        f"-!- {side} has quit.",
+        f"-!- {side} has joined. ()",
+        f"<{1 - side}>",
+        "-!- 0 has quit. ()",
+        "-!- 1 has quit. ()",
+        "-!- X has changed nick to 0.",
+        "-!- Y has changed nick to 1.",
+    ]
+
+
+def _log(
+    lookup: WeightedLookup,
+    *,
+    split: bool,
+    lead: tuple[int, int, str] | None = None,
+) -> str:
+    """Emit ``lookup``; ``split`` keeps one table queue per digit.
+
+    ``lead`` is ``(input, side, digit)``: that input reading ``side`` prints
+    ``digit`` before the lookup, so its weight is 0.
+    """
     n = len(lookup.weights)
     # Each pass replays O(n) setup lines; ceil(n/4) entries a pass keep the
     # steps O(T).
     copies = max(1, -(-n // 4))
-    weighted = [_name(i) for i, w in enumerate(lookup.weights) if w]
+    led = lead[0] if lead else -1
+    weighted = [_name(i) for i, w in enumerate(lookup.weights) if w or i == led]
     defaults = [] if split else ["D"] * copies
     lines = [
         "-!- 0 has joined. ()",
@@ -63,6 +101,8 @@ def _log(lookup: WeightedLookup, *, split: bool) -> str:
         lines.append(f"-!- {_name(i)} has joined.")
         if weight:
             lines += [f"<{_name(i)}> " + " ".join("0" * weight), "<E> 0"]
+        if lead and i == led:
+            lines += _lead(_name(i), lead[1], lead[2])
     lines.append("<E> P")
     if split:
         zeros = " ".join("P" if bit == "0" else "0" for bit in lookup.table)
@@ -96,12 +136,28 @@ def artppeice(truth_table: str) -> str:
     """Build an artppeice program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
-    candidates = [projected]
-    symmetric = symmetric_lookup(projected)
-    if symmetric is not None:
-        candidates.append(symmetric)
+    candidates: list[tuple[WeightedLookup, tuple[int, int, str] | None]] = []
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    table, half = projected.table, len(projected.table) // 2
+    constant = constant_span_test(table)
+    for side in range(2 if len(kept) >= 2 else 0):
+        if constant(side * half, (side + 1) * half):
+            weights = tuple(
+                0 if i == kept[0] else w for i, w in enumerate(projected.weights)
+            )
+            rest = WeightedLookup(weights, table[(1 - side) * half : (2 - side) * half])
+            candidates.append((rest, (kept[0], side, table[side * half])))
+    candidates.insert(0, (projected, None))
+    for lookup, lead in candidates[:]:
+        symmetric = symmetric_lookup(lookup)
+        if symmetric is not None:
+            candidates.append((symmetric, lead))
     return min(
-        (_log(lookup, split=split) for lookup in candidates for split in (False, True)),
+        (
+            _log(lookup, split=split, lead=lead)
+            for lookup, lead in candidates
+            for split in (False, True)
+        ),
         key=len,
     )
 
