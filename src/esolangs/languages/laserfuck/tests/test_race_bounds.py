@@ -47,6 +47,8 @@ def test_crossing_witnesses(n: int) -> None:
             if n >= 8:
                 assert steps == execution(n, source)
     assert max(sizes) == area(n, "")
+    if n == 9:
+        _check_shared_area_signature_threshold()
 
 
 def test_seven_input_tree_execution() -> None:
@@ -64,3 +66,17 @@ def test_seven_input_tree_execution() -> None:
         assert stream.getvalue() == table[-1] == "1"
         assert stream.reads == 7
         assert steps == execution(7, source) + 2 * (heading in (1, 2))
+
+
+def _check_shared_area_signature_threshold() -> None:
+    """Check the finite interval before the exponential slot bound takes over."""
+    for n in range(19, 42):
+        first = crossing(n)
+        group_bits = n // 2 + 2
+        groups = 1 << group_bits
+        for ones in (first - 1, first):
+            depth = (ones - 1).bit_length()
+            tail = n - depth
+            slots = 1 << (depth - group_bits - 1)
+            assert (slots - 1) * (tail - 1) >= group_bits
+            assert 6 * groups * (groups + 3) > race_areas(n, ones)[1]

@@ -31,9 +31,33 @@ def resource_tables(n: int) -> tuple[str, ...]:
             (3 * quarter, "1000"),
             (quarter // 2, "0010"),
         )
+    elif n == 9:
+        return (*witnesses, _distinct_defects(plain))
     else:
         return witnesses
     table = list(plain)
     for offset, tile in patches:
         table[offset : offset + len(tile)] = tile
     return (*witnesses, "".join(table))
+
+
+def _distinct_defects(table: str) -> str:
+    """Put distinct one-defect subtrees in seven bit-reversed groups."""
+    motifs = ("0010", "1011", "1110", "1000")
+    flip = str.maketrans("01", "10")
+    output = list(table)
+    group_size = len(table) // 8
+    for index in range(7):
+        group = int(f"{index:03b}"[::-1], 2)
+        subtree = motifs[index & 3]
+        for height in range(2, group_size.bit_length() - 1):
+            clean = parity(height)
+            if (index >> 2) ^ (height == 3):
+                clean = clean.translate(flip)
+            if (index >> (height - 2)) & 1:
+                subtree = clean + subtree
+            else:
+                subtree += clean
+        start = group * group_size
+        output[start : start + group_size] = subtree
+    return "".join(output)

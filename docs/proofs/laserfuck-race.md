@@ -2,8 +2,8 @@
 
 Let $n$ be the number of inputs, $T=2^n$, $s$ the number of positive rows
 and $w=12n+32$. Through four inputs the full parity tree attains the area maximum.
-From seven inputs the generator chooses the smaller grid area of the pruned
-tree and the weighted lookup. Constants use a separate three-row reader.
+From seven inputs the generator races the pruned tree, weighted lookup
+and shared layout. Constants use a separate three-row reader.
 
 ## Source area
 
@@ -100,7 +100,7 @@ cleanup the rest. Since $s-p\le T-S$, its area is at most
 $B(s)=3(11T+52n+4-s)$, attained at full support. The row-count shortcut
 skips a tree only when its leaf runs alone already cost the lookup's area.
 
-Hence the largest public area at each such $s$ is $\min(A(s),B(s))$.
+Before the shared route, the maximum at each such $s$ is $\min(A(s),B(s))$.
 The tree bound increases and the lookup bound decreases. At $s=1$ the
 tree wins and at $s=T/2$ the lookup wins for every $n\ge7$. Denser tables
 cost at most $B(T/2)$ and constants at most $3(n+10)$. Let $c$ be the
@@ -113,6 +113,42 @@ row ends at a leaf and has length at least $w-2n-1>5w/6$. Its total length
 therefore exceeds five sixths of the area, whereas the three-row lookup
 uses at most two thirds of its area plus four characters. No full-support
 table with fewer than $c$ positives can ship the lookup.
+
+### Keeping the crossing after sharing
+
+The Gray suffix witness attains the ceiling at seven and eight inputs.
+From nine to eighteen, the diverse spread witness mixes the sibling
+prefix indices into their suffixes. Set the suffix parity to the prefix
+parity plus $n$ modulo two, and keep the all-ones row. At a split, equal
+relative prefixes would require opposite suffix parities, so the
+same full-width tree and full-support lookup still race. The common
+crossing area is attained at $c$ throughout this range.
+
+For $n\ge19$, make $d=\lfloor n/2\rfloor+2$ and group prefixes by their
+first $d$ bits. All odd $k$-bit prefix indices are present in the spread
+table. Thus every group has $2^{k-d-1}$ guaranteed slots. Encode its
+$d$-bit group number in successive odd slots, using $n-k-1$ suffix
+bits per slot and leaving one parity bit. Reserve the last slot so
+the all-ones row stays positive. This gives $Q=2^d$ distinct subtables
+at depth $d$ and preserves the crossing tree and lookup.
+
+The shared layout must have width at least $Q$ states. At the stage
+entering depth $d$, each child index $j=0,\ldots,Q-1$ occurs in a
+dispatch. From the low region its one-way move costs at least $4+2j$.
+From the high region it costs at least $2Q+2-2j$. Either sum is at
+least $Q(Q+3)$. The round trips and three rows charge at least
+$6Q(Q+3)$ cells, exceeding the lookup ceiling $33T+156n+12$.
+
+The slot and size inequalities are checked for both $c-1$ and $c$
+through $n=41$. From $n=42$, $A(c)\le w(n+2)c$ and
+$B(c)>31T$ give $c\ge T/n^2$. Either candidate has at least
+$T/(2n^2)$ positives. Thus $k\ge n-1-2\log_2 n$ and a group has
+at least $2^{\lceil n/2\rceil-4}/n^2\ge n$ slots. The last
+inequality holds at $42$ and $43$, and is preserved by doubling
+the numerator every two inputs. The suffix has at least two bits:
+at $s=T/4$, $A(s)=3wT/4$ already exceeds $B(s)$. There are enough
+slots even at one digit bit per suffix. The witnesses attain the
+larger of the two crossing areas.
 
 ## Steps
 

@@ -6,6 +6,11 @@ from tests.proofs.deep.execution import _dense
 from tests.support.witness_tables import parity as _parity
 
 
+def _spread_prefix(index: int, depth: int) -> int:
+    reversed_bits = int(f"{index:0{depth}b}"[::-1], 2)
+    return ((1 << depth) - 1) ^ reversed_bits
+
+
 def spread_table(
     n: int, ones: int, *, merge_pair: bool = False, gray_suffix: bool = False
 ) -> str:
@@ -14,8 +19,7 @@ def spread_table(
     tail = n - depth
     rows = ["0"] * (1 << n)
     for index in range(ones):
-        reverse = int(f"{index:0{depth}b}"[::-1], 2)
-        prefix = ((1 << depth) - 1) ^ reverse
+        prefix = _spread_prefix(index, depth)
         suffix = ((1 << tail) - 1) ^ ((prefix.bit_count() ^ depth) & 1)
         if gray_suffix and index:
             suffix = (prefix ^ (prefix >> 1)) & ((1 << tail) - 1)
@@ -24,6 +28,32 @@ def spread_table(
             # Put the last two sibling prefixes under one parent one level deeper.
             row ^= (1 << tail) | (1 << (tail - 1))
         rows[row] = "1"
+    return "".join(rows)
+
+
+def diverse_spread_table(n: int, ones: int) -> str:
+    """Keep the full spread tree while making the shared bands wider."""
+    depth = (ones - 1).bit_length()
+    tail = n - depth
+    mask = (1 << tail) - 1
+    group_bits = depth - (n // 2 + 2)
+    rows = ["0"] * (1 << n)
+    for index in range(ones):
+        prefix = _spread_prefix(index, depth)
+        if n < 19:
+            # Mix neighbouring sibling pairs, retaining different suffixes.
+            pair = prefix >> 1
+            digits = 3 * pair ^ (pair >> (tail - 1))
+            digit = digits >> ((prefix & 1) * (tail - 1))
+        else:
+            # Each group encodes its own index across its odd prefix slots.
+            group = prefix >> group_bits
+            slot = (prefix & ((1 << group_bits) - 1)) >> 1
+            digit = group >> (slot * (tail - 1))
+        suffix = (digit << 1) & mask
+        # Opposite prefix parities must still give different suffixes.
+        suffix |= (suffix.bit_count() ^ prefix.bit_count() ^ n) & 1
+        rows[(prefix << tail) | (suffix if index else mask)] = "1"
     return "".join(rows)
 
 
@@ -60,6 +90,8 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
     rows += (spread_table(n, first - 1), spread_table(n, first))
     if n in (7, 8):
         rows += (spread_table(n, first, gray_suffix=True),)
+    elif n >= 9:
+        rows += (diverse_spread_table(n, first),)
     if n == 7:
         rows += (spread_table(n, first, merge_pair=True),)
     return rows

@@ -125,6 +125,21 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # distinct. Then 10 occurs six times among the children, the other
 # three twice each. Index 10 is at most 1 because the first tile
 # contains it. The target sum is at most 16, cutting at least 182.
+# At n=9 a tree beating 13498 loses less than 49. With at most five
+# defects the shared width is at most seven and the shared ceiling
+# is 11803. With six defects all cost seven, so height two has at
+# most six states: parity's two plus the four cheap defective motifs.
+# At an eight-to-eight transition exactly six parents are defective.
+# They each name one distinct defect child and one parity child.
+# The first parity index is at most 1. If the second is b>=2, at
+# least b-2 defective parents use the earlier index before b appears.
+# The child sum is then at most 28+1+b+(b-2)+(8-b)b <= 52.
+# With one or both widths capped at seven the usual child sum applies.
+# For widths 7/8 the stage ceiling matrix is ((2149,2345),(2706,2344)).
+# Maximize over the four middle widths bounded by seven or eight.
+# The total with the generic last-stage charge is 13526. The four
+# possible two-row states send four
+# targets to index 1, not seven, cutting at least 39 to 13487.
 cases = [
     { through = 1, expression = "37" },
     { through = 2, expression = "85" },
@@ -132,10 +147,11 @@ cases = [
     { through = 6, expression = "1661" },
     { through = 7, expression = "3350" },
     { through = 8, expression = "6728" },
+    { through = 9, expression = "13498" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
