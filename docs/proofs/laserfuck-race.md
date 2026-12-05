@@ -1,7 +1,7 @@
 # LaserFuck default bounds
 
 Let $n$ be the number of inputs, $T=2^n$, $s$ the number of positive rows
-and $w=12n+32$. Through six inputs the full parity tree attains the maxima.
+and $w=12n+32$. Through four inputs the full parity tree attains the area maximum.
 From seven inputs the generator chooses the smaller grid area of the pruned
 tree and the weighted lookup. Constants use a separate three-row reader.
 
@@ -12,8 +12,41 @@ bit advances four columns on zero or three on one, then contributes two or
 three columns respectively to leaf cleanup. A skipped bit contributes four
 columns in total. Output and halt add one or two columns. Thus the width
 is at most $w$, attained on a fully tested path to a one. Each surviving
-test adds one row. Through six inputs parity attains $w\max(3,T)$ cells,
-including the startup funnel.
+test adds one row. Through four inputs parity attains $w\max(3,T)$ cells,
+including the startup funnel. At six inputs this is a ceiling.
+
+### Five inputs
+
+Any tree with at most 30 rows costs at most $30w=2760$ cells. The
+32-row trees are parity and its complement: a complete bottom test is
+01 or 10, and at every higher node the two complete children must differ.
+Both share to 2049 cells. A 31-row tree loses exactly one bottom test,
+since skipping at height $h$ loses at least $2^{h-1}$ tests. Its clean
+subtrees are parity orientations and its single defective subtree at each
+depth is distinct from them.
+
+The shared layout for a 31-row tree has state counts 1, 2, 3, 3, 3.
+The clean child of the root introduces both orientations by depth two.
+The two regions start at addresses 3 and 11. A stage with $m$ states at
+base $b$ uses 59 reader and exit columns and $2b+6m-7$ pointer moves.
+A nonfinal stage uses $42m$ dispatch columns before accounting for the
+index displacement. Add four times the sum of the child indices minus
+$m(m-1)$ on a low-to-high stage, and subtract it on a high-to-low stage.
+The root adjustment is 4. The second stage uses all indices 0, 1, 2
+among four children, so its adjustment is at most −4. In the next two
+stages the clean states each send one transition to each clean child,
+and the defect sends one to a clean child and one to the next defect.
+The adjustment is at most 8. The last stage uses at most 96 dispatch
+columns: six tests cost four each, with a surcharge of 21, 17 or 13
+per answer write according to its starting cell. Each clean state
+writes once and the defect at most twice. Assigning the defect the
+most expensive cell gives the ceiling.
+
+The prefix costs 10 columns, the stages at most 110, 166, 210, 226
+and 172, and cleanup at most 25. The three-row shared layout thus costs
+at most $3\cdot919=2757$ cells. A parity block of 16 rows followed by
+a parity block of 8 rows and `00010010` loses two bottom tests and
+ships the 2760-cell tree.
 
 For $1\le s\le T/2$, put $k=\lceil\log_2 s\rceil$. At depth $d$ each
 surviving test needs a positive row in its own disjoint subtable. There

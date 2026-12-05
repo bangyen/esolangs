@@ -38,6 +38,9 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
         return None
     width = 1 << n
     rows = (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
+    if n == 5:
+        # Two collapsed pairs under one eight-row subtree. All other tests survive.
+        rows += (_parity(4) + _parity(3) + "00010010", _parity(n)[::-1])
     if n < 7:
         return rows
     first = crossing(n)
