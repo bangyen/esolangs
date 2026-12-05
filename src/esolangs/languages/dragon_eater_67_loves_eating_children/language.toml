@@ -140,16 +140,26 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # most seven times and a clean child at most ten because at least
 # six height-three parents choose a defective child. This saves
 # another six characters, leaving at most 1510.
+# An eight-input tree above 2930 loses at most 19. At h3 a skip
+# retains at most 26 plus four syntax characters versus 70 for
+# a full branch; constant bodies are shorter. Neither can fit.
+# The tests price the possible h2 palettes using embedded costs
+# (a standalone h2 may trim its final climb). A distinct h3 is
+# a distinct ordered pair of h2 tiles. Every such state occurs
+# in the representative h4 pairs; repeated dirty h3 references
+# spend at least one additional loss each. Count first references
+# and cap expensive index multiplicities by the loss budget.
 cases = [
     { through = 1, expression = "25" },
     { through = 4, expression = "11T+19n-18" },
     { through = 5, expression = "428" },
     { through = 6, expression = "798" },
     { through = 7, expression = "1515" },
+    { through = 8, expression = "2930" },
     { expression = "11T+19n-18" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤7)" }

@@ -28,7 +28,7 @@
   "cyclic_tag": "linear: worst 3T + 2n + 1 (n=1..4), T+2^floor((n+2)/3)*(2^floor((n+2)/3)+1)/2+3*2^floor((n+2)/3)+3*2^(n-floor((n+2)/3))+2n+5 (n\u22655) characters: weighted padding, then blocks",
   "decleq": "linear: worst 108 (n=1), 148 (n=2), 196 (n=3), 269 (n=4), D (n\u22655) characters",
   "dimensional": "linear: at most 2T + 20n + 42 (n=1..10), 3T (n\u226511) characters",
-  "dragon_eater_67_loves_eating_children": "linear: at most 25 (n=1), 11T+19n-18 (n=2..4), 428 (n=5), 798 (n=6), 1515 (n=7), 11T+19n-18 (n\u22658) characters (exact n\u22647)",
+  "dragon_eater_67_loves_eating_children": "linear: at most 25 (n=1), 11T+19n-18 (n=2..4), 428 (n=5), 798 (n=6), 1515 (n=7), 2930 (n=8), 11T+19n-18 (n\u22659) characters (exact n\u22647)",
   "egl": "linear: worst 3T+25n+digits(T)+8 (n=1..3), 2T+2^\u230a(n+3)/2\u230b+5\u00b72^(n-\u230a(n+3)/2\u230b)+25n+digits(2^\u230a(n+3)/2\u230b)+digits(3\u00b72^(n-\u230a(n+3)/2\u230b))+1 (n\u22654) characters: T-1 painted ones",
   "emblema": "linear: worst 3T+5n+21+min(T,3n+1) characters: 5 an input, then the rows",
   "eval": "linear: worst 2T+7n (n=4..5), 7T/4+9n+1 (n\u22656) characters, unwrapped",

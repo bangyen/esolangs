@@ -38,4 +38,21 @@ def resource_tables(n: int) -> tuple[str, ...]:
                     subtree += other
             tiles.append(subtree)
         return (*witnesses, "".join(tiles))
+    if n == 8:
+        return (*witnesses, _eight_input_size())
     return witnesses
+
+
+def _eight_input_size() -> str:
+    """Use both cheap doubles and repeat a singleton with its other companion."""
+    p, q = "1000", "0010"
+    x, y, z = "1011", "1110", "1001"
+    first, second = q + p, p + q
+    motifs = [z + p, p + z, x + y, y + x]
+    for clean in (p, q):
+        if clean == q:
+            motifs.append(z + q)
+        motifs.extend(pair for tile in (x, y) for pair in (tile + clean, clean + tile))
+    groups = [motif + (first if i < 7 else second) for i, motif in enumerate(motifs)]
+    groups.extend((motifs[-1] + first, first + second, second + first))
+    return "".join(groups)

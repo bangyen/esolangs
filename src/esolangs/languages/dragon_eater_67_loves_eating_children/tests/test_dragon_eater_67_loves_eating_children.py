@@ -96,6 +96,7 @@ def test_generated_programs_answer_every_table(n: int) -> None:
             assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
 
 
+@pytest.mark.medium
 def test_a_swapped_node_answers_wrong() -> None:
     """Positive control: exchanging a node's branches flips its rows."""
     language = esolangs.Language(NAME)
@@ -111,6 +112,9 @@ def test_a_swapped_node_answers_wrong() -> None:
         wrong += esolangs.read_answer(NAME, _dump(mutant)) != expected
     assert wrong
     _check_shared_route()
+    from .size_certificate import check_eight_input_size_ceiling
+
+    check_eight_input_size_ceiling()
 
 
 def _check_shared_route() -> None:
