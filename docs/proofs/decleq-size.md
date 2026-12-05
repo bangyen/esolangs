@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370–25,809 and 25,813–25,829 inputs.
+12,370–25,805 and 25,813–25,829 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -571,7 +571,7 @@ the listed arity through 25,812. The peak is measured at its first win.
 | 25,798 | 9 | 670,681 | 27, 249, 29, 28, 113, 98, 51, 35 |
 | 25,801 | 8 | 670,749 | 98, 216, 28, 57, 29, 26, 81, 27 |
 | 25,804 | 7 | 670,817 | 29, 115, 27, 28, 52, 114, 81, 26 |
-| 25,807 | 6 | 670,885 | 28, 26, 29, 106, 23, 36, 52, 89 |
+| 25,806 | 6 | 670,862 | 26, 89, 24, 29, 28, 27, 98, 113 |
 | 25,810 | 5 | 670,953 | 52, 28, 23, 106, 26, 29, 27, 89 |
 
 **The minimum is $F_8+5$ from 25,810 through 25,812.** To exclude
@@ -597,6 +597,20 @@ was on a zero edge. The largest surviving ceiling is 717. All tables
 with charge at most four therefore miss the threshold of 729 at
 25,812 and the higher thresholds at smaller arities. The final witness
 scores 742 and uses exactly five extra bits.
+
+**The minimum is $F_8+6$ from 25,806 through 25,809.** At five
+extra literal bits the maximum score is 743. Use the same half
+groups at total charge five. A constant half leaves at most one bit
+for its partner, whose standalone score is at most 356. For two
+nonconstant halves, add 19 to the zero-half score and the maximum
+one-half score in the partner group. Deduct the shared mask charges
+and zero-edge discounts above. Retain sums of at least 743, replace
+the partner maximum by each actual one-half score, and apply the
+same cutoff. Pricing the full tables for the 3,016,008 surviving
+ordered pairs gives maximum 743, attained by
+81, 90, 28, 29, 53, 26, 23, 27. The threshold is already 748
+at 25,809. The six-bit witness scores 770 against a threshold of
+767 at 25,806 and wins through 25,809.
 
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
