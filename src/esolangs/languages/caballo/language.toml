@@ -7,7 +7,7 @@ admitted = 2026-10-15T02:01:50-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested"
+qualification = "the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 18 }, source_units = 17 }
@@ -18,9 +18,6 @@ qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and
 "0110100110010110" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 60, "3" = 56, "4" = 60, "5" = 56, "6" = 50, "7" = 54, "8" = 60, "9" = 56, "10" = 50, "11" = 54, "12" = 50, "13" = 54, "14" = 60, "15" = 56 }, source_units = 132 }
 "1101001101101101" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 51, "3" = 46, "4" = 51, "5" = 51, "6" = 46, "7" = 46, "8" = 64, "9" = 59, "10" = 53, "11" = 58, "12" = 39, "13" = 39, "14" = 50, "15" = 45 }, source_units = 97 }
 "11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 20 }, source_units = 19 }
-
-[catalogue]
-sharing_exempt = "no names or jumps: code runs once per place it is written"
 
 [audits]
 trick_prototype = 2026-11-01
@@ -79,34 +76,41 @@ construction = "esolangs.languages.caballo.generator:caballo_request"
 witnesses = "esolangs.languages.caballo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "n^2 + 12n + 6"
+# E: a shared program's exact worst, rows run in lockstep and merged
+# as each level pops its input (shared.py:shared_bounds).
+expression = "max(n^2 + 12n + 6,E)"
+source_terms = { names = ["E"], provider = "esolangs.languages.caballo.proof_formulas:execution_terms" }
 exact = true
 arities = [3, 6]
 first = 3
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a skipped dp chain, 2 a level" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a dp chain; E shared" }
 
 [resource_evidence.workspace]
 # The deepest path retains n+1 sums and n+2 sequences.
 # Inverse parity keeps the final split's first result while evaluating
 # the zero selector. At n=4 its first branch ID crosses an extra bit.
 cases = [
-    { through = 1, expression = "151" },
-    { through = 2, expression = "218" },
-    { through = 3, expression = "296" },
-    { through = 4, expression = "383" },
-    { expression = "(7n^2+123n)/2+80" },
+    { through = 1, expression = "max(151,W)" },
+    { through = 2, expression = "max(218,W)" },
+    { through = 3, expression = "max(296,W)" },
+    { through = 4, expression = "max(383,W)" },
+    { expression = "max((7n^2+123n)/2+80,W)" },
 ]
+# W: a shared program's exact peak (shared.py:shared_bounds).
+source_terms = { names = ["W"], provider = "esolangs.languages.caballo.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; nested frames and saved sums" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; nested frames, W shared" }
 
 [resource_evidence.scaling]
+# From n = 5 parity takes the shared route (237 against 265 chars), so
+# the formula only bounds there.
 expression = "33T/4 + n - 4"
 exact = true
-arities = [2, 3, 6]
+arities = [2, 3, 4]
 first = 2
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: parity" }

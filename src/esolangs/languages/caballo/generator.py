@@ -16,15 +16,19 @@ agree pops its input untested.
 
 Size:
     33T/4 + n - 4 chars at most for n>=2 (parity); n=10 and: 38 chars, n=10 random
-    1847: 5,541 chars.
+    1847: 5,541 chars.  Where shorter, a shared route (:mod:`.shared`)
+    replaces the tree: n=6 parity 288 chars against 530, mod3_narrow n=16
+    1,131 against 409,608.
 
 Decisions:
-    Repeated subtrees are not shared: Caballo has no names or jumps, so code
-    runs once per place it is written.
+    The tree repeats equal subtrees: Caballo has no names or jumps.  The
+    shared route instead keeps the subtable's index on the stack and sums
+    a filter per subtable.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.caballo.shared import shared_caballo
 from esolangs.runtime._program import Program
 
 
@@ -77,5 +81,7 @@ def _tree(truth_table: str, n: int) -> str:
 
 
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return caballo(request.table)
+    """Emit the shorter of the tree and the shared route (:mod:`.shared`)."""
+    tree = caballo(request.table)
+    shared = shared_caballo(request.table)
+    return shared if shared is not None and len(shared) < len(tree) else tree
