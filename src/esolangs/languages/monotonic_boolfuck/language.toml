@@ -147,18 +147,28 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # singleton defects. The first-occurrence count above bounds its
 # child sum by 44+12b-b² <= 80. Maximizing over the sixteen 9/10
 # width cases (with the final child sum <=4) gives at most 26582.
+# At n=11,12 the witnesses lose 12 and 15 cheap tiles. To beat them
+# the loss budgets are 83 and 104. Bound the shared bands by a
+# recurrence on their widths. At a transition with m parents and u
+# children, let c and e be the clean parent and child counts.
+# Defective references q are at most the number D of defects, by
+# disjoint representatives of distinct parents. Of those parents
+# q-m+c are double. The first clean index is at most twice that
+# count plus one. Before the second clean index b, earlier
+# singletons contribute at least b-2-2(q-m+c) low references.
+# Clean parents add c more. Price duplicate clean references by
+# these limits, and duplicate defect references at index u-1.
+# At height two there are at most six cheap states plus one per
+# ten surplus loss characters. The recurrence certifies shared
+# ceilings 54105 and 107500, below the emitted trees.
 cases = [
     { through = 2, expression = "48n-11" },
     { through = 5, expression = "53T/2-28" },
-    { through = 6, expression = "1661" },
-    { through = 7, expression = "3350" },
-    { through = 8, expression = "6728" },
-    { through = 9, expression = "13498" },
-    { through = 10, expression = "27052" },
+    { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

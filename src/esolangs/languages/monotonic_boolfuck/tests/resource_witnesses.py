@@ -31,7 +31,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
             (3 * quarter, "1000"),
             (quarter // 2, "0010"),
         )
-    elif n in (9, 10):
+    elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
     else:
         return witnesses
@@ -46,9 +46,11 @@ def _distinct_defects(table: str, n: int) -> str:
     motifs = ("0010", "1011", "1110", "1000")
     flip = str.maketrans("01", "10")
     output = list(table)
-    depth = n - 6
-    group_size = 1 << 6
-    for index in range(2 * depth + 1):
+    height = 6 if n <= 10 else 7
+    depth = n - height
+    group_size = 1 << height
+    defects = 2 * depth + 1 if n <= 10 else 3 * depth
+    for index in range(defects):
         group = int(f"{index:0{depth}b}"[::-1], 2)
         subtree = motifs[index & 3]
         for height in range(2, group_size.bit_length() - 1):
