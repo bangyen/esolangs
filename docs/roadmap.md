@@ -3,11 +3,6 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## T log T resources
-
-Backstroke's source scaling is T log T. Find a linear-size route or prove
-the log factor is forced.
-
 ## Constant folding exceptions
 
 Ten generators fold a constant span only locally (`folding_constant_local`).
