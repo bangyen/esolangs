@@ -9,6 +9,8 @@ half, so those reads' ``2**k`` pops leave the program.
 Size:
     About 1.1 bytes per row, O(T), against 32.5 for a decision tree; n=10
     and: 454 chars, n=10 random 1847: 1,360 chars. Constants: 2n + 10/28 chars.
+    Where shorter, a shared route (:mod:`.shared`) replaces the lookup:
+    n=10 parity 901 chars against 1,360, mod3_narrow n=16 2,100 against 67,694.
 
 Decisions:
     Run loops: no saving on seeded random tables at n=6/7 (runs fall short
@@ -22,6 +24,7 @@ from itertools import groupby
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.unsquare.shared import shared_unsquare
 from esolangs.runtime._program import Program
 
 
@@ -99,5 +102,7 @@ def unsquare(truth_table: str) -> str:
 
 
 def unsquare_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return unsquare(request.table)
+    """Emit the shorter of the lookup and the shared route (:mod:`.shared`)."""
+    lookup = unsquare(request.table)
+    shared = shared_unsquare(request.table)
+    return shared if shared is not None and len(shared) < len(lookup) else lookup

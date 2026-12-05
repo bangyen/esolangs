@@ -5,16 +5,16 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Sharing exemptions past n=8
 
-9 generators state a `sharing_exempt` reason under `[catalogue]`:
+8 generators state a `sharing_exempt` reason under `[catalogue]`:
 !dragon!eater!67!loves!eating!children!, Caballo, LaserFuck,
-Monotonic Boolfuck, Piet, Retrograde, Taglate, Trml and Unsquare.
+Monotonic Boolfuck, Piet, Retrograde, Taglate and Trml.
 Cyclic tag's exemption held at n=8 and failed from n=14, where a P^2
 diagram overtakes an exponential walk. They grow about 4x per two inputs
-on narrow tables, as on random ones. Eight have a loop or conditional
+on narrow tables, as on random ones. Seven have a loop or conditional
 jump, which can hold the node id as Minsky Swap, Tubes, kxgxyo (1,455
-chars narrow at n=16), Pilas (557), Emblema (1,402) and Collatz
-Multiverse (10,543) do; Trml has neither. For each, build the route and race it, or turn the
-reason into a growth argument.
+chars narrow at n=16), Pilas (557), Emblema (1,402), Unsquare (2,100)
+and Collatz Multiverse (10,543) do; Trml has neither. For each, build
+the route and race it, or turn the reason into a growth argument.
 
 ## T log T resources
 
@@ -29,8 +29,8 @@ For each, ship a linear route or prove the log factor is forced.
 A Painter Ant, artppeice, B-tapemark, Befunge, bit~, Blindfolded
 Arithmetic, Chicken, Circlefuck, Dimensional, EGL, Fargo, Fish, Globe, moar cheese :3, Nybbleist, oBrainfuck, Q-BAL, ROTfuck,
 SLOW ACV MAMMALIAN, Sonata, StackFlow, Super SNUSP, Taglate and Turing
-Code; 7 give a reason (`folding_constant`): CreativeScript v2, Lorry,
-Malbolge, Piet, Shakespeare, Unsquare and Whitespace. Race a
+Code; 6 give a reason (`folding_constant`): CreativeScript v2, Lorry,
+Malbolge, Piet, Shakespeare and Whitespace. Race a
 `subtree_ids` or `constant_span_test` fold on tables with a constant half
 or quarter, ship it where smaller, and drop the exception.
 
