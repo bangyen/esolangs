@@ -22,13 +22,14 @@ in its depth's block, and the router running fetches its child's pair
 behind the next input instead of carrying a table half.  A router lists
 2k + 3 indices for k subtables a depth below, so the diagram wins on
 tables with few subtables a level.  All race on characters, the earlier
-winning ties.
+winning ties. From seven inputs, large positional tables begin with the
+two answer identities so their tape IDs stay one and two.
 
 Size:
     3 instructions per input and one entry per row read; A_i is
     ``[1 (0)]`` and B_i lists
     2^(k-1) + 3(n-1-i) + 2 entries, k the inputs read from i on.
-    n=4 parity: 193 chars; n=10 random 1847: 13,553 chars.
+    n=4 parity: 193 chars; n=10 random 1847: 13,571 chars.
     Counted: 3(n-1-i) + 3 entries in B_i; n=10 parity, 724 chars.
     Shared: two routers of 2k + 3 indices per subtable above k.
 """
@@ -83,6 +84,8 @@ def _routed(
     else:
         table = read_at(truth_table, used, n) if used else truth_table[0]
     units: list[tuple[str | InputSlot, ...]] = []
+    if outputs is None and n >= 7 and len(table) > n + 1:
+        units.extend(((ZERO,), (ONE,)))
     left = len(used)
     for i in range(n):
         if i not in used:

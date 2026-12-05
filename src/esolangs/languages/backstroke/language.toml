@@ -40,7 +40,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 13553
+size = 13571
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -60,6 +60,8 @@ tests = [
 labels = ["parameterized tree"]
 qualification = "input i is the identity or a swap of the next two instructions, so router A_i runs on 0 and B_i on 1; A_i moves only the other router behind itself, B_i also moves the table's low half, and both leave the pointer on x_(i+1) with the kept half at the same offset; after n routers the first entry past the last is the row's, and every later instruction is an inert table entry; a symmetric table instead keeps its outputs by set count, each B dropping one entry"
 
+definitions = ["W = [tape ID bound](backstroke-workspace.md)"]
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -69,26 +71,29 @@ witnesses = "esolangs.languages.backstroke.tests.resource_witnesses:resource_tab
 # A read input and its router take a step each; an ignored input and its
 # two nops three.  Then the halt and the print: one read input, the last,
 # is worst.  A shared diagram takes an input and a router per depth.
-expression = "3n + 1"
-exact = true
-arities = [1, 2, 3, 5, 6]
+cases = [
+    { through = 6, expression = "3n + 1" },
+    { expression = "3n + 3" },
+]
+exact = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Permutations preserve payload. Replacing ignored slots by routers can
 # only increase later IDs; restoring projected bits increases the row
 # index and table length. All-essential runs finish at 3n + row.
-# From n=4 the witnesses' diagrams ship: a lone minority leaves two
-# subtables a level, so W is exact through n=3 and a bound beyond.
+# From n=4 the witnesses' diagrams ship, so W only bounds them.
+# From n=7 the source determines the registered-answer or diagram bound.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.backstroke.proof_formulas:workspace_terms" }
 exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. W prices the tape and pointer at each input-ID transition" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. W prices the tape IDs and pointer" }
 
 [resource_evidence.scaling]
 # Adding an essential input replaces nops by longer routers, lengthens
@@ -98,7 +103,7 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.backstroke.proof_formulas:size_terms" }
 exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "characters"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. S sums router digits, input slots and entries" }

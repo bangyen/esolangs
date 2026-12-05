@@ -1,5 +1,7 @@
 """Backstroke generator: the shared-subtable router-pair route."""
 
+from random import Random
+
 import esolangs
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import evaluate_generated
@@ -20,3 +22,9 @@ def test_the_diagram_shares_subtables() -> None:
     assert len(str(template.source)) == 613
     assert evaluate_generated("Backstroke", table) == table
     assert_analysis_complement("Backstroke", "subtree_ids", _narrow(4))
+
+    dense = f"{Random(1847).getrandbits(128):0128b}"
+    template = esolangs.generate("Backstroke", dense)
+    assert isinstance(template.source, str)
+    assert template.source.startswith("[(0) 1] [(0) 1 2] ")
+    assert evaluate_generated("Backstroke", dense) == dense

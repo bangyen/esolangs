@@ -1,4 +1,6 @@
-"""All-essential router lengths and maximum numbered tape payload."""
+"""Router lengths and numbered tape payload bounds."""
+
+from esolangs.languages.backstroke.descriptor import ONE, ZERO
 
 
 def _digits(stop: int) -> int:
@@ -18,11 +20,21 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         # The low router is always ``[1 (0)]``: two entries.
         high = 2 + 3 * remaining + (1 << remaining)
         total += 2 + high + 8 + _digits(2) + _digits(high)
-    return {"S": total}
+    return {"S": total + (len(ZERO) + len(ONE) + 2 if n >= 7 else 0)}
 
 
-def workspace_terms(n: int, _: str) -> dict[str, int]:
-    """Price the permuted tape, final pointer and two written flags."""
+def workspace_terms(n: int, source: str) -> dict[str, int]:
+    """Price the tape, pointer and flags of the selected layout."""
+    if n >= 7:
+        cells = source.count("[")
+        width = max(1, cells.bit_length())
+        if " ".join(source.split()).startswith(f"{ZERO} {ONE} "):
+            # All cells after the prefix and routers are answer IDs 1 or 2.
+            control = 3 * n + 2
+            tape = 2 * (cells - control) + control * control.bit_length()
+        else:
+            tape = cells * width
+        return {"W": tape + width + 3}
     rows = 1 << n
     # Every A_i is ``[1 (0)]``: ID 2 in n cells, then one ID per B_i.
     fresh = n + 3
