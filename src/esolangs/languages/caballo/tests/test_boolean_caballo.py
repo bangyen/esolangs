@@ -4,6 +4,8 @@ from collections import Counter
 from functools import cache
 from itertools import combinations, pairwise, permutations, product
 
+import pytest
+
 import esolangs
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
@@ -11,6 +13,7 @@ from tests.support.generator_support import assert_every_row, constant_programs
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
+@pytest.mark.medium
 def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
     _check_seven_input_size_ceiling()
@@ -151,8 +154,60 @@ def _caballo_stage(width: int, targets: int) -> int:
     )
 
 
+@cache
+def _caballo_ranked_stage(
+    width: int, targets: int, defects: int, *, saturated: bool = False
+) -> int:
+    return max(
+        _caballo_pair_cost(m, u, defects, saturated=saturated)
+        for m in range(1, width + 1)
+        for u in range(1, min(2 * m, targets) + 1)
+    )
+
+
+@cache
+def _caballo_pair_cost(m: int, u: int, defects: int, *, saturated: bool) -> int:
+    fixed = 15 + 15 * m + m * m
+    if saturated and (m, u) == (14, 5):
+        # Four sparse and eight dense singletons attain width fourteen.
+        # Each defective tile is used four times and each clean tile eight.
+        return fixed + 68
+    best = 0
+    for clean in range(min(2, u) + 1):
+        dirty = u - clean
+        for pure in range(3 if clean == 2 else 1):
+            affected = m - pure
+            if affected < 0:
+                continue
+            for refs in range(max(dirty, affected), min(defects, 2 * affected) + 1):
+                clean_refs = 2 * m - refs
+                if clean_refs < clean:
+                    continue
+                doubles = refs - affected
+                firsts = u * (u - 1) // 2
+                duplicates = (refs - dirty) * (u - 1)
+                repeats = clean_refs - clean
+                if clean == 0 and repeats == 0:
+                    best = max(best, firsts + duplicates)
+                elif clean == 1:
+                    best = max(
+                        best,
+                        firsts + duplicates + repeats * min(u - 1, 2 * doubles + 1),
+                    )
+                elif clean == 2:
+                    for b in range(1, u):
+                        low = max(0, max(0, b - 2 - 2 * doubles) + pure - 1)
+                        if low <= repeats:
+                            a = min(b - 1, 2 * doubles + 1)
+                            best = max(
+                                best,
+                                firsts + duplicates + low * a + (repeats - low) * b,
+                            )
+    return fixed + min(best, u * (u - 1) // 2 + (2 * m - u) * (u - 1))
+
+
 def _check_eight_input_size_ceiling() -> None:
-    """Price profiles within reach of the 2,058 ceiling, including h3 cuts."""
+    """Price profiles within reach of the 2,050 ceiling, including shortcuts."""
     from esolangs.languages.caballo.generator import _tree
 
     clean = {"0110", "1001"}
@@ -164,7 +219,13 @@ def _check_eight_input_size_ceiling() -> None:
             cost = len(_tree(table, 3)) if value else 0
             cuts.add((54 - cost, table.count("1") - 4, len({left, right} - clean)))
     assert min(loss for loss, _, _ in cuts) == 26
-    profiles = {(0, 0, 0, 0, 0, True)}
+    # One h4 shortcut leaves at most eight loss outside its descendants.
+    # Eight defects fit only if all are cheap dense tiles (two types).
+    for defects in range(9):
+        kinds = 2 if defects == 8 else defects
+        widths = (1, 2, 4, 8, 3 + defects, 4 + defects, 6 + kinds, 4)
+        assert 100 + sum(_caballo_stage(a, b) for a, b in pairwise(widths)) <= 2050
+    profiles = {(0, 0, 0, 0, 0, 0, True)}
     for value in range(16):
         tile = f"{value:04b}"
         if tile in clean:
@@ -178,21 +239,23 @@ def _check_eight_input_size_ceiling() -> None:
                 defects + count,
                 types + bool(count),
                 singles + min(count, 4),
+                max(dominant, count - 4),
                 cheap and (not count or price in (1, 7)),
             )
-            for loss, balance, defects, types, singles, cheap in profiles
-            for count in range(1 + (59 - loss) // price)
+            for loss, balance, defects, types, singles, dominant, cheap in profiles
+            for count in range(1 + (67 - loss) // price)
         }
     for cut_count in range(3):
         for chosen in product(cuts, repeat=cut_count):
             omitted, change, added = map(sum, zip((0, 0, 0), *chosen, strict=True))
-            if omitted > 59:
+            if omitted > 67:
                 continue
-            for loss, balance, defects, types, singles, cheap in profiles:
+            for loss, balance, defects, types, singles, dominant, cheap in profiles:
                 net = balance + change
-                if net > 0 or loss + omitted > (57 if net == 0 else 59):
+                if net > 0 or loss + omitted > (65 if net == 0 else 67):
                     continue
                 h3 = 2 + singles + (defects - singles) // 2 + cut_count
+                h3 = min(h3, 2 + defects - dominant + cut_count)
                 if cheap:
                     sparse = (defects - balance) // 2
                     dense = (defects + balance) // 2
@@ -200,11 +263,19 @@ def _check_eight_input_size_ceiling() -> None:
                 h4 = min(16, 2 + defects + cut_count)
                 h2 = min(16, 2 + types + added)
                 widths = (1, 2, 4, 8, h4, h3, h2, 4)
-                assert (
-                    100
-                    + sum(
-                        _caballo_stage(width, targets)
-                        for width, targets in pairwise(widths)
+                coarse = 100 + sum(_caballo_stage(a, b) for a, b in pairwise(widths))
+                if coarse <= 2050:
+                    continue
+                saturated = cut_count == 0 and defects == 16 and cheap
+                ceiling = 100 + sum(
+                    _caballo_ranked_stage(
+                        width,
+                        targets,
+                        defects,
+                        saturated=saturated and depth == 5,
                     )
-                    <= 2058
+                    if not cut_count and depth in (3, 4, 5)
+                    else _caballo_stage(width, targets)
+                    for depth, (width, targets) in enumerate(pairwise(widths))
                 )
+                assert ceiling <= 2050, (loss, net, defects, widths, chosen)

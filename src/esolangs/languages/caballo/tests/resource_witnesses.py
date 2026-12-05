@@ -60,15 +60,22 @@ def _fourteen_defects() -> str:
     """Delay the second clean index while keeping fourteen distinct defects."""
     clean = ("1001", "0110")
     forward, backward = clean[0] + clean[1], clean[1] + clean[0]
-    sparse, dense = (
-        [
-            pair
-            for tile in choices
-            for block in clean
-            for pair in (tile + block, block + tile)
-        ][:7]
-        for choices in (("1000", "0010"), ("1011", "1110"))
-    )
+    sparse = [pair for block in clean for pair in ("1000" + block, block + "1000")]
+    # Register the pricier motifs first and reuse the first cheap state
+    # with the other clean partner.
+    sparse = [
+        "0100" + clean[1],
+        clean[1] + "0010",
+        *sparse[:2],
+        *sparse[:1],
+        *sparse[2:],
+    ]
+    dense = [
+        pair
+        for tile in ("1011", "1110")
+        for block in clean
+        for pair in (tile + block, block + tile)
+    ][:-1]
     defects = [pair for level in zip(sparse, dense, strict=True) for pair in level]
     return (
         "".join(

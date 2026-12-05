@@ -156,28 +156,36 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # duplicates are low. With eight a<=1 and at least max(0,b-3) are
 # low. The sum is at most 84. The Boolean tests certify the joint
 # remaining target sums <=60, giving 842+1+6+28+84+60+4=1025.
-# At eight inputs, exceeding 2058 leaves at most 57 loss (59
-# in the strict minority case). No h4 shortcut fits. The h3
-# cuts cost at least 26 each; price their actual balance and
-# count both children in the h2 palette. For the remaining
-# defects at most four copies of each motif can give distinct
-# single-defect h3 nodes. Every other new h3 node takes two
-# defects. When all motifs are cheap, every double-defect h3
-# branch uses a dense child, since only one sparse motif fits.
-# The resulting width caps give sharing at most 2058.
+# At eight inputs, exceeding 2050 leaves at most 65 loss (67 in
+# the strict minority case). An h4 shortcut leaves at most eight
+# loss elsewhere; eight defects would all be cheap dense tiles.
+# An h3 shortcut costs at least 26; count both children in its
+# palette. The Boolean tests price the remaining defect profiles.
+# Four singleton h3 states can use a given defect. A distinct
+# double also needs another motif. With only cheap motifs every
+# double uses a dense child, since there is just one sparse type.
+# Clean h3 and higher states have only two distinct full pairs.
+# At a shared stage with b double-defect pairs, first clean index
+# a<=2b+1. The second clean index j needs j-1 distinct dirty
+# labels ahead of it. Doubles and the introducing parent can
+# supply at most 2b+1 of them. Other early pairs and both clean
+# parents use a. This counts the low repeated references.
+# With sixteen cheap defects, h3 width fourteen requires all
+# eight dense singletons. The h2 reference frequencies are
+# then 4,4,4,8,8, giving a target sum no larger than 68.
 cases = [
     { through = 4, expression = "33T/4+n-4" },
     { through = 5, expression = "260" },
     { through = 6, expression = "517" },
     { through = 7, expression = "1025" },
-    { through = 8, expression = "2058" },
+    { through = 8, expression = "2050" },
     { expression = "33T/4+n-4" },
 ]
-exact = [2, 3, 4, 5, 6, 7]
-arities = [2, 3, 4, 5, 6, 7]
+exact = [2, 3, 4, 5, 6, 7, 8]
+arities = [2, 3, 4, 5, 6, 7, 8]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤7)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤8)" }
 
 [semantic_evidence]
 version = 1
