@@ -14,13 +14,17 @@ a 1, over m + 1 entries: AND's is ``%^a^b->^a^b@#001``
 stores one char per row pair: ``0``/``1`` for 00/11, ``a`` for 01 (the answer
 is the last bit), ``b`` for 10 (its negation); the last essential bit rides
 after the table and only the other m - 1 double ([ablations.pair_table]).
+A table with a constant subtree splits under prefixes of the leading
+inputs, when that is shorter; a constant subtree is one ``prefix->=b`` rule,
+every other its own setup rule and table.
 
 Size:
     At most (n + 5)T/2 + 2n + 5 chars from n = 3 through 4, (n + 5)k + 2n + 5
     for k minority rows; (n + 5)T - 1 or less at n = 2. Beyond, the projected table plus
     4n + 80 chars (m <= 6); from m = 7 half the table plus 4n + 80 chars
     and at most 35 of final rules. n=4 parity:
-    85 chars, n=10 random 1847: 667 chars. Constants: 2n+5 chars (16 at n=2),
+    85 chars, n=10 random 1847: 667 chars; n=16 zero half: 16,596 chars
+    against 32,947 random. Constants: 2n+5 chars (16 at n=2),
     two commands and 8max(n,2)+2 written bits below the name limit.
     At 55,041 inputs the setup uses a mask with a fixed set of variable names.
 
@@ -31,7 +35,7 @@ Decisions:
 
 from string import ascii_letters, digits
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -91,9 +95,13 @@ def sonata(truth_table: str) -> str:
         # A symmetric table counts its ones over m + 1 entries, never longer
         # than the doubling build ([ablations.symmetric_count]).
         return _program(n, essential, symmetric, _COUNT)
-    if len(essential) >= _PAIR_FROM:
-        return _pair_program(n, essential, table)
-    return _program(n, essential, table, _DOUBLE)
+    shipped = (
+        _pair_program(n, essential, table)
+        if len(essential) >= _PAIR_FROM
+        else _program(n, essential, table, _DOUBLE)
+    )
+    folded = _folded(truth_table, n)
+    return folded if folded is not None and len(folded) < len(shipped) else shipped
 
 
 def _constant(n: int, bit: str) -> str:
@@ -165,6 +173,65 @@ def _pair_program(n: int, essential: list[int], table: str) -> str:
     return _RULES.format(index=_DOUBLE, setup=setup).replace(
         "@#^x_T->=^x\n", final + "@#^x_T->=^x\n"
     )
+
+
+def _folded(truth_table: str, n: int) -> str | None:
+    """Rules for a table split at its constant subtrees, or None.
+
+    A subtree under a prefix of the leading inputs is one rule: a constant
+    one rewrites to its answer, any other sets up its own table over its
+    essential inputs (pairs from seven).  Prefixes are disjoint, so rule
+    order is free; the shared index and final rules come first.  A node
+    splits where its halves' estimated rules are shorter than its own.
+    """
+    constant = constant_span_test(truth_table)
+
+    def dense(span: int, depth: int) -> int:
+        rest = n - depth
+        stored = span // 2 + 2 if rest >= _PAIR_FROM else span
+        return depth + 4 * rest + 5 + stored
+
+    def plan(start: int, depth: int) -> tuple[int, list[tuple[int, int]]]:
+        span = len(truth_table) >> depth
+        if constant(start, start + span):
+            return depth + 2 * (n - depth) + 5, [(start, depth)]
+        whole = dense(span, depth)
+        if span <= 2:
+            return whole, [(start, depth)]
+        low, lows = plan(start, depth + 1)
+        high, highs = plan(start + span // 2, depth + 1)
+        if low + high < whole:
+            return low + high, lows + highs
+        return whole, [(start, depth)]
+
+    _, nodes = plan(0, 0)
+    if len(nodes) == 1:
+        return None
+    rules = []
+    pairs = set()
+    for start, depth in nodes:
+        span = len(truth_table) >> depth
+        sub = truth_table[start : start + span]
+        prefix = f"{start >> (n - depth):0{depth}b}" if depth else ""
+        bits = prefix + "".join("^" + _name(k) for k in range(depth, n))
+        if constant(start, start + span):
+            rules.append(f"{bits}->={sub[0]}\n")
+            continue
+        used = [depth + k for k in essential_inputs(sub, n - depth)]
+        table = read_at(sub, [k - depth for k in used], n - depth)
+        if len(used) >= _PAIR_FROM:
+            symbols = "".join(_PAIR[table[i : i + 2]] for i in range(0, len(table), 2))
+            pairs |= set(symbols)
+            kept = "".join("^" + _name(k) for k in used[:-1])
+            rules.append(f"{bits}->{kept}@#{symbols}^{_name(used[-1])}\n")
+        else:
+            kept = "".join("^" + _name(k) for k in used)
+            rules.append(f"{bits}->{kept}@#{table}\n")
+    final = (_PAIR_A if "a" in pairs else "") + (_PAIR_B if "b" in pairs else "")
+    head = _RULES.format(index=_DOUBLE, setup="").replace(
+        "@#^x_T->=^x\n", final + "@#^x_T->=^x\n"
+    )
+    return head.rstrip("\n") + "\n" + "".join(rules)
 
 
 def _program(n: int, essential: list[int], table: str, index: str) -> str:
