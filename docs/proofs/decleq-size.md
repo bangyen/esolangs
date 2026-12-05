@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370 through 25,829 inputs.
+12,370–25,809 and 25,813–25,829 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -561,12 +561,42 @@ layouts lose the length race throughout. Sixteen words already
 cost at least $F_8+122$ by direct layout pricing, and the constant
 and tree floors exceed $F_8+82$ throughout.
 
-Even $F_8+1$ cannot be attained there. Enumerating four-word halves
-with zero or one extra literal bit gives score ceilings 345 and 356
-without requiring local essentiality. The eight-word root adds at
-most 25, so a total of one extra bit allows at most 726. The winning
-threshold is 729 even at 25,812. Thus $F_8+2$ is a workspace lower
-bound throughout these 63 arities.
+The following tables lower the upper bound further. Each wins from
+the listed arity through 25,812. The peak is measured at its first win.
+
+| First inputs | Extra bits over $F_8$ | Peak bits | Literals in table order |
+| ---: | ---: | ---: | --- |
+| 25,795 | 12 | 670,615 | 218, 28, 654, 36, 29, 35, 89, 27 |
+| 25,797 | 10 | 670,659 | 27, 28, 29, 82, 480, 53, 36, 112 |
+| 25,798 | 9 | 670,681 | 27, 249, 29, 28, 113, 98, 51, 35 |
+| 25,801 | 8 | 670,749 | 98, 216, 28, 57, 29, 26, 81, 27 |
+| 25,804 | 7 | 670,817 | 29, 115, 27, 28, 52, 114, 81, 26 |
+| 25,807 | 6 | 670,885 | 28, 26, 29, 106, 23, 36, 52, 89 |
+| 25,810 | 5 | 670,953 | 52, 28, 23, 106, 26, 29, 27, 89 |
+
+**The minimum is $F_8+5$ from 25,810 through 25,812.** To exclude
+cheaper tables throughout the eight-word interval, split each into
+ordered four-word halves. Enumerate every half with at most four
+extra literal bits, charging each literal its bit length minus five.
+Compute its standalone score by the aligned-slice rule above. Group
+halves by total charge and a mask of the aligned slices they contain:
+the two nonconstant bit pairs and the four- and eight-bit patterns
+with exactly one zero. Keep the highest score in each group.
+
+Combine groups whose charges sum to at most four. For every shared
+mask bit deduct at least nine characters for a pair and fourteen for a
+longer slice: the one half owns the shared body. Adding the root
+allowance of 25 gives ceilings 617, 648, 681, 712 and 745 by total
+charge. For two nonconstant halves the root adds only 19 after the
+one-edge discount. A constant half needs four copies of 34 or 50, exhausting the
+four-bit charge. Its partner scores at most 345 at zero charge, so
+even the full root allowance cannot reach 729.
+For group pairs still reaching 729, revisit each zero half and deduct
+eleven more for every shared mask bit whose first occurrence there
+was on a zero edge. The largest surviving ceiling is 717. All tables
+with charge at most four therefore miss the threshold of 729 at
+25,812 and the higher thresholds at smaller arities. The final witness
+scores 742 and uses exactly five extra bits.
 
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
