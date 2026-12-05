@@ -80,8 +80,8 @@ cases = [
     { expression = "max(5n^2+28n+16,E)" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
-exact = [1, 2]
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
@@ -93,7 +93,7 @@ cases = [
     { expression = "max(V,W)" },
 ]
 source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = [1, 2]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
@@ -114,8 +114,8 @@ cases = [
     { through = 2, expression = "85" },
     { expression = "53T/2 - 28" },
 ]
-exact = [1, 2]
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

@@ -110,11 +110,10 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: C bootstrap layouts, B setup commands, R their tokens, W shared" }
 
 [resource_evidence.scaling]
-# From n = 5 parity takes the shared route (418 against 493 chars), so
-# the formula only bounds there.
+# The seeded corpus still attains the ceiling when parity takes the shared route.
 expression = "3T+12n²+17n+12"
 exact = true
-arities = [3, 4]
+arities = [3, 4, 5]
 first = 3
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: nibble leaves" }

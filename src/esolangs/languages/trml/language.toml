@@ -58,14 +58,14 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Through n=5 constants reach the case: row rules take at most
 # (n+3)T/2+4n+8 characters, 156 at n=5, and the 145-character tree
-# header never beats them there. From n=6, toggle the last bit on an
-# AND of the rest.
+# header never beats them there. From n=6, split every adjacent pair
+# and disperse their orientations to keep the shared route longer.
 cases = [
     { through = 5, expression = "148+2n" },
     { expression = "146+2T+2n" },
 ]
 exact = true
-arities = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6, 10]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} for the largest emitted tree" }
@@ -80,7 +80,7 @@ cases = [
     { expression = "16T+16n+9" },
 ]
 exact = true
-arities = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; initial object and halt flag" }

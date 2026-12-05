@@ -18,6 +18,8 @@ from functools import cache
 from itertools import combinations
 from math import isqrt
 
+from tests.proofs._witnesses import _seeded
+
 
 def _flipped(n: int, z: int) -> bool:
     """Whether the complement is stored: it has fewer codels, ``not`` included."""
@@ -273,11 +275,22 @@ def _chunk_table(values: list[int], n: int) -> str:
     ]
 
 
+def _dispersed_chunks(n: int, count: int, first: int, second: int) -> list[int]:
+    """Keep the chunk counts while disrupting repeated aligned subtables."""
+    positions = range(_chunk_count(n) - 1)
+    if n < 7:
+        return [first if pos < count else second for pos in positions]
+    weights = _seeded(n, 1)
+    order = sorted(positions, key=lambda pos: weights[pos], reverse=True)
+    selected = set(order[:count])
+    return [first if pos in selected else second for pos in positions]
+
+
 def source_witness(n: int) -> str:
     """Balanced endpoint chunks attain the source maximum from four inputs."""
     count = _chunk_count(n)
     ones = (count - 1) // 2 if n % 2 else count // 2
-    return _chunk_table([7] * ones + [0] * (count - 1 - ones) + [3 if n % 2 else 1], n)
+    return _chunk_table([*_dispersed_chunks(n, ones, 7, 0), 3 if n % 2 else 1], n)
 
 
 def execution_witness(n: int) -> str:
@@ -289,7 +302,11 @@ def workspace_witness(n: int) -> str:
     """Chunks 4/2 saturate the source-choice bit inequality."""
     count = _chunk_count(n)
     twos = (count + 1) // 4 if n % 2 else (count - 2) // 4
-    return _chunk_table([4] * (count - 1 - twos) + [2] * twos + [2 if n % 2 else 1], n)
+    if n < 7:
+        chunks = [4] * (count - 1 - twos) + [2] * twos
+    else:
+        chunks = _dispersed_chunks(n, twos, 2, 4)
+    return _chunk_table([*chunks, 2 if n % 2 else 1], n)
 
 
 def resource_witness(n: int, kind: str) -> str:

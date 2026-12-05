@@ -97,7 +97,7 @@ cases = [
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; E shared" }
@@ -112,14 +112,13 @@ cases = [
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.piet.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
-# From n = 7 the area, step and bit witnesses take the shared route,
-# so these maxima only bound there.
+# Disperse equal-price chunks so the shared route stays longer.
 cases = [
     { through = 1, expression = "18" },
     { through = 2, expression = "114" },
@@ -127,7 +126,7 @@ cases = [
     { expression = "3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2))" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "codels"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

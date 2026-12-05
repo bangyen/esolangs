@@ -6,7 +6,9 @@ from tests.proofs.deep.execution import _dense
 from tests.support.witness_tables import parity as _parity
 
 
-def spread_table(n: int, ones: int, *, merge_pair: bool = False) -> str:
+def spread_table(
+    n: int, ones: int, *, merge_pair: bool = False, gray_suffix: bool = False
+) -> str:
     """Spread positives over every available prefix and include the last row."""
     depth = (ones - 1).bit_length()
     tail = n - depth
@@ -15,6 +17,8 @@ def spread_table(n: int, ones: int, *, merge_pair: bool = False) -> str:
         reverse = int(f"{index:0{depth}b}"[::-1], 2)
         prefix = ((1 << depth) - 1) ^ reverse
         suffix = ((1 << tail) - 1) ^ ((prefix.bit_count() ^ depth) & 1)
+        if gray_suffix and index:
+            suffix = (prefix ^ (prefix >> 1)) & ((1 << tail) - 1)
         row = (prefix << tail) | suffix
         if merge_pair and index == ones - 1:
             # Put the last two sibling prefixes under one parent one level deeper.
@@ -38,6 +42,8 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
         return rows
     first = crossing(n)
     rows += (spread_table(n, first - 1), spread_table(n, first))
+    if n in (7, 8):
+        rows += (spread_table(n, first, gray_suffix=True),)
     if n == 7:
         rows += (spread_table(n, first, merge_pair=True),)
     return rows

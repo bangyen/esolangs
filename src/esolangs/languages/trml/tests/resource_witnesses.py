@@ -1,8 +1,11 @@
-"""Trml witnesses for the exact source bound."""
+"""Trml witnesses for the exact source and workspace bounds."""
+
+from tests.proofs._witnesses import _seeded
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Toggle the final input on conjunction of the earlier inputs."""
-    if n < 3:
+    """Split every adjacent pair and disperse the pair orientations."""
+    if n < 6:
         return ()
-    return ("01" * ((1 << (n - 1)) - 1) + "10",)
+    upper = _seeded(n - 1, 1)
+    return ("".join("01" if bit == "0" else "10" for bit in upper),)
