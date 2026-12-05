@@ -126,6 +126,19 @@ def uniform_word_cycle(n: int) -> str:
     return "".join(f"{word:0{width}b}" for word in words)
 
 
+def narrow_automaton(n: int, states: int, seed: int) -> str:
+    """A random automaton's parity: at most ``states`` subtables a level."""
+    rng = random.Random(seed)
+    step = [[rng.randrange(states) for _ in range(2 * states)] for _ in range(n)]
+    rows = []
+    for row in range(1 << n):
+        state = 0
+        for depth in range(n):
+            state = step[depth][2 * state + (row >> (n - 1 - depth) & 1)]
+        rows.append("01"[state % 2])
+    return "".join(rows)
+
+
 def mod3_narrow(n: int) -> str:
     """A level-dependent mod-3 counter: s <- 2s + x + d, answer s == 1.
 

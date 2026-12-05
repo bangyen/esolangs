@@ -21,7 +21,39 @@ def test_every_row_prints_its_answer() -> None:
         if table == "00":
             _check_constants()
             _check_arithmetic_tails()
+            _check_shared_terms()
         checks.assert_every_row("1 + i", table)
+
+
+def _check_shared_terms() -> None:
+    """W equals the measured worst and steps equal L; it wins narrow tables.
+
+    Equality is the positive control: a term one off fails.
+    """
+    from esolangs.languages.one_i.proof_formulas import workspace_terms
+    from tests.support.witness_tables import mod3_narrow, narrow_automaton
+
+    for table, rows in (
+        (mod3_narrow(7), None),
+        (narrow_automaton(8, 4, 1), None),
+        (mod3_narrow(16), (0, 21_845, 43_690, 65_535)),
+    ):
+        n = len(table).bit_length() - 1
+        source = generator.one_i(table)
+        assert source == generator._shared(table, 1 << 30)
+        w = workspace_terms(n, source)["W"]
+        steps, bits = checks.measured_worst(
+            native._Machine, "1 + i", source, table, rows
+        )
+        assert steps == len(source)
+        if rows is None:
+            assert bits == w
+        else:
+            assert (len(source), w) == (1089, 55)
+            assert len(generator._unshared(table, n)) == 251_214
+            assert bits <= w
+    assert workspace_terms(2, generator._unshared("0110", 2)) != {"W": 0}
+    assert workspace_terms(3, generator._unshared("01101000", 3)) == {"W": 0}
 
 
 def _check_constants() -> None:

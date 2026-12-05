@@ -6,6 +6,8 @@ from tests.support.witness_tables import parity
 def resource_tables(n: int) -> tuple[str, ...]:
     """Reach the full list on ones and keep a tree with one folded leaf pair."""
     table = parity(n)
+    if n == 3:
+        return table, "01100001"  # the largest of all three-input programs
     if n < 4:
         return (table,)
     ending_in_one = (

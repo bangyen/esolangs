@@ -347,6 +347,18 @@ def measure_run(machine, *, limit=None):
     return commands, written
 
 
+def measured_worst(machine, language, source, table, rows=None):
+    """Check each row's answer; return the most steps and written bits."""
+    n = len(table).bit_length() - 1
+    steps = bits = 0
+    for row in range(len(table)) if rows is None else rows:
+        io = ScriptedIO(esolangs.encode_inputs(language, row_bits(row, n)))
+        count, written = measure_run(machine(source, io))
+        assert esolangs.read_answer(language, io.getvalue()) == table[row], row
+        steps, bits = max(steps, count), max(bits, written.bits)
+    return steps, bits
+
+
 def constant_runs(
     language, make_machine, program, n, bit, *, limit, token=False, strip=False
 ):

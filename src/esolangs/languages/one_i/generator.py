@@ -10,15 +10,21 @@ node of two constants reads both bits, drops the last and prints that.
 Two-input tails use products, zero-on-true comparisons, or (-1) to the
 input sum. Projected parity uses that sum directly; integer powers stay exact.
 A symmetric table races the sum against its profile's changes
-(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8.
+(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8.  Every
+table also races :func:`_shared`, a straight line that keeps the index of
+the current distinct subtable on the stack and steps it once a level.
 
 Size:
     O(T), at most 4n + 4 steps, or L on a straight-line program; n=10
     and: 36 chars, n=10 random 1847: 3,294 chars.
-    Root constants: n + 5/3 chars and commands for zero/one.
+    Root constants: n + 5/3 chars and commands for zero/one.  The shared
+    route pays per distinct subtable: on a narrow mod-3 counter 482 chars
+    at n=8 (978 as a tree), 790 at n=12 (15,694) and 1,089 at n=16
+    (251,214).
 
 Decisions:
-    Other repeats are not shared: a deeper function needs a whole-stack roll.
+    The tree shares no other repeat: a deeper function needs a whole-stack
+    roll.  The shared route has no functions at all.
     A constant drains with bare ``B`` before ``p``: nothing reads the stack
     after it, so bare ``B`` replaces ``B$`` (2n+5 -> n+5 a table).  Output
     follows the last read; printing first was 1 char shorter on a constant
@@ -27,7 +33,11 @@ Decisions:
 """
 
 from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.helpers import (
+    _validate_truth_table,
+    subtable_levels,
+    subtree_ids,
+)
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -39,10 +49,72 @@ _CONSTANT = ("iic+", "ici*")
 def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
+    best = _unshared(truth_table, n)
+    return _shared(truth_table, len(best)) or best
+
+
+def _unshared(truth_table: str, n: int) -> str:
+    """Return the tree, or the count when shorter."""
     tree = _tree(truth_table, n)
     if (outputs := counted_outputs(truth_table, n)) is None:
         return tree
     return min(tree, _counted(outputs), key=len)
+
+
+def _signed(k: int) -> str:
+    """Push an integer: ``ii*`` is -1."""
+    return _number(k) if k >= 0 else _number(-k) + "ii**"
+
+
+def _step(child: list[int]) -> str:
+    """Take a stack ``[v]`` to ``[child[v]]``: a sum of steps at each change.
+
+    A rise of d at k adds ``d [v >= k]`` (``<`` against k); a fall adds
+    ``|d| [v <= k-1]`` (``>``) and moves -|d| into the constant.  Each step
+    but the last works on a copy of v and rolls its term to the bottom.
+    """
+    constant, terms = child[0], []
+    for k in range(1, len(child)):
+        rise = child[k] - child[k - 1]
+        if rise > 0:
+            terms.append(_number(k) + "<" + ("" if rise == 1 else _number(rise) + "*"))
+        elif rise < 0:
+            terms.append(
+                _number(k - 1) + ">" + ("" if rise == -1 else _number(-rise) + "*")
+            )
+            constant += rise
+    if not terms:
+        return "$" + _signed(constant)
+    code = "".join(":" + term + ")" for term in terms[:-1]) + terms[-1]
+    code += "+" * (len(terms) - 1)
+    return code + (_signed(constant) + "+" if constant else "")
+
+
+def _shared(truth_table: str, limit: int) -> str | None:
+    """Step a distinct-subtable index a level, if shorter than ``limit``.
+
+    The stack holds only the index s of the current subtable.  A level reads
+    b into ``v = 2s + b`` (``:+B+``) and :func:`_step` maps v to the child's
+    index; the last level maps it to the answer, which ``p`` prints.  Where
+    a level has one subtable, s is dropped and read afresh (``$B``); where
+    the next has one, v is left as it is.  No function is pushed, so every
+    command runs once.  Building stops once the text reaches ``limit``.
+    """
+    levels, leaves = subtable_levels(truth_table)
+    n = len(levels)
+    code, length = [], 0
+    for depth, pairs in enumerate(levels):
+        part = ("$B" if depth else "B") if len(pairs) == 1 else ":+B+"
+        child = [j for pair in pairs for j in pair]
+        if depth == n - 1:
+            part += _step([leaves[j] for j in child]) + "p"
+        elif len(levels[depth + 1]) > 1:
+            part += _step(child)
+        code.append(part)
+        length += len(part)
+        if length >= limit:
+            return None
+    return "".join(code)
 
 
 _ONE = "ici*"
