@@ -13,7 +13,7 @@ complement. Both forms read every input in source order.
 Size:
     Worst-case Theta(T) characters. Parity takes O(n) characters.
     n=4 parity: 20 chars, n=10 random 1847: 376 chars.
-    At n=16 a constant half takes 10,096 chars against 19,949 random.
+    At n=16 a constant half takes 9,993 chars against 19,847 random.
 
 Decisions:
     The screening probe's decision tree (a relative branch ``; + k \ (in != 0)
