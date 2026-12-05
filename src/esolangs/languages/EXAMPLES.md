@@ -111,6 +111,7 @@ don't edit by hand.
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
+| `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
 | `yayimhere_like_esolang_ii/yayimhere-like-esolang-ii.txt` | Yayimhere-like esolang II | `0001` | `01` | '\x00\x01' | '0' |
 

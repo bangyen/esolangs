@@ -147,6 +147,7 @@ Languages that don't fit into the above categories.
 - [Markont](https://esolangs.org/wiki/Markont) ([code](../src/esolangs/languages/markont/interpreter.py))
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
+- [Very logical esolang](https://esolangs.org/wiki/Very_logical_esolang) ([code](../src/esolangs/languages/very_logical_esolang/interpreter.py))
 - [Yayimhere-like esolang II](https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!) ([code](../src/esolangs/languages/yayimhere_like_esolang_ii/interpreter.py))
 
 <!-- IMPLEMENTED:END -->
