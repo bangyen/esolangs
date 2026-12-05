@@ -31,6 +31,7 @@ Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inp
 For each fixed generated program, derive the exact mean execution steps
 and mean peak workspace over uniformly chosen valid input rows. At small
 arities, run every valid row and check both formulas against those means.
+[Chicken](proofs/chicken-average-case.md) has both formulas.
 
 ## Sharing exemptions past n=8
 
