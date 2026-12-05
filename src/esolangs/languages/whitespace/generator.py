@@ -3,12 +3,14 @@
 The stack holds the packed table and ``p = 2**index``. Each essential input
 updates ``p`` to ``p*p*(1+x)``; division by p exposes the answer bit. Repeated
 input steps share one subroutine; ignored inputs are read into heap 0.
-The packed literal has no subtrees to fold or share: at n=8 a constant half
-or a repeated quarter costs 1.00x random.
+A constant run of 64 or more rows is computed instead of pushed, ``2**L`` by
+squaring, when that is shorter; a repeated quarter is not shared.
 
 Size:
-    O(T) characters and O(n) commands; n=4 parity: 83 chars,
-    n=8 random 1847: 357 chars. Constants: 7n+11+b chars, 2n+3 commands,
+    O(T) characters; O(n) commands, plus O(log T) for each folded run;
+    n=4 parity: 83 chars,
+    n=8 random 1847: 357 chars; n=16 zero half: 33,017 chars against
+    65,670 random. Constants: 7n+11+b chars, 2n+3 commands,
     b the answer. Workspace is O(T): heap addresses are powers of two.
     Symmetric tables count set bits: n=8 parity: 103 chars,
     n=8 and: 104 chars.
@@ -22,7 +24,7 @@ Decisions:
 
 from __future__ import annotations
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -36,6 +38,7 @@ _LINE = "\n"
 #: whitespace at the emission site cannot silently become another command.
 _DUP = _SPACE + _LINE + _SPACE
 _ADD = _TAB + _SPACE + _SPACE + _SPACE
+_SUB = _TAB + _SPACE + _SPACE + _TAB
 _MUL = _TAB + _SPACE + _SPACE + _LINE
 _DIV = _TAB + _SPACE + _TAB + _SPACE
 _MOD = _TAB + _SPACE + _TAB + _TAB
@@ -52,6 +55,58 @@ def _push(value: int) -> str:
     digits = f"{value:b}" if value else ""
     bits = "".join(_TAB if digit == "1" else _SPACE for digit in digits)
     return _SPACE + _SPACE + _SPACE + bits + _LINE
+
+
+#: Shortest constant run built rather than pushed: ``2**64`` by squaring
+#: costs about 60 characters against 64 binary digits.
+_LEAST_RUN = 64
+
+
+def _power(length: int) -> str:
+    """Return the push of ``2**length``, squaring a two once a binary digit."""
+    parts = [_push(2)]
+    for digit in f"{length:b}"[1:]:
+        parts += [_DUP, _MUL]
+        if digit == "1":
+            parts += [_push(2), _MUL]
+    return "".join(parts)
+
+
+def _folded_push(bits: str) -> str | None:
+    """Push the integer whose bit ``r`` is ``bits[r]``, constant runs computed.
+
+    Rows run from the top by Horner's rule: a dense stretch shifts by its
+    length and adds its literal, a zero run shifts by ``2**L``, and a one run
+    maps ``x`` to ``(x + 1) 2**L - 1``; a top one run is just ``-1``.  None
+    when no run is 64 rows long.
+    """
+    runs = constant_spans(bits, _LEAST_RUN)
+    if not runs:
+        return None
+    parts: list[str] = []
+    done = len(bits)
+    for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        if stretch := bits[stop:done]:
+            value = int(stretch[::-1], 2)
+            if parts:
+                parts += [_power(len(stretch)), _MUL]
+                parts += [_push(value), _ADD] if value else []
+            elif value:
+                parts.append(_push(value))
+        if stop > start and not parts and bit == "1":
+            # Floored division reads -1's bits as ones all the way up.
+            parts.append(_PUSH_MINUS_ONE)
+        elif stop > start and parts:
+            if bit == "1":
+                parts += [_push(1), _ADD]
+            parts += [_power(stop - start), _MUL]
+            if bit == "1":
+                parts += [_push(1), _SUB]
+        done = start
+    return "".join(parts)
+
+
+_PUSH_MINUS_ONE = _SPACE + _SPACE + _TAB + _TAB + _LINE
 
 
 def _mark(label: str) -> str:
@@ -79,7 +134,10 @@ def whitespace(truth_table: str) -> str:
     # [ablations.power_subroutine_20261102]: one occurrence is inline;
     # sharing m occurrences saves 29m-40 chars, positive exactly at m >= 2.
     shared = len(essential) >= 2
-    parts = [_push(table), _push(1)]
+    literal = _push(table)
+    if (folded := _folded_push(indexed)) is not None and len(folded) < len(literal):
+        literal = folded
+    parts = [literal, _push(1)]
     for i in range(n):
         parts += (
             [_CALL if shared else step] if i in essential else [_push(0), _READ_NUM]
