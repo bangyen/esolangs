@@ -24,7 +24,7 @@ over complete runs on valid rows. Exhibit a witness for each minimum.
 [Pilas](proofs/pilas-best-case.md) has exact size and execution minima and exact workspace minima through 36 inputs. From 37 inputs AND takes the shared route, and the workspace minimum is only bounded below.
 [3x](proofs/three-x-best-case.md) has exact size and execution minima.
 Its best-case workspace is linear and at least $14n/29$ bits from 37,749,720 inputs, with exact minima through 384 and at 398–697 inputs.
-[Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 12,370–25,802 and 25,813–25,829 inputs.
+[Decleq](proofs/decleq-size.md#best-case-bounds) has exact size and execution minima and an exact workspace minimum at every arity except for 12,370–25,799 and 25,813–25,829 inputs.
 
 ## Sharing exemptions past n=8
 

@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370–25,802 and 25,813–25,829 inputs.
+12,370–25,799 and 25,813–25,829 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -566,8 +566,9 @@ the listed arity through 25,812. The peak is measured at its first win.
 
 | First inputs | Extra bits over $F_8$ | Peak bits | Literals in table order |
 | ---: | ---: | ---: | --- |
-| 25,795 | 12 | 670,615 | 218, 28, 654, 36, 29, 35, 89, 27 |
-| 25,797 | 10 | 670,659 | 27, 28, 29, 82, 480, 53, 36, 112 |
+| 25,790 | 12 | 670,500 | 29, 27, 241, 98, 121, 28, 470, 35 |
+| 25,792 | 11 | 670,545 | 249, 28, 27, 29, 98, 454, 113, 26 |
+| 25,794 | 10 | 670,590 | 28, 26, 98, 29, 27, 472, 121, 81 |
 | 25,798 | 9 | 670,681 | 27, 249, 29, 28, 113, 98, 51, 35 |
 | 25,800 | 8 | 670,726 | 241, 29, 98, 89, 26, 28, 52, 27 |
 | 25,803 | 7 | 670,794 | 28, 98, 29, 27, 54, 26, 113, 89 |
@@ -620,6 +621,14 @@ ordered pairs gives maximum 770, attained by the six-bit witness
 above. It ties the tree at 25,805, where a packed win requires 771.
 The seven-bit witness scores 787 and wins against thresholds 786,
 775 and 771, respectively.
+
+**The minimum is $F_8+8$ from 25,800 through 25,802.** At seven
+extra literal bits the group bound is 840. A constant half leaves at
+most three extra bits for its partner, whose score is at most 400.
+With cutoff 787, exact pricing of the 157,773,040 surviving ordered
+pairs gives maximum 787, attained by the seven-bit witness above.
+The eight-bit witness scores 806 against thresholds 805, 794 and 790
+and attains peaks of 670,726, 670,749 and 670,772 bits respectively.
 
 The constant workspace formula also wins from 10,921 through 11,792
 inputs. First exclude packed winners with at most fourteen retained
