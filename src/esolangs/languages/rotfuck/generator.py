@@ -21,11 +21,15 @@ ASCII bias leaves once per digit ([ablations.raw_digits]). Full symmetric
 tables multiply bias and output constants on zero carriers
 ([ablations.constant_runs_by_multiplication]). Raw lookup digits use five bits
 ([ablations.raw_five_execution_20261103]); normalized digits retain six.
+While a leading input has a constant-zero side, only the rest is stripped:
+that side indexes past the strip's bottom (a side-0 input reads negated)
+onto zero cells the tape grows on the left, when shorter.
 
 Size:
     O(T): two ``>`` and half a ``+`` per entry, the rest O(n) plus walk
     strides; n=10 random 1847: 3,341 chars, n=10 and: 281 chars.
     Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
+    At n=16 a zero half takes 105,192 chars against 170,643 unfolded.
 
 Decisions:
     A repeated block is not shared: a brainfuck copy is at least 19 commands
@@ -35,7 +39,11 @@ Decisions:
 from collections.abc import Callable
 from math import isqrt
 
-from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
+from esolangs.generation.helpers import (
+    _ASCII_ZERO,
+    _validate_truth_table,
+    constant_span_test,
+)
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -331,7 +339,20 @@ def _read(*, raw: bool) -> str:
     return "," if raw else "," + "-" * _ASCII_ZERO
 
 
-def _select(n: int, used: list[int], groups: list[int], *, raw: bool) -> str:
+#: One input read leaving its complement, ``49 - char``, on the carrier.
+#: The cell above, beyond every entry the walk reads, holds the negation;
+#: the bias goes here, so a raw digit's run skips this bit's weight.
+_NEGATED_READ = ",[->-<]>" + "+" * (_ASCII_ZERO + 1) + "[-<+>]<"
+
+
+def _select(
+    n: int,
+    used: list[int],
+    groups: list[int],
+    *,
+    raw: bool,
+    negated: frozenset[int] = frozenset(),
+) -> str:
     """Brainfuck reading the inputs and walking to the entry they select.
 
     One digit at a time, highest first, accumulated by Horner's rule on the
@@ -346,17 +367,20 @@ def _select(n: int, used: list[int], groups: list[int], *, raw: bool) -> str:
     cursor = 0
     for width, stride in zip(reversed(groups), reversed(_strides(groups)), strict=True):
         taken = 0
+        biased = (1 << width) - 1
         while taken < width:
             if cursor not in chosen:
                 out.append(">,<")
-            elif taken == 0:
-                out.append(_read(raw=raw))
-                taken += 1
-            else:
-                out.append(f"[->>++<<]{_read(raw=raw)}>>[-<<+>>]<<")
-                taken += 1
+                cursor += 1
+                continue
+            read = _read(raw=raw)
+            if cursor in negated:
+                read = _NEGATED_READ
+                biased -= 1 << (width - 1 - taken)
+            out.append(read if taken == 0 else f"[->>++<<]{read}>>[-<<+>>]<<")
+            taken += 1
             cursor += 1
-        out.append(_unbias((1 << width) - 1, raw=raw) + _walk(stride))
+        out.append(_unbias(biased, raw=raw) + _walk(stride))
     out.append(">,<" * (n - cursor))
     return "".join(out)
 
@@ -407,7 +431,47 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         else:
             out.emit(_parse(select + "<" + "+" * _ASCII_ZERO + "."))
         texts.append(out.text())
+    if (folded := _folded(truth_table, cycle)) is not None:
+        texts.append(folded)
     return min(texts, key=len)
+
+
+def _folded(truth_table: str, cycle: str) -> str | None:
+    """Strip only the rows past each leading input's zero side.
+
+    While one half of the span is constant zero, its input indexes with the
+    zero side high (a side-0 input reads negated), so that side walks past
+    the strip's bottom onto cells the tape grows on the left, all zero.  The
+    rest's rows are the strip.  None when no half is constant zero.
+    """
+    n = _validate_truth_table(truth_table)
+    constant = constant_span_test(truth_table)
+    start, stop = 0, len(truth_table)
+    negated: set[int] = set()
+    depth = 0
+    while not constant(start, stop):
+        mid = (start + stop) // 2
+        if constant(start, mid) and truth_table[start] == "0":
+            negated.add(depth)
+            start = mid
+        elif constant(mid, stop) and truth_table[mid] == "0":
+            stop = mid
+        else:
+            break
+        depth += 1
+    if not depth:
+        return None
+    rest = truth_table[start:stop]
+    kept = essential_inputs(rest, n - depth)
+    entries = read_at(rest, kept, n - depth)
+    used = [*range(depth), *(depth + k for k in kept)]
+    raw = n >= _RAW_FROM
+    groups = _groups(len(used), raw=raw)
+    select = _select(n, used, groups, raw=raw, negated=frozenset(negated))
+    out = _Builder(cycle)
+    out.emit(_parse(_strip(entries)))
+    out.emit(_parse(select + "<" + "+" * _ASCII_ZERO + "."))
+    return out.text()
 
 
 def _count(n: int, used: list[int], *, raw: bool) -> str:
