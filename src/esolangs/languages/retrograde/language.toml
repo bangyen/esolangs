@@ -119,14 +119,27 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # at most 4 answer writes. The stage ceilings are
 # 12,71,157,331,263,133,97, including earlier trie leaves. Their sum
 # plus setup is 1144. A single height-two loss attains 1160 instead.
+# At n=8, a tree above 2306 loses less than 15 from 2321, so it has
+# at most two nonmaximal height-two occurrences and no higher shortcut.
+# Each occurrence adds at most one state at each height, giving caps
+# 1,2,4,8,16,10,6,4. Pad registers to four bits, for 122 setup chars.
+# For m states, split 0 through m-1 low bit first, skipping uniform
+# bits. Charge 9 per branch and the round trip to each tested bit.
+# For u targets, price index j once at 2bl(j)+popcount(j); charge the
+# largest such price for duplicate targets. Each nonzero target adds
+# twice its leaf's distance from the input, so omit the shortest leaf.
+# The final stage instead has at most four writes. Taking maxima over
+# widths under the caps gives 12,81,175,365,698,422,245,123 (2243
+# with setup), enough to exclude trees above 2306.
 cases = [
     { through = 1, expression = "9" },
     { through = 6, expression = "9T+4n-15" },
     { through = 7, expression = "1160" },
+    { through = 8, expression = "2306" },
     { expression = "9T+4n-15" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤7)" }
