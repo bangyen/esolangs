@@ -261,7 +261,7 @@ retained destinations and the remaining decoder, directory, word and exit
 have fewer than 200 fields, each costing at most $k+3$ with separator.
 Thus the extra cost is at most $131120+21852(k-3)+200(k+3)$, below
 $50000(k-1)$ for every $k\ge6$. The remaining workspace gap is
-12,370–25,799 and 25,813–25,824 inputs.
+12,370–25,799 inputs.
 
 For 25,889 through 25,905 inputs, wider single-word literals win first.
 In the table, $F$ is the displayed single-word workspace floor (literal
@@ -424,9 +424,8 @@ Four-word lookups attain the minimum at 25,813 through 25,858
 inputs. Let $F_4$ be the all-22 four-word initial image in bits,
 plus 31 for entry and the six retained reads, 34 for the live fetch
 addresses, and the final PC and input-cursor widths. Each row costs
-at least $F_4+s$, where $s=\sum_{i=1}^4(b(v_i)-5)$. Selecting the
-smallest listed literal attains this bound: it is at most 424 in the exact-minimum table, so its
-output addresses fit within the fetch peak. Through 25,829 the eight-word
+at least $F_4+s$, where $s=\sum_{i=1}^4(b(v_i)-5)$. At 25,825 through 25,858 the smallest listed literal is at most
+424, so its output addresses fit within the fetch peak and attain this floor. Through 25,829 the eight-word
 floor is $F_4+82$ by direct pricing of the two all-22 layouts at each
 arity; larger layouts cost at least as much. From 25,830 onward the
 four extra five-bit payload cells alone exceed every listed premium.
@@ -486,22 +485,62 @@ At 25,825 through 25,829 the winning thresholds are 612, 608,
 604, 593 and 589. The charge-19 maximum ties the tree at 25,827;
 the charge-20 witness scores 616.
 
-At 25,813 the four-word witness below scores 689 against a threshold
-of 688. Selecting the smallest literal at offset fifteen attains the
-listed peak. Each witness continues to win at larger arities in this
-interval by the read-length increments. The largest premium is 44,
-below the eight-word floor. One and two words already lose the length
+**At 25,813 through 25,824 the four-word minima are as follows.**
+The table lists the premium over $F_4$, the winning score threshold,
+and the score ceiling at one bit below the minimum. Each native run
+selects the smallest literal at offset fifteen. The largest premium
+is 44, below the eight-word floor. One and two words lose the length
 race, and the constant and tree workspace floors exceed these peaks.
 
-| First inputs | Upper bound | Peak bits | Literals in table order |
-| ---: | ---: | ---: | --- |
-| 25,813 | $F_4+44$ | 670,979 | 27341, 15229, 9914, 5710 |
-| 25,814 | $F_4+34$ | 670,992 | 9205, 26821, 398, 61606 |
-| 25,816 | $F_4+32$ | 671,036 | 486, 32421, 2436, 58986 |
-| 25,819 | $F_4+30$ | 671,103 | 5732, 3428, 7482, 742 |
-| 25,820 | $F_4+28$ | 671,124 | 1813, 21986, 901, 710 |
-| 25,822 | $F_4+24$ | 671,166 | 217, 53451, 974, 773 |
-| 25,823 | $F_4+23$ | 671,188 | 942, 121, 741, 59704 |
+| Inputs | Extra bits | Threshold | Cheaper score ceiling | Winning literals |
+| ---: | ---: | ---: | ---: | --- |
+| 25,813 | 44 | 688 | 686 | 27341, 15229, 9914, 5710 |
+| 25,814 | 33 | 684 | 680 | 10829, 422, 32720, 28305 |
+| 25,815 | 31 | 680 | 672 | 1773, 374, 32632, 61406 |
+| 25,816 | 30 | 669 | 667 | 1949, 422, 32720, 32208 |
+| 25,817 | 28 | 665 | 662 | 1245, 406, 3860, 61134 |
+| 25,818 | 27 | 661 | 654 | 1245, 406, 1837, 58798 |
+| 25,819 | 26 | 650 | 649 | 398, 1365, 6852, 8012 |
+| 25,820 | 25 | 646 | 644 | 1245, 406, 7732, 3996 |
+| 25,821 | 24 | 642 | 636 | 1245, 406, 3941, 4044 |
+| 25,822 | 23 | 631 | 626 | 121, 390, 1829, 58906 |
+| 25,823 | 23 | 627 | 626 | 121, 390, 1829, 58906 |
+| 25,824 | 22 | 623 | 621 | 121, 390, 7732, 7004 |
+
+For four literals of total bit charge $p$ and smallest literal $z$,
+the fetch and output terms give a workspace premium of at least
+$p+\max(0,b(z-16)+b(z-17)-18)$, as for two words above.
+To bound the score at premium at most $B$, enumerate $p\le B$.
+One word must have output surcharge at most $B-p$.
+
+Start with the decision ceiling 707 before literal digits. The 64-,
+32-, 16- and eight-bit levels contribute at most $30+49+98+196$.
+The two-bit level contributes at most 40. A distinct nonconstant
+nibble contributes $19-5H$ plus eleven if first seen on a zero edge,
+where $H$ counts constant halves. All fourteen base prices sum to
+206; at most eight zero edges can earn the bonus. These allowances
+total 707.
+
+For each 16-bit word record its charge, mask of nonconstant nibbles
+and the following deduction. Charge its decimal digits and five for
+each constant byte. At the byte level remove the full slot price
+(30 on a zero edge, 19 on a one edge) for a constant byte or a byte
+already seen to its right in the word. Otherwise deduct five per
+constant nibble. At the nibble level deduct eleven for every zero-edge
+slot that is constant or already seen in the word to its right.
+Ignoring repetitions across word boundaries gives an upper bound.
+
+For each charge and mask keep the smallest deduction. Combine words
+by adding charges and deductions and taking the union of their masks.
+Restrict one of the four word choices to the allowed output surcharge;
+the bound is symmetric in the four words. Finally deduct $19-5H$
+for each absent nonconstant nibble. Maximizing the resulting score
+over the allowed charges gives the cheaper ceilings in the table
+except at 25,822–25,824. There the exact pair comparison above gives
+maximum scores 616, 621 and 626 through charges 20, 21 and 22.
+It suffices to retain pairs whose deductions and the least possible
+partner deduction, including missing nibble prices, can reach the
+score under test. The known charge-19 control scores 603.
 
 Four-word lookups cannot win anywhere from 12,370 through 25,812.
 At six retained inputs the nonconstant slice counts from root to
