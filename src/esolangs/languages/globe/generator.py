@@ -17,7 +17,9 @@ odd, the state change prints its ``0`` or ``1``.
 Size:
     O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
     while that shrinks the program: O(T);
-    n=4 parity: 208 chars, n=10 random 1847: 769 chars
+    from sixteen inputs the first candidate packs a power of two near n/2
+    rows per cell, keeping the live symbol string linear in bits;
+    n=4 parity: 208 chars, n=10 random 1847: 769 chars; n=16 random 1847: 19,692 chars
 
 Decisions:
     One state per level filters in one step: the screen's read, then
@@ -136,9 +138,16 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
         return layout_fragments(tokens, char=TEMPLATE_CHAR)
     blocks = _Blocks()
     table = [int(row) for row in rows]
-    depth, string = 0, ["XY"[row] for row in table]
-    decoding: list[str] = []
-    four_rows: tuple[list[str], list[str]] | None = None
+    depth = min(len(used), (n // 2).bit_length() - 1) if n >= 16 else 0
+    for _ in range(depth):
+        table = [
+            blocks.join(left, right)
+            for left, right in zip(table[::2], table[1::2], strict=True)
+        ]
+    string, decoding = (
+        _decode(blocks, table, depth) if depth else (["XY"[row] for row in table], [])
+    )
+    four_rows = (string, decoding) if depth == 2 and chunks is None else None
     # Deepen while it shrinks the program; each depth halves the table, so
     # the attempts cost O(T) together.
     while depth < len(used):

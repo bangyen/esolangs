@@ -12,9 +12,14 @@ the complement is read out as ``1 - c`` through a fresh cell.  From n=7 a pair
 of entries shares one cell (:func:`_packed`) where that is shorter: random and
 parity tables, not the looped runs of and, or and thresholds.
 
+From eleven inputs lookups obey a linear paint budget. If the full
+lookup exceeds it, coordinate guards select a block to paint before
+a common suffix lookup.
+
 Size:
     O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 1,981 chars,
     n=10 and: 362 chars, n=10 majority: 1,845 chars.
+    n=11 random 1847: 3,822 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
 
@@ -80,6 +85,7 @@ def _program(truth_table: str, width: int | None = None) -> str:
     if width == 1 and n <= 2:
         return wrap_program(_dimensional_bare(truth_table, n), "dimensional", width)
     # An ignored input is a bare ``d``: the next read overwrites its byte.
+    original = truth_table
     weights, truth_table = input_weights(truth_table, n)
     index = _index_reads(weights)
     # Complementing changes the bits, not their run boundaries.
@@ -94,9 +100,58 @@ def _program(truth_table: str, width: int | None = None) -> str:
         tail = "+" * _ASCII_ZERO
     program = painted + index + f">{_PLANE}" + tail + "."
     packed = _packed(truth_table, weights) if n >= _PACK_FROM else None
-    if packed is not None and len(packed) < len(program):
-        program = packed
+    if n < 11:
+        if packed is not None and len(packed) < len(program):
+            program = packed
+    else:
+        # Each statically painted slot has a setup '+'.
+        limit = len(original) // n
+        eligible = [
+            source
+            for source in (program, packed)
+            if source is not None and source.count("+") <= limit
+        ]
+        program = min(eligible, key=len) if eligible else _guarded_lookup(original, n)
     return wrap_program(program, "dimensional", width)
+
+
+def _guarded_lookup(table: str, n: int) -> str:
+    """Paint only the prefix-selected block, then read the common suffix."""
+    prefix = (n - 1).bit_length()
+    suffix = n - prefix
+    weights = tuple(1 << (suffix - 1 - i) for i in range(suffix))
+
+    def paint(*, packed: bool) -> str:
+        parts: list[str] = []
+
+        def branch(start: int, stop: int, depth: int) -> None:
+            if depth == prefix:
+                block = table[start:stop]
+                parts.append(
+                    _packed_paint(block)
+                    if packed
+                    else _paint(block, [0, *change_points(block), len(block)])
+                )
+                return
+            mid = (start + stop) // 2
+            parts.append("d>{!")
+            branch(start, mid, depth + 1)
+            parts.append("}{1!1")
+            branch(mid, stop, depth + 1)
+            parts.append("}")
+
+        branch(0, len(table), 0)
+        return "".join(parts)
+
+    plain = (
+        paint(packed=False)
+        + _index_reads(weights)
+        + f">{_PLANE}"
+        + "+" * _ASCII_ZERO
+        + "."
+    )
+    packed = paint(packed=True) + _packed_read(weights)
+    return min(plain, packed, key=len)
 
 
 def _index_reads(weights: Sequence[int]) -> str:
@@ -118,6 +173,11 @@ def _packed(truth_table: str, weights: Sequence[int]) -> str | None:
     """
     if not weights[-1] or sum(map(bool, weights)) < 2:
         return None
+    return _packed_paint(truth_table) + _packed_read(weights)
+
+
+def _packed_paint(truth_table: str) -> str:
+    """Store pair codes on dimension 1 of the lookup plane."""
     values = [_PACK[truth_table[i : i + 2]] for i in range(0, len(truth_table), 2)]
     cells = [
         _advance(len(run))
@@ -126,11 +186,13 @@ def _packed(truth_table: str, weights: Sequence[int]) -> str | None:
         for value, group in groupby(values)
         for run in ["".join(map(str, group))]
     ]
-    painted = f">{_PLANE}" + "".join(cells) + f"+!{_INDEX}<{_PLANE}"
-    index = _index_reads(weights[:-1])
+    return f">{_PLANE}" + "".join(cells) + f"+!{_INDEX}<{_PLANE}"
+
+
+def _packed_read(weights: Sequence[int]) -> str:
+    """Address a pair, decode its two bits and select one to print."""
     return (
-        painted
-        + index
+        _index_reads(weights[:-1])
         + f">{_PLANE}"
         + _UNPACK
         + "d"

@@ -107,6 +107,8 @@ def test_decode_widens_the_live_tape() -> None:
     assert written.bits == 579
     assert workspace_terms(7, template.source)["W"] == written.bits
 
+    _check_large_projected_layout()
+
 
 def test_four_row_blocks_can_win_after_a_pair_tie() -> None:
     from esolangs import Language
@@ -126,3 +128,24 @@ def test_four_row_blocks_can_win_after_a_pair_tie() -> None:
         source = language.instantiate(template, list(map(int, f"{row:06b}"))).source
         run(source, io)
         assert io.getvalue().strip() == ("[1]" if expected == "1" else "[]")
+
+
+def _check_large_projected_layout() -> None:
+    from random import Random
+
+    import esolangs
+
+    language = esolangs.Language("Turing Code")
+    rows = f"{Random(1847).getrandbits(256):0256b}"
+    table = rows * 256
+    for balance in (False, True):
+        template = language.generate(table, balance=balance)
+        assert isinstance(template.source, str)
+        if not balance:
+            assert len(template.source) == 1672
+        for row in (0, 1, 42, 127, 128, 255, 65535):
+            native = language.instantiate(template, list(map(int, f"{row:016b}")))
+            assert (
+                esolangs.read_answer("Turing Code", _output(native.source))
+                == table[row]
+            )
