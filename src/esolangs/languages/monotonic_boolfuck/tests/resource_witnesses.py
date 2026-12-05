@@ -31,8 +31,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
             (3 * quarter, "1000"),
             (quarter // 2, "0010"),
         )
-    elif n == 9:
-        return (*witnesses, _distinct_defects(plain))
+    elif n in (9, 10):
+        return (*witnesses, _distinct_defects(plain, n))
     else:
         return witnesses
     table = list(plain)
@@ -41,20 +41,27 @@ def resource_tables(n: int) -> tuple[str, ...]:
     return (*witnesses, "".join(table))
 
 
-def _distinct_defects(table: str) -> str:
-    """Put distinct one-defect subtrees in seven bit-reversed groups."""
+def _distinct_defects(table: str, n: int) -> str:
+    """Spread distinct one-defect subtrees across bit-reversed groups."""
     motifs = ("0010", "1011", "1110", "1000")
     flip = str.maketrans("01", "10")
     output = list(table)
-    group_size = len(table) // 8
-    for index in range(7):
-        group = int(f"{index:03b}"[::-1], 2)
+    depth = n - 6
+    group_size = 1 << 6
+    for index in range(2 * depth + 1):
+        group = int(f"{index:0{depth}b}"[::-1], 2)
         subtree = motifs[index & 3]
         for height in range(2, group_size.bit_length() - 1):
             clean = parity(height)
-            if (index >> 2) ^ (height == 3):
+            if n == 9:
+                inverted = bool(index >> 2) ^ (height == 3)
+                right = (index >> (height - 2)) & 1
+            else:
+                inverted = bool((index >> 3) & 1) if height == 2 else index != 0
+                right = (index >> height) & 1
+            if inverted:
                 clean = clean.translate(flip)
-            if (index >> (height - 2)) & 1:
+            if right:
                 subtree = clean + subtree
             else:
                 subtree += clean

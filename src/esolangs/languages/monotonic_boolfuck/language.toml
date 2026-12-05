@@ -140,18 +140,25 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # The total with the generic last-stage charge is 13526. The four
 # possible two-row states send four
 # targets to index 1, not seven, cutting at least 39 to 13487.
+# At n=10 beating 27052 needs at most eight defects. Seven or fewer
+# give band caps 1,2,4,8,9,9,9,9,9,4,2 and cost at most 25467.
+# With eight, all are cheap. The four middle caps become ten and
+# the height-two cap is six. A ten-to-ten transition has eight
+# singleton defects. The first-occurrence count above bounds its
+# child sum by 44+12b-b² <= 80. Maximizing over the sixteen 9/10
+# width cases (with the final child sum <=4) gives at most 26582.
 cases = [
-    { through = 1, expression = "37" },
-    { through = 2, expression = "85" },
+    { through = 2, expression = "48n-11" },
     { through = 5, expression = "53T/2-28" },
     { through = 6, expression = "1661" },
     { through = 7, expression = "3350" },
     { through = 8, expression = "6728" },
     { through = 9, expression = "13498" },
+    { through = 10, expression = "27052" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
