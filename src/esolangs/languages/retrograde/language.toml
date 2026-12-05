@@ -138,15 +138,31 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # With at most six states that stage costs at most 245. The three-defect
 # stage maxima are bounded by 12,81,175,365,698,460,262,123 (2298
 # with setup), excluding emitted sizes above 2301.
+# At n=9, a tree above 4569 loses at most 59 from 4629. A shortcut
+# at height four or higher loses at least 65. Each nonfull h3 costs
+# at least 29, so one leaves at most six h2 defects elsewhere and two
+# leave none. Count both h2 children of each exceptional h3, even if
+# omitted. This caps h3 at 15 and h2 at 12, for a shared bound of 4542.
+# With only full h3 branches, D<=11 defective h2 occurrences cap h3
+# at 8+D and h2 at min(4+D,8+floor((59-5D)/5)). Only four defects
+# cost five. In the h2 stage, D=8 and width 11 require all eight
+# cheapest motifs plus three distinct pricier pairs. D=9 and width
+# 10 require all eight plus two. The first eight give four refs
+# per target, costing 4*(6+5+3). Charge six per additional ref,
+# giving index ceilings 92 and 80.
+# Using five index bits and 154 setup chars, the resulting shared
+# bounds by D are 3728,3826,3978,4062,4216,4300,4401,4485,4549,
+# 4555,4562,4562. All are below 4569.
 cases = [
     { through = 1, expression = "9" },
     { through = 6, expression = "9T+4n-15" },
     { through = 7, expression = "1160" },
     { through = 8, expression = "2301" },
+    { through = 9, expression = "4569" },
     { expression = "9T+4n-15" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤8)" }

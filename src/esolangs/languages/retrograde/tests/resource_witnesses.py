@@ -8,7 +8,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     first, second = "1110", "1011"
     for _ in range(n - 2):
         first, second = first + second, second + first
-    if n not in (5, 6, 7, 8):
+    if n not in (5, 6, 7, 8, 9):
         return (first,)
     constant_right = ("0111", "1011")
     constant_left = ("1101", "1110")
@@ -20,6 +20,20 @@ def resource_tables(n: int) -> tuple[str, ...]:
         blocks.append(left[index & 1] + right[(index >> 1) & 1])
     if n <= 6:
         return (first, "".join(blocks))
+    if n == 9:
+        sparse = ("0001", "0010", "0100", "1000")
+        clean = constant_right + constant_left
+        # Register all but one pair of a singleton and a maximal quartet.
+        head = (
+            "".join(defect + block for block in clean for defect in sparse)[:-8]
+            + blocks[0]
+        )
+        tail = "".join(
+            block + blocks[index ^ mask]
+            for mask in range(4, 7)
+            for index, block in enumerate(blocks)
+        )
+        return (first, head + tail)
     high = len(blocks) - 1
     if n == 8:
         sparse = ("0001", "0010", "0100", "1000")
