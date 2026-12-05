@@ -98,7 +98,21 @@ cell and sets the adjacent cell that absorbs the other seven bits. Every
 address has magnitude at most $L$. With the pointer, PC, input cursor and
 buffer fields this gives
 $W=(S+2n+1)b(-L)+b(L)+b(n)+11$ bits.
-The shortest-route race preserves the source ceiling. For a table with
-at most $w$ distinct subtables per level, padding and block widths are
-$O(w)$, both child jumps span at most two bands of width $O(w^2)$, and
-there are at most $nw$ guards. The shared source is $O(nw^3)$ characters.
+Let $w_d$ be the number of subtable blocks at input depth $d<n$.
+Setup sets one dispatch cell per block and at most three cells in the
+two output blocks, so $S\le 3+\sum_{d<n}w_d$. Each of the $w_d$ blocks
+at depth $d$ has $w_d$ dispatch cells. Setup emits a left move into
+every dispatch cell, including the root cell where setup ends.
+Thus $\sum_{d<n}w_d^2\le L$ and Cauchy–Schwarz gives
+$S\le 3+\sqrt{nL}$.
+
+The shortest-route race gives $L\le 27T$ for $T=2^n$, so address and
+PC widths are $O(n)$. Substituting into $W$ gives
+$O(n^{3/2}\sqrt{T}+n^2)=O(T)$ since $n^3\le 4\cdot 2^n$ for $n\ge1$
+(check $n\le4$, then $(n+1)^3/n^3<2$).
+The counted bound $V=O(n^2\log(n+1))$ is also $O(T)$.
+
+For a table with at most $w$ distinct subtables per level, padding and
+block widths are $O(w)$, both child jumps span at most two bands of
+width $O(w^2)$, and there are at most $nw$ guards. The shared source
+is $O(nw^3)$ characters.
