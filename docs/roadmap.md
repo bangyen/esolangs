@@ -5,16 +5,16 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Sharing exemptions past n=8
 
-8 generators state a `sharing_exempt` reason under `[catalogue]`:
-!dragon!eater!67!loves!eating!children!, Caballo, LaserFuck,
-Monotonic Boolfuck, Piet, Retrograde, Taglate and Trml.
-Cyclic tag's exemption held at n=8 and failed from n=14, where a P^2
-diagram overtakes an exponential walk. They grow about 4x per two inputs
-on narrow tables, as on random ones. Seven have a loop or conditional
-jump, which can hold the node id as Minsky Swap, Tubes, kxgxyo (1,455
-chars narrow at n=16), Pilas (557), Emblema (1,402), Unsquare (2,100)
-and Collatz Multiverse (10,543) do; Trml has neither. For each, build
-the route and race it, or turn the reason into a growth argument.
+7 generators state a `sharing_exempt` reason under `[catalogue]`:
+Caballo, LaserFuck, Monotonic Boolfuck, Piet, Retrograde, Taglate and
+Trml. Cyclic tag's exemption held at n=8 and failed from n=14, where a
+P^2 diagram overtakes an exponential walk. They grow about 4x per two
+inputs on narrow tables, as on random ones. Six have a loop or
+conditional jump, which can hold the node id as Minsky Swap, Tubes,
+kxgxyo (1,455 chars narrow at n=16), Pilas (557), Emblema (1,402),
+!dragon!eater!67!loves!eating!children! (2,041), Unsquare (2,100) and
+Collatz Multiverse (10,543) do; Trml has neither. For each, build the
+route and race it, or turn the reason into a growth argument.
 
 ## T log T resources
 

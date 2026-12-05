@@ -5,9 +5,6 @@
 backlinks = 0
 admitted = 2026-12-01T21:00:00+00:00
 
-[catalogue]
-sharing_exempt = "the inline tree nests each body under its parent's brackets; there are no named calls or arbitrary target jumps for a local subtree-sharing rule"
-
 [ablations]
 version = 1
 archive_context = {}
@@ -61,7 +58,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue"
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue"
 
 [resource_evidence]
 version = 2
@@ -72,42 +69,46 @@ witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.reso
 # The 17n-3 load runs once; parity takes a tested branch at every level,
 # then the tail's marked walk and the dump. A counted template (C=1)
 # runs each command once and retests each input's two loops.
-expression = "(1-C)*(32n-9) + C*(L+2n)"
-source_terms = { names = ["C"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
+# X: a shared template's exact worst, rows in lockstep (shared.py).
+expression = "max((1-C)*(32n-9) + C*(L+2n),X)"
+source_terms = { names = ["C", "X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
 # level's flags until its node runs. A counted template (C=1) makes at
 # most E+2 queues, each 16 bits in the current queue's peak, the parents'
 # and the printed dump; the instruction and pending count add bl(L)+8.
+# W: a shared template's exact peak (shared.py:shared_bounds).
 cases = [
-    { through = 1, expression = "198" },
-    { through = 2, expression = "328" },
-    { expression = "(1-C)*(161n+5) + C*(48*(E+2)+bl(L)+8)" },
+    { through = 1, expression = "max(198,W)" },
+    { through = 2, expression = "max(328,W)" },
+    { expression = "max((1-C)*(161n+5) + C*(48*(E+2)+bl(L)+8),W)" },
 ]
-source_terms = { names = ["C", "E"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
+source_terms = { names = ["C", "E", "W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree.  The worst last-level node is
 # 6 chars (10), the worst pair under one node {10, 00} costs 26, and each
 # level above adds 18 plus two distinct worst children: 11T-18.  Maximum
-# over every table through n = 4 (65,536 at n = 4).
+# over every table through n = 4 (65,536 at n = 4).  From n = 5 the
+# shared route takes the witness (418 against 429), so the formula only
+# bounds.
 cases = [
     { through = 1, expression = "25" },
     { expression = "11*2^n+19n-18" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

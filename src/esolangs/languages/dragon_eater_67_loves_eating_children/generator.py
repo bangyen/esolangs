@@ -18,6 +18,8 @@ on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
 Size:
     11T + 19n - 18 chars at most for n>=2, 25 at n=1;
     n=4 parity: 218 chars, n=10 random 1847: 8,965 chars.
+    Where shorter, a shared route (:mod:`.shared`) replaces both:
+    mod3_narrow n=16 2,041 chars against 655,650.
 
 Decisions:
     The page leaves ``:`` copy-or-share open; no program here emits ``:``
@@ -29,6 +31,9 @@ from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.dragon_eater_67_loves_eating_children.descriptor import PAIR
+from esolangs.languages.dragon_eater_67_loves_eating_children.shared import (
+    shared_dragon,
+)
 
 _INPUT = InputSlot(1, PAIR)
 
@@ -70,11 +75,15 @@ def _chain(n: int) -> list[str | InputSlot]:
 
 
 def _layout(truth_table: str) -> TemplateLayout:
-    tree = _tree(truth_table)
+    """The shortest of the tree, the counted template and the shared route."""
+    layouts = [_tree(truth_table)]
     n = len(truth_table).bit_length() - 1
-    if (outputs := counted_outputs(truth_table, n)) is None:
-        return tree
-    return min(tree, _counted(outputs), key=lambda layout: len(layout.source))
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        layouts.append(_counted(outputs))
+    if (shared := shared_dragon(truth_table)) is not None:
+        layouts.append(shared)
+    # min keeps the first of equals: ties keep the tree.
+    return min(layouts, key=lambda layout: len(layout.source))
 
 
 def _counted(outputs: str) -> TemplateLayout:
