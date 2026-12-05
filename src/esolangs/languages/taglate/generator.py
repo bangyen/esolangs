@@ -1,8 +1,10 @@
 """Taglate Boolean generator: select a printable nibble, divide, then take parity.
 
 Size:
-    O(T) characters; n=10 random 1847: 4,454 chars, n=10 parity: 4,454
+    O(T) characters; n=10 random 1847: 4,454 chars, n=10 parity: 1,041
     chars, n=9 random 1847: 2,673 chars. Ignored inputs use a smaller table.
+    The shared route takes parity from n=5 and mod3_narrow n=16 (2,808
+    chars against 199,964).
 """
 
 from itertools import pairwise
@@ -16,6 +18,7 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.taglate.interpreter import _PREFIX, _SUFFIX, percent_encode
+from esolangs.languages.taglate.shared import shared_taglate
 from esolangs.runtime._program import Program
 
 
@@ -114,7 +117,8 @@ def _taglate_raw(truth_table: str) -> str:
 
     A table that ignores some inputs is emitted as the smaller table over
     the inputs it uses, with the ignored ones read and discarded. Constants
-    use one seed character, n reads and a print.
+    use one seed character, n reads and a print.  Where shorter, the shared
+    route (:mod:`.shared`) replaces the lookup; ties keep the lookup.
     """
     n = _validate_truth_table(truth_table)
 
@@ -124,7 +128,9 @@ def _taglate_raw(truth_table: str) -> str:
     kept = len(used)
     table = read_at(truth_table, used, n) if kept < n else truth_table
     program = _affine(table) if kept == 1 else _full_layout(table, kept)
-    return _with_discards(program, used, n) if kept < n else program
+    lookup = _with_discards(program, used, n) if kept < n else program
+    shared = shared_taglate(truth_table)
+    return shared if shared is not None and len(shared) < len(lookup) else lookup
 
 
 def _seed_commands(seed: str) -> str:
