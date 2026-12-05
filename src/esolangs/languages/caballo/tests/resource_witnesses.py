@@ -12,6 +12,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     witnesses = (parity, inverse, _caballo_chain(n))
     if n == 7:
         return (*witnesses, _eight_defects())
+    if n == 8:
+        return (*witnesses, _fourteen_defects())
     if n not in (5, 6):
         return witnesses
     flip = str.maketrans("01", "10")
@@ -52,3 +54,28 @@ def _eight_defects() -> str:
         (backward, forward),
     )
     return "".join(left + right for left, right in groups)
+
+
+def _fourteen_defects() -> str:
+    """Delay the second clean index while keeping fourteen distinct defects."""
+    clean = ("1001", "0110")
+    forward, backward = clean[0] + clean[1], clean[1] + clean[0]
+    sparse, dense = (
+        [
+            pair
+            for tile in choices
+            for block in clean
+            for pair in (tile + block, block + tile)
+        ][:7]
+        for choices in (("1000", "0010"), ("1011", "1110"))
+    )
+    defects = [pair for level in zip(sparse, dense, strict=True) for pair in level]
+    return (
+        "".join(
+            node + (forward if i < 7 else backward) for i, node in enumerate(defects)
+        )
+        + forward
+        + backward
+        + backward
+        + forward
+    )

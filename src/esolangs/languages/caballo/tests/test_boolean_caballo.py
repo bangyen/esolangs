@@ -1,7 +1,8 @@
 """Tests for the Caballo Boolean generator."""
 
 from collections import Counter
-from itertools import combinations, permutations
+from functools import cache
+from itertools import combinations, pairwise, permutations, product
 
 import esolangs
 from tests.support.analysis_support import assert_analysis_complement
@@ -13,6 +14,7 @@ from tests.support.witness_tables import SMALL_TABLES as TABLES
 def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
     _check_seven_input_size_ceiling()
+    _check_eight_input_size_ceiling()
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
@@ -138,3 +140,71 @@ def _can_introduce_in_order(
             if new == tuple(range(prefix, prefix + len(new))):
                 prefixes.add(prefix + len(new))
     return len(indices) in prefixes
+
+
+@cache
+def _caballo_stage(width: int, targets: int) -> int:
+    return max(
+        15 + 15 * m + m * m + u * (u - 1) // 2 + (2 * m - u) * (u - 1)
+        for m in range(1, width + 1)
+        for u in range(1, min(2 * m, targets) + 1)
+    )
+
+
+def _check_eight_input_size_ceiling() -> None:
+    """Price profiles within reach of the 2,058 ceiling, including h3 cuts."""
+    from esolangs.languages.caballo.generator import _tree
+
+    clean = {"0110", "1001"}
+    cuts = set()
+    for value in range(256):
+        table = f"{value:08b}"
+        left, right = table[:4], table[4:]
+        if left == right or "0000" in (left, right):
+            cost = len(_tree(table, 3)) if value else 0
+            cuts.add((54 - cost, table.count("1") - 4, len({left, right} - clean)))
+    assert min(loss for loss, _, _ in cuts) == 26
+    profiles = {(0, 0, 0, 0, 0, True)}
+    for value in range(16):
+        tile = f"{value:04b}"
+        if tile in clean:
+            continue
+        price = 21 - (len(_tree(tile, 2)) if value else 0)
+        change = value.bit_count() - 2
+        profiles = {
+            (
+                loss + count * price,
+                balance + count * change,
+                defects + count,
+                types + bool(count),
+                singles + min(count, 4),
+                cheap and (not count or price in (1, 7)),
+            )
+            for loss, balance, defects, types, singles, cheap in profiles
+            for count in range(1 + (59 - loss) // price)
+        }
+    for cut_count in range(3):
+        for chosen in product(cuts, repeat=cut_count):
+            omitted, change, added = map(sum, zip((0, 0, 0), *chosen, strict=True))
+            if omitted > 59:
+                continue
+            for loss, balance, defects, types, singles, cheap in profiles:
+                net = balance + change
+                if net > 0 or loss + omitted > (57 if net == 0 else 59):
+                    continue
+                h3 = 2 + singles + (defects - singles) // 2 + cut_count
+                if cheap:
+                    sparse = (defects - balance) // 2
+                    dense = (defects + balance) // 2
+                    h3 = min(h3, 2 + min(4, sparse) + dense + cut_count)
+                h4 = min(16, 2 + defects + cut_count)
+                h2 = min(16, 2 + types + added)
+                widths = (1, 2, 4, 8, h4, h3, h2, 4)
+                assert (
+                    100
+                    + sum(
+                        _caballo_stage(width, targets)
+                        for width, targets in pairwise(widths)
+                    )
+                    <= 2058
+                )
