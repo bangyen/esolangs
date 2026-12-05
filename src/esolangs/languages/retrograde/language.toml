@@ -138,27 +138,50 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # With at most six states that stage costs at most 245. The three-defect
 # stage maxima are bounded by 12,81,175,365,698,460,262,123 (2298
 # with setup), excluding emitted sizes above 2301.
-# At n=9, a tree above 4569 loses at most 59 from 4629. A shortcut
-# at height four or higher loses at least 65. Each nonfull h3 costs
-# at least 29, so one leaves at most six h2 defects elsewhere and two
-# leave none. Count both h2 children of each exceptional h3, even if
-# omitted. This caps h3 at 15 and h2 at 12, for a shared bound of 4542.
-# With only full h3 branches, D<=11 defective h2 occurrences cap h3
-# at 8+D and h2 at min(4+D,8+floor((59-5D)/5)). Only four defects
-# cost five. In the h2 stage, D=8 and width 11 require all eight
-# cheapest motifs plus three distinct pricier pairs. D=9 and width
-# 10 require all eight plus two. The first eight give four refs
-# per target, costing 4*(6+5+3). Charge six per additional ref,
-# giving index ceilings 92 and 80.
-# Using five index bits and 154 setup chars, the resulting shared
-# bounds by D are 3728,3826,3978,4062,4216,4300,4401,4485,4549,
-# 4555,4562,4562. All are below 4569.
+# At n=9 a tree above 4564 loses at most 64 from 4629. One-arm
+# syntax costs 6, so a nonfull h4 loses at least 66 and a nonfull
+# h3 at least 30. One nonfull h3 leaves at most six h2 defects
+# elsewhere and two leave none. Counting both h2 children of each
+# exceptional h3 caps h3 at 15 and h2 at 12 (shared bound 4542).
+# With only full h3 branches, D<=12 h2 defects cap h3 at 8+D.
+# Four defective h2 motifs cost five, two cost ten, the rest at
+# least fourteen. After the first eight motifs the next four cost
+# at least 5,5,9,9 of the remaining 64-5D loss. This caps h2 at
+# min(4+D,8+floor((64-5D)/5)), reduced to 11 if the excess is below
+# 28 and to 10 if below 19.
+# At the h4 stage no two parents have the same ordered pair, and
+# their children differ. For the r most expensive labels among u,
+# at most r*(r-1) pairs spend two of those labels. At m parents the
+# reference cap is min(2m-u+r,m+min(m,r*(r-1)),2r*(u-1)).
+# Sum these caps times successive differences of index prices.
+# For D=10 or 12, maximal h3 width requires all eight clean
+# parents and exactly one dirty child per other parent. A clean
+# target is referenced at most four times by clean parents and
+# twice per dirty target by the rest. With six or four dirty
+# targets respectively, the highest index occurs at most 16 or 12
+# times. This caps the h3 stage by 839 or 882.
+# At the h2 stage, all eight cheapest motifs give each of four
+# h1 targets four refs. For D=9 and width 11 the extra motifs
+# are the two opposite literal pairs and one loss-14 pair.
+# The sorted frequencies are bounded for scoring by 4,4,6,8.
+# For D=10 and width 10 the analogous worst scoring is 4,4,5,7.
+# For D=11 and width 9 there are only two extra refs. Charge
+# the sorted frequencies against 0,3,5,6, dropping at least four
+# leaves from the distance charge for index zero. At smaller
+# widths the generic charge suffices, except D=9 and width 10
+# (at most eight refs per target among distinct ordered pairs).
+# For D=12 only the eight cheapest motifs fit. At width seven
+# each target occurs at least three times. The h2 stage caps
+# for D=9..12 are 427,395,355,307.
+# With five index bits and 154 setup chars the shared caps by D
+# are 3639,3778,3915,4028,4163,4260,4379,4470,4552,4562,4563,
+# 4551,4560. All are below 4564.
 cases = [
     { through = 1, expression = "9" },
     { through = 6, expression = "9T+4n-15" },
     { through = 7, expression = "1160" },
     { through = 8, expression = "2301" },
-    { through = 9, expression = "4569" },
+    { through = 9, expression = "4564" },
     { expression = "9T+4n-15" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8]
