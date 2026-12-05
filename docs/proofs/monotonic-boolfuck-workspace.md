@@ -2,8 +2,8 @@
 
 At one and two inputs exhaustive native execution gives workspace maxima
 25 and 31 bits, command maxima 34 and 55, and source maxima 37 and 85
-characters. From three inputs the maximum workspace and execution both
-occur on the all-one input to the function that prints zero exactly when
+characters. Among the tree and counted layouts, from three inputs the maximum workspace
+and execution both occur on the all-one input to the function that prints zero exactly when
 one input is zero.
 
 ## Which layout wins
@@ -80,3 +80,25 @@ cost at most $(2n+1)b(2n+2)+n+5+b(4n+4)+11+b(n)$ bits. This is below
 the witness at $n=3,\ldots,7$ by substitution. From eight inputs,
 $b(2n+2)\le n-2$, $b(4n+4)\le n-1$ and $b(n)\le n$ put it below
 $2(n+1)^2-1$ bits, already required by the mandatory counted cells.
+
+## Shared tape bands
+
+Each depth has one block per distinct subtable. Block $j$ sets its $j$th
+dispatch cell. The pointer scans dispatch cells until it finds that one.
+The selected guard reads the next input and moves to the child's left
+padding. Both branch exits test a clear cell. The remaining dispatch
+tests also see clear cells, advancing the pointer to the child's base.
+Parents with the same child therefore enter the same block.
+
+Let $L$ be the emitted character count and $S$ the number of setup
+ones. All moves, reads and writes run at most once. Each input retests
+two opening brackets, so execution costs at most $E=L+2n$ commands.
+The tape holds at most $S+2n$ set cells. Each input can set its read
+cell and sets the adjacent cell that absorbs the other seven bits. Every
+address has magnitude at most $L$. With the pointer, PC, input cursor and
+buffer fields this gives
+$W=(S+2n+1)b(-L)+b(L)+b(n)+11$ bits.
+The shortest-route race preserves the source ceiling. For a table with
+at most $w$ distinct subtables per level, padding and block widths are
+$O(w)$, both child jumps span at most two bands of width $O(w^2)$, and
+there are at most $nw$ guards. The shared source is $O(nw^3)$ characters.

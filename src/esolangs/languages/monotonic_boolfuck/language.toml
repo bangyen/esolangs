@@ -8,12 +8,9 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "a symmetric table walks one block right per set input and prints the block it ends in"
+qualification = "shared subtables occupy tape blocks selected by the pointer"
 
-definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)"]
-
-[catalogue]
-sharing_exempt = "no bit clears, so a subtable index lives in fresh cells or the pointer; translations and scans over set runs keep same-tape rows in order, so only symmetric tables share (one block per count); mod3_narrow n=16 stays 1,605,612 chars"
+definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)", "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 69, "7" = 69 }, source_units = 117 }
@@ -63,6 +60,14 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 
+[[evidence.anchors]]
+arity = 16
+rule = "parity"
+size = 1550
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -72,26 +77,27 @@ witnesses = "esolangs.languages.monotonic_boolfuck.tests.resource_witnesses:reso
 cases = [
     { through = 1, expression = "34" },
     { through = 2, expression = "55" },
-    { expression = "5n^2+28n+16" },
+    { expression = "max(5n^2+28n+16,E)" },
 ]
-exact = true
+source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
+exact = [1, 2]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "31" },
-    { expression = "V" },
+    { expression = "max(V,W)" },
 ]
-source_terms = { names = ["V"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = true
+source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
+exact = [1, 2]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # A tree of height h >= 2 with distinct halves costs at most
@@ -101,17 +107,18 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # loss is a constant pair beside 10, whose leading consume drops a "><"
 # (23 + 35 + 18 = 76 against 83), and halves differ, so it stays 7
 # below at every level above.  Parity counts from n=3 in O(n^2) chars,
-# below that; parity one row off in a 01 pair attains 53T/2 - 28.
+# below that; parity one row off in a 01 pair gives the tree ceiling
+# 53T/2 - 28 before racing the shared layout.
 cases = [
     { through = 1, expression = "37" },
     { through = 2, expression = "85" },
     { expression = "53T/2 - 28" },
 ]
-exact = true
+exact = [1, 2]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
