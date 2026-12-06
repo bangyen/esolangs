@@ -1,4 +1,4 @@
-# Minsky Swap's default compact programs
+# Minsky Swap resource bounds
 
 Write T=2^n and let m count essential inputs. A nonsymmetric lookup
 holds the final essential bit in scratch and stores the other m−1
@@ -7,7 +7,9 @@ full support of the projection. Each ignored input adds four commands
 before the held bit or sixteen after it. Convexity in m bounds the
 length by max(T+6n+12,16n+4).
 
-**Source.** Pair targets 00, 11, 01, 10 cost one, one, one and two
+## Source
+
+Pair targets 00, 11, 01, 10 cost one, one, one and two
 decimal digits respectively. With m≥2 at least one pair differs from
 10, or only the low bit would matter. Replacing the last 10 by 11
 retains every essential input and gives a nonsymmetric table (rows
@@ -39,7 +41,9 @@ The symmetric route fits the same bound: at most 8n+7 commands and
 3n+4 targets. Constants have one target and at most 3n+3 commands.
 Thus the full-support pair price is exact from n=6 onward.
 
-**Written workspace.** The register pair and pointer together need at
+## Written workspace
+
+The register pair and pointer together need at
 most n+2 bits from n=3. Full support uses two scratch bits and at most
 n−1 index bits. A trailing ignored bit can increase scratch to three
 bits but leaves m≤n−1; a zero index still uses one bit. The symmetric
@@ -61,7 +65,9 @@ full-support pair witness holds index T/2−1 and scratch 2 at the
 same time. It writes the pointer, reaches the full command cursor,
 and sets the dump latch. The same witness attains 13 bits at n=4.
 
-**Diagram.** The generator also builds the quasi-reduced diagram and ships
+## Diagram
+
+The generator also builds the quasi-reduced diagram and ships
 it when shorter, which it is on every extremal table above, so these
 maxima are now bounds, not attained. Past line 1 a diagram only jumps
 forward, except for one leaf of at most four commands, so no command runs

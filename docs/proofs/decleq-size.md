@@ -1,4 +1,4 @@
-# Decleq’s worst emitted length
+# Decleq worst-case source size
 
 The shared tree attains 108, 148, 196, 269, 396, 606 and 900 characters
 at one through seven inputs. The first four maxima follow by exhaustion.

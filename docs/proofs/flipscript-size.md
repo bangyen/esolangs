@@ -1,4 +1,4 @@
-# Flipscript's worst-case source size
+# Flipscript worst-case source size
 
 Let $W(n)$ be the maximum emitted length and $T=2^n$. The exact maxima
 at one through nine inputs are 64, 114, 197, 303, 517, 367, 450, 625 and

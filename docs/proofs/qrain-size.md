@@ -1,10 +1,12 @@
-# Qrain source size
+# Qrain worst-case source size
 
 The exact maxima from one through six inputs are 53, 97, 136, 194, 308
 and 462 characters. From three inputs put $k=\min(n,\lfloor\log_2(3n)\rfloor)$,
 $w=2^k$ and $B=2^n/w$. The worst case is
 
-$$B(7w/2+6k+10)+2n+4k+3w/2+50.$$
+$$
+B(7w/2+6k+10)+2n+4k+3w/2+50.
+$$
 
 The first two maxima follow by exhaustion. At ten inputs the formula gives
 5,870, at seventeen 622,744. [Integer price](../../src/esolangs/languages/qrain/proof_formulas.py)
@@ -110,7 +112,9 @@ output framing costs $11n+26$ characters. Count each subtree from its own
 flag back to that flag. Entering from or leaving at another cell adds at
 most the distances to the flag. For the root the two trips cost $4n-2$.
 
-**Command budget.** A path through a two-sided test costs at most nine
+### Command budget
+
+A path through a two-sided test costs at most nine
 local commands and five moves to and from the next flag. A one-sided guard
 costs three, plus two moves to its bit and at most six for its child.
 Skipping a test costs at most four moves. The final test fits fourteen
@@ -127,7 +131,9 @@ $18n+2$ commands, below the remaining $25n+34$ budget. Whenever a repeat
 exists, the single definition therefore competes in the generator's size
 comparison.
 
-**Source accounting.** A two-sided test adds eleven characters plus at
+### Source accounting
+
+A two-sided test adds eleven characters plus at
 most nine moves around its child tours. Sibling folds and one-sided guards
 fit the same twenty-character allowance with their unused child omitted.
 A four-row tour costs at most 43. A constant or missing four-row slot
@@ -143,7 +149,9 @@ and three dispatch glyphs. The pending flag lies between the root flag and
 the result, preserving the root's total boundary travel. If $V$ bounds
 the retained slot charges, the size is therefore at most
 
-$$15n+4+20N-20(c-1)(s-1)+c+3+V.$$
+$$
+15n+4+20N-20(c-1)(s-1)+c+3+V.
+$$
 
 The generator selects the largest repeated span saving. Any live four-row
 block of multiplicity $m$ thus satisfies $4(m-1)\le4a$. Moving one copy
@@ -161,7 +169,9 @@ $(20+t)N+15n+t+7-21(c-1)(s-1)$. The no-repeat case also fits that bound.
 Dropping the nonpositive last term and rounding down gives
 $\lfloor(267\,2^n+808)/20\rfloor+15n$ characters.
 
-**Eight inputs.** The single-definition count gives 3,570. Only a
+### Eight inputs
+
+The single-definition count gives 3,570. Only a
 four-row definition can exceed 3,552. Write $w$ for its type, $c$ for
 its multiplicity and $p_i$ for a four-row price. If any slot is constant
 or missing, reserve one unselected slot at price eight. The remaining
@@ -197,7 +207,9 @@ For equality take all ordered pairs of distinct digits in 769be8 and
 subdivide two edges through d. The registered construction retains ten
 copies of each original digit and emits 3,552 characters.
 
-**Nine inputs.** The single-definition count gives 7,004. Only a four-row
+### Nine inputs
+
+The single-definition count gives 7,004. Only a four-row
 definition can exceed 6,916. Its multiplicity $c$ bounds every live type's
 degree. Among the 128 original slots let $k$ be constant or missing, each
 charged eight. Reserve these before filling the other slots at their degree
@@ -229,7 +241,9 @@ of the 31 most expensive remaining pairs. The resulting bound is 6,916.
 The registered witness covers all directed edges between six digits twice
 except one edge, then adds five edges incident to a seventh digit.
 
-**Ten inputs.** The same slot count with 256 slots and 128 ordered pairs
+### Ten inputs
+
+The same slot count with 256 slots and 128 ordered pairs
 gives 13,857 before the pair refinement. Apply the nine-input refunds,
 reserving all $r$ copies of the selected ordered pair when necessary.
 After reservation only the other ordered pairs may occupy the remaining
@@ -248,7 +262,9 @@ Filling in decreasing price order gives 13,627 after sharing. Four
 passes over the internal arcs attain equality: omit d8 on three passes
 and insert the eleven external arcs listed by the witness construction.
 
-**Eleven inputs.** With 512 slots the single-definition count is 27,541.
+### Eleven inputs
+
+With 512 slots the single-definition count is 27,541.
 Apply the ordered-pair count to 256 octets. If a repeated incomplete octet
 contains $w$, reserve its $r$ copies at $q_w+8$ each. At most $k-r$ of
 the remaining octets are incomplete. Otherwise its charged body is at
@@ -262,19 +278,25 @@ Omit four copies of d8 and one of de. Add eight copies of d7, four of e7,
 and three each of 67, 97 and b7. The eight coprime strides modulo 30 order
 these arcs so that the adjacent octet pairs are distinct.
 
-**Twelve inputs.** For 1,024 slots, the single-definition count is 54,894.
+### Twelve inputs
+
+For 1,024 slots, the single-definition count is 54,894.
 The same ordered-pair inequalities for 512 octets give 53,825. The budget
 covers at most ten dispatch stages. Sort the 256 octets of the eleven-input
 witness, placing d7 first. Pair each octet at index $i$ with the octet at
 $(17i+8)\bmod256$. This doubles every octet multiplicity, and all 256
 sixteen-row blocks are distinct. The resulting program attains the bound.
 
-**Thirteen inputs.** Doubling to 2,048 slots gives 109,592 before the pair
+### Thirteen inputs
+
+Doubling to 2,048 slots gives 109,592 before the pair
 refinement and 107,392 after it. Up to eleven stages fit the command budget.
 Apply the same construction to the twelve-input octets using
 $(33i+16)\bmod512$. The 512 ordered pairs are distinct and attain 107,392.
 
-**Fourteen inputs.** The 4,096-slot single-definition count is 218,973.
+### Fourteen inputs
+
+The 4,096-slot single-definition count is 218,973.
 Pricing the 2,048 octets gives 214,519, with up to twelve dispatch stages
 within budget. At equality the four-row type d occurs 661 times and the
 octet d7 occurs 63 times. Start with 63 copies of every directed arc on
@@ -287,7 +309,9 @@ neighbor. Use each neighbor at most twice, reversing direction on the
 second use. Starting the resulting sequence at a d7 arc selects the
 required shared definitions. The witness emits 214,519 characters.
 
-**Fifteen inputs.** The single-definition count for selections above the
+### Fifteen inputs
+
+The single-definition count for selections above the
 four-row level gives at most 421,478. For four-row selections the ordered
 octet screen has 4,096 octets. The next sharing stage prices sixteen-row
 blocks with maximum multiplicity $h$. With $h>1$ it fits the command budget
@@ -314,7 +338,9 @@ Replay with `uv run --with scipy python scripts/qrain/fifteen_bound.py`.
 The witness pairs the degree sequence with a fixed permutation of its
 sixteen-row blocks. It emits 428,689 characters.
 
-**Sixteen inputs.** With 16,384 four-row slots, sharing a larger residual
+### Sixteen inputs
+
+With 16,384 four-row slots, sharing a larger residual
 in the single-definition form gives at most 842,699. The octet screen
 bounds the remaining single and double definitions at 857,251. At least
 seven copies of the selected sixteen-row block save 290 characters.
@@ -336,7 +362,9 @@ with its cyclic successor. All 2,048 larger blocks are distinct, and
 the emitted program has 856,998 characters. Replay the bound with
 `uv run --with scipy python scripts/qrain/fifteen_bound.py 16`.
 
-**Seventeen inputs.** With 32,768 four-row slots, the octet screen gives
+### Seventeen inputs
+
+With 32,768 four-row slots, the octet screen gives
 1,714,200. Twelve copies of a sixteen-row block save at least 535
 characters, and each additional copy saves at least 49 more. For one
 through eleven copies, apply the same degree certificates to 16,384

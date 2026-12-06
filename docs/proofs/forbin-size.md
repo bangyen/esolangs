@@ -1,4 +1,4 @@
-# Forbin's worst-case bounds
+# Forbin worst-case bounds
 
 The default source maxima are 88, 131, 190, 256 and 353 characters through
 five inputs. From six inputs the maximum is the mask lookup price $P$.
@@ -95,7 +95,9 @@ words. A guard costs at least 14 characters, a call 11 plus its name, and
 a definition wrapper 4 plus its name. Hence the literal competitor costs
 at least
 
-$$90M'-14(p-1)+3A(M')+(2M/K)A(\lfloor(1-1/p)K\rfloor).$$
+$$
+90M'-14(p-1)+3A(M')+(2M/K)A(\lfloor(1-1/p)K\rfloor).
+$$
 
 The last term charges at most $2M/K$ occurrences per halfword name,
 filling the cheapest names first. Additional sharing with the reserved

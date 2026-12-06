@@ -1,8 +1,10 @@
-# Piet's worst-case area
+# Piet worst-case area
 
 At scale one the largest default raster has 18, 114 and 159 codels for
 one, two and three inputs. Enumeration of the 4, 16 and 256 tables gives
 these maxima, attained by 00, 1001 and 11100100 respectively.
+
+## Triple-strip bound
 
 For m≥4 essential inputs, put T=2^m and C=ceil(T/3). The triple strip
 has three rows. Apart from the stored chunks and optional complement
@@ -27,6 +29,8 @@ even m.
   direct cost is at most 2(C−1)+5k+2. For k≥C/2 the complemented cost
   is at most 7(C−1)−5k+3. Both are at most 3T/2−1. Put C/2 sevens
   first, then zeros, and finish with one to attain the latter bound.
+
+## Attainment
 
 These tables use every input. For odd m their first half has a unique
 zero. For even m their second half has ones only at its two endpoints,

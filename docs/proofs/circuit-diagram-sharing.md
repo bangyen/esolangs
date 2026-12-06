@@ -1,4 +1,4 @@
-# Complete residual sharing in Circuit Diagram
+# Circuit Diagram residual sharing
 
 Let a truth table have length $T=2^n$, indexed most significant input first.
 The default generator minimizes rectangle cells. Emitted ASCII characters,
@@ -34,7 +34,9 @@ At residual width $k$, there are at most $2^{n-k}$ occurrences and at most
 $2^{2^k}$ distinct Boolean functions. The number $M$ of distinct residual
 nodes therefore satisfies
 
-$$M\le\sum_{k=1}^n\min(2^{n-k},2^{2^k}).$$
+$$
+M\le\sum_{k=1}^n\min(2^{n-k},2^{2^k}).
+$$
 
 For $n\ge16$, split at $a=\lfloor\log_2n\rfloor-1$. The low-width sum is at
 most $n2^{n/2}\le T/n$, since $n^2\le2^{n/2}$ in this range. The high-width
@@ -115,7 +117,9 @@ At one, two and three inputs the exhaustive maxima are 6, 345 and 1,924
 cells. From four inputs put $R=2^{\lceil n/2\rceil}$ and
 $C=2^{\lfloor n/2\rfloor}$. The exact maximum in cells is
 
-$$F(n)=(4n+4(R+C)+8)(10n+6C+8).$$
+$$
+F(n)=(4n+4(R+C)+8)(10n+6C+8).
+$$
 
 The high input bits select a row and the low bits a column. Each decoder
 starts with one true signal, delayed by one NOT until both literal polarities
@@ -157,7 +161,9 @@ clock input is read. Total written bits are at most $T+5(R+C)+n-5$,
 within the workspace contract since $R+C\le T/2$ from four inputs.
 Execution takes at most $\lceil m/2\rceil+4$ commands including quiescence.
 
-**Attainment.** At four inputs use `0001000001000110`. At five through
+### Attainment
+
+At four inputs use `0001000001000110`. At five through
 sixteen, the public generator attains the rectangle on the fixed
 `Random(seed).getrandbits(T)` table (MSB first), with seed 2 at five
 and 1847 thereafter. At seventeen and eighteen the tagged table below

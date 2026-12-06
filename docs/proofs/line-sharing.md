@@ -1,4 +1,4 @@
-# Complete ordered residual sharing in Line
+# Line ordered residual sharing
 
 Let a truth table have length $T=2^n$, with inputs indexed most significant
 first. This proof concerns the canonical sharing requirement for default
@@ -95,7 +95,9 @@ at the eight-pixel unit, and at scale two with the explicit decoder unit.
 For residual width $k$, there are at most $2^{n-k}$ occurrences and at most
 $2^{2^k}$ distinct tables. Hence the number $M$ of layered states satisfies
 
-$$M\le\sum_{k=0}^{n}\min(2^{n-k},2^{2^k})=O(T/n).$$
+$$
+M\le\sum_{k=0}^{n}\min(2^{n-k},2^{2^k})=O(T/n).
+$$
 
 For $n\ge16$, split at $a=\lfloor\log_2n\rfloor-1$. The low-width part is at
 most $n2^{n/2}\le T/n$; the high-width part is at most $T/2^a\le4T/n$. The
@@ -242,7 +244,9 @@ and 29,659,200 pixels. The projection recurrence in
 rasters in `resource_tables` reach these ceilings. The shared layout and
 original inline layout can only decrease the selected area.
 
-**Inline upper bound.** In layout units, let
+### Inline upper bound
+
+In layout units, let
 $B(h,w)=(9-h,h+5,2-w,w-2)$ give the top, bottom, left and right extents.
 At ten inputs the pairs $(112,336),(168,224),(208,112)$ cover all
 projections. The finite check in `tests/test_inline_maximum.py` uses one
@@ -266,7 +270,9 @@ $(dh-1)(dw-1)=d(d-1)hw+d(h-1)(w-1)+1-d$. The 20-pixel pitch gives
 $$400(448\cdot2^{\lfloor(n-10)/2\rfloor}-2)
      (336\cdot2^{\lfloor(n-9)/2\rfloor}-2).$$
 
-**Attainment.** The seeded tables attain the ceiling through thirteen
+### Attainment
+
+The seeded tables attain the ceiling through thirteen
 inputs. For $n\ge14$, let $L\ge8$ be the least power of two with
 $k=n-\log_2 L\le L/4$. Write each of the $K=2^k$ successive indices in
 $L/8$ base-four digits. Each digit occupies the last two bits of an

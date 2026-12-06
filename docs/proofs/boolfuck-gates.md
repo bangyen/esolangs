@@ -1,4 +1,4 @@
-# Boolfuck's gate route fits the tree's workspace
+# Boolfuck gate-route workspace
 
 The [worst emitted length](boolfuck-size.md) prices the gate and tree race.
 The ledger bounds Boolfuck's workspace with the term

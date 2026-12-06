@@ -90,7 +90,9 @@ by maximality of $s$. There are fewer than $1.01c$ decoder words. Every
 even label has at most $d=.302w+2$ digits. Each definition, body and
 separator costs at most $3d+6$. Each odd fork costs at most $2(.302n+1)+2$
 characters since its label is below $T$. Thus
-$$F\le 11n+200+(G+6)(.604n+4)+10G+Md+1.01c(3d+6)<.48T.$$
+$$
+F\le 11n+200+(G+6)(.604n+4)+10G+Md+1.01c(3d+6)<.48T.
+$$
 For the chain put $A=\log_{10} P>.297n$. Summing $\log_{10}i$ by
 integration gives at least $(P-1)(A-1)$ digits in $P-1$ distinct names,
 and at least $(P-2)(A-1)$ in $P-2$ names. For $P\ge C$, at least
@@ -108,7 +110,9 @@ $2q+2$ bank commands. The all-zero prefix visits all $3h$ commands.
 A higher suffix diagonal costs six including its definition, any other
 pair at most five. The bottom pair costs at most five. The zero printer
 takes fifteen commands including both end labels. The total maximum is
-$$E=10n+2k+4q+3h+6s+27.$$
+$$
+E=10n+2k+4q+3h+6s+27.
+$$
 Use the last selector, zero prefix and all-one suffix. XOR the selected
 word to the repeated pair 10: every higher pair is diagonal, the last bit
 takes the longer bottom path and prints zero. The chain ceiling $12n+16$
@@ -126,7 +130,9 @@ $b(q+1)+b(n+1)$. The last pending bit has PC at most $R-2$ because the
 end label follows it; empty buffers cover the later PC increase.
 Set the last word to all ones by XOR. The all-one row takes the bottom
 diagonal to the last printer and attains every component peak. Thus
-$$V=b(R-2)+2b(q+1)+b(n+1)+12+\sum_{i=0}^{n+1}b(i)+b(n).$$
+$$
+V=b(R-2)+2b(q+1)+b(n+1)+12+\sum_{i=0}^{n+1}b(i)+b(n).
+$$
 When chains win, their token count is at most their source size, at most
 $F\le(n+2)R$ by the largest bank label and its optional space.
 Their workspace is at most $b(R-2)+b(2(n+2))+b(n)+16$, below $V$.
@@ -153,7 +159,9 @@ edges fall through. At most $2x-f$ jump operands remain. At most $2x-y$
 children have multiple incoming edges. A followed child with just one
 incoming edge needs no label. Thus references plus definitions for the
 layer cost at most
-$$G(x,y)+2=\min(2x+\lfloor y/2\rfloor,\ 4x-y)+2$$
+$$
+G(x,y)+2=\min(2x+\lfloor y/2\rfloor,\ 4x-y)+2
+$$
 label occurrences, including at most two constant targets. The number of
 definitions alone is at most $\min(y,\lfloor4x/3\rfloor)+2$: the
 nonconstant heads number at most $\min(y,2x-\lceil y/2\rceil)$.
@@ -178,7 +186,9 @@ the number of named heads, capped at $\lfloor P/2\rfloor$. With $m$
 names the widest odd label $2m+1$ has $D$ digits. Each name occurs at
 least twice, so its short spelling saves at least twice the deficit to
 $D$. The digit ceiling is
-$$PD-2\big((10^D-10)/18-(D-1)\big).$$
+$$
+PD-2\big((10^D-10)/18-(D-1)\big).
+$$
 The subtraction counts odd labels from 3 below each decimal threshold.
 At a threshold the ceiling increases by $P-2m_{\rm short}\ge0$, so we
 can use $m=L$. There is at most one separating space per named head:
@@ -204,7 +214,9 @@ blocks. First it follows ones all the way. Each subsequent chain starts
 at an unplaced zero child in breadth-first order, then follows ones.
 Descending below a pair cannot reorder those upper chains. This leaves
 the final matching incident to every word. Let
-$$H=4q+2c+\begin{cases}0&q=c/2,\\c/2&q\ge c.\end{cases}$$
+$$
+H=4q+2c+\begin{cases}0&q=c/2,\\c/2&q\ge c.\end{cases}
+$$
 
 * Above the pairs, $q-1$ parents have two unique internal children.
   Each uses one jump and one definition. The cap gives the same $2(q-1)$.

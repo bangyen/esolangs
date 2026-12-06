@@ -1,11 +1,13 @@
-# StackFlow's worst-case source size
+# StackFlow worst-case source size
 
 For every input count $n\ge1$, `size_terms(n, "")["S"]` is the maximum
 emitted character count.
 A name is local to its continuation stack. Both stacks can use all
 88 one-character names, then all $88^2$ two-character names, and so on.
 
-**Upper bound.** At each nonroot height $h$, the number of distinct internal
+## Upper bound
+
+At each nonroot height $h$, the number of distinct internal
 names on either stack is at most $a=\min(p,2^{2^h}-2)$, where
 $p=2^{n-h-1}$ counts positions on that side of the expanded tree.
 The two omitted masks are constant leaves. Each name has one definition
@@ -39,7 +41,9 @@ nonroot heights have no larger name or mention budgets. Its root still
 has two mentions. A missing bit on stack 2 can need a shorter halt rule
 in its bit-rule slot. A constant uses just two stacks and one bit rule.
 
-**Attainment.** For $n\ge7$, let $h$ be the last height with all
+## Attainment
+
+For $n\ge7$, let $h$ be the last height with all
 $c=2^{2^h}-2$ nonconstant masks fitting on each stack, and put
 $p=2^{n-h-1}$. Then $c\ge14$ and $c\le p\le(c+2)^2<2c^2$:
 at the next height $p/2<(c+2)^2-2$, and $p/2$ and $(c+2)^2$ are powers

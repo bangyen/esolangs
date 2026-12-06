@@ -1,4 +1,4 @@
-# BrainIf's default worst case
+# BrainIf worst-case bounds
 
 Through seven inputs the residual DAG has the maxima in the
 [ledger](index.md#generator-ledger). From eight inputs the shorter of the

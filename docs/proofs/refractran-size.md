@@ -1,4 +1,4 @@
-# REFRACTRAN's exact source and path bounds
+# REFRACTRAN worst-case source and path bounds
 
 The default template's worst length is 13, 41 and 118 characters at one
 through three inputs. From four inputs the formula below gives the exact
