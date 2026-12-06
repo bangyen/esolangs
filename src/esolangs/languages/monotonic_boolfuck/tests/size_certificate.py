@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- through twenty-three-input witnesses."""
+"""Price shared routes above the thirteen- through twenty-four-input witnesses."""
 
 import subprocess
 import tempfile
@@ -35,6 +35,10 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
+    if n == 24:
+        _check_twenty_four_tail_caps(loss, source)
+        return source
+
     if n == 23:
         _check_twenty_three_tail_caps(loss, source)
         return source
@@ -284,42 +288,95 @@ def _check_twenty_three_tail_caps(loss: int, source: int) -> None:
     assert {d for d, m, _, _ in pending if not m} == set(range(166, 181))
 
 
-def check_twenty_three_shared_budgets() -> None:
-    """Replay the suffix-pruned rank recurrence in its compiled form."""
-    source = check_size_bound(23)
-    loss = 7 * _LATE_PARITY_DEFECTS[-1] - 1
+_TWENTY_FOUR_GROUPS = ((206, 209), (210, 213), (214, 217), (218, 220), (221, 221))
+
+
+def _check_twenty_four_tail_caps(loss: int, source: int) -> None:
+    assert _loose_shared_price(24, 180) < source
+    assert loss - 7 * 179 < min(4 * 89, 2 * 195, 424 - 10 - 7)
+    pending = set()
+    patterns = (
+        (0, 0, 0),
+        (1, 3, 89),
+        (2, 3, 178),
+        (3, 3, 267),
+        (1, 4, 195),
+        (2, 4, 284),
+    )
+    for budget in range(179, 224):
+        for marks, height, excess in patterns:
+            surplus = loss - 7 * budget - excess
+            if surplus < 0:
+                continue
+            palette = min(16, 6 + surplus // 10)
+            h3_cap = 2 + marks + (budget - marks + 4 * (palette - 2)) // 2
+            cap = _loose_shared_price(
+                24,
+                budget + 2,
+                palette,
+                h3_cap,
+                discount_through=23 - height if marks else 21,
+            )
+            if cap > source:
+                pending.add((budget, marks, height, palette))
+    assert {(d, m, h, p) for d, m, h, p in pending if m} == {
+        (207, 1, 3, 8),
+        (208, 1, 3, 8),
+        (209, 1, 3, 7),
+        (210, 1, 3, 6),
+        (211, 1, 3, 6),
+    }
+    assert {d for d, m, _, _ in pending if not m} == set(range(206, 224))
+
+
+def check_compiled_shared_budgets(n: int) -> None:
+    """Replay the suffix-pruned rank recurrence for the last budgets."""
+    source = check_size_bound(n)
+    loss = 7 * _LATE_PARITY_DEFECTS[n - 13] - 1
+    budgets = _TWENTY_THREE_GROUPS if n == 23 else _TWENTY_FOUR_GROUPS
     groups = [
-        (last, min(16, 6 + (loss - 7 * first) // 10), 0)
-        for first, last in _TWENTY_THREE_GROUPS
+        (last, min(16, 6 + (loss - 7 * first) // 10), 0, last + 2, 0)
+        for first, last in budgets
     ]
-    groups.extend(((166, 7, 1), (168, 6, 1)))
+    if n == 23:
+        groups.extend(((166, 7, 1, 168, 0), (168, 6, 1, 170, 0)))
+    else:
+        groups.extend((d, p, 1, d + 2, 0) for d, p in ((208, 8), (209, 7), (211, 6)))
+        for budget, palette in ((222, 7), (223, 6)):
+            groups.append((budget, palette, 0, 222, 0))
+            groups.extend(
+                (budget, palette, 0, width, width) for width in range(223, budget + 3)
+            )
     code = (
         Path(__file__).resolve().parents[5]
         / "scripts"
         / "monotonic_boolfuck"
-        / "twenty_three_bound.cpp"
+        / "late_size_bound.cpp"
     )
+    cases = [
+        ((10, 8, 6, 1, 1, 10, 0), 24_172),
+        ((10, 8, 6, 1, 1, 10, 7), 24_172),
+        *(
+            ((n, d, p, source + 1, mark, width, peak), 0)
+            for d, p, mark, width, peak in groups
+        ),
+    ]
     with tempfile.TemporaryDirectory() as folder:
         binary = str(Path(folder) / "bound")
         subprocess.run(
             ["c++", "-O3", "-std=c++17", str(code), "-o", binary], check=True
         )
-        for n, budget, palette, target, mark, expected in [
-            (10, 8, 6, 1, 1, 24_172),
-            *((23, d, p, source + 1, m, 0) for d, p, m in groups),
-        ]:
+        for arguments, expected in cases:
             result = subprocess.run(
-                [binary, *map(str, (n, budget, palette, target, mark))],
+                [binary, *map(str, arguments)],
                 capture_output=True,
                 text=True,
                 check=True,
             )
             assert tuple(map(int, result.stdout.split())) == (
-                n,
-                budget,
-                palette,
+                *arguments[:3],
                 expected,
-            )
+            ), arguments
 
 
 def _tile_body(tile: str, pending: int = 0) -> str:

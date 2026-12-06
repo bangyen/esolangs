@@ -526,6 +526,7 @@ _WITNESS_BAND = {
     ("Circuit Diagram", 11): "medium",
     ("Monotonic Boolfuck", 22): "slow",  # 57.69 s for the full scaling corpus.
     ("Monotonic Boolfuck", 23): "slow",
+    ("Monotonic Boolfuck", 24): "slow",
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "weekly",

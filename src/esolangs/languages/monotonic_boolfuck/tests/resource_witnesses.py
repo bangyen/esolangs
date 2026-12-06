@@ -5,7 +5,7 @@ from itertools import count
 
 from tests.support.witness_tables import mod3_narrow, parity
 
-_LATE_PARITY_DEFECTS = (19, 25, 31, 39, 48, 60, 75, 94, 117, 145, 181)
+_LATE_PARITY_DEFECTS = (19, 25, 31, 39, 48, 60, 75, 94, 117, 145, 181, 224)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
@@ -38,7 +38,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
-    elif 13 <= n <= 23:
+    elif 13 <= n <= 24:
         return (*witnesses, _late_parity_witness(n))
     else:
         return witnesses
@@ -120,15 +120,23 @@ def _late_parity_witness(n: int) -> str:
                     ("dirty", next(next_dirty)),
                     (
                         "parity",
-                        int(depth == parity_depth and d >= max(10, defects // 2)),
+                        int(
+                            depth == parity_depth
+                            and d >= (111 if n == 24 else max(10, defects // 2))
+                        ),
                     ),
                 )
+            elif n == 24 and depth == n - 5 and d >= 192:
+                # Spend the fourth orientation after the first three companions.
+                merged = 63 - d % 64
+                pair = (("dirty", merged), ("parity", int(merged < first_parity)))
             elif n >= 19 and depth == n - 5 and d >= 64:
                 # Merge to the 64 distinct singleton pairs at height four.
                 merged = 63 - d % 64 if n >= 21 else d - 64
                 pair = (("parity", int(d < 128)), ("dirty", merged))
             elif depth < n - 4 or d < 16:
-                pair = (("dirty", d), ("parity", int(rank > first_parity)))
+                switch = 111 if n == 24 and depth == 8 else first_parity
+                pair = (("dirty", d), ("parity", int(rank > switch)))
             elif d >= 48:
                 pair = (("parity", 0), ("dirty", d - 48))
             elif d >= 32:

@@ -13,8 +13,8 @@ from scripts.benchmark import WrittenState
 from .size_certificate import (
     TWENTY_ONE_SHARED_GROUPS,
     TWENTY_TWO_SHARED_GROUPS,
+    check_compiled_shared_budgets,
     check_twenty_one_shared_budget,
-    check_twenty_three_shared_budgets,
     check_twenty_two_shared_budget,
 )
 
@@ -86,6 +86,7 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
         21,
         pytest.param(22, marks=pytest.mark.slow),
         pytest.param(23, marks=pytest.mark.slow),
+        pytest.param(24, marks=pytest.mark.slow),
     ],
 )
 def test_large_input_size_bound(n: int) -> None:
@@ -108,8 +109,9 @@ def test_twenty_two_shared_size_bound(minimum: int, budget: int) -> None:
 
 
 @pytest.mark.slow
-def test_twenty_three_shared_size_bound() -> None:
-    check_twenty_three_shared_budgets()
+@pytest.mark.parametrize("n", [23, 24])
+def test_compiled_shared_size_bound(n: int) -> None:
+    check_compiled_shared_budgets(n)
 
 
 def _shared_size_ceiling(n: int, loss: int) -> int:

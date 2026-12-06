@@ -195,18 +195,20 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # At n=23 the 181-defect witness crosses the shared route.
 # The consistent-width recurrence charges each successor against its
 # remaining suffix and covers 166..180 and the surviving marked tails.
+# At n=24 the 224-defect witness switches the clean partner sooner.
+# The last three budgets split by peak width to cap the shared padding.
 cases = [
     { through = 2, expression = "48n-11" },
     { through = 5, expression = "53T/2-28" },
     { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
     { through = 15, expression = "53T/2+392-42n" },
     { through = 20, expression = "53T/2-21-7ceil(48*(5/4)^(n-17))" },
-    { through = 21, expression = "53T/2-840" },
-    { through = 23, expression = "53T/2+4508-252n" },
+    { through = 22, expression = "53T/2+3276-196n" },
+    { through = 24, expression = "53T/2+5635-301n" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
