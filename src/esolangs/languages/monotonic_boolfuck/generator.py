@@ -17,10 +17,10 @@ the two different leaves prints bit 0 itself (``x`` or its negation, by one
 loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
 Size:
-    Ceiling in T = 2^n: 53T/2 - 21 chars at n=2, 53T/2 - 28 from n=3.
-    Counted route: n=4 parity: 202 chars. Shared route: n=16 parity: 1,550 chars.
+    Ceiling in T = 2^n: 49T/2 - 19 chars from n=2.
+    Counted route: n=4 parity: 202 chars. Shared route: n=16 parity: 1,488 chars.
     Shared tape bands:
-    mod3_narrow n=16 uses 3,302 chars.
+    mod3_narrow n=16 uses 3,212 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
 """
 
@@ -33,8 +33,8 @@ from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
-#: Read onto ``p``, then consume the byte's other seven bits on a set bit.
-_READ = ">1<,>,,,,,,,<"
+#: Read onto ``p``, then set the next cell and consume the remaining bits there.
+_READ = ",>1,,,,,,,<"
 #: Leaves ``'0'`` and ``'1'`` differ only in bit 0: print ``x`` or its negation
 #: there, then the common ``0 0 0 1 1 0 0`` on the cells right of the 1 at ``p+1``.
 _PAIR = {0: ";>>;;;<;;>;;", 1: "[>>;]>[;>>];;;<<;;>>;;"}

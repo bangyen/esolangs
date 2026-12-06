@@ -72,7 +72,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 36170
+    assert three_input_corpus_size("Monotonic Boolfuck") == 34194
 
 
 def _check_shared_non_symmetric_subtable() -> None:
@@ -96,7 +96,7 @@ def _check_shared_non_symmetric_subtable() -> None:
     table = mod3_narrow(n)
     source = esolangs.generate("Monotonic Boolfuck", table).source
     assert isinstance(source, str)
-    assert len(source) == 3302
+    assert len(source) == 3212
     # Prefixes 00 and 11 have the same residual, but suffix order matters.
     block = 1 << (n - 2)
     assert table[:block] == table[3 * block :]

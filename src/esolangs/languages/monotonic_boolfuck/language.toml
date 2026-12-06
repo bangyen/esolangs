@@ -13,14 +13,14 @@ qualification = "shared subtables occupy tape blocks selected by the pointer"
 definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)", "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)"]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 69, "7" = 69 }, source_units = 117 }
-"00001100" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 62, "7" = 62 }, source_units = 110 }
-"00110110" = { commands_by_row = { "0" = 60, "1" = 60, "2" = 61, "3" = 61, "4" = 68, "5" = 68, "6" = 76, "7" = 76 }, source_units = 167 }
-"0110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 55, "3" = 55 }, source_units = 85 }
+"00000001" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 57, "5" = 57, "6" = 63, "7" = 63 }, source_units = 111 }
+"00001100" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 57, "5" = 57, "6" = 58, "7" = 58 }, source_units = 106 }
+"00110110" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 57, "3" = 57, "4" = 62, "5" = 62, "6" = 70, "7" = 70 }, source_units = 157 }
+"0110" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 51, "3" = 51 }, source_units = 79 }
 "01101001" = { commands_by_row = { "0" = 111, "1" = 122, "2" = 122, "3" = 133, "4" = 122, "5" = 133, "6" = 133, "7" = 144 }, source_units = 141 }
 "0110100110010110" = { commands_by_row = { "0" = 154, "1" = 167, "2" = 167, "3" = 180, "4" = 167, "5" = 180, "6" = 180, "7" = 193, "8" = 167, "9" = 180, "10" = 180, "11" = 193, "12" = 180, "13" = 193, "14" = 193, "15" = 206 }, source_units = 202 }
-"1101001101101101" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 88, "3" = 88, "4" = 81, "5" = 81, "6" = 82, "7" = 82, "8" = 88, "9" = 88, "10" = 96, "11" = 96, "12" = 82, "13" = 82, "14" = 90, "15" = 90 }, source_units = 345 }
-"11111110" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 76, "7" = 76 }, source_units = 127 }
+"1101001101101101" = { commands_by_row = { "0" = 74, "1" = 74, "2" = 80, "3" = 80, "4" = 75, "5" = 75, "6" = 76, "7" = 76, "8" = 80, "9" = 80, "10" = 88, "11" = 88, "12" = 76, "13" = 76, "14" = 82, "15" = 82 }, source_units = 323 }
+"11111110" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 57, "5" = 57, "6" = 70, "7" = 70 }, source_units = 121 }
 
 [ablations]
 archive_refs = [
@@ -63,7 +63,7 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 1550
+size = 1488
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -75,8 +75,8 @@ witnesses = "esolangs.languages.monotonic_boolfuck.tests.resource_witnesses:reso
 
 [resource_evidence.execution]
 cases = [
-    { through = 1, expression = "34" },
-    { through = 2, expression = "55" },
+    { through = 1, expression = "32" },
+    { through = 2, expression = "51" },
     { expression = "max(5n^2+28n+16,E)" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
@@ -100,77 +100,17 @@ unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# A full tree has body P(2)=23+25+35=83 and P(h)=23+2P(h-1).
-# Its only maximal tiles are the two parity orientations, so adding
-# the setup gives 53T/2-21, attained only by parity. The next four
-# height-two tiles replace 01 with a constant and cost 76: the
-# constant consumes its input before printing, with opposite moves
-# cancelled. Other height-two tiles lose at least 17. A skip or
-# constant at a greater height loses at least 35.
-# Parity counts from n=3, leaving at most 53T/2-28. A tree beating
-# the n=6,7,8 attainers loses fewer than 14,21,35 characters
-# respectively, so has at most 1,2,4 nonmaximal tiles. A level has
-# at most two clean parity states plus one state per defective tile,
-# and the last input has at most four two-row states.
-# With M the maximum state count, a band of m states has stride
-# s=m+M+3. Its guards cost m(19-2m)+(2s-1)m(m+1)/2 plus the next
-# stride times the child-index sum. For k child indices that sum is
-# at most k(k-1)/2+(2m-k)(k-1), since each occurs at least once.
-# Setup pays the guard band spans, one answer stride, two moves and
-# one set cell per guard plus three for the answers. Printing adds 11.
-# The level caps (1,2,3,3,3,3,2), (1,2,4,4,4,4,4,2), and
-# (1,2,4,6,6,6,6,4,2) give shared ceilings 1175, 2607, and 6835.
-# At n=8 a penultimate band of width at most five cuts at least 279
-# from 6835. At width six all four defects must cost 7 and be
-# distinct. Then 10 occurs six times among the children, the other
-# three twice each. Index 10 is at most 1 because the first tile
-# contains it. The target sum is at most 16, cutting at least 182.
-# At n=9 a tree beating 13498 loses less than 49. With at most five
-# defects the shared width is at most seven and the shared ceiling
-# is 11803. With six defects all cost seven, so height two has at
-# most six states: parity's two plus the four cheap defective motifs.
-# At an eight-to-eight transition exactly six parents are defective.
-# They each name one distinct defect child and one parity child.
-# The first parity index is at most 1. If the second is b>=2, at
-# least b-2 defective parents use the earlier index before b appears.
-# The child sum is then at most 28+1+b+(b-2)+(8-b)b <= 52.
-# With one or both widths capped at seven the usual child sum applies.
-# For widths 7/8 the stage ceiling matrix is ((2149,2345),(2706,2344)).
-# Maximize over the four middle widths bounded by seven or eight.
-# The total with the generic last-stage charge is 13526. The four
-# possible two-row states send four
-# targets to index 1, not seven, cutting at least 39 to 13487.
-# At n=10 beating 27052 needs at most eight defects. Seven or fewer
-# give band caps 1,2,4,8,9,9,9,9,9,4,2 and cost at most 25467.
-# With eight, all are cheap. The four middle caps become ten and
-# the height-two cap is six. A ten-to-ten transition has eight
-# singleton defects. The first-occurrence count above bounds its
-# child sum by 44+12b-b² <= 80. Maximizing over the sixteen 9/10
-# width cases (with the final child sum <=4) gives at most 26582.
-# At n=11,12 the witnesses lose 12 and 15 cheap tiles. To beat them
-# the loss budgets are 83 and 104. Bound the shared bands by a
-# recurrence on their widths. At a transition with m parents and u
-# children, let c and e be the clean parent and child counts.
-# Defective references q are at most the number D of defects, by
-# disjoint representatives of distinct parents. Of those parents
-# q-m+c are double. The first clean index is at most twice that
-# count plus one. Before the second clean index b, earlier
-# singletons contribute at least b-2-2(q-m+c) low references.
-# Clean parents add c more. Price duplicate clean references by
-# these limits, and duplicate defect references at index u-1.
-# At height two there are at most six cheap states plus one per
-# ten surplus loss characters. The recurrence certifies shared
-# ceilings 54105 and 107500, below the emitted trees.
-# From n=13 the stated bound is the tree ceiling 53T/2-28: the
-# generator keeps the shortest of its routes, so no output exceeds the
-# tree.  Exact maxima past n=12 are not claimed.
+# Opposite pointer moves cancel as before. A branching node costs 21 and
+# a final test costs 23 or 33. A height-two body costs at most 77:
+# equal final tests collapse, and a constant consumes its byte before
+# printing for less than either final test. Taller bodies satisfy
+# P(h) <= 21 + 2P(h-1); a skipped or constant level costs less.
+# The two-character prologue gives 49T/2-19. Other routes can only shorten it.
 cases = [
-    { through = 2, expression = "48n-11" },
-    { through = 5, expression = "53T/2-28" },
-    { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
-    { expression = "53T/2-28" },
+    { through = 1, expression = "35" },
+    { expression = "49T/2-19" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+exact = [1, 2]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"

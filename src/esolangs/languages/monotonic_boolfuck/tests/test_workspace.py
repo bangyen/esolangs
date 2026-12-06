@@ -44,8 +44,8 @@ def test_small_profiles(n: int) -> None:
             runs.append(steps)
             spaces.append(bits)
     if n <= 2:
-        assert max(sizes) == (37, 85)[n - 1]
-    assert max(runs) == (34, 55, 145, 208)[n - 1]
+        assert max(sizes) == (35, 79)[n - 1]
+    assert max(runs) == (32, 51, 145, 208)[n - 1]
     assert max(spaces) == (25, 31, 142, 222)[n - 1]
 
 
