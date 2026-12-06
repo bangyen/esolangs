@@ -51,12 +51,14 @@ languages show `"template"` in the list and `None` in `describe()`.
 
 `encode-inputs` and `read-answer` wrap `run` for one input row:
 
-```bash
+```sh
 esolangs generate LaserFuck 0110 > prog.txt
 esolangs encode-inputs LaserFuck 10 | esolangs run LaserFuck prog.txt | esolangs read-answer LaserFuck  # prints 1
 ```
 
-## Run XOR
+## Python API
+
+### Run XOR
 
 A truth table is a binary string of length `2**n`, most-significant input
 first. XOR's table is `0110`, ordered by rows `00`, `01`, `10`, `11`.
@@ -126,7 +128,7 @@ capped: a gzip file expands about 1000-fold, counted on construction, so
 pass `TextLimits` when the data is untrusted. A gzip file read by `from_file`
 or `run(Path(...))` carries no limits.
 
-## Work with one language
+### Work with one language
 
 `Language(name)` binds the same functions to one canonical language name:
 
@@ -178,6 +180,101 @@ Package operations and VM/debugger factories also accept `catalog=`.
 Subprocess isolation requires runtime declarations matching the installed
 catalog; native and cooperative execution use the supplied declarations.
 
+## Boolean input and output
+
+### Feeding a program
+
+Build language-specific stdin for a generated Boolean program with
+`encode_inputs`:
+
+```python
+esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
+```
+
+<!-- INPUT-SHAPES:START -->
+
+| Language | `input_shape` | Alphabet | stdin for inputs 1, 0, 1 |
+| --- | --- | --- | --- |
+| 1 + i | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Algebraic Programming Language | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Blindfolded Arithmetic | `row_number` | `0`/`1` | `'6\n'` |
+| Caballo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
+| Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Dimensional | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Fargo | `row_index` | `0`/`1` | `'5\n'` |
+| Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Lorry | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Q-BAL | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Tubes | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Unary | `char_stream` | `\x00`/`ÿ` | `'ÿ\x00ÿ'` |
+| Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Yayimhere-like esolang II | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
+| artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| kxgxyo | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
+
+The other 45 that read stdin take one `0`/`1` character per bit -- `'101'`.
+The remaining 25 embed their inputs and read no stdin: `instantiate` fills them.
+The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
+Use `encode_inputs` to build stdin; it and this table use `describe`.
+
+<!-- INPUT-SHAPES:END -->
+
+[`EXAMPLES.md`](../src/esolangs/languages/EXAMPLES.md) lists each example’s
+input row and encoding.
+
+`esolangs run` reads piped stdin through EOF as UTF-8 for interpreters with
+input support and passes the text verbatim (`ab` reads as two bits in brainfuck).
+Piped text from `generate`, `encode-inputs`, `run`, and `read-answer` also uses UTF-8.
+
+### Templates
+
+Some Boolean generators embed the input bits in source. For these, `generate`
+returns a template with one ordered placeholder run per input, exactly as long as
+its replacement. Fill it with `template.fill(bits)`,
+`language.instantiate(template, bits)`, or `generate --bits BITS` on the CLI.
+Portable JSON stores the marker and each slot's offsets and setters.
+With `truth_table=`, `instantiate` checks the generated layout and setters.
+Relabeling the marker preserves this match.
+Running a `TemplateArtifact` is refused until it is filled. Literal source is
+interpreted directly, including placeholder-like characters.
+Pass the unfilled template and a row to `evaluate`. Use `run` on the filled
+program to execute the row already embedded in its source.
+Handwritten programs follow the interpreter's input rules. See
+`esolangs describe --spec <language>` for those rules.
+`esolangs list --details` marks these languages `tmpl`.
+
+### Reading the answer
+
+Languages give their answer in one of three ways (`answer_mode`):
+
+| Mode | The answer is | How to read it |
+| --- | --- | --- |
+| printed (most languages) | the output | `read_answer` |
+| `"dump"` | the final state | `read_answer` |
+| `"termination"` (a few) | halt for 0, loop forever for 1 | run with `max_steps` and treat a halt as 0; `read_answer` refuses these |
+
+A timeout on a termination language remains undecided. Their
+`answer_encoding` is `("halts", "diverges")`; its index gives the bit.
+
+## Generation settings
+
+### Width
+
+`generate` and CLI `--width` request a column count, not a bound: a token
+longer than the width overruns it (a Quassaunt node body reaches 180).
+`describe(language).width_effect` identifies the three behaviours,
+including the languages it does not affect (`"none"`).
+
 ### Balance and scale
 
 `balance=True` picks the supported layout that fits the smallest on-screen
@@ -199,7 +296,170 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
   native images whose blocks also fit a larger grid. Its committed example
   uses 80-pixel codels (480×240).
 
-## Public API
+### Dialect settings
+
+`describe(language).dialect_settings` lists a language's choices and
+defaults. Create overrides with
+`esolangs.Language("ROTfuck").settings(rotation="forward")`, then pass
+them as `settings=` to `generate`, `run` or `make_debugger`. On the CLI, use
+`--settings JSON` or the repeatable `--set KEY=VALUE`.
+
+Generated artifacts retain dialect defaults and overrides. Explicit
+`settings=` can add choices. A conflicting choice raises `ProgramError`.
+Pass `.source` to run the payload with a different dialect.
+
+## Execution and debugging
+
+### Bounded execution
+
+Untrusted programs need all three bounds: `isolated=True`, an
+`execution_timeout` and, on Linux, `max_memory`. A timeout alone does not bound memory, and a program
+can grow faster than any timeout fires. Elsewhere, cap the process yourself.
+
+- Underload's `(x)(~:*~:^):^` doubles a string past a gigabyte in under a second.
+
+#### Isolate a run
+
+`run(language, program, stdin=stdin, isolated=True,
+limits=ExecutionLimits(execution_timeout=30))` bounds reading
+the program and stdin, and execution, but not subprocess startup; it works on
+Windows and in worker threads. A timeout kills and reaps the child; errors retain their class and
+`partial_output`.
+
+| Bound | `ExecutionLimits` | CLI | Notes |
+| --- | --- | --- | --- |
+| Time | `execution_timeout` | `--execution-timeout` | `--isolated` defaults to 30 seconds |
+| Whole invocation | `total_timeout` | `--total-timeout` | includes worker startup |
+| Loading | `preparation_timeout` | `--preparation-timeout` | selects isolation when source needs preparing |
+| Commands | `max_steps` | `--max-steps` | combines with time, isolation and seed |
+| Memory | `max_memory` | `--max-memory BYTES` | Linux only, selects isolation; other platforms refuse it |
+| Output | `max_output` | `--max-output` | selects isolation; counts Unicode characters |
+
+- `max_memory` bounds an isolated worker's virtual address space, including
+  Python overhead. Parent source loading is outside the cap. Exhaustion
+  records `ExecutionCapError`, never a Boolean answer; a worker killed
+  before it can report records a bare `InterpreterLimitError`.
+- Exceeding `max_output` records `ExecutionCapError` with the retained
+  prefix in `partial_output`. It shares the base `ExecutionBudgetError` with
+  `ExecutionTimeoutError`, and is not an `InterpreterLimitError`. Zero permits no output; halting at exactly the
+  cap succeeds.
+
+```python
+try:
+    esolangs.run(
+        "brainfuck",
+        ",[.]",
+        stdin="y",
+        limits=esolangs.ExecutionLimits(execution_timeout=3, max_output=12),
+    ).unwrap()
+except esolangs.ExecutionCapError as exc:
+    assert exc.partial_output == "y" * 12
+```
+
+On the CLI: `esolangs run --isolated --execution-timeout 3 --max-output 4096 brainfuck program.txt`.
+File acquisition, decoding, and stdin share one execution-timeout budget.
+Subprocess execution uses a fresh budget after worker preparation.
+A total deadline covers both phases and worker startup. The CLI delivers
+output to stdout afterward, at the reader's pace.
+
+#### Count steps
+
+`run(language, program, stdin=stdin,
+limits=ExecutionLimits(max_steps=100_000, execution_timeout=1))`
+returns a completed outcome on halt. When a bound expires, `.unwrap()` raises an
+`ExecutionBudgetError` with `partial_output`: `ExecutionTimeoutError` with
+`bound` `"execution_timeout"`, or `ExecutionCapError` with `bound`
+`"max_steps"`.
+
+- `max_steps` selects cooperative stepping. It steps all languages on
+  Windows and worker threads.
+- A timeout selects a worker and can interrupt an individual step. It bounds
+  reading the program and stdin, and execution, not worker startup. Workers require runtime declarations matching the installed
+  catalog; without an explicit total deadline they allow 30 seconds plus the
+  execution budget.
+- Text and image-based languages share the VM and debugger.
+- Command bounds combine with isolation, output/memory caps and seeds.
+- A language whose `describe().steppable_to_answer` is false (A Painter
+  Ant) answers only through `run`, which proves the periodic render (a
+  `max_steps` too small to prove it raises); stepped, it never halts.
+
+### Debugging
+
+The stepping API lives in `esolangs.debugger`: `VM`,
+`Debugger`, `make_vm`, `make_debugger`, `StopReason`, and `STOP_REASONS`.
+
+To step a text program and inspect its state:
+
+```python
+program = esolangs.generate("brainfuck", table)
+stdin = esolangs.encode_inputs("brainfuck", [0, 1])
+from esolangs.debugger import make_vm
+
+vm = make_vm("brainfuck", program, stdin=stdin)
+for _ in range(20):
+    if vm.halted:
+        break
+    vm.step()
+print(vm.ip, vm.memory, vm.output)
+```
+
+`make_debugger(...).run()` returns one of `STOP_REASONS`:
+`"halted"`, `"breakpoint"`, `"max_steps"`, or `"execution_timeout"`, the last
+two naming the `ExecutionLimits` field that ended it; the other limits need a
+worker and are refused. Program faults raise an exception instead.
+
+Every language steps under the debugger.
+
+| Kind | Calls |
+| --- | --- |
+| Breakpoints | `break_at(ip)`, `break_on_cell(index, value)`, `break_on_stack(slot, value)`, `break_on_output(text)`, `break_when(predicate)` |
+| Watches | `watch_cell(index)`, `watch_stack(slot)`: both return per-step histories |
+| Inspect | `ip` (shaped by `ip_shape`), `memory`, `ptr`, `stack`, `views` |
+
+- A cell outside the current `memory` view records `None` in a watch.
+  `break_on_cell(i, 0)` can stop before the first step if cell `i` already
+  exists and holds zero.
+- `break_on_output(text)` stops once output contains `text`. After a hit,
+  `run` suppresses that breakpoint until its condition becomes false, so
+  resuming can progress without clearing it.
+- `clear_breakpoints()` removes all breakpoints while preserving the
+  machine, output and watches.
+- A breakpoint can stop before the halt instruction executes; inspect
+  `halted` separately from the stop reason.
+
+```python
+import esolangs
+from esolangs.debugger import make_debugger
+
+debug = make_debugger("brainfuck", ",[.]", stdin="y")
+debug.break_on_output("yy")
+assert debug.run(limits=esolangs.ExecutionLimits(max_steps=100)) == "breakpoint"
+assert debug.output == "yy"
+assert debug.run(limits=esolangs.ExecutionLimits(max_steps=20)) == "max_steps"
+assert len(debug.output) > 2
+```
+
+### Benchmarking
+
+Measure a generated program and check every input row, from a clone of the
+repository (`just` targets are not installed with the package):
+
+```sh
+just benchmark brainfuck 0110 --all-rows
+```
+
+The JSON report holds rendered size, generation time, halt steps, expected
+and actual answers, and execution status. Wrong or undecided rows fail;
+unsupported stepping is distinct from a cap or timeout.
+
+- The row timeout defaults to 30 seconds. `--no-timeout` disables the
+  signal guard for Windows or worker threads.
+- `just sizes` checks the committed size and step baseline and requires each
+  measured row to answer correctly.
+
+## API reference
+
+### Public API
 
 <!-- PUBLIC-API:START -->
 
@@ -274,257 +534,9 @@ Catch the builtin base when a caller already does: a `ProgramError` is a
 `InputSource`, `Program` and `ProgramSource` are aliases for annotations:
 `isinstance` raises `TypeError` on them, so test against their members.
 
-## Feeding a program
+### Language metadata
 
-Build language-specific stdin for a generated Boolean program with
-`encode_inputs`:
-
-```python
-esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
-```
-
-<!-- INPUT-SHAPES:START -->
-
-| Language | `input_shape` | Alphabet | stdin for inputs 1, 0, 1 |
-| --- | --- | --- | --- |
-| 1 + i | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Algebraic Programming Language | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Blindfolded Arithmetic | `row_number` | `0`/`1` | `'6\n'` |
-| Caballo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
-| Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Dimensional | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Fargo | `row_index` | `0`/`1` | `'5\n'` |
-| Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Lorry | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Q-BAL | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Tubes | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Unary | `char_stream` | `\x00`/`ÿ` | `'ÿ\x00ÿ'` |
-| Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Yayimhere-like esolang II | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
-| artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| kxgxyo | `char_stream` | `\x00`/`\x01` | `'\x01\x00\x01'` |
-
-The other 45 that read stdin take one `0`/`1` character per bit -- `'101'`.
-The remaining 25 embed their inputs and read no stdin: `instantiate` fills them.
-The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
-Use `encode_inputs` to build stdin; it and this table use `describe`.
-
-<!-- INPUT-SHAPES:END -->
-
-[`EXAMPLES.md`](../src/esolangs/languages/EXAMPLES.md) lists each example’s
-input row and encoding.
-
-`esolangs run` reads piped stdin through EOF as UTF-8 for interpreters with
-input support and passes the text verbatim (`ab` reads as two bits in brainfuck).
-Piped text from `generate`, `encode-inputs`, `run`, and `read-answer` also uses UTF-8.
-
-## Templates
-
-Some Boolean generators embed the input bits in source. For these, `generate`
-returns a template with one ordered placeholder run per input, exactly as long as
-its replacement. Fill it with `template.fill(bits)`,
-`language.instantiate(template, bits)`, or `generate --bits BITS` on the CLI.
-Portable JSON stores the marker and each slot's offsets and setters.
-With `truth_table=`, `instantiate` checks the generated layout and setters.
-Relabeling the marker preserves this match.
-Running a `TemplateArtifact` is refused until it is filled. Literal source is
-interpreted directly, including placeholder-like characters.
-Pass the unfilled template and a row to `evaluate`. Use `run` on the filled
-program to execute the row already embedded in its source.
-Handwritten programs follow the interpreter's input rules. See
-`esolangs describe --spec <language>` for those rules.
-`esolangs list --details` marks these languages `tmpl`.
-
-## Reading the answer
-
-Languages give their answer in one of three ways (`answer_mode`):
-
-| Mode | The answer is | How to read it |
-| --- | --- | --- |
-| printed (most languages) | the output | `read_answer` |
-| `"dump"` | the final state | `read_answer` |
-| `"termination"` (a few) | halt for 0, loop forever for 1 | run with `max_steps` and treat a halt as 0; `read_answer` refuses these |
-
-A timeout on a termination language remains undecided. Their
-`answer_encoding` is `("halts", "diverges")`; its index gives the bit.
-
-## Width
-
-`generate` and CLI `--width` request a column count, not a bound: a token
-longer than the width overruns it (a Quassaunt node body reaches 180).
-`describe(language).width_effect` identifies the three behaviours,
-including the languages it does not affect (`"none"`).
-
-## Dialect settings
-
-`describe(language).dialect_settings` lists a language's choices and
-defaults. Create overrides with
-`esolangs.Language("ROTfuck").settings(rotation="forward")`, then pass
-them as `settings=` to `generate`, `run` or `make_debugger`. On the CLI, use
-`--settings JSON` or the repeatable `--set KEY=VALUE`.
-
-Generated artifacts retain dialect defaults and overrides. Explicit
-`settings=` can add choices. A conflicting choice raises `ProgramError`.
-Pass `.source` to run the payload with a different dialect.
-
-## Bounded execution
-
-Untrusted programs need all three bounds: `isolated=True`, an
-`execution_timeout` and, on Linux, `max_memory`. A timeout alone does not bound memory, and a program
-can grow faster than any timeout fires. Elsewhere, cap the process yourself.
-
-- Underload's `(x)(~:*~:^):^` doubles a string past a gigabyte in under a second.
-
-### Isolate a run
-
-`run(language, program, stdin=stdin, isolated=True,
-limits=ExecutionLimits(execution_timeout=30))` bounds reading
-the program and stdin, and execution, but not subprocess startup; it works on
-Windows and in worker threads. A timeout kills and reaps the child; errors retain their class and
-`partial_output`.
-
-| Bound | `ExecutionLimits` | CLI | Notes |
-| --- | --- | --- | --- |
-| Time | `execution_timeout` | `--execution-timeout` | `--isolated` defaults to 30 seconds |
-| Whole invocation | `total_timeout` | `--total-timeout` | includes worker startup |
-| Loading | `preparation_timeout` | `--preparation-timeout` | selects isolation when source needs preparing |
-| Commands | `max_steps` | `--max-steps` | combines with time, isolation and seed |
-| Memory | `max_memory` | `--max-memory BYTES` | Linux only, selects isolation; other platforms refuse it |
-| Output | `max_output` | `--max-output` | selects isolation; counts Unicode characters |
-
-- `max_memory` bounds an isolated worker's virtual address space, including
-  Python overhead. Parent source loading is outside the cap. Exhaustion
-  records `ExecutionCapError`, never a Boolean answer; a worker killed
-  before it can report records a bare `InterpreterLimitError`.
-- Exceeding `max_output` records `ExecutionCapError` with the retained
-  prefix in `partial_output`. It shares the base `ExecutionBudgetError` with
-  `ExecutionTimeoutError`, and is not an `InterpreterLimitError`. Zero permits no output; halting at exactly the
-  cap succeeds.
-
-```python
-try:
-    esolangs.run(
-        "brainfuck",
-        ",[.]",
-        stdin="y",
-        limits=esolangs.ExecutionLimits(execution_timeout=3, max_output=12),
-    ).unwrap()
-except esolangs.ExecutionCapError as exc:
-    assert exc.partial_output == "y" * 12
-```
-
-On the CLI: `esolangs run --isolated --execution-timeout 3 --max-output 4096 brainfuck program.txt`.
-File acquisition, decoding, and stdin share one execution-timeout budget.
-Subprocess execution uses a fresh budget after worker preparation.
-A total deadline covers both phases and worker startup. The CLI delivers
-output to stdout afterward, at the reader's pace.
-
-### Count steps
-
-`run(language, program, stdin=stdin,
-limits=ExecutionLimits(max_steps=100_000, execution_timeout=1))`
-returns a completed outcome on halt. When a bound expires, `.unwrap()` raises an
-`ExecutionBudgetError` with `partial_output`: `ExecutionTimeoutError` with
-`bound` `"execution_timeout"`, or `ExecutionCapError` with `bound`
-`"max_steps"`.
-
-- `max_steps` selects cooperative stepping. It steps all languages on
-  Windows and worker threads.
-- A timeout selects a worker and can interrupt an individual step. It bounds
-  reading the program and stdin, and execution, not worker startup. Workers require runtime declarations matching the installed
-  catalog; without an explicit total deadline they allow 30 seconds plus the
-  execution budget.
-- Text and image-based languages share the VM and debugger.
-- Command bounds combine with isolation, output/memory caps and seeds.
-- A language whose `describe().steppable_to_answer` is false (A Painter
-  Ant) answers only through `run`, which proves the periodic render (a
-  `max_steps` too small to prove it raises); stepped, it never halts.
-
-## Debugging
-
-The stepping API lives in `esolangs.debugger`: `VM`,
-`Debugger`, `make_vm`, `make_debugger`, `StopReason`, and `STOP_REASONS`.
-
-To step a text program and inspect its state:
-
-```python
-program = esolangs.generate("brainfuck", table)
-stdin = esolangs.encode_inputs("brainfuck", [0, 1])
-from esolangs.debugger import make_vm
-
-vm = make_vm("brainfuck", program, stdin=stdin)
-for _ in range(20):
-    if vm.halted:
-        break
-    vm.step()
-print(vm.ip, vm.memory, vm.output)
-```
-
-`make_debugger(...).run()` returns one of `STOP_REASONS`:
-`"halted"`, `"breakpoint"`, `"max_steps"`, or `"execution_timeout"`, the last
-two naming the `ExecutionLimits` field that ended it; the other limits need a
-worker and are refused. Program faults raise an exception instead.
-
-Every language steps under the debugger.
-
-| Kind | Calls |
-| --- | --- |
-| Breakpoints | `break_at(ip)`, `break_on_cell(index, value)`, `break_on_stack(slot, value)`, `break_on_output(text)`, `break_when(predicate)` |
-| Watches | `watch_cell(index)`, `watch_stack(slot)`: both return per-step histories |
-| Inspect | `ip` (shaped by `ip_shape`), `memory`, `ptr`, `stack`, `views` |
-
-- A cell outside the current `memory` view records `None` in a watch.
-  `break_on_cell(i, 0)` can stop before the first step if cell `i` already
-  exists and holds zero.
-- `break_on_output(text)` stops once output contains `text`. After a hit,
-  `run` suppresses that breakpoint until its condition becomes false, so
-  resuming can progress without clearing it.
-- `clear_breakpoints()` removes all breakpoints while preserving the
-  machine, output and watches.
-- A breakpoint can stop before the halt instruction executes; inspect
-  `halted` separately from the stop reason.
-
-```python
-import esolangs
-from esolangs.debugger import make_debugger
-
-debug = make_debugger("brainfuck", ",[.]", stdin="y")
-debug.break_on_output("yy")
-assert debug.run(limits=esolangs.ExecutionLimits(max_steps=100)) == "breakpoint"
-assert debug.output == "yy"
-assert debug.run(limits=esolangs.ExecutionLimits(max_steps=20)) == "max_steps"
-assert len(debug.output) > 2
-```
-
-## Benchmarking
-
-Measure a generated program and check every input row, from a clone of the
-repository (`just` targets are not installed with the package):
-
-```bash
-just benchmark brainfuck 0110 --all-rows
-```
-
-The JSON report holds rendered size, generation time, halt steps, expected
-and actual answers, and execution status. Wrong or undecided rows fail;
-unsupported stepping is distinct from a cap or timeout.
-
-- The row timeout defaults to 30 seconds. `--no-timeout` disables the
-  signal guard for Windows or worker threads.
-- `just sizes` checks the committed size and step baseline and requires each
-  measured row to answer correctly.
-
-## describe
+<a id="describe"></a>
 
 `describe(language)` returns the language’s API metadata.
 `esolangs describe --json <language>` prints it; `esolangs list --details`
