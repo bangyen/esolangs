@@ -14,6 +14,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (*witnesses, _eight_defects())
     if n == 8:
         return (*witnesses, _fourteen_defects())
+    if n == 9:
+        return (*witnesses, _rare_palette())
     if n not in (5, 6):
         return witnesses
     flip = str.maketrans("01", "10")
@@ -86,3 +88,50 @@ def _fourteen_defects() -> str:
         + backward
         + forward
     )
+
+
+def _rare_palette() -> str:
+    """Register the higher-ranked singleton companions just before the clean pair."""
+    p, q = "1001", "0110"
+    a, b = p + q, q + p
+    c, d = a + b, b + a
+
+    def variants(tile: str) -> tuple[str, ...]:
+        return (tile + p, p + tile, tile + q, q + tile)
+
+    sparse = variants("1000")
+    dense = variants("1011")
+    other = variants("1110")
+    rare = tuple(tile + p for tile in ("0010", "0100", "0111", "1101"))
+    order = (
+        *rare,
+        dense[3],
+        other[3],
+        dense[2],
+        sparse[0],
+        other[0],
+        sparse[3],
+        sparse[2],
+        dense[1],
+        sparse[1],
+        dense[0],
+        other[2],
+        other[1],
+    )
+    ranks = {
+        label: i for i, label in enumerate((order[0], a, *order[1:14], b, *order[14:]))
+    }
+    groups = [label + (a if i < 13 else b) for i, label in enumerate(order)]
+    for motifs, repeats in ((sparse, 6), (other, 2)):
+        available = (
+            (ranks[label] + ranks[clean], pair)
+            for label in motifs
+            for clean in (a, b)
+            for pair in (label + clean, clean + label)
+            if pair not in groups
+        )
+        groups.extend(pair for _, pair in sorted(available, reverse=True)[:repeats])
+
+    # Introduce both clean h4 labels after the first ten double-dirty pairs.
+    w, x, y, z = groups[20:]
+    return "".join((*groups[:20], w, c, x, c, y, d, z, d, c, d, d, c))

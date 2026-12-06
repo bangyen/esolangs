@@ -18,7 +18,7 @@ Size:
     33T/4 + n - 4 chars at most for n>=2 (parity); n=10 and: 38 chars, n=10 random
     1847: 5,541 chars.  Where shorter, a shared route (:mod:`.shared`)
     replaces the tree: n=6 parity 288 chars against 530, mod3_narrow n=16
-    1,131 against 409,608.
+    1,131 against 409,608. The nine-input maximum is 4,113 characters.
 
 Decisions:
     The tree repeats equal subtrees: Caballo has no names or jumps.  The

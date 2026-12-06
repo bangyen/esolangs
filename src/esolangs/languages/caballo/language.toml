@@ -173,19 +173,24 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # With sixteen cheap defects, h3 width fourteen requires all
 # eight dense singletons. The h2 reference frequencies are
 # then 4,4,4,8,8, giving a target sum no larger than 68.
+# At nine inputs the loss budget is 115 for balance and 117
+# for a strict minority. Price the signed shortcut profiles
+# and carry palette populations and first clean ranks between
+# the final bands. The 24-defect witness emits 4113 characters.
 cases = [
     { through = 4, expression = "33T/4+n-4" },
     { through = 5, expression = "260" },
     { through = 6, expression = "517" },
     { through = 7, expression = "1025" },
     { through = 8, expression = "2050" },
+    { through = 9, expression = "4113" },
     { expression = "33T/4+n-4" },
 ]
-exact = [2, 3, 4, 5, 6, 7, 8]
-arities = [2, 3, 4, 5, 6, 7, 8]
+exact = [2, 3, 4, 5, 6, 7, 8, 9]
+arities = [2, 3, 4, 5, 6, 7, 8, 9]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤8)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤9)" }
 
 [semantic_evidence]
 version = 1

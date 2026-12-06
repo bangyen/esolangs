@@ -9,7 +9,11 @@ import pytest
 import esolangs
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_every_row, constant_programs
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_saved_rows,
+    constant_programs,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -23,6 +27,19 @@ def test_every_row_prints_its_answer() -> None:
             _check_constants()
             _check_shared_route()
         assert_every_row("Caballo", table)
+
+
+@pytest.mark.slow
+def test_nine_input_size_ceiling() -> None:
+    from .resource_witnesses import resource_tables
+    from .size_certificate import check_nine_input_size_ceiling
+
+    check_nine_input_size_ceiling()
+    table = resource_tables(9)[-1]
+    language = esolangs.Language("Caballo")
+    program = language.generate(table)
+    assert len(program.source) == 4113
+    assert_saved_rows(language, program, table, range(len(table)))
 
 
 def _check_constants() -> None:
