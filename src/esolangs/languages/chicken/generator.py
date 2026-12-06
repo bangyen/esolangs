@@ -11,13 +11,16 @@ filling the gap, so no address constant grows with the program.  A table that
 is mostly 1 stores its zeros as lines and subtracts the loaded cell from a 1
 pushed first.  While a leading input has a constant side, its test jumps
 over an exit pushing that side's bit, and only the rest's rows are stored,
-when that is shorter.
+when that is shorter.  A constant quarter under the next two inputs exits
+the same way through both tests, and those inputs index the other three
+quarters read as matching its sides, so it indexes last and is not stored.
 
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per
     stored one-line, one per blank, plus fewer than T/2 alignment lines.
     n=4 parity: 1,678 chars; n=16 zero half: 170,352 chars against
-    219,408 unfolded. Constants: 1/24 chars, 1/2 commands and
+    219,408 unfolded; n=16 zero quarter: 261,748 against 276,955.
+    Constants: 1/24 chars, 1/2 commands and
     8n+5/8n+9 written bits for zero/one, including the halt latch.
 
 Decisions:
@@ -61,14 +64,15 @@ def _bit(position: int) -> list[str]:
     ]
 
 
-def _folded(truth_table: str, n: int) -> str | None:
+def _folded(truth_table: str, n: int, *, quarter: bool = False) -> str | None:
     """Answer each leading input's constant side first, then index the rest.
 
     While one half of the span is constant, its input's test jumps over a
     two-line exit pushing that half's bit when the input takes the other
     side (``== 0`` negates a test whose one side is constant).  The rest's
     rows follow as in :func:`_program`, so a constant half stores no rows.
-    None when the table has no constant half.
+    ``quarter`` then exits a constant quarter of the rest (:func:`_quarter`).
+    None when there is nothing to fold.
     """
     constant = constant_span_test(truth_table)
     start, stop, depth = 0, len(truth_table), 0
@@ -87,9 +91,15 @@ def _folded(truth_table: str, n: int) -> str | None:
             break
         prefix += [*test, _push(2), _line(_JUMP), _push(int(bit)), "\n"]
         depth += 1
+    rest = truth_table[start:stop]
+    if quarter:
+        found = _quarter(rest, n - depth, depth)
+        if found is None:
+            return None
+        exit_, rows, positions, flips = found
+        return _program(rows, positions, [*prefix, *exit_], flips)
     if not prefix:
         return None
-    rest = truth_table[start:stop]
     if constant(start, stop):
         return "".join([*prefix, _push(int(rest[0])), "\n"])
     essential = essential_inputs(rest, n - depth)
@@ -97,7 +107,46 @@ def _folded(truth_table: str, n: int) -> str | None:
     return _program(rows, [depth + k for k in essential], prefix)
 
 
-def _program(rows: str, positions: list[int], prefix: Sequence[str] = ()) -> str:
+def _away(position: int, side: int) -> list[str]:
+    """Push whether input ``position`` is not ``side``."""
+    return _bit(position) if side == 0 else [*_bit(position), _push(0), _line(_CMP)]
+
+
+def _quarter(
+    span: str, m: int, depth: int
+) -> tuple[list[str], str, list[int], set[int]] | None:
+    """Exit a constant quarter of ``span`` under inputs ``depth``, ``depth + 1``.
+
+    Returns the exit, the other quarters' rows, their positions and the
+    positions read negated.  Each of the two inputs is read as whether it
+    matches the constant quarter's side, so that quarter indexes last and
+    is not stored.  None when ``span`` has no constant quarter.
+    """
+    constant = constant_span_test(span)
+    size = len(span) // 4
+    found = [q for q in range(4) if size and constant(q * size, (q + 1) * size)]
+    if not found:
+        return None
+    s, t = divmod(found[0], 2)
+    inner = [*_away(depth + 1, t), _push(2), _line(_JUMP)]
+    inner += [_push(int(span[found[0] * size])), "\n"]
+    exit_ = [*_away(depth, s), _push(len(inner)), _line(_JUMP), *inner]
+    order = sorted(range(4), key=lambda q: (q >> 1 == s, q & 1 == t))
+    quarters = [span[q * size : (q + 1) * size] for q in order]
+    # The last quarter repeats the first, so it adds no essential input.
+    filled = "".join([*quarters[:3], quarters[0]])
+    essential = [0, 1, *(e for e in essential_inputs(filled, m) if e >= 2)]
+    rows = read_at(filled, essential, m)
+    flips = {depth + i for i, side in enumerate((s, t)) if side == 0}
+    return exit_, rows[: 3 * len(rows) // 4], [depth + e for e in essential], flips
+
+
+def _program(
+    rows: str,
+    positions: list[int],
+    prefix: Sequence[str] = (),
+    flips: frozenset[int] | set[int] = frozenset(),
+) -> str:
     """Return the program reading ``positions`` and answering ``rows[index]``.
 
     ``rows`` has one character a row; its chosen polarity is stored as
@@ -110,7 +159,8 @@ def _program(rows: str, positions: list[int], prefix: Sequence[str] = ()) -> str
     for step, position in enumerate(positions):
         if step:
             body += [_push(2), _line(_MUL)]
-        body += [*_bit(position), _line(_ADD)]
+        bit = _away(position, 1) if position in flips else _bit(position)
+        body += [*bit, _line(_ADD)]
     tail = [_line(_LOAD), "\n"] + ([_line(_SUB)] if invert else []) + ["\n"]
     stride = 1 << (len(positions) - 1)
     # Cells before the base: registers, the program, and the pushed base.
@@ -131,8 +181,8 @@ def chicken(truth_table: str) -> str:
         # Explicit exit prints the pad zero; add the final data cell 1 for one.
         return _line(_ADD) + "\nchicken" if truth_table[0] == "1" else "\n"
     shipped = _program(read_at(truth_table, essential, n), essential)
-    folded = _folded(truth_table, n)
-    return folded if folded is not None and len(folded) < len(shipped) else shipped
+    folds = [_folded(truth_table, n, quarter=q) for q in (False, True)]
+    return min([shipped, *(f for f in folds if f is not None)], key=len)
 
 
 def chicken_request(request: GenerationRequest) -> Program:

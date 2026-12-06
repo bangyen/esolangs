@@ -61,9 +61,13 @@ witnesses = "esolangs.languages.chicken.tests.resource_witnesses:resource_tables
 [resource_evidence.execution]
 # One base push, 9m-2 steps over m essential inputs, load and exit.
 # Inversion adds two steps and needs a nonconstant imbalance above 16.
+# From n=7 an upper bound: a negated half test costs one step more than
+# the input it drops (9n+4 measured at n=8), and a constant quarter's two
+# tests and two negations add 20 (9n+23 at n=10, 11); d <= n-2 halves.
 cases = [
     { through = 4, expression = "9n+1" },
-    { expression = "9n+3" },
+    { through = 6, expression = "9n+3" },
+    { expression = "10n+21" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]

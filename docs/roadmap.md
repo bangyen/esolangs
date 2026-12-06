@@ -12,15 +12,16 @@ default). Two give a reason (`folding_constant`): Lorry (625,739 / 790,765;
 skipping a run needs a counter built at run time) and Malbolge (a constant
 half costs what random does, 15,260 at n=12; from n=16 every table fills the
 59,049-word store). Fish and Befunge steer a constant half or quarter to one
-cell (quarter 8,364 / 11,049; 1,280 / 1,545 at Befunge's n=13 cap); EGL,
-Globe and bit~ branch on a constant quarter (76,275 / 108,056; 13,267 /
-18,019; 17,681 / 21,941 at n=13); B-tapemark sends a constant quarter's half
-into a second folded program, smaller by area from n=14 (162,511 / 170,348
-cells). Chicken,
-oBrainfuck, ROTfuck, Circlefuck (33,824 /
+cell (quarter 8,364 / 11,049; 1,280 / 1,545 at Befunge's n=13 cap); EGL, Globe
+and bit~ branch on a constant quarter (76,275 / 108,056; 13,267 / 18,019;
+17,681 / 21,941 at n=13); B-tapemark sends a constant quarter's half into a
+second folded program, smaller by area from n=14 (162,511 / 170,348 cells);
+Chicken exits a constant quarter through both tests and indexes the rest
+(261,748 / 276,955 at n=16). oBrainfuck, ROTfuck, Circlefuck (33,824 /
 66,552), artppeice (133,361 / 264,095) and moar cheese :3 (66,026 / 131,496)
-fold a leading half but not a quarter; each needs its own quarter design. Race a fold on tables with a constant half or
-quarter, ship it where smaller, and drop the exception.
+fold a leading half but not a quarter; each needs its own quarter design. Race
+a fold on tables with a constant half or quarter, ship it where smaller, and
+drop the exception.
 
 ## Wiki intake
 
