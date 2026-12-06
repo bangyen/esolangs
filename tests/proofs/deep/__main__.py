@@ -21,7 +21,7 @@ BANDS = ("verify", "ci", "by-hand")
 #: What each band is allowed to cost in total, in seconds.  ``test_bands``
 #: checks the declared costs against these; the declarations are hand-kept and
 #: only as honest as the last person to time the band (``ci`` measured ~25s).
-BUDGET = {"verify": 5.0, "ci": 30.0, "by-hand": 180.0}
+BUDGET = {"verify": 5.0, "ci": 30.0, "by-hand": 255.0}
 
 
 #: A leading underscore means a helper, not a proof -- ``_lemmas`` today.  The

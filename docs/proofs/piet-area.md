@@ -42,5 +42,40 @@ most three essential inputs the unpacked lookup already fits in
 packing can only reduce its area. Constants, literal products and
 majority fit in 4n+10 columns by counting their input operations and
 final comparison. Both ceilings are smaller than the triple maximum
-from n=4. Hence the full-support strip attains the maximum at every
-larger arity.
+from n=4. Hence the full-support strip bounds the maximum at every larger
+arity. The dispersed witnesses keep that strip through nineteen inputs.
+They preserve the optimal numbers of complete zero and seven chunks.
+Full support and the shared strip's width can be checked from their
+truth tables and operation lists without rendering the losing raster.
+
+## Group signatures
+
+For $n \ge 20$ set $d=\lceil n/2\rceil+2$, $Q=2^d$, and $B=T/Q$.
+Group the rows by the first $d$ inputs. Keep chunks crossing group
+boundaries at zero. In groups 1 onward, make the first two complete
+chunks zero and seven. The position of the first rising edge then
+identifies the group's alignment modulo three. Use $d$ subsequent pairs
+of complete chunks to encode the group index, with one seven in each
+pair. Different alignments have different markers, and within an
+alignment the signatures differ.
+
+Reserve group zero with exactly one enclosed seven and no other
+ones. Its three ones rule out any ignored low input. For each high bit
+there are two normal groups that differ only in that bit, and their
+subtables differ. The optimal one count is $T/2+1$ at odd arity and
+$T/2+2$ at even arity, ruling out the linear families.
+
+Fill unused enclosed chunks to reach the optimal sevens count and
+keep the final partial chunk. A normal group has at least $B/3-2$
+complete chunks. The markers and signatures use $d+1$ sevens per
+group and leave all but $d+1$ of its enclosed slots available for
+sevens after filling. Since $B\ge12(d+2)$, the mandatory and available
+counts straddle the required count of roughly $T/6$, even with one
+reserved group. The same inequality ensures enough complete chunks
+for the signatures.
+
+At depth $d$ the $Q-1$ distinct normal groups all have names in the
+shared strip. Its incoming stage pushes every child index at least
+once. The index values alone use at least $(Q-1)(Q-2)/2$ columns.
+With $Q^2\ge16T$ this exceeds the default strip width, at most
+$5T/2+5n+52$. The area ceiling is therefore attained at every arity.

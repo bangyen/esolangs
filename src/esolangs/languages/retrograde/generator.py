@@ -10,6 +10,8 @@ lookups on O(log T)-bit words; construction and source are O(T).
 
 Size:
     Worst 9 characters at n=1, 9T+4n-15 thereafter; n=10 random 1847: 6,794 chars.
+    Where shorter, a shared route (:mod:`.shared`) replaces the tree:
+    mod3_narrow n=16 1,352 chars against 480,648.
 
 Decisions:
     A symmetric table keeps the tree: nesting the literal idiom ``*{ }*``
@@ -23,6 +25,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.retrograde.descriptor import PAIR
+from esolangs.languages.retrograde.shared import shared_retrograde
 
 _INPUT = InputSlot(1, PAIR)
 
@@ -128,5 +131,9 @@ def _layout(truth_table: str) -> TemplateLayout:
 
 
 def retrograde_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit source through the declared generation request interface."""
-    return _layout(request.table)
+    """Emit the shorter of the tree and the shared route (:mod:`.shared`)."""
+    tree = _layout(request.table)
+    shared = shared_retrograde(request.table)
+    if shared is not None and len(shared.source) < len(tree.source):
+        return shared
+    return tree

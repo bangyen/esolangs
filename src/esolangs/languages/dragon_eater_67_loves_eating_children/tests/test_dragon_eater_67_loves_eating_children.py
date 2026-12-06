@@ -96,6 +96,7 @@ def test_generated_programs_answer_every_table(n: int) -> None:
             assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
 
 
+@pytest.mark.medium
 def test_a_swapped_node_answers_wrong() -> None:
     """Positive control: exchanging a node's branches flips its rows."""
     language = esolangs.Language(NAME)
@@ -110,3 +111,55 @@ def test_a_swapped_node_answers_wrong() -> None:
         expected = esolangs.read_answer(NAME, _dump(source))
         wrong += esolangs.read_answer(NAME, _dump(mutant)) != expected
     assert wrong
+    _check_shared_route()
+    from .size_certificate import check_eight_input_size_ceiling
+
+    check_eight_input_size_ceiling()
+
+
+def _check_shared_route() -> None:
+    """The shared route answers, its bounds are exact, and each body counts."""
+    from esolangs.languages.dragon_eater_67_loves_eating_children.shared import (
+        shared_bounds,
+        shared_dragon,
+    )
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow
+
+    language = esolangs.Language(NAME)
+    for table in (mod3_narrow(6), mod3_narrow(7)):
+        template = language.generate(table)
+        layout = shared_dragon(table)
+        assert layout is not None
+        assert template.source == layout.source
+        n = len(table).bit_length() - 1
+        for row, bits in enumerate(product((0, 1), repeat=n)):
+            output = esolangs.run(NAME, language.instantiate(template, bits))
+            assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
+    assert shared_bounds(template.source) == measure(NAME, table, written=True)
+    assert len(language.generate(mod3_narrow(16)).source) == 2041
+    # Positive control: the last level's 1 bodies build a zero's queue instead.
+    cut = template.source[: template.source.rindex("!.v")]
+    tail = template.source[len(cut) :].replace("[,!^!..v]", "[,!^!.v!v!^^.v]")
+    answers = ""
+    for bits in product((0, 1), repeat=7):
+        source = cut + tail
+        for bit in bits:
+            source = source.replace("$", ",."[bit], 1)
+        answers += esolangs.read_answer(NAME, _dump(source))
+    assert answers != table
+
+
+@pytest.mark.slow
+def test_nine_input_size_ceiling() -> None:
+    from tests.support.generator_support import assert_saved_rows
+
+    from .nine_input_certificate import check_nine_input_size_ceiling
+    from .resource_witnesses import resource_tables
+
+    check_nine_input_size_ceiling()
+    language = esolangs.Language(NAME)
+    table = resource_tables(9)[-1]
+    program = language.generate(table)
+    assert len(program.source) == 5_746
+    assert_saved_rows(language, program, table, range(len(table)))

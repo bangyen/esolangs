@@ -23,7 +23,7 @@ qualification = "a read chain banks each bit on array 16 and the dispatch's `DIG
 "11111110" = { commands_by_row = { "0" = 2953, "1" = 2958, "2" = 2958, "3" = 2963, "4" = 2958, "5" = 2963, "6" = 2963, "7" = 2967 }, source_units = 84566 }
 
 [catalogue]
-folding_constant_local = "_constant_read"  # scratch reads and untouched factored print head
+folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
 
 [schemes]
 folds_without_tree = true
@@ -169,7 +169,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # plus 8194 tokens. Every token costs at least five including separator.
 # So parity with row one flipped has at least 79.6875*2^n+40659 chars, strictly greater
 # at n=17, and the advantage increases (14.5875*2^n>63972) thereafter.
-# The constant construction is linear and shorter.
+# The constant construction is linear and shorter. The constant-half route
+# races the old source by length. It cannot increase its bound, and the
+# attaining positional witnesses at n>=4 have two nonconstant halves.
+# The same race applies at cell modulus 255. Its reserved guard adds O(n)
+# source, executed drainage and workspace, as does the default guard.
+# A quarter guard lays out five windows, each O(n + stride) tokens, where
+# stride is one aligned quarter. A live exit adds its rank times the stride
+# to the weight sum. The stride is an I/O multiple, so the lower n-2 reads
+# bank the same residues on each exit. Equal join heads and array-zero sums
+# leave only this offset live. The three emitted quarters and guard thus
+# keep O(T) source, executed commands and workspace. The length race
+# preserves the exact default source bound and its witnesses.
 #
 # For n=13..16, use tests/projection_census.py. Fixing m sets the jumping prefix,
 # prologue and all leaves. Prefixes with the same number of essential

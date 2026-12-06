@@ -1,4 +1,4 @@
-"""A Painter Ant Boolean program generator: a corridor the inputs walk by weight.
+"""A Painter Ant Boolean generator: weighted corridor or source scan.
 
 For indexed tables, row -1 is the never-painted lane, row 0 the white
 corridor, row +1 the answers. Each input is ``n`` (into the lane) or ``N``
@@ -14,8 +14,7 @@ holds the top index first, a zero input
 walks the black lane east, and a white wall cell with its lane stopper
 clamps the walk.  Either corridor may paint its answers on the zeros
 instead of the ones, which reads complemented; a start ``S`` for ``N`` and a
-tail ``nN`` (a zero rests on the lane, a one a cell up) undo it, so a table
-mostly ones costs what its complement does.  The shortest of the four ships.
+tail ``nN`` (a zero rests on the lane, a one a cell up) undo it.
 
 The east corridor is built westward from its far end, so the ant ends the
 build at the origin and the program needs one ``E`` run (to the far end, for
@@ -23,16 +22,20 @@ later passes) instead of two ``W`` runs.
 All-but-one thresholds build the mirror westward from its wall too
 ([ablations.eastward_flipped_build]).
 
+The source scan holds the index in the ant's coordinate. From six inputs
+it races corridors with at most 2T/n paint commands, keeping workspace
+linear in T.
+
 Size:
-    O(T) characters, one corridor cell per row; n=10 parity: 6,684 chars,
-    n=10 and: 1,071 chars (6,174 unflipped).
+    O(T) characters. n=10 parity: 5,270 chars. n=10 and: 1,071 chars.
 
 Decisions:
     Interior runs stay: the ant counts through every row, so no subtree
     folds or is shared.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from itertools import chain
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, near_unanimity
@@ -66,16 +69,53 @@ def _program(truth_table: str) -> TemplateLayout:
         return layout_fragments(("P", *((_INPUT, "S") * n), end))
     # An ignored input walks no ``E``: the corridor is the essential inputs'.
     weights, table = input_weights(truth_table, n)
-    mirror = _westward_flipped if near_unanimity(truth_table, n) else _flipped
-    parts = min(
-        (
-            f(table, weights, invert=inv)
-            for f in (_east, mirror)
-            for inv in (False, True)
-        ),
-        key=lambda candidate: sum(map(len, candidate)),
-    )
+    candidates = _corridors(table, weights, westward=near_unanimity(truth_table, n))
+    if n >= 6:
+        paint_limit = 2 * len(truth_table) // n
+        candidates = (
+            parts
+            for parts in candidates
+            if sum(part.count("P") for part in parts if isinstance(part, str))
+            <= paint_limit
+        )
+        candidates = chain(candidates, (_coordinate(table, weights),))
+    parts = min(candidates, key=_size)
     return layout_fragments(parts)
+
+
+def _size(parts: list[TemplateToken]) -> int:
+    return sum(map(len, parts))
+
+
+def _corridors(
+    table: str, weights: Sequence[int], *, westward: bool
+) -> Iterator[list[TemplateToken]]:
+    """Yield the east and mirror corridors in source-size tie order."""
+    mirror = _westward_flipped if westward else _flipped
+    for build in (_east, mirror):
+        for invert in (False, True):
+            yield build(table, weights, invert=invert)
+
+
+def _coordinate(table: str, weights: Sequence[int]) -> list[TemplateToken]:
+    """Keep the row index in the ant's position and the answers in source."""
+    # In lane coordinates, reset to (-2,-2) from the initial (-1,-2),
+    # the black answer (0,-2), or the white answer (-2,-3).
+    reset = "SWEpwwWPe"
+    north = "nNPeEPWwWPEs"
+    south = "sSPsSPwWPENwWPEn"
+    enter = "eepss"
+    out: list[TemplateToken] = [reset + north + south + enter]
+    for weight in weights:
+        # Mark the east and south neighbours. A zero walks over the lane;
+        # a one is blocked in both directions. The even base stays black.
+        out.extend(("eEPwsSPn", _INPUT, "e" * (2 * weight) + "s"))
+    # Reverse row order because zero inputs advanced the index.
+    out.append(
+        "nn" + "".join("ww" + ("S" if bit == "1" else "N") for bit in reversed(table))
+    )
+    out.append("NEsnPNes")
+    return out
 
 
 def _answers(out: list[TemplateToken], bit: str, *, invert: bool) -> None:

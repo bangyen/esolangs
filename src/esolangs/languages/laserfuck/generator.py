@@ -3,7 +3,8 @@
 The reader normalizes the input characters into cells 1..n; the tree tests
 them with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the
 cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
-subtrees are never shared.  Input order stays the identity (see
+subtrees are never shared (the default build races :mod:`.shared`, which
+does).  Input order stays the identity (see
 :func:`_laserfuck_pool`).  Above sixty-four entries (without a width)
 the tree races the weighted linear-space lookup by area; it is built only
 when its rows times 2n + 1 undercut the lookup, which keeps generation
@@ -19,12 +20,14 @@ Size:
     n=8 zero: 36 chars.
     Balanced (tiled subtrees from n=7): about 110 cells of area a row at
     n=10..12 (random 4242).
+    Where its area is smaller, the default build takes a shared route
+    (:mod:`.shared`): mod3_narrow n=16 6,360 chars against 941,025.
 
 Decisions:
     Constant subtrees fold in the tree, which wins sparse tables (AND at
     n=8: 1152 against 9705 cells) and loses random ones (2.2x at n=8)
-    ([ablations.tree_race_20261203]). Equal subtrees are not shared: a
-    shared jump needs its own crossing rows.
+    ([ablations.tree_race_20261203]). Equal subtrees are not shared in the
+    tree: a shared jump needs its own crossing rows.
     The narrowest-reader (width=1) layout is 13.1% shorter by length at n=4
     (random 1847) but triples the area (-225.9%), so it is not tried.  A
     greedy input order did not pay (measured in :func:`_laserfuck_pool`), so
@@ -403,7 +406,14 @@ def laserfuck(truth_table: str, width: int | None = None) -> str:
     n = _validate_truth_table(truth_table)
     if width is not None:
         return _laserfuck_pool(truth_table, width)
-    return _laserfuck_default(truth_table, n)
+    default = _laserfuck_default(truth_table, n)
+    # The default build races the shared route by area; ties keep the default.
+    from esolangs.languages.laserfuck.shared import shared_laserfuck
+
+    shared = shared_laserfuck(truth_table)
+    if shared is not None and grid_area(shared) < grid_area(default):
+        return shared
+    return default
 
 
 def _laserfuck_default(

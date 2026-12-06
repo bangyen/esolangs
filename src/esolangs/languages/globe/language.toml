@@ -5,9 +5,6 @@
 backlinks = 0
 admitted = 2026-11-29T22:00:00+00:00
 
-[catalogue]
-folding_constant_local = "_layout"  # a constant table prints from the initial state
-
 [ablations]
 version = 1
 archive_context = {}
@@ -61,6 +58,15 @@ tests = [
 labels = ["parameterized lookup"]
 qualification = "every input is an A or B symbol; one level per essential input makes its B odd, so the table's blocks or rows see the bit and keep the half it selects, and the one row left prints from F"
 
+[[evidence.anchors]]
+arity = 16
+rule = "random"
+seed = 1847
+size = 19692
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.globe.generator:globe_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -85,19 +91,22 @@ exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit} per generated layout" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} per generated layout" }
 
 [resource_evidence.scaling]
 # From ten essential inputs the compact four-row candidate always runs.
 # The octet witness fills its dictionary and stops the greedy route at
 # that same depth; see tests/resource_witnesses.py.
-expression = "S"
+cases = [
+    { through = 15, expression = "S" },
+    { expression = "32T" },
+]
 source_terms = { names = ["S"], provider = "esolangs.languages.globe.proof_formulas:size_terms" }
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S counts packed cells, decoder rules and control states" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S counts packed cells, decoder rules and control states" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 173 }

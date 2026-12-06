@@ -120,6 +120,8 @@ class TestAPainterAnt:
                     bits = [(row >> (n - 1 - k)) & 1 for k in range(n)]
                     assert _check(table, bits) == int(table[row]), (n, table, bits)
 
+        _check_coordinate_witness()
+
     def test_template_shape_and_fill(self) -> None:
         """One run per input, filled per bit; zeros are never painted ``P``."""
         template = a_painter_ant("0110")
@@ -227,6 +229,33 @@ def _check_constants() -> None:
                     assert esolangs.read_answer("A Painter Ant", io.getvalue()) == bit
                     assert io.reads == 0
                     assert io.input_char() == ord("7")
+
+
+def _check_coordinate_witness() -> None:
+    from esolangs.languages.a_painter_ant.proof_formulas import workspace_terms
+    from esolangs.languages.a_painter_ant.tests.resource_witnesses import (
+        resource_tables,
+    )
+
+    n = 6
+    table = resource_tables(n)[-1]
+    template = a_painter_ant(table)
+    assert len(template) == 430
+    bound = workspace_terms(n, template)["W"]
+    for row in (0, 1, 31, 32, 62, 63):
+        source = _instantiate_apa(template, list(map(int, f"{row:0{n}b}")))
+        machine = _Machine(source)
+        written = WrittenState(machine.workspace_snapshot())
+        for _ in machine.prog:
+            machine.step()
+            written.sample(machine.workspace_snapshot())
+        after = machine.snapshot()
+        for _ in machine.prog:
+            machine.step()
+            written.sample(machine.workspace_snapshot())
+        assert machine.snapshot() == after
+        assert written.bits <= bound
+        assert machine.grid.get((machine.x, machine.y), 0) == int(table[row])
 
 
 def _check_near_unanimity() -> None:

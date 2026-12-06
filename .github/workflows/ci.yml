@@ -113,10 +113,12 @@ jobs:
       matrix:
         python-version: ["3.12", "3.15"]
         shard: [0, 1]
+    # Runs 47540562775 and 47578401638 lost a 3.12 worker in the Collatz sweep.
     env:
       CI_SERIAL_NODES: >-
         src/esolangs/languages/blindfolded_arithmetic/tests/test_blindfolded_arithmetic.py::test_ip_is_the_next_instructions_source_offset
         tests/proofs/test_workspace_formulas.py::test_execution_and_workspace_formulas_hold[Malbolge-2]
+        src/esolangs/languages/collatz_multiverse/tests/test_boolean_collatz_multiverse.py::test_exhaustive_four_input_size
 
     steps:
     - uses: actions/checkout@v7

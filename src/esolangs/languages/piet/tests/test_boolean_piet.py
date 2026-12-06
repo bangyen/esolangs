@@ -117,6 +117,27 @@ def test_larger_functions_execute_through_png() -> None:
                 assert _evaluate("Piet", decoded, inputs=inputs) == table
 
 
+def _check_shared_route() -> None:
+    """The shared route answers through PNG and its bounds are exact."""
+    from esolangs.languages.piet.shared import shared_bounds, shared_piet
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow
+
+    table = mod3_narrow(8)
+    image = shared_piet(table)
+    assert image is not None
+    assert generate(table) == image
+    assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=8) == table
+    assert shared_bounds(image, 8) == measure("Piet", table, written=True)
+    big = generate(mod3_narrow(16))
+    assert len(big.rows) * len(big.rows[0]) == 2070
+    # Positive control: the complement's route answers the complement.
+    other = shared_piet(table.translate(str.maketrans("01", "10")))
+    assert other is not None
+    assert shared_bounds(other, 8) is not None
+    assert _evaluate("Piet", other, inputs=8) != table
+
+
 @pytest.mark.medium
 @pytest.mark.parametrize("balanced", [False, True])
 def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> None:
@@ -126,11 +147,34 @@ def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> N
 
 
 def test_emitted_pixels_are_linear_in_the_table() -> None:
+    _check_shared_route()
+    _check_signature_witnesses()
     for inputs in range(1, 9):
         entries = 2**inputs
         program = generate("01" * (entries // 2) if entries > 1 else "0")
         assert len(program.rows) * len(program.rows[0]) <= 64 * entries
         assert len(program.to_png()) <= 110 * entries
+
+
+def _check_signature_witnesses() -> None:
+    """Check the first signature arity without drawing its losing raster."""
+    from esolangs.generation.helpers import subtree_ids
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.piet.tests.formulas import source_witness, workspace_witness
+
+    n = 20
+    depth = (n + 1) // 2 + 2
+    full = ((1 << n) + 2) // 3 - 1
+    for witness, chunks in (
+        (source_witness, {"000": full - (full + 1) // 2, "111": (full + 1) // 2}),
+        (workspace_witness, {"001": full - (full - 1) // 4, "010": (full - 1) // 4}),
+    ):
+        table = witness(n)
+        stored = [table[offset : offset + 3] for offset in range(0, 3 * full, 3)]
+        assert {chunk: stored.count(chunk) for chunk in chunks} == chunks
+        assert table[3 * full :] == "1"
+        assert len(essential_inputs(table, n)) == n
+        assert len(set(subtree_ids(table)[depth])) >= (1 << depth) - 2
 
 
 def test_ignored_inputs_are_read_but_not_indexed() -> None:

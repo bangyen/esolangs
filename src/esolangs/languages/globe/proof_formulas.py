@@ -31,7 +31,10 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         return {"W": 2}  # Only the transition to halt writes state.
     costs = _input_costs(initial[:n])
     data = initial[n:]
-    depth = len(rules) - 2 - (len(data).bit_length() - 1)
+    # A constant-half fold's level L runs after the filters and only maps
+    # the one surviving cell, so it is not a decode level.
+    fold = any(line.startswith("L") for line in program.split("\n"))
+    depth = len(rules) - 2 - (len(data).bit_length() - 1) - fold
 
     def peak(state: int, cells: tuple[int, ...], remaining: int) -> int:
         # Data names follow all input names. An extra ignored letter shifts

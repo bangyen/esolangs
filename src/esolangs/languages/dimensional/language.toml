@@ -14,7 +14,7 @@ admitted = 2022-05-09T19:20:51-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a bare `>` takes its dimension from the byte it stands on, so `d>` is a pointer displacement by the bit read: the index is a coordinate, doubled between reads by a two-loop `{`/`}` gadget, and it addresses one painted cell an entry along dimension 1"
+qualification = "weighted lookups double the input index on dimension 1; coordinate guards select a suffix block to paint with a common reader"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 76, "1" = 76, "2" = 85, "3" = 85, "4" = 103, "5" = 103, "6" = 112, "7" = 112 }, source_units = 118 }
@@ -92,6 +92,15 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
 
+[[evidence.anchors]]
+arity = 11
+rule = "random"
+seed = 1847
+size = 3822
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.dimensional.generator:dimensional_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -99,28 +108,34 @@ witnesses = "esolangs.languages.dimensional.tests.resource_witnesses:resource_ta
 
 [resource_evidence.execution]
 expression = "11T + ⌊(2T+1)/5⌋ - 4n + 43"
-exact = true
+exact = [4, 6]
 arities = [4, 6]
 first = 4
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: zero runs of nine loop" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}" }
 
 [resource_evidence.workspace]
 # Summing bl(k) through T gives (n-1)T+n+2.
-expression = "(n+4)T+n(n-1)/2+5n+13+bl(2T+20n+40)+bl(2n-1)"
-exact = true
+cases = [
+    { through = 10, expression = "(n+4)T+n(n-1)/2+5n+13+bl(2T+20n+40)+bl(2n-1)" },
+    { expression = "8T" },
+]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "2T + 20n + 42"
-exact = true
+cases = [
+    { through = 10, expression = "2T + 20n + 42" },
+    { expression = "3T" },
+]
+exact = [1, 2, 3, 5]
 arities = [1, 2, 3, 5]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: two per entry" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

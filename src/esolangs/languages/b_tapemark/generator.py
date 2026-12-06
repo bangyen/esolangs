@@ -9,9 +9,10 @@ counted layout: unit-weight stages address one of n + 1 copied answers.
 The ``swap_marker="old"`` dialect rebuilds each stage around its own
 round-trip landing (see :meth:`_Builder._stage_old`); the copy phase, the
 climb and the tail are shared, and on the measured corpus its programs are
-no larger than the default dialect's.  The walk addresses one copied cell a
-row, so a constant or repeated span has no subtree to fold or share: at n=8 a
-constant half or a repeated quarter costs 1.00x random.
+no larger than the default dialect's.  When the leading essential input's half
+is constant, the default dialect races its stage at weight 0 with the
+constant side exiting west to read the rest and print a literal, copying only
+the other half (:func:`_lead_exit`).
 
 Size:
     Figures are measured on the default dialect (swap_marker='new').
@@ -34,7 +35,7 @@ from dataclasses import dataclass, field
 from math import isqrt
 
 from esolangs.generation.grid import grid_rank, grid_width
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import WeightedLookup, input_weights
 from esolangs.generation.requests import GenerationRequest
@@ -91,6 +92,10 @@ class _Builder:
         previous = self.cells.setdefault((x, y), char)
         if previous != char:
             raise AssertionError(f"layout collision at {(x, y)}")
+
+    def drop(self, x: int, y: int) -> None:
+        """Remove the cell at ``(x, y)``, which must be placed."""
+        del self.cells[(x, y)]
 
     def row(self, x: int, y: int, text: str) -> None:
         """Place ``text`` rightwards from ``(x, y)``, skipping its blanks."""
@@ -204,6 +209,37 @@ class _Builder:
         return "\n".join(lines)
 
 
+#: ``(stage, side, digit)``: that input's stage, built at weight 0, sends the
+#: beam reading ``side`` out to print ``digit``.
+type _Lead = tuple[int, int, str]
+
+
+def _lead_exit(
+    builder: _Builder, top: int, turn: int, tail: int, lead: _Lead, reads: int
+) -> None:
+    """Route the weight-0 stage at ``top`` out on side ``lead[1]`` to print.
+
+    The exit takes the stage's row 4 west to column -2, which no stage uses,
+    and falls past the finish row, whose ``|`` there steps the pointer off
+    the stage's ``%`` onto blank cells; the last row reads the remaining
+    inputs and prints the digit as a literal, travelling east.  The 0 side
+    leaves through the row-4 turn; the 1 side turns west at column 7
+    instead of falling to row 5, so the 0 side falls a row further to
+    reach row 5 past it.
+    """
+    _, side, digit = lead
+    builder.drop(3, top + 4)
+    if side:
+        builder.drop(3, top + 5)
+        builder.drop(7, top + 5)
+        builder.drop(turn, top + 4)
+        builder.put(turn, top + 5, "/")
+        builder.put(7, top + 4, "/")
+    builder.put(-2, top + 4, "/")
+    builder.put(-2, tail + 1, "\\")
+    builder.row(-1, tail + 1, "-|" * reads + digit + "!")
+
+
 def _b_tapemark_narrow(
     table: str, depth: int, weights: Sequence[int], swap_marker: str = "new"
 ) -> str:
@@ -288,6 +324,12 @@ def _program(
     if width is not None:
         return wide
     candidates = [wide, *_closed_forms(truth_table, swap_marker, projected=projected)]
+    if swap_marker == "new":
+        for rest, lead in _constant_halves(projected):
+            candidates.append(
+                _b_tapemark_program(truth_table, projected=rest, lead=lead)
+            )
+            candidates += _closed_forms(rest.table, projected=rest, lead=lead)
     if (outputs := counted_outputs(truth_table, depth)) is not None:
         # Unit-weight stages address the answer by count of ones, so a
         # symmetric table copies depth + 1 answers instead of 2**depth.
@@ -304,8 +346,12 @@ def _b_tapemark_program(
     keep_full_narrow: bool = False,
     swap_marker: str = "new",
     projected: WeightedLookup | None = None,
+    lead: _Lead | None = None,
 ) -> str:
-    """Build the copied-table walk, retaining the former constant layout."""
+    """Build the copied-table walk, retaining the former constant layout.
+
+    ``lead`` (default dialect, no ``width``) exits one stage to a literal.
+    """
     if projected is None:
         projected = input_weights(truth_table, _validate_truth_table(truth_table))
     weights, painted = projected
@@ -338,6 +384,9 @@ def _b_tapemark_program(
     # walk overshoots the addressed row by one per stage but the first.
     tail = 1 + _STAGE_ROWS * depth
     builder.finish(tail, depth)
+    if lead is not None:
+        top = 1 + _STAGE_ROWS * lead[0]
+        _lead_exit(builder, top, -1 + _RUN_COLUMN, tail, lead, depth - 1 - lead[0])
     program = builder.render(reflect=width is not None)
     if width is None or grid_width(program) <= width:
         return program
@@ -400,6 +449,7 @@ def _b_tapemark_folded(
     swap_marker: str = "new",
     *,
     projected: WeightedLookup | None = None,
+    lead: _Lead | None = None,
 ) -> str:
     """Build the copied-table walk with its long rows snaked into strips.
 
@@ -434,7 +484,10 @@ def _b_tapemark_folded(
     builder.climb(last, depth)
 
     top = last + 1
-    for weight in weights:
+    lead_top = top
+    for stage, weight in enumerate(weights):
+        if lead is not None and stage == lead[0]:
+            lead_top = top
         if swap_marker == "old":
             top = _folded_stage_old(builder, top, weight, run)
             continue
@@ -458,11 +511,37 @@ def _b_tapemark_folded(
         top += _STAGE_ROWS + inserted
 
     builder.finish(top, depth)
+    if lead is not None:
+        _lead_exit(builder, lead_top, _RUN_COLUMN, top, lead, depth - 1 - lead[0])
     return builder.render()
 
 
+def _constant_halves(projected: WeightedLookup) -> list[tuple[WeightedLookup, _Lead]]:
+    """Each constant half of the leading essential input, as a lookup and exit.
+
+    The lookup weighs that input 0 over the other half; its stage exits to
+    print the constant (:func:`_lead_exit`).
+    """
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    table, half = projected.table, len(projected.table) // 2
+    constant = constant_span_test(table)
+    found = []
+    for side in range(2 if len(kept) >= 2 else 0):
+        if constant(side * half, (side + 1) * half):
+            weights = tuple(
+                0 if i == kept[0] else w for i, w in enumerate(projected.weights)
+            )
+            rest = WeightedLookup(weights, table[(1 - side) * half : (2 - side) * half])
+            found.append((rest, (kept[0], side, table[side * half])))
+    return found
+
+
 def _closed_forms(
-    table: str, swap_marker: str = "new", *, projected: WeightedLookup | None = None
+    table: str,
+    swap_marker: str = "new",
+    *,
+    projected: WeightedLookup | None = None,
+    lead: _Lead | None = None,
 ) -> list[str]:
     """Return the formula's folded strips (not constant)."""
     if projected is None:
@@ -487,6 +566,7 @@ def _closed_forms(
             max(1, 3 * copy - 12),
             swap_marker,
             projected=projected,
+            lead=lead,
         )
         for copy in {best, best * 17 // 20, area_copy}
     ]

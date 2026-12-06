@@ -28,7 +28,7 @@ from tests.support.witness_tables import row_bits
 #: Cost band; see ``__main__.py``.  It steps every generator's program at
 #: rising arity, which is tens of seconds and so cannot sit in CI.
 BAND = "by-hand"
-COST = 32.0
+COST = 73.0
 
 #: Most per-added-input growth in commands a settled generator may show.
 #: Shared with ``linearity.py``: a single pass over the table doubles.
@@ -41,6 +41,10 @@ MAX_GROWTH = 2.15
 POLY_GROWTH = 1.5
 
 STEP_GROWTH = 1.4
+
+#: Most per-added-input growth a ``T log T`` cell may show: ``n T`` reads
+#: x2.18-2.33 at n=5..12, against quadratic's x4.
+LOG_GROWTH = 2.5
 
 #: Most per-added-input growth a ``sqrt T`` Execution cell may show: ``sqrt T``
 #: reads x1.41 and ``n sqrt T`` x1.59 at n=8, against ``T``'s x2.
@@ -243,7 +247,9 @@ def _self_check() -> tuple[float, float, float]:
     linearithmic = _growth([(n, 2**n * n) for n in window])
     quadratic = _growth([(n, 4**n) for n in window])
     assert linear <= MAX_GROWTH, f"linear control read x{linear}"
-    assert linearithmic > MAX_GROWTH, f"T log T control read x{linearithmic}"
+    assert MAX_GROWTH < linearithmic <= LOG_GROWTH < quadratic, (
+        f"T log T control read x{linearithmic}"
+    )
     assert quadratic > MAX_GROWTH, f"quadratic control read x{quadratic}"
     root = _growth([(n, n * 2 ** (n / 2)) for n in window])
     assert root <= SQRT_GROWTH < linear, f"n sqrt T control read x{root}"
@@ -290,8 +296,8 @@ def main() -> int:
 
     lin, nlog, quad = _self_check()
     print(
-        f"control: linear x{lin:.3f} inside, T log T x{nlog:.3f} and "
-        f"quadratic x{quad:.3f} rejected\n"
+        f"control: linear x{lin:.3f} inside, T log T x{nlog:.3f} inside only "
+        f"its own bound, quadratic x{quad:.3f} rejected\n"
     )
 
     measured = [measure(key, name) for name, key in sorted(by_display.items())]
@@ -306,27 +312,41 @@ def main() -> int:
     block = {
         row.generator for row in load_ledger().rows if row.execution_class == "T**(2/3)"
     }
-    sublinear = poly | root | block
-    assert not sublinear & set(exempt), (
-        f"exempt rows claim sublinear: {sorted(sublinear & set(exempt))}"
-    )
-    # A poly n claim must also survive a dense table; keep the worse reading.
+    log = {
+        row.generator for row in load_ledger().rows if row.execution_class == "T log T"
+    }
+    # A cap or exception row has no asymptote, so it is excused when too few
+    # rungs fall under its cap; one that measures is held to its class.
+    unmeasured = {
+        row.generator
+        for row in load_ledger().rows
+        if row.execution_class == "unmeasured"
+    }
+    # Parity can miss a generator's worst row (Lorry's n T prefix showed only
+    # on a dense table), so every claim must also survive one: keep the worse
+    # reading.  A poly n row must reach one; others keep parity when too short.
     for at, row in enumerate(measured):
-        if row.generator in poly:
-            key = by_display[row.generator]
-            dense = measure(key, row.generator, _dense, DENSE_ARITY)
-            if dense.ratio is None or (row.ratio or 0) < dense.ratio:
+        key = by_display[row.generator]
+        dense = measure(key, row.generator, _dense, DENSE_ARITY)
+        if dense.ratio is None:
+            if row.generator in poly and row.generator not in exempt:
                 measured[at] = dense
-            if dense.step is not None and dense.step > STEP_GROWTH:
-                measured[at] = Growth(
-                    row.generator,
-                    reason=f"dense increments grow x{dense.step:.3f}, a hidden T",
-                )
+        elif row.ratio is None or row.ratio < dense.ratio:
+            measured[at] = dense
+        if (
+            row.generator in poly
+            and dense.step is not None
+            and dense.step > STEP_GROWTH
+        ):
+            measured[at] = Growth(
+                row.generator,
+                reason=f"dense increments grow x{dense.step:.3f}, a hidden T",
+            )
 
     print(
         f"Execution contract: {len(measured)} generators, bound x{MAX_GROWTH}, "
         f"x{POLY_GROWTH} for poly n, x{SQRT_GROWTH} for sqrt T, "
-        f"x{TWO_THIRDS_GROWTH} for T**(2/3)\n"
+        f"x{TWO_THIRDS_GROWTH} for T**(2/3), x{LOG_GROWTH} for T log T\n"
     )
     print(f"  {'generator':30s} {'growth':>7s} {'commands':>9s}  where")
     for row in sorted(measured, key=lambda r: -(r.ratio or 0)):
@@ -342,10 +362,11 @@ def main() -> int:
     failures = [
         row
         for row in measured
-        if row.generator not in exempt
-        and (
-            row.ratio is None
-            or row.ratio
+        if (row.ratio is None and row.generator not in exempt)
+        or (
+            row.ratio is not None
+            and row.generator not in unmeasured
+            and row.ratio
             > (
                 POLY_GROWTH
                 if row.generator in poly
@@ -353,6 +374,8 @@ def main() -> int:
                 if row.generator in root
                 else TWO_THIRDS_GROWTH
                 if row.generator in block
+                else LOG_GROWTH
+                if row.generator in log
                 else MAX_GROWTH
             )
         )
@@ -360,7 +383,9 @@ def main() -> int:
     xpass = sorted(
         row.generator
         for row in measured
-        if row.generator in exempt and row.ratio is not None and row.ratio <= MAX_GROWTH
+        if row.generator in unmeasured
+        and row.ratio is not None
+        and row.ratio <= MAX_GROWTH
     )
 
     print(f"\n{len(exempt)} generators exempt:")

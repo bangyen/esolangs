@@ -69,27 +69,3 @@ twice outside it: K = commands + 5 bounds its run. The line stays within
 commands + 1, the first register within 1, and each `+` and run runs at
 most once, so the second register stays within the command count:
 W = 2·bl(commands + 1) + 4 bounds its workspace.
-
-## Best-case bounds
-
-Constant zero attains all three minima on every row. The compact source
-costs $2n+2+\operatorname{digits}(2n+2)$ characters. Execution takes
-one command followed by the post-halt dump. Workspace through the dump
-is $\operatorname{bitlength}(2n)+1$ bits.
-
-The command line is a zero-register jump followed by the $n$
-two-character setters, with no swaps between them because the jump
-skips them all. Its only operand, on the next line, is the one-based
-address $2n+2$. The jump leaves the cursor at $2n+1$. Only the cursor
-and dump flag change. Constant one adds three prefix commands and
-shifts its end target forward.
-
-Every program emits two setter characters per physical input. Every
-cascade stage also has at least one control command, except the held
-input in the pair cascade, whose final swap covers it, so a cascade's
-command count $L$ is at least $3n$. A diagram opens with six leaf
-commands before its first setter, so its $L$ is at least $2n+6$. Every
-nonconstant includes a leaf jump to $L+1$, so the target line and
-newline cost at least $1+\operatorname{digits}(2n+2)$ characters and
-the commands exceed the constant's $2n+1$. Every run executes an entry
-command, reaches a cursor at least $2n+1$, and sets the dump flag.

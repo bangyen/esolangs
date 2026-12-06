@@ -27,10 +27,6 @@ definitions = ["U = parsed byte n+1 from n=3, otherwise the sum of parsed bytes 
 "1101001101101101" = { commands_by_row = { "0" = 645, "1" = 667, "2" = 688, "3" = 710, "4" = 730, "5" = 752, "6" = 773, "7" = 795, "8" = 814, "9" = 836, "10" = 857, "11" = 879, "12" = 899, "13" = 921, "14" = 942, "15" = 964 }, source_units = 179 }
 "11111110" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
 
-[catalogue]
-folding_constant_local = "circlefuck"  # read into an executed cell and print the tail
-
-
 [schemes]
 folds_without_tree = true
 

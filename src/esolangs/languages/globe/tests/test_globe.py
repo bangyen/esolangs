@@ -160,3 +160,23 @@ def test_decode_can_widen_the_live_string() -> None:
         written.sample(machine.workspace_snapshot())
     # The initial string costs 126 bits, its decoded symbols cost 140.
     assert written.bits == workspace_terms(6, template.source)["W"] == 149
+
+    _check_large_projected_layout()
+
+
+def _check_large_projected_layout() -> None:
+    from random import Random
+
+    import esolangs
+
+    language = esolangs.Language("Globe")
+    rows = f"{Random(1847).getrandbits(256):0256b}"
+    table = rows * 256
+    for balance in (False, True):
+        template = language.generate(table, balance=balance)
+        assert isinstance(template.source, str)
+        if not balance:
+            assert len(template.source) == 857
+        for row in (0, 1, 42, 127, 128, 255, 65535):
+            native = language.instantiate(template, list(map(int, f"{row:016b}")))
+            assert esolangs.read_answer("Globe", _output(native.source)) == table[row]

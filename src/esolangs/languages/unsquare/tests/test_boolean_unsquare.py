@@ -37,6 +37,7 @@ class TestUnsquare:
 
     def test_one_push_and_one_pop_a_row(self) -> None:
         """Size is the table plus its addressing, not a tree over it."""
+        _check_shared_route()
         for n in range(2, 11):
             table = "".join("01"[(row * row) % 3 % 2] for row in range(2**n))
             size = len(boolean.unsquare(table))
@@ -79,3 +80,31 @@ def _check_constants() -> None:
             io = ReadFirstIO(row + "7", expected=n)
             assert_constant_output(run, program, io, bit, n)
             assert io.input_char() == ord("7")
+
+
+def _check_shared_route() -> None:
+    """The shared route answers, its bounds are exact, and each move counts."""
+    import esolangs
+    from esolangs.languages.unsquare.shared import shared_bounds, shared_unsquare
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow, parity
+
+    for table in (mod3_narrow(10), parity(10)):
+        program = esolangs.generate("Unsquare", table).source
+        assert program == shared_unsquare(table)
+        rows = "".join(
+            run_unsquare(program, list(format(row, "010b"))) for row in range(1024)
+        )
+        assert rows == table
+    small = shared_unsquare(mod3_narrow(6))
+    assert small is not None
+    assert shared_bounds(small) == measure(
+        "Unsquare", mod3_narrow(6), written=True, program=small
+    )
+    assert len(esolangs.generate("Unsquare", mod3_narrow(16)).source) == 2100
+    # Positive control: the last move untested always takes its target.
+    at = small.rindex(">SOA<SA")
+    cut = small[:at] + "SA" + small[at + 7 :]
+    assert [run_unsquare(cut, list(format(r, "06b"))) for r in range(64)] != list(
+        mod3_narrow(6)
+    )

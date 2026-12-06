@@ -7,12 +7,15 @@ once (the zero half's read would replace the character tested), and returns
 ``X`` is ``i`` first under ``s``, so ``X`` is forced, and reads, once.
 Subtrees are named by :class:`~esolangs.generation.helpers.SubtreeDiagram`;
 each node binds the one within ``_REACH`` levels that shortens it most, if
-any does, and a bound node's subtree sees only its own share.
+any does, and a bound node's subtree sees only its own share. From
+eleven inputs, a bound promise covers at most T/n rows, keeping the
+workspace linear in T.
 
 Size:
     ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 15,159 chars.
+    n=11 majority: 9,747 chars.
     Root constants use 4n+2 chars and 14n+2 machine steps; nested leaves
-    retain their absorbing value. Workspace includes cached continuation depths.
+    retain their absorbing value.
 
 Decisions:
     Inline halves read twice a level (arguments evaluate first); ``?1``
@@ -74,6 +77,8 @@ def unlambda(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     diagram = SubtreeDiagram(truth_table)
     halves, level_of, reaches = diagram.halves, diagram.level, diagram.reaches
+    # At most n continuation copies of a share may be live at once.
+    share_depth = (n - 1).bit_length() if n >= 11 else 0
 
     # Each candidate is built as text and the shortest kept, so the length
     # chosen by is the program.  A half is copied into every enclosing node:
@@ -113,6 +118,7 @@ def unlambda(truth_table: str) -> str:
         candidates = (
             "`" + node(key, name) + _PROMISE + tree(level_of[name], name, None)
             for name in diagram.repeated_near(key, _REACH)
+            if level_of[name] >= share_depth
         )
         # Race kept: against the first candidate only it saves 33-34% on majority
         # (n=8,10), 14-20% on threshold-3, 8-15% on a 3-block pool, 2% on random.

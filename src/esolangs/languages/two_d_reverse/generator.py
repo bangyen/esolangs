@@ -25,12 +25,15 @@ testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
 sends 0 north and 1 south; a ``1`` per level steps the pointer on.  The
 language is reversible, so two paths meet only on an ``x`` that tells them
 apart by the cell: :func:`_merge` tags the input's spent cell first.
-Edges into a constant halt where they branch.
+Edges into a constant halt where they branch. From fourteen inputs
+the lookup is limited by its painted cell count; a spatial tree is
+available when neither a small lookup nor a shared diagram fits.
 
 Size:
     A lookup costs about 3 chars per row of the table read: a ``2`` per cell, ``+s`` per
     stored 1, and every other turn a row of padding.
     n=4 parity: 183 chars; n=10 random 1847: 5,009 chars (both lookups).
+    n=14 random 1847: 1,826,569 chars.
     A diagram costs a few columns a level and three rows a node.
 
 Decisions:
@@ -46,6 +49,7 @@ from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.two_d_reverse.descriptor import PAIR, TEMPLATE_CHAR
+from esolangs.languages.two_d_reverse.interpreter import _BACK, _SLASH, _STEP
 
 type _Canvas = dict[tuple[int, int], str | InputSlot]
 type _Edges = dict[int, list[tuple[int, int | None]]]
@@ -154,7 +158,11 @@ def _layout(truth_table: str) -> TemplateLayout:
         tail = "+@" if truth_table[0] == "1" else "@"
         inputs: list[str | InputSlot] = [_INPUT, "1"] * n
         return layout_fragments(("$", *inputs, tail), char=TEMPLATE_CHAR)
-    best = _lookup(truth_table, n, used)
+    marks = truth_table.count("1") >> (n - len(used))
+    if n >= 14 and marks > len(truth_table) // n:
+        best = _spatial_tree(truth_table, n)
+    else:
+        best = _lookup(truth_table, n, used)
     size = _chars(best)
     # Pitch 3 is smaller; 4 leaves a join row where 3 runs out of them.
     for pitch in (3, 4):
@@ -162,6 +170,74 @@ def _layout(truth_table: str) -> TemplateLayout:
         if diagram is not None and _chars(diagram) < size:
             best, size = diagram, _chars(diagram)
     return _render(best)
+
+
+def _spatial_tree(table: str, n: int) -> _Canvas:
+    """Fit the two exits in a rectangle split perpendicular to the arrival."""
+    east, north, west, south = range(4)
+    width, height = 14 << (n // 2), 14 << ((n + 1) // 2)
+    left, top = 2 * n + 4, 3
+    root_row = top + height // 2
+    canvas: _Canvas = {(0, 0): "$"}
+    for i in range(n):
+        canvas[(2 * i + 1, 0)] = _INPUT
+        canvas[(2 * i + 2, 0)] = "1"
+    canvas[(2 * n + 1, 0)] = "\\"
+    _put(canvas, n, 1, "/" + "1" * n + "/")
+    canvas[(n, root_row)] = "\\"
+
+    def route(x: int, y: int, heading: int, moves: tuple[int, ...]) -> tuple[int, int]:
+        for way in moves:
+            if way != heading:
+                canvas[(x, y)] = "/" if way == _SLASH[heading] else "\\"
+            dx, dy = _STEP[way]
+            x, y, heading = x + dx, y + dy, way
+        return x, y
+
+    def advance(x: int, y: int, way: int) -> None:
+        # Only an eastward 1 advances to the next input.
+        if way == east:
+            canvas[(x + 1, y)] = "1"
+        elif way == west:
+            route(
+                x - 3,
+                y,
+                west,
+                (south, east, east, south, west, west, west, north, north, west),
+            )
+            canvas[(x - 2, y + 1)] = "1"
+        else:
+            _, dy = _STEP[way]
+            route(x, y + dy, way, (east, east, way, west, west, way))
+            canvas[(x + 1, y + dy)] = "1"
+
+    def branch(x: int, y: int, w: int, h: int, heading: int, lo: int, hi: int) -> None:
+        cx, cy = x + w // 2, y + h // 2
+        if hi - lo == 1:
+            if table[lo] == "0":
+                canvas[(cx, cy)] = "@"
+            else:
+                moves = (south, east) if heading == west else (east,)
+                _put(canvas, *route(cx, cy, heading, moves), "+@")
+            return
+        canvas[(cx, cy)] = "X"
+        mid = (lo + hi) // 2
+        for bit, way in enumerate((_SLASH[heading], _BACK[heading])):
+            advance(cx, cy, way)
+            dx, dy = _STEP[way]
+            cw, ch = (w // 2, h) if dx else (w, h // 2)
+            branch(
+                x + cw * (dx > 0),
+                y + ch * (dy > 0),
+                cw,
+                ch,
+                way,
+                lo if not bit else mid,
+                mid if not bit else hi,
+            )
+
+    branch(left, top, width, height, east, 0, len(table))
+    return canvas
 
 
 def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:

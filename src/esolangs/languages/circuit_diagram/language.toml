@@ -6,9 +6,9 @@ linearity = 13
 linearity_exempt = "the row and column address matrix bounds the default rectangle linearly in table length"
 # Loading through n=12 costs 27s.
 execution = 7
-# Below its n=8 route change, which leaves no five rungs in budget past
-# it; the 9T + 3n - 12 bound holds at n=8 on all ten formula tables.
-workspace = 7
+# Past its n=8 route change (the formula adds 7T/2-4): a dense table
+# read x2.37 over n=4..8 and grows x1.71-1.87 over n=8..12, 0.3 s a rung.
+workspace = 12
 
 [curation]
 backlinks = 5

@@ -237,7 +237,7 @@ class TestRotfuck:
             ("10", 103),
             ("0001", 173),
             ("0110", 173),
-            ("11110000", 134),
+            ("11110000", 132),
             ("01101001", 244),
         ],
     )
@@ -252,7 +252,7 @@ class TestRotfuck:
             ("10", 119),
             ("0001", 189),
             ("0110", 189),
-            ("11110000", 150),
+            ("11110000", 148),
             ("01101001", 260),
         ],
     )
@@ -260,12 +260,15 @@ class TestRotfuck:
         """The forward layout is deterministic down to the character."""
         assert len(boolean.rotfuck(table, rotation="forward")) == length
 
-    def test_a_lone_late_one_in_a_64_table_is_exactly_647_long(self) -> None:
-        """The loop-phase set (0, 3, 4, 5) mod 8 fixes the pads, so the length."""
-        assert len(boolean.rotfuck("0" * 52 + "1" + "0" * 11)) == 647
+    def test_a_lone_late_one_in_a_64_table_is_exactly_632_long(self) -> None:
+        """The loop-phase set (0, 3, 4, 5) mod 8 fixes the pads, so the length.
+
+        Its zero first half walks past a 32-entry strip.
+        """
+        assert len(boolean.rotfuck("0" * 52 + "1" + "0" * 11)) == 632
 
     def test_a_zero_upper_half_runs(self) -> None:
-        """A zero upper half is 2 * 128 plain steps, and still correct."""
+        """A zero upper half walks off a 128-entry strip, and is still correct."""
         half = "".join(str((row * 37 % 256).bit_count() & 1) for row in range(128))
         table = half + "0" * 128
         program = boolean.rotfuck(table)
@@ -414,7 +417,7 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 71890
+        == 71836
     )
 
 

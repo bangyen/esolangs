@@ -77,34 +77,3 @@ $9T/4-4$ lower bound exceeds the affine witness length ($13n+4$ at odd
 arities, $13n+5$ at even arities) from six inputs. At five inputs the
 ten-character XOR tails give 108 against 69. The streaming command bound
 $2n+6$ lies below the attained affine maximum.
-
-## Best-case bounds
-
-Let $n=\sum_j d_j7^j$ and let $b$ denote bit length. Through six inputs
-the minimum source length $L$ and command count are both $n+1$. From
-seven inputs they are respectively $L=2+\sum_j(j+1)d_j$ characters and
-$2+\sum_j d_j$ commands. At every arity the minimum workspace is
-$b(L)+b(2n-1)+b(n)$ bits.
-
-Every nonconstant construction reads all physical inputs individually
-and prints once. The stream consumes one bit per level on either branch;
-the other forms read every bit in their header or accumulation loop.
-None uses a repeat prefix on a read. This costs at least $n+1$ commands
-and characters: the stream spells each read on a root-to-leaf path
-separately, and the other forms spell one read per input. The projection
-onto the last input attains both floors with $n$ reads followed by print.
-
-The constant-zero construction spells each group of $7^j$ reads with
-$j$ repeat prefixes and one read, executed together as one command.
-It then clears and prints. Constant one adds two commands. Below seven
-inputs every group is a single read. From seven inputs at least one
-group saves at least five characters and six commands over individual
-reads, more than paying for the clear.
-
-Every complete run ends with the instruction cursor at its source length,
-the input cursor at $2n-1$ and the read count at $n$. These three written
-fields give the workspace floor. On the all-zero row the shorter witness
-only overwrites its initial zero cell with zero. It never moves or enters
-a loop, and every repeat finishes within its read step, leaving the
-repeat field at one at each sample. Only the three cursors and counters
-contribute.

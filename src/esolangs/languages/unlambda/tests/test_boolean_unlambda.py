@@ -56,6 +56,26 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves() -> None:
             table = format(value % 2**2**n, f"0{2**n}b")
             assert verify_generated("Unlambda", table), table
 
+    _check_bounded_share()
+
+
+def _check_bounded_share() -> None:
+    from esolangs.languages.unlambda.interpreter import _Machine
+    from esolangs.languages.unlambda.tests.formulas import workspace_terms
+
+    n = 11
+    table = "".join(str(int(row.bit_count() >= 6)) for row in range(1 << n))
+    program = unlambda(table)
+    assert len(program) == 9747
+    assert workspace_terms(n, program)["S"] == 608
+    for row in (0, 341, 1023, 1024, 2047):
+        stdin = esolangs.encode_inputs("Unlambda", list(map(int, f"{row:0{n}b}")))
+        io = ReadFirstIO(stdin + "7", expected=n)
+        count_steps(_Machine(program, io), 10000)
+        assert io.getvalue() == table[row]
+        assert io.past_end == 0
+        assert io.input_char() == ord("7")
+
 
 def test_folding_shortens_a_constant_table() -> None:
     """A table whose rows agree collapses below one that folds nothing."""

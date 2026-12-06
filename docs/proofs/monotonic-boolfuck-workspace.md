@@ -2,8 +2,8 @@
 
 At one and two inputs exhaustive native execution gives workspace maxima
 25 and 31 bits, command maxima 34 and 55, and source maxima 37 and 85
-characters. From three inputs the maximum workspace and execution both
-occur on the all-one input to the function that prints zero exactly when
+characters. Among the tree and counted layouts, from three inputs the maximum workspace
+and execution both occur on the all-one input to the function that prints zero exactly when
 one input is zero.
 
 ## Which layout wins
@@ -81,70 +81,38 @@ the witness at $n=3,\ldots,7$ by substitution. From eight inputs,
 $b(2n+2)\le n-2$, $b(4n+4)\le n-1$ and $b(n)\le n$ put it below
 $2(n+1)^2-1$ bits, already required by the mandatory counted cells.
 
-## Best-case bounds
+## Shared tape bands
 
-At one input the minima are 20 characters, 20 commands and 19 written
-bits, attained by constant zero on row zero. At $n\ge2$ constant zero
-minimizes source at $3n+19$ characters, while returning the last input
-minimizes execution at $8n+19$ commands on every row.
+Each depth has one block per distinct subtable. Block $j$ sets its $j$th
+dispatch cell. The pointer scans dispatch cells until it finds that one.
+The selected guard reads the next input and moves to the child's left
+padding. Both branch exits test a clear cell. The remaining dispatch
+tests also see clear cells, advancing the pointer to the child's base.
+Parents with the same child therefore enter the same block.
 
-The constant sets $n$ consecutive cells and returns to the first in
-$3n-2$ characters. Its eleven-character loop consumes a byte on each
-set cell. The zero printer costs ten characters, the one printer twelve.
-Every nonconstant tree and counted source spells out at least $8n$ reads,
-eight outputs and one set, already at least $3n+19$ for $n\ge2$.
+Let $L$ be the emitted character count and $S$ the number of setup
+ones. All moves, reads and writes run at most once. Each input retests
+two opening brackets, so execution costs at most $E=L+2n$ commands.
+The tape holds at most $S+2n$ set cells. Each input can set its read
+cell and sets the adjacent cell that absorbs the other seven bits. Every
+address has magnitude at most $L$. With the pointer, PC, input cursor and
+buffer fields this gives
+$W=(S+2n+1)b(-L)+b(L)+b(n)+11$ bits.
+Let $w_d$ be the number of subtable blocks at input depth $d<n$.
+Setup sets one dispatch cell per block and at most three cells in the
+two output blocks, so $S\le 3+\sum_{d<n}w_d$. Each of the $w_d$ blocks
+at depth $d$ has $w_d$ dispatch cells. Setup emits a left move into
+every dispatch cell, including the root cell where setup ends.
+Thus $\sum_{d<n}w_d^2\le L$ and Cauchy–Schwarz gives
+$S\le 3+\sqrt{nL}$.
 
-For execution, the zero constant costs $14n+9$ including its loop
-rechecks. Counted programs execute at least $(n+1)^2$ setup sets
-and $(n+1)(2n+3)-1$ setup moves before reading or printing. Both
-constructions exceed $8n+19$ for $n\ge2$.
+The shortest-route race gives $L\le 27T$ for $T=2^n$, so address and
+PC widths are $O(n)$. Substituting into $W$ gives
+$O(n^{3/2}\sqrt{T}+n^2)=O(T)$ since $n^3\le 4\cdot 2^n$ for $n\ge1$
+(check $n\le4$, then $(n+1)^3/n^3<2$).
+The counted bound $V=O(n^2\log(n+1))$ is also $O(T)$.
 
-On a tree path, subtract the mandatory $8n$ reads. Through the first
-tested byte the initialization and reader execute seven other commands.
-With no ignored prefix they spell `1>>1<`, then a right and a left
-around the seven pad bits. With a prefix, cancellation moves the
-ignored commas just after the initial set and preserves these seven
-commands. If the first test is the last input, the positive final-bit
-handler takes twelve commands. The negated handler takes at least
-twelve on either bit by tracing its two guards.
-
-Otherwise the first fork alone executes both opening brackets, the
-closing bracket and its opening-bracket recheck on the taken arm,
-and the right move between guards. Together with the seven reader
-commands and eight outputs this already costs $8n+20$. The last-input
-projection attains $8n+19$ with the positive final-bit handler. At
-$n\ge2$ it distinguishes equal-weight rows, so it keeps its tree.
-
-Exhausting every table and row through three inputs gives workspace
-minima of 19, 22 and 24 bits respectively. Constant zero on row zero
-attains each. For $n\ge4$ the exact minimum is $16+b(8n+18)+b(n)$ bits. Return
-the last input on row zero. Only cells 0 and 2 are set, costing
-three bits. The tree has $8n+19$ characters and its pointer stays
-between 0 and 3. Just before the final output, the PC costs $b(8n+18)$,
-the pointer at 3 costs two bits, and the buffers cost eleven. No state
-costs more: the halted PC has the same width, and reading uses at most
-ten buffer bits. The input cursor peaks at $b(n)$.
-
-Every tree sets cells 0 and 2 at its first test. Before the eighth
-output it has consumed all inputs, accumulated the eleven buffer bits
-and moved to a zero cell at coordinate at least 2: each leaf ends
-its high-bit suffix on or to the right of its entry, and the root
-final-bit handler ends at 3 or beyond. Without a fork, only the two
-signed last-input handlers are possible. The negative handler has a
-longer suffix and both finish at their last source character.
-
-At a fork taking the one arm sets the tested cell as well. If the
-first fork takes that arm, its extra tape bit covers any PC saving:
-the distinct read commands and seven preceding outputs already put
-the PC at or above $8n+7$, within one bit of $b(8n+18)$. If the
-first fork takes the zero arm instead, its entire one arm precedes
-the selected output in source, including eight other outputs. The
-seven first-test setup and reader commands, all $8n$ reads on the
-selected path and its first seven outputs then put the PC beyond
-$8n+18$.
-
-A constant sets cells 0 through $n-1$, costing at least $n+2$ bits
-for $n\ge4$. Its last output at pointer $n$ and PC at least $3n+18$
-costs eleven buffer bits. Since $b(8n+18)\le b(3n+18)+2$, these
-terms cover the tree minimum. Counted setup alone sets at least
-$(n+1)^2$ cells, already enough with the cursor throughout this range.
+For a table with at most $w$ distinct subtables per level, padding and
+block widths are $O(w)$, both child jumps span at most two bands of
+width $O(w^2)$, and there are at most $nw$ guards. The shared source
+is $O(nw^3)$ characters.

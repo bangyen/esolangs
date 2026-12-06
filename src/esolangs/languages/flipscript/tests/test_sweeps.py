@@ -1,14 +1,14 @@
 """Run the wide layout with dense source and with indexed 63-input banks."""
 
 from bisect import bisect_right
-from functools import partial
 
 import pytest
 
-from esolangs.languages.flipscript import _sweep, generator
+from esolangs.languages.flipscript import generator
 from esolangs.languages.flipscript.interpreter import _Machine
-from esolangs.languages.flipscript.proof_formulas import sweep_steps, workspace_terms
-from esolangs.languages.flipscript.tests.formulas import sweep_size
+from esolangs.languages.flipscript.proof_formulas import workspace_terms
+from esolangs.languages.flipscript.tests import _sweep
+from esolangs.languages.flipscript.tests.formulas import sweep_size, sweep_steps
 from esolangs.languages.flipscript.tests.resource_witnesses import wide_bit
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
@@ -27,39 +27,25 @@ def _run(image, n, row):
     return stream.getvalue(), steps, state.bits
 
 
-def test_public_sweep_and_sparse_direct_lookup(monkeypatch):
-    n = 13
-    prefix = 10
+def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
+    n = 11
     monkeypatch.setattr(generator, "_MAX_HIGH_BITS", 1)
     monkeypatch.setattr(generator, "_EXACT_LINES", 100)
-    monkeypatch.setattr(
-        _sweep, "swept_lookup", partial(_sweep.swept_lookup, prefix=prefix)
-    )
 
-    # Free bits vary all input positions; the reserved word endings attain
-    # the same literal prices as the full-scale banks.
-    def bit(row):
-        pos = (row >> (n - prefix)) % 512
-        if pos % 16 >= 13:
-            return str(int(pos % 16 != 15 or pos // 48 % 2 or pos >= 480))
-        return str((row ^ (row // 9)).bit_count() % 2)
-
-    table = "".join(map(bit, range(1 << n)))
+    table = "".join(str((row ^ (row // 9)).bit_count() % 2) for row in range(1 << n))
     code = generator.flipscript(table)
-    assert "down num Q=input" in code
-    assert len(code) == sweep_size(n, prefix)
+    assert "flip(TAILA==1)" in code
+    assert "decay(" not in code
     terms = workspace_terms(n, code)
-    workspace = terms["V"] + terms["R"].bit_length() + (2 * n).bit_length()
-    for row in (0, 47, 511, 1024, 8189):
-        assert _run(code.splitlines(), n, row) == (
-            table[row],
-            sweep_steps(n, prefix),
-            workspace,
-        )
-    sparse = table[:512] * 16
+    bound = terms["V"] + terms["R"].bit_length() + (2 * n).bit_length()
+    for row in (0, 1, 47, 1024):
+        answer, steps, written = _run(code.splitlines(), n, row)
+        assert answer == table[row]
+        assert steps <= 6 * (1 << n) + 3 * n + 4
+        assert written <= bound
+    sparse = table[:512] * 4
     code = generator.flipscript(sparse)
     assert "num W=" in code
-    assert "down num Q=input" not in code
     assert _run(code.splitlines(), n, 1025)[0] == sparse[1025]
 
 

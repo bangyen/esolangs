@@ -5,19 +5,72 @@ essential inputs, as one integer with bit ``r`` the answer for row ``r``.
 Each essential input ``x`` (least significant first) multiplies a divisor
 ``p`` by ``1 + x(Q - 1)`` with ``Q = 2**2**m`` kept by squaring, so ``p`` ends
 as ``2**row``; ``N // p mod 2`` is the answer.  An ignored input is read
-into a scratch variable.
+into a scratch variable.  A constant run of 64 or more rows is computed,
+``2**L`` by squaring, when that is shorter than its digits.
 
 Size:
     Theta(T) text for the literal plus 5 lines an essential input;
-    n=4 parity: 320 chars, n=10 parity: 1,025 chars.
+    n=4 parity: 320 chars, n=10 parity: 1,025 chars; n=16 zero half:
+    11,181 chars against 20,860 random.  Commands: 6n+5, plus O(log T) a
+    folded run.
     Constants use 6n+6 chars, n+1 commands and 1+bl(n+1)+bl(2n-1) written bits.
 """
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
+
+#: Shortest constant run computed rather than written: ``2**64`` by
+#: squaring costs about 70 characters against 20 digits a 64 rows.
+_LEAST_RUN = 64
+
+
+def _power(length: int) -> list[str]:
+    """Lines leaving ``2**length`` in ``t``, squaring a two once a binary digit."""
+    lines = ["set! t 2"]
+    for digit in f"{length:b}"[1:]:
+        lines.append("mul! t t t")
+        if digit == "1":
+            lines.append("mul! t two t")
+    return lines
+
+
+def _folded_literal(bits: str) -> list[str] | None:
+    """Lines setting ``N`` to the table integer, constant runs computed.
+
+    Rows run from the top by Horner's rule: a dense stretch shifts by its
+    length and adds its literal (through ``p``), a zero run shifts by
+    ``2**L``, and a one run maps ``x`` to ``(x + 1) 2**L - 1``; a top one run
+    is ``-1``, whose floored bits are ones all the way up.  ``t`` and ``p``
+    are overwritten before the inputs use them.  None when no run is 64
+    rows long.
+    """
+    runs = constant_spans(bits, _LEAST_RUN)
+    if not runs:
+        return None
+    lines = ["set! one 1", "set! two 2"]
+    started = False
+    done = len(bits)
+    for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        if stretch := bits[stop:done]:
+            literal = format_integer(int(stretch[::-1], 2))
+            if started:
+                lines += [*_power(len(stretch)), "mul! N t N"]
+                if literal != "0":
+                    lines += [f"set! p {literal}", "add! N p N"]
+            elif literal != "0":
+                lines.append(f"set! N {literal}")
+                started = True
+        if stop > start and not started and bit == "1":
+            lines.append("set! N -1")
+            started = True
+        elif stop > start and started:
+            power = [*_power(stop - start), "mul! N t N"]
+            lines += ["add! N one N", *power, "sub! N one N"] if bit == "1" else power
+        done = start
+    return lines
 
 
 def creativescript_v2(truth_table: str) -> str:
@@ -29,8 +82,11 @@ def creativescript_v2(truth_table: str) -> str:
     reads = [f"in! {name.get(k, 'z')}" for k in range(n)]
     if not essential:
         return "\n".join([*reads, f"say! {table}"])
-    literal = f"set! N {format_integer(int(table[::-1], 2))}"
-    lines = [literal, "set! one 1", "set! two 2", "set! q 2", *reads]
+    head = [f"set! N {format_integer(int(table[::-1], 2))}", "set! one 1", "set! two 2"]
+    folded = _folded_literal(table)
+    if folded is not None and len("\n".join(folded)) < len("\n".join(head)):
+        head = folded
+    lines = [*head, "set! q 2", *reads]
     for count, k in enumerate(reversed(essential)):
         # t = 1 + x(Q - 1): 1 for a zero bit, Q for a one.
         lines += ["sub! q one t", f"mul! t {name[k]} t"]

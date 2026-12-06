@@ -22,6 +22,7 @@ def test_every_row_prints_its_answer() -> None:
 
         program = esolangs.generate("Monotonic Boolfuck", table).source
         assert_native_rows("Monotonic Boolfuck", table, program, run, sentinel="Q")
+    _check_shared_non_symmetric_subtable()
 
 
 def test_plain_cli_source_can_exceed_the_stream_cap(
@@ -72,3 +73,43 @@ def _check_constants() -> None:
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Monotonic Boolfuck") == 36170
+
+
+def _check_shared_non_symmetric_subtable() -> None:
+    from esolangs.languages.monotonic_boolfuck.generator import _PRINT_BLOCK
+    from esolangs.languages.monotonic_boolfuck.interpreter import _Machine, run
+    from esolangs.languages.monotonic_boolfuck.proof_formulas import (
+        execution_terms,
+        workspace_terms,
+    )
+    from esolangs.runtime.brackets import BracketProgram
+    from tests.support.witness_tables import mod3_narrow
+
+    # Small tables never take the shared route; check every row where it wins.
+    small = mod3_narrow(8)
+    shared = esolangs.generate("Monotonic Boolfuck", small).source
+    assert isinstance(shared, str)
+    assert shared.endswith("]]>" + _PRINT_BLOCK)
+    assert_native_rows("Monotonic Boolfuck", small, shared, run, sentinel="Q")
+
+    n = 16
+    table = mod3_narrow(n)
+    source = esolangs.generate("Monotonic Boolfuck", table).source
+    assert isinstance(source, str)
+    assert len(source) == 3302
+    # Prefixes 00 and 11 have the same residual, but suffix order matters.
+    block = 1 << (n - 2)
+    assert table[:block] == table[3 * block :]
+    assert table[1] != table[32]
+    program = BracketProgram.parse(source)
+    steps = execution_terms(n, source)["E"]
+    workspace = workspace_terms(n, source)["W"]
+    for row in (0, 1, 32, 21845, 43690, 3 * block + 1, 3 * block + 32, 65535):
+        io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
+        machine = _Machine(program, io)
+        written = WrittenState(machine.workspace_snapshot())
+        count_steps(machine, steps, written=written)
+        assert written.bits <= workspace
+        assert io.getvalue() == table[row]
+        assert machine.state.remaining == io.past_end == 0
+        assert io.input_char() == ord("Q")

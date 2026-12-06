@@ -2,7 +2,8 @@
 
 Reads integer bits in order. Two essential inputs form the divisor while
 later inputs Horner-index a printable nibble; larger tables use six-bit cells.
-The instruction pointer never enters the data.
+The instruction pointer never enters the data.  A constant half of the first
+input is raced as the live half plus one cell its rows are steered to.
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 31
@@ -24,7 +25,7 @@ from functools import cached_property
 from math import isqrt
 
 from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, packed_cells
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
@@ -103,7 +104,48 @@ def befunge(truth_table: str, width: int | None = None) -> str:
     _check_cap(n)
     if (bit := constant_output(truth_table)) is not None:
         return _constant(n, bit, width)
-    return _Lookup(truth_table, n).render(width)
+    lookup = _Lookup(truth_table, n).render(width)
+    if width is not None:
+        return lookup
+    folds = [_steered(*fold, n) for fold in _constant_halves(truth_table, n)]
+    return min([lookup, *folds], key=_area)
+
+
+def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
+    """The live half, side and digit for each constant half of the first input."""
+    half = len(truth_table) // 2
+    constant = constant_span_test(truth_table)
+    return [
+        (
+            truth_table[(1 - side) * half : (2 - side) * half],
+            side,
+            truth_table[side * half],
+        )
+        for side in range(2 if n >= 2 else 0)
+        if constant(side * half, (side + 1) * half)
+    ]
+
+
+def _steered(live: str, side: int, digit: str, n: int) -> str:
+    """Index the live half and the digit at X, steering the constant side to X.
+
+    The first input leaves m = [bit != side] under the live index r, and
+    ``X-*X+`` makes it m(r - X) + X: the live side keeps r, the other reads X.
+    """
+    weights, table = input_weights(live, n - 1)
+    target = _literal(len(table))
+    reads = (
+        ("&!" if side else "&")
+        + "\\"
+        + "".join("&\\2*+" if weight else "&$" for weight in weights)
+        + f"{target}-*{target}+"
+    )
+    table += digit
+    if len(table) > 1 << 10:
+        return _packed_befunge(table, reads, None)
+    plain = _plain_befunge(table, reads, None)
+    packed = _packed_befunge(table, reads, None)
+    return packed if _wins(packed, plain) else plain
 
 
 class _Lookup:

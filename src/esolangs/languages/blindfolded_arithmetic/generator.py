@@ -7,12 +7,15 @@ input ``i`` is the row plus one, so ``i - 1`` is the row; each essential bit,
 least significant first, divides ``b`` by ``1 + bit * (Q - 1)`` for
 ``Q = 2**2**m``, keeping Q-1 by squaring, and an ignored bit is dropped unused.
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
-prints it.
+prints it.  A constant run of 32 or more rows leaves D octal digits empty; its
+D shifts by 8 become one by ``8**D``, squaring ``e`` and restoring it.
 
 Size:
     Theta(T) text, 8 or 9 instructions an essential input and one an
     ignored one; constants use 11 chars and two commands (workspace <= n+8 bits).
-    n=4 parity: 323 chars, n=10 parity: 4,391 chars.
+    n=4 parity: 323 chars, n=10 parity: 4,391 chars.  A leading constant
+    half or quarter is free (the mirror puts it on top); a middle one quarter
+    at n=16 takes 197,543 chars against 230,189 unfolded.
 
 Decisions:
     Generic tables use base8 and digit registers 1,2,4; full-input parity
@@ -38,7 +41,7 @@ Decisions:
 """
 
 from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -63,6 +66,21 @@ def _terms(value: int) -> list[tuple[str, int]]:
     if magnitude in (3, 7):
         return [(sign, big), (other, big - magnitude)]
     return [(sign, big), (sign, magnitude - big)]
+
+
+#: Shortest constant run tried as a power: 32 rows are ten ``b=b*e``.
+_LEAST_RUN = 32
+
+
+def _shift(digits: int) -> list[str]:
+    """Multiply ``b`` by ``8**digits``, squaring ``e`` and restoring it to 8."""
+    code = []
+    for place in range(digits.bit_length()):
+        if digits >> place & 1:
+            code.append("b=b*e")
+        if place < digits.bit_length() - 1:
+            code.append("e=e*e")
+    return [*code, "e=d+d"] if digits > 1 else code
 
 
 def _table_integer(truth_table: str) -> list[str]:
@@ -98,10 +116,23 @@ def _table_integer(truth_table: str) -> list[str]:
     plan.reverse()
     while plan and not plan[-1]:
         plan.pop()
-    for position, terms in enumerate(reversed(plan)):
-        if position:
+    # A constant run of rows leaves its whole octal digits empty (a one run
+    # by carrying): their shifts by 8 become one shift by 8**D.
+    runs = {}
+    for start, stop, _ in constant_spans(truth_table, _LEAST_RUN):
+        low, high = -(-start // 3), min(stop // 3, len(plan) - 1)
+        if not any(plan[low:high]) and len(_shift(high - low)) < high - low:
+            runs[high - 1] = low
+    digit = len(plan) - 1
+    while digit >= 0:
+        if digit in runs:
+            code += _shift(digit + 1 - runs[digit])
+            digit = runs[digit] - 1
+            continue
+        if digit < len(plan) - 1:
             code.append("b=b*e")
-        code += [f"b=b{sign}{_REGISTER[size]}" for sign, size in terms]
+        code += [f"b=b{sign}{_REGISTER[size]}" for sign, size in plan[digit]]
+        digit -= 1
     return code
 
 

@@ -11,6 +11,9 @@ n+5m+13+bias lines and at most 273+bl(n+5m+15)+bl(2n-1) bits, dominated by
 the same bounds for n>=3; m<=n counts selected inputs.
 """
 
+from collections import Counter
+
+from esolangs.languages.collatz_multiverse.interpreter import _prepare_source
 from esolangs.languages.collatz_multiverse.shared import shared_bounds
 
 
@@ -48,11 +51,14 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
 
     E is a shared program's exact worst line count over every row.
     """
+    if n >= 16:
+        return {"C": 0, "K": 0, "E": 0, "Q": len(_prepare_source(program))}
     constant = _constant(program)
     return {
         "C": int(constant),
         "K": 0 if constant else len(_constants(n)),
         "E": _shared(program)[0],
+        "Q": 0,
     }
 
 
@@ -61,8 +67,18 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
 
     W is a shared program's exact peak written bits over every row.
     """
+    if n >= 16:
+        return {
+            "C": 0,
+            "K": 0,
+            "R": 0,
+            "A": 0,
+            "D": 0,
+            "W": 0,
+            "H": _large_workspace(n, program),
+        }
     if _constant(program):
-        return {"C": 1, "K": 0, "R": 0, "A": 0, "D": 0, "W": 0}
+        return {"C": 1, "K": 0, "R": 0, "A": 0, "D": 0, "W": 0, "H": 0}
     bl = int.bit_length
     cells, high = 1 << (n - 2), n - 2
     m = min(16, cells)
@@ -84,4 +100,21 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         "A": a,
         "D": d,
         "W": _shared(program)[1],
+        "H": 0,
     }
+
+
+def _large_workspace(n: int, program: str) -> int:
+    """Price registers and at most one cell per array-writing line."""
+    lines = _prepare_source(program)
+    bits = max(n, len(lines).bit_length()) + 8
+    registers = {"negativeOne"}
+    writes: Counter[str] = Counter()
+    for name, index, *_ in lines:
+        if name != "lineNumber":
+            registers.add(name)
+        if index is not None:
+            writes[name] += 1
+    register_bits = sum(8 * len(name) + bits for name in registers)
+    array_bits = sum(8 * len(name) + 2 * bits * count for name, count in writes.items())
+    return register_bits + array_bits + 4 * bits

@@ -12,12 +12,16 @@ named for its half and needs no rule; the others get fresh letters.  The
 remaining levels, ``S₋``, make every row odd too: the row at index j
 follows ``bit_k + j`` odd symbols, and ``S₋1X:@1`` and ``S₋1Y:@1`` delete
 those at odd parity.  One row is left, and in ``F``, where only ``Y`` is
-odd, the state change prints its ``0`` or ``1``.
+odd, the state change prints its ``0`` or ``1``.  A constant half of
+the first input is raced as a table of the other half: level 0 then runs
+in ``L``, which turns the last row into the constant on that side.
 
 Size:
     O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
     while that shrinks the program: O(T);
-    n=4 parity: 208 chars, n=10 random 1847: 769 chars
+    from sixteen inputs the first candidate packs a power of two near n/2
+    rows per cell, keeping the live symbol string linear in bits;
+    n=4 parity: 208 chars, n=10 random 1847: 769 chars; n=16 random 1847: 19,692 chars
 
 Decisions:
     One state per level filters in one step: the screen's read, then
@@ -28,7 +32,7 @@ Decisions:
 
 from string import ascii_letters
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -114,14 +118,48 @@ def _decoder(depth: int) -> str:
 
 
 def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
+    """The shortest of the plain layout and each constant-half fold."""
+    plain = _laid_out(truth_table, chunks)
+    if chunks is not None:
+        return plain
+    n = len(truth_table).bit_length() - 1
+    folds = [
+        _laid_out(truth_table, None, lead) for lead in _constant_halves(truth_table, n)
+    ]
+    return min([plain, *folds], key=lambda layout: len(layout.source))
+
+
+def _constant_halves(truth_table: str, n: int) -> list[tuple[int, str]]:
+    """(side, symbol) for each constant half of the first input, live half not."""
+    half = len(truth_table) // 2
+    constant = constant_span_test(truth_table)
+    return [
+        (side, "XY"[int(truth_table[side * half])])
+        for side in range(2 if n >= 2 else 0)
+        if constant(side * half, (side + 1) * half)
+        and not constant((1 - side) * half, (2 - side) * half)
+    ]
+
+
+def _laid_out(
+    truth_table: str, chunks: int | None, lead: tuple[int, str] | None = None
+) -> TemplateLayout:
     """Lay out the program; ``chunks`` > 0 seeds the table through rules.
 
     That many rule lines carry the table instead of the header: the
-    balanced route.
+    balanced route.  With ``lead = (side, symbol)`` the table is the first
+    input's live half; level 0 runs in ``L``, where the one row left is
+    replaced by the constant when the first input's bit is ``side``.
     """
     n = _validate_truth_table(truth_table)
-    if (bit := constant_output(truth_table)) is not None:
-        used: list[int] = []
+    if lead is not None:
+        half = len(truth_table) // 2
+        live = truth_table[(1 - lead[0]) * half : (2 - lead[0]) * half]
+        rest = essential_inputs(live, n - 1)
+        used = [0, *(i + 1 for i in rest)]
+        rows = read_at(live, rest, n - 1)
+    elif (bit := constant_output(truth_table)) is not None:
+        used = []
         rows = bit
     else:
         used = essential_inputs(truth_table, n)
@@ -136,12 +174,20 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
         return layout_fragments(tokens, char=TEMPLATE_CHAR)
     blocks = _Blocks()
     table = [int(row) for row in rows]
-    depth, string = 0, ["XY"[row] for row in table]
-    decoding: list[str] = []
-    four_rows: tuple[list[str], list[str]] | None = None
+    levels_left = len(used) - (lead is not None)
+    depth = min(levels_left, (n // 2).bit_length() - 1) if n >= 16 else 0
+    for _ in range(depth):
+        table = [
+            blocks.join(left, right)
+            for left, right in zip(table[::2], table[1::2], strict=True)
+        ]
+    string, decoding = (
+        _decode(blocks, table, depth) if depth else (["XY"[row] for row in table], [])
+    )
+    four_rows = (string, decoding) if depth == 2 and chunks is None else None
     # Deepen while it shrinks the program; each depth halves the table, so
     # the attempts cost O(T) together.
-    while depth < len(used):
+    while depth < levels_left:
         deeper = [blocks.join(table[i], table[i + 1]) for i in range(0, len(table), 2)]
         packed, rules = _decode(blocks, deeper, depth + 1)
         cost = sum(len(rule) + 1 for rule in rules) - sum(
@@ -154,13 +200,13 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
             four_rows = string, rules
 
     m = len(used)
-    body = _body(m, depth, string, decoding, chunks or 0)
+    body = _body(m, depth, string, decoding, chunks or 0, lead=lead)
     if four_rows is not None:
         # Four-row blocks use only fourteen fresh symbols. Their second
         # decoder fits in E; compare complete bodies, including transitions.
         cells, rules = four_rows
         compact_rules = ["E" + r[2:] if r.startswith("D₀") else r for r in rules]
-        candidate = _body(m, 2, cells, compact_rules, 0, compact=True)
+        candidate = _body(m, 2, cells, compact_rules, 0, compact=True, lead=lead)
         if len(candidate) < len(body):
             body = candidate
     tokens.append(body)
@@ -175,11 +221,18 @@ def _body(
     chunks: int,
     *,
     compact: bool = False,
+    lead: tuple[int, str] | None = None,
 ) -> str:
     states = [f"S{_level(k)}" for k in range(m)]
+    if lead is not None:
+        # Outside the S₋ wildcard: the one row left stays, or turns constant.
+        states[0] = "L"
     for j in range(depth):
         states[m - 1 - j] = "E" if compact and depth - j == 2 else _decoder(depth - j)
     rules = [*decoding, f"I0:{states[-1]}{_ZERO}", "S₋1X:@1", "S₋1Y:@1"]
+    if lead is not None:
+        side, symbol = lead
+        rules += [f"L{side}X:{symbol}", f"L{side}Y:{symbol}"]
     if chunks:
         header = _SEED + _level(m + 1) + f" {_SOW}\n"
         rules = [*_sow(string, chunks, m + 1), *rules]

@@ -25,10 +25,6 @@ qualification = "—"
 "1101001101101101" = { commands_by_row = { "0" = 247, "1" = 223, "2" = 211, "3" = 207, "4" = 283, "5" = 259, "6" = 247, "7" = 239, "8" = 261, "9" = 249, "10" = 241, "11" = 237, "12" = 313, "13" = 289, "14" = 277, "15" = 273 }, source_units = 320 }
 "11111110" = { commands_by_row = { "0" = 192, "1" = 160, "2" = 144, "3" = 136, "4" = 186, "5" = 170, "6" = 162, "7" = 158 }, source_units = 195 }
 
-[catalogue]
-sharing_exempt = "indexed table reduction, with no subtable branch"
-folding_constant_local = "_taglate_raw"  # smallest valid constant table
-
 [ablations]
 archive_refs = [
     "essential_projection",
@@ -72,7 +68,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 4454
+size = 1041
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -93,28 +89,40 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 
 [resource_evidence.execution]
 # Nibble 15 at offset zero adds fourteen parity turns.
-expression = "5T/2+12n^2+7n+69-4max(0,3-n)-75max(0,2-n)+B"
-source_terms = { names = ["B"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
+# E: a shared program's exact worst, rows in lockstep (shared.py).
+expression = "max(5T/2+12n^2+7n+69-4max(0,3-n)-75max(0,2-n)+B,E)"
+source_terms = { names = ["B", "E"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
 exact = true
 arities = [3, 4, 5]
 first = 3
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}, with B bootstrap commands before the first read" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}, B bootstrap commands, E shared" }
 
 [resource_evidence.workspace]
 # Bootstrap cells are seven bits. The optional affine rebuild peaks below the literal seed.
-expression = "max(floor(7T/4)+17n+20-6max(0,2-n),7B)+bl((1-C)*(5T/2+12n^2+7n+13-27max(0,2-n))+C*R)+bl(n)"
-source_terms = { names = ["B", "C", "R"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
+# W: a shared program's exact peak (shared.py:shared_bounds).
+expression = "max(max(floor(7T/4)+17n+20-6max(0,2-n),7B)+bl((1-C)*(5T/2+12n^2+7n+13-27max(0,2-n))+C*R)+bl(n),W)"
+source_terms = { names = ["B", "C", "R", "W"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 4, 5]
 first = 3
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks bootstrap layouts, B counts setup commands and R counts their tokens" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: C bootstrap layouts, B setup commands, R their tokens, W shared" }
 
 [resource_evidence.scaling]
+# The full m-input lookup costs 3*2^m+12m²+17m+12. Its seed
+# costs 6m+2^(m-1)+4, so each ignored input adds at most
+# 7m+2^(m-1)+6, below every full-lookup increment for k>=m.
+# Constants and one-input affine lookups also stay below the cap.
+# The seeded corpus attains it through n=8. Then equality of the
+# two floor(n/2)-bit fields, inverted by the extra odd input,
+# gives L=2^ceil(n/2) distinct residuals at depth ceil(n/2).
+# Each of the 2L scan bodies at that depth costs at least
+# 2L+n-ceil(n/2)+5. Even 4L² exceeds the cap at n=9 and n>=11,
+# and the full expression gives 4736 > 4454 at n=10.
 expression = "3T+12n²+17n+12"
 exact = true
-arities = [3, 5]
+arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: nibble leaves" }

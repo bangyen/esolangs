@@ -17,14 +17,21 @@ the two different leaves prints bit 0 itself (``x`` or its negation, by one
 loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
 Size:
-    Linear in T = 2^n: worst 53T/2 - 21 chars at n=2 (parity), 53T/2 - 28
-    from n=3 (parity one row off in a 01 pair).  A symmetric table races
-    one block per set count, (n+1)(2n+3) cells set right to left; n=4
-    parity: 202 chars.
+    Ceiling in T = 2^n: 53T/2 - 21 chars at n=2, 53T/2 - 28 from n=3.
+    Counted route: n=4 parity: 202 chars. Shared route: n=16 parity: 1,550 chars.
+    Exact maxima at n=13..24: 216,934, 433,980, 868,114, 1,736,410, 3,473,051
+    6,946,375, 13,893,086, 27,786,585, 55,573,688, 111,148,020,
+    222,296,824 and 444,594,635 chars.
+    Shared tape bands:
+    mod3_narrow n=16 uses 3,302 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
 """
 
-from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.helpers import (
+    _validate_truth_table,
+    subtable_levels,
+    subtree_ids,
+)
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -71,9 +78,10 @@ def monotonic_boolfuck(truth_table: str) -> str:
 
     # Opposite adjacent moves touch no cell on the infinite zero tape.
     built = ("1>" + tree(0, 0, 0)).replace("><", "")
-    if (outputs := counted_outputs(truth_table, n)) is None:
-        return built
-    return min(built, _counted(outputs), key=len)
+    if (outputs := counted_outputs(truth_table, n)) is not None:
+        built = min(built, _counted(outputs), key=len)
+    levels, answers = subtable_levels(truth_table)
+    return _shared(levels, answers, len(built)) or built
 
 
 #: From count k's offset 0: bit 0 is the output, then 0 0 0 1 1 0 0 from the
@@ -112,3 +120,61 @@ def _counted(outputs: str) -> str:
 def monotonic_boolfuck_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     return monotonic_boolfuck(request.table)
+
+
+def _shared(
+    levels: list[list[tuple[int, int]]], answers: list[int], limit: int
+) -> str | None:
+    """Lay out one tape block per subtable, stopping at the incumbent size.
+
+    Dispatch tests advance one cell per slot. Only the active block has a
+    one at its corresponding slot. A taken guard lands in the next block's
+    zero padding, where the remaining tests skip and advance to its base.
+    """
+    padding = 1 + max(map(len, levels))
+    cursor = 0
+    bands = []
+    for width in [*map(len, levels), len(answers)]:
+        stride = padding + width + 2
+        bands.append(range(cursor + padding, cursor + width * stride, stride))
+        cursor += width * stride
+
+    start = bands[0][0]
+    top = bands[-1][-1] + 2
+    ones = {base + j for band in bands[:-1] for j, base in enumerate(band)}
+    for base, bit in zip(bands[-1], answers, strict=True):
+        if bit:
+            ones.add(base)
+        ones.add(base + 2)
+
+    length = top - start + len(ones) + len(_PRINT_BLOCK)
+    if length >= limit:
+        return None
+    guard_chars = len("[[]>[]]>")
+    code = []
+    for pairs, band, below in zip(levels, bands[:-1], bands[1:], strict=True):
+        width = len(pairs)
+        for j, (base, (zero, one)) in enumerate(zip(band, pairs, strict=True)):
+            remaining = width - j
+            # A one lands one cell earlier, so the zero guard sees padding.
+            one_distance = below[one] - remaining - 1 - (base + width)
+            zero_distance = below[zero] - remaining - (base + width + 1)
+            length += (
+                remaining + len(_READ) + one_distance + zero_distance + guard_chars
+            )
+            if length >= limit:
+                return None
+            code.append(
+                "["
+                + ">" * remaining
+                + _READ
+                + "["
+                + ">" * one_distance
+                + "]>"
+                + "["
+                + ">" * zero_distance
+                + "]]>"
+            )
+
+    setup = "".join("1<" if cell in ones else "<" for cell in range(top, start, -1))
+    return setup + "1" + "".join(code) + _PRINT_BLOCK

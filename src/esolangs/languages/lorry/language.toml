@@ -6,7 +6,7 @@ backlinks = 0
 admitted = 2026-12-02T23:00:00+00:00
 
 [catalogue]
-folding_constant = "a lookup chain, not a tree: a constant run costs one 6-char step and its bracket per index with no update, and a trailing constant run is dropped"
+folding_constant = "a lookup chain, not a tree: a constant run costs one 6-char step and its bracket per index with no update, and a trailing constant run is dropped; n=16 zero half 625,739 chars against 790,765 random, and skipping a run needs its length built and counted down at run time"
 
 [ablations]
 version = 1
@@ -59,6 +59,10 @@ tests = [
     "src/esolangs/languages/lorry/tests/test_lorry.py::test_depot_zero_is_infinite_and_empty_depots_give_nothing",
 ]
 
+[deep_arities]
+# Parity changes route at n=8 (the Horner plan); five rungs past it need n=12.
+execution = 12
+
 [proof_status]
 labels = ["linear lookup"]
 qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain of index decrements, one per row up to the table's last change, adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1"
@@ -83,7 +87,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: Q prefix steps" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}: Q prefix steps" }
 
 [resource_evidence.workspace]
 # Peaks summed: the instruction index reaches the program length, the

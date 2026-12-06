@@ -8,12 +8,9 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "a symmetric table walks one block right per set input and prints the block it ends in"
+qualification = "shared subtables occupy tape blocks selected by the pointer"
 
-definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)"]
-
-[catalogue]
-sharing_exempt = "structured loops only, no names or jumps: code runs once per place it is written"
+definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)", "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 61, "5" = 61, "6" = 69, "7" = 69 }, source_units = 117 }
@@ -63,6 +60,14 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 
+[[evidence.anchors]]
+arity = 16
+rule = "parity"
+size = 1550
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -72,46 +77,141 @@ witnesses = "esolangs.languages.monotonic_boolfuck.tests.resource_witnesses:reso
 cases = [
     { through = 1, expression = "34" },
     { through = 2, expression = "55" },
-    { expression = "5n^2+28n+16" },
+    { expression = "max(5n^2+28n+16,E)" },
 ]
-exact = true
-arities = [1, 2, 3, 6]
+source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "31" },
-    { expression = "V" },
+    { expression = "max(V,W)" },
 ]
-source_terms = { names = ["V"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = true
+source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# A tree of height h >= 2 with distinct halves costs at most
-# P(h) = 23 + 2P(h-1), P(2) = 23 + 25 + 35: a node's read and two loops,
-# then pairs 01 (25) and 10 (35); so 2 + P(n) = 53T/2 - 21, by parity
-# only.  A skip or a constant half costs far more than it pays: the least
-# loss is a constant pair beside 10, whose leading consume drops a "><"
-# (23 + 35 + 18 = 76 against 83), and halves differ, so it stays 7
-# below at every level above.  Parity counts from n=3 in O(n^2) chars,
-# below that; parity one row off in a 01 pair attains 53T/2 - 28.
+# A full tree has body P(2)=23+25+35=83 and P(h)=23+2P(h-1).
+# Its only maximal tiles are the two parity orientations, so adding
+# the setup gives 53T/2-21, attained only by parity. The next four
+# height-two tiles replace 01 with a constant and cost 76: the
+# constant consumes its input before printing, with opposite moves
+# cancelled. Other height-two tiles lose at least 17. A skip or
+# constant at a greater height loses at least 35.
+# Parity counts from n=3, leaving at most 53T/2-28. A tree beating
+# the n=6,7,8 attainers loses fewer than 14,21,35 characters
+# respectively, so has at most 1,2,4 nonmaximal tiles. A level has
+# at most two clean parity states plus one state per defective tile,
+# and the last input has at most four two-row states.
+# With M the maximum state count, a band of m states has stride
+# s=m+M+3. Its guards cost m(19-2m)+(2s-1)m(m+1)/2 plus the next
+# stride times the child-index sum. For k child indices that sum is
+# at most k(k-1)/2+(2m-k)(k-1), since each occurs at least once.
+# Setup pays the guard band spans, one answer stride, two moves and
+# one set cell per guard plus three for the answers. Printing adds 11.
+# The level caps (1,2,3,3,3,3,2), (1,2,4,4,4,4,4,2), and
+# (1,2,4,6,6,6,6,4,2) give shared ceilings 1175, 2607, and 6835.
+# At n=8 a penultimate band of width at most five cuts at least 279
+# from 6835. At width six all four defects must cost 7 and be
+# distinct. Then 10 occurs six times among the children, the other
+# three twice each. Index 10 is at most 1 because the first tile
+# contains it. The target sum is at most 16, cutting at least 182.
+# At n=9 a tree beating 13498 loses less than 49. With at most five
+# defects the shared width is at most seven and the shared ceiling
+# is 11803. With six defects all cost seven, so height two has at
+# most six states: parity's two plus the four cheap defective motifs.
+# At an eight-to-eight transition exactly six parents are defective.
+# They each name one distinct defect child and one parity child.
+# The first parity index is at most 1. If the second is b>=2, at
+# least b-2 defective parents use the earlier index before b appears.
+# The child sum is then at most 28+1+b+(b-2)+(8-b)b <= 52.
+# With one or both widths capped at seven the usual child sum applies.
+# For widths 7/8 the stage ceiling matrix is ((2149,2345),(2706,2344)).
+# Maximize over the four middle widths bounded by seven or eight.
+# The total with the generic last-stage charge is 13526. The four
+# possible two-row states send four
+# targets to index 1, not seven, cutting at least 39 to 13487.
+# At n=10 beating 27052 needs at most eight defects. Seven or fewer
+# give band caps 1,2,4,8,9,9,9,9,9,4,2 and cost at most 25467.
+# With eight, all are cheap. The four middle caps become ten and
+# the height-two cap is six. A ten-to-ten transition has eight
+# singleton defects. The first-occurrence count above bounds its
+# child sum by 44+12b-b² <= 80. Maximizing over the sixteen 9/10
+# width cases (with the final child sum <=4) gives at most 26582.
+# At n=11,12 the witnesses lose 12 and 15 cheap tiles. To beat them
+# the loss budgets are 83 and 104. Bound the shared bands by a
+# recurrence on their widths. At a transition with m parents and u
+# children, let c and e be the clean parent and child counts.
+# Defective references q are at most the number D of defects, by
+# disjoint representatives of distinct parents. Of those parents
+# q-m+c are double. The first clean index is at most twice that
+# count plus one. Before the second clean index b, earlier
+# singletons contribute at least b-2-2(q-m+c) low references.
+# Clean parents add c more. Price duplicate clean references by
+# these limits, and duplicate defect references at index u-1.
+# At height two there are at most six cheap states plus one per
+# ten surplus loss characters. The recurrence certifies shared
+# ceilings 54105 and 107500, below the emitted trees.
+# At n=13..15 the witnesses delay clean indices with 19, 25 and 31
+# cheap defects. Beating them leaves loss at most 132, 174 or 216.
+# Mark nonmaximal h2 tiles and higher pairs of equal parity children.
+# A higher mark spends at least 96, so a coarse width cap suffices.
+# Otherwise every dirty parent has a dirty child. Carry the first
+# clean parent's rank to bound the next second clean rank and
+# deduct repeated dirty references from the remaining defect budget.
+# The refined shared ceilings are 198672, 433218 and 850391.
+# At n=16, beating the 39-defect witness leaves loss at most 272.
+# With 38 defects, each dirty child can occur alongside each parity
+# label twice, plus its incidences in the remaining double pairs.
+# At least floor(a/2) double pairs precede first parity rank a.
+# Capping those repeats gives a shared ceiling of 1733138.
+# At n=17, the 48-defect witness leaves at most 335 loss for an
+# improving tree. Width 40 covers up to 38 defects. Incidence caps
+# and the h2 palette cover 39..47 defects below the emitted tree.
+# At n=18, the 60-defect witness leaves at most 419 loss. Width 49
+# covers up to 47 defects, and incidence caps cover 48..59.
+# At n=19 a 75-defect witness merges to 64 singleton pairs. A
+# higher mark leaves at most 62 marks and caps the tail palettes.
+# Otherwise price 62..74 defects, pruning by remaining band cost.
+# At n=20 a 94-defect witness uses the same merge. Any higher
+# mark above 74 defects is at height three. The repeated-target
+# discount handles this case and no-higher-mark budgets up to 85.
+# The checked defect counts at n=16..20 are 39, 48, 60, 75 and 94.
+# At n=21 the late merge reuses high-ranked labels. It needs 117
+# defects. The tail caps cover higher marks and no-mark budgets
+# through 106, and the grouped recurrence covers 107..116.
+# At n=22 an extra dense split band supports 145 defects. Tail
+# caps cover higher marks and budgets through 132, and the
+# grouped recurrence covers 133..144.
+# At n=23 the 181-defect witness crosses the shared route.
+# The consistent-width recurrence charges each successor against its
+# remaining suffix and covers 166..180 and the surviving marked tails.
+# At n=24 the 224-defect witness switches the clean partner sooner.
+# The last three budgets split by peak width to cap the shared padding.
 cases = [
-    { through = 1, expression = "37" },
-    { through = 2, expression = "85" },
-    { expression = "53T/2 - 28" },
+    { through = 2, expression = "48n-11" },
+    { through = 5, expression = "53T/2-28" },
+    { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
+    { through = 15, expression = "53T/2+392-42n" },
+    { through = 20, expression = "53T/2-21-7ceil(48*(5/4)^(n-17))" },
+    { through = 22, expression = "53T/2+3276-196n" },
+    { through = 24, expression = "53T/2+5635-301n" },
+    { expression = "53T/2-28" },
 ]
-exact = true
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

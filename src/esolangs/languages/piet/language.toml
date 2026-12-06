@@ -22,10 +22,6 @@ definitions = []
 "1101001101101101" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 62, "8" = 62, "9" = 62, "10" = 62, "11" = 62, "12" = 62, "13" = 62, "14" = 62, "15" = 62 }, source_units = 306 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 27 }
 
-[catalogue]
-sharing_exempt = "a strip has no jump, so a repeated subtable cannot be shared"
-folding_constant = "literal products collapse a constant"
-
 [ablations]
 archive_refs = [
     "literal_product",
@@ -63,7 +59,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 6477
+size = 1065
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"
@@ -90,34 +86,39 @@ construction = "esolangs.languages.piet.generator:piet_request"
 witnesses = "esolangs.languages.piet.tests.formulas:resource_tables"
 
 [resource_evidence.execution]
+# E: a shared program's exact worst steps (shared.py:shared_bounds).
 # The full-support triple strip attains two commands per chunk,
 # including the complement instruction. See docs/proofs/piet-steps.md.
 cases = [
-    { through = 1, expression = "5" },
-    { through = 2, expression = "30" },
-    { through = 3, expression = "40" },
-    { expression = "2ceil(T/3)+4n+40" },
+    { through = 1, expression = "max(5,E)" },
+    { through = 2, expression = "max(30,E)" },
+    { through = 3, expression = "max(40,E)" },
+    { expression = "max(2ceil(T/3)+4n+40,E)" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; E shared" }
 
 [resource_evidence.workspace]
+# W: a shared program's exact peak written bits (shared.py:shared_bounds).
 cases = [
-    { through = 1, expression = "9" },
-    { through = 2, expression = "25" },
-    { through = 3, expression = "32" },
-    { expression = "floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+3n+bl(3ceil(T/3)+5n+48+3T/2+n-2floor(n/2))+bl(2n-1)+bl(n)+3" },
+    { through = 1, expression = "max(9,W)" },
+    { through = 2, expression = "max(25,W)" },
+    { through = 3, expression = "max(32,W)" },
+    { expression = "max(floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+3n+bl(3ceil(T/3)+5n+48+3T/2+n-2floor(n/2))+bl(2n-1)+bl(n)+3,W)" },
 ]
+source_terms = { names = ["W"], provider = "esolangs.languages.piet.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
+# Disperse equal-price chunks, using group signatures from n=20.
 cases = [
     { through = 1, expression = "18" },
     { through = 2, expression = "114" },
@@ -125,7 +126,7 @@ cases = [
     { expression = "3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2))" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "codels"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

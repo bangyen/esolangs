@@ -20,7 +20,10 @@ difference is zero or minus one, and direct storage attains S bits.
 The prefix of fours repeats 001 for at least T/2+3 bits. For each input,
 shifting the first three rows by its power-of-two weight changes this
 pattern, proving full support. Rows 1 and 2 exclude either majority,
-and both outputs occur more than once.
+and both outputs occur more than once. After adding sharing, the
+dispersed witnesses retain the same chunk counts and full support
+through nineteen inputs. Their direct strip widths beat the shared
+strips, as checked from the operation sizes.
 
 **Stack and coordinates.** Beyond the entries, the strip needs at most
 3m+1 stack bits. Before the first roll the largest operands are two
@@ -64,3 +67,31 @@ a signed running count or a Boolean accumulator, Boolean operands,
 and the turn. Its strip area bounds its folded area by 3(3n+7).
 The same position and counter calculation gives at most 33 bits at
 n=4 and stays below the triple bound for every larger n.
+
+
+## Group signatures
+
+From twenty inputs use the groups and paired signatures of the
+[area proof](piet-area.md), with complete chunks 4 and 2 in place of
+zero and seven. Keep crossing chunks at 4 and leave two complete
+marker chunks at 4 before each signature. The first three group bits
+then identify the alignment as a rotation of 001. Each signature uses
+exactly $d$ twos, with their positions encoding the group index.
+
+Reserve a group with end offset 2 modulo three. Its last crossing
+chunk puts its one outside the group at value 4 and inside at value 2.
+Choose its value so the group contains an odd number of ones. Omit
+the signatures of this group and its successor, whose marker may
+change. The reserved group forces all low inputs to matter, and
+each high bit changes the signature in some pair of ordinary groups.
+
+Fill enclosed unassigned chunks to reach the same $k$ as the small
+witness and keep the final partial chunk. The signature twos occupy
+at most $Qd+1$ slots, below $T/12$ when $B\ge12(d+2)$. The unused
+enclosed slots provide capacity above $T/12$. Filling them cannot
+change the one count in any group, since both values put one bit
+in each complete chunk. The total number of ones is $C$, ruling out
+products and majority. The direct strip keeps the same area, entry
+payload and selector peak as the dispersed witnesses. The $Q-2$
+distinct normal subtables force enough child-index pushes to make
+the shared strip larger, so the workspace ceiling remains attained.

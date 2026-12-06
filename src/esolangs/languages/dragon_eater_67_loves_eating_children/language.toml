@@ -5,9 +5,6 @@
 backlinks = 0
 admitted = 2026-12-01T21:00:00+00:00
 
-[catalogue]
-sharing_exempt = "the inline tree nests each body under its parent's brackets; there are no named calls or arbitrary target jumps for a local subtree-sharing rule"
-
 [ablations]
 version = 1
 archive_context = {}
@@ -61,7 +58,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue"
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue"
 
 [resource_evidence]
 version = 2
@@ -72,45 +69,106 @@ witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.reso
 # The 17n-3 load runs once; parity takes a tested branch at every level,
 # then the tail's marked walk and the dump. A counted template (C=1)
 # runs each command once and retests each input's two loops.
-expression = "(1-C)*(32n-9) + C*(L+2n)"
-source_terms = { names = ["C"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
+# X: a shared template's exact worst, rows in lockstep (shared.py).
+expression = "max((1-C)*(32n-9) + C*(L+2n),X)"
+source_terms = { names = ["C", "X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
 # level's flags until its node runs. A counted template (C=1) makes at
 # most E+2 queues, each 16 bits in the current queue's peak, the parents'
 # and the printed dump; the instruction and pending count add bl(L)+8.
+# W: a shared template's exact peak (shared.py:shared_bounds).
 cases = [
-    { through = 1, expression = "198" },
-    { through = 2, expression = "328" },
-    { expression = "(1-C)*(161n+5) + C*(48*(E+2)+bl(L)+8)" },
+    { through = 1, expression = "max(198,W)" },
+    { through = 2, expression = "max(328,W)" },
+    { expression = "max((1-C)*(161n+5) + C*(48*(E+2)+bl(L)+8),W)" },
 ]
-source_terms = { names = ["C", "E"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
+source_terms = { names = ["C", "E", "W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
-# Load 17n-3 and tail 2n+3 around the tree.  The worst last-level node is
-# 6 chars (10), the worst pair under one node {10, 00} costs 26, and each
-# level above adds 18 plus two distinct worst children: 11T-18.  Maximum
-# over every table through n = 4 (65,536 at n = 4).
+# Load 17n-3 and tail 2n+3 around the tree. A full branch adds 18.
+# The two height-two maxima pair 10 (6 chars) with 00 (2 chars).
+# Pairing 10 with 11 loses one character. A skip or constant above
+# height two loses at least two. The only trees losing zero are the
+# two alternating orientations of the maximal motifs. Both share to
+# 418 at n=5 and 511 at n=6.
+# With one loss at n=6 the shared counts are at most 1,2,3,3,3,3.
+# Each nonfinal stage with m states costs at most 17+44m: 17 fixed,
+# 36 per state, and two characters per target index (at most 2).
+# The last stage costs at most 17+32m. Including the nine-character
+# setup, the total is at most 735, below the 798 tree with two losses.
+# At n=7 beating 1515 permits seven losses. A noncheap tile loses
+# at least four, so there are at most four defects and the caps
+# (1,2,4,6,6,6,4) cost at most 1460. Otherwise the caps are
+# (1,2,4,8,9,4,3), giving 1608 with unrestricted target frequencies.
+# At the full height-two width the target frequencies are 4,2,2.
+# The first tile names 10 (the frequent target), so its index is
+# at most 1, giving a sum of at most 8 and saving 10 characters.
+# The last three states send three zeros and three ones, saving 18.
+# Smaller final widths do not cost more.
+# If height three has nine states, all seven defects are single.
+# Their pairs are distinct among the eight combinations of a clean
+# child, a defective child and their order. With both clean parents
+# the target frequencies are bounded by the sorted vector (6,5,4,3),
+# giving a sum of at most 32 and saving 32 characters.
+# If height four has all eight states, at least six are defective.
+# Thus at most one parent carries two defects, and the first clean
+# index a is at most 3. For second clean index b, at least b-1
+# distinct defects precede it. A double parent and the introducing
+# parent account for at most three of these. With six defective
+# parents the two clean parents also choose a, giving at least
+# max(1,b-3) low choices among the seven duplicated target indices.
+# With seven singleton parents a<=1 and at least max(0,b-2) are low.
+# Either way the sum is at most 69, saving 46 and leaving 1502.
+# With fewer height-four states the gross ceiling already falls to
+# 1538 before the downstream savings. If height three is at most
+# seven or height two at most three, the gross is at most 1478.
+# With eight height-three and four height-two states the gross is
+# 1544. The last two stages save 28. No height-two index occurs
+# 13 times as the gross bound allows: a defective child occurs at
+# most seven times and a clean child at most ten because at least
+# six height-three parents choose a defective child. This saves
+# another six characters, leaving at most 1510.
+# An eight-input tree above 2929 loses at most 20. At h3 a skip
+# retains at most 26 plus four syntax characters versus 70 for
+# a full branch; constant bodies are shorter. Neither can fit.
+# The tests price the possible h2 palettes using embedded costs
+# (a standalone h2 may trim its final climb). A distinct h3 is
+# a distinct ordered pair of h2 tiles. Every such state occurs
+# in the representative h4 pairs; repeated dirty h3 references
+# spend at least one additional loss each. Count first references
+# and cap expensive index multiplicities by the loss budget. A late
+# dirty index cannot use the double-dirty pairs preceding the first clean.
+# The witness registers four dirty states before its first clean and
+# emits 2929 (the shared candidate measures 2949).
+# Nine inputs add one shared band. The certificate prices dirty pairs
+# and the attained first-use ranks. The 39-loss witness emits 5746.
 cases = [
     { through = 1, expression = "25" },
-    { expression = "11*2^n+19n-18" },
+    { through = 4, expression = "11T+19n-18" },
+    { through = 5, expression = "428" },
+    { through = 6, expression = "798" },
+    { through = 7, expression = "1515" },
+    { through = 8, expression = "2929" },
+    { through = 9, expression = "5746" },
+    { expression = "11T+19n-18" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤9)" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }
