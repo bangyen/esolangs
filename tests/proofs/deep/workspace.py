@@ -21,6 +21,7 @@ from tests.proofs._ledger import load as load_ledger
 from tests.proofs.deep import deep_arities
 from tests.proofs.deep.execution import (
     DENSE_ARITY,
+    LOG_GROWTH,
     MAX_GROWTH,
     MIN_RUNGS,
     POLY_GROWTH,
@@ -42,7 +43,6 @@ from tests.support.witness_tables import row_bits
 BAND = "by-hand"
 COST = 56.0
 
-LOG_GROWTH = 2.5
 #: Quadratic is x4 an input; the margin matches the other classes'.
 QUADRATIC_GROWTH = 4.5
 

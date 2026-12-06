@@ -42,6 +42,10 @@ POLY_GROWTH = 1.5
 
 STEP_GROWTH = 1.4
 
+#: Most per-added-input growth a ``T log T`` cell may show: ``n T`` reads
+#: x2.18-2.33 at n=5..12, against quadratic's x4.
+LOG_GROWTH = 2.5
+
 #: Most per-added-input growth a ``sqrt T`` Execution cell may show: ``sqrt T``
 #: reads x1.41 and ``n sqrt T`` x1.59 at n=8, against ``T``'s x2.
 SQRT_GROWTH = 1.75
@@ -243,7 +247,9 @@ def _self_check() -> tuple[float, float, float]:
     linearithmic = _growth([(n, 2**n * n) for n in window])
     quadratic = _growth([(n, 4**n) for n in window])
     assert linear <= MAX_GROWTH, f"linear control read x{linear}"
-    assert linearithmic > MAX_GROWTH, f"T log T control read x{linearithmic}"
+    assert MAX_GROWTH < linearithmic <= LOG_GROWTH < quadratic, (
+        f"T log T control read x{linearithmic}"
+    )
     assert quadratic > MAX_GROWTH, f"quadratic control read x{quadratic}"
     root = _growth([(n, n * 2 ** (n / 2)) for n in window])
     assert root <= SQRT_GROWTH < linear, f"n sqrt T control read x{root}"
@@ -290,8 +296,8 @@ def main() -> int:
 
     lin, nlog, quad = _self_check()
     print(
-        f"control: linear x{lin:.3f} inside, T log T x{nlog:.3f} and "
-        f"quadratic x{quad:.3f} rejected\n"
+        f"control: linear x{lin:.3f} inside, T log T x{nlog:.3f} inside only "
+        f"its own bound, quadratic x{quad:.3f} rejected\n"
     )
 
     measured = [measure(key, name) for name, key in sorted(by_display.items())]
@@ -305,6 +311,9 @@ def main() -> int:
     }
     block = {
         row.generator for row in load_ledger().rows if row.execution_class == "T**(2/3)"
+    }
+    log = {
+        row.generator for row in load_ledger().rows if row.execution_class == "T log T"
     }
     # A cap or exception row has no asymptote, so it is excused when too few
     # rungs fall under its cap; one that measures is held to its class.
@@ -331,7 +340,7 @@ def main() -> int:
     print(
         f"Execution contract: {len(measured)} generators, bound x{MAX_GROWTH}, "
         f"x{POLY_GROWTH} for poly n, x{SQRT_GROWTH} for sqrt T, "
-        f"x{TWO_THIRDS_GROWTH} for T**(2/3)\n"
+        f"x{TWO_THIRDS_GROWTH} for T**(2/3), x{LOG_GROWTH} for T log T\n"
     )
     print(f"  {'generator':30s} {'growth':>7s} {'commands':>9s}  where")
     for row in sorted(measured, key=lambda r: -(r.ratio or 0)):
@@ -359,6 +368,8 @@ def main() -> int:
                 if row.generator in root
                 else TWO_THIRDS_GROWTH
                 if row.generator in block
+                else LOG_GROWTH
+                if row.generator in log
                 else MAX_GROWTH
             )
         )
