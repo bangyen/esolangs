@@ -14,6 +14,7 @@ from .size_certificate import (
     TWENTY_ONE_SHARED_GROUPS,
     TWENTY_TWO_SHARED_GROUPS,
     check_twenty_one_shared_budget,
+    check_twenty_three_shared_budgets,
     check_twenty_two_shared_budget,
 )
 
@@ -84,6 +85,7 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
         pytest.param(20, marks=pytest.mark.slow),
         21,
         pytest.param(22, marks=pytest.mark.slow),
+        pytest.param(23, marks=pytest.mark.slow),
     ],
 )
 def test_large_input_size_bound(n: int) -> None:
@@ -103,6 +105,11 @@ def test_twenty_one_shared_size_bound(minimum: int, budget: int) -> None:
 @pytest.mark.parametrize(("minimum", "budget"), TWENTY_TWO_SHARED_GROUPS)
 def test_twenty_two_shared_size_bound(minimum: int, budget: int) -> None:
     check_twenty_two_shared_budget(minimum, budget)
+
+
+@pytest.mark.slow
+def test_twenty_three_shared_size_bound() -> None:
+    check_twenty_three_shared_budgets()
 
 
 def _shared_size_ceiling(n: int, loss: int) -> int:

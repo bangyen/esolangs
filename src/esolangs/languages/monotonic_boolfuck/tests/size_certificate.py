@@ -1,7 +1,10 @@
-"""Price shared routes above the thirteen- through twenty-two-input witnesses."""
+"""Price shared routes above the thirteen- through twenty-three-input witnesses."""
 
+import subprocess
+import tempfile
 from functools import cache
 from itertools import pairwise
+from pathlib import Path
 
 from esolangs.languages.monotonic_boolfuck.generator import (
     _LEAF,
@@ -32,6 +35,10 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
+    if n == 23:
+        _check_twenty_three_tail_caps(loss, source)
+        return source
+
     if n == 22:
         _check_twenty_two_tail_caps(loss, source)
         return source
@@ -233,6 +240,86 @@ def check_twenty_two_shared_budget(minimum: int, budget: int) -> None:
         _shared_price(22, budget, palette, cap_repeats=True, minimum_price=source + 1)
         <= source
     )
+
+
+_TWENTY_THREE_GROUPS = (
+    (166, 169),
+    (170, 173),
+    (174, 176),
+    (177, 178),
+    (179, 179),
+    (180, 180),
+)
+
+
+def _check_twenty_three_tail_caps(loss: int, source: int) -> None:
+    assert _loose_shared_price(23, 144) < source
+    assert loss - 7 * 143 < min(3 * 89, 89 + 195, 424 - 10 - 7)
+    pending = set()
+    for budget in range(143, 181):
+        for marks, height, excess in ((0, 0, 0), (1, 3, 89), (2, 3, 178), (1, 4, 195)):
+            surplus = loss - 7 * budget - excess
+            if surplus < 0:
+                continue
+            palette = min(16, 6 + surplus // 10)
+            h3_cap = (
+                2
+                + (marks if height == 3 else 0)
+                + (budget - marks + 4 * (palette - 2)) // 2
+            )
+            cap = _loose_shared_price(
+                23,
+                budget + 2,
+                palette,
+                h3_cap,
+                discount_through=22 - height if marks else 20,
+            )
+            if cap > source:
+                pending.add((budget, marks, height, palette))
+    assert {(d, m, h, p) for d, m, h, p in pending if m} == {
+        (166, 1, 3, 7),
+        (167, 1, 3, 6),
+        (168, 1, 3, 6),
+    }
+    assert {d for d, m, _, _ in pending if not m} == set(range(166, 181))
+
+
+def check_twenty_three_shared_budgets() -> None:
+    """Replay the suffix-pruned rank recurrence in its compiled form."""
+    source = check_size_bound(23)
+    loss = 7 * _LATE_PARITY_DEFECTS[-1] - 1
+    groups = [
+        (last, min(16, 6 + (loss - 7 * first) // 10), 0)
+        for first, last in _TWENTY_THREE_GROUPS
+    ]
+    groups.extend(((166, 7, 1), (168, 6, 1)))
+    code = (
+        Path(__file__).resolve().parents[5]
+        / "scripts"
+        / "monotonic_boolfuck"
+        / "twenty_three_bound.cpp"
+    )
+    with tempfile.TemporaryDirectory() as folder:
+        binary = str(Path(folder) / "bound")
+        subprocess.run(
+            ["c++", "-O3", "-std=c++17", str(code), "-o", binary], check=True
+        )
+        for n, budget, palette, target, mark, expected in [
+            (10, 8, 6, 1, 1, 24_172),
+            *((23, d, p, source + 1, m, 0) for d, p, m in groups),
+        ]:
+            result = subprocess.run(
+                [binary, *map(str, (n, budget, palette, target, mark))],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            assert tuple(map(int, result.stdout.split())) == (
+                n,
+                budget,
+                palette,
+                expected,
+            )
 
 
 def _tile_body(tile: str, pending: int = 0) -> str:
