@@ -11,7 +11,9 @@ from esolangs.generation.projection import input_weights
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fish.generator import (
     _column,
+    _constant_quarters,
     _folded,
+    _folded_quarter,
     _packed,
     _packed_folded,
     balance_fish,
@@ -254,3 +256,19 @@ def _check_precision_guards(monkeypatch) -> None:
             machine.step()
         assert io.getvalue() == str(row // columns)
         assert machine.stack == [row % columns]
+
+
+def test_quarter_folds_steer_every_constant_quarter() -> None:
+    for n in (3, 4, 5):
+        quarter = 1 << (n - 2)
+        # Parity keeps every other quarter, and so both halves, live.
+        live = "".join(str(i.bit_count() & 1) for i in range(3 * quarter))
+        for q in range(4):
+            for digit in "01":
+                table = live[: q * quarter] + digit * quarter + live[q * quarter :]
+                ((rest, at, bit),) = _constant_quarters(table, n)
+                program = _folded_quarter(rest, at, bit, n)
+                assert _evaluate("Fish", program, inputs=n) == table
+    # The race picks it at n=10: 654 cells against a 794-cell default.
+    parity = "".join(str(i.bit_count() & 1) for i in range(768))
+    assert fish("1" * 256 + parity).startswith("i68*-2*i")

@@ -13,7 +13,8 @@ by snaking down.  A parity table needs no table at all, and another symmetric
 one adds its bits over m + 1 entries ([ablations.symmetric_count]).  From n=3 the
 generic default is one row while coordinates are exact: the code, six powers of
 two, and six entries a cell ([ablations.packed_row]).  A constant half of the
-first input is raced as the live half plus one cell its rows are steered to.
+first input is raced as the live half plus one cell its rows are steered to;
+with neither half constant, a constant quarter of the first two inputs is too.
 
 Size:
     O(T) generic default: about T/6 cells while packed coordinates are exact,
@@ -68,6 +69,7 @@ def fish(truth_table: str, width: int | None = None) -> str:
             projected, header + "\n" + truth_table, _packed(reads, truth_table)
         )
         folds = [_folded_half(*fold) for fold in _constant_halves(table, n)]
+        folds += [_folded_quarter(*fold, n) for fold in _constant_quarters(table, n)]
         return min([default, *filter(None, folds)], key=grid_rank)
     if max(len(header), len(truth_table)) <= width:
         return header + "\n" + truth_table
@@ -103,6 +105,38 @@ def _folded_half(live: str, side: int, digit: str) -> str:
     return _packed(
         _lookup_reads(weights), table + digit, steer=(flag, f":@{target}$-*+")
     )
+
+
+def _constant_quarters(truth_table: str, n: int) -> list[tuple[str, int, str]]:
+    """The other three quarters, index and digit of each constant quarter.
+
+    Only where neither half is constant: a half fold is smaller.
+    """
+    quarter = len(truth_table) // 4
+    constant = constant_span_test(truth_table)
+    if n < 3 or constant(0, 2 * quarter) or constant(2 * quarter, 4 * quarter):
+        return []
+    return [
+        (
+            truth_table[: q * quarter] + truth_table[(q + 1) * quarter :],
+            q,
+            truth_table[q * quarter],
+        )
+        for q in range(4)
+        if constant(q * quarter, (q + 1) * quarter)
+    ]
+
+
+def _folded_quarter(live: str, q: int, digit: str, n: int) -> str:
+    """Pack three live quarters and the digit at X, steering quarter q to X.
+
+    The first two inputs give j = 2b0 + b1, then c = [j == q] under the live
+    quarter's index j - [j > q], which seeds the remaining reads.
+    """
+    target = _number(len(live)) + "68*-"
+    head = f"i68*-2*i68*-+:{q}=$:{q})-"
+    reads = _lookup_reads((1,) * (n - 2))
+    return _packed(reads, live + digit, steer=(head, f":@{target}$-*+"), seeded=True)
 
 
 def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
@@ -170,6 +204,7 @@ def _packed(
     *,
     pack: Callable[[], str] | None = None,
     steer: tuple[str, str] = ("", ""),
+    seeded: bool = False,
 ) -> str:
     """Return one row: the code, then six powers of two, then the packed table.
 
@@ -178,7 +213,9 @@ def _packed(
     under 1 exactly when the entry is 1.  The cells sit past ``;``, unrun.
     """
     # The raw index is r-48: mod6 is unchanged, quotient is q-8.
-    head = f"{steer[0]}{_packed_reads(reads)}{steer[1]}:{_WORD}%:@-{_WORD},"
+    # A seeded prefix leaves the leading row itself, so -48 is subtracted from it.
+    rows = _packed_reads(reads)[1:] if seeded else _packed_reads(reads)
+    head = f"{steer[0]}{rows}{steer[1]}:{_WORD}%:@-{_WORD},"
     # ``57*`` is _BASE, ``88*`` the powers' 64.
     # 14 = the six power cells plus the eight-word coordinate offset.
     middle, tail = "e++0g57*-$", "+0g88*-,2%1(n;"
