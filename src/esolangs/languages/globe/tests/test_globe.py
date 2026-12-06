@@ -180,3 +180,31 @@ def _check_large_projected_layout() -> None:
         for row in (0, 1, 42, 127, 128, 255, 65535):
             native = language.instantiate(template, list(map(int, f"{row:016b}")))
             assert esolangs.read_answer("Globe", _output(native.source)) == table[row]
+
+
+def test_quarter_folds_steer_every_constant_quarter(monkeypatch) -> None:
+    from random import Random
+
+    import esolangs
+    from esolangs.languages.globe import generator
+
+    language = esolangs.Language("Globe")
+    for n in (3, 4, 6):
+        quarter = 1 << (n - 2)
+        # Parity keeps every other quarter, and so both halves, live.
+        live = "".join(str(i.bit_count() & 1) for i in range(3 * quarter))
+        for q in range(4):
+            for digit in "01":
+                table = live[: q * quarter] + digit * quarter + live[q * quarter :]
+                assert generator._constant_quarters(table, n) == [q]
+                layout = generator._quartered(table, n, q)
+                with monkeypatch.context() as patch:
+                    patch.setattr(generator, "_layout", lambda *_, fixed=layout: fixed)
+                    template = language.generate(table)
+                for row, expected in enumerate(table):
+                    bits = list(map(int, f"{row:0{n}b}"))
+                    native = language.instantiate(template, bits).source
+                    assert esolangs.read_answer("Globe", _output(native)) == expected
+    # The race picks it from n=13: 2,410 chars against 2,648 here.
+    rows = f"{Random(13).getrandbits(6144):06144b}"
+    assert "\nL1Z:" in generator.globe("1" * 2048 + rows)

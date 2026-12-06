@@ -15,6 +15,9 @@ those at odd parity.  One row is left, and in ``F``, where only ``Y`` is
 odd, the state change prints its ``0`` or ``1``.  A constant half of
 the first input is raced as a table of the other half: level 0 then runs
 in ``L``, which turns the last row into the constant on that side.
+With neither half constant, a constant quarter of the first two inputs
+is raced as three live blocks: ``L`` keeps an outer row or turns the middle
+block's ``Z``/``W`` row into the constant.
 
 Size:
     O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
@@ -58,6 +61,16 @@ def _fresh(index: int) -> str:
     return letter + _level(rest)
 
 
+#: Row symbols: ``X``/``Y``, and a quarter fold's middle block ``Z``/``W``.
+_ROWS = "XYZW"
+_FRESH4 = [c for c in _FRESH if c not in _ROWS]
+
+
+def _fresh4(index: int) -> str:
+    letter, rest = _FRESH4[index % len(_FRESH4)], index // len(_FRESH4)
+    return letter + _level(rest)
+
+
 class _Blocks:
     """Blocks of rows, hash-consed: ids 0 and 1 are rows, others pairs.
 
@@ -65,14 +78,15 @@ class _Blocks:
     parts' halves, so a distinct block costs O(1).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, leaves: int = 2) -> None:
         self.ids: dict[tuple[int, int], int] = {}
-        self.halves: list[tuple[int, int]] = [(0, 0), (1, 1)]
+        self.leaves = leaves
+        self.halves: list[tuple[int, int]] = [(row, row) for row in range(leaves)]
 
     def join(self, left: int, right: int) -> int:
         key = (left, right)
         if key not in self.ids:
-            if left < 2:
+            if left < self.leaves:
                 halves = key
             else:
                 (le, lo), (re, ro) = self.halves[left], self.halves[right]
@@ -83,7 +97,7 @@ class _Blocks:
 
     def plain(self, block: int) -> bool:
         """Whether the block is a row, or names its equal halves."""
-        return block < 2 or self.halves[block][0] == self.halves[block][1]
+        return block < self.leaves or self.halves[block][0] == self.halves[block][1]
 
 
 def _decode(
@@ -95,9 +109,10 @@ def _decode(
         fresh = [block for block in present if not blocks.plain(block)]
         by_depth.append(fresh)
         present = list(dict.fromkeys(h for b in present for h in blocks.halves[b]))
-    names: dict[int, str] = {0: "X", 1: "Y"}
+    names: dict[int, str] = dict(enumerate(_ROWS[: blocks.leaves]))
     for block in [b for fresh in by_depth for b in fresh]:
-        names.setdefault(block, _fresh(len(names) - 2))
+        index = len(names) - blocks.leaves
+        names.setdefault(block, _fresh(index) if blocks.leaves == 2 else _fresh4(index))
 
     def name(block: int) -> str:
         while block not in names:
@@ -126,6 +141,7 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
     folds = [
         _laid_out(truth_table, None, lead) for lead in _constant_halves(truth_table, n)
     ]
+    folds += [_quartered(truth_table, n, q) for q in _constant_quarters(truth_table, n)]
     return min([plain, *folds], key=lambda layout: len(layout.source))
 
 
@@ -139,6 +155,79 @@ def _constant_halves(truth_table: str, n: int) -> list[tuple[int, str]]:
         if constant(side * half, (side + 1) * half)
         and not constant((1 - side) * half, (2 - side) * half)
     ]
+
+
+def _constant_quarters(truth_table: str, n: int) -> list[int]:
+    """Each constant quarter of the first two inputs, when neither half is."""
+    quarter = len(truth_table) // 4
+    constant = constant_span_test(truth_table)
+    if n < 3 or constant(0, 2 * quarter) or constant(2 * quarter, 4 * quarter):
+        return []
+    return [q for q in range(4) if constant(q * quarter, (q + 1) * quarter)]
+
+
+def _quartered(truth_table: str, n: int, q: int) -> TemplateLayout:
+    """Lay out three live quarters; L turns the constant quarter's row.
+
+    With b' = b xor [side is 0] for q = 2s + t, the constant quarter is
+    b' = (1, 1).  The table holds b' = (0, 0), (0, 1) in ``Z``/``W``, then
+    (1, 0).  Level 1 filters as usual, leaving the outer rows at b1' = 0 or
+    the middle one at 1; in ``L``, X and Y are odd and deleted at parity 1,
+    so b0' picks an outer row, or keeps the middle row as itself at 0 and
+    turns it into the constant at 1.  Level k's odd input is ``A`` where its
+    bit is complemented.
+    """
+    quarter = len(truth_table) // 4
+    side, half = divmod(q, 2)
+    symbol = "XY"[int(truth_table[q * quarter])]
+
+    def block(b0: int, b1: int) -> list[int]:
+        j = 2 * (b0 ^ (1 - side)) + (b1 ^ (1 - half))
+        return [int(row) for row in truth_table[j * quarter : (j + 1) * quarter]]
+
+    table = [*block(0, 0), *(2 + row for row in block(0, 1)), *block(1, 0)]
+    blocks = _Blocks(4)
+    string = [_ROWS[row] for row in table]
+    decoding: list[str] = []
+    depth = 0
+    # Deepen while it shrinks the program, as the plain layout does.
+    while depth < n - 2:
+        deeper = [blocks.join(table[i], table[i + 1]) for i in range(0, len(table), 2)]
+        packed, rules = _decode(blocks, deeper, depth + 1)
+        cost = sum(len(rule) + 1 for rule in rules) - sum(
+            len(rule) + 1 for rule in decoding
+        )
+        if len("".join(string)) - len("".join(packed)) <= cost:
+            break
+        depth, table, string, decoding = depth + 1, deeper, packed, rules
+    tokens: list[str | InputSlot] = []
+    for slot in range(n):
+        tokens.extend((_INPUT, _level(slot)))
+    states = ["L", *(f"S{_level(k)}" for k in range(1, n))]
+    for j in range(depth):
+        states[n - 1 - j] = _decoder(depth - j)
+    rules = [
+        *decoding,
+        f"I0:{states[-1]}{_ZERO}",
+        *(f"S₋1{row}:@1" for row in _ROWS),
+        "L1X:@1",
+        "L1Y:@1",
+        "L0Z:X",
+        "L0W:Y",
+        f"L1Z:{symbol}",
+        f"L1W:{symbol}",
+    ]
+    for k in reversed(range(n)):
+        here, after = states[k], states[k - 1] if k else "F"
+        odd = ("A" if (side, half)[k] == 0 else "B") if k < 2 else "B"
+        rules += (
+            f"{here}0{odd}{_level(k)}:{odd}{_level(k)}@1",
+            f"{here}0:{after}",
+            f"{here}1:{after}",
+        )
+    rules += ("F0Y:Y@1", "F0:$!", "F1:$+!")
+    tokens.append("".join(string) + " I\n" + "\n".join(rules) + "\n")
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 
 def _laid_out(
