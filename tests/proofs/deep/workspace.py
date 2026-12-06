@@ -41,7 +41,7 @@ from tests.support.witness_tables import row_bits
 
 #: Cost band; see ``__main__.py``.
 BAND = "by-hand"
-COST = 56.0
+COST = 88.0
 
 #: Quadratic is x4 an input; the margin matches the other classes'.
 QUADRATIC_GROWTH = 4.5
@@ -213,23 +213,31 @@ def main() -> int:
             continue
         key = by_display[row.generator]
         growth = measure(key, row.generator, row.workspace_class)
-        if row.workspace_class == "poly n":
-            # Parity has n ANF terms; a poly n claim must survive a dense table.
-            dense = measure(
-                key, row.generator, row.workspace_class, _dense, DENSE_ARITY
-            )
-            if dense.ratio is None or (growth.ratio or 0) < dense.ratio:
-                growth = dense
-            step = dense.step
-            if step is not None and step > STEP_GROWTH:
-                if key in STEP_EXEMPT:
-                    print(f"  {row.generator}: x{step:.3f} steps, exempt below its cap")
-                else:
-                    growth = Growth(
-                        row.generator,
-                        row.workspace_class,
-                        reason=f"dense increments grow x{step:.3f}, a hidden T",
-                    )
+        # Parity has n ANF terms and can miss the worst row, so every claim
+        # must survive a dense table: keep the worse reading.  A poly n row
+        # must reach one (to DENSE_ARITY); others keep parity when too short.
+        poly = row.workspace_class == "poly n"
+        dense = measure(
+            key,
+            row.generator,
+            row.workspace_class,
+            _dense,
+            DENSE_ARITY if poly else MAX_ARITY,
+        )
+        if (dense.ratio is None and poly) or (
+            dense.ratio is not None and (growth.ratio or 0) < dense.ratio
+        ):
+            growth = dense
+        step = dense.step
+        if poly and step is not None and step > STEP_GROWTH:
+            if key in STEP_EXEMPT:
+                print(f"  {row.generator}: x{step:.3f} steps, exempt below its cap")
+            else:
+                growth = Growth(
+                    row.generator,
+                    row.workspace_class,
+                    reason=f"dense increments grow x{step:.3f}, a hidden T",
+                )
         measured.append(growth)
     # A cap row has no asymptotic growth to fit: Unary's generation cap stops
     # it at n = 2, below MIN_RUNGS.  Its formula is proved in tests/proofs; a

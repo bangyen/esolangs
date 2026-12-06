@@ -5,6 +5,9 @@
 backlinks = 2
 admitted = 2026-10-20T08:59:29-04:00
 
+[deep_arities]
+workspace_step_exempt = "block_bits = min((n+2)//2, bl(32n-1)) doubles the 16<<k payload every two inputs (dense 2261, 3965, 7201 bits at n=8, 10, 12) until bl(32n-1) caps it at n=18; W is 50,546 at n=18 and 50,690 at n=20"
+
 [proof_status]
 labels = ["tree"]
 qualification = "shared matching functions race named lookup blocks containing four answers per byte. Both validate every input in order"
