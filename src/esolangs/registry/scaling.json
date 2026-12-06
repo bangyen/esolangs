@@ -94,5 +94,5 @@
   "unsquare": "linear: worst T+T/2^max(0,\u230a(n-3)/2\u230b)+16\u00b72^max(0,\u230a(n-3)/2\u230b)+10(n-max(0,\u230a(n-3)/2\u230b))+10 characters",
   "very_logical_esolang": "linear: worst 4T-1 characters: the plain tree, which every binding races",
   "whitespace": "linear: worst 58 (n=1), T+4n+70 (n\u22652) characters, one literal and shared step",
-  "yayimhere_like_esolang_ii": "linear: worst 691 (n=1), 1125 (n=2), 2708*2^(n-3)-67 (n\u22653) characters"
+  "yayimhere_like_esolang_ii": "linear: worst 691 (n=1), 1125 (n=2), 1351 (n=3), 1562*2^(n-4)+601 (n\u22654) characters"
 }

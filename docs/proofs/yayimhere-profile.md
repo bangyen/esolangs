@@ -16,19 +16,29 @@ After all reads, done selects the output arm. No selected branch forces
 the junk, and no input tail is read beyond the last digit.
 
 The spelling costs $32n+881$ characters, independent of the bits: each
-extra reader adds 26 characters and each extra cell six. At one input
-the tree wins. At two inputs the six nonconstant profiles all fit in
-945 characters. From three, even a constant tree of height $h$ requires
-at least $289+34h$ characters, by induction on skips, ordinary nodes and
-crossed pairs. A nonconstant symmetric root cannot skip. An ordinary root
-has two children with overlapping profile windows, at least one nonconstant.
-Expanding that child once gives a lower bound of $835+102n$ before the
-wrapper. For this bound a crossed child costs at least as much as an
-ordinary node with two minimum-size children: its overhead is 497 instead
-of 69 for losing one level on each side. A crossed root alone costs at
-least $497+2(289+34(n-2))$. Both bounds exceed the list price.
-The [source ledger](index.md#generator-ledger) is still attained by
-the asymmetric cyclic trees from three inputs, and by 0100 at two.
+extra reader adds 26 characters and each extra cell six. At one input the generator uses the direct tree. The six nonconstant
+two-input profiles all fit in 945 characters. The set-count route
+continues to handle symmetric inputs from two, without constructing
+their decision tree.
+
+For other tables from three inputs, the tree plan compares two output
+spellings. Its direct leaves carry full output terms. A shared tree
+instead leaves one emitter argument below its selector arguments.
+At the leaf, i takes the zero arm and r rotates the one arm to the
+head. Both arms preserve the unused continuation in junk. The shared
+leaves cost 27 characters and the emitter adds 668 once.
+
+The unwrapped shared tree peaks at 743 characters at height three.
+Only parity and its complement attain 743, and both use the set-count
+route at the root. The asymmetric maximum is 681. At height four a
+pair of height-three maxima reverses its children and takes a cross
+of cost at most 1127. Pairing a maximum with a second-best child
+attains 1493. Three such distinct maxima pair cyclically, giving
+the recurrence `M[n] = 69 + 2M[n-1]` from height five. A skip or
+cross has smaller cost. The shared wrapper adds 670 including the
+original two characters. Its bound exceeds the list price, and the
+cyclic witnesses are large enough to select the shared emitter.
+
 
 ## Execution
 
@@ -54,12 +64,23 @@ are. Summing gives $15275+326n+141j-99v$ steps for $j$ ones. The all-ones
 row of the parity profile ending in zero attains $15275+467n$.
 The tree costs at most $15243+139n+496\lfloor(n-1)/2\rfloor$:
 a crossed selector takes at most 774 steps for two bits and must leave
-one remaining bit. The tree attains 15,382 at one input; from two the list wins.
+one remaining bit. The shared tree adds at most 118 steps: the
+selectors leave the extra emitter argument alone until the selected
+leaf. The tree attains 15,382 at one input. From two the list still
+attains the execution bound.
 
 ## Workspace
 
-The [tree proof](yayimhere-workspace.md) gives the maximum for all arities
-except two, where the list on 0110 and input 11 attains 259,568 bits.
+The [tree proof](yayimhere-workspace.md) covers the original tree.
+The list on 0110 and input 11 attains 259,568 bits at two inputs.
+For the shared tree, the emitter and wrapper add at most 59
+application nodes, with no extra input, numeral or output nodes.
+The selectors carry one extra pending reference. Charging 125
+additional references and 649 fixed bits covers the new allocations
+and the emitter's argument stack. The maximum address width uses the
+actual emitted source length, the original allocation allowance
+`7709+70n+253k`, and the 59 added nodes, where `k=floor((n-1)/2)`.
+This is an upper bound for the shared route.
 To compare the finite list cases, generate one list filled with i and one
 filled with r at each arity. Run every input row to halt in the native
 interpreter, sampling WrittenState initially and after each step.

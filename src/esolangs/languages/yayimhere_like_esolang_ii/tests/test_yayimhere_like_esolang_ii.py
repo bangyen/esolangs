@@ -138,9 +138,7 @@ def test_selector_fragment_costs_compose_with_opaque_children() -> None:
 
 
 def test_source_length_limits_path_crossings() -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
-        yayimhere_like_esolang_ii,
-    )
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
     from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
         resource_tables,
     )
@@ -150,7 +148,7 @@ def test_source_length_limits_path_crossings() -> None:
 
     _, largest, crossed = resource_tables(5)[:3]
     for table, expected in ((largest, 0), (crossed, 2)):
-        length = len(yayimhere_like_esolang_ii(table))
+        length = len(_tree(table))
         assert (
             max(c for c, size in enumerate(_source_limits(5)) if length <= size + 2)
             == expected
@@ -158,9 +156,7 @@ def test_source_length_limits_path_crossings() -> None:
 
 
 def test_twelve_input_workspace_witness() -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
-        yayimhere_like_esolang_ii,
-    )
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
         workspace_terms,
     )
@@ -175,7 +171,7 @@ def test_twelve_input_workspace_witness() -> None:
     _, largest, longest = resource_tables(11)[:3]
     # Flipped so the path ends at the heavier 0 leaf.
     table = (longest + largest).translate(str.maketrans("01", "10"))
-    code = yayimhere_like_esolang_ii(table)
+    code = _tree(table)
     io = ScriptedIO(chr(0) + chr(1) * 11)
     machine = _Machine(code, io)
     meter = WrittenState(machine.workspace_snapshot())
@@ -254,9 +250,7 @@ def test_even_workspace_witness_with_opaque_siblings() -> None:
 
 @pytest.mark.parametrize(("prefix", "expected"), [("00", 359438), ("001", 379291)])
 def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
-        yayimhere_like_esolang_ii,
-    )
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
         _two_zero_maximum,
     )
@@ -277,7 +271,7 @@ def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
             table = sibling + table
     bits = prefix + "11111"
     io = ScriptedIO("".join(chr(int(bit)) for bit in bits))
-    machine = _Machine(yayimhere_like_esolang_ii(table), io)
+    machine = _Machine(_tree(table), io)
     meter = WrittenState(machine.workspace_snapshot())
     while not machine.halted:
         machine.step()
@@ -288,9 +282,7 @@ def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
 
 @pytest.mark.parametrize(("n", "bits"), [(4, "0111"), (5, "00111"), (6, "011111")])
 def test_small_workspace_maxima(n: int, bits: str) -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
-        yayimhere_like_esolang_ii,
-    )
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
         workspace_terms,
     )
@@ -300,7 +292,7 @@ def test_small_workspace_maxima(n: int, bits: str) -> None:
     from scripts.benchmark import WrittenState
 
     table = resource_tables(n)[-1]
-    source = yayimhere_like_esolang_ii(table)
+    source = _tree(table)
     io = ScriptedIO("".join(chr(int(bit)) for bit in bits))
     machine = _Machine(source, io)
     meter = WrittenState(machine.workspace_snapshot())
@@ -385,3 +377,34 @@ def test_list_fragments_compose_with_opaque_arguments() -> None:
         run(machine, 15317 - 99 * bit, "count", 7435 - 35 * bit, 306 + bit)
         assert io.getvalue() == str(bit)
         assert machine.halted
+
+
+@pytest.mark.parametrize(
+    ("bit", "extra_steps", "extra_apps"), [(0, 104, 50), (1, 118, 59)]
+)
+def test_shared_emitter_costs(bit, extra_steps, extra_apps) -> None:
+    from collections import Counter
+
+    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
+
+    def measure(source):
+        io = ScriptedIO("")
+        machine = _Machine(source, io)
+        steps = 0
+        while not machine.halted:
+            assert len(machine._args) <= 20
+            assert not any(machine._force)
+            machine.step()
+            steps += 1
+        assert io.getvalue() == str(bit)
+        assert io.position() == 0
+        return steps, Counter(
+            node.op for node in machine._nodes[machine._source_nodes :]
+        )
+
+    plain = "^" + g._LEAVES[bit] + "i"
+    shared = g._SHARED_PREFIX + "^" + g._SHARED_LEAVES[bit] + "i" + g._SHARED_OUTPUT
+    before, plain_nodes = measure(plain)
+    after, shared_nodes = measure(shared)
+    assert after - before == extra_steps
+    assert shared_nodes == plain_nodes + Counter({"^": extra_apps})
