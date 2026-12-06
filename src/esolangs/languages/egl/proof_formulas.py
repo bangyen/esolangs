@@ -11,20 +11,28 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
 
 
 def _fold_frame(body: str) -> int:
-    """Bits of the loop frame a constant-half fold holds open over its live arm.
+    """Bits of the loop frames a constant-half or -quarter fold holds open.
 
     The live arm runs inside the bracket that the final ``)`` closes; its
     frame is (pc, 1, col), col 2 after ``>`` and 1 after ``<``.
     """
-    if "v>+<^(-v>->+<<^)" not in body.replace("\n", ""):
-        return 0
+    flat = body.replace("\n", "")
     opened: list[int] = []
-    partner = 0
+    partners: dict[int, int] = {}
     for pc, command in enumerate(body):
         if command == "(":
             opened.append(pc)
         elif command == ")":
-            partner = opened.pop()
+            partners[pc] = opened.pop()
+    closes = sorted(partners)
+    if (at := flat.find("vv=^))^(-<")) >= 0:
+        # A quarter fold walks its live quarter inside two open frames,
+        # (pc, 1, 1) and (pc, 1, 2), closed by the two ``)`` of the marker.
+        inner, outer = (partners[closes[flat.count(")", 0, at + k)]] for k in (4, 5))
+        return outer.bit_length() + 2 + inner.bit_length() + 3
+    if "v>+<^(-v>->+<<^)" not in flat:
+        return 0
+    partner = partners[closes[-1]]
     before = body[:partner].replace("\n", "")[-1]
     return partner.bit_length() + 1 + (2 if before == ">" else 1)
 

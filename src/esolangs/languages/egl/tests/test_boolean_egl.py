@@ -116,3 +116,28 @@ def _check_folded() -> None:
                 assert steps <= execution(n, text)
                 assert written.bits <= workspace(n, text)
                 assert io.input_char() == ord("7")
+
+
+def test_quarter_folds_steer_every_constant_quarter() -> None:
+    from tests.proofs.measurement import measure
+    from tests.proofs.workspace import FORMULAS
+    from tests.support.evaluation import _evaluate
+
+    bound = FORMULAS["EGL"][0]
+    for n in (4, 6):
+        quarter = 1 << (n - 2)
+        # Parity keeps every other quarter, and so both halves, live.
+        live = "".join(str(i.bit_count() & 1) for i in range(3 * quarter))
+        for q in range(4):
+            for digit in "01":
+                table = live[: q * quarter] + digit * quarter + live[q * quarter :]
+                assert tools._constant_quarters(table, n) == [q]
+                program = tools._quartered(table, n, q)
+                assert _evaluate("EGL", program, inputs=n) == table
+                # Both open frames are priced: the term over-counts here by
+                # at most 2 bits, and is exact on the n=10 programs it wins.
+                _, bits = measure("EGL", table, written=True, program=program)
+                assert bound(n, program) - 2 <= bits <= bound(n, program)
+    # The race picks it at n=10: 1,907 chars against the 2,064-char grid.
+    parity = "".join(str(i.bit_count() & 1) for i in range(768))
+    assert "vv=^))^(-<" in tools.egl("1" * 256 + parity)
