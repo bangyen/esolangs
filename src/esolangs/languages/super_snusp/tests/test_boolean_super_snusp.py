@@ -15,6 +15,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.execution import run_observed as execute
 from tests.support.generator_support import (
     assert_constant_roots,
+    assert_interior_prefix_lookup,
     assert_saved_rows,
     measure_run,
     three_input_corpus_size,
@@ -302,3 +303,7 @@ def _check_stacked_operands() -> None:
                         )
                         assert written.bits <= bound
     assert three_input_corpus_size("Super SNUSP") == 11174
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("Super SNUSP", 140)

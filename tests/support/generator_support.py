@@ -92,6 +92,17 @@ def assert_saved_rows(
             assert result.observation.completion is not None
 
 
+def assert_interior_prefix_lookup(name: str, characters: int) -> None:
+    """Measure and execute a lookup over an eighth surrounded by zeros."""
+    rng = random.Random(1847)
+    bits = "".join(rng.choice("01") for _ in range(1024))
+    table = "0" * 384 + bits[384:512] + "0" * 512
+    language = esolangs.Language(name)
+    artifact = language.generate(table)
+    assert len(artifact.source) == characters
+    assert_saved_rows(language, artifact, table, (0, 383, 384, 385, 511, 512, 1023))
+
+
 def assert_native_rows(
     language, table, program, run, *, sentinel="7", token=False, count_whitespace=False
 ):

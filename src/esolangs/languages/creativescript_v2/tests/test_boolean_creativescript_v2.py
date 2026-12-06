@@ -3,7 +3,11 @@
 import esolangs
 from scripts.benchmark import WrittenState
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_every_row, constant_programs
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_interior_prefix_lookup,
+    constant_programs,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -39,3 +43,7 @@ def _check_constants() -> None:
             assert written.bits <= 1 + (n + 1).bit_length() + (2 * n - 1).bit_length()
             peak = max(peak, written.bits)
         assert peak == 1 + (n + 1).bit_length() + (2 * n - 1).bit_length()
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("CreativeScript v2", 752)

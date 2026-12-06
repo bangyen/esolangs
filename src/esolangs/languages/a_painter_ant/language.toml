@@ -10,7 +10,7 @@ admitted = 2026-08-13T22:20:56-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "embedded inputs walk by weight; long lookups scan answers in source and short corridors clamp constant runs"
+qualification = "embedded inputs walk by weight; long lookups scan answers in source and short corridors clamp constant runs, including prefix blocks moved to the corridor entrance by reversed setters"
 definitions = ["W = [paint and control bound](a-painter-ant-workspace.md)"]
 
 [generator_sizes]
@@ -74,7 +74,7 @@ construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 1071
+size = 1063
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"

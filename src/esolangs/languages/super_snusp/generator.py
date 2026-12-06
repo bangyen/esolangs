@@ -6,6 +6,9 @@ the row and takes the low bit.  A constant run of 64 or more rows is shifted
 in (``[``) rather than written, when that is shorter.  The random ``=``
 opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 
+Complementing a common prefix can move the contrasting rows to the low end
+of the packed integer. The shorter program wins.
+
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
@@ -29,7 +32,7 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import background_prefixes, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -124,6 +127,18 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
     else:
         weights, projected = (1,) * n, outputs
         read = ">,%{<+$"
+    lookup = _indexed_lookup(projected, weights, read, 0)
+    if outputs is None and len(projected) >= 256:
+        for mask, _ in background_prefixes(projected):
+            shifted = "".join(projected[row ^ mask] for row in range(len(projected)))
+            candidate = _indexed_lookup(shifted, weights, read, mask)
+            lookup = min(lookup, candidate, key=lambda plan: len(_emit_lookup(plan)))
+    return lookup
+
+
+def _indexed_lookup(
+    projected: str, weights: tuple[int, ...], read: str, mask: int
+) -> _Lookup:
     # The projected source is reversed so bit i is row i.
     value = int(projected[::-1], 2)
     opposite = (1 << len(projected)) - 1 - value
@@ -132,7 +147,11 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
     # Keep the persistent 2 above the ASCII offset. Ignored inputs use
     # scratch cell 1, which the next read or literal overwrites.
     # See [ablations.stacked_two_horner] and [ablations.stacked_ascii_zero].
-    reads = "".join(read if weight else ">,<" for weight in weights)
+    inverted_read = read.replace(",%", ",)%")
+    reads = "".join(
+        inverted_read if weight & mask else read if weight else ">,<"
+        for weight in weights
+    )
     return _Lookup(
         f'"{49 if flip else 48}{{2{{0{reads}',
         other if flip else plain,

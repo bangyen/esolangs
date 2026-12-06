@@ -7,7 +7,7 @@ admitted = 2026-10-29T15:05:01-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its essential inputs is one integer literal, and each essential input of the row multiplies a divisor by 1 or by 2^2^m, squared up from 2, so the quotient's low bit is the answer"
+qualification = "the table read at its essential inputs is one integer literal, and each essential input of the row multiplies a divisor by 1 or by 2^2^m, squared up from 2, so the quotient's low bit is the answer A complemented input uses q minus the same multiplier product."
 
 [ablations]
 archive_refs = [

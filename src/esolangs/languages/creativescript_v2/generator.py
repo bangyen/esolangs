@@ -8,6 +8,9 @@ as ``2**row``; ``N // p mod 2`` is the answer.  An ignored input is read
 into a scratch variable.  A constant run of 64 or more rows is computed,
 ``2**L`` by squaring, when that is shorter than its digits.
 
+Complementing a common prefix can move the contrasting rows to the low end
+of the packed integer. The shorter program wins.
+
 Size:
     Theta(T) text for the literal plus 5 lines an essential input;
     n=4 parity: 320 chars, n=10 parity: 1,025 chars; n=16 zero half:
@@ -17,7 +20,11 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    background_prefixes,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
@@ -78,10 +85,19 @@ def creativescript_v2(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
     table = read_at(truth_table, essential, n)
+    if not essential:
+        return "\n".join([*(["in! z"] * n), f"say! {table}"])
+    best = _lookup(n, essential, table, 0)
+    prefix = background_prefixes(table) if len(table) >= 256 else ()
+    for mask, _ in prefix:
+        shifted = "".join(table[row ^ mask] for row in range(len(table)))
+        best = min(best, _lookup(n, essential, shifted, mask), key=len)
+    return best
+
+
+def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:
     name = {k: f"x{k}" for k in essential}
     reads = [f"in! {name.get(k, 'z')}" for k in range(n)]
-    if not essential:
-        return "\n".join([*reads, f"say! {table}"])
     head = [f"set! N {format_integer(int(table[::-1], 2))}", "set! one 1", "set! two 2"]
     folded = _folded_literal(table)
     if folded is not None and len("\n".join(folded)) < len("\n".join(head)):
@@ -90,7 +106,9 @@ def creativescript_v2(truth_table: str) -> str:
     for count, k in enumerate(reversed(essential)):
         # t = 1 + x(Q - 1): 1 for a zero bit, Q for a one.
         lines += ["sub! q one t", f"mul! t {name[k]} t"]
-        lines += ["add! t one p"] if not count else ["add! t one t", "mul! p t p"]
+        # q - x*(q - 1) uses the same operations for a complemented bit.
+        factor = "sub! q t" if mask & (1 << count) else "add! t one"
+        lines += [f"{factor} p"] if not count else [f"{factor} t", "mul! p t p"]
         if count < len(essential) - 1:
             lines.append("mul! q q q")
     return "\n".join([*lines, "div! N p N", "mod! N two N", "out! N"])

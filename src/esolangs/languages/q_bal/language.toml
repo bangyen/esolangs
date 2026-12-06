@@ -10,7 +10,7 @@ admitted = 2026-11-17T19:00:00-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one attachment shifts the projected table integer by the row or sums the essential inputs for parity, then returns the remainder modulo two"
+qualification = "one attachment shifts the projected table integer by the row or sums the essential inputs for parity, then returns the remainder modulo two Complemented inputs can shift the contrasting prefix to the low end."
 
 [semantic_evidence]
 version = 1

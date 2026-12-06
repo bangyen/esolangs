@@ -10,6 +10,9 @@ least significant first, divides ``b`` by ``1 + bit * (Q - 1)`` for
 prints it.  A constant run of 32 or more rows leaves D octal digits empty; its
 D shifts by 8 become one by ``8**D``, squaring ``e`` and restoring it.
 
+Complementing a common prefix can move the contrasting rows to the low end
+of the packed integer. The shorter program wins.
+
 Size:
     Theta(T) text, 8 or 9 instructions an essential input and one an
     ignored one; constants use 11 chars and two commands (workspace <= n+8 bits).
@@ -43,7 +46,11 @@ Decisions:
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    background_prefixes,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import wrap_tokens
 from esolangs.runtime._program import Program
@@ -151,15 +158,15 @@ def _parity_integer(table: str) -> list[str]:
     return [*code, "c=a+a"]
 
 
-def _lookup(n: int, essential: list[int], *, mirror: bool = False) -> list[str]:
+def _lookup(n: int, essential: list[int], *, flips: int = 0) -> list[str]:
     """Return the code shifting ``b`` right by the essential bits of ``i - 1``.
 
     ``c`` must start at 2 and stays there; ``e`` holds Q-1 and squares by (Q-1)(Q+1).
     The counter alternates with its quotient scratch, removing copies.
     An ignored input's bit is dropped from the counter unused; rounds stop at the
     most significant essential input.  Every divisor is 2 or
-    ``1 + bit * (Q - 1)``, never 0, until the halt.  ``mirror`` divides by
-    ``Q - bit * (Q - 1)`` instead, so every input reads negated.
+    ``1 + bit * (Q - 1)``, never 0, until the halt. A bit in ``flips``
+    uses ``Q - bit * (Q - 1)`` for that input.
     """
     code = ["i=i-a", "e=a*a"]
     counter, scratch = "i", "d"
@@ -174,7 +181,7 @@ def _lookup(n: int, essential: list[int], *, mirror: bool = False) -> list[str]:
             f"{counter}={counter}-{scratch}",
             f"{counter}={counter}*e",
         ]
-        if mirror:
+        if flips & (1 << (n - 1 - k)):
             code.append(f"{counter}=e-{counter}")
         code += [f"{counter}={counter}+a", f"b=b/{counter}"]
         left -= 1
@@ -206,11 +213,18 @@ def blindfolded_arithmetic(truth_table: str) -> str:
     projected = read_at(truth_table, essential, n)
     # A set bit costs an instruction: the complement or reversal may be shorter.
     candidates = []
-    for mirror in (False, True):
-        table = projected[::-1] if mirror else projected
+    prefix = background_prefixes(projected) if len(projected) >= 256 else ()
+    masks = dict.fromkeys((0, len(projected) - 1, *(mask for mask, _ in prefix)))
+    for mask in masks:
+        table = "".join(projected[row ^ mask] for row in range(len(projected)))
+        flips = sum(
+            1 << (n - 1 - k)
+            for i, k in enumerate(reversed(essential))
+            if mask & (1 << i)
+        )
         for flip in (False, True):
             bits = table.translate(str.maketrans("01", "10")) if flip else table
-            code = _table_integer(bits) + _lookup(n, essential, mirror=mirror)
+            code = _table_integer(bits) + _lookup(n, essential, flips=flips)
             if flip:
                 code.insert(-2, "i=a-i")
             candidates.append(code)

@@ -6,7 +6,7 @@ backlinks = 58
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit"
+qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x."
 [schemes]
 folds_without_tree = true
 
@@ -100,6 +100,7 @@ witnesses = "esolangs.languages.whitespace.tests.resource_witnesses:resource_tab
 # From n=7 a folded literal replaces one push: at most T/64 runs of 64+
 # rows and one dense stretch beside each, every piece at most 4n+6
 # commands (2**L by squaring, its multiply, a +-1 around a one run).
+# A complemented inline step uses no more commands than a shared call.
 cases = [
     { through = 1, expression = "14" },
     { through = 6, expression = "12n+7" },
@@ -120,11 +121,12 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # needs <=10+bl(2n+14)+bl(2n) bits; constants also stay below this.
 # From n=7 a folded literal adds instructions, so the PC and return
 # address are bounded by the L characters; the literal's acc and 2**L
-# stay under the later 3U-2 stack peak.
+# stay under the later 3U-2 stack peak. A reversed input step may
+# hold one additional bit for its numerator 2.
 cases = [
     { through = 1, expression = "14" },
     { through = 6, expression = "5T-3+bl(n+17)+bl(n+2)+bl(2n)" },
-    { expression = "5T-3+2*bl(L)+bl(2n)" },
+    { expression = "5T-2+2*bl(L)+bl(2n)" },
 ]
 exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 8]

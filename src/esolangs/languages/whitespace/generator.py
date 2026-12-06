@@ -6,6 +6,9 @@ input steps share one subroutine; ignored inputs are read into heap 0.
 A constant run of 64 or more rows is computed instead of pushed, ``2**L`` by
 squaring, when that is shorter; a repeated quarter is not shared.
 
+Complementing a common prefix can move the contrasting rows to the low end
+of the packed integer. The shorter program wins.
+
 Size:
     O(T) characters; O(n) commands, plus O(log T) for each folded run;
     n=4 parity: 83 chars,
@@ -26,7 +29,11 @@ from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    background_prefixes,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -37,6 +44,7 @@ _LINE = "\n"
 #: The tab/space/line tokens each command is built from, named so a run of
 #: whitespace at the emission site cannot silently become another command.
 _DUP = _SPACE + _LINE + _SPACE
+_SWAP = _SPACE + _LINE + _TAB
 _ADD = _TAB + _SPACE + _SPACE + _SPACE
 _SUB = _TAB + _SPACE + _SPACE + _TAB
 _MUL = _TAB + _SPACE + _SPACE + _LINE
@@ -123,27 +131,46 @@ def whitespace(truth_table: str) -> str:
     essential = essential_inputs(truth_table, n)
     outputs = counted_outputs(truth_table, n)
     indexed = outputs if outputs is not None else read_at(truth_table, essential, n)
-    table = int(indexed[::-1], 2)
     if not essential:
+        table = int(indexed[::-1], 2)
         parts = [_push(table), *[_DUP, _READ_NUM] * n, _OUT_NUM, _END]
         return "".join(parts)
-    # Squaring is only needed for the positional index. With unit weights
-    # multiplying by 1+x advances the exponent by x.
-    square = _DUP + _MUL if outputs is None else ""
-    step = square + "".join([_DUP, _READ_NUM, _DUP, _RETRIEVE, _push(1), _ADD, _MUL])
+    best = _lookup(indexed, n, essential, 0, counted=outputs is not None)
+    if n >= 7 and outputs is None:
+        for mask, _ in background_prefixes(indexed):
+            shifted = "".join(indexed[row ^ mask] for row in range(len(indexed)))
+            best = min(
+                best, _lookup(shifted, n, essential, mask, counted=False), key=len
+            )
+    return best
+
+
+def _lookup(
+    indexed: str, n: int, essential: list[int], mask: int, *, counted: bool
+) -> str:
+    # A counted index advances by x; a positional index doubles before advancing.
+    square = "" if counted else _DUP + _MUL
+    read = square + _DUP + _READ_NUM + _DUP + _RETRIEVE
+    step = read + _push(1) + _ADD + _MUL
+    flipped = read + _push(2) + _SWAP + _SUB + _MUL
     # [ablations.power_subroutine_20261102]: one occurrence is inline;
     # sharing m occurrences saves 29m-40 chars, positive exactly at m >= 2.
     shared = len(essential) >= 2
-    literal = _push(table)
+    literal = _push(int(indexed[::-1], 2))
     if (folded := _folded_push(indexed)) is not None and len(folded) < len(literal):
         literal = folded
     parts = [literal, _push(1)]
+    weights = {i: 1 << (len(essential) - 1 - rank) for rank, i in enumerate(essential)}
     for i in range(n):
-        parts += (
-            [_CALL if shared else step] if i in essential else [_push(0), _READ_NUM]
-        )
+        weight = weights.get(i, 0)
+        if weight & mask:
+            parts.append(flipped)
+        elif weight:
+            parts.append(_CALL if shared else step)
+        else:
+            parts += [_push(0), _READ_NUM]
     parts += [_DIV, _push(2), _MOD, _OUT_NUM, _END]
-    if shared:
+    if shared and mask != (1 << len(essential)) - 1:
         parts += [_mark(""), step, _RETURN]
     return "".join(parts)
 

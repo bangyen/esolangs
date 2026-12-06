@@ -10,6 +10,9 @@ input is read as ``in\0``. A constant table prints ``b+0\(in+...+in)``.
 Projected parity uses ``(in+...+in)|2->out``, adding one for its
 complement. Both forms read every input in source order.
 
+Complementing a common prefix can move the contrasting rows to the low end
+of the packed integer. The shorter program wins.
+
 Size:
     Worst-case Theta(T) characters. Parity takes O(n) characters.
     n=4 parity: 20 chars, n=10 random 1847: 376 chars.
@@ -24,7 +27,7 @@ Decisions:
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import constant_spans
-from esolangs.generation.projection import InputProjection
+from esolangs.generation.projection import InputProjection, background_prefixes
 from esolangs.generation.requests import GenerationRequest, project_inputs
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
@@ -65,13 +68,23 @@ def _emit(projection: InputProjection) -> str:
         if bias:
             terms.append("1")
         return f"({'+'.join(terms)})|2->out"
-    terms = [
-        "in" if weight == 1 else f"in\\{weight}"
-        for weight in projection.weighted().weights
-    ]
+    weights = projection.weighted().weights
+    best = _lookup(table, weights, 0)
+    prefix = background_prefixes(table) if len(table) >= 256 else ()
+    for mask, _ in prefix:
+        shifted = "".join(table[row ^ mask] for row in range(len(table)))
+        best = min(best, _lookup(shifted, weights, mask), key=len)
+    return best
+
+
+def _lookup(table: str, weights: tuple[int, ...], mask: int) -> str:
     number = format_integer(int(table[::-1], 2))
     if len(folded := _number(table)) < len(number):
         number = folded
+    terms = []
+    for weight in weights:
+        read = "(1-in)" if weight & mask else "in"
+        terms.append(read if weight == 1 else f"{read}\\{weight}")
     return f"{number}/2^({'+'.join(terms)})|2->out"
 
 

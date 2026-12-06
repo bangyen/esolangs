@@ -33,7 +33,11 @@ from __future__ import annotations
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    background_prefixes,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -163,10 +167,11 @@ def _power(exponent: int) -> str:
     return "the square of " * exponent + _TWO
 
 
-def _factor(exponent: int) -> str:
+def _factor(exponent: int, *, flipped: bool = False) -> str:
     """Return ``1 + bit * (2 ** 2 ** exponent - 1)`` with Juliet holding the bit."""
+    bit = "the difference between joy and me" if flipped else "me"
     return (
-        "the sum of joy and the product of me and the difference between "
+        f"the sum of joy and the product of {bit} and the difference between "
         f"{_power(exponent)} and joy"
     )
 
@@ -209,7 +214,9 @@ def _windowed_pack(value: int, width: int) -> tuple[str, str]:
     return head, " ".join(setup)
 
 
-def _program(table: str, n: int, essential: list[int], *, invert: bool) -> str:
+def _program(
+    table: str, n: int, essential: list[int], *, invert: bool, mask: int = 0
+) -> str:
     """Return the play for the reduced ``table`` over ``essential`` inputs."""
     m = len(essential)
     stored = "".join("1" if c == ("0" if invert else "1") else "0" for c in table)
@@ -235,9 +242,8 @@ def _program(table: str, n: int, essential: list[int], *, invert: bool) -> str:
         parts.append(_READ)
         if position in essential:
             exponent = m - 1 - essential.index(position)
-            parts.append(
-                f"Juliet: You are the product of yourself and {_factor(exponent)}."
-            )
+            factor = _factor(exponent, flipped=bool(mask & (1 << exponent)))
+            parts.append(f"Juliet: You are the product of yourself and {factor}.")
     bit = (
         "the remainder of the quotient between "
         f"the quotient between Hamlet and yourself and {_TWO}"
@@ -282,7 +288,15 @@ def shakespeare(truth_table: str) -> str:
     if bias is not None:
         return _parity(n, essential, invert=bool(bias))
     # A rule, not a race: see [ablations.polarity].
-    return _program(table, n, essential, invert=2 * table.count("1") > len(table))
+    invert = 2 * table.count("1") > len(table)
+    best = _program(table, n, essential, invert=invert)
+    if len(table) >= 256:
+        for mask, _ in background_prefixes(table):
+            shifted = "".join(table[row ^ mask] for row in range(len(table)))
+            best = min(
+                best, _program(shifted, n, essential, invert=invert, mask=mask), key=len
+            )
+    return best
 
 
 def shakespeare_request(request: GenerationRequest) -> Program:

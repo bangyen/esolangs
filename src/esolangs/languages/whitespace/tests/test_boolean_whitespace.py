@@ -11,7 +11,11 @@ from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.cli_support import call_main
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_every_row, constant_programs
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_interior_prefix_lookup,
+    constant_programs,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 from tests.support.witness_tables import asymmetric
 
@@ -119,3 +123,7 @@ def test_cli_exports_exact_command_bytes(
     path = tmp_path / "generated.ws"
     path.write_bytes(output.encode())
     assert run("Whitespace", path, stdin="0\n1\n").unwrap().output == "1"
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("Whitespace", 303)

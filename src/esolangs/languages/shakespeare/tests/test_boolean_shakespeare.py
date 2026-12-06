@@ -10,7 +10,10 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_saved_rows
+from tests.support.generator_support import (
+    assert_interior_prefix_lookup,
+    assert_saved_rows,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -136,3 +139,7 @@ def test_constant_audit_read_first_and_sentinel() -> None:
                     assert io.reads == n
                     assert io.input_char() == ord("\n")
                     assert io.input_char() == ord("Q")
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("Shakespeare", 4100)

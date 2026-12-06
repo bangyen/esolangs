@@ -13,6 +13,7 @@ from tests.proofs._locality import worst_commands
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
     assert_every_row,
+    assert_interior_prefix_lookup,
     assert_saved_rows,
     measure_run,
 )
@@ -92,3 +93,7 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: one of 864 instruction forms a command."""
     t = 1 << n
     assert worst_commands("Blindfolded Arithmetic", n) >= t / log2(864)
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("Blindfolded Arithmetic", 1049)
