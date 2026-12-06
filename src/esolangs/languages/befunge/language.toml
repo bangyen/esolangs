@@ -114,11 +114,14 @@ corpus = "esolangs.languages.befunge.tests.resource_witnesses:resource_corpus"
 # A constant half folds from n=9 (a nibble row is too small to beat):
 # flag, swap, n-1 reads, the X literal twice, then the six-bit decode, its
 # header snaking over two 80-cell rows through n=10 and three after; the
-# most is a high constant half over an all-essential live half.
+# most is a high constant half over an all-essential live half.  A constant
+# quarter (n>=9, neither half constant) reads j=2b0+b1 in a head 8 cells
+# longer; at n=11 its 560 cells only tie the full lookup, which the race keeps.
 cases = [
     { through = 8, expression = "max(2n+23,4n+10)" },
-    { through = 10, expression = "5n+94" },
-    { expression = "5n+108" },
+    { through = 10, expression = "5n+102" },
+    { through = 11, expression = "5n+108" },
+    { expression = "5n+116" },
 ]
 exact = true
 arities = [2, 3, 9, 11]

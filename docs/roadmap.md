@@ -11,11 +11,12 @@ and each constant quarter (3,374,706 and 6,229,008 / 6,522,496 at the
 default). Two give a reason (`folding_constant`): Lorry (625,739 / 790,765;
 skipping a run needs a counter built at run time) and Malbolge (a constant
 half costs what random does, 15,260 at n=12; from n=16 every table fills the
-59,049-word store). Chicken, oBrainfuck, ROTfuck, B-tapemark (301,562 / 578,826), Circlefuck (33,824 /
+59,049-word store). Fish and Befunge steer a constant half or quarter to one
+cell (quarter 8,364 / 11,049; 1,280 / 1,545 at Befunge's n=13 cap). Chicken,
+oBrainfuck, ROTfuck, B-tapemark (301,562 / 578,826), Circlefuck (33,824 /
 66,552), artppeice (133,361 / 264,095), moar cheese :3 (66,026 / 131,496), EGL
-(50,440 / 99,837), bit~ (90,558 / 180,582), Globe (12,301 / 19,728), Fish
-(5,618 / 11,049) and Befunge (934 / 1,545 at its n=13 cap)
-fold a leading half but not a quarter. Race a fold on tables with a constant half or
+(50,440 / 99,837), bit~ (90,558 / 180,582) and Globe (12,301 / 19,728)
+fold a leading half but not a quarter; each needs its own quarter design. Race a fold on tables with a constant half or
 quarter, ship it where smaller, and drop the exception.
 
 ## Wiki intake

@@ -390,3 +390,21 @@ def test_packed_header_reserves_a_two_digit_offset() -> None:
             assert (
                 run("Befunge", program, stdin=stdin).unwrap().output.strip() == expected
             )
+
+
+def test_quarter_folds_steer_every_constant_quarter() -> None:
+    from tests.support.evaluation import _evaluate
+
+    for n in (3, 4, 5):
+        quarter = 1 << (n - 2)
+        # Parity keeps every other quarter, and so both halves, live.
+        live = "".join(str(i.bit_count() & 1) for i in range(3 * quarter))
+        for q in range(4):
+            for digit in "01":
+                table = live[: q * quarter] + digit * quarter + live[q * quarter :]
+                ((rest, at, bit),) = boolean._constant_quarters(table, n)
+                program = boolean._quartered(rest, at, bit, n)
+                assert _evaluate("Befunge", program, inputs=n) == table
+    # The race picks it at n=9: 240 cells against the 320-cell lookup.
+    parity = "".join(str(i.bit_count() & 1) for i in range(384))
+    assert "0&2*&+" in befunge("1" * 128 + parity)
