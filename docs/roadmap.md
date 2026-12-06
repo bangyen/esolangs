@@ -5,8 +5,6 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Constant folding exceptions
 
-Befunge folds a constant span only locally (`folding_constant_local`): a
-zero half against random costs 1,545 / 1,545 characters at its n=13 cap.
 StackFlow, Dimensional, Turing Code and A Painter Ant keep native folds (a
 zero half 0.50-0.65x random). SLOW ACV MAMMALIAN races either constant half
 and each constant quarter (3,374,706 and 6,229,008 / 6,522,496 at the
@@ -15,8 +13,8 @@ skipping a run needs a counter built at run time) and Malbolge (a constant
 half costs what random does, 15,260 at n=12; from n=16 every table fills the
 59,049-word store). Chicken, oBrainfuck, ROTfuck, B-tapemark (301,562 / 578,826), Circlefuck (33,824 /
 66,552), artppeice (133,361 / 264,095), moar cheese :3 (66,026 / 131,496), EGL
-(50,440 / 99,837), bit~ (90,558 / 180,582), Globe (12,301 / 19,728) and Fish
-(5,618 / 11,049)
+(50,440 / 99,837), bit~ (90,558 / 180,582), Globe (12,301 / 19,728), Fish
+(5,618 / 11,049) and Befunge (934 / 1,545 at its n=13 cap)
 fold a leading half but not a quarter. Race a fold on tables with a constant half or
 quarter, ship it where smaller, and drop the exception.
 

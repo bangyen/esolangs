@@ -38,9 +38,6 @@ nibble_to_packed_index = { tables = [{ arity = 8, rule = "parity" }, { arity = 9
 "1101001101101101" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26, "8" = 26, "9" = 26, "10" = 26, "11" = 26, "12" = 26, "13" = 26, "14" = 26, "15" = 26 }, source_units = 31 }
 "11111110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 25 }
 
-[catalogue]
-folding_constant_local = "input_weights"  # one projected table cell
-
 [ablations]
 archive_refs = [
     "sqrt_width_layout",
@@ -114,9 +111,14 @@ corpus = "esolangs.languages.befunge.tests.resource_witnesses:resource_corpus"
 # Natural projections or one-row nibbles through eight, then six-bit decode.
 # k>=3: factor9 + index(4k-11) + tail12 + ignored2(n-k).
 # k=2 needs a zero index; a natural projection costs 2n+23.
+# A constant half folds from n=9 (a nibble row is too small to beat):
+# flag, swap, n-1 reads, the X literal twice, then the six-bit decode, its
+# header snaking over two 80-cell rows through n=10 and three after; the
+# most is a high constant half over an all-essential live half.
 cases = [
     { through = 8, expression = "max(2n+23,4n+10)" },
-    { expression = "5n+67" },
+    { through = 10, expression = "5n+94" },
+    { expression = "5n+108" },
 ]
 exact = true
 arities = [2, 3, 9, 11]
