@@ -1,8 +1,9 @@
 """Bifunge walks a grid of 2x2 bit commands with a bit stack.
 
-Source lines come in pairs with two ASCII characters per command across
-each pair. Odd characters encode 1. The IP starts at the top left heading
-right. Unwritten cells are NOPs with no wrapping. An empty stack pops 0.
+Syntax and execution:
+    Source lines come in pairs with two ASCII characters per command across
+    each pair. Odd characters encode 1. The IP starts at the top left heading
+    right. Unwritten cells are NOPs with no wrapping. An empty stack pops 0.
 
 Input/output:
     Bytes map to Latin-1 code points, MSB first. EOF raises. A partial

@@ -1,11 +1,12 @@
 """Interpreter for Bitwise Cyclic Tag.
 
-A program is a bitstring executed cyclically over a data-bitstring extensible
-to the right.  ``0`` deletes the leftmost data-bit; ``1x`` is a composite pair
-appending ``x`` to the right end when that leftmost bit is 1, deleting nothing.
-Execution starts at the leftmost program-bit and halts when the data-string
-empties; an initially empty program or data-string halts at once, per the
-wiki's first sentence.  No parsed operation is invalid (no HaltError).
+Syntax and execution:
+    A program is a bitstring executed cyclically over a data-bitstring extensible
+    to the right.  ``0`` deletes the leftmost data-bit; ``1x`` is a composite pair
+    appending ``x`` to the right end when that leftmost bit is 1, deleting nothing.
+    Execution starts at the leftmost program-bit and halts when the data-string
+    empties; an initially empty program or data-string halts at once, per the
+    wiki's first sentence.  No parsed operation is invalid (no HaltError).
 
 Input/output:
     Nothing is read; the bit the last ``0`` consumes prints at the end, if any.

@@ -1,8 +1,11 @@
 """Interpreter for Nope.
 
-Every source, including empty source, prints exactly "Nope." and halts.
-No parsing or input is performed; no newline is appended.  No error arises
-under the constant-language semantics.
+Execution:
+    Every source, including empty source, prints exactly "Nope." and halts.
+    No parsing is performed, and no source can cause an interpreter error.
+
+Input/output:
+    No input is read. The output has no trailing newline.
 """
 
 from collections.abc import Mapping

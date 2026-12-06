@@ -1,15 +1,16 @@
 """Interpreter for SendStuff.
 
-A program is a graph of nodes, each a command and a constant parameter.
-A node that receives a number runs its command and sends every result, in
-order, to every target, in order; a send runs to completion before the
-next (Zzo38 on the talk page: ``>start(>(Add 1 >start) >(Add 2 >start))``
-never reaches ``Add 2``).  The root sends 0 to the top level's ``>``
-items.  ``>`` makes a child the parent's target, ``<`` the parent the
-child's, ``|`` neither; ``>name``/``<name`` add the same edge to a node
-already named.  A node's ``<`` targets come before its ``>`` ones, each
-in source order.  The only branch is a command sending nothing: Subtract
-below 0, a zero divisor, Input at EOF.
+Syntax and execution:
+    A program is a graph of nodes, each a command and a constant parameter.
+    A node that receives a number runs its command and sends every result, in
+    order, to every target, in order; a send runs to completion before the
+    next (Zzo38 on the talk page: ``>start(>(Add 1 >start) >(Add 2 >start))``
+    never reaches ``Add 2``).  The root sends 0 to the top level's ``>``
+    items.  ``>`` makes a child the parent's target, ``<`` the parent the
+    child's, ``|`` neither; ``>name``/``<name`` add the same edge to a node
+    already named.  A node's ``<`` targets come before its ``>`` ones, each
+    in source order.  The only branch is a command sending nothing: Subtract
+    below 0, a zero divisor, Input at EOF.
 
 Input/output:
     Input reads a character and InputNumber a whitespace-separated decimal;

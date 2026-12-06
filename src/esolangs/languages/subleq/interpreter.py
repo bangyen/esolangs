@@ -1,15 +1,16 @@
 """Subleq, the one-instruction computer, with unbounded integer cells.
 
-Memory is a list of integers and is also the program.  The three cells
-``A B C`` at ``pc`` mean: ``mem[B] -= mem[A]``, then jump to ``C`` if the
-result is not positive, else fall through to ``pc + 3``.  The byte-I/O
-dialect reads a byte into ``B`` for ``-1 B C`` and prints ``mem[A]`` for
-``A -1 C``, falling through after either.
+Syntax and execution:
+    Memory is a list of integers and is also the program.  The three cells
+    ``A B C`` at ``pc`` mean: ``mem[B] -= mem[A]``, then jump to ``C`` if the
+    result is not positive, else fall through to ``pc + 3``.  The byte-I/O
+    dialect reads a byte into ``B`` for ``-1 B C`` and prints ``mem[A]`` for
+    ``A -1 C``, falling through after either.
 
-Negative jumps halt; reads beyond loaded memory yield zero. A jump at or past
-the end of memory halts; writes past the end grow memory and reads do not, so
-only written cells move that end. Writes are effects so a packed table is not
-copied at every arithmetic instruction.
+    Negative jumps halt; reads beyond loaded memory yield zero. A jump at or past
+    the end of memory halts; writes past the end grow memory and reads do not, so
+    only written cells move that end. Writes are effects so a packed table is not
+    copied at every arithmetic instruction.
 
 Input/output:
     Byte I/O as above; EOF on a read raises.

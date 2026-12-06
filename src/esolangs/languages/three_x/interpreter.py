@@ -1,10 +1,11 @@
 """Interpreter for 3x.
 
-A stack language over exact rationals.  ``3`` pushes 3, ``x`` replaces
-``a, b, c`` (c on top) with ``(c-b)/a``, ``?`` reads a rational, ``!``
-pops and prints (integer when whole), ``v`` stores the top under a popped
-key, ``^`` pushes a key's value (3 if unset), ``#`` swaps, ``(``/``)``
-loop while the top is nonzero, ``[`` prints the literal up to ``]``.
+Syntax and execution:
+    A stack language over exact rationals.  ``3`` pushes 3, ``x`` replaces
+    ``a, b, c`` (c on top) with ``(c-b)/a``, ``?`` reads a rational, ``!``
+    pops and prints (integer when whole), ``v`` stores the top under a popped
+    key, ``^`` pushes a key's value (3 if unset), ``#`` swaps, ``(``/``)``
+    loop while the top is nonzero, ``[`` prints the literal up to ``]``.
 
 Input/output:
     Input numbers are whitespace-delimited integer or fraction tokens; the

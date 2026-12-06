@@ -1,13 +1,14 @@
 """Interpreter for ROTfuck.
 
-Brainfuck whose program rotates: every executed command turns all
-non-comment characters one step around ``+-><,.[]``.  A comment is passed
-over without rotating: only executed commands advance the rotation.
-Tape as plain Brainfuck: 8-bit.  The rotation count is tracked and the
-effective character derived, not the text rewritten.  Brackets seek their
-partner in the program as it stands, then the program rotates; a jump, ``[``
-or ``]``, resumes at the instruction after the partner (partner + 1).
-Unbalanced sources are legal.
+Syntax and execution:
+    Brainfuck whose program rotates: every executed command turns all
+    non-comment characters one step around ``+-><,.[]``.  A comment is passed
+    over without rotating: only executed commands advance the rotation.
+    Tape as plain Brainfuck: 8-bit.  The rotation count is tracked and the
+    effective character derived, not the text rewritten.  Brackets seek their
+    partner in the program as it stands, then the program rotates; a jump, ``[``
+    or ``]``, resumes at the instruction after the partner (partner + 1).
+    Unbalanced sources are legal.
 
 Errors:
     InputExhaustedError: ``,`` at EOF.

@@ -1,9 +1,10 @@
 r"""Interpreter for Circlefuck.
 
-The tape is the program: cells wrap, ``+``/``-`` adjust, ``,`` reads,
-``.`` prints, ``[``/``]`` jump to matching brackets, ``@`` halts,
-``{``/``}`` insert and remove cells.  An unmatched taken bracket suspends
-forever.
+Syntax and execution:
+    The tape is the program: cells wrap, ``+``/``-`` adjust, ``,`` reads,
+    ``.`` prints, ``[``/``]`` jump to matching brackets, ``@`` halts,
+    ``{``/``}`` insert and remove cells.  An unmatched taken bracket suspends
+    forever.
 
 Input/output:
     ``,`` reads one byte; at EOF it is a no-op.

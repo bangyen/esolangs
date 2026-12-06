@@ -1,10 +1,11 @@
 """Interpreter for REFRACTRAN.
 
-The first whitespace-delimited token is the positive initial integer; remaining
-tokens are positive fractions. Forward search multiplies by the current
-fraction, reverse search divides by it. An integral result replaces the value
-and reverses the search; otherwise the search continues unchanged. Moving
-past either end halts. For example, ``2 3/2`` halts at 3, printed as ``11``.
+Syntax and execution:
+    The first whitespace-delimited token is the positive initial integer; remaining
+    tokens are positive fractions. Forward search multiplies by the current
+    fraction, reverse search divides by it. An integral result replaces the value
+    and reverses the search; otherwise the search continues unchanged. Moving
+    past either end halts. For example, ``2 3/2`` halts at 3, printed as ``11``.
 
 Input/output:
     No input is read. The final integer is dumped in binary without a prefix.

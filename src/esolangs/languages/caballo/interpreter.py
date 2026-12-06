@@ -1,19 +1,20 @@
 """Interpreter for Caballo.
 
-The data is a mapping from stacks of naturals to integer weights, starting
-with the input stack at weight 1.  ``p`` pops, ``q`` pushes 0, ``i`` and
-``d`` step the top (a ``d`` below zero drops that stack), ``1`` does
-nothing, ``2``-``9`` swap the top with that element; each sums the weights
-of every stack it maps to one result.  ``(x+y+...)`` runs each branch on a
-copy and adds the results; ``[x]`` is ``(1+x[x])``, so it adds ``x``
-applied 0, 1, 2, ... times until the mapping empties; ``0`` empties it and
-``-`` negates it.  Stacks have endless zeros below, so bottom zeros vanish.
-At the end, negative weights are dropped and one stack is drawn by weight
-and printed; an empty mapping prints nothing.  The wiki's Addition
-``[d2i2](1+di-)p`` maps ``[2,1]`` to ``[3]``.
+Syntax and execution:
+    The data is a mapping from stacks of naturals to integer weights, starting
+    with the input stack at weight 1.  ``p`` pops, ``q`` pushes 0, ``i`` and
+    ``d`` step the top (a ``d`` below zero drops that stack), ``1`` does
+    nothing, ``2``-``9`` swap the top with that element; each sums the weights
+    of every stack it maps to one result.  ``(x+y+...)`` runs each branch on a
+    copy and adds the results; ``[x]`` is ``(1+x[x])``, so it adds ``x``
+    applied 0, 1, 2, ... times until the mapping empties; ``0`` empties it and
+    ``-`` negates it.  Stacks have endless zeros below, so bottom zeros vanish.
+    At the end, negative weights are dropped and one stack is drawn by weight
+    and printed; an empty mapping prints nothing.  The wiki's Addition
+    ``[d2i2](1+di-)p`` maps ``[2,1]`` to ``[3]``.
 
-The draw uses the randomness hook, so ``esolangs.run(..., seed=s)`` is
-reproducible.
+    The draw uses the randomness hook, so ``esolangs.run(..., seed=s)`` is
+    reproducible.
 
 Input/output:
     Input is whitespace-delimited naturals, the first on top (the wiki

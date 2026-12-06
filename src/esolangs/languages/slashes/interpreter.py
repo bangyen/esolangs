@@ -1,14 +1,15 @@
 r"""/// (Slashalash): a program that rewrites itself until nothing is left.
 
-The source is consumed from the left.  A plain character is printed, and
-``\x`` prints ``x``.  ``/pattern/replacement/`` is a rule: it is removed,
-then the leftmost ``pattern`` in the rest of the source is replaced by
-``replacement``, again and again until none is left, and reading resumes.
-Inside a rule ``\`` escapes one character too.  The run ends when the
-source is empty.
+Syntax and execution:
+    The source is consumed from the left.  A plain character is printed, and
+    ``\x`` prints ``x``.  ``/pattern/replacement/`` is a rule: it is removed,
+    then the leftmost ``pattern`` in the rest of the source is replaced by
+    ``replacement``, again and again until none is left, and reading resumes.
+    Inside a rule ``\`` escapes one character too.  The run ends when the
+    source is empty.
 
-An incomplete rule halts; an empty pattern diverges.  No stdin is read, so
-EOF does not arise, and no source is invalid, so no ProgramError arises.
+    An incomplete rule halts; an empty pattern diverges.  No stdin is read, so
+    EOF does not arise, and no source is invalid, so no ProgramError arises.
 """
 
 from collections.abc import Mapping

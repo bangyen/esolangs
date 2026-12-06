@@ -1,27 +1,28 @@
 r"""Interpreter for Circuit Diagram.
 
-Wires (``-``, ``|``, ``/``, ``\``) join gates, and the grid runs as a
-cellular automaton: a gate drives its output wiring in the *next*
-generation once every input slot holds a value and one has just
-arrived.  There is no instruction pointer.  Gates (per the wiki): ``a``
-AND, ``A`` NAND, ``o`` OR, ``O`` NOR, ``x`` XOR (exactly one input 1),
-``X`` XNOR, ``~`` NOT (as many wires as it took).  All but ``~`` take two
-inputs from the left and drive one output right.  ``<`` splits a
-multi-wire in half, ``>`` appends its second input to its first, and ``%``
-removes a leading slice.  Numeric and letter expressions label widths;
-``(``, ``)``, and ``t`` source zeroes, ones, and the 32-bit clock.
-A leading ``-`` reads input ("at the beginning of a line", read past
-any indentation) and ``:`` prints the wire to its left.
+Syntax and execution:
+    Wires (``-``, ``|``, ``/``, ``\``) join gates, and the grid runs as a
+    cellular automaton: a gate drives its output wiring in the *next*
+    generation once every input slot holds a value and one has just
+    arrived.  There is no instruction pointer.  Gates (per the wiki): ``a``
+    AND, ``A`` NAND, ``o`` OR, ``O`` NOR, ``x`` XOR (exactly one input 1),
+    ``X`` XNOR, ``~`` NOT (as many wires as it took).  All but ``~`` take two
+    inputs from the left and drive one output right.  ``<`` splits a
+    multi-wire in half, ``>`` appends its second input to its first, and ``%``
+    removes a leading slice.  Numeric and letter expressions label widths;
+    ``(``, ``)``, and ``t`` source zeroes, ones, and the 32-bit clock.
+    A leading ``-`` reads input ("at the beginning of a line", read past
+    any indentation) and ``:`` prints the wire to its left.
 
-A *wiring* is a group of wires connected without passing a gate and
-holds one value (Null, 0, 1, or a tuple).  Wires connect only when they
-point at each other ("connected both ways"), so ``-|`` and ``.|`` are
-non-connections; ``.`` connects to all eight neighbours; ``=`` is a
-crossover that chains (the prime tester's ``.===.``).
+    A *wiring* is a group of wires connected without passing a gate and
+    holds one value (Null, 0, 1, or a tuple).  Wires connect only when they
+    point at each other ("connected both ways"), so ``-|`` and ``.|`` are
+    non-connections; ``.`` connects to all eight neighbours; ``=`` is a
+    crossover that chains (the prime tester's ``.===.``).
 
-Named ``{function ... }`` blocks are removed from the main grid and called
-as atomic custom gates.  Their input rows bind symbolic widths at each call;
-their output ports are concatenated into the call's output multi-wire.
+    Named ``{function ... }`` blocks are removed from the main grid and called
+    as atomic custom gates.  Their input rows bind symbolic widths at each call;
+    their output ports are concatenated into the call's output multi-wire.
 
 Input/output:
     External bits are consecutive 0/1 characters, ignoring whitespace; the

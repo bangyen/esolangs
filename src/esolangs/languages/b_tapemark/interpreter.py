@@ -1,10 +1,11 @@
 """Functional interpreter for B-tapemark.
 
-B-tapemark has two unbounded sparse grids, one direction shared by their
-position markers, and commands that can swap which grid is executing.  Quoted
-comments and the unique direction marker become blank cells when loaded.
+Syntax and execution:
+    B-tapemark has two unbounded sparse grids, one direction shared by their
+    position markers, and commands that can swap which grid is executing.  Quoted
+    comments and the unique direction marker become blank cells when loaded.
 
-Source rows use LF, CRLF or CR; other characters occupy a column.
+    Source rows use LF, CRLF or CR; other characters occupy a column.
 
 Input/output:
     ``-`` on a blank data cell reads one symbol.  Input symbols are

@@ -1,21 +1,23 @@
 """Interpreter for StackFlow.
 
-A program is Markdown: stack definitions and comments separated by blank
-lines.  A stack definition reads::
+Syntax:
+    A program is Markdown: stack definitions and comments separated by blank
+    lines.  A stack definition reads::
 
-    Stack 1
-    -------
+        Stack 1
+        -------
 
-    Initial contents: `A` `B`
+        Initial contents: `A` `B`
 
-    Rules:
+        Rules:
 
-    * `A`: push `A` on 1; push `D` on 2; pop 3
-    * `B`: halt
+        * `A`: push `A` on 1; push `D` on 2; pop 3
+        * `B`: halt
 
-Initial contents run tail first.  Popping a symbol from a stack runs its
-rules: pushes, then the stack to pop next, or halt.  Execution pops stack 1
-first and continues until a halt rule.
+Execution:
+    Initial contents run tail first.  Popping a symbol from a stack runs its
+    rules: pushes, then the stack to pop next, or halt.  Execution pops stack 1
+    first and continues until a halt rule.
 
 Input/output:
     No input.  A stack other than the first that no rule pops is an output

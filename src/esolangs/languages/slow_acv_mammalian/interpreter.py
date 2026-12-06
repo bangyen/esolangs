@@ -1,11 +1,12 @@
 """Interpreter for SLOW ACV MAMMALIAN.
 
-Whitespace-delimited uppercase commands over 23 arrays, a pointer picking the
-current one, and an accumulator.  SEED/CONFLAGRATE operate on all 23 arrays,
-EXCRETE/CONSUME/FISSION/DIGEST on the current one, SPRINT moves the pointer,
-LEAPFROG jumps, ACCEPT reads a byte, PRONOUNCE prints the accumulator as a
-byte.  SPRINT with a too-large ``x`` is a NOP (per the wiki).  Cell
-operations and I/O each accept modulus 255 or 256.
+Syntax and execution:
+    Whitespace-delimited uppercase commands over 23 arrays, a pointer picking the
+    current one, and an accumulator.  SEED/CONFLAGRATE operate on all 23 arrays,
+    EXCRETE/CONSUME/FISSION/DIGEST on the current one, SPRINT moves the pointer,
+    LEAPFROG jumps, ACCEPT reads a byte, PRONOUNCE prints the accumulator as a
+    byte.  SPRINT with a too-large ``x`` is a NOP (per the wiki).  Cell
+    operations and I/O each accept modulus 255 or 256.
 
 Input/output:
     ACCEPT reads one byte; PRONOUNCE writes the accumulator as a byte.

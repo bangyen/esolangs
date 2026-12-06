@@ -1,10 +1,11 @@
 """Interpreter for Clockwise.
 
-A pointer walks clockwise around a square ring, turning a quarter at
-``R`` and at ``!`` when the accumulator is zero; ``?`` turns one quarter
-when the accumulator is nonzero.  ``;`` outputs the accumulator parity
-(seven bits per printed byte), ``.`` reads an input bit, ``S`` zeroes.
-The run halts on returning "to the northwesternmost character".
+Syntax and execution:
+    A pointer walks clockwise around a square ring, turning a quarter at
+    ``R`` and at ``!`` when the accumulator is zero; ``?`` turns one quarter
+    when the accumulator is nonzero.  ``;`` outputs the accumulator parity
+    (seven bits per printed byte), ``.`` reads an input bit, ``S`` zeroes.
+    The run halts on returning "to the northwesternmost character".
 
 Input/output:
     Input characters, all lines kept, form the initial bit queue, read once

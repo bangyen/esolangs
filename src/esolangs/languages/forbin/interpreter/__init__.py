@@ -1,10 +1,11 @@
 """Interpreter for Forbin.
 
-An imperative language whose only datatypes are functions and bits: functions
-with bit arguments and nested definitions, iteration and range for-loops (a
-range loop ``for i:1..0`` doubles as an if-statement), the NOT operator, and
-the ``in``/``out`` builtins that read one bit and write one byte as eight bit
-arguments (most significant first).
+Syntax and execution:
+    An imperative language whose only datatypes are functions and bits: functions
+    with bit arguments and nested definitions, iteration and range for-loops (a
+    range loop ``for i:1..0`` doubles as an if-statement), the NOT operator, and
+    the ``in``/``out`` builtins that read one bit and write one byte as eight bit
+    arguments (most significant first).
 
 Input/output:
     ``in`` reads the next bit and raises at EOF (as the Brainfuck interpreter

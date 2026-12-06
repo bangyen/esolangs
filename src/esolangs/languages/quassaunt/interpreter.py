@@ -1,14 +1,15 @@
 """Interpreter for Quassaunt.
 
-Every value is a string or a set of strings and sets, on one stack in
-reverse Polish notation.  A word is ``@@text`` (push the string) or a
-``%%`` command; whitespace separates words, but code run by
-``%%Evaluate`` and the two ``%%If`` commands is split on ``?`` instead.
-Variables hold sets: a name in square brackets is global, any other is
-local to the evaluation that stores it.  ``%%Ifpropersubset`` and
-``%%Ifdisjoint`` are the only branches; recursion through stored code is
-the only loop.  The wiki's Hello world examples and Truth-machine run as
-stated.
+Syntax and execution:
+    Every value is a string or a set of strings and sets, on one stack in
+    reverse Polish notation.  A word is ``@@text`` (push the string) or a
+    ``%%`` command; whitespace separates words, but code run by
+    ``%%Evaluate`` and the two ``%%If`` commands is split on ``?`` instead.
+    Variables hold sets: a name in square brackets is global, any other is
+    local to the evaluation that stores it.  ``%%Ifpropersubset`` and
+    ``%%Ifdisjoint`` are the only branches; recursion through stored code is
+    the only loop.  The wiki's Hello world examples and Truth-machine run as
+    stated.
 
 Input/output:
     ``%%Inputchar`` reads one character and raises at EOF.

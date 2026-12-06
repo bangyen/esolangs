@@ -1,34 +1,35 @@
 r"""INTERCAL-72 with the C-INTERCAL extensions: a language built to be unlike any.
 
-A program is a list of statements, run top to bottom.  Each opens with ``DO``
-or ``PLEASE`` (one fifth to one third must say ``PLEASE``, else E079 or
-E099), optionally after a ``(label)``, and may add ``NOT`` (start abstained)
-and ``%n`` (run with n% chance), and end ``ONCE`` or ``AGAIN``.
+Syntax and execution:
+    A program is a list of statements, run top to bottom.  Each opens with ``DO``
+    or ``PLEASE`` (one fifth to one third must say ``PLEASE``, else E079 or
+    E099), optionally after a ``(label)``, and may add ``NOT`` (start abstained)
+    and ``%n`` (run with n% chance), and end ``ONCE`` or ``AGAIN``.
 
-- Values are 16-bit onespot ``.1`` and 32-bit twospot ``:1`` scalars, and
-  tail ``,1`` and hybrid ``;1`` arrays, dimensioned ``,1 <- #3 BY #4`` and
-  indexed ``,1 SUB #2 #1``.  Constants are ``#n``, 0-65535.
-- The operators are mingle ``$`` (interleave two 16-bit values' bits),
-  select ``~`` (keep the left's bits where the right has ones, packed
-  right), and unary ``&`` ``V`` ``?`` (and, or, xor of each bit with its
-  neighbour, rotating).  Sparks ``'`` and rabbit-ears ``"`` group.
-- ``.1 <- expr`` assigns.  ``(n) NEXT`` calls label n, pushing a return;
-  ``RESUME #k`` returns k levels up, ``FORGET #k`` drops k returns without
-  going anywhere.  ``COME FROM (n)``
-  takes control whenever label n finishes.  ``ABSTAIN FROM`` and
-  ``REINSTATE`` switch statements off and on by label or by gerund
-  (``CALCULATING``); ``STASH``/``RETRIEVE`` save and restore variables,
-  ``IGNORE``/``REMEMBER`` make them read-only.  ``GIVE UP`` halts.
-- ``WRITE IN`` reads numbers spelt as digit words (``ONE TWO``); ``READ
-  OUT`` prints them in Roman numerals.  An array reads and writes the
-  Turing Tape: characters as differences, bits reversed.
+    - Values are 16-bit onespot ``.1`` and 32-bit twospot ``:1`` scalars, and
+      tail ``,1`` and hybrid ``;1`` arrays, dimensioned ``,1 <- #3 BY #4`` and
+      indexed ``,1 SUB #2 #1``.  Constants are ``#n``, 0-65535.
+    - The operators are mingle ``$`` (interleave two 16-bit values' bits),
+      select ``~`` (keep the left's bits where the right has ones, packed
+      right), and unary ``&`` ``V`` ``?`` (and, or, xor of each bit with its
+      neighbour, rotating).  Sparks ``'`` and rabbit-ears ``"`` group.
+    - ``.1 <- expr`` assigns.  ``(n) NEXT`` calls label n, pushing a return;
+      ``RESUME #k`` returns k levels up, ``FORGET #k`` drops k returns without
+      going anywhere.  ``COME FROM (n)``
+      takes control whenever label n finishes.  ``ABSTAIN FROM`` and
+      ``REINSTATE`` switch statements off and on by label or by gerund
+      (``CALCULATING``); ``STASH``/``RETRIEVE`` save and restore variables,
+      ``IGNORE``/``REMEMBER`` make them read-only.  ``GIVE UP`` halts.
+    - ``WRITE IN`` reads numbers spelt as digit words (``ONE TWO``); ``READ
+      OUT`` prints them in Roman numerals.  An array reads and writes the
+      Turing Tape: characters as differences, bits reversed.
 
-Also here: computed ``ABSTAIN``, ``COME FROM`` by expression and gerund,
-``NEXT FROM`` and ``TRY AGAIN``.  Not implemented: the system library,
-threads, backtracking, ``CREATE``, operand overloading, ``PIN``, CLC-INTERCAL
-I/O and wimpmode.
+    Also here: computed ``ABSTAIN``, ``COME FROM`` by expression and gerund,
+    ``NEXT FROM`` and ``TRY AGAIN``.  Not implemented: the system library,
+    threads, backtracking, ``CREATE``, operand overloading, ``PIN``, CLC-INTERCAL
+    I/O and wimpmode.
 
-A ``%n`` draws at random; ``esolangs.run(..., seed=s)`` fixes the draw.
+    A ``%n`` draws at random; ``esolangs.run(..., seed=s)`` fixes the draw.
 
 Input/output:
     Numeric ``WRITE IN`` at EOF raises; Turing Tape input stores 256 at EOF.

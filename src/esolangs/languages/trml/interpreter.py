@@ -1,8 +1,14 @@
 """Run Trml's semicolon-delimited term declarations and rewrite rules.
 
-The text after `$` is the object program. Steps replace the leftmost
-matching span, using declaration order to break a rule tie. The final
-text is written once when no rule matches. Trml reads no stdin.
+Syntax:
+    The text after `$` is the object program.
+
+Execution:
+    Steps replace the leftmost matching span, using declaration order to
+    break a rule tie.
+
+Input/output:
+    The final text is written once when no rule matches. Trml reads no stdin.
 
 Decisions:
     A metavariable matches a nonempty declared term. If a split is

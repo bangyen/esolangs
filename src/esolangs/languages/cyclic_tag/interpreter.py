@@ -1,10 +1,11 @@
 """Cyclic tag interpreter.
 
-Source is ``p0;p1;...;pk,queue``: bit-string productions, a comma, then the
-initial bit queue.  Whitespace is ignored and productions may be empty.  Each
-step deletes the queue's first bit and, if it was 1, appends the current
-production; either way the next production comes up.  The queue running dry
-halts the machine, which then prints the last deleted bit.
+Syntax and execution:
+    Source is ``p0;p1;...;pk,queue``: bit-string productions, a comma, then the
+    initial bit queue.  Whitespace is ignored and productions may be empty.  Each
+    step deletes the queue's first bit and, if it was 1, appends the current
+    production; either way the next production comes up.  The queue running dry
+    halts the machine, which then prints the last deleted bit.
 
 Input/output:
     No stdin is read.  The output is the last deleted bit.

@@ -1,23 +1,24 @@
 """Interpreter for FRACTRAN.
 
-John Conway's 1987 language: a program is an ordered list of positive
-fractions and a starting value.  A step multiplies the value by the first
-fraction that leaves an integer, and the run ends when none does.  The
-value is the whole machine -- no registers, instruction pointer or I/O --
-so data lives in the exponents of its prime factorization.
+Syntax and execution:
+    John Conway's 1987 language: a program is an ordered list of positive
+    fractions and a starting value.  A step multiplies the value by the first
+    fraction that leaves an integer, and the run ends when none does.  The
+    value is the whole machine -- no registers, instruction pointer or I/O --
+    so data lives in the exponents of its prime factorization.
 
-The source is whitespace- or comma-separated tokens: the first is the
-starting value, the rest are the fractions in priority order.  Any may be
-written as a product of prime powers (``2^3*5`` is 40), notation only,
-which lets a generated program spell a value with thousands of digits
-without spelling the digits.  With no output vocabulary, the final
-value *is* the result, and this interpreter prints it. Small-base sources
-retain exact prime exponents and indexed guards; other sources use the literal
-integer scan. Debug values are materialized on request.
+    The source is whitespace- or comma-separated tokens: the first is the
+    starting value, the rest are the fractions in priority order.  Any may be
+    written as a product of prime powers (``2^3*5`` is 40), notation only,
+    which lets a generated program spell a value with thousands of digits
+    without spelling the digits.  With no output vocabulary, the final
+    value *is* the result, and this interpreter prints it. Small-base sources
+    retain exact prime exponents and indexed guards; other sources use the literal
+    integer scan. Debug values are materialized on request.
 
-No operation is invalid once a program parses (every step is a
-multiplication already checked to divide), so no HaltError arises and a value
-no fraction divides is the normal end.
+    No operation is invalid once a program parses (every step is a
+    multiplication already checked to divide), so no HaltError arises and a value
+    no fraction divides is the normal end.
 
 Input/output:
     Nothing is read, so no EOF: a program's inputs are in its starting value.
