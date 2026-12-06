@@ -15,13 +15,13 @@ archive_context = {}
 [ablations.split_prefix_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3751, unit = "chars" }
+source = { value = 3227, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point: 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
+notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point. The current run guards use 3227 chars at n=8. Before grouping, 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -34,7 +34,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 320
+size = 300
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -43,7 +43,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 13605
+size = 11613
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -65,7 +65,7 @@ execution = 12
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain of index decrements, one per row up to the table's last change, adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1"
+qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1"
 
 [resource_evidence]
 version = 2
@@ -77,7 +77,8 @@ witnesses = "esolangs.languages.lorry.tests.resource_witnesses:resource_tables"
 # 1010...1011 all 2^n-2 chain levels run with an update (17 each), the
 # drain takes the index's last unit (14), the head 10 and the answer
 # move 17.  A change at every index would fold to one input; a longer
-# drain costs 6 a unit against 17 a level.
+# drain costs 6 a unit against 17 a level. A grouped guard of d rows
+# costs at most 3d+4 steps, at most the 7d it replaces.
 cases = [
     { through = 1, expression = "37" },
     { expression = "17*2^n+7+Q" },
@@ -95,7 +96,7 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # n one-bit depots, or with Horner depot 1 and the scratch reaching 2n-1
 # bits together while the multiplied index moves back); the dump flag one
 # bit.  At n = 1 the pointer reaches 2, the tank 5 and the tape three
-# one-bit depots.
+# one-bit depots. Each grouped guard uses at most K units of fuel.
 cases = [
     { through = 1, expression = "15" },
     { expression = "bl(17*2^n+1+P)+bl(R)+bl(K)+V+1" },
@@ -111,7 +112,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # P prefix chars (proof_formulas.py).  With every input read, at most
 # 2^n-2 changes: 1010...1011 puts one on each of 2^n-2 levels (17 each),
 # so the 8-char drain stays, beating a last-index change with one level
-# fewer of updates by one; head 10, answer move 17.  At n = 1, 10 is 44.
+# fewer of updates by one; head 10, answer move 17. A grouped guard
+# replaces 7d characters by 3d+4. At n = 1, 10 is 44.
 cases = [
     { through = 1, expression = "44" },
     { expression = "17*2^n+1+P" },
@@ -124,11 +126,11 @@ unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: P prefix chars" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 46, "1" = 60, "2" = 69, "3" = 83, "4" = 87, "5" = 101, "6" = 110, "7" = 135 }, source_units = 135 }
-"00001100" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 46, "3" = 46, "4" = 72, "5" = 72, "6" = 83, "7" = 83 }, source_units = 90 }
-"00110110" = { commands_by_row = { "0" = 46, "1" = 60, "2" = 86, "3" = 100, "4" = 107, "5" = 138, "6" = 147, "7" = 158 }, source_units = 165 }
-"0110" = { commands_by_row = { "0" = 32, "1" = 63, "2" = 72, "3" = 83 }, source_units = 90 }
-"01101001" = { commands_by_row = { "0" = 46, "1" = 77, "2" = 86, "3" = 103, "4" = 124, "5" = 141, "6" = 150, "7" = 175 }, source_units = 175 }
-"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 95, "2" = 104, "3" = 121, "4" = 142, "5" = 159, "6" = 168, "7" = 199, "8" = 198, "9" = 215, "10" = 224, "11" = 255, "12" = 262, "13" = 293, "14" = 302, "15" = 313 }, source_units = 320 }
-"1101001101101101" = { commands_by_row = { "0" = 81, "1" = 95, "2" = 107, "3" = 138, "4" = 145, "5" = 159, "6" = 185, "7" = 199, "8" = 201, "9" = 232, "10" = 241, "11" = 258, "12" = 279, "13" = 293, "14" = 305, "15" = 330 }, source_units = 330 }
-"11111110" = { commands_by_row = { "0" = 63, "1" = 77, "2" = 86, "3" = 100, "4" = 104, "5" = 118, "6" = 127, "7" = 138 }, source_units = 145 }
+"00000001" = { commands_by_row = { "0" = 50, "1" = 59, "2" = 63, "3" = 72, "4" = 71, "5" = 86, "6" = 90, "7" = 115 }, source_units = 115 }
+"00001100" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 42, "3" = 42, "4" = 68, "5" = 68, "6" = 79, "7" = 79 }, source_units = 86 }
+"00110110" = { commands_by_row = { "0" = 47, "1" = 56, "2" = 83, "3" = 92, "4" = 99, "5" = 131, "6" = 135, "7" = 146 }, source_units = 153 }
+"0110" = { commands_by_row = { "0" = 32, "1" = 64, "2" = 68, "3" = 79 }, source_units = 86 }
+"01101001" = { commands_by_row = { "0" = 46, "1" = 78, "2" = 82, "3" = 99, "4" = 120, "5" = 138, "6" = 142, "7" = 167 }, source_units = 167 }
+"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 96, "2" = 100, "3" = 117, "4" = 138, "5" = 156, "6" = 160, "7" = 192, "8" = 186, "9" = 204, "10" = 208, "11" = 239, "12" = 246, "13" = 278, "14" = 282, "15" = 293 }, source_units = 300 }
+"1101001101101101" = { commands_by_row = { "0" = 82, "1" = 91, "2" = 103, "3" = 134, "4" = 142, "5" = 151, "6" = 178, "7" = 187, "8" = 189, "9" = 221, "10" = 225, "11" = 242, "12" = 264, "13" = 273, "14" = 285, "15" = 310 }, source_units = 310 }
+"11111110" = { commands_by_row = { "0" = 67, "1" = 76, "2" = 80, "3" = 89, "4" = 88, "5" = 103, "6" = 107, "7" = 118 }, source_units = 125 }

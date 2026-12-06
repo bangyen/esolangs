@@ -5,23 +5,24 @@ then ``'>'*k``, ``-``, ``'<'*k`` leaves exactly ``x_k`` in the tank back
 home, and ``[`` enters iff it is 1 with the tank empty again.  The
 essential inputs build the row index in depot 1: Horner doubling (through
 scratch depot ``n+1``) over the leading ones, then one multiply and unary
-weights for the rest.  A nested chain of ``-->-<[`` steps, one per index up to
-the table's last change, decrements the index while it is positive and
-adjusts the answer in depot 2 by ``t[j] - t[j-1]``; depot 1 is then
+weights for the rest. Bounded guards withdraw consecutive unchanged
+rows in one visit, returning home to test the withdrawn units. Each
+change adjusts the answer in depot 2 by ``t[j] - t[j-1]``; depot 1 is then
 drained (unless the chain reached the last index) and the answer moved there.
 
 Size:
-    O(n^2) prefix plus at most 17 chars per row; n=4 parity: 320 chars;
-    n=10 random 1847: 13,605 chars; n=16 zero first half: 397,472 chars
-    against 790,438 random
+    O(n^2) prefix plus at most 17 chars per row; n=4 parity: 300 chars;
+    n=10 random 1847: 11,613 chars; n=16 zero first half: 330,737 chars
+    against 656,711 random
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
     2^(n+1) chars but no loop, each Horner stage 12n+38, so unary wins
-    through n = 7.  At n = 8 random 1847: 3,751 chars against 3,847
-    all-unary and 4,183 all-doubling.  A decision tree refuelling at a
+    through n = 7. At n = 8 random 1847: 3,227 chars.  A decision tree refuelling at a
     staged hub was about 20 times larger.
 """
+
+from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs
@@ -29,9 +30,8 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
 #: From home with an empty tank: add one to depot 1 / depot 2, take one
-#: from depot 2, and test-and-decrement depot 1 (``[`` enters iff it was
-#: positive).  Each returns home with the tank empty.
-_INC1, _INC2, _DEC2, _STEP = "--->+<", "----->>+<<", "---->>-<<+", "-->-<["
+#: from depot 2. Each returns home with the tank empty.
+_INC1, _INC2, _DEC2 = "--->+<", "----->>+<<", "---->>-<<+"
 #: A loop at home emptying depot 1 one unit per pass.
 _DRAIN = "-[-->-<]"
 
@@ -138,6 +138,11 @@ def lorry(truth_table: str) -> str:
     return min(candidates, key=len)
 
 
+def _guard_run(count: int) -> str:
+    """Withdraw up to count index units, then test all of them at home."""
+    return "-->" + "-" * count + "<" + "[" * count
+
+
 def _body(truth_table: str, n: int, essential: list[int]) -> str:
     """Return the index prefix and lookup chain for ``truth_table``."""
     prefix = _prefix(n, essential)
@@ -149,16 +154,24 @@ def _body(truth_table: str, n: int, essential: list[int]) -> str:
             if index >> (len(essential) - 1 - i) & 1:
                 row |= 1 << (n - k)
         t.append(int(truth_table[row]))
-    changes = [j for j in range(1, len(t)) if t[j] != t[j - 1]]
-    last = changes[-1] if changes else 0
-    chain = ""
-    for j in range(last, 0, -1):
-        step = t[j] - t[j - 1]
-        chain = _STEP + (_INC2 if step > 0 else _DEC2 if step < 0 else "") + chain + "]"
+    changes = [0, *(j for j in range(1, len(t)) if t[j] != t[j - 1])]
+    last = changes[-1]
+    # The guard peaks at count + 1 before returning home. Cap it by the
+    # smaller of the unary prefix's largest arm and Horner's return.
+    limit = min((1 << (n - 1)) + 1, 2 * n + 3)
+    chunk = _guard_run(limit)
+    chain = []
+    for before, after in pairwise(changes):
+        groups, tail = divmod(after - before, limit)
+        chain.append(chunk * groups)
+        if tail:
+            chain.append(_guard_run(tail))
+        chain.append(_INC2 if t[after] else _DEC2)
+    chain.append("]" * last)
     head = _INC2 if t[0] else ""
     # A chain reaching the last index leaves the index at 0 already.
     drain = "" if last == len(t) - 1 else _DRAIN
-    return prefix + head + chain + drain + _test(2) + "[" + _INC1 + "]"
+    return prefix + head + "".join(chain) + drain + _test(2) + "[" + _INC1 + "]"
 
 
 def lorry_request(request: GenerationRequest) -> Program:
