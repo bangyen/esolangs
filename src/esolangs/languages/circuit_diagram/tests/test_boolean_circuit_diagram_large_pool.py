@@ -168,7 +168,7 @@ def test_address_matrix_wins_when_folds_decline(monkeypatch) -> None:
         AddressMatrix,
     )
 
-    assert code == AddressMatrix(table, list(range(8)), 8).render()
+    assert code == AddressMatrix(table, list(range(8)), 8, extra_row_bit=True).render()
     _execute(table, code)
 
 

@@ -36,8 +36,9 @@ with the root gate negated (``A``, ``O``); physical ports retain read order.
 
 Size:
     One pass over the table, fewer than three gates per entry; n=8 and:
-    1,207 chars, n=10 parity: 211 chars, n=10 random 1847: 70,767 chars.
-    Dense witnesses are n=8 dense: 24,125 chars and n=9 dense: 38,456 chars.
+    1,207 chars, n=10 parity: 211 chars, n=10 random 1847: 56,905 chars.
+    Dense witnesses are n=8 dense: 20,140 chars and n=9 dense: 32,013 chars.
+    n=12 random 1847: 170,302 chars.
     Constants use 3(n+1) cells and 2n+3 chars; n=8 zero: 19 chars.
 
 Decisions:

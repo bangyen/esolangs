@@ -114,11 +114,12 @@ its emitted text can be larger than the default's.
 ## Exact default rectangle
 
 At one, two and three inputs the exhaustive maxima are 6, 345 and 1,924
-cells. From four inputs put $R=2^{\lceil n/2\rceil}$ and
-$C=2^{\lfloor n/2\rfloor}$. The exact maximum in cells is
+cells. From four inputs compare $r=\lceil n/2\rceil$ and
+$r=\lceil n/2\rceil+1$. Put $R=2^r$ and $C=2^{n-r}$. The exact maximum
+is the smaller of the two rectangles
 
 $$
-F(n)=(4n+4(R+C)+8)(10n+6C+8).
+F_r(n)=(2n+4(R+C)+5)(9n+5C+9).
 $$
 
 The high input bits select a row and the low bits a column. Each decoder
@@ -132,34 +133,46 @@ entry. Program the less frequent bit, breaking ties in favor of ones. When
 programming zeros, make exactly one cell a NAND to invert the shared XOR.
 The output prints once.
 
-With $m$ essential inputs the first $2n$ rows hold the physical ports.
-Each decoder level owns ten columns; successive row and column leaves
-are four rows apart. Each decoder stage shifts its parent one row above
-its first child, separating the driver from the next gate’s diagonal pins.
-Row taps enter cells from above, column taps from below; the return rail
-is one column to the right of the gate. Crossings use separate channels.
-Each matrix column has six columns of pitch for its
-decoder rail, cell and return. For rightmost programmed column $j$ (zero
-based), the occupied width is $10m+6j+14$ and height is
-$2n+2m+4(R_m+C_m)+8$. The output colon and bottom return attain both.
-These dimensions increase with $m$ and $j$. Constants, projections and
-the parity ladder fit directly. The public race therefore costs at most
-$F(n)$, and $RC=2^n$ makes the size and grid painting linear in the table.
+With $m$ essential inputs the first $n$ rows hold the physical ports.
+Each decoder stage owns nine columns. Its gate output is two columns
+away from the next literal rail, which prevents diagonal joins. Leaves
+stay four rows apart. The decoder shifts its parent one row above its
+first child, separating the driver from the next gate's diagonal pins.
+
+Row taps enter matrix cells from above and column taps from below. A
+matrix column uses five columns of pitch. Its column rail sits one cell
+inward, two columns from the preceding return dots. Row wires cross
+vertical rails through independent channels. For the rightmost programmed
+column $j$, the width is $9m+5j+14$ and the height is
+$n+m+4(R_m+C_m)+5$. The output colon and bottom return attain both.
+The two splits are priced before either is drawn. The second split
+requires at least four essential inputs so both decoders retain an
+address bit. For smaller projections the regular split fits within
+both full-support rectangles. The dimensions increase with essential
+arity at either split, and $R_m C_m=2^m$ keeps emission linear.
+
 The former large H pool cannot beat this rectangle. From nine essential
 inputs even its bottom-right leaf's AND gives dimension floors
 $8n+8+D_m-15$ and $8n+8+D_m-L+9$, where the leaf side $L$ is 584 or 976.
 At $m=9,10$ these exceed the respective matrix dimensions; adding two
 essential inputs doubles the decoder sizes while $D_{m+2}=2D_m+16(m+2)+8$.
-Each extra physical port adds eight to both H floors and two to matrix height.
+Each extra physical port adds eight to both H floors and one to matrix height.
 
-There are $E=2(R_m+C_m)-4$ decoder ANDs and at most $T/2$ cell gates,
-for $T=2^n$. They use at most $2E+T+m+2$ latch bits including the NOTs
-and output. No generation has more than $\max(n+1,R+C)=R+C$ scalar
-signals: the ports and source, then complements and root, then one level
-of each tree, then the shared result. The stop flag adds one bit and no
-clock input is read. Total written bits are at most $T+5(R+C)+n-5$,
-within the workspace contract since $R+C\le T/2$ from four inputs.
-Execution takes at most $\lceil m/2\rceil+4$ commands including quiescence.
+There are $E=2(R_m+C_m)-4$ decoder ANDs and at most $T/2$ cell gates.
+They use at most $2E+T+m+2$ latch bits including the NOTs and output.
+A generation holds at most $\max(n+1,R_m+C_m)$ pulses, and the stop
+flag takes one bit. At four and five inputs the shifted split has at
+most eight and sixteen pulses, respectively: the shorter decoder
+finishes before the larger one. Including latches and the stop flag
+gives 63 and 120 bits. These bounds also cover the regular split and
+smaller projections.
+
+From six inputs, both full-support splits have $R+C\le T/2$ and
+$R+C\ge n+1$. The largest such sum bounds every projection. Total
+written bits are at most $T+5(R+C)+n-5$ using that sum, within the
+existing workspace ceiling. Execution takes at most $r+4$ commands
+including quiescence, at most $\lceil m/2\rceil+5$ for the shifted
+split.
 
 ### Attainment
 
@@ -167,18 +180,16 @@ At four inputs use `0001000001000110`. At five through
 sixteen, the public generator attains the rectangle on the fixed
 `Random(seed).getrandbits(T)` table (MSB first), with seed 2 at five
 and 1847 thereafter. At seventeen and eighteen the tagged table below
-attains 5,395,672 and 13,613,760 cells in the public race. Native execution
-checked every row through nine on these witnesses, then zero and one
-controls at each arity through nineteen. At nineteen the generated rectangle
-occupied 20,365,560 cells.
+attains 3,726,894 and 7,488,611 cells in the public race. The large-arity
+witness uses the same rectangle formula.
 
 For all $n\ge19$, take the least power of two $w$ with $w+\log_2w\ge n$.
 Let $B=T/(2w)$. In the left half concatenate the $w$-bit words $2j+1$
 for $0\le j<B$; in the right half swap the words in each adjacent pair.
 Exchange the last two bits of every word. The tags fit and are distinct;
 the singleton first word depends on every suffix bit. The word identities
-distinguish every prefix bit, and the table is non-affine. Since $C/w$ is
-even ($w<2n$ and $C\ge4n$), the final column sees odd-indexed words in the
+distinguish every prefix bit, and the table is non-affine. For either split $C/w$ is
+even ($w<2n$ and $C\ge4n$), so the final column sees odd-indexed words in the
 left half and even-indexed words in the right. Their final bits differ.
 Either minority polarity therefore uses the full rectangle.
 
@@ -197,7 +208,7 @@ $4J$ gate rows. At least $B-2$ distinct pair nodes cost six further rows
 each; only two pairs can contain the constant word. Complementing the
 table preserves the counts. Since $B\ge4096$ and $2\log_2w+2<B/6$,
 these dimensions exceed $5B$ and $9B$. Thus either fold costs more than
-$45B^2>91T$ (use $B>T/(4n)$). The matrix costs less than $91T$ since
+$45B^2>91T$ (use $B>T/(4n)$). The regular matrix costs less than $91T$ since
 $n\le C/16$, $R\le2C$, and its sides are below $13C$ and $7C$.
 This rules out every smaller competitor.
 

@@ -24,6 +24,9 @@ def select_competing_model(truth_table: str, inputs: int) -> _Layout | AddressMa
 
     used, projected = _essential_table(truth_table, inputs)
     best: _Layout | AddressMatrix = AddressMatrix(projected, used, inputs)
+    if len(used) >= 4:  # Both decoders retain at least one address bit.
+        shifted = AddressMatrix(projected, used, inputs, extra_row_bit=True)
+        best = min(best, shifted, key=_layout_area)
     area = _layout_area(best)
     if len(used) <= 8:
         primitive = _large_pool_layout(

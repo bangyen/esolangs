@@ -68,6 +68,11 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Price the default bounding rectangle, counting rows times maximum width."""
     if n <= 3:
         return {"F": (6, 345, 1924)[n - 1]}
-    columns = 1 << (n // 2)
-    rows = 1 << ((n + 1) // 2)
-    return {"F": (4 * n + 4 * (rows + columns) + 8) * (10 * n + 6 * columns + 8)}
+
+    def rectangle(row_bits: int) -> int:
+        rows = 1 << row_bits
+        columns = 1 << (n - row_bits)
+        return (2 * n + 4 * (rows + columns) + 5) * (9 * n + 5 * columns + 9)
+
+    row_bits = (n + 1) // 2
+    return {"F": min(rectangle(row_bits), rectangle(row_bits + 1))}
