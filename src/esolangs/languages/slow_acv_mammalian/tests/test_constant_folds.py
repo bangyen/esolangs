@@ -119,15 +119,31 @@ def test_constant_quarter_banks_the_live_offsets() -> None:
                 io_modulus=io,
                 leapfrog_resume=("at", "after")[digit],
             )
-    rng = random.Random(1847)
+
+
+@pytest.fixture(scope="module")
+def public_quarter() -> tuple[str, str]:
     span = 1 << 14
+    rng = random.Random(1847)
     table = "0" * span + "".join(rng.choices("01", k=4 * span))[span:]
     source = boolean.slow_acv_mammalian(table)
     assert len(source) == 6229008
-    # The public race picks a quarter only from n=15-16; run it there, on the
-    # constant quarter's ends and live rows in each other quarter (~2 s each).
-    for row in (0, span - 1, span, 2 * span + 7, 4 * span - 1):
-        io = ScriptedIO(f"{row:016b}")
-        run(source, io, cell_modulus=256, io_modulus=255)
-        assert io.getvalue() == table[row]
-        assert io.reads == 16
+    return source, table
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("quarter", "offset"), [(0, 0), (0, -1), (1, 0), (2, 7), (3, -1)]
+)
+def test_public_constant_quarter(
+    quarter: int, offset: int, public_quarter: tuple[str, str]
+) -> None:
+    # The public race picks a quarter only from n=15-16. CI run 47607960331
+    # lost the worker when all five rows shared one coverage test deadline.
+    source, table = public_quarter
+    span = 1 << 14
+    row = quarter * span + offset % span
+    io = ScriptedIO(f"{row:016b}")
+    run(source, io, cell_modulus=256, io_modulus=255)
+    assert io.getvalue() == table[row]
+    assert io.reads == 16
