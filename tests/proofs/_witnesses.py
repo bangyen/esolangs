@@ -507,9 +507,6 @@ _WITNESS_BAND = {
     ("Smallfuck", 15): "medium",  # One dense source-size witness takes 1.4 s.
     ("Smallfuck", 16): "medium",
     ("Smallfuck", 17): "slow",
-    ("Smallfuck", 18): "slow",
-    ("Smallfuck", 19): "slow",
-    ("Smallfuck", 20): "slow",
     ("brainfuck", 15): "medium",
     ("brainfuck", 16): "medium",
     ("brainfuck", 17): "medium",
@@ -524,9 +521,6 @@ _WITNESS_BAND = {
     ("Line", 13): "medium",  # 5.6 s over drawn scanlines.
     ("Line", 14): "medium",  # 11.7 s over drawn scanlines.
     ("Circuit Diagram", 11): "medium",
-    ("Monotonic Boolfuck", 22): "slow",  # 57.69 s for the full scaling corpus.
-    ("Monotonic Boolfuck", 23): "slow",
-    ("Monotonic Boolfuck", 24): "slow",
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "weekly",

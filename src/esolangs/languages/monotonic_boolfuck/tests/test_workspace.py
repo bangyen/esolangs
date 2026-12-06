@@ -10,14 +10,6 @@ from esolangs.languages.monotonic_boolfuck.proof_formulas import workspace_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 
-from .size_certificate import (
-    TWENTY_ONE_SHARED_GROUPS,
-    TWENTY_TWO_SHARED_GROUPS,
-    check_compiled_shared_budgets,
-    check_twenty_one_shared_budget,
-    check_twenty_two_shared_budget,
-)
-
 
 def _measure(source: str, n: int, row: int, bit: str) -> tuple[int, int]:
     stream = ScriptedIO(f"{row:0{n}b}")
@@ -69,49 +61,6 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
         len(source) + n,
         workspace_terms(n, "")["V"],
     )
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize(
-    "n",
-    [
-        13,
-        14,
-        pytest.param(15, marks=pytest.mark.slow),
-        pytest.param(16, marks=pytest.mark.slow),
-        pytest.param(17, marks=pytest.mark.slow),
-        pytest.param(18, marks=pytest.mark.slow),
-        pytest.param(19, marks=pytest.mark.slow),
-        pytest.param(20, marks=pytest.mark.slow),
-        21,
-        pytest.param(22, marks=pytest.mark.slow),
-        pytest.param(23, marks=pytest.mark.slow),
-        pytest.param(24, marks=pytest.mark.slow),
-    ],
-)
-def test_large_input_size_bound(n: int) -> None:
-    from .resource_witnesses import resource_tables
-    from .size_certificate import check_size_bound
-
-    assert len(monotonic_boolfuck(resource_tables(n)[-1])) == check_size_bound(n)
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize(("minimum", "budget"), TWENTY_ONE_SHARED_GROUPS)
-def test_twenty_one_shared_size_bound(minimum: int, budget: int) -> None:
-    check_twenty_one_shared_budget(minimum, budget)
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize(("minimum", "budget"), TWENTY_TWO_SHARED_GROUPS)
-def test_twenty_two_shared_size_bound(minimum: int, budget: int) -> None:
-    check_twenty_two_shared_budget(minimum, budget)
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize("n", [23, 24])
-def test_compiled_shared_size_bound(n: int) -> None:
-    check_compiled_shared_budgets(n)
 
 
 def _shared_size_ceiling(n: int, loss: int) -> int:

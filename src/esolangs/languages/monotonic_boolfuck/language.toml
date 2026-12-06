@@ -161,54 +161,17 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # At height two there are at most six cheap states plus one per
 # ten surplus loss characters. The recurrence certifies shared
 # ceilings 54105 and 107500, below the emitted trees.
-# At n=13..15 the witnesses delay clean indices with 19, 25 and 31
-# cheap defects. Beating them leaves loss at most 132, 174 or 216.
-# Mark nonmaximal h2 tiles and higher pairs of equal parity children.
-# A higher mark spends at least 96, so a coarse width cap suffices.
-# Otherwise every dirty parent has a dirty child. Carry the first
-# clean parent's rank to bound the next second clean rank and
-# deduct repeated dirty references from the remaining defect budget.
-# The refined shared ceilings are 198672, 433218 and 850391.
-# At n=16, beating the 39-defect witness leaves loss at most 272.
-# With 38 defects, each dirty child can occur alongside each parity
-# label twice, plus its incidences in the remaining double pairs.
-# At least floor(a/2) double pairs precede first parity rank a.
-# Capping those repeats gives a shared ceiling of 1733138.
-# At n=17, the 48-defect witness leaves at most 335 loss for an
-# improving tree. Width 40 covers up to 38 defects. Incidence caps
-# and the h2 palette cover 39..47 defects below the emitted tree.
-# At n=18, the 60-defect witness leaves at most 419 loss. Width 49
-# covers up to 47 defects, and incidence caps cover 48..59.
-# At n=19 a 75-defect witness merges to 64 singleton pairs. A
-# higher mark leaves at most 62 marks and caps the tail palettes.
-# Otherwise price 62..74 defects, pruning by remaining band cost.
-# At n=20 a 94-defect witness uses the same merge. Any higher
-# mark above 74 defects is at height three. The repeated-target
-# discount handles this case and no-higher-mark budgets up to 85.
-# The checked defect counts at n=16..20 are 39, 48, 60, 75 and 94.
-# At n=21 the late merge reuses high-ranked labels. It needs 117
-# defects. The tail caps cover higher marks and no-mark budgets
-# through 106, and the grouped recurrence covers 107..116.
-# At n=22 an extra dense split band supports 145 defects. Tail
-# caps cover higher marks and budgets through 132, and the
-# grouped recurrence covers 133..144.
-# At n=23 the 181-defect witness crosses the shared route.
-# The consistent-width recurrence charges each successor against its
-# remaining suffix and covers 166..180 and the surviving marked tails.
-# At n=24 the 224-defect witness switches the clean partner sooner.
-# The last three budgets split by peak width to cap the shared padding.
+# From n=13 the stated bound is the tree ceiling 53T/2-28: the
+# generator keeps the shortest of its routes, so no output exceeds the
+# tree.  Exact maxima past n=12 are not claimed.
 cases = [
     { through = 2, expression = "48n-11" },
     { through = 5, expression = "53T/2-28" },
     { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
-    { through = 15, expression = "53T/2+392-42n" },
-    { through = 20, expression = "53T/2-21-7ceil(48*(5/4)^(n-17))" },
-    { through = 22, expression = "53T/2+3276-196n" },
-    { through = 24, expression = "53T/2+5635-301n" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

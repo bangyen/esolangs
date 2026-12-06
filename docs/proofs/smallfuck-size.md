@@ -59,8 +59,8 @@ a zero (the last-octet offset within a word is fixed on the low index bits).
 Set the leading bit of the first octet, leaving its last pair intact.
 This shifts the two mark counts by one in opposite directions and makes
 the inverse version attain the floor of their mean. Each prefix splits.
-The finite witnesses through nineteen inputs attain the price in the
-public generator.
+The finite witnesses through seventeen inputs attain the price in the
+public generator; past seventeen the ledger states it as an upper bound.
 [Witnesses](../../src/esolangs/languages/smallfuck/tests/formulas.py)
 
 For $n\ge20$, the indexed octets have unequal nonconstant nibbles, and
