@@ -4,7 +4,8 @@ Each three-row block holds reads, counters and painted table cells; each input's
 ``(-...)`` guard runs once when the bit is 1 and walks right by its low weight
 or down three rows per high block, with no branch per level; a symmetric
 table walks one cell a 1 over m + 1 entries ([ablations.symmetric_count]).
-A constant reads into a scratch cell and prints a literal cell.
+A constant reads into a scratch cell and prints a literal cell; a constant
+half of the first input is raced as a guard over the other half's grid.
 
 Size:
     O(T) grid cells.  n=10 parity: 288 chars, n=10 and: 284
@@ -16,7 +17,7 @@ Decisions:
 
 from collections.abc import Sequence
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import input_weights, symmetric_lookup
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -33,20 +34,51 @@ def egl(truth_table: str, width: int | None = None) -> str:
     builds = (projected, symmetric_lookup(projected))
     # A symmetric table walks one cell a 1 over m + 1 entries
     # ([ablations.symmetric_count]).
-    return min(
-        (
-            _grid(*build, width, folded=k == 0)
-            for k, build in enumerate(builds)
-            if build is not None
-        ),
-        key=len,
+    programs = [
+        _grid(*build, width, folded=k == 0)
+        for k, build in enumerate(builds)
+        if build is not None
+    ]
+    programs.extend(
+        _grid(*input_weights(rest, n - 1), width, folded=True, lead=lead)
+        for rest, lead in _constant_halves(truth_table, n)
     )
+    return min(programs, key=len)
+
+
+def _constant_halves(truth_table: str, n: int) -> list[tuple[str, tuple[int, str]]]:
+    """The live half and (side, digit) for each constant half of the first input.
+
+    The flags sit at columns 1 and 2, so the live grid needs four columns.
+    """
+    half = len(truth_table) // 2
+    constant = constant_span_test(truth_table)
+    return [
+        (
+            truth_table[(1 - side) * half : (2 - side) * half],
+            (side, truth_table[side * half]),
+        )
+        for side in range(2 if n >= 3 else 0)
+        if constant(side * half, (side + 1) * half)
+    ]
 
 
 def _grid(
-    weights: Sequence[int], truth_table: str, width: int | None, *, folded: bool = False
+    weights: Sequence[int],
+    truth_table: str,
+    width: int | None,
+    *,
+    folded: bool = False,
+    lead: tuple[int, str] | None = None,
 ) -> str:
-    """Paint three-row blocks, then walk by binary or population-count weights."""
+    """Paint three-row blocks, then walk by binary or population-count weights.
+
+    With ``lead = (side, digit)`` the grid holds only the first input's live
+    half: its bit b sets the counter-row flags (1,1) = 1-b and (1,2) = b; the
+    constant arm reads the rest and prints the digit from (1,0), then the live
+    arm walks.  Walk reads land on read rows and its counters return to 0, so
+    the flags stay clear.
+    """
     size = len(truth_table)
     m = size.bit_length() - 1
     # [ablations.trick_prototype_20261102_folded_rows]: minimize W+5R
@@ -65,13 +97,21 @@ def _grid(
     # An even block count ends in column0, row3R-1: reflection lands at row1.
     pieces.append("_^" if blocks > 1 else "%^<")
     sub = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
+    if lead is not None:
+        side, digit = lead
+        reads = "x" * len(weights) + "v" + "+" * int(digit) + "="
+        pieces.append(f"x{sub}v>+<^(-v>->+<<^)")
+        if side:
+            pieces.append(f"v>>(-<<^{reads}>>)<(-<^")
+        else:
+            pieces.append(f"v>(-<^{reads}>)>(-<<^")
     for weight in weights:
         if not weight:
             pieces.append("x")
             continue
         move = "v" * (3 * (weight // columns)) if weight >= columns else ">" * weight
         pieces.append(f"x{sub}(-{move})")
-    pieces.append("vv=")
+    pieces.append("vv=" if lead is None else "vv=)")
     return _wrap("".join(pieces), width)
 
 
