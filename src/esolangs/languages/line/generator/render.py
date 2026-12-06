@@ -175,6 +175,7 @@ def render(
     compact: bool = True,
     tight: bool = True,
     unit: int = _UNIT,
+    short_runs: bool = False,
 ) -> Canvas:
     """Lay out and rasterize a Line program, returning a :class:`Canvas`.
 
@@ -182,14 +183,16 @@ def render(
     keeps the previous acyclic spacing for balancing's no-growth fallback.
     """
     _check_unit(unit)
-    plan = _Plan()
+    plan = _Plan(short_runs=short_runs)
     if acyclic:
         from .tree_layout import tree_extents
 
         plan.stem = _TREE_GAP if compact else _STEM_LEN
         plan.arm = _TREE_GAP if compact else _BRANCH_SPACING
         plan.tight = compact and tight
-        plan.extents = tree_extents(root, compact=compact, tight=tight)
+        plan.extents = tree_extents(
+            root, compact=compact, tight=tight, short_runs=short_runs
+        )
         plan.tree = set(plan.extents)
     occupied: set[tuple[int, int]] = set()
     cursor = _Cursor(0, 0, start_heading, occupied=occupied)

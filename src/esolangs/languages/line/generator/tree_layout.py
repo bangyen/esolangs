@@ -35,7 +35,7 @@ def _arm_points(
 
 
 def tree_extents(
-    root: Node, *, compact: bool = True, tight: bool = True
+    root: Node, *, compact: bool = True, tight: bool = True, short_runs: bool = False
 ) -> dict[int, Extent]:
     """Return every subtree's exact bounding box in one postorder pass."""
     extents: dict[int, Extent] = {}
@@ -63,10 +63,18 @@ def tree_extents(
         runs[id(node)] = tail, count
         points = []
         y = x = 0
-        for (dy, dx), steps in _op_segments(node.op, count):
+        for (dy, dx), steps in _op_segments(node.op, count, short_runs=short_runs):
             y, x = y + dy * steps, x + dx * steps
             points.append((y, x))
-        points.extend((y + dy, x + dx) for dy, dx in _corners(visit(tail.next)))
+        heading = _FORWARD
+        if short_runs and tail.turn_after:
+            turn = _turn_right if tail.turn_after > 0 else _turn_left
+            heading = turn(heading)
+        points.extend(
+            (y + dy, x + dx)
+            for corner in _corners(visit(tail.next))
+            for dy, dx in [_rotate(corner, heading)]
+        )
         return points
 
     def visit(node: Node | None) -> Extent:

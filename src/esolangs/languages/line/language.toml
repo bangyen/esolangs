@@ -17,7 +17,7 @@ admitted = 2026-08-21T23:40:31-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "small loaded trees and projected inline readers preserve totality and physical input order; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback"
+qualification = "small loaded trees and projected inline readers race straight-run lengths and preserve totality and physical input order; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback"
 evidence = "docs/proofs/line-sharing.md"
 
 [generator_sizes]
@@ -48,6 +48,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.short_inline_runs]
+kind = "replay"
+baseline_revision = "a084ad9af2a20bda8f3e21e1fc9fb8f248e489ee"
+witness = { arity = 6, rule = "random", seed = 1847 }
+source = { before = 5896000, after = 3608000, unit = "codels" }
+budget = 45
+band = "medium"
+rows = [0, 1, 21, 63]
+scale = 1
+audited = 2026-12-06
+construction = "esolangs.languages.line.generator:line_request"
+notes = "Reuse the inline graph. A layout flag shortens straight leads and tails, preserving read leads, kink legs and fork clearances. Trailing drains turn after the spare-cell move. Race both plans and the complete fold by area. The n=10..12 seed-1847 tables save 38.38%, 38.33%, and 38.31%, with every row checked through pixel extraction."
 
 [interpreter_ablations]
 archive_refs = [
@@ -87,7 +100,7 @@ construction = "esolangs.languages.line.generator:line_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 23976000
+size = 14740800
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -100,10 +113,10 @@ witnesses = "esolangs.languages.line.tests.resource_witnesses:resource_tables"
 [resource_evidence.execution]
 # Folds have at most n-1 joins because root edges are first arrivals.
 # Parity on 10...0 takes every later join and prints 1. Its two-stem
-# fold fits in 14 by 32(n+1)+16 layout units. The unpadded inline
-# spans start at W >= 14, H >= 8 after one fork, then satisfy
-# W_new >= 2H+2, H_new >= W. Inline is larger at n=6,7 and
-# quadruples its area lower bound every two levels.
+# fold fits in 14 by 32(n+1)+16 layout units. The short inline
+# parity boxes start at (h,w)=(42,54),(54,84) for n=6,7 (see
+# line-sharing.md). They grow by (h,w) -> (w,2h), so the
+# inline stays larger as the fold height grows linearly.
 cases = [
     { through = 5, expression = "5n" },
     { expression = "3n+3" },
@@ -133,7 +146,7 @@ exact = true
 arities = [6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 6
 unit = "pixels"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit} from n={first}: {formula}", formula = "5896000, 12756800, 23976000, 50190400 at n=6..9, then 400(960·2^⌊(n−10)/2⌋−2)(272·2^⌊(n−9)/2⌋−2)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit} from n={first}: {formula}", formula = "3608000, 7304000, 14740800, 29659200 at n=6..9, then 400(448·2^⌊(n−10)/2⌋−2)(336·2^⌊(n−9)/2⌋−2)" }
 
 [semantic_evidence]
 version = 1
