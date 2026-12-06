@@ -10,7 +10,12 @@ from esolangs.languages.monotonic_boolfuck.proof_formulas import workspace_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 
-from .size_certificate import TWENTY_ONE_SHARED_GROUPS, check_twenty_one_shared_budget
+from .size_certificate import (
+    TWENTY_ONE_SHARED_GROUPS,
+    TWENTY_TWO_SHARED_GROUPS,
+    check_twenty_one_shared_budget,
+    check_twenty_two_shared_budget,
+)
 
 
 def _measure(source: str, n: int, row: int, bit: str) -> tuple[int, int]:
@@ -78,6 +83,7 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
         pytest.param(19, marks=pytest.mark.slow),
         pytest.param(20, marks=pytest.mark.slow),
         21,
+        pytest.param(22, marks=pytest.mark.slow),
     ],
 )
 def test_large_input_size_bound(n: int) -> None:
@@ -91,6 +97,12 @@ def test_large_input_size_bound(n: int) -> None:
 @pytest.mark.parametrize(("minimum", "budget"), TWENTY_ONE_SHARED_GROUPS)
 def test_twenty_one_shared_size_bound(minimum: int, budget: int) -> None:
     check_twenty_one_shared_budget(minimum, budget)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("minimum", "budget"), TWENTY_TWO_SHARED_GROUPS)
+def test_twenty_two_shared_size_bound(minimum: int, budget: int) -> None:
+    check_twenty_two_shared_budget(minimum, budget)
 
 
 def _shared_size_ceiling(n: int, loss: int) -> int:

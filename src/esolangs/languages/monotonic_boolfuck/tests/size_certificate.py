@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- through twenty-one-input witnesses."""
+"""Price shared routes above the thirteen- through twenty-two-input witnesses."""
 
 from functools import cache
 from itertools import pairwise
@@ -32,6 +32,10 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
+    if n == 22:
+        _check_twenty_two_tail_caps(loss, source)
+        return source
+
     if n == 21:
         _check_twenty_one_tail_caps(loss, source)
         return source
@@ -178,6 +182,55 @@ def check_twenty_one_shared_budget(minimum: int, budget: int) -> None:
     palette = min(16, 6 + (loss - 7 * minimum) // 10)
     assert (
         _shared_price(21, budget, palette, cap_repeats=True, minimum_price=source + 1)
+        <= source
+    )
+
+
+TWENTY_TWO_SHARED_GROUPS = ((133, 136), (137, 139), (140, 141), (142, 143), (144, 144))
+
+
+def _check_twenty_two_tail_caps(loss: int, source: int) -> None:
+    assert _loose_shared_price(22, 116) < source
+
+    # Above 114 marks, the surplus pays for at most two height-three
+    # skips or one height-four skip, and nothing at a greater height.
+    assert loss - 7 * 115 < min(3 * 89, 89 + 195, 424 - 10 - 7)
+    assert (loss - 89) // 7 == 132
+    for budget in range(115, 133):
+        for marks, height, excess in ((1, 3, 89), (2, 3, 178), (1, 4, 195)):
+            surplus = loss - 7 * budget - excess
+            if surplus < 0:
+                continue
+            palette = min(16, 6 + surplus // 10)
+            h3_cap = (
+                2
+                + (marks if height == 3 else 0)
+                + (budget - marks + 4 * (palette - 2)) // 2
+            )
+            assert (
+                _loose_shared_price(
+                    22, budget + 2, palette, h3_cap, discount_through=21 - height
+                )
+                < source
+            )
+
+    for budget in range(115, 133):
+        palette = min(16, 6 + (loss - 7 * budget) // 10)
+        h3_cap = 2 + (budget + 4 * (palette - 2)) // 2
+        assert (
+            _loose_shared_price(22, budget + 2, palette, h3_cap, discount_through=19)
+            < source
+        )
+
+
+def check_twenty_two_shared_budget(minimum: int, budget: int) -> None:
+    """Price a group beyond the discounted tail caps."""
+    defects = _LATE_PARITY_DEFECTS[22 - 13]
+    loss = 7 * defects - 1
+    source = 53 * (1 << 22) // 2 - 21 - 7 * defects
+    palette = min(16, 6 + (loss - 7 * minimum) // 10)
+    assert (
+        _shared_price(22, budget, palette, cap_repeats=True, minimum_price=source + 1)
         <= source
     )
 
