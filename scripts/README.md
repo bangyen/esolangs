@@ -1,30 +1,87 @@
-# scripts/
+# Development command reference
 
-Development tools. Run them through `just` >= 1.37 (`just help` lists every
-recipe; `just --completions zsh` completes them, also bash and fish); each
-script's `--help` prints its full docstring. `checks/` holds the gate's own
-checks, which `just test` runs for you.
+<a id="scripts"></a>
 
-| Recipe | Script | Use it to |
-| --- | --- | --- |
-| `test`, `test-quick`, `test-mid`, `test-full`, ... | `verify/gate.py` | run the local gate; `--list` names its steps |
-| `new-language`, `check-language`, `bounds`, `finish-language` | `new_language.py` | add and check a language; `bounds` measures worst cases and witnesses |
-| `docs`, `examples` | `docs/generate.py` | regenerate generated doc sections and committed examples |
-| `benchmark` | `benchmark.py` | emit JSON for one generated program: size, steps, answers |
-| `sizes` | `checks/check_generator_sizes.py` | hold every generator to its committed size baseline |
-| `tracediff` | `tracediff.py` | prove an interpreter refactor changes no step |
-| `gendiff` | `gendiff.py` | prove a generator refactor changes no byte |
-| `deadcode` | `deadcode.py` | list generator code no test reaches; name a language to scan one |
-| `mutants PACKAGES --out FILE` | `mutants.py` | seed generator mutants; survivors are untested behaviour |
-| `refresh-ci-timings` | `ci/shard.py` | merge CI timing artifacts |
+Run recipes from the repository root with Just 1.37 or later. See the
+[contributor guide](../docs/CONTRIBUTING.md) for the development workflow.
 
-Weekly CI retains raw generator timing artifacts for manual comparison.
+## Setup and help
 
-CI-only: `ci/release.py` (normalize and smoke a release, print its notes),
-`ci/shard.py` (test sharding).
+| Command | Purpose |
+| --- | --- |
+| `just install-dev` | Install development dependencies and enable repository Git hooks |
+| `just help` | Show the contributor workflow and list recipes |
+| `just --list` | List recipes by group |
+| `just --completions SHELL` | Print completions for a shell such as bash, fish, or zsh |
 
-Not run directly:
+Without Just, set up the environment and hooks directly.
 
-- `verify/`, `docs/` -- the packages behind the commands above.
-- `baselines/` -- triaged results `deadcode` and `mutants` compare against:
-  `deadcode --update` rewrites its baseline.
+```sh
+uv sync --group dev
+git config core.hooksPath .githooks
+```
+
+Run Python tools through `uv run` or activate `.venv`. Most scripts offer
+`--help`.
+
+## Verification
+
+| Command | Purpose |
+| --- | --- |
+| `just test` | Run branch-scoped pre-commit checks, mypy, and pytest |
+| `just test-quick` | Run branch-scoped pre-commit checks and fast tests |
+| `just test-mid` | Run fast and medium tests |
+| `just test-full` | Run whole-tree checks, including slow tests |
+| `just test-py` | Run pytest only, including slow tests |
+| `just test-one NODE...` | Run named tests serially, regardless of band |
+| `just test-costs` | Check the 1 s fast and 5 s medium cost bands serially without coverage |
+
+`just test` invokes `uv run python scripts/verify/gate.py`. Pass `--list` to
+list the steps, including CI-only checks, or `--only "<step>"` to select a
+step. Pass `--quiet` to suppress successful step output. Individual gate
+checks live under `checks/`.
+
+## Language development
+
+| Command | Purpose |
+| --- | --- |
+| `just new-language NAME --category CATEGORY` | Create language stubs. Run `just new-language --help` for categories |
+| `just check-language NAME` | Report missing integration, run targeted checks, and list regenerated files |
+| `just bounds NAME` | Print measured resource bounds and witnesses by arity |
+| `just finish-language NAME` | Regenerate examples, docs, and size baselines, then run the full gate and CI-only checks |
+| `just docs` | Refresh size anchors and generated documentation sections |
+| `just examples [SET]` | Regenerate committed examples, optionally for one set |
+
+The language commands invoke `scripts/new_language.py` subcommands
+`start`, `check`, `bounds`, and `finish`, respectively. Documentation
+and example generation use `scripts/docs/generate.py`.
+
+## Generator and interpreter evidence
+
+| Command | Purpose |
+| --- | --- |
+| `just benchmark LANGUAGE TABLE` | Measure emitted size, commands, and answers for one generated program. Use `--json` for the full report |
+| `just sizes` | Check emitted sizes and step counts against the committed baselines using `checks/check_generator_sizes.py` |
+| `just proofs` | Run the ledger tests and deep proofs |
+| `just tracediff LANGUAGE` | Compare interpreter step traces against another revision |
+| `just gendiff LANGUAGE` | Compare emitted programs against another revision |
+
+Both diff commands default to `main`. Use `--mutant FILE` for a positive
+control and `--speed` to check for regressions. The scripts are
+`scripts/benchmark.py`, `scripts/tracediff.py`, and `scripts/gendiff.py`.
+
+## Maintenance and CI
+
+| Command | Purpose |
+| --- | --- |
+| `just deadcode [LANGUAGE...]` | List generator code the tests do not reach. Supply language names to narrow the scan |
+| `just mutants PACKAGES --out FILE` | Run seeded generator mutations against their tests and record survivors |
+| `just refresh-ci-timings RUN_DIR...` | Merge CI timing artifacts, one run per directory |
+
+`scripts/deadcode.py` and `scripts/mutants.py` compare results against
+`scripts/baselines/`. Use `just deadcode --update` to rewrite the dead-code
+baseline. Weekly CI retains raw generator timings for manual comparison.
+
+In CI, `scripts/ci/shard.py` shards tests and merges timing artifacts.
+`scripts/ci/release.py` normalizes and smoke-tests a release and prints
+its notes.

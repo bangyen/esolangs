@@ -6,9 +6,10 @@ preclude generation. Record rejections in [limitations](limitations.md).
 
 ## Start here
 
-Run `just install-dev` (just >= 1.37), then `just test-quick`. Without
-`just`, run `uv sync --group dev`, `git config core.hooksPath .githooks`
-and `uv run python scripts/verify/gate.py`.
+Use uv and Just 1.37 or later. Run `just install-dev` once, then
+`just test-quick` to check the setup. The
+[Scripts reference](../scripts/README.md) lists recipes and direct
+invocations for contributors without Just.
 
 For an existing language or a small fix, run `just test-quick` while editing
 and `just test` before committing. For a new language, check the
@@ -21,31 +22,24 @@ before changing generated programs.
 
 ## Development
 
-Development requires uv. Use `uv run` or activate `.venv`. Without `just`,
-run the underlying scripts:
-`just test` is `python scripts/verify/gate.py`; language `check` and `finish`
-are subcommands of `scripts/new_language.py`.
-[Scripts reference](../scripts/README.md) maps the other recipes.
+### Verify changes
 
-`just test` is required before committing; `just --list` lists the other
-targets.
+Tests have fast, medium, slow, and weekly bands. Every run retains hard
+hang deadlines. Correctness runs retain all selected witnesses. Use
+`just test-costs` to check the fast and medium cost limits separately.
+The dedicated weekly serial jobs record environment, timings, and completion.
 
-Audit archives and replays pin earlier commits. Use a full Git checkout;
-extend a shallow clone with `git fetch --unshallow`.
+Delete unused helpers or move test-only helpers under `tests/`.
+`tests/tooling/test_file_sizes.py` enforces file and test-count budgets.
 
-Some gate steps run in CI only; `uv run python scripts/verify/gate.py
---list` names them and `--only "<step>"` runs one. Delete unused helpers or
-move test-only helpers under `tests/`. `tests/tooling/test_file_sizes.py`
-enforces the file and test-count budgets.
+### Prepare commits and releases
 
-Tests have scheduling bands: fast (default), medium, slow and weekly. Every
-run retains hard hang deadlines. `just test-costs` checks the existing 1 s
-fast and 5 s medium cost bounds separately, serially and without coverage;
-the dedicated weekly serial cost jobs record environment, timings and completion.
-Correctness runs retain all selected witnesses without cost-band failures.
+Make focused commits with short imperative subjects. Use a full Git
+checkout for audit archives and replays that pin earlier commits. Extend a
+shallow checkout with `git fetch --unshallow`.
 
-Make focused commits with short imperative subjects. CI checks wheels on
-Linux, macOS and Windows, including examples, CLI I/O, PNG execution and
+Run `just test-full` before a release. CI also checks wheels on Linux,
+macOS, and Windows, including examples, CLI I/O, PNG execution, and
 installation with and without the image extra.
 
 ## What makes a candidate worth adding
@@ -79,6 +73,8 @@ independently; generator audits do not remove languages.
 | `scripts/` / `checks/` | development tools / gate checks |
 | `snapshot.json` | collection dates and slow-test durations |
 
+### Language metadata
+
 Each package's `language.toml` owns its data. Aggregators read only their
 section and skip absent files or sections. Resource evidence can name an owned
 `witnesses` provider, a replacement `corpus`, or bounded `sparse` row cases.
@@ -99,6 +95,8 @@ portable format. Declare rows, seed, units, scale and budget. Retirements also
 measure balanced output. Historical `archive_refs` lists
 load unchanged payloads from their group's pinned `archive_revision`; context
 and source citations remain checked.
+
+### Execution path
 
 `Language` records names, interpreter, source shape, optional generator and
 typed I/O contract. `resolve` normalizes names; the catalog selects whole-source
@@ -258,9 +256,8 @@ steps; bound each piece's upside before choosing it.
 
 1. `just new-language "Name" --category <category>` (`--interpreter-only`
    requires fame admission) creates stubs and records
-   `[curation] unassessed = true` in `language.toml`. Use
-   `just new-language --help` for categories. Replace placeholders using the
-   [interpreter conventions](#interpreter-conventions) and
+   `[curation] unassessed = true` in `language.toml`. Replace placeholders using
+   the [interpreter conventions](#interpreter-conventions) and
    [Boolean I/O contract](#the-boolean-io-contract).
 2. Repeat `just check-language "Name"` until no integration is missing.
    It names files and entries: registry, exports, contract, example, width
@@ -279,10 +276,9 @@ steps; bound each piece's upside before choosing it.
    with stated output (schema: `tests/interpreters/test_published_programs.py`).
    Bound potentially looping programs with `ExecutionLimits(max_steps=10_000)` or
    `ExecutionLimits(execution_timeout=5)`.
-3. `just benchmark "Name" TABLE` records source units and commands, not wall
-   time, as JSON. `just bounds "Name"` prints worst steps and
-   written bits and witnesses. “Worst” must be
-   exact; otherwise say “at most”.
+3. Use `just benchmark "Name" TABLE` to measure size and commands for a
+   table and `just bounds "Name"` to collect resource bounds and witnesses.
+   Reserve “worst” for an exact maximum. Use “at most” for an upper bound.
 4. A first implementation (no outside interpreter) gets a blind
    reimplementation: a clean-room interpreter written from the wiki page
    alone, diffed over the generated corpus with live controls. Fix a
