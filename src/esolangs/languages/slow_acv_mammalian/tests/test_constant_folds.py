@@ -1,11 +1,14 @@
 """Native constant-span folds and their emitted sizes."""
 
+import itertools
 import random
 
 import pytest
 
 from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
+from esolangs.languages.slow_acv_mammalian.interpreter import run
+from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import dense
 
 from .test_boolean_slow_acv_mammalian import _check_table
@@ -43,24 +46,43 @@ def test_constant_halves_race_the_positional_bank() -> None:
     assert len(boolean.slow_acv_mammalian(table, cell_modulus=255)) == 351239
 
 
+def _ignoring(table: str, position: int) -> str:
+    """``table`` with an ignored input inserted at ``position``."""
+    n = len(table).bit_length()
+    return "".join(
+        table[
+            (row >> (n - position) << (n - 1 - position))
+            | row % (1 << (n - 1 - position))
+        ]
+        for row in range(1 << n)
+    )
+
+
 @pytest.mark.medium
-def test_constant_quarter_banks_the_live_offsets() -> None:
-    n = 4
-    rng = random.Random(1847)
-    for quarter in range(4):
-        parts = ["".join(rng.choices("01", k=4)) for _ in range(4)]
-        parts[quarter] = str(quarter & 1) * 4
-        table = "".join(parts)
-        live = "".join(part for i, part in enumerate(parts) if i != quarter)
-        fold = (quarter, 48 + (quarter & 1))
-        for cell, io in ((256, 255), (255, 255), (255, 256), (256, 256)):
-            source = (
-                boolean._quarter_256(live, n - 2, fold)
-                if (cell, io) == (256, 255)
-                else compact_chain(
-                    live, n - 2, modulus=cell, io_modulus=io, constant_quarter=fold
-                )
-            )
+def test_constant_half_folds_read_an_ignored_input() -> None:
+    # The fold keys on the physical first input; an ignored one behind it
+    # stays in the remaining table, which both builders must still read.
+    # Position 1 sits between the lead and the next essential input.
+    rest = "".join(random.Random(5).choices("01", k=8))
+    cases = zip(
+        itertools.product("01", (0, 1)), (1, 2, 4, 1), (255, 256, 256, 255), strict=True
+    )
+    for (bit, side), ignored, io in cases:
+        digit = 48 + int(bit)
+        table = _ignoring(bit * 8 + rest if side == 0 else rest + bit * 8, ignored)
+        fold = boolean._constant_half(table, 5)
+        assert fold is not None
+        remaining, half = fold
+        assert half == (side, digit)
+        sources = {
+            256: boolean._positional_256(
+                remaining, 4, io, list(range(4)), constant_half=half
+            ),
+            255: compact_chain(
+                remaining, 4, modulus=255, io_modulus=io, constant_half=half
+            ),
+        }
+        for cell, source in sources.items():
             for resume in ("at", "after"):
                 _check_table(
                     source,
@@ -69,7 +91,43 @@ def test_constant_quarter_banks_the_live_offsets() -> None:
                     io_modulus=io,
                     leapfrog_resume=resume,
                 )
+
+
+@pytest.mark.medium
+def test_constant_quarter_banks_the_live_offsets() -> None:
+    n = 4
+    rng = random.Random(1847)
+    for quarter, digit in itertools.product(range(4), (0, 1)):
+        parts = ["".join(rng.choices("01", k=4)) for _ in range(4)]
+        parts[quarter] = str(digit) * 4
+        table = "".join(parts)
+        live = "".join(part for i, part in enumerate(parts) if i != quarter)
+        fold = (quarter, 48 + digit)
+        for cell, io in ((256, 255), (255, 255), (255, 256), (256, 256)):
+            source = (
+                boolean._quarter_256(live, n - 2, fold)
+                if (cell, io) == (256, 255)
+                else compact_chain(
+                    live, n - 2, modulus=cell, io_modulus=io, constant_quarter=fold
+                )
+            )
+            # Both digits per quarter; one resume each keeps the band's cost.
+            _check_table(
+                source,
+                table,
+                cell_modulus=cell,
+                io_modulus=io,
+                leapfrog_resume=("at", "after")[digit],
+            )
     rng = random.Random(1847)
     span = 1 << 14
     table = "0" * span + "".join(rng.choices("01", k=4 * span))[span:]
-    assert len(boolean.slow_acv_mammalian(table)) == 6229008
+    source = boolean.slow_acv_mammalian(table)
+    assert len(source) == 6229008
+    # The public race picks a quarter only from n=15-16; run it there, on the
+    # constant quarter's ends and live rows in each other quarter (~2 s each).
+    for row in (0, span - 1, span, 2 * span + 7, 4 * span - 1):
+        io = ScriptedIO(f"{row:016b}")
+        run(source, io, cell_modulus=256, io_modulus=255)
+        assert io.getvalue() == table[row]
+        assert io.reads == 16
