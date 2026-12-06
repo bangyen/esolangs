@@ -1,21 +1,18 @@
 """Interpreter for Piet: the program is a picture, and colour changes are the commands.
 
-Spec: https://www.dangermouse.net/esoteric/piet.html.  An image is a grid
-of codels in 18 colours (six hues, three lightnesses) plus white and black.
-Same-coloured neighbours form a block.  Execution starts in the top-left
-block and leaves it along the direction pointer (dp: right, down, left,
-up), picking the far edge's left or right corner by the codel chooser (cc).
-Blocked by black or the image edge, it flips cc, then turns dp, and halts
-after eight failed tries.  White is crossed in a straight slide and runs
-nothing.  A colour outside the 18 standard ones is treated as white.
+Spec: https://www.dangermouse.net/esoteric/piet.html.
 
-Entering a new coloured block runs a command chosen by how far the hue and
-lightness stepped, cyclically, from the old block to the new one.
-``push`` pushes the size of the block left; ``pointer`` turns dp clockwise
-by the popped value and ``switch`` flips cc that many times; ``roll`` pops
-a depth and a count and rotates that many of the values beneath.
+Syntax:
+    An image is a grid
+    of codels in 18 colours (six hues, three lightnesses) plus white and black.
+    Same-coloured neighbours form a block.
 
-Commands:
+    Entering a new coloured block runs a command chosen by how far the hue and
+    lightness stepped, cyclically, from the old block to the new one.
+    ``push`` pushes the size of the block left; ``pointer`` turns dp clockwise
+    by the popped value and ``switch`` flips cc that many times; ``roll`` pops
+    a depth and a count and rotates that many of the values beneath.
+
     push: hue +0, lightness +1
     pop: hue +0, lightness +2
     add: hue +1, lightness +0
@@ -33,6 +30,14 @@ Commands:
     in(char): hue +5, lightness +0
     out(number): hue +5, lightness +1
     out(char): hue +5, lightness +2
+
+Execution:
+    Execution starts in the top-left
+    block and leaves it along the direction pointer (dp: right, down, left,
+    up), picking the far edge's left or right corner by the codel chooser (cc).
+    Blocked by black or the image edge, it flips cc, then turns dp, and halts
+    after eight failed tries.  White is crossed in a straight slide and runs
+    nothing.  A colour outside the 18 standard ones is treated as white.
 
 Input/output:
     Input commands share a cursor: character reads preserve newlines;
