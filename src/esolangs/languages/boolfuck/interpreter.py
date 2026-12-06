@@ -1,17 +1,22 @@
-"""Boolfuck with a two-sided bit tape and little-endian byte I/O.
+"""Interpreter for Boolfuck.
 
-Commands act on the bit under the pointer: ``+`` flips it, ``,`` reads a bit
-into it, ``;`` writes it, ``<`` and ``>`` move the pointer, and ``[ ]`` loop
-while it is 1.  Noncommands are ignored.
+Syntax:
+    ``+`` flips the current bit, ``<`` and ``>`` move the pointer, and ``[ ]``
+    enclose a loop. ``,`` reads a bit and ``;`` writes one. Noncommands are
+    ignored.
+
+Execution:
+    The tape extends in both directions. A loop runs while the current bit
+    is 1.
 
 Input/output:
-    Bits move least-significant first, eight to a byte.  Unicode input is
-    reduced modulo 256, matching the package's byte interfaces.  EOF supplies
-    zero bits, so a read never raises.  A partial output byte is padded with
+    Bits move least-significant first, eight to a byte. Unicode input is
+    reduced modulo 256, matching the package's byte interfaces. EOF supplies
+    zero bits, so a read never raises. A partial output byte is padded with
     zero bits at halt.
 
 Errors:
-    ProgramError: unmatched brackets.
+    ProgramError: Unbalanced brackets.
 """
 
 from collections.abc import Mapping

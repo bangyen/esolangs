@@ -1,18 +1,27 @@
 """Interpreter for Brainfuck.
 
-8-bit wrapping tape growing in both directions, matching-bracket loops.
+Syntax:
+    ``+`` and ``-`` change the current cell. ``<`` and ``>`` move the pointer.
+    ``[ ]`` enclose a loop, ``,`` reads, and ``.`` writes.
+
+Execution:
+    The tape extends in both directions. New cells start at zero and values
+    wrap modulo 256. A loop runs while the current cell is nonzero.
 
 Input/output:
-    ``,`` reads one byte and ``.`` writes one.  ``,`` at EOF raises (the
-    spec leaves EOF undefined), so ``,[.,]`` ends with an error.
+    ``,`` reads an input character and stores its value modulo 256. ``.``
+    writes the character for the current cell. At EOF, ``,`` raises, so
+    ``,[.,]`` ends with an error.
 
 Errors:
     ProgramError: Unbalanced brackets.
     InputExhaustedError: ``,`` at EOF.
 
 Decisions:
-    * ``<`` at the leftmost cell adds a fresh zero cell to its left: the
-      wiki allows cells left of the start ("an interpreter may provide
+    * The spec leaves EOF undefined. This interpreter raises on an
+      exhausted read.
+    * ``<`` at the leftmost cell adds a fresh zero cell to its left. The
+      wiki permits cells left of the start ("an interpreter may provide
       some"), and its primo and KSab Hello Worlds need four and five.
 """
 

@@ -1,29 +1,27 @@
 """Interpreter for Deadfish.
 
-Jonathan Todd Skinner's 1999 language, kept for its fame alone: one
-accumulator and four commands -- ``i`` increments, ``d`` decrements, ``s``
-squares, ``o`` prints the value as a decimal number.  There is no character
-output and no input vocabulary at all, so no boolean generator can exist and
-the registry carries none; ``esolangs list --details`` marks it ``int``.
+Syntax:
+    ``i`` increments the accumulator, ``d`` decrements it, ``s`` squares it,
+    and ``o`` prints it. The optional ``h`` halts. Noncommands are ignored.
 
-After *every* command the accumulator resets to 0 if and only if it equals
-``-1`` or ``256`` -- not "greater than 256", as the C original's own comment
-claims -- so ``iissso`` prints 0 by landing on 256 exactly while
-``diissisdo`` prints 288, 289 sailing past untouched.  The wiki calls those
-cases mandatory, and they are asserted as such.
+Execution:
+    Jonathan Todd Skinner's 1999 language uses one accumulator, starting
+    at 0. After each command, it resets to 0 at exactly -1 or 256.
+    ``iissso`` prints 0 by reaching 256. ``diissisdo`` reaches 289 without
+    resetting, then decrements and prints 288.
 
 Input/output:
-    Nothing is read (no EOF) and no operation can be invalid, so no
-    HaltError arises.
+    There is no input. Each ``o`` writes a decimal number followed by a
+    newline. The registry has no Boolean generator for Deadfish, and
+    ``esolangs list --details`` marks it ``int``.
 
 Decisions:
-    * A character that is not a command is ignored ("anything that is not a
-      command is not accepted", "errors are not acknowledged"), so a program
-      cannot be malformed and no ProgramError is raised, deliberately.
-    * ``h``, which the command table carries as "(optional)", halts; it is honoured.
-    * Each ``o`` writes the number and a newline: the wiki's shell transcript
-      puts one value per line, and without a separator printing 1 then 2
-      reads as 12.
+    * The interpreter follows the exact reset values in the wiki's examples.
+      The original C comment describes a range check.
+    * The wiki specifies that errors are not acknowledged. Unrecognized
+      characters therefore do not raise ``ProgramError`` or ``HaltError``.
+    * A newline after each number matches the wiki transcript and separates
+      consecutive outputs such as 1 and 2.
 """
 
 from __future__ import annotations
