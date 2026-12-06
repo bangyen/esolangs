@@ -154,11 +154,14 @@ Start from `src/esolangs/runtime/_template.py`. Every interpreter:
 - Provides `__main__` calling `run(data, IO())`; A Painter Ant, B-tapemark
   and EGL receive whole source.
 
-The interpreter module docstring is `describe().spec`: prose, then
-`Commands:`, `Input/output:`, `Errors:`, `Decisions:`. `Errors:` names public
-exceptions, not internal builtins. Each needs a `[[spec_triggers]]` program
-and expected exception in `tests/cases.toml`. Convention and trigger tests
-check these; public API Google `Raises:` sections are checked too.
+The interpreter module docstring is `describe().spec`. Use `Syntax:` and
+`Execution:` when each needs its own section, or `Syntax and execution:`
+when they read better together. Use `Commands:` for a separate command table
+where it helps. Follow with applicable `Input/output:`, `Errors:`, and
+`Decisions:` sections. Name public exceptions in `Errors:`. Each needs a
+`[[spec_triggers]]` program and expected exception in `tests/cases.toml`.
+Convention and trigger tests check these. Public API Google `Raises:`
+sections are checked too.
 
 Generator docstrings use prose, then `Size:`, `Raises:`, `Decisions:`.
 `Size:` needs a measured anchor in the exact machine-read form
