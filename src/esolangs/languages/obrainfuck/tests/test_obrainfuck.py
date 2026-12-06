@@ -31,3 +31,27 @@ def test_kth_opener_pairs_with_kth_closer() -> None:
             ordinal_brackets(code)
     with pytest.raises(EOFError):
         _out(",")
+
+
+def test_a_zero_quarter_indexes_into_the_scratch() -> None:
+    """Every zero quarter's fold runs every row, inside a zero half too."""
+    import random
+    from itertools import product
+
+    from esolangs.languages.obrainfuck.generator import _folded
+    from tests.support.evaluation import _evaluate
+
+    for bits, index, nested in product((3, 4, 6), range(4), (False, True)):
+        rng = random.Random(bits * 8 + index * 2 + nested)
+        quarter = 1 << (bits - 2 - nested)
+        cells = [rng.choice("01") for _ in range(1 << bits)]
+        cells[index * quarter : (index + 1) * quarter] = "0" * quarter
+        if nested:
+            cells[1 << (bits - 1) :] = "0" * (1 << (bits - 1))
+        table = "".join(cells)
+        program = _folded(table, quarter=True)
+        if program is not None:
+            assert _evaluate("oBrainfuck", program, inputs=bits) == table
+    rng = random.Random(16)
+    table = "0" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
+    assert len(Language("oBrainfuck").generate(table).source) == 189289

@@ -8,15 +8,17 @@ closer tests the untouched cell it landed on and exits.  The head ends at
 ``t + row``, steps back ``t`` and prints the bit.  An ignored input is read
 and left for the next read to overwrite.  While a leading input has a
 constant-zero side, only the rest is laid out and that side moves the head
-into the zero block, when shorter.  Every loop is flat, so ordinal and
-nested pairing agree.
+into the zero block, when shorter; a constant-zero quarter under the next
+two inputs is skipped the same way, each moving on matching its side.
+Every loop is flat, so ordinal and nested pairing agree.
 
 Size:
     O(T): 3t + ones + 52m + (n - m) + 48 chars for t = 2^m rows of the
     projected table, ``ones`` its count of 1;
     n=4 parity: 312 chars, n=10 random 1847: 4,152 chars (Brainfuck's
     tree: 9,648).  Constant tables: n + 50 + b chars, b the answer.
-    At n=16 a zero half takes 148,289 chars against 213,814 unfolded.
+    At n=16 a zero half takes 148,289 chars against 213,814 unfolded, and
+    a zero first quarter 189,289.
 
 Decisions:
     The head moves by data, so the cell each read lands on must be zero for
@@ -59,14 +61,17 @@ def obrainfuck(truth_table: str) -> str:
     return layout + reads + "<" * len(table) + print_answer
 
 
-def _folded(truth_table: str) -> str | None:
+def _folded(truth_table: str, *, quarter: bool = False) -> str | None:
     """Lay out only the rows past each leading input's zero side.
 
     While one half of the span is constant zero, its input's zero side moves
     the head ``t`` cells on into the scratch block, so the final step back
     lands on a zero cell instead of a stored row; a side-0 level tests a
     flag beside the read (one cell further each).  The rest is laid out and
-    read as in :func:`obrainfuck`.  None when no half is constant zero.
+    read as in :func:`obrainfuck`.  ``quarter`` then folds a constant-zero
+    quarter of the rest under its next two inputs: each moves on matching
+    that quarter's side (``2Q`` and ``Q`` cells), so that quarter indexes past
+    the three laid out, into the zeroed scratch.  None when nothing folds.
     """
     n = _validate_truth_table(truth_table)
     constant = constant_span_test(truth_table)
@@ -82,21 +87,35 @@ def _folded(truth_table: str) -> str | None:
             stop = mid
         else:
             break
-    if not sides:
-        return None
     depth = len(sides)
     rest = truth_table[start:stop]
-    essential = [depth + k for k in essential_inputs(rest, n - depth)]
-    table = read_at(rest, [k - depth for k in essential], n - depth)
+    lead: list[tuple[int, int]] = []  # (side, cells) per leading quarter input
+    if quarter:
+        found = _zero_quarter(rest, n - depth)
+        if found is None:
+            return None
+        table, below, matches = found
+        essential = [depth + k for k in below]
+        lead = [(side, len(table) // 3 << (1 - j)) for j, side in enumerate(matches)]
+    elif not sides:
+        return None
+    else:
+        essential = [depth + k for k in essential_inputs(rest, n - depth)]
+        table = read_at(rest, [k - depth for k in essential], n - depth)
     t = len(table)
     layout = ">".join("+" * (bit == "1") for bit in table) + ">"
     reduce = "," + "-" * _ASCII_ZERO
-    move = ">" * t
-    # A side-1 level moves on its one; a side-0 level sets a flag the one
-    # clears, then moves from the flag on a zero.
-    reads = "".join(
-        reduce + (f"[-{move}]" if side else f">+<[->-<]>[-{move}]") for side in sides
-    )
+
+    def step(side: int, cells: int) -> str:
+        # A side-1 level moves on its one; a side-0 level sets a flag the
+        # one clears, then moves from the flag on a zero.
+        move = ">" * cells
+        return reduce + (f"[-{move}]" if side else f">+<[->-<]>[-{move}]")
+
+    reads = "".join(step(side, t) for side in sides)
+    reads += "".join(step(side, cells) for side, cells in lead)
+    sides += [side for side, _ in lead]
+    depth += len(lead)
     stride = {i: 1 << (len(essential) - 1 - j) for j, i in enumerate(essential)}
     reads += "".join(
         reduce + "[-" + ">" * stride[i] + "]" if i in stride else ","
@@ -106,8 +125,33 @@ def _folded(truth_table: str) -> str | None:
     return layout + reads + "<" * back + "+" * _ASCII_ZERO + "."
 
 
+def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] | None:
+    """Lay out ``span`` without a constant-zero quarter under its first two inputs.
+
+    Returns the other quarters' rows, ordered by whether each input matches
+    that quarter's side, the inputs indexed below them, and the sides.
+    """
+    size = len(span) // 4
+    constant = constant_span_test(span)
+    if m < 3 or constant(0, 2 * size) or constant(2 * size, 4 * size):
+        return None
+    for q in range(4):
+        if span[q * size] == "0" and constant(q * size, (q + 1) * size):
+            s, t = divmod(q, 2)
+            order = sorted(range(4), key=lambda k: (k >> 1 == s, k & 1 == t))
+            quarters = [span[k * size : (k + 1) * size] for k in order]
+            # The fourth repeats the first, so it adds no essential input.
+            below = [
+                e
+                for e in essential_inputs("".join([*quarters[:3], quarters[0]]), m)
+                if e >= 2
+            ]
+            rows = read_at("".join([*quarters[:3], quarters[0]]), [0, 1, *below], m)
+            return rows[: 3 * len(rows) // 4], below, (s, t)
+    return None
+
+
 def obrainfuck_request(request: GenerationRequest) -> Program:
     """Emit source through a typed backend request."""
-    shipped = obrainfuck(request.table)
-    folded = _folded(request.table)
-    return folded if folded is not None and len(folded) < len(shipped) else shipped
+    folds = (_folded(request.table, quarter=q) for q in (False, True))
+    return min([obrainfuck(request.table), *filter(None, folds)], key=len)
