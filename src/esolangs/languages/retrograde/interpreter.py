@@ -4,7 +4,7 @@ A bidirectional bit tape and a source cursor start at zero, moving forward.
 Each instruction executes, then the cursor advances in its current direction.
 Leaving either source boundary halts.
 
-Commands:
+Syntax:
     ``*`` toggle the current bit in either direction
     ``>`` / ``<`` move right/left forward, left/right backward
     ``{`` / ``}`` on bit 1, jump to the paired brace and reverse direction

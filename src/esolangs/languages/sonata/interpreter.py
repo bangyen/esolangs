@@ -6,7 +6,7 @@ it by the first rule, top to bottom, whose left side matches the *whole*
 string, and the run halts when no rule matches.  The final string is the
 output.
 
-Commands:
+Syntax:
     A caret, then a character naming it, is an s-var: any one character.
     An underscore, then a name character, is an m-var: any substring,
     possibly empty.

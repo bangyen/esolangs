@@ -4,7 +4,7 @@ A pointer walks a tape of integer cells that starts as one zero.  The
 program is read left to right, one instruction at a time.  ``0`` halts, as
 does running off the end.
 
-Commands:
+Syntax:
     ``5``, ``6``: add 5, 6 to the cell.  ``2``, ``9``: subtract 5, 6.
     ``1``: move the pointer two cells right.  ``3``: one cell left.
     ``A``: print the cell as a character.  ``B``: read one into it.

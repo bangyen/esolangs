@@ -13,7 +13,7 @@ function's own queues and other names fall back to the main program's.  It
 returns when its ``;`` empties or passes its end.  As a source, ``f`` is its
 output queue.
 
-Commands:
+Syntax:
     ``Q x`` / ``QQ x`` / ``F f``    declare (re-executing resets); ``Q x = src``
                                     initializes as ``x = src`` would
     ``src -> dst`` / ``dst <- src`` attach: evaluate ``src``, popping each

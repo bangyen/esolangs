@@ -10,7 +10,7 @@ Tape of unbounded integers from one 0 cell.  Step-capable.  ``y`` is random,
 so the cycle detector is unsound on it, but the machine enumerates every coin
 outcome for the bounded all-branches detector in :mod:`esolangs.vm`.
 
-Commands:
+Syntax:
     ``p``: add 2.
     ``s``: subtract 1.
     ``r``: move two right.

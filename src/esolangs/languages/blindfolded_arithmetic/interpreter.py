@@ -8,7 +8,7 @@ by zero is not executed; the run halts and prints ``i`` as it stood.
 Instructions are separated by newlines or ``;``, mixed freely; horizontal
 whitespace may sit around any token, and blank lines are allowed.
 
-Commands:
+Syntax:
     ``+`` ``-`` ``*``: integer arithmetic.
     ``/``: division truncated toward zero; a zero divisor halts.
 

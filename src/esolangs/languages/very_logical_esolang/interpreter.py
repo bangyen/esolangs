@@ -4,7 +4,7 @@ Dragoneater67's 2026 combinatory logic over the {C, G, I, L, O} basis with
 bit I/O combinators.  A program is one expression.  The machine rewrites the
 leftmost-outermost redex until none is left, then halts.
 
-Commands:
+Syntax:
     CC syntax: uppercase combinators, juxtaposition left-associative, and
     parentheses group.  Unlambda syntax: lowercase combinators and a prefix
     backtick for application.  A program with a backtick or a lowercase

@@ -6,7 +6,7 @@ parentheses group.  ``K a b -> a`` and ``S a b c -> a c (b c)``; once the
 head of the main expression has too few arguments to reduce, the head
 performs I/O.
 
-Commands:
+Syntax:
     ``K`` halts with exit code 0; ``S`` halts with a nonzero exit code.
     ``K a`` outputs bit 0 and continues as ``a``.
     ``S a`` outputs bit 1 and continues as ``a``.

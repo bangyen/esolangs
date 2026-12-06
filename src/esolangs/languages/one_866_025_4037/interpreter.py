@@ -6,7 +6,7 @@ one after that, and every other character is a combinator.  Application is
 lazy, left to right: only the head of the main term is rewritten, and a head
 with too few arguments ends the run.
 
-Commands:
+Syntax:
     ``k``  K'xy = y
     ``o``  Oxy = y(xy)
     ``q``  Qxyz = y(xz)

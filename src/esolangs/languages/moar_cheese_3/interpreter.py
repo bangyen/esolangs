@@ -4,7 +4,7 @@ A program is a list of instructions separated by spaces or newlines, run
 left to right over an initially empty queue of bytes.  At halt the queue
 prints as a string.  There is no input.
 
-Commands:
+Syntax:
     ``c(code)``  (re)define the instruction ``c``, one ASCII character, to
                  run ``code``.
     ``(c)``      enqueue the character ``c``.

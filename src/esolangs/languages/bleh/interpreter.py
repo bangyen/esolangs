@@ -6,7 +6,7 @@ run calls ``main`` with no arguments and ends when it returns.  A call tries
 its function's branches in order and evaluates the first whose patterns all
 match the arguments; none matching crashes.
 
-Commands:
+Syntax:
     Expressions: ``1011`` bits; ``"s"`` or ``'s'`` the UTF-8 bits of ``s``;
     ``x`` a variable; ``[a, b]`` concatenation; ``{a; b}`` each in turn,
     giving the last; ``f(a, b)`` a call, ``f a`` the call ``f(a)``.

@@ -10,7 +10,7 @@ Evaluation uses an explicit frame stack: recursion is Fargo's only loop,
 native recursion would hit Python's limit, and the growing stack is what
 :func:`esolangs.vm.run_until_halt_or_ancestor` proves a hang on.
 
-Commands:
+Syntax:
     ``<``/``>``: shift by 1.
     ``&`` ``|`` ``^``: bitwise.
     ``[] x``, ``+[] x y``, ``[?] x y``: make/concatenate/index arrays.

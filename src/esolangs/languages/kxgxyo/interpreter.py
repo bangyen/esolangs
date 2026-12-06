@@ -4,7 +4,7 @@ A program is whitespace-separated lowercase instructions over one stack of
 unbounded integers; ``#`` starts a comment to the end of the line.  Each
 step runs one instruction; the run halts past the last one.
 
-Commands:
+Syntax:
     ``k n``  push the decimal integer ``n``
     ``x``    pop two values, push their sum
     ``g``    duplicate the top
