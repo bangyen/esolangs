@@ -63,42 +63,42 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 _README_HEADINGS = [
     (
         "grid_based",
-        "Grid-based Languages",
+        "Grid-based languages",
         "Languages that move a pointer or beam across a 2D grid.",
     ),
     (
         "stack_based",
-        "Stack-based Languages",
+        "Stack-based languages",
         "Languages that use a stack for data manipulation.",
     ),
     (
         "queue_based",
-        "Queue-based Languages",
+        "Queue-based languages",
         "Languages whose primary data structure is a queue or deque.",
     ),
     (
         "tape_based",
-        "Tape-based Languages",
+        "Tape-based languages",
         "Languages that operate on a tape (similar to Turing machines).",
     ),
     (
         "register_based",
-        "Register-based Languages",
+        "Register-based languages",
         "Languages that use registers to store and manipulate data.",
     ),
     (
         "program_based",
-        "Self-modifying Languages",
+        "Self-modifying languages",
         "Languages whose data is the program itself, rewritten as it runs.",
     ),
     (
         "variable_based",
-        "Variable-based Languages",
+        "Variable-based languages",
         "Languages that store data in named variables the program declares.",
     ),
     (
         "other",
-        "Other Languages",
+        "Other languages",
         "Languages that don't fit into the above categories.",
     ),
 ]

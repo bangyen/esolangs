@@ -35,7 +35,7 @@ At least 50 pages on the esolangs wiki link to each.
 
 Most are the first implementation of a language.
 
-### Grid-based Languages
+### Grid-based languages
 
 Languages that move a pointer or beam across a 2D grid.
 
@@ -50,7 +50,7 @@ Languages that move a pointer or beam across a 2D grid.
 - [Super SNUSP](https://esolangs.org/wiki/Super_SNUSP) ([code](../src/esolangs/languages/super_snusp/interpreter.py))
 - [Tubes](https://esolangs.org/wiki/Tubes) ([code](../src/esolangs/languages/tubes/interpreter.py))
 
-### Stack-based Languages
+### Stack-based languages
 
 Languages that use a stack for data manipulation.
 
@@ -67,7 +67,7 @@ Languages that use a stack for data manipulation.
 - [Unsquare](https://esolangs.org/wiki/Unsquare) ([code](../src/esolangs/languages/unsquare/interpreter.py))
 - [kxgxyo](https://esolangs.org/wiki/kxgxyo) ([code](../src/esolangs/languages/kxgxyo/interpreter.py))
 
-### Queue-based Languages
+### Queue-based languages
 
 Languages whose primary data structure is a queue or deque.
 
@@ -79,7 +79,7 @@ Languages whose primary data structure is a queue or deque.
 - [artppeice](https://esolangs.org/wiki/artppeice) ([code](../src/esolangs/languages/artppeice/interpreter.py))
 - [moar cheese :3](https://esolangs.org/wiki/moar_cheese_:3) ([code](../src/esolangs/languages/moar_cheese_3/interpreter.py))
 
-### Tape-based Languages
+### Tape-based languages
 
 Languages that operate on a tape (similar to Turing machines).
 
@@ -102,7 +102,7 @@ Languages that operate on a tape (similar to Turing machines).
 - [bit~](https://esolangs.org/wiki/bit~) ([code](../src/esolangs/languages/bit_tilde/interpreter.py))
 - [oBrainfuck](https://esolangs.org/wiki/oBrainfuck) ([code](../src/esolangs/languages/obrainfuck/interpreter.py))
 
-### Register-based Languages
+### Register-based languages
 
 Languages that use registers to store and manipulate data.
 
@@ -115,7 +115,7 @@ Languages that use registers to store and manipulate data.
 - [Minsky Swap](https://esolangs.org/wiki/Minsky_Swap) ([code](../src/esolangs/languages/minsky_swap/interpreter.py))
 - [REFRACTRAN](https://esolangs.org/wiki/REFRACTRAN) ([code](../src/esolangs/languages/refractran/interpreter.py))
 
-### Self-modifying Languages
+### Self-modifying languages
 
 Languages whose data is the program itself, rewritten as it runs.
 
@@ -123,7 +123,7 @@ Languages whose data is the program itself, rewritten as it runs.
 - [Sonata](https://esolangs.org/wiki/Sonata) ([code](../src/esolangs/languages/sonata/interpreter.py))
 - [Trml](https://esolangs.org/wiki/Trml) ([code](../src/esolangs/languages/trml/interpreter.py))
 
-### Variable-based Languages
+### Variable-based languages
 
 Languages that store data in named variables the program declares.
 
@@ -131,7 +131,7 @@ Languages that store data in named variables the program declares.
 - [Container](https://esolangs.org/wiki/Container) ([code](../src/esolangs/languages/container/interpreter.py))
 - [Forbin](https://esolangs.org/wiki/Forbin) ([code](../src/esolangs/languages/forbin/interpreter/__init__.py))
 
-### Other Languages
+### Other languages
 
 Languages that don't fit into the above categories.
 
