@@ -28,8 +28,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# scripts/ holds the sibling `verify`, `docs`, and `ci` packages.
+# scripts/ holds the sibling `verify`, `docs`, and `ci` packages.  src/ too:
+# the pre-push hook launches this with a bare python3, and scoping a
+# generator change imports the registry in-process.
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(1, str(ROOT / "src"))
 
 from verify.failures import (  # noqa: E402
     DURATION_FAILURE,
