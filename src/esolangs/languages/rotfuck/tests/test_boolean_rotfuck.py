@@ -275,6 +275,7 @@ class TestRotfuck:
         for combo in (0, 1, 127, 128, 200, 255):
             bits = [(combo >> (7 - i)) & 1 for i in range(8)]
             assert run_rotfuck(program, [str(b) for b in bits]) == table[combo]
+        _check_zero_quarters()
 
 
 def test_rotation_is_checked() -> None:
@@ -500,7 +501,7 @@ def _check_raw_five_digits() -> None:
             assert io.input_char() == ord("Q")
 
 
-def test_a_zero_quarter_indexes_past_the_strip() -> None:
+def _check_zero_quarters() -> None:
     """Every zero quarter's fold runs every row in both rotations."""
     import random
 

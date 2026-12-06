@@ -410,7 +410,7 @@ def test_area_oriented_fold_executes_every_five_input_row() -> None:
 
 
 def test_quarter_forms_fold_every_constant_quarter() -> None:
-    """Each constant quarter's two-program fold runs every row."""
+    """Each constant quarter's two-program fold runs every row; it ships at n=14."""
     folded: dict[int, int] = {}
     for bits, index, digit in product(range(3, 7), range(4), "01"):
         rng = random.Random(bits * 8 + index * 2 + int(digit))
@@ -424,9 +424,6 @@ def test_quarter_forms_fold_every_constant_quarter() -> None:
         for program in forms:
             assert _evaluate("B-tapemark", program, inputs=bits) == table
     assert min(folded.values()) >= 4
-
-
-def test_a_constant_quarter_ships_folded_from_fourteen_inputs() -> None:
     rng = random.Random(14)
     quarter = 1 << 12
     cells = [rng.choice("01") for _ in range(4 * quarter)]
