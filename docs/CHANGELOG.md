@@ -7,10 +7,15 @@ Releases before 0.10.0 are described on the
 
 ## 2.7.0
 
-- **Breaking (curation):** Remove Alight, BracketOnly, Forþ, Freestajlo,
+### Breaking changes in 2.7.0
+
+- **Curation.** Remove Alight, BracketOnly, Forþ, Freestajlo,
   Grapheme, HQ9+ with headers, Modulous, Onecode (Fergusq) and
   Parenthesys: their pages model conventional variables, arithmetic and
   control flow.
+
+### Other changes
+
 - Add 1-866-025-4037, 2D-Reverse, Combientièm, Emblema, Lorry, Markont,
   StackFlow, Very logical esolang and Yayimhere-like esolang II, each with
   a Boolean generator; readmit CreativeScript v2, Forbin, IEBEL and Minsky
@@ -25,12 +30,17 @@ Releases before 0.10.0 are described on the
 
 ## 2.6.0
 
-- **Breaking (curation):** Remove AddSubJump, Aprknia, ArrowQueue,
+### Breaking changes in 2.6.0
+
+- **Curation.** Remove AddSubJump, Aprknia, ArrowQueue,
   Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward,
   Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object
   disoriented, Pointless, Rubic, SStack, Streetcode, and thisthat: their
   generated answers rested on readings their pages leave unsettled.
-- **Correctness fix:** Befunge's stack holds 32-bit values on every host,
+
+### Other changes
+
+- **Correctness fix.** Befunge's stack holds 32-bit values on every host,
   as Befunge-93 specifies; values outside -2**31..2**31-1 raise a range
   error where macOS and Linux used to allow 64 bits.
 - Add `!dragon!eater!67!loves!eating!children!`, Globe, kxgxyo and Turing
@@ -48,17 +58,22 @@ Releases before 0.10.0 are described on the
 
 ## 2.5.0
 
-- **Breaking (minor-release exception):** `run` returns an
+### Breaking changes in 2.5.0
+
+- **Minor-release exception.** `run` returns an
   `ExecutionOutcome` instead of raising; call `.unwrap()` for the old
   result or error. `execute` is removed. `PreparedProgram.run` matches.
-- **Breaking (minor-release exception):** Remove `evaluate`,
+- **Minor-release exception.** Remove `evaluate`,
   `instantiate`, `from_file`, `to_file`, `to_json`, `from_json`, `Catalog`
   and `LanguageDeclaration` from the package. Use `artifact.evaluate(bits)`
   or `artifact.bind(bits)`, `Language(name).instantiate`,
   `esolangs.serialization` and `esolangs.registry`.
-- **Breaking (minor-release exception):** `Language.evaluate` and the
+- **Minor-release exception.** `Language.evaluate` and the
   language argument to row evaluation are removed. Planning returns
   `Ready` or `Unsupported` from `esolangs.planning`.
+
+### Other changes
+
 - `Language(name, dialect=settings)` and `catalog.bind` set dialect
   defaults; an artifact's retained choices override them. Copied
   artifacts keep their owning catalog.
@@ -74,17 +89,22 @@ Releases before 0.10.0 are described on the
 
 ## 2.4.0
 
-- **Breaking (minor-release exception):** `DialectSettings` requires a
+### Breaking changes in 2.4.0
+
+- **Minor-release exception.** `DialectSettings` requires a
   positional schema. `LanguageInfo` requires `well_known`.
   `TemplateArtifact` and `TemplateBindings.fill` require explicit `spans`.
-- **Breaking:** Older pickles with legacy catalog, template, or compressed
+- Older pickles with legacy catalog, template, or compressed
   text state no longer load. Portable template records require spans,
   saved integer settings require tagged hexadecimal values, and PNG source
   tags require the `language`, `settings`, and `scale` keys.
-- **Breaking (curation):** Remove ABCDirection, BASICER, Basicfuck, Between,
+- **Curation.** Remove ABCDirection, BASICER, Basicfuck, Between,
   CARP, CreativeScript v2, DINAC, Dig, Forbin, Help., IEBEL, Interprogck8,
   lol waht i cant edit talk pages, Minsky Swap, NB, Packlang, Qoibl, RAM0,
   SwitchCase, and What!?.
+
+### Other changes
+
 - Add Trml with a source-bound Boolean generator.
 - List well-known languages first and expose that classification in
   `LanguageInfo`.
@@ -131,65 +151,70 @@ Releases before 0.10.0 are described on the
 
 ## 2.1.0
 
-- **Breaking:** the registry's declaration class is `LanguageDeclaration`,
+### Breaking changes in 2.1.0
+
+- The registry's declaration class is `LanguageDeclaration`,
   not a second `Language`; `esolangs` exports it for `Catalog` and
   `Catalog.with_language`. Its optional fields are keyword-only.
-- **Breaking:** `esolangs run --timeout` is `--execution-timeout`, the
+- `esolangs run --timeout` is `--execution-timeout`, the
   `ExecutionLimits` field it sets. `--total-timeout` and
   `--preparation-timeout` are new.
-- **Breaking:** optional fields are keyword-only in `ProgramArtifact`
+- Optional fields are keyword-only in `ProgramArtifact`
   (`settings`, `scale`, `input_arity`), `TemplateArtifact` (`settings`),
   `TemplateBindings` (`char`, `setters`), `ExecutionResult` (`completion`,
   `steps`), `ExecutionOutcome` (`error`) and `BooleanEvaluation`
   (`termination`).
-- `DialectSchema` is exported, so `DialectSettings(schema, ...)` can be built
-  from the public surface.
-- **Breaking:** `Debugger.run` takes `limits=ExecutionLimits(...)` in place
+- `Debugger.run` takes `limits=ExecutionLimits(...)` in place
   of `max_steps` and `timeout`, and returns `"execution_timeout"`, not
   `"timeout"`. It honours `max_steps` and `execution_timeout` and refuses
   the limits that need a worker.
-- **Breaking:** `BooleanEvaluation.bit` is `.answer`, as in `read_answer`.
-- **Breaking:** `PreparedProgram` no longer takes the interpreter module as
+- `BooleanEvaluation.bit` is `.answer`, as in `read_answer`.
+- `PreparedProgram` no longer takes the interpreter module as
   a constructor argument.
-- **Breaking:** `generate`'s `scale` defaults to `None`, as `run`'s does;
+- `generate`'s `scale` defaults to `None`, as `run`'s does;
   `scale=1` still means native output.
+- `max_steps` running out raises `ExecutionCapError`, not
+  `ExecutionTimeoutError`, so it is no longer a `TimeoutError`.
+  `ExecutionTimeoutError` now means a deadline elapsed. Catch
+  `ExecutionBudgetError` for either.
+- `ExecutionCapError` is no longer an `InterpreterLimitError`,
+  which now means only the interpreter's own limits. `max_output` and
+  `max_memory` need `except ExecutionCapError`.
+- The `esolangs encode` command is `esolangs encode-inputs`,
+  as the API's `encode_inputs` is.
+- `LanguageInfo.examples` is a tuple, not a list.
+- `ExecutionLimits` and `TextLimits` take keyword arguments
+  only.
+- `ExecutionResult` and `BooleanEvaluation` are frozen
+  dataclasses, not tuples: no unpacking, indexing or `_replace`; use the
+  field names and `dataclasses.replace`.
+- `CompressedText.save` is `CompressedText.to_file`.
+- `DialectSettings.options()` takes no language argument.
+- `bound` is never `"timeout"`: the value is gone from its
+  type, and a bare `ExecutionTimeoutError` defaults to `"total_timeout"`.
+- `run`, `Language.run` and `PreparedProgram.run` take
+  `limits=ExecutionLimits(...)`, as `execute` and `evaluate` do, in place of
+  `timeout`, `max_steps`, `max_output` and `max_memory`. `timeout=t` is
+  `ExecutionLimits(execution_timeout=t)`, and its `bound` is
+  `"execution_timeout"`, not `"timeout"`.
+- `describe` returns a frozen `LanguageInfo` dataclass, not a
+  dict: `describe(name).answer_mode`. `dataclasses.asdict` gives the record
+  `describe --json` prints, which is unchanged.
+- `save_program` is `to_file`, `dump_program` is `to_json` and
+  `load_program` is `from_json`, beside `from_file` and `from_source`.
+- `esolangs run` exits 124, not 1, when `--max-output` or
+  `--max-memory` runs out, as it does for `--timeout` and `--max-steps`.
+  A worker killed before it reports the memory cap still exits 1.
+
+### Other changes
+
+- `DialectSchema` is exported, so `DialectSettings(schema, ...)` can be built
+  from the public surface.
 - Every `Language` method but `settings` is also a module-level function
   taking the language first: `evaluate`, `execute`, `prepare`, `from_file`
   and `from_source` are new. `Language` gains `make_vm` and `make_debugger`,
   and `PreparedProgram` gains `make_debugger`.
 - `to_file` takes `settings=`, recorded in PNG metadata.
-- **Breaking:** `max_steps` running out raises `ExecutionCapError`, not
-  `ExecutionTimeoutError`, so it is no longer a `TimeoutError`.
-  `ExecutionTimeoutError` now means a deadline elapsed. Catch
-  `ExecutionBudgetError` for either.
-- **Breaking:** `ExecutionCapError` is no longer an `InterpreterLimitError`,
-  which now means only the interpreter's own limits. `max_output` and
-  `max_memory` need `except ExecutionCapError`.
-- **Breaking:** the `esolangs encode` command is `esolangs encode-inputs`,
-  as the API's `encode_inputs` is.
-- **Breaking:** `LanguageInfo.examples` is a tuple, not a list.
-- **Breaking:** `ExecutionLimits` and `TextLimits` take keyword arguments
-  only.
-- **Breaking:** `ExecutionResult` and `BooleanEvaluation` are frozen
-  dataclasses, not tuples: no unpacking, indexing or `_replace`; use the
-  field names and `dataclasses.replace`.
-- **Breaking:** `CompressedText.save` is `CompressedText.to_file`.
-- **Breaking:** `DialectSettings.options()` takes no language argument.
-- **Breaking:** `bound` is never `"timeout"`: the value is gone from its
-  type, and a bare `ExecutionTimeoutError` defaults to `"total_timeout"`.
-- **Breaking:** `run`, `Language.run` and `PreparedProgram.run` take
-  `limits=ExecutionLimits(...)`, as `execute` and `evaluate` do, in place of
-  `timeout`, `max_steps`, `max_output` and `max_memory`. `timeout=t` is
-  `ExecutionLimits(execution_timeout=t)`, and its `bound` is
-  `"execution_timeout"`, not `"timeout"`.
-- **Breaking:** `describe` returns a frozen `LanguageInfo` dataclass, not a
-  dict: `describe(name).answer_mode`. `dataclasses.asdict` gives the record
-  `describe --json` prints, which is unchanged.
-- **Breaking:** `save_program` is `to_file`, `dump_program` is `to_json` and
-  `load_program` is `from_json`, beside `from_file` and `from_source`.
-- **Breaking:** `esolangs run` exits 124, not 1, when `--max-output` or
-  `--max-memory` runs out, as it does for `--timeout` and `--max-steps`.
-  A worker killed before it reports the memory cap still exits 1.
 - `max_output` and `max_memory` raise `ExecutionCapError`, with `bound`
   naming the cap. It shares the new
   base `ExecutionBudgetError` with `ExecutionTimeoutError`, and

@@ -529,95 +529,98 @@ The detailed optimization, scaling and curation audits are archived at
 
 ## Specification decisions
 
-Where a language's wiki page is silent or contradicts itself, the package picks
-one reading. These are those choices.
+These entries record the package's choices where a language specification
+is silent or contradictory.
 
-- 6-5 accepts operands beyond its specification; generators use `0..35`.
-- FALSE's `ø` pick counts from zero, so `0ø` is `$`; the description ("dup
-  the nth stack item") does not say where the count starts.  Reading a
+- **6-5.** The interpreter accepts operands beyond its specification.
+  Generators use `0..35`.
+- **FALSE.** The `ø` pick counts from zero, so `0ø` is `$`; the description
+  ("dup the nth stack item") does not say where the count starts. Reading a
   variable before storing it raises rather than inventing a value, and a
   character that is no command is ignored the way whitespace is -- the spec
-  states neither.  Integers wrap to signed 32 bits (the spec's width) and `/`
+  states neither. Integers wrap to signed 32 bits (the spec's width) and `/`
   truncates toward zero, and `O` is accepted as an ASCII spelling of the
-  non-ASCII `ø`.  `^` answers the spec's `-1` at end of input, which
-  the shell reaches by catching the port's `EOFError`: raising instead made
-  the reference's own cat loop, which tests `^` against `-1`, a crash.
-  This interpreter gives bare variable references their numeric index in
-  bitwise operations. Ian Osgood's JavaScript interpreter pushes a string
-  key. The generator uses the literal mask `+1&` for both readings.
-- Subleq input replaces the destination byte and falls through. Oleg
+  non-ASCII `ø`. `^` answers the spec's `-1` at end of input, which the
+  shell reaches by catching the port's `EOFError`: raising instead made the
+  reference's own cat loop, which tests `^` against `-1`, a crash. This
+  interpreter gives bare variable references their numeric index in bitwise
+  operations. Ian Osgood's JavaScript interpreter pushes a string key. The
+  generator uses the literal mask `+1&` for both readings.
+- **Subleq.** Input replaces the destination byte and falls through. Oleg
   Mazonka's `sqrun` adds the input to the destination and conditionally
   branches. Generated programs that reuse the input cell distinguish these
   rules. `howerj/subleq` uses replacement input and fixed memory. Append
   `0 0 -1` when a generated constant falls off the loaded image.
-- FRACTRAN has no I/O in the language, so this package reads the starting
-  value from the source's first token and prints the value the run stops on.
+- **FRACTRAN.** The package reads the starting value from the source's first
+  token and prints the value the run stops on. The language has no I/O.
   Prime-power products (`2^3*5` is 40) abbreviate starting values that would
   otherwise need thousands of decimal digits.
-- Thue is nondeterministic by specification -- the rule *and* the position are
-  drawn at random through the shared `randomness` hook. A fixed tie-break
-  would change overlapping-rule programs; `--seed` makes the draws repeatable.
-  The generator writes rules that never overlap,
-  so each state it reaches has exactly one rewrite and the draw cannot change
-  the answer; `tests/generators/test_boolean_thue.py` asserts that over every
+- **Thue.** The language is nondeterministic by specification. Both the rule
+  and the position are drawn at random through the shared `randomness` hook.
+  A fixed tie-break would change overlapping-rule programs. Use `--seed` for
+  repeatable draws. The generator writes rules that never overlap, so each
+  state it reaches has exactly one rewrite and the draw cannot change the
+  answer; `tests/generators/test_boolean_thue.py` asserts that over every
   table to three inputs, and checks the answer under three seeds and the
   unseeded draw.
-- Unlambda's `@` reads a Unicode character, including newlines. At EOF,
-  it hands its argument `v` and clears the current character; `?x` and `|`
-  then take their no-character branch.
-- Bitdeque `GOTO n` counts from 1, as the wiki's "the Nth operation" reads;
-  a target past the last command halts and a taken `GOTO 0` raises, both
-  unstated on the wiki. The generator's labels match this.
-- brainfuck uses wrapping bytes, a tape growing in both directions and EOF
-  errors; its page allows cells left of the start, and two of its Hello
-  Worlds need them. Its page describes implementation conventions rather than
-  conflicting requirements.
-- Line leaves cell width and tape boundaries unspecified: cells are unbounded
-  integers and the sparse tape extends in both directions.
-- LaserFuck inherits Brainfuck commands without defining EOF: exhausted input
-  raises `EOFError`.
-- BrainIf rejects unknown commands, including those under a false guard.
-  `inc`, `left` and `right` remain aliases for the canonical commands.
-- SLOW ACV MAMMALIAN rejects unknown words; commands are uppercase and
-  whitespace-delimited. The Hello World fixture omits prose annotations.
-  Its storage range is `0..255`, but EXCRETE and PRONOUNCE say modulo 255;
-  `cell_modulus` and `io_modulus` select 255 or 256; cells default to 256
-  and I/O to the page's 255.
-- ROTfuck defaults to `rotation="backward"` (`+` turns into `]`): the wiki's
-  one-character cat `,[` then echoes; `"forward"` follows the prose (`+` into
-  `-`), under which the cat fires an unmatched `]`. A jump seeks its partner
-  before the rotation ("after the instruction is executed"). The wiki Hello
-  World prints no greeting under any direction or seek timing. The generator
-  targets either direction.
-- Smu reads an unset variable as empty, as the wiki cat needs at EOF.
-  Bits ride bytes low bit first, so the cat copies bytes;
+- **Unlambda.** The `@` command reads a Unicode character, including
+  newlines. At EOF, it hands its argument `v` and clears the current
+  character; `?x` and `|` then take their no-character branch.
+- **Bitdeque.** `GOTO n` counts from 1, as the wiki's "the Nth operation"
+  reads; a target past the last command halts and a taken `GOTO 0` raises,
+  both unstated on the wiki. The generator's labels match this.
+- **brainfuck.** The interpreter uses wrapping bytes, a tape growing in both
+  directions and EOF errors; its page allows cells left of the start, and
+  two of its Hello Worlds need them. Its page describes implementation
+  conventions rather than conflicting requirements.
+- **Line.** Cells are unbounded integers and the sparse tape extends in both
+  directions. The spec leaves cell width and tape boundaries unspecified.
+- **LaserFuck.** Exhausted input raises `EOFError`. The language inherits
+  Brainfuck commands and leaves EOF unspecified.
+- **BrainIf.** The interpreter rejects unknown commands, including those
+  under a false guard. `inc`, `left` and `right` remain aliases for the
+  canonical commands.
+- **SLOW ACV MAMMALIAN.** The interpreter rejects unknown words. Commands
+  are uppercase and whitespace-delimited. The Hello World fixture omits
+  prose annotations. Its storage range is `0..255`, but EXCRETE and
+  PRONOUNCE say modulo 255; `cell_modulus` and `io_modulus` select 255 or
+  256; cells default to 256 and I/O to the page's 255.
+- **ROTfuck.** The interpreter defaults to `rotation="backward"` (`+` turns
+  into `]`). The wiki's one-character cat `,[` then echoes. The prose
+  describes `"forward"` rotation (`+` into `-`), under which the cat fires
+  an unmatched `]`. A jump seeks its partner before the rotation ("after the
+  instruction is executed"). The wiki Hello World prints no greeting under
+  any direction or seek timing. The generator targets either direction.
+- **Smu.** The interpreter reads an unset variable as empty, as the wiki cat
+  needs at EOF. Bits ride bytes low bit first, so the cat copies bytes;
   output `=` prints nothing, `(` or `)` halts, and an unbalanced program
   popped to run halts. The page's expanded cat drops the `=` after `(+=)`
   and forces a leading 1; the compact source fixes the repair.
-- Chicken is one JavaScript-valued array: the stack is its end, so a pop
-  truncates and a load past it is `undefined` (the page's `undefined` and
-  NaN examples need that). The input is all of stdin as one string, a
-  jump counts from the cell after it, and running off the array exits.
-  Integers are exact rather than doubles, a string reads as a number only
-  if blank or a decimal integer, and only decimal `&#N;` unescapes. The
-  stack array as an operand, a non-index store address and a load from an
-  `undefined` source raise `HaltError`.
-  A blank line is opcode 0 in Chicken. None1's combined interpreter
-  auto-selects MiniChicken when the source contains no `chicken` token, so
-  a blank-line program returns `NaN` there.
-- Shakespeare's word lists are the SPL 1.2.1 lists as carried by shakespearelang
-  1.0.0 (the original tarball was unfetchable), in `words.toml`; the
-  Python package is a cross-check only. At most two characters stand on
-  stage (a third entering halts, as the page says; the package halts only on
-  the next "you"). The be-verb after "You" is optional (the Hello World
-  fixture), acts number from I, a goto stays in its act and a missing scene is
-  a load error. Integers are unbounded; quotient and remainder truncate toward
-  zero. A read at EOF raises, so the Cat program echoes its input and then
-  ends on `InputExhaustedError` (the package stores -1 and fails printing it).
-  The page's Cat has `Ooen`, which raises; the pinned program is the repair
-  `Open`. Number input is a signed token (the package reads digits only).
-- Pinyin is rejected: its spelling rule contradicts its examples and its
-  input-1 truth-machine example has no deterministic reading.
+- **Chicken.** The stack occupies the end of a single JavaScript-valued
+  array. A pop truncates the array and a load past it is `undefined` (the
+  page's `undefined` and NaN examples need that). The input is all of stdin
+  as one string, a jump counts from the cell after it, and running off the
+  array exits. Integers are exact rather than doubles, a string reads as a
+  number only if blank or a decimal integer, and only decimal `&#N;`
+  unescapes. The stack array as an operand, a non-index store address and a
+  load from an `undefined` source raise `HaltError`. A blank line is opcode
+  0 in Chicken. None1's combined interpreter auto-selects MiniChicken when
+  the source contains no `chicken` token, so a blank-line program returns
+  `NaN` there.
+- **Shakespeare.** The word lists are the SPL 1.2.1 lists as carried by
+  shakespearelang 1.0.0 (the original tarball was unfetchable), in
+  `words.toml`; the Python package is a cross-check only. At most two
+  characters stand on stage (a third entering halts, as the page says; the
+  package halts only on the next "you"). The be-verb after "You" is optional
+  (the Hello World fixture), acts number from I, a goto stays in its act and
+  a missing scene is a load error. Integers are unbounded; quotient and
+  remainder truncate toward zero. A read at EOF raises, so the Cat program
+  echoes its input and then ends on `InputExhaustedError` (the package
+  stores -1 and fails printing it). The page's Cat has `Ooen`, which raises;
+  the pinned program is the repair `Open`. Number input is a signed token
+  (the package reads digits only).
+- **Pinyin.** Rejected because its spelling rule contradicts its examples
+  and its input-1 truth-machine example has no deterministic reading.
 
 ## Source-count bound
 
