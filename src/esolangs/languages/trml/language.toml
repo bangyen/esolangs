@@ -79,9 +79,9 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # omissions per remaining dirty h5. The h4 and h3 credits give
 # 5T/4+2n+24191111+20D shared characters at loss D, with a
 # 20-character saving for odd D. The first even loss after the
-# crossing gives the tree maximum in both arities. At n=28, six-letter
+# crossing gives the tree maximum in both arities. At n=28..29, six-letter
 # names give 11T/8+2n+26610150+22D shared characters with a 22-character
-# saving for odd D. The first winning tree has 5881758 omissions.
+# saving for odd D. The first winning trees lose 5881758 and 12872264 nodes.
 # In the formula case, D is the first even loss after the crossing.
 cases = [
     { through = 5, expression = "148+2n" },
@@ -90,10 +90,10 @@ cases = [
     { through = 23, expression = "16523776" },
     { through = 24, expression = "33084742" },
     { through = 25, expression = "66039989" },
-    { through = 28, expression = "2T+2n+146-2D" },
+    { through = 29, expression = "2T+2n+146-2D" },
     { expression = "146+2T+2n" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
 source_terms = { names = ["D"], provider = "esolangs.languages.trml.tests.weighted_counter:crossing_terms" }
 arities = [1, 2, 3, 4, 5, 6, 10]
 first = 1
@@ -109,7 +109,7 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # the shared route starts with only its root name and input stack.
 # At n=25 the tree can win only from loss 534536 (or after projection,
 # which costs much less). The second witness hits that first loss.
-# At n=26..28 the tree reaches its exact source ceiling again.
+# At n=26..29 the tree reaches its exact source ceiling again.
 cases = [
     { through = 5, expression = "16n+25" },
     { through = 21, expression = "16T+16n+9" },
@@ -117,10 +117,10 @@ cases = [
     { through = 23, expression = "132189049" },
     { through = 24, expression = "264676777" },
     { through = 25, expression = "528318745" },
-    { through = 28, expression = "16T+16n+9-16D" },
+    { through = 29, expression = "16T+16n+9-16D" },
     { expression = "16T+16n+9" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
 source_terms = { names = ["D"], provider = "esolangs.languages.trml.tests.weighted_counter:crossing_terms" }
 arities = [1, 2, 3, 4, 5, 6]
 first = 1

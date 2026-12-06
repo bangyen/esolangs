@@ -12,8 +12,8 @@ Size:
     n=4 parity: 80 chars. The n=22 to 24 counters emit 8,324,262,
     16,523,776 and 33,084,742 characters. The exact n=25 maximum is
     66,039,989 characters, attained by the shared route. The n=26
-    through n=28 counters emit trees of 131,841,498, 261,483,624
-    and 525,107,598 characters.
+    through n=29 counters emit trees of 131,841,498, 261,483,624,
+    525,107,598 and 1,047,997,500 characters.
     Where shorter, a shared route (:mod:`.shared`) names each distinct
     subtable: mod3_narrow n=16 1,280 chars against 109,404.
 """

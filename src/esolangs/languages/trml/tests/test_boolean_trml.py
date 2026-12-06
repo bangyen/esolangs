@@ -237,6 +237,7 @@ def _check_weighted_counter_bounds() -> None:
         (26, 5, 131_841_498, 1_054_730_825),
         (27, 5, 261_483_624, 2_091_867_833),
         (28, 6, 525_107_598, 4_200_859_625),
+        (29, 6, 1_047_997_500, 8_383_978_841),
     )
     for n, width, source, workspace in cases:
         rate = 2 * width + 10
@@ -261,10 +262,15 @@ def _check_weighted_counter_bounds() -> None:
         assert 8 * (source - 145) + 1 == workspace
 
         # The counter takes every positive credit. Distinct ordered
-        # pairs of singleton h4 labels spend the spare loss two at a time.
+        # pairs spend the spare loss two at a time. The last counter
+        # also pairs doubles with their unused clean companions.
         fill, spare = divmod(omissions - used, 2)
         assert not spare
-        assert 0 <= fill <= len(single) * (len(single) - 1)
+        singleton_pairs = len(single) * (len(single) - 1)
+        if n < 29:
+            assert 0 <= fill <= singleton_pairs
+        else:
+            assert 0 < fill - singleton_pairs <= len(double) * (len(clean) - 1)
         dirtier = len(double) + len(triple) + expensive + fill
         if n == 26:
             assert clean_five + dirtier <= groups == single_five

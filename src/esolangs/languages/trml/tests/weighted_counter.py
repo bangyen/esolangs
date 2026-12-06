@@ -1,11 +1,11 @@
 """A Trml counter that saturates the singleton height-five states."""
 
-from itertools import islice, product
+from itertools import chain, islice, product
 
 
 def counter_omissions(n: int) -> int:
     """First even loss after the tree and weighted share ceilings cross."""
-    if n == 28:
+    if n in (28, 29):
         tree_minus_shared_base = 5 * (1 << n) // 8 - 26_610_004
         return 2 * (tree_minus_shared_base // 48 + 1)
     tree_minus_shared_base = 3 * (1 << n) // 4 - 24_190_965
@@ -62,8 +62,13 @@ def weighted_counter(n: int) -> str:
         + 4 * len(height_three[4])
         + 5 * len(height_three[5])
     )
-    distinct = (a + b for a, b in product(single, repeat=2) if a != b)
-    dirtier.extend(islice(distinct, (omissions - spent) // 2))
+    singleton_pairs = (a + b for a, b in product(single, repeat=2) if a != b)
+    # At n=29 these pairs run out. Every double already has one clean
+    # companion above, leaving the others as fresh cost-two labels.
+    double_pairs = (a + b for a, b in product(double, clean[1:]))
+    dirtier.extend(
+        islice(chain(singleton_pairs, double_pairs), (omissions - spent) // 2)
+    )
 
     if n >= 27:
         # Dirty right halves differ. Spare groups pair clean labels
@@ -72,7 +77,7 @@ def weighted_counter(n: int) -> str:
         dirty_halves.extend(tile[16:] + tile[:16] for tile in dirty_halves[:])
         dirty_halves.extend(dirtier)
         groups = 1 << (n - 6)
-        if n == 28:
+        if n >= 28:
             return "".join(
                 pure[index]
                 + (
