@@ -20,11 +20,6 @@ half costs what random does, 15,260 at n=12; from n=16 every table fills the
 fold a leading half but not a quarter. Race a fold on tables with a constant half or
 quarter, ship it where smaller, and drop the exception.
 
-## Unmeasured execution
-
-Befunge, Malbolge and Unary declare execution `unmeasured`. Replace each
-with a measured worst over the witnesses or a proved bound.
-
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds

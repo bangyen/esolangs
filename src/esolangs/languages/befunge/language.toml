@@ -4,6 +4,10 @@
 [curation]
 backlinks = 382
 
+[deep_arities]
+# The execution series runs to the generation cap.
+execution = 13
+
 [proof_status]
 labels = ["exception"]
 qualification = "one-row nibbles through eight essential inputs, six-bit ASCII above; ships through thirteen inputs; finite source space excludes some sixteen-input tables"
@@ -118,7 +122,7 @@ exact = true
 arities = [2, 3, 9, 11]
 first = 2
 unit = "steps"
-description = { growth = "unmeasured", claim = "worst", template = "{claim} {formula}; packed through n = 13" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; a fixed decode per input, packed through n = 13" }
 
 [resource_evidence.workspace]
 # Immutable grid; nibble stack17, packed stack2n+11, plus written cursors.

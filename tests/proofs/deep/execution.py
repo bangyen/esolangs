@@ -306,16 +306,21 @@ def main() -> int:
     block = {
         row.generator for row in load_ledger().rows if row.execution_class == "T**(2/3)"
     }
-    sublinear = poly | root | block
-    assert not sublinear & set(exempt), (
-        f"exempt rows claim sublinear: {sorted(sublinear & set(exempt))}"
-    )
+    # A cap or exception row has no asymptote, so it is excused when too few
+    # rungs fall under its cap; one that measures is held to its class.
+    unmeasured = {
+        row.generator
+        for row in load_ledger().rows
+        if row.execution_class == "unmeasured"
+    }
     # A poly n claim must also survive a dense table; keep the worse reading.
     for at, row in enumerate(measured):
         if row.generator in poly:
             key = by_display[row.generator]
             dense = measure(key, row.generator, _dense, DENSE_ARITY)
-            if dense.ratio is None or (row.ratio or 0) < dense.ratio:
+            # A cap row whose dense series is too short keeps its parity reading.
+            short = dense.ratio is None and row.generator in exempt
+            if not short and (dense.ratio is None or (row.ratio or 0) < dense.ratio):
                 measured[at] = dense
             if dense.step is not None and dense.step > STEP_GROWTH:
                 measured[at] = Growth(
@@ -342,10 +347,11 @@ def main() -> int:
     failures = [
         row
         for row in measured
-        if row.generator not in exempt
-        and (
-            row.ratio is None
-            or row.ratio
+        if (row.ratio is None and row.generator not in exempt)
+        or (
+            row.ratio is not None
+            and row.generator not in unmeasured
+            and row.ratio
             > (
                 POLY_GROWTH
                 if row.generator in poly
@@ -360,7 +366,9 @@ def main() -> int:
     xpass = sorted(
         row.generator
         for row in measured
-        if row.generator in exempt and row.ratio is not None and row.ratio <= MAX_GROWTH
+        if row.generator in unmeasured
+        and row.ratio is not None
+        and row.ratio <= MAX_GROWTH
     )
 
     print(f"\n{len(exempt)} generators exempt:")

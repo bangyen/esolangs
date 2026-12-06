@@ -7,6 +7,10 @@ unrestricted_cap = { tables = [{ arity = 17, rule = "dense" }, { arity = 18, rul
 [curation]
 backlinks = 130
 
+[deep_arities]
+# The execution series runs to the generation cap.
+execution = 17
+
 [proof_status]
 labels = ["exception"]
 qualification = "positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound))"
@@ -110,7 +114,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "unmeasured", claim = "worst", template = "{claim} {formula} {unit}. M counts the prefix and longest reachable stub through 16 inputs, then 9075" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. M counts the prefix and longest reachable stub through 16 inputs, then 9075" }
 
 [resource_evidence.workspace]
 expression = "K"
