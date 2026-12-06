@@ -44,7 +44,7 @@ def _bound(key: Cofactor) -> int:
 def _tree(key: Cofactor, share: Cofactor | None = None) -> int:
     arity, _ = key
     if _constant(key):
-        return 8 + 6 * arity if arity else 4
+        return 4 + 4 * arity
     if share is not None and share not in _counts(key, arity):
         return _tree(key)
     return min(_node(key, share), _bound(key))
@@ -64,7 +64,7 @@ def _node(key: Cofactor, share: Cofactor | None) -> int:
 
 
 def prove_five_input_upper_bound() -> None:
-    """Exclude programs above 552 using bindings of the smallest targets."""
+    """Exclude programs above 498 using bindings of the smallest targets."""
     targets = [
         (arity, word) for arity in (1, 2) for word in range(1, (1 << (1 << arity)) - 1)
     ]
@@ -76,24 +76,24 @@ def prove_five_input_upper_bound() -> None:
     for word in range(65536):
         key = 4, word
         size = _tree(key)
-        assert size <= 282
-        if size < 246:  # Even the largest sibling gives at most 552.
+        assert size <= 246
+        if size < 228:  # Even the largest sibling gives at most 498.
             continue
         counts = _counts(key, 3)
         prices = tuple(
             (min(2, counts[target]), _tree(key, target)) for target in targets
         )
         profiles.add((size, prices))
-    assert len(profiles) == 1468
+    assert max(size for size, _ in profiles) == 246
 
     choices = sorted(profiles)
     for index, (left, a) in enumerate(choices):
         for right, b in choices[index:]:
-            if 25 + left + right > 552:
+            if 25 + left + right > 498:
                 assert any(
-                    ac + bc >= 2 and push + at + bt <= 552
+                    ac + bc >= 2 and push + at + bt <= 498
                     for push, (ac, at), (bc, bt) in zip(pushes, a, b, strict=True)
                 )
-    # Equal halves cost at most 290. Constants cost 22.
+    # Equal halves cost at most 254. Constants cost 22.
     for price in (_tree, _node, _bound, _counts):
         price.cache_clear()

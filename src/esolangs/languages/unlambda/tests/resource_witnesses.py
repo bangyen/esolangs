@@ -3,7 +3,7 @@
 from functools import cache
 from itertools import product
 
-FIVE_INPUT_SIZE_WITNESS = "11101100001111011011010000100111"
+FIVE_INPUT_SIZE_WITNESS = "00010010011010010001011001001001"
 
 
 _SIX_INPUT_SIZE_SEEDS = (
@@ -20,7 +20,7 @@ def _translate(table: str, mask: int) -> str:
 
 
 def _size_seed(n: int, family: int) -> str:
-    """Build an attaining seed through nine inputs."""
+    """Build a large-source seed through nine inputs."""
     table = _SIX_INPUT_SIZE_SEEDS[family]
     for bit in range(n - 6):
         table += _translate(table, 1 << bit)
@@ -47,14 +47,13 @@ def _large_size_witness(n: int) -> str:
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return an attaining execution or size witness."""
+    """Return execution and source witnesses."""
     if n == 4:
-        return (
-            "".join(
-                str(int(c ^ b if a else c and (d ^ b)))
-                for a, b, c, d in product((False, True), repeat=4)
-            ),
+        workspace = "".join(
+            str(int(c ^ b if a else c and (d ^ b)))
+            for a, b, c, d in product((False, True), repeat=4)
         )
+        return workspace, "1110110111000011"
     if n == 5:
         return (FIVE_INPUT_SIZE_WITNESS,)
     if n >= 6:

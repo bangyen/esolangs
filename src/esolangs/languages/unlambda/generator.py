@@ -12,8 +12,8 @@ eleven inputs, a bound promise covers at most T/n rows, keeping the
 workspace linear in T.
 
 Size:
-    ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 15,159 chars.
-    n=11 majority: 9,747 chars.
+    ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 14,006 chars.
+    n=11 majority: 8,619 chars.
     Root constants use 4n+2 chars and 14n+2 machine steps; nested leaves
     retain their absorbing value.
 
@@ -36,10 +36,6 @@ from esolangs.runtime._program import Program
 #: ``@`` reads a character and applies its argument -- the promise of everything
 #: after the read -- to ``i``, or to ``v`` at end of input.
 _READ = "`@`d"
-#: One unread input at a collapsed leaf: read a character, drop the flag.
-_SKIP = "``k`@i"
-#: Keep a collapsed leaf's value ``v``, not the read's flag.
-_INERT = "``kv"
 #: A shared node: read, then return a function of the share that ``k``
 #: keeps from the read's flag.
 _OPEN = _READ + "`k"
@@ -65,11 +61,9 @@ _PROMISE = "`d"
 
 
 def _leaf(n: int, level: int, bit: str) -> str:
-    # ``v`` because every enclosing branch applies this value again; the
-    # reads below a collapsed leaf are the interface and stay.
-    printing = f"`.{bit}v"
-    unread = n - level
-    return printing if not unread else _INERT + _SKIP * unread + printing
+    # Each delayed read applies the result to its input flag. The
+    # printed leaf returns v, absorbing those applications and its caller's.
+    return _READ * (n - level) + f"`.{bit}v"
 
 
 def unlambda(truth_table: str) -> str:

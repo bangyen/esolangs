@@ -39,8 +39,8 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves() -> None:
         "`d`@`d`k``s``?0i``s.1e.0"
     )
     for tables, before, after in (
-        (three, 41074, 28091),
-        (five_input_sample(), 144722, 91017),
+        (three, 38270, 25379),
+        (five_input_sample(), 136014, 83164),
     ):
         plain = [len(unlambda_plain(table)) for table in tables]
         shared = [len(boolean.unlambda(table)) for table in tables]
@@ -66,8 +66,8 @@ def _check_bounded_share() -> None:
     n = 11
     table = "".join(str(int(row.bit_count() >= 6)) for row in range(1 << n))
     program = unlambda(table)
-    assert len(program) == 9747
-    assert workspace_terms(n, program)["S"] == 608
+    assert len(program) == 8619
+    assert workspace_terms(n, program)["S"] == 512
     for row in (0, 341, 1023, 1024, 2047):
         stdin = esolangs.encode_inputs("Unlambda", list(map(int, f"{row:0{n}b}")))
         io = ReadFirstIO(stdin + "7", expected=n)
@@ -133,7 +133,7 @@ def test_exhaustive_four_input_size() -> None:
 def test_five_input_size_ceiling() -> None:
     prove_five_input_upper_bound()
     program = esolangs.generate("Unlambda", FIVE_INPUT_SIZE_WITNESS)
-    assert len(program.source) == 552
+    assert len(program.source) == 498
     assert _evaluate("Unlambda", program, inputs=5) == FIVE_INPUT_SIZE_WITNESS
 
 
@@ -152,7 +152,7 @@ def test_size_palette_has_distinct_six_input_blocks() -> None:
 def test_large_size_witness_runs(n: int) -> None:
     table = _large_size_witness(n)
     program = esolangs.generate("Unlambda", table)
-    assert len(program.source) == 575 * (1 << (n - 5)) - 21
+    assert len(program.source) == 515 * (1 << (n - 5)) - 21
     for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
         stdin = f"{row:0{n}b}"
         assert (
