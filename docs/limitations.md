@@ -253,7 +253,11 @@ ROTfuck and Dimensional use lookups without decision-tree nodes.
 
 `test_generator_shape_is_what_the_catalogue_says` checks folding on a
 one-dependency table and removal of ignored inputs. The canonical catalogue
-test checks the helpers and declared exceptions.
+test checks the helpers and declared exceptions. Generators with
+`constant_span_test` race a fold of a constant half, and many of a constant
+quarter, shipping it where smaller. StackFlow, Dimensional, Turing Code, A
+Painter Ant and Slow ACV Mammalian fold natively (`folding_constant_local`).
+Lorry and Malbolge do not fold; `folding_constant` in their `language.toml` gives the measured reason.
 
 #### Suffix banks
 
