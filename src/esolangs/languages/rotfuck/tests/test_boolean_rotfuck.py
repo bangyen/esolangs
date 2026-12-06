@@ -417,7 +417,7 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 71836
+        == 71740
     )
 
 
@@ -498,3 +498,27 @@ def _check_raw_five_digits() -> None:
             assert io.getvalue() == "1"
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
+
+
+def test_a_zero_quarter_indexes_past_the_strip() -> None:
+    """Every zero quarter's fold runs every row in both rotations."""
+    import random
+
+    from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES
+    from tests.support.evaluation import _evaluate
+
+    for bits, index, rotation in product((3, 5), range(4), ("backward", "forward")):
+        rng = random.Random(bits * 8 + index)
+        quarter = 1 << (bits - 2)
+        cells = [rng.choice("01") for _ in range(4 * quarter)]
+        cells[index * quarter : (index + 1) * quarter] = "0" * quarter
+        table = "".join(cells)
+        program = boolean._folded(table, ROTFUCK_CYCLES[rotation], quarter=True)
+        settings = esolangs.Language("ROTfuck").settings(rotation=rotation)
+        if program is not None:
+            assert (
+                _evaluate("ROTfuck", program, inputs=bits, settings=settings) == table
+            )
+    rng = random.Random(16)
+    table = "0" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
+    assert len(boolean.rotfuck(table)) == 146298

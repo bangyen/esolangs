@@ -23,13 +23,16 @@ tables multiply bias and output constants on zero carriers
 ([ablations.raw_five_execution_20261103]); normalized digits retain six.
 While a leading input has a constant-zero side, only the rest is stripped:
 that side indexes past the strip's bottom (a side-0 input reads negated)
-onto zero cells the tape grows on the left, when shorter.
+onto zero cells the tape grows on the left, when shorter; a constant-zero
+quarter under the next two inputs, each read as matching its side, indexes
+past the other three the same way.
 
 Size:
     O(T): two ``>`` and half a ``+`` per entry, the rest O(n) plus walk
     strides; n=10 random 1847: 3,341 chars, n=10 and: 281 chars.
     Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
-    At n=16 a zero half takes 105,192 chars against 170,643 unfolded.
+    At n=16 a zero half takes 105,192 chars against 170,643 unfolded, a
+    zero first quarter 146,298.
 
 Decisions:
     A repeated block is not shared: a brainfuck copy is at least 19 commands
@@ -431,18 +434,21 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         else:
             out.emit(_parse(select + "<" + "+" * _ASCII_ZERO + "."))
         texts.append(out.text())
-    if (folded := _folded(truth_table, cycle)) is not None:
-        texts.append(folded)
+    texts += filter(
+        None, (_folded(truth_table, cycle, quarter=q) for q in (False, True))
+    )
     return min(texts, key=len)
 
 
-def _folded(truth_table: str, cycle: str) -> str | None:
+def _folded(truth_table: str, cycle: str, *, quarter: bool = False) -> str | None:
     """Strip only the rows past each leading input's zero side.
 
     While one half of the span is constant zero, its input indexes with the
     zero side high (a side-0 input reads negated), so that side walks past
     the strip's bottom onto cells the tape grows on the left, all zero.  The
-    rest's rows are the strip.  None when no half is constant zero.
+    rest's rows are the strip.  ``quarter`` then drops a constant-zero quarter
+    of the rest under its next two inputs, each read as matching its side,
+    so it indexes past the other three.  None when nothing folds.
     """
     n = _validate_truth_table(truth_table)
     constant = constant_span_test(truth_table)
@@ -459,11 +465,18 @@ def _folded(truth_table: str, cycle: str) -> str | None:
         else:
             break
         depth += 1
-    if not depth:
-        return None
     rest = truth_table[start:stop]
-    kept = essential_inputs(rest, n - depth)
-    entries = read_at(rest, kept, n - depth)
+    if quarter:
+        found = _zero_quarter(rest, n - depth)
+        if found is None:
+            return None
+        entries, kept, sides = found
+        negated |= {depth + j for j, side in enumerate(sides) if side == 0}
+    elif not depth:
+        return None
+    else:
+        kept = essential_inputs(rest, n - depth)
+        entries = read_at(rest, kept, n - depth)
     used = [*range(depth), *(depth + k for k in kept)]
     raw = n >= _RAW_FROM
     groups = _groups(len(used), raw=raw)
@@ -472,6 +485,29 @@ def _folded(truth_table: str, cycle: str) -> str | None:
     out.emit(_parse(_strip(entries)))
     out.emit(_parse(select + "<" + "+" * _ASCII_ZERO + "."))
     return out.text()
+
+
+def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] | None:
+    """Strip ``span`` without a constant-zero quarter under its first two inputs.
+
+    Returns the other quarters' rows, ordered by whether each input matches
+    that quarter's side, the inputs indexed (the two first), and the sides.
+    """
+    size = len(span) // 4
+    constant = constant_span_test(span)
+    if m < 3:
+        return None
+    for q in range(4):
+        if span[q * size] == "0" and constant(q * size, (q + 1) * size):
+            s, t = divmod(q, 2)
+            order = sorted(range(4), key=lambda k: (k >> 1 == s, k & 1 == t))
+            quarters = [span[k * size : (k + 1) * size] for k in order]
+            # The fourth repeats the first, so it adds no essential input.
+            filled = "".join([*quarters[:3], quarters[0]])
+            kept = [0, 1, *(e for e in essential_inputs(filled, m) if e >= 2)]
+            rows = read_at(filled, kept, m)
+            return rows[: 3 * len(rows) // 4], kept, (s, t)
+    return None
 
 
 def _count(n: int, used: list[int], *, raw: bool) -> str:
