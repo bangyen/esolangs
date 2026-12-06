@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- through nineteen-input witnesses."""
+"""Price shared routes above the thirteen- through twenty-input witnesses."""
 
 from functools import cache
 from itertools import pairwise
@@ -32,6 +32,10 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
+    if n == 20:
+        _check_twenty_budgets(loss, source)
+        return source
+
     if n == 19:
         _check_nineteen_budgets(loss, source)
         return source
@@ -100,6 +104,41 @@ def _check_nineteen_budgets(loss: int, source: int) -> None:
         )
 
 
+def _check_twenty_budgets(loss: int, source: int) -> None:
+    assert _loose_shared_price(20, 76) < source
+
+    one_mark = 96 - 7
+    most_marks = (loss - one_mark) // 7
+    assert most_marks == 81
+    for budget in range(75, most_marks + 1):
+        # Two marks, or even one at height four, would cost too much.
+        # Higher levels still obey the ordinary dirty reference cap.
+        assert 7 * budget + min(2 * one_mark, 212 - 10 - 7) > loss
+        palette = 6 + (loss - one_mark - 7 * budget) // 10
+        h3_cap = 3 + (budget - 1 + 4 * (palette - 2)) // 2
+        assert (
+            _loose_shared_price(20, budget + 2, palette, h3_cap, discount_through=16)
+            < source
+        )
+
+    for budget in range(75, 86):
+        palette = min(16, 6 + (loss - 7 * budget) // 10)
+        h3_cap = 2 + (budget + 4 * (palette - 2)) // 2
+        assert (
+            _loose_shared_price(20, budget + 2, palette, h3_cap, discount_through=17)
+            < source
+        )
+
+    for minimum, budget in ((86, 89), (90, 91), (92, 92), (93, 93)):
+        palette = min(16, 6 + (loss - 7 * minimum) // 10)
+        assert (
+            _shared_price(
+                20, budget, palette, cap_repeats=True, minimum_price=source + 1
+            )
+            <= source
+        )
+
+
 def _tile_body(tile: str, pending: int = 0) -> str:
     if len(set(tile)) == 1:
         return _consume(pending + len(tile).bit_length() - 1) + _LEAF[int(tile[0])]
@@ -125,7 +164,12 @@ def _any_targets(parents: int, children: int) -> int:
 
 
 def _loose_shared_price(
-    n: int, width: int, h2_cap: int | None = None, h3_cap: int | None = None
+    n: int,
+    width: int,
+    h2_cap: int | None = None,
+    h3_cap: int | None = None,
+    *,
+    discount_through: int = -1,
 ) -> int:
     padding = width + 3
     caps = [min(1 << depth, width) for depth in range(n - 1)] + [4, 2]
@@ -138,7 +182,12 @@ def _loose_shared_price(
         targets = (
             min(4, 2 * parents) if depth == n - 1 else _any_targets(parents, children)
         )
-        total += _band_fixed(parents, padding) + targets * (children + padding)
+        band = _band_fixed(parents, padding) + targets * (children + padding)
+        total += (
+            min(band, _repeat_band_cap(width - 2, padding))
+            if depth <= discount_through
+            else band
+        )
     return total
 
 
@@ -261,6 +310,16 @@ def _repeat_discount(parents: int, children: int, budget: int) -> int:
     return clean_repeats * (rank - late) + (late - rise) * (late - first)
 
 
+@cache
+def _repeat_band_cap(remaining: int, padding: int) -> int:
+    return max(
+        _band_fixed(m, padding)
+        + (_any_targets(m, u) - _repeat_discount(m, u, remaining)) * (u + padding)
+        for m in range(1, remaining + 3)
+        for u in range(1, min(2 * m, remaining + 2) + 1)
+    )
+
+
 def _shared_price(
     n: int,
     defects: int,
@@ -270,15 +329,6 @@ def _shared_price(
     minimum_price: int = 0,
 ) -> int:
     padding = defects + 5
-
-    @cache
-    def repeat_band_cap(remaining: int) -> int:
-        return max(
-            _band_fixed(m, padding)
-            + (_any_targets(m, u) - _repeat_discount(m, u, remaining)) * (u + padding)
-            for m in range(1, remaining + 3)
-            for u in range(1, min(2 * m, remaining + 2) + 1)
-        )
 
     @cache
     def suffix_price(depth: int, width: int, remaining: int) -> int:
@@ -293,7 +343,11 @@ def _shared_price(
             band = _band_fixed(width, padding) + _any_targets(width, child) * (
                 child + padding
             )
-            total += min(band, repeat_band_cap(remaining)) if depth < n - 2 else band
+            total += (
+                min(band, _repeat_band_cap(remaining, padding))
+                if depth < n - 2
+                else band
+            )
             depth += 1
             width = child
         return total + _band_fixed(width, padding) + min(4, 2 * width) * (2 + padding)
