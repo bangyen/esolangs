@@ -73,7 +73,12 @@ def check_size_bound(n: int) -> int:
         assert _loose_shared_price(n, loose_budget + 2) < source
         for minimum, budget in groups:
             palette = 6 + (loss - 7 * minimum) // 10
-            assert _shared_price(n, budget, palette, cap_repeats=True) < source
+            assert (
+                _shared_price(
+                    n, budget, palette, cap_repeats=True, minimum_price=source
+                )
+                < source
+            )
         return source
 
     if n == 16:
