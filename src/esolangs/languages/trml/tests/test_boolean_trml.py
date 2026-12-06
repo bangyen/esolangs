@@ -218,19 +218,11 @@ def _check_weighted_counter_bounds() -> None:
     equal_regular = len(clean) + equal(clean) + sum(map(equal, third[:4])) + 2
 
     # Every h5 beyond the singleton palette pays two loss units. One
-    # representative per h5 covers each dirty h4, so add its excess
-    # loss above two. At 20 chars per unit this leaves h4 credits of
-    # 40, 40 and 20 for costs one, two and three, less equal-child savings.
-    price_credit = (
-        20 * single_five + 40 * (len(single) + len(double)) - 18 * equal(double)
-    )
-    price_credit += 20 * len(triple)
-    # A cost-four h3 is paid outright; a cost-five h3 also needs
-    # at least one extra unit from its parent; higher costs net zero.
-    price_credit += 40 * len(third[4]) - 18 * equal(third[4]) + 20 * len(third[5])
-    # A deficit smaller than 20 retains every positive credit and
-    # leaves even h4 excess. Optional equal cost-four states cost
-    # 18 chars but still contribute even excess. Odd loss wastes a unit.
+    # representative per h5 covers each dirty h4, so charge its excess
+    # loss above two before crediting any cheaper rules.
+    # A deficit below the per-omission rate retains every positive credit
+    # and leaves even h4 excess. An optional equal cost-four state saves
+    # one rule but still contributes even excess. Odd loss wastes a unit.
     assert (len(triple) + 2 * len(third[4]) + 3 * len(third[5])) % 2 == 0
 
     expensive = len(third[4]) + len(third[5])
@@ -241,16 +233,30 @@ def _check_weighted_counter_bounds() -> None:
         + 4 * len(third[4])
         + 5 * len(third[5])
     )
-    cases = ((26, 131_841_498, 1_054_730_825), (27, 261_483_624, 2_091_867_833))
-    for n, source, workspace in cases:
+    cases = (
+        (26, 5, 131_841_498, 1_054_730_825),
+        (27, 5, 261_483_624, 2_091_867_833),
+        (28, 6, 525_107_598, 4_200_859_625),
+    )
+    for n, width, source, workspace in cases:
+        rate = 2 * width + 10
+        equal_credit = 2 * width + 8
+        price_credit = rate * single_five + 2 * rate * (len(single) + len(double))
+        price_credit += rate * len(triple) - equal_credit * equal(double)
+        # Higher-cost h3 labels spend their lower-level loss first.
+        price_credit += 2 * rate * len(third[4]) - equal_credit * equal(third[4])
+        price_credit += rate * len(third[5])
         omissions = counter_omissions(n)
         groups = 1 << (n - 6)
         high = 2 * groups - 1
         regular = high + clean_five + len(clean) + sum(map(len, third[:4])) + 14
-        assert regular + omissions + len(single) + 4 <= 26**5
-        base = _shared_price(n, regular, equal_regular, 5) + price_credit
-        assert base == 5 * (1 << n) // 4 + 2 * n + 24_191_111
-        assert base + 20 * (omissions - 2) < source < base + 20 * omissions
+        assert regular + omissions + len(single) + 4 <= 26**width
+        base = _shared_price(n, regular, equal_regular, width) + price_credit
+        if width == 5:
+            assert base == 5 * (1 << n) // 4 + 2 * n + 24_191_111
+        else:
+            assert base == 11 * (1 << n) // 8 + 2 * n + 26_610_150
+        assert base + rate * (omissions - 2) < source < base + rate * omissions
         assert _tree_price(n, omissions) == source
         assert 8 * (source - 145) + 1 == workspace
 
@@ -262,10 +268,13 @@ def _check_weighted_counter_bounds() -> None:
         dirtier = len(double) + len(triple) + expensive + fill
         if n == 26:
             assert clean_five + dirtier <= groups == single_five
-        else:
+        elif n == 27:
             assert 0 < single_five + dirtier - groups < groups - clean_five
+        else:
+            assert clean_five <= single_five + dirtier < groups
+            assert groups // clean_five < clean_five
         names = (
             regular + single_five + dirtier + len(single) + len(double) + len(triple)
         )
         names += 2 * expensive + 4
-        assert 26**4 < names <= 26**5
+        assert 26 ** (width - 1) < names <= 26**width

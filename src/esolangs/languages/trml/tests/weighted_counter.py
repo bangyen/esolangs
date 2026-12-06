@@ -5,8 +5,16 @@ from itertools import islice, product
 
 def counter_omissions(n: int) -> int:
     """First even loss after the tree and weighted share ceilings cross."""
+    if n == 28:
+        tree_minus_shared_base = 5 * (1 << n) // 8 - 26_610_004
+        return 2 * (tree_minus_shared_base // 48 + 1)
     tree_minus_shared_base = 3 * (1 << n) // 4 - 24_190_965
     return 2 * (tree_minus_shared_base // 44 + 1)
+
+
+def crossing_terms(n: int, _source: str) -> dict[str, int]:
+    """Supply the crossing loss used in the scaling and workspace ledger."""
+    return {"D": counter_omissions(n)}
 
 
 # The omitted node counts are zero for two split pairs, one for a single
@@ -37,7 +45,7 @@ def counter_palettes() -> tuple[
 
 
 def weighted_counter(n: int) -> str:
-    """Give every height-six group a distinct dirty right half."""
+    """Register every credited height-five subtable in distinct groups."""
     omissions = counter_omissions(n)
     height_three, (clean, single, double, triple) = counter_palettes()
     pairs = len(clean) * len(single)
@@ -57,13 +65,25 @@ def weighted_counter(n: int) -> str:
     distinct = (a + b for a, b in product(single, repeat=2) if a != b)
     dirtier.extend(islice(distinct, (omissions - spent) // 2))
 
-    if n == 27:
-        # All right halves differ. Overflow fits on the left after the
-        # complete clean palette, and is disjoint from the right halves.
+    if n >= 27:
+        # Dirty right halves differ. Spare groups pair clean labels
+        # with a different XOR companion in each bank.
         dirty_halves = [a + b for a, b in product(single, clean)]
         dirty_halves.extend(tile[16:] + tile[:16] for tile in dirty_halves[:])
         dirty_halves.extend(dirtier)
         groups = 1 << (n - 6)
+        if n == 28:
+            return "".join(
+                pure[index]
+                + (
+                    dirty_halves[i]
+                    if i < len(dirty_halves)
+                    else pure[index ^ (bank + 1)]
+                )
+                for i in range(groups)
+                for bank, index in (divmod(i, len(pure)),)
+            )
+        # Overflow fits on the left after every clean label appears.
         overflow = len(dirty_halves) - groups
         return "".join(
             (
