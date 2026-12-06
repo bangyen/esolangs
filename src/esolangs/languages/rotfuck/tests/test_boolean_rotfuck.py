@@ -267,6 +267,7 @@ class TestRotfuck:
         """
         assert len(boolean.rotfuck("0" * 52 + "1" + "0" * 11)) == 632
 
+    @pytest.mark.medium
     def test_a_zero_upper_half_runs(self) -> None:
         """A zero upper half walks off a 128-entry strip, and is still correct."""
         half = "".join(str((row * 37 % 256).bit_count() & 1) for row in range(128))

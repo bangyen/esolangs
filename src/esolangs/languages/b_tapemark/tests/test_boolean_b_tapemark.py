@@ -409,6 +409,7 @@ def test_area_oriented_fold_executes_every_five_input_row() -> None:
         assert execute(program, format(row, "05b")) == (table[row], 5)
 
 
+@pytest.mark.medium
 def test_quarter_forms_fold_every_constant_quarter() -> None:
     """Each constant quarter's two-program fold runs every row; it ships at n=14."""
     folded: dict[int, int] = {}

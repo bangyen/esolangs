@@ -180,6 +180,7 @@ def _check_reader() -> None:
         assert io.input_char() == ord("7")
 
 
+@pytest.mark.slow
 def test_a_constant_quarter_costs_one_entry() -> None:
     """Every quarter's fold runs every row, a two-digit index included."""
     from itertools import product

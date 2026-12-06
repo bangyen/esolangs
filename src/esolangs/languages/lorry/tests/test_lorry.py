@@ -66,6 +66,7 @@ def test_malformed_programs_are_rejected(code: str, message: str) -> None:
         _run(code)
 
 
+@pytest.mark.medium
 def test_whitespace_is_ignored() -> None:
     assert _run("- - -\n>\t+", "0") == "1\n"
     _check_constant_runs_top_the_index()
