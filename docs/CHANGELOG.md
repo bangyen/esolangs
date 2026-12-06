@@ -5,6 +5,24 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.7.0
+
+- **Breaking (curation):** Remove Alight, BracketOnly, Forþ, Freestajlo,
+  Grapheme, HQ9+ with headers, Modulous, Onecode (Fergusq) and
+  Parenthesys: their pages model conventional variables, arithmetic and
+  control flow.
+- Add 1-866-025-4037, 2D-Reverse, Combientièm, Emblema, Lorry, Markont,
+  StackFlow, Very logical esolang and Yayimhere-like esolang II, each with
+  a Boolean generator; readmit CreativeScript v2, Forbin, IEBEL and Minsky
+  Swap.
+- Shrink generated programs on a random 8-input table in 26 languages,
+  among them REFRACTRAN 77%, 3x 76%, Algebraic Programming Language 76%,
+  Flipscript 72%, Painfuck 71%, Pilas 66%, INTERCAL 62% and Bleh 60%.
+- Fold tables with a constant half or quarter in more generators,
+  including artppeice, B-tapemark, Chicken, Circlefuck, Lorry, moar cheese
+  :3, oBrainfuck and ROTfuck (Lorry: a zero half at 16 inputs is 0.50x a
+  random table).
+
 ## 2.6.0
 
 - **Breaking (curation):** Remove AddSubJump, Aprknia, ArrowQueue,
