@@ -151,7 +151,8 @@ def _timeout_text(exc: ExecutionBudgetError) -> str:
         or (flag := _BOUND_FLAGS.get(str.__str__(bound))) is None
     ):
         return _cli_error_text(exc)
-    return str(exc) + _notes(exc).replace("the bound", flag).replace(bound, flag)
+    message = str(exc).replace(f"the {bound} bound", f"the {flag} limit", 1)
+    return message + _notes(exc).replace("the bound", flag).replace(bound, flag)
 
 
 def _shell_hint(message: str, language: str, *, catalog: Catalog) -> str:

@@ -85,7 +85,12 @@ def _remaining(timeout: float | None, elapsed: float, flag: str) -> float | None
         return None
     remaining = timeout - elapsed
     if remaining <= 0:
-        _fail(f"{flag} expired while loading the program or stdin", _TIMEOUT_EXIT)
+        _fail(
+            f"{flag} expired while loading the program or stdin\n"
+            "hint: check for slow source reads or blocked stdin before increasing "
+            f"{flag}",
+            _TIMEOUT_EXIT,
+        )
     return remaining
 
 
