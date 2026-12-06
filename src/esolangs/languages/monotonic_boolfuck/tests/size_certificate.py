@@ -1,4 +1,4 @@
-"""Price shared routes above the thirteen- through twenty-input witnesses."""
+"""Price shared routes above the thirteen- through twenty-one-input witnesses."""
 
 from functools import cache
 from itertools import pairwise
@@ -32,6 +32,10 @@ def check_size_bound(n: int) -> int:
 
     # A higher node combining equal parity children is an additional
     # mark costing at least 23+83-10 = 96. It has no descendant marks.
+    if n == 21:
+        _check_twenty_one_tail_caps(loss, source)
+        return source
+
     if n == 20:
         _check_twenty_budgets(loss, source)
         return source
@@ -137,6 +141,45 @@ def _check_twenty_budgets(loss: int, source: int) -> None:
             )
             <= source
         )
+
+
+TWENTY_ONE_SHARED_GROUPS = ((107, 111), (112, 113), (114, 114), (115, 115), (116, 116))
+
+
+def _check_twenty_one_tail_caps(loss: int, source: int) -> None:
+    assert _loose_shared_price(21, 94) < source
+
+    one_mark = 96 - 7
+    most_marks = (loss - one_mark) // 7
+    assert most_marks == 104
+    for budget in range(93, most_marks + 1):
+        assert 7 * budget + min(2 * one_mark, 212 - 10 - 7) > loss
+        palette = min(16, 6 + (loss - one_mark - 7 * budget) // 10)
+        h3_cap = 3 + (budget - 1 + 4 * (palette - 2)) // 2
+        assert (
+            _loose_shared_price(21, budget + 2, palette, h3_cap, discount_through=17)
+            < source
+        )
+
+    for budget in range(93, 107):
+        palette = min(16, 6 + (loss - 7 * budget) // 10)
+        h3_cap = 2 + (budget + 4 * (palette - 2)) // 2
+        assert (
+            _loose_shared_price(21, budget + 2, palette, h3_cap, discount_through=18)
+            < source
+        )
+
+
+def check_twenty_one_shared_budget(minimum: int, budget: int) -> None:
+    """Price one group above the loose no-mark cap."""
+    defects = _LATE_PARITY_DEFECTS[21 - 13]
+    loss = 7 * defects - 1
+    source = 53 * (1 << 21) // 2 - 21 - 7 * defects
+    palette = min(16, 6 + (loss - 7 * minimum) // 10)
+    assert (
+        _shared_price(21, budget, palette, cap_repeats=True, minimum_price=source + 1)
+        <= source
+    )
 
 
 def _tile_body(tile: str, pending: int = 0) -> str:
@@ -363,7 +406,13 @@ def _shared_price(
             ):
                 continue
             fixed = size + _band_fixed(parents, padding)
-            for children in range(1, min(2 * parents, cap, defects + 2) + 1):
+            for children in range(1, min(2 * parents, cap, remaining + 2) + 1):
+                stride = children + padding
+                if minimum_price:
+                    rank_cap = _any_targets(parents, children) - _repeat_discount(
+                        parents, children, remaining
+                    )
+                    stage_ceiling = fixed + stride * rank_cap
                 for child_clean in (2,) if clean else range(3):
                     if children < child_clean:
                         continue
@@ -373,6 +422,12 @@ def _shared_price(
                         min(remaining, 2 * (parents - clean)) + 1,
                     ):
                         loss = remaining - (refs - distinct_dirty)
+                        if (
+                            minimum_price
+                            and stage_ceiling + suffix_price(depth, children, loss)
+                            < minimum_price
+                        ):
+                            continue
                         for child_first, charge in _ranks(
                             parents,
                             clean,
@@ -383,7 +438,7 @@ def _shared_price(
                             cap_repeats=cap_repeats,
                         ):
                             key = (children, child_clean, loss, child_first)
-                            cost = fixed + charge * (children + padding)
+                            cost = fixed + charge * stride
                             following[key] = max(following.get(key, 0), cost)
         # A later first clean rank only raises the next band's cap.
         # At fixed widths, greater remaining loss, rank and cost dominate.

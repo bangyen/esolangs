@@ -186,16 +186,20 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # mark above 74 defects is at height three. The repeated-target
 # discount handles this case and no-higher-mark budgets up to 85.
 # The checked defect counts at n=16..20 are 39, 48, 60, 75 and 94.
+# At n=21 the late merge reuses high-ranked labels. It needs 117
+# defects. The tail caps cover higher marks and no-mark budgets
+# through 106, and the grouped recurrence covers 107..116.
 cases = [
     { through = 2, expression = "48n-11" },
     { through = 5, expression = "53T/2-28" },
     { through = 12, expression = "53T/2-21-7*max(n-4,2n-11,3n-21)" },
     { through = 15, expression = "53T/2+392-42n" },
     { through = 20, expression = "53T/2-21-7ceil(48*(5/4)^(n-17))" },
+    { through = 21, expression = "53T/2-840" },
     { expression = "53T/2-28" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

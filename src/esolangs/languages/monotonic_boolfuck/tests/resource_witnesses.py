@@ -5,7 +5,7 @@ from itertools import count
 
 from tests.support.witness_tables import mod3_narrow, parity
 
-_LATE_PARITY_DEFECTS = (19, 25, 31, 39, 48, 60, 75, 94)
+_LATE_PARITY_DEFECTS = (19, 25, 31, 39, 48, 60, 75, 94, 117)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
@@ -38,7 +38,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
-    elif 13 <= n <= 20:
+    elif 13 <= n <= 21:
         return (*witnesses, _late_parity_witness(n))
     else:
         return witnesses
@@ -121,7 +121,8 @@ def _late_parity_witness(n: int) -> str:
                 )
             elif n >= 19 and depth == n - 5 and d >= 64:
                 # Merge to the 64 distinct singleton pairs at height four.
-                pair = (("parity", 1), ("dirty", d - 64))
+                merged = 127 - d if n >= 21 else d - 64
+                pair = (("parity", 1), ("dirty", merged))
             elif depth < n - 4 or d < 16:
                 pair = (("dirty", d), ("parity", int(rank > first_parity)))
             elif d >= 48:
