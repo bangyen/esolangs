@@ -191,8 +191,8 @@ readout set.
 
 `describe(language).generator_max_inputs` reports the three caps:
 
-- Befunge supports thirteen inputs via a six-bit ASCII lookup in the
-  80×25 grid. Finite source space excludes some sixteen-input tables
+- Befunge supports all tables through thirteen inputs via a six-bit ASCII
+  lookup in the 80×25 grid. Counting byte grids excludes some fourteen-input tables
   ([exceptions and walls](proofs/index.md#exceptions-and-walls)).
 - Unary's current unrolled generator supports [at most nine inputs](#unary).
 - Malbolge supports all tables through seventeen inputs. Through sixteen,
