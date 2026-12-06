@@ -14,8 +14,10 @@ from esolangs.generation.lookup import near_unanimity
 from esolangs.generation.projection import input_weights
 from esolangs.generation.template import TemplateToken, layout_fragments
 from esolangs.languages.a_painter_ant.generator import (
+    _corridors,
     _east,
     _flipped,
+    _size,
     _westward_flipped,
     a_painter_ant,
 )
@@ -63,6 +65,16 @@ def variant(table: str) -> tuple[bool, bool]:
             map(len, (mirror if c[0] else _east)(kept, weights, invert=c[1]))
         ),
     )
+
+
+def corridor_source(table: str) -> str:
+    """Keep the motif checks on the painted corridors."""
+    n = len(table).bit_length() - 1
+    weights, kept = input_weights(table, n)
+    if len(kept) == 1:
+        return a_painter_ant(table)
+    parts = min(_corridors(kept, weights, westward=near_unanimity(table, n)), key=_size)
+    return layout_fragments(parts).source
 
 
 def expected_grid(table: str) -> dict[tuple[int, int], int]:
@@ -137,7 +149,7 @@ def check_l2(max_n: int = 10) -> list[str]:
             else ladder(n, rng)
         )
         for table in tables:
-            template = a_painter_ant(table)
+            template = corridor_source(table)
             head = template[: template.index(TEMPLATE_CHAR)]
             outcome = run(head, 1)
             white = {cell for cell, colour in outcome.grid.items() if colour == 1}
@@ -246,7 +258,7 @@ Motif = tuple[int, str, str, int | None, str]
 
 def motifs_of(table: str, idx: int, n: int) -> tuple[set[Motif], bool, bool]:
     """Every motif of passes 1 and 2, the fixed-point verdict, and the answer."""
-    template = a_painter_ant(table)
+    template = corridor_source(table)
     names = phases(template)
     program = _instantiate_apa(template, bits_of(idx, n))
     first = run(program, 1)

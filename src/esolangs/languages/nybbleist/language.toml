@@ -6,9 +6,6 @@ admitted = 2026-11-15T17:46:39-05:00
 labels = ["linear lookup"]
 qualification = "packs four answers per deque element, trims halves to one element and shifts by the last two essential inputs; affine tables XOR selected inputs"
 
-[catalogue]
-folding_constant_local = "affine_form"  # only byte reads and a constant bias
-
 [evidence]
 version = 1
 

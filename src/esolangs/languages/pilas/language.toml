@@ -5,6 +5,9 @@
 backlinks = 1
 admitted = 2026-10-27T10:54:26+00:00
 
+[deep_arities]
+workspace_step_exempt = "dense increments are 1-5 bits (46, 47, 51, 56, 59 at n=8..12): the 2n+25-bit literal and the bl(L) pointer, too small for an increment ratio to mean anything"
+
 [proof_status]
 labels = ["tree"]
 qualification = "a symmetric table sums its bits and one equality test per count prints that output; where shorter, a shared route holds the subtable id on line one's stack, adds each read byte times a stride to it, and merges points with equal children by a loop moving the id from c to its survivor"

@@ -71,6 +71,15 @@ audited = 2026-11-27
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "The splitter's double exit saves one column and one command per essential input. All five named tables take 120 to 99 cells at arity 7 and 135 to 111 at arity 8. The scored random tables keep their grid area."
 
+[[evidence.anchors]]
+arity = 13
+rule = "random"
+seed = 1847
+size = 289478
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.tubes.generator:tubes_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -106,25 +115,29 @@ cases = [
     { through = 1, expression = "19" },
     { through = 2, expression = "33" },
     { through = 3, expression = "62" },
-    { expression = "(n+1)T+n²+4n+5+bl(2n-1)" },
+    { through = 12, expression = "(n+1)T+n²+4n+5+bl(2n-1)" },
+    { expression = "8T" },
 ]
 exact = [2, 3, 4]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula}; table and index cells" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; table and index cells" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
 # T_k + 2k + n + 4 <= T + 3n + 4 for k essential inputs. Both widths
 # are attained by the single-zero witness through n=4; at n=1 and from
 # n=5 its diagram is smaller, and a diagram ships only when smaller.
-expression = "3max(2T, T + 3n + 4)"
+cases = [
+    { through = 12, expression = "3max(2T, T + 3n + 4)" },
+    { expression = "36T" },
+]
 exact = [2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 28, "3" = 26, "4" = 28, "5" = 26, "6" = 26, "7" = 24 }, source_units = 51 }

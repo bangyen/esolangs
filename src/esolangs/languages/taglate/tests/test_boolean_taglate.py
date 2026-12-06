@@ -35,6 +35,34 @@ def test_execution_bound_is_one_form() -> None:
     assert execution(4, "") == 329
     assert execution(5, "") == 484
     _check_resource_layouts()
+    _check_shared_route()
+
+
+def _check_shared_route() -> None:
+    """The shared route answers, wraps, has exact bounds, and each body counts."""
+    from esolangs.languages.taglate.shared import shared_bounds, shared_taglate
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow, parity
+
+    for table in (mod3_narrow(7), parity(6)):
+        program = shared_taglate(table)
+        assert boolean.taglate(table) == program
+        n = len(table).bit_length() - 1
+        for width in (None, 7):
+            source = boolean.taglate(table, width=width)
+            for combo in range(len(table)):
+                bits = [str(b) for b in row_bits(combo, n)]
+                assert run_taglate(source, bits) == table[combo]
+    assert program is not None
+    assert shared_bounds(program) == measure("Taglate", table, written=True)
+    assert len(boolean.taglate(mod3_narrow(16))) == 2808
+    # Positive control: the last body's second j dropped, no child is marked.
+    at = program.index("j", program.rindex("gyj") + 3)
+    cut = program[:at] + "e" + program[at + 1 :]
+    rows = "".join(
+        run_taglate(cut, [str(b) for b in row_bits(c, 6)]) for c in range(64)
+    )
+    assert rows != table
 
 
 @pytest.mark.parametrize("n", [1, 3, 8])

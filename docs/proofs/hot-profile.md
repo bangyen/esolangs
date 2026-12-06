@@ -71,25 +71,3 @@ are checked by the [native interpreter test](../../src/esolangs/languages/hot/te
 The unselected literal bits have identical size and never reach the head.
 The list peaks at 2,494, 3,382 and 4,406 bits at four, five and six inputs.
 The tree wins at seven and eight and, by the bound above, thereafter.
-
-## Best-case bounds
-
-For every input count $n\ge1$, either constant table, on every row, attains
-all three minima: $4n+3$ characters, $4n+3$ rewrites and
-$32n+27+\operatorname{bl}(n)$ workspace bits.
-
-A leaf has three characters and three atoms. At height $h$, a skip adds
-four of each to one child. A branch adds three atoms and seven characters
-to two children. By induction both counts are at least $4h+3$: even at
-height one the second child contributes three atoms. The constant tree
-uses only skips. Each costs four rewrites, each branch costs at least five,
-and every row traverses all $n$ levels before its three-rewrite leaf.
-
-The initial tree already contributes eight bits per atom to written
-workspace. The constant tree peaks at entry: a read replaces one atom,
-the skips discard terms, and the final implicit F leaves only two atoms.
-Adding the three control bits and the input cursor gives the stated minimum.
-A list starts with $7n+2$ atoms in its data alone, more than $4n+3$ at
-every admitted list arity. It pays the same control and cursor costs.
-Its $24n+36$ characters and at least $8n+6$ rewrites also exceed the
-constant tree's costs, so the size race preserves all three minima.

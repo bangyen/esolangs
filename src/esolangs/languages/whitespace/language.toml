@@ -7,9 +7,6 @@ backlinks = 58
 [proof_status]
 labels = ["linear lookup"]
 qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit"
-[catalogue]
-folding_constant = "a constant table prints its bit; any other is one literal, with no subtable to fold"
-
 [schemes]
 folds_without_tree = true
 
@@ -100,15 +97,19 @@ witnesses = "esolangs.languages.whitespace.tests.resource_witnesses:resource_tab
 # n+1 bits. Parity with row 1 flipped attains all three bounds; every
 # one-input table counts, which ends at 14 commands.
 # One inline step, or n calls each executing mark, nine steps and return.
+# From n=7 a folded literal replaces one push: at most T/64 runs of 64+
+# rows and one dense stretch beside each, every piece at most 4n+6
+# commands (2**L by squaring, its multiply, a +-1 around a one run).
 cases = [
     { through = 1, expression = "14" },
-    { expression = "12n+7" },
+    { through = 6, expression = "12n+7" },
+    { expression = "12n+6+(T/32+1)*(4n+6)" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, calls never nest" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}, calls never nest" }
 
 [resource_evidence.workspace]
 # The full-essential, top-bit-one table and all-one row attain the bound.
@@ -117,12 +118,16 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # q ignored reads add at most two heap bits and q to each code cursor.
 # 5*(2**n-U) >= 2q+2 dominates that cost. One essential input instead
 # needs <=10+bl(2n+14)+bl(2n) bits; constants also stay below this.
+# From n=7 a folded literal adds instructions, so the PC and return
+# address are bounded by the L characters; the literal's acc and 2**L
+# stay under the later 3U-2 stack peak.
 cases = [
     { through = 1, expression = "14" },
-    { expression = "5T-3+bl(n+17)+bl(n+2)+bl(2n)" },
+    { through = 6, expression = "5T-3+bl(n+17)+bl(n+2)+bl(2n)" },
+    { expression = "5T-3+2*bl(L)+bl(2n)" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 8]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}, stack, heap and cursors" }

@@ -17,13 +17,15 @@ no-op because the accumulator, a token address, exceeds every array here.
 Every address is solved, none searched: the leaf table sits first, behind
 a jump sized against its own end (:func:`_emit`); an arm merges at its
 chunk window's end (:func:`_merge_address`); ballast is a division
-(:func:`_ballast`).  The banked weight addresses one leaf slot a row, so a
-constant or repeated span has no subtree to fold or share: at n=8 a constant
-half or a repeated quarter costs 1.00x random.
+(:func:`_ballast`). A constant leading or trailing half races a one-bit guard:
+its constant arm drains and prints, and the other arm enters a half-size
+leaf bank. A two-bit guard similarly banks offsets into the live quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 260,455 chars, n=12 random 1847: 583,406 chars.
+    n=16 leading zero half: 3,374,706 chars, or 3,828,363 with the coprime-array chain.
+    n=16 leading zero quarter: 6,229,008 chars.
     From two inputs symmetric tables reuse one eight-token weight:
     n=8 parity: 138,910 chars, n=8 and: 138,910 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
@@ -57,6 +59,7 @@ from esolangs.languages.slow_acv_mammalian._banking import (
 )
 from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
+from esolangs.languages.slow_acv_mammalian._quarter import QuarterFold, quarter_routes
 from esolangs.languages.slow_acv_mammalian._sums import (
     _IO_MODULUS,
     _J2,
@@ -489,8 +492,32 @@ def _program(
     if (constant := constant_output(truth_table)) is not None:
         return _constant_read(constant, n)
     if moduli.cell_modulus == 255:
-        return _program_255(truth_table, n, moduli.io_modulus)
-    return _program_256(truth_table, n, moduli.io_modulus)
+        best = _program_255(truth_table, n, moduli.io_modulus)
+    else:
+        best = _program_256(truth_table, n, moduli.io_modulus)
+    # Five guard windows and the doubled tail alone cost over 200,000
+    # characters. Tiny positional banks cannot amortize them.
+    if n >= 8:
+        span = len(truth_table) // 4
+        for index in range(4):
+            start = index * span
+            stop = start + span
+            if (digit := constant_output(truth_table[start:stop])) is None:
+                continue
+            live = truth_table[:start] + truth_table[stop:]
+            constant_quarter = (index, _ASCII_ZERO + int(digit))
+            if moduli.cell_modulus == 256 and moduli.io_modulus == 255:
+                candidate = _quarter_256(live, n - 2, constant_quarter)
+            else:
+                candidate = compact_chain(
+                    live,
+                    n - 2,
+                    modulus=moduli.cell_modulus,
+                    io_modulus=moduli.io_modulus,
+                    constant_quarter=constant_quarter,
+                )
+            best = min(best, candidate, key=len)
+    return best
 
 
 def _unprojected_255(truth_table: str, n: int, io_modulus: int) -> str:
@@ -503,17 +530,35 @@ def _unprojected_255(truth_table: str, n: int, io_modulus: int) -> str:
 def _program_255(truth_table: str, n: int, io_modulus: int) -> str:
     """Cell modulus 255: a coprime-array chain, or a tree below its break-even.
 
-    A table with ignored inputs also races the chain projected onto its
-    essential inputs, keeping the shorter while preserving every input read.
+    Race essential-input projection and a guarded constant half when either
+    applies. Both preserve every input read.
     """
     legacy = _unprojected_255(truth_table, n, io_modulus)
     used = essential_inputs(truth_table, n)
-    if not used or len(used) == n:
-        return legacy
-    projected = compact_chain(
-        truth_table, n, modulus=255, io_modulus=io_modulus, essential=used
-    )
-    return min(legacy, projected, key=len)
+    if used and len(used) < n:
+        projected = compact_chain(
+            truth_table, n, modulus=255, io_modulus=io_modulus, essential=used
+        )
+        legacy = min(legacy, projected, key=len)
+    if (fold := _constant_half(truth_table, n)) is not None:
+        table, half = fold
+        folded = compact_chain(
+            table, n - 1, modulus=255, io_modulus=io_modulus, constant_half=half
+        )
+        return min(legacy, folded, key=len)
+    return legacy
+
+
+def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | None:
+    """Return the remaining table and the constant arm's branch and byte."""
+    if n < 4:
+        return None
+    half = len(truth_table) // 2
+    low, high = truth_table[:half], truth_table[half:]
+    for side, arm, other in ((0, low, high), (1, high, low)):
+        if (digit := constant_output(arm)) is not None:
+            return other, (side, _ASCII_ZERO + int(digit))
+    return None
 
 
 def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
@@ -528,6 +573,25 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
     # ignored one's node banks 0 with no pool, so it reads and the leaf rows
     # it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
+    positional = _positional_256(truth_table, n, io_modulus, essential)
+    if (fold := _constant_half(truth_table, n)) is not None:
+        table, half = fold
+        folded = _positional_256(
+            table, n - 1, io_modulus, list(range(n - 1)), constant_half=half
+        )
+        return min(positional, folded, key=len)
+    return positional
+
+
+def _positional_256(
+    truth_table: str,
+    n: int,
+    io_modulus: int,
+    essential: list[int],
+    *,
+    constant_half: tuple[int, int] | None = None,
+) -> str:
+    """Emit one leaf bank, optionally reached from a constant-half guard."""
     m = len(essential)
     unit, stride = _LEAF_UNIT, _MODULUS
     if io_modulus == 255 and m > _FREE:
@@ -539,8 +603,154 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
     pools: list[int | None] = [None] * n
     for i, weight, pool in zip(essential, kept, kept_pools, strict=True):
         weights[i], pools[i] = weight, pool
-    tokens, base = _emit(weights, pools, io_modulus=io_modulus, unit=unit)
+    tokens, base = _emit(
+        weights, pools, io_modulus=io_modulus, unit=unit, constant_half=constant_half
+    )
     return " ".join(_with_leaves(tokens, base, truth_table, weights, unit=unit))
+
+
+def _drain_and_print(
+    st: _Sums, inputs: int, digit: int, *, array: int = 6
+) -> list[str]:
+    """Consume the unread inputs, print from a fresh array, and halt."""
+    clear = _plant(st)
+    # ACCEPT only appends to array 0. Routing with a clear accumulator
+    # uses its head, so the unread bytes need no simulation.
+    route = _route(st, array)
+    seeds = (digit - st.heads[array]) * pow(array + 1, -1, _MODULUS) % _MODULUS
+    # EXCRETE leaves a nonzero last byte and a zero accumulator. The
+    # positive print head then makes LEAPFROG halt at a negative address.
+    return [
+        *clear,
+        *["ACCEPT"] * inputs,
+        *route,
+        *["SEED"] * seeds,
+        "DIGEST",
+        "PRONOUNCE",
+        "EXCRETE",
+        "LEAPFROG",
+    ]
+
+
+def _half_guard(
+    st: _Sums, pos: int, inputs: int, side: int, digit: int
+) -> tuple[list[str], _Sums]:
+    """Read the first bit and return the state entering the reduced chain."""
+    tokens, pos = _node_prefix(st, 0, None, pos)
+    # Reserve room for the read, drain, and either side's head solves.
+    # Each chunk advances the landing by >=254 and costs <=4 after
+    # the first residue settles, so the extra room costs O(inputs) tokens.
+    while st.n0 - 15 < pos + 2 * inputs + 768:
+        chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
+        _replay(st, chunk)
+        tokens += chunk
+        pos += len(chunk)
+    node, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
+    zero, one = st.clone(), st.clone()
+    _replay(zero, node, bit=0)
+    _replay(one, node, bit=1)
+    if side == 0:
+        before, after = _drain_and_print(zero, inputs, digit), []
+        continuation = one
+    else:
+        after = _drain_and_print(one, inputs, digit)
+        # Laundering appends 48; landing starts 15 below the prior sum.
+        # Keep the continuation strictly beyond both even for a short drain.
+        after += ["SEED"] * max(0, 63 - len(after)) + ["SPRINT"]
+        continuation = _laundered(zero)
+        before = _lead(zero) + _jump(continuation, landing + len(after))
+    padding = landing - pos - len(node) - len(before) - 1
+    assert padding >= 0
+    return [
+        *tokens,
+        *node,
+        *before,
+        *["SEED"] * padding,
+        "SPRINT",
+        *after,
+    ], continuation
+
+
+def _raise_zero(st: _Sums, target: int) -> list[str]:
+    """Put the array-zero sum at an exact read landing or join pre-sum."""
+    out = _plant(st) if st.acc else []
+    maximum = st.io_modulus - 1
+    while target - st.n0 > maximum:
+        chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
+        _replay(st, chunk)
+        out += chunk
+    assert target >= st.n0
+    if target > st.n0:
+        out += _exact_append(st, target - st.n0)
+    return out
+
+
+def _quarter_guard(
+    st: _Sums, pos: int, inputs: int, fold: QuarterFold
+) -> tuple[list[str], _Sums]:
+    """Bank each live quarter's offset before entering the lower chain."""
+    # Weight raises cost at most 17 tokens per 238, plus two exact
+    # tail writes. Reserve the other room for reads and cross-window jumps.
+    width = 4096 + inputs + 20 * -(-(2 * fold.stride) // 238)
+    joined: list[_Sums] = []
+
+    def read(branch: _Sums, landing: int) -> tuple[list[str], _Sums, _Sums]:
+        out = _raise_zero(branch, landing + 15)
+        node, _, _, actual = _node(branch.arr0(), 0, io_modulus=branch.io_modulus)
+        assert actual == landing
+        zero, one = branch.clone(), branch.clone()
+        _replay(zero, node, bit=0)
+        _replay(one, node, bit=1)
+        return out + node, zero, one
+
+    def finish(branch: _Sums, index: int, target: int) -> list[str]:
+        if index == fold.index:
+            # The prologue may have planted array 6 as a weight pool.
+            return _drain_and_print(branch, inputs, fold.digit, array=22)
+        offset = fold.offset(index)
+        out = _route(branch, _W)
+        out += _w_raise(branch, offset)
+        out += _route(branch, 0)
+        # Equal pre-sums force the same closing hop and final heads.
+        out += _raise_zero(branch, target - branch.io_modulus + 1)
+        out += _jump(branch, target)
+        branch.nw -= offset
+        joined.append(branch)
+        return out
+
+    tokens = quarter_routes(st, pos, width, read, _jump, finish)
+    shared = joined[0]
+    assert all(
+        (branch.heads, branch.cells, branch.n0, branch.nw, branch.ptr, branch.acc)
+        == (shared.heads, shared.cells, shared.n0, shared.nw, shared.ptr, shared.acc)
+        for branch in joined
+    )
+    return tokens, shared
+
+
+def _quarter_256(table: str, inputs: int, constant_quarter: tuple[int, int]) -> str:
+    """Use seven-token slots once the live quarters span multiple groups."""
+    io_modulus = 255
+    free = min(inputs, _FREE)
+    unit = _COMPACT_UNIT if inputs > free else _LEAF_UNIT
+    stride = io_modulus if inputs > free else _MODULUS
+    weights = _weights(inputs, stride=stride, unit=unit)
+    pools: list[int | None] = [None] * (inputs - free + 1) + list(_POOLS[: free - 1])
+    extent = sum(weights) + unit
+    quarter = QuarterFold(*constant_quarter, -(-extent // io_modulus) * io_modulus)
+    tokens, base = _emit(
+        weights, pools, io_modulus=io_modulus, unit=unit, quarter=quarter
+    )
+    rows = 1 << inputs
+    for bank in range(3):
+        tokens = _with_leaves(
+            tokens,
+            base + bank * quarter.stride,
+            table[bank * rows : (bank + 1) * rows],
+            weights,
+            unit=unit,
+        )
+    return " ".join(tokens)
 
 
 def _emit(
@@ -549,6 +759,8 @@ def _emit(
     *,
     io_modulus: int = _IO_MODULUS,
     unit: int = _LEAF_UNIT,
+    constant_half: tuple[int, int] | None = None,
+    quarter: QuarterFold | None = None,
 ) -> tuple[list[str], int]:
     """Return everything but the leaf bodies, and where the leaf table starts.
 
@@ -559,6 +771,8 @@ def _emit(
     """
     st = _Sums(io_modulus=io_modulus)
     table = sum(weights) + unit
+    if quarter is not None:
+        table += 2 * quarter.stride
     cont = _merge_address(st.h0, st.n0, table, io_modulus)
     base = cont - table
     tokens = _jump(st, cont)
@@ -566,7 +780,13 @@ def _emit(
         raise AssertionError("the table jump leaves no guard before the table")
     tokens += ["SEED"] * (cont - len(tokens))
     pairs = [(w, p) for w, p in zip(weights, pools, strict=True) if p is not None]
+    if constant_half is not None:
+        guard, st = _half_guard(st, len(tokens), len(weights), *constant_half)
+        tokens += guard
     tokens += _prologue(st, pairs, base)
+    if quarter is not None:
+        guard, st = _quarter_guard(st, len(tokens), len(weights), quarter)
+        tokens += guard
     pos = len(tokens)
     for weight, pool in zip(weights, pools, strict=True):
         level, st, pos = _level(st, weight, pool, pos)

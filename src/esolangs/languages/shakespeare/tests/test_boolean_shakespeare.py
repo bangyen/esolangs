@@ -58,7 +58,11 @@ def _check_large_packing_bounds() -> None:
     from esolangs.languages.shakespeare.interpreter import _Machine
 
     # All inputs matter; the sparse signed form still crosses sixteen chunks.
-    table = "0" * 513 + "1" * 511
+    # A flipped row every 31 keeps each 32-row span mixed, so no run folds.
+    table = "".join(
+        ("1" if r % 31 == 0 else "0") if r < 513 else ("0" if r % 31 == 1 else "1")
+        for r in range(1024)
+    )
     program = esolangs.generate("Shakespeare", table).source
     io = ScriptedIO("1\n" * 10)
     machine = _Machine(program, io)

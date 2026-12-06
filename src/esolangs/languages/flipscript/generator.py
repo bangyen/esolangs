@@ -9,11 +9,11 @@ its parent and every jump runs down.  A constant answer is a run of
 many lines into the run as inputs remain, so every input is read once.
 
 Packed lookups select a bank of 512 answers and extract one bit from a
-48-bit numeric word. Wide lookups select among such groups on successive
-sweeps, keeping jumps exactly representable.
+48-bit numeric word. Beyond the direct jump range, the Gray scan tracks
+exact Boolean match flags and finds the answer in a forward pass.
 
 Size:
-    O(T) characters for the diagram, direct banks or swept banks.
+    O(T) characters for the diagram, direct banks or the Gray scan.
     n=4 parity: 218 chars, n=10 random 1847: 1,176 chars
 
 Decisions:
@@ -29,6 +29,8 @@ from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
+
+from ._gray import gray_lookup
 
 
 def _jump(zero: int, one: int) -> str:
@@ -187,14 +189,12 @@ def flipscript(truth_table: str) -> str:
     direct_bits = _BANK_BITS + _MAX_HIGH_BITS
     kept = essential_inputs(truth_table, n)
     if len(kept) > direct_bits:
-        from ._sweep import swept_lookup
-
-        # Every 512 rows need a word line, even when all its bits are zero.
-        if diagram is not None and len(diagram) <= len(truth_table) >> 9:
+        # Each scanned row costs at least three lines.
+        if diagram is not None and len(diagram) <= 30 * (1 << len(kept)):
             return diagram
-        packed = swept_lookup(truth_table, n)
+        scanned = gray_lookup(read_at(truth_table, kept, n), n, kept)
         return (
-            diagram if diagram is not None and len(diagram) <= len(packed) else packed
+            diagram if diagram is not None and len(diagram) <= len(scanned) else scanned
         )
     if len(kept) < 6:
         # The decoder uses four divisor bits and at least two word-selector bits.

@@ -30,9 +30,6 @@ definitions = ["E = selected rotation and layout command bound, including raw di
 "1101001101101101" = { commands_by_row = { "0" = 306, "1" = 330, "2" = 410, "3" = 466, "4" = 618, "5" = 706, "6" = 850, "7" = 970, "8" = 1226, "9" = 1378, "10" = 1586, "11" = 1770, "12" = 2050, "13" = 2266, "14" = 2538, "15" = 2786 }, source_units = 402 }
 "11111110" = { commands_by_row = { "0" = 269, "1" = 309, "2" = 309, "3" = 365, "4" = 293, "5" = 349, "6" = 349, "7" = 421 }, source_units = 245 }
 
-[catalogue]
-folding_constant_local = "_program"  # one-entry rotated lookup
-
 [ablations]
 archive_refs = [
     "essential_projection",

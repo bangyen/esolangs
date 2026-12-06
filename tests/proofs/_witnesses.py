@@ -524,6 +524,9 @@ _WITNESS_BAND = {
     ("Line", 13): "medium",  # 5.6 s over drawn scanlines.
     ("Line", 14): "medium",  # 11.7 s over drawn scanlines.
     ("Circuit Diagram", 11): "medium",
+    ("Monotonic Boolfuck", 22): "slow",  # 57.69 s for the full scaling corpus.
+    ("Monotonic Boolfuck", 23): "slow",
+    ("Monotonic Boolfuck", 24): "slow",
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "weekly",

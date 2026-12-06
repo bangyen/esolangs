@@ -421,7 +421,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
-| scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
+| scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L, Backstroke |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.
@@ -434,6 +434,9 @@ was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
 at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
+Backstroke was admitted with an `O(T log T)` source build
+(`45933659b`). Packed blocks reduced it to `O(T log n)` for `n` inputs.
+It can return with a proved `O(T)` construction.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
 

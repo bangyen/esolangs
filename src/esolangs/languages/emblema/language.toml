@@ -5,6 +5,10 @@
 backlinks = 1
 admitted = 2026-12-03T13:34:20+00:00
 
+[deep_arities]
+# Parity changes route at n=7; five rungs past it need n=12.
+execution = 12
+
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; the other register then counts from 2^m by two, and each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; where shorter, a shared route keeps 4 times the subtable index in b, adds 1 + 2 bit a level and jumps on the counted point to the child's line"

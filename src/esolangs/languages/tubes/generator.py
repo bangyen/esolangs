@@ -23,11 +23,14 @@ set on a fresh cell or on the read cell (0 or 1), whichever is narrower.
 Three children write 0..2 on a fresh cell, merge on the zero cell after
 it and turn west once (``╛``) onto the id.  Every path reads every input;
 the last level prints.  The two race on grid area, the lookup winning
-ties.
+ties. From thirteen inputs a lookup with too many painted cells
+yields to a diagram or a spatial decision tree.
 
 Size:
-    At most 3max(2T, T + 3n + 4) cells for T rows and n inputs.
+    At most 3max(2T, T + 3n + 4) cells through twelve inputs.
+    The spatial tree uses at most 36T cells.
     n=4 parity: 63 chars, n=10 random 1847: 4,611 chars (both lookups).
+    n=13 random 1847: 289,478 chars.
     A diagram costs four to seven columns a level and at most nine rows.
 """
 
@@ -213,6 +216,51 @@ def _render(canvas: _Canvas) -> str:
     )
 
 
+def _spatial_tree(table: str, n: int) -> str:
+    """Fit two perpendicular exits in a rectangle split at its center."""
+    steps = ((1, 0), (0, 1), (-1, 0), (0, -1))
+    forks = "┤┴├┬"
+    width, height = 6 << (n // 2), 6 << ((n + 1) // 2)
+    canvas: _Canvas = {(width // 2 - 2, height // 2): "▶"}
+
+    def branch(
+        x: int, y: int, w: int, h: int, heading: int, lo: int, hi: int, value: int
+    ) -> None:
+        cx, cy = x + w // 2, y + h // 2
+        dx, dy = steps[heading]
+        if hi - lo == 1:
+            tail = "◉" * ((int(table[lo]) - value) % 4) + "◆▷"
+            for i, ch in enumerate(tail, -2):
+                canvas[cx + i * dx, cy + i * dy] = ch
+            return
+        canvas[cx - dx, cy - dy] = "◇"
+        canvas[cx, cy] = forks[heading]
+        mid = (lo + hi) // 2
+        exits = (0, 2) if dy else (1, 3)
+        for bit, way in enumerate(exits):
+            sx, sy = steps[way]
+            child_width, child_height = (w // 2, h) if sx else (w, h // 2)
+            left, top = x + child_width * (sx > 0), y + child_height * (sy > 0)
+            distance = abs(left + child_width // 2 - cx) + abs(
+                top + child_height // 2 - cy
+            )
+            for i in range(1, distance):
+                canvas[cx + i * sx, cy + i * sy] = "─" if sx else "│"
+            branch(
+                left,
+                top,
+                child_width,
+                child_height,
+                way,
+                lo if not bit else mid,
+                mid if not bit else hi,
+                bit,
+            )
+
+    branch(0, 0, width, height, 0, 0, len(table), 0)
+    return _render(canvas)
+
+
 def tubes(truth_table: str) -> str:
     """Build a Tubes program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -221,8 +269,17 @@ def tubes(truth_table: str) -> str:
     symmetric = symmetric_lookup(projected)
     if symmetric is not None:
         candidates.append(symmetric)
-    lookup = min(map(_draw, candidates), key=len)
+    if n >= 13:
+        paint_limit = len(truth_table) // n
+        candidates = [
+            candidate
+            for candidate in candidates
+            if candidate.table.count("1") <= paint_limit
+        ]
     diagram = _diagram(truth_table)
+    if not candidates:
+        return diagram if diagram is not None else _spatial_tree(truth_table, n)
+    lookup = min(map(_draw, candidates), key=len)
     if diagram is not None and grid_rank(diagram) < grid_rank(lookup):
         return diagram
     return lookup

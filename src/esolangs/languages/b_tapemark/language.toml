@@ -23,17 +23,13 @@ definitions = ["W = program grid, copied table, stage marks, peak exit positions
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 424, "1" = 419, "128" = 419, "255" = 384 }, source_units = 604 }
 "00000001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
-"00001100" = { commands_by_row = { "0" = 147, "1" = 142, "2" = 140, "3" = 135, "4" = 138, "5" = 133, "6" = 131, "7" = 126 }, source_units = 344 }
+"00001100" = { commands_by_row = { "0" = 81, "1" = 81, "2" = 81, "3" = 81, "4" = 134, "5" = 129, "6" = 127, "7" = 122 }, source_units = 345 }
 "00110110" = { commands_by_row = { "0" = 201, "1" = 192, "2" = 190, "3" = 181, "4" = 184, "5" = 175, "6" = 173, "7" = 164 }, source_units = 416 }
 "0110" = { commands_by_row = { "0" = 124, "1" = 119, "2" = 119, "3" = 114 }, source_units = 172 }
 "01101001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
 "0110100110010110" = { commands_by_row = { "0" = 224, "1" = 219, "2" = 219, "3" = 214, "4" = 219, "5" = 214, "6" = 214, "7" = 209, "8" = 219, "9" = 214, "10" = 214, "11" = 209, "12" = 214, "13" = 209, "14" = 209, "15" = 204 }, source_units = 316 }
 "1101001101101101" = { commands_by_row = { "0" = 335, "1" = 326, "2" = 324, "3" = 315, "4" = 318, "5" = 309, "6" = 307, "7" = 298, "8" = 308, "9" = 299, "10" = 297, "11" = 288, "12" = 291, "13" = 282, "14" = 280, "15" = 271 }, source_units = 717 }
 "11111110" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
-
-[catalogue]
-folding_constant_local = "b_tapemark"  # direct read-and-print constant
-
 
 [schemes]
 folds_without_tree = true
@@ -126,7 +122,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {unit}: 
 
 [resource_evidence.workspace]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_workspace"
-exact = true
+# At n=2 every table neither constant nor symmetric folds a constant half.
+exact = [1, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
@@ -134,7 +131,8 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_cells"
-exact = true
+# At n=2 every table neither constant nor symmetric folds a constant half.
+exact = [1, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
@@ -152,7 +150,7 @@ tests = [
 kind = "measurement"
 audited = 2026-11-05
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "cells", value = 570 }
+source = { unit = "cells", value = 465 }
 scale = 1
 budget = 10
 band = "fast"

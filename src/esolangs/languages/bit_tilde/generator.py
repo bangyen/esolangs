@@ -9,18 +9,19 @@ the last input clears the cell it does not select. The minority ``e0`` is
 planted, the print windows swapped
 when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
 into one window instead ([ablations.xor_window]). Constants drain that window
-and print from the untouched next one.
+and print from the untouched next one. A constant half of the first input
+guards the other half's program behind flags left of the origin.
 
 Size:
     O(T) cells, three per entry pair; n=10 random 1847: 3,104 chars, n=10 and:
-    2,610 chars. Constants: n+17+9b characters and commands,
+    728 chars. Constants: n+17+9b characters and commands,
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
 """
 
 from itertools import pairwise
 
 from esolangs.generation.algebraic import affine_form
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -65,10 +66,52 @@ def _program(truth_table: str) -> str:
         # Reads share one window; the untouched next window holds the answer.
         flips = [2, 3] + ([7] if bit == "1" else [])
         return ")" * n + ">" * 8 + _plant(flips) + "<" * max(flips) + "("
-    lookup = _lookup(truth_table, n)
-    if (form := affine_form(truth_table, n)) is None:
-        return lookup
-    return min(lookup, _xor_window(form.bias, form.coefficients), key=len)
+    programs = [_lookup(truth_table, n)]
+    if (form := affine_form(truth_table, n)) is not None:
+        programs.append(_xor_window(form.bias, form.coefficients))
+    programs.extend(
+        _folded(rest, side, digit, n)
+        for rest, side, digit in _constant_halves(truth_table, n)
+    )
+    return min(programs, key=len)
+
+
+def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
+    """The live half, side and digit for each constant half of the first input."""
+    half = len(truth_table) // 2
+    constant = constant_span_test(truth_table)
+    return [
+        (
+            truth_table[(1 - side) * half : (2 - side) * half],
+            side,
+            truth_table[side * half],
+        )
+        for side in range(2 if n >= 2 else 0)
+        if constant(side * half, (side + 1) * half)
+    ]
+
+
+def _folded(rest: str, side: int, digit: str, n: int) -> str:
+    """Guard the other half's program on the first input, left of the origin.
+
+    The lead reads into cells -10..-3, leaving its bit b at -3, which sets the
+    flags -2 = 1-b and -1 = b.  The constant arm reads the rest into that
+    window and prints a digit planted at -20..-13; the live arm runs the
+    other half's program from the origin, whose print leaves the pointer on
+    an ASCII digit's leading 0, closing the loop.
+    """
+    constant, live = (-1, -2) if side else (-2, -1)
+    digit_cells = ">>~>~" + (">>>>~" + "<" * 7 if digit == "1" else "<" * 3)
+    return "".join(
+        [
+            "<<~" + "<" * 8 + ")" + ">" * 7 + "{~>~>~<<}",
+            ">" * (constant + 3) + "{~" + "<" * (constant + 10) + ")" * (n - 1),
+            "<" * 10 + digit_cells + "(" + ">" * (constant + 20) + "}",
+            (">" if live > constant else "<") + "{~" + ">" * -live,
+            _program(rest),
+            "}",
+        ]
+    )
 
 
 def _plant(cells: list[int]) -> str:

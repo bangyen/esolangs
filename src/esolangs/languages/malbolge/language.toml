@@ -7,6 +7,10 @@ unrestricted_cap = { tables = [{ arity = 17, rule = "dense" }, { arity = 18, rul
 [curation]
 backlinks = 130
 
+[deep_arities]
+# The execution series runs to the generation cap.
+execution = 17
+
 [proof_status]
 labels = ["exception"]
 qualification = "positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound))"
@@ -29,7 +33,7 @@ evidence = "docs/proofs/index.md#malbolge-bound"
 "11111110" = { commands_by_row = { "0" = 8743, "1" = 8743, "2" = 8743, "3" = 8743, "4" = 8743, "5" = 8743, "6" = 8744, "7" = 8744 }, source_units = 13340 }
 
 [catalogue]
-folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17"
+folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (15,260 characters at n=12), and from n=16 every table fills the 59,049-word store"
 folding_ignored = "every nonconstant table from n=16 fills the 59,049-word store; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
 
 
@@ -110,7 +114,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "unmeasured", claim = "worst", template = "{claim} {formula} {unit}. M counts the prefix and longest reachable stub through 16 inputs, then 9075" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. M counts the prefix and longest reachable stub through 16 inputs, then 9075" }
 
 [resource_evidence.workspace]
 expression = "K"

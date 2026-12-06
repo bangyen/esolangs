@@ -7,9 +7,6 @@ backlinks = 54
 [proof_status]
 labels = ["linear lookup"]
 qualification = "parity sums retained inputs modulo two; otherwise the table is one number packed by Horner's rule; each input multiplies a running power of two by 1 + bit * (2^w - 1), and the answer is the number divided by that power, mod 2"
-[catalogue]
-folding_constant = "a constant table reads its inputs and prints its bit"
-
 [schemes]
 folds_without_tree = true
 

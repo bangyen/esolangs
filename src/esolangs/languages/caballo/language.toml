@@ -7,7 +7,7 @@ admitted = 2026-10-15T02:01:50-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested"
+qualification = "the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 18 }, source_units = 17 }
@@ -18,9 +18,6 @@ qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and
 "0110100110010110" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 60, "3" = 56, "4" = 60, "5" = 56, "6" = 50, "7" = 54, "8" = 60, "9" = 56, "10" = 50, "11" = 54, "12" = 50, "13" = 54, "14" = 60, "15" = 56 }, source_units = 132 }
 "1101001101101101" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 51, "3" = 46, "4" = 51, "5" = 51, "6" = 46, "7" = 46, "8" = 64, "9" = 59, "10" = 53, "11" = 58, "12" = 39, "13" = 39, "14" = 50, "15" = 45 }, source_units = 97 }
 "11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 20 }, source_units = 19 }
-
-[catalogue]
-sharing_exempt = "no names or jumps: code runs once per place it is written"
 
 [audits]
 trick_prototype = 2026-11-01
@@ -79,37 +76,126 @@ construction = "esolangs.languages.caballo.generator:caballo_request"
 witnesses = "esolangs.languages.caballo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "n^2 + 12n + 6"
+# E: a shared program's exact worst, rows run in lockstep and merged
+# as each level pops its input (shared.py:shared_bounds).
+expression = "max(n^2 + 12n + 6,E)"
+source_terms = { names = ["E"], provider = "esolangs.languages.caballo.proof_formulas:execution_terms" }
 exact = true
 arities = [3, 6]
 first = 3
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a skipped dp chain, 2 a level" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a dp chain; E shared" }
 
 [resource_evidence.workspace]
 # The deepest path retains n+1 sums and n+2 sequences.
 # Inverse parity keeps the final split's first result while evaluating
 # the zero selector. At n=4 its first branch ID crosses an extra bit.
 cases = [
-    { through = 1, expression = "151" },
-    { through = 2, expression = "218" },
-    { through = 3, expression = "296" },
-    { through = 4, expression = "383" },
-    { expression = "(7n^2+123n)/2+80" },
+    { through = 1, expression = "max(151,W)" },
+    { through = 2, expression = "max(218,W)" },
+    { through = 3, expression = "max(296,W)" },
+    { through = 4, expression = "max(383,W)" },
+    { expression = "max((7n^2+123n)/2+80,W)" },
 ]
+# W: a shared program's exact peak (shared.py:shared_bounds).
+source_terms = { names = ["W"], provider = "esolangs.languages.caballo.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; nested frames and saved sums" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; nested frames, W shared" }
 
 [resource_evidence.scaling]
-expression = "33T/4 + n - 4"
-exact = true
-arities = [2, 3, 6]
+# A full branch adds 12. Height-two bodies cost at most 21, attained
+# only by 0110 and 1001. The other balanced bodies lose at least 13,
+# one-one bodies at least 7 (only 1000 loses 7), and three-one bodies
+# at least 1. A shortcut above height two loses at least 26.
+# With no sparse tile, a minority table is balanced, and only parity
+# survives without a loss of 13. Both orientations share to 237 at n=5
+# and 288 at n=6. At n=5 a sparse tile loses at least 7 and the
+# complement wrapper adds at most 2: 265-7+2=260.
+# At n=6, beating 517 needs loss <13 for the ordinary wrapper or <15
+# for the complement. The ordinary case has at most one sparse and one
+# dense tile. The complement has at most two sparse tiles and no dense
+# tile (two sparse and one dense already lose 15). Thus the shared state
+# counts are bounded by 1,2,4,4,4,4. A stage with m states pays
+# 15+15m+m² plus the target-index sum. For at most k child states, that
+# sum is at most k(k-1)/2+(2m-k)(k-1): each child occurs at least once.
+# The last target sum is at most 2m. Including the opening q gives
+# 1+32+55+109+109+109+99=514, below 517.
+# At seven inputs, beating 1025 requires loss <=33 in the ordinary
+# tree or <=35 in the strict minority tree. A shortcut above height
+# three costs at least 59. A height-three equal-half shortcut costs
+# at least 32, ruling out sparse tiles and hence dense tiles. A
+# single-arm shortcut costs 26 and accounts for one zero tile. The
+# remaining budget and balance allow at most one sparse and two
+# dense tiles, so these cases fit within the four-defect caps.
+# With full branches, count each defective tile by loss and change
+# in ones from two. The finite loss/balance certificate in the
+# Boolean tests gives at most five distinct defective motifs. Five
+# distinct implies at most five defects, with caps (1,2,4,8,7,7,4)
+# costing 1013. Six defects or fewer with at most four different
+# motifs fit (1,2,4,8,8,6,4), costing 1020. Seven defects must be
+# cheap, with caps (1,2,4,8,9,5,4) costing 1025.
+# Eight defects are four cheap sparse and four cheap dense tiles.
+# The preceding cap suffices if height three has at most nine
+# states. If it has ten, all eight defective parents are singletons
+# and the other two are clean. At height-four width at most seven
+# the cap is 1025. At height-two width four, child frequencies are
+# bounded by (8,4,4,4), saving at least 18 from the gross cap 1028.
+# Full widths (1,2,4,8,10,5,4) cost 842 before target indices.
+# The first three sums are 1,6,28 and the last sum is 4. For the
+# height-four transition six to eight defective parents introduce
+# eight defective children and the two clean children. With six
+# defective parents, at most two are double, so the first clean
+# index a<=5. Before the second clean index b, at least b-1 distinct
+# defects appeared. Doubles account for at most four, and the
+# introducing parent at most one. The two clean parents add two
+# low references. Thus at least max(1,b-5) of the six duplicates
+# use a. With seven defective parents a<=3 and at least max(0,b-4)
+# duplicates are low. With eight a<=1 and at least max(0,b-3) are
+# low. The sum is at most 84. The Boolean tests certify the joint
+# remaining target sums <=60, giving 842+1+6+28+84+60+4=1025.
+# At eight inputs, exceeding 2050 leaves at most 65 loss (67 in
+# the strict minority case). An h4 shortcut leaves at most eight
+# loss elsewhere; eight defects would all be cheap dense tiles.
+# An h3 shortcut costs at least 26; count both children in its
+# palette. The Boolean tests price the remaining defect profiles.
+# Four singleton h3 states can use a given defect. A distinct
+# double also needs another motif. With only cheap motifs every
+# double uses a dense child, since there is just one sparse type.
+# Clean h3 and higher states have only two distinct full pairs.
+# At a shared stage with b double-defect pairs, first clean index
+# a<=2b+1. The second clean index j needs j-1 distinct dirty
+# labels ahead of it. Doubles and the introducing parent can
+# supply at most 2b+1 of them. Other early pairs and both clean
+# parents use a. This counts the low repeated references.
+# With sixteen cheap defects, h3 width fourteen requires all
+# eight dense singletons. The h2 reference frequencies are
+# then 4,4,4,8,8, giving a target sum no larger than 68.
+# At nine inputs the loss budget is 115 for balance and 117
+# for a strict minority. Price the signed shortcut profiles
+# and carry palette populations and first clean ranks between
+# the final bands. The 24-defect witness emits 4113 characters.
+# At ten inputs a larger tree leaves at most 171 loss in the
+# strict minority case, 169 in balance. Charge repeated defects
+# across the three shared bands, then price the saturated sparse
+# slots. The 40-defect witness emits 8284 characters.
+cases = [
+    { through = 4, expression = "33T/4+n-4" },
+    { through = 5, expression = "260" },
+    { through = 6, expression = "517" },
+    { through = 7, expression = "1025" },
+    { through = 8, expression = "2050" },
+    { through = 9, expression = "4113" },
+    { through = 10, expression = "8284" },
+    { expression = "33T/4+n-4" },
+]
+exact = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: parity" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤10)" }
 
 [semantic_evidence]
 version = 1

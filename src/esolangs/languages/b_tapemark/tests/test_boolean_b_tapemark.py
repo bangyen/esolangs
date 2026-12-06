@@ -10,7 +10,7 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_area
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark import generator as tools
 from esolangs.languages.b_tapemark.generator import (
@@ -129,6 +129,8 @@ def test_size_does_not_depend_on_the_table() -> None:
         table = "".join(bits)
         if counted_outputs(table, 3) is not None:
             continue  # symmetric tables race the counted layout
+        if tools._constant_halves(input_weights(table, 3)):
+            continue  # a constant leading half races its exit
         count = len(essential_inputs(table, 3))
         sizes.setdefault(count, set()).add(len(tools.b_tapemark(table)))
     assert all(len(group) == 1 for group in sizes.values()), sizes
@@ -354,13 +356,19 @@ def test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms() -> Non
         for width in (None, 1):
             with patch.object(tools, "_closed_forms", wraps=_closed_forms) as forms:
                 artifact = language.generate(table, width=width)
-            assert forms.call_count == int(width is None)
+            halves = tools._constant_halves(
+                input_weights(table, len(table).bit_length() - 1)
+            )
+            assert forms.call_count == (1 + len(halves)) * int(width is None)
             assert_saved_rows(language, artifact, table, range(len(table)))
 
     for bits in (2, 4, 6, 7):
         table = "".join(rng.choice("01") for _ in range(1 << bits))
         strip, chosen = _b_tapemark_program(table), tools.b_tapemark(table)
         layouts = [strip, *_closed_forms(table)]
+        for rest, lead in tools._constant_halves(input_weights(table, bits)):
+            layouts.append(_b_tapemark_program(table, projected=rest, lead=lead))
+            layouts += _closed_forms(rest.table, projected=rest, lead=lead)
         if (outputs := counted_outputs(table, bits)) is not None:
             layouts.append(_b_tapemark_narrow(outputs, bits, (1,) * bits))
         assert grid_area(chosen) == min(map(grid_area, layouts))

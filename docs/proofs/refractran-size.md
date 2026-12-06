@@ -99,17 +99,3 @@ all-ones row maximizes $e$. The two fractions and dump take
 $3+2\lfloor e/2\rfloor$ commands. Cursor and print flag use three bits;
 with a reflection the direction adds two and the initial integer adds
 $e+1$, since every exchange reduces its value.
-
-## Best-case bounds
-
-Either constant attains all three minima on every row: $4n+1$
-characters, one step and one written bit. Every layout starts with a
-root of at least one digit and includes one factor per input. Each
-factor needs a multiplication sign, at least one base digit, a caret
-and a one-character exponent. A constant uses base 3 for every factor,
-a one-digit root and no fractions.
-
-Every complete run dumps its final integer in binary and sets the
-printed flag. With no fractions the first step performs that dump;
-only the flag changes. The initial integer can grow with the input
-weight and contributes zero written bits because it stays read-only.

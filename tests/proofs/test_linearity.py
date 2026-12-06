@@ -114,8 +114,8 @@ def test_the_exempt_set_is_read_from_both_documents(audit: Audit) -> None:
     assert all(why for why in exempt.values())
 
 
-def test_the_execution_exempt_set_is_the_unmeasured_column() -> None:
-    """The command-count bound exempts exactly the ``unmeasured`` Execution cells."""
+def test_only_cap_rows_leave_execution_unmeasured() -> None:
+    """Only cap and exception rows, excused below MIN_RUNGS, may be ``unmeasured``."""
     exempt = execution_exempt()
     ledger = load_ledger()
     qualified = {
@@ -126,5 +126,6 @@ def test_the_execution_exempt_set_is_the_unmeasured_column() -> None:
     unmeasured = {
         row.generator for row in ledger.rows if row.execution_class == "unmeasured"
     }
-    assert set(exempt) == set(_EXECUTION_EXEMPT) | qualified == unmeasured
+    assert set(exempt) == set(_EXECUTION_EXEMPT) | qualified
+    assert unmeasured <= set(exempt)
     assert all(why for why in exempt.values())

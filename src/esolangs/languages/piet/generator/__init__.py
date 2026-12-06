@@ -6,7 +6,10 @@ One-hot and one-cold tables use literal products; majority and its complement
 sum and compare essential inputs; native operations own the codel encoding.
 
 Size:
-    O(T) codels; n=10 parity: 6,477 codels, n=10 and: 66 codels.
+    O(T) codels; n=10 parity: 1,065 codels (shared), n=10 and: 66 codels.
+    Where its area is smaller, a shared route (:mod:`..shared`) holds the
+    subtable index on the stack: mod3_narrow n=16 2,070 codels against
+    393,615.
     n=8 majority: 87 codels (scale 1), counting its essential inputs.
     Triple strips trade area for commands ([ablations.chunked_entry_push]).
     Constant strips use 6n+12-3b codels (scale 1), 2n+3-b steps and
@@ -150,8 +153,14 @@ def _chunks(
 
 
 def _default(table: str, *, plan: _ProgramPlan | None = None) -> Raster:
-    """Return the default layout."""
-    return _render_default(plan or _ProgramPlan(table))
+    """Return the default layout, or the shared route where its area is smaller."""
+    from esolangs.languages.piet.shared import shared_piet
+
+    default = _render_default(plan or _ProgramPlan(table))
+    shared = shared_piet(table)
+    if shared is not None and _area(shared) < _area(default):
+        return shared
+    return default
 
 
 def _render_default(plan: _ProgramPlan) -> Raster:

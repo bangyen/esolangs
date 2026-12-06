@@ -1,0 +1,48 @@
+language = "Very logical esolang"
+oldid = 206042
+
+[[examples]]
+id = "truth-machine-0"
+note = "the page's truth machine prints 0 and halts on 0"
+source = "?(LO(LO)1)0"
+stdin = "0"
+expected = "0"
+
+[[examples]]
+id = "truth-machine-0-unlambda"
+note = "the same truth machine in the page's Unlambda syntax"
+source = "``?```lo`lo10"
+stdin = "0"
+expected = "0"
+
+[[spec_triggers]]
+program = "?10I"
+stdin = "1"
+expect = "output"
+output = "1"
+claim = "? x y reads a bit and continues as x on 1"
+
+[[spec_triggers]]
+program = "C(G(CC)(GI))10I"
+stdin = ""
+expect = "output"
+output = "10"
+claim = "B = C(G(CC)(GI)) and B x y z = x (y z)"
+
+[[spec_triggers]]
+program = "?10I"
+stdin = "2"
+expect = "ArgumentError"
+claim = "the input is a binary string"
+
+[[spec_triggers]]
+program = "C(I"
+stdin = ""
+expect = "ProgramError"
+claim = "parentheses must balance"
+
+[[spec_triggers]]
+program = "K"
+stdin = ""
+expect = "ProgramError"
+claim = "the only combinators are C, G, I, L, O, ?, 1 and 0"

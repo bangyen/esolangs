@@ -9,10 +9,6 @@ admitted = 2021-05-25T18:40:26-04:00
 labels = ["linear lookup"]
 qualification = "the first (n-3)//2 essential reads branch on a half of the table, each branch pushes one O/I per row, reversed, and the remaining reads pop their bit's weight in cells off the top of it"
 
-[catalogue]
-folding_constant = "a constant run is one counted Horner loop (_run), log-sized; a constant table is one run"
-sharing_exempt = "a stack lookup, one pushed entry per row, with no subtable branch"
-
 [schemes]
 folds_without_tree = true
 
@@ -84,12 +80,15 @@ witnesses = "esolangs.languages.unsquare.tests.resource_witnesses:resource_table
 # Equality needs S=12a+14b; S=16 and S=32 only reach 3S-2.
 # Each row pays 79 commands per pop read, 82 per branch read and 27
 # for the tail. The generator uses essential arity for its branch depth.
-expression = "4T/2^max(0,⌊(n-3)/2⌋)+79n+3max(0,⌊(n-3)/2⌋)+26"
+# E: a shared program's exact worst, rows run in lockstep and merged
+# (shared.py:shared_bounds).
+expression = "max(4T/2^max(0,⌊(n-3)/2⌋)+79n+3max(0,⌊(n-3)/2⌋)+26,E)"
+source_terms = { names = ["E"], provider = "esolangs.languages.unsquare.proof_formulas:execution_terms" }
 exact = true
 arities = [8, 9]
 first = 8
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit} past n={previous}: 12- or 14-cell loops, one half pushed and popped" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit} past n={previous}: 12- or 14-cell loops, E a shared run" }
 
 [resource_evidence.workspace]
 # Let d=floor((n-3)/2), B=2^(n-d), and b=n-d. From n=8 the
@@ -108,21 +107,23 @@ description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula
 # width pairs at n=4..7 are (7,7), (8,11), (8,13), (9,23).
 # Reduced arities lose by the stack and the shorter source.
 # The first three arities are exhaustive.
+# W: a shared program's exact peak (shared.py:shared_bounds).
 cases = [
-    { through = 1, expression = "25" },
-    { through = 2, expression = "31" },
-    { through = 3, expression = "37" },
-    { through = 4, expression = "48" },
-    { through = 5, expression = "53" },
-    { through = 6, expression = "71" },
-    { through = 7, expression = "82" },
-    { expression = "2^(n-floor((n-3)/2))+n-floor((n-3)/2)+8+(floor((n-3)/2)+2)n+2(n%2)+2bl(n)" },
+    { through = 1, expression = "max(25,W)" },
+    { through = 2, expression = "max(31,W)" },
+    { through = 3, expression = "max(37,W)" },
+    { through = 4, expression = "max(48,W)" },
+    { through = 5, expression = "max(53,W)" },
+    { through = 6, expression = "max(71,W)" },
+    { through = 7, expression = "max(82,W)" },
+    { expression = "max(2^(n-floor((n-3)/2))+n-floor((n-3)/2)+8+(floor((n-3)/2)+2)n+2(n%2)+2bl(n),W)" },
 ]
+source_terms = { names = ["W"], provider = "esolangs.languages.unsquare.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
 # Let d be the branch depth. A projected input can add at most

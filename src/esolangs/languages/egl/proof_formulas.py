@@ -2,12 +2,31 @@
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Extract the explicit dimensions and body length for the large grid."""
+    """Extract dimensions, body length and fold frame for the large grid."""
     if n <= 3:
-        return {"G": 0, "W": 0, "H": 0, "B": 0}
+        return {"G": 0, "W": 0, "H": 0, "B": 0, "F": 0}
     dimensions, body = program.split(":", 1)
     w, h = map(int, dimensions.split(","))
-    return {"G": 1, "W": w, "H": h, "B": len(body)}
+    return {"G": 1, "W": w, "H": h, "B": len(body), "F": _fold_frame(body)}
+
+
+def _fold_frame(body: str) -> int:
+    """Bits of the loop frame a constant-half fold holds open over its live arm.
+
+    The live arm runs inside the bracket that the final ``)`` closes; its
+    frame is (pc, 1, col), col 2 after ``>`` and 1 after ``<``.
+    """
+    if "v>+<^(-v>->+<<^)" not in body.replace("\n", ""):
+        return 0
+    opened: list[int] = []
+    partner = 0
+    for pc, command in enumerate(body):
+        if command == "(":
+            opened.append(pc)
+        elif command == ")":
+            partner = opened.pop()
+    before = body[:partner].replace("\n", "")[-1]
+    return partner.bit_length() + 1 + (2 if before == ">" else 1)
 
 
 def execution_terms(_: int, program: str) -> dict[str, int]:

@@ -5,12 +5,11 @@
 backlinks = 1
 admitted = 2026-11-22T08:26:21-05:00
 
-[catalogue]
-sharing_exempt = "a literal prefix tree has no named term references; each selected branch is a substring"
-
 [proof_status]
 labels = ["tree"]
-qualification = "through five inputs minority-row rules may rewrite the bound inputs to their answer; otherwise root rules select a prefix-tree child or carry parity while consuming each bound input, then unwrap the output bit"
+qualification = "through five inputs minority-row rules may rewrite the bound inputs to their answer; otherwise root rules select a prefix-tree child, carry parity or name the reached subtable while consuming each bound input, then emit the output bit"
+
+definitions = ["D = the first even number of omitted nodes past the crossing of the tree and shared source sizes"]
 
 [semantic_evidence]
 version = 1
@@ -61,32 +60,72 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Through n=5 constants reach the case: row rules take at most
 # (n+3)T/2+4n+8 characters, 156 at n=5, and the 145-character tree
-# header never beats them there. From n=6, toggle the last bit on an
-# AND of the rest.
+# header never beats them there. From n=6, split adjacent pairs and
+# encode the group prefix in their orientations. This keeps the
+# shared program longer through n=21. The Boolean tests price the
+# distinct states from the padded counters. At n=22 a tree above
+# 8324262 omits fewer than 32268 nodes. Charge each dirty height-five
+# label, costly height-three label and all but 2048 dirty height-four
+# labels to those omissions. The shared route then costs at most
+# 8324256. At n=23 the same count permits at most four characters
+# per state name before the tree reaches 16523776. The witness adds
+# the first five-character name and makes the tree shorter. At n=24
+# the same count with five-character names gives 33084707 for trees
+# above 33084742. The witness omits 234942 nodes. At n=25
+# loss at most 534535 gives shared source at most 66039989.
+# Larger loss already bounds the tree by 66039988. The witness
+# at 534535 loss emits the shared route and meets its ceiling.
+# At n=26 and n=27, price all singleton h5 labels and two
+# omissions per remaining dirty h5. The h4 and h3 credits give
+# 5T/4+2n+24191111+20D shared characters at loss D, with a
+# 20-character saving for odd D. The first even loss after the
+# crossing gives the tree maximum in both arities. At n=28..29, six-letter
+# names give 11T/8+2n+26610150+22D shared characters with a 22-character
+# saving for odd D. The first winning trees lose 5881758 and 12872264 nodes.
+# In the formula case, D is the first even loss after the crossing.
 cases = [
     { through = 5, expression = "148+2n" },
+    { through = 21, expression = "146+2T+2n" },
+    { through = 22, expression = "8324262" },
+    { through = 23, expression = "16523776" },
+    { through = 24, expression = "33084742" },
+    { through = 25, expression = "66039989" },
+    { through = 29, expression = "2T+2n+146-2D" },
     { expression = "146+2T+2n" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 6, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+source_terms = { names = ["D"], provider = "esolangs.languages.trml.tests.weighted_counter:crossing_terms" }
+arities = [1, 2, 3, 4, 5, 6, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} for the largest emitted tree" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Every rewrite shortens the object, and the halt flag changes.
 # Through n=5 constants maximize the initial object; row rules and the
 # n=5 parity state are shorter. From n=6 the largest tree's object has
-# 2T+2n+1 characters.
+# 2T+2n+1 characters. At n=22–24 the tree reaches the exact
+# source ceiling. Its description and separator use 145 characters;
+# the shared route starts with only its root name and input stack.
+# At n=25 the tree can win only from loss 534536 (or after projection,
+# which costs much less). The second witness hits that first loss.
+# At n=26..29 the tree reaches its exact source ceiling again.
 cases = [
     { through = 5, expression = "16n+25" },
+    { through = 21, expression = "16T+16n+9" },
+    { through = 22, expression = "66592937" },
+    { through = 23, expression = "132189049" },
+    { through = 24, expression = "264676777" },
+    { through = 25, expression = "528318745" },
+    { through = 29, expression = "16T+16n+9-16D" },
     { expression = "16T+16n+9" },
 ]
-exact = true
-arities = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+source_terms = { names = ["D"], provider = "esolangs.languages.trml.tests.weighted_counter:crossing_terms" }
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; initial object and halt flag" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [audits]
 trick_prototype = 2026-11-27

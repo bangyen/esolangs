@@ -72,22 +72,3 @@ total. The position budgets at the higher levels sum to $O(T/n)$. Each
 rule costs $O(n)$ characters, giving $O(T)$ overall. At height
 $h=\lceil\log_2 n\rceil$ the witness uses $\Theta(T/n)$ names per stack.
 At least half need $\Omega(n)$ characters each, so the size is $\Theta(T)$.
-
-## Best-case bounds
-
-For every $n\ge1$, the minima are $160+4n$ characters, two steps and
-$n+3$ written bits. Constant zero on the all-zero row attains all three.
-
-The constant layout has two stack definitions totaling 160 characters
-before the four-character input slots. A nonconstant keeps all $n$ slots
-and emits at least five stack headers. Even their fixed headings alone
-exceed 160 characters.
-
-Every run pops the root and eventually pops a halt symbol. The constant
-root prints and selects its own stack, exposing the halt symbol immediately.
-The stack tuple changes, charging its initial contents: every layout
-includes the $n$ input symbols, the root and its halt tail, each costing
-at least one bit. The next-stack field changes from zero to halted,
-charging at least one more bit. On the witness the stack IDs are 0 and 1,
-the two pops only shrink the stacks, and the next-stack index stays zero
-until halt. Neither the input cursor nor the pending-output field changes.

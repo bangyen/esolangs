@@ -6,9 +6,6 @@ admitted = 2026-11-01T17:12:11-05:00
 labels = ["parameterized tree"]
 qualification = "a single turn chooses one emitted child in either direction when its two functions match the siblings; backward ids are interned bottom-up; input bits and entry direction are restored, ordered setters precede the tree and the final cell carries the answer"
 
-[catalogue]
-sharing_exempt = "the inline tree nests each body under paired lexical turns; there are no named calls or arbitrary target jumps for a local subtree-sharing rule"
-
 [ablations]
 archive_refs = [
     "constant_fold",
@@ -77,39 +74,107 @@ construction = "esolangs.languages.retrograde.generator:retrograde_request"
 witnesses = "esolangs.languages.retrograde.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "12n - 2"
+# E: a shared template's exact worst, rows in lockstep (shared.py).
+expression = "max(12n - 2,E)"
+source_terms = { names = ["E"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: native decisions and one final dump" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: native decisions and one final dump; E shared" }
 
 [resource_evidence.workspace]
 # Only cells 0..n can write. The AB/BA witness uses a full root branch,
 # prints 1 after reversing, and has 9T+4n-15 characters from n=2.
 cases = [
-    { through = 1, expression = "10" },
-    { through = 2, expression = "13" },
-    { expression = "2n+8+bl(n)" },
+    { through = 1, expression = "max(10,W)" },
+    { through = 2, expression = "max(13,W)" },
+    { expression = "max(2n+8+bl(n),W)" },
 ]
+# W: a shared template's exact peak (shared.py:shared_bounds).
+source_terms = { names = ["W"], provider = "esolangs.languages.retrograde.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
 # Height two allows at most one literal beside a constant-one child.
-# Their full branch costs 23; each larger full branch adds 13.
+# Their full branch costs 23. Each larger full branch adds 13.
+# Vary the literal polarity and side to keep the tree through n=6.
+# At n=7 exceeding 1160 requires every subtree to maximize: the next
+# height-two price loses 5 and higher shortcuts lose more. Maximal
+# height-three states pair different constant sides, with two choices
+# of literal polarity per side. The shared state counts are therefore
+# at most 1,2,4,8,8,4,3. Pad the registers to three bits.
+# Setup and between-stage moves cost at most 80. A stage pays 9 for
+# the input branch and 9 per internal trie branch. Each arm's moves
+# to tested bits cost at most 6, 10, 18 for 2, 4, 8 states. A nonzero
+# target j at distance d left of the input costs
+# 2(d+1+floor(log2(j)))+popcount(j). Price each possible target once,
+# then charge the largest for the rest. In stage 4 each height-two
+# target occurs at most 4 times. In stage 5 the constant child occurs
+# at most 4 times and each literal at most 2. In stage 6 there are
+# at most 4 answer writes. The stage ceilings are
+# 12,71,157,331,263,133,97, including earlier trie leaves. Their sum
+# plus setup is 1144. A single height-two loss attains 1160 instead.
+# At n=8, a tree above 2301 loses less than 20 from 2321, so it has
+# at most three nonmaximal height-two occurrences and no higher shortcut.
+# Each occurrence adds at most one state at each height. The width
+# caps are 1,2,4,8,16,10,6,4 with at most two and 1,2,4,8,16,11,7,4
+# with three. Pad registers to four bits, for at most 122 setup chars.
+# For m states, split 0 through m-1 low bit first, skipping uniform
+# bits. Charge 9 per branch and the round trip to each tested bit.
+# For u targets, price index j once at 2bl(j)+popcount(j); charge the
+# largest such price for duplicate targets. Each nonzero target adds
+# twice its leaf's distance from the input, so omit the shortest leaf.
+# The final stage has at most four writes. Under the two-defect caps
+# the maxima are 12,81,175,365,698,422,245,123 (2243 with setup).
+# Three defects all cost five, since the next cost is ten. With seven
+# height-two states, all four max motifs and three distinct singleton
+# motifs occur. Their height-one targets have frequencies 4,4,3,3.
+# Thus the index charge is at most 4*6+4*5+3*3=53, down from 74.
+# With at most six states that stage costs at most 245. The three-defect
+# stage maxima are bounded by 12,81,175,365,698,460,262,123 (2298
+# with setup), excluding emitted sizes above 2301.
+# At n=9 a tree above 4559 loses at most 69. Replacing a branch by
+# one arm, a skip or a literal loses at least 30 at h3, 66 at h4
+# and more above. A branch with an omitted zero arm can still be
+# charged as a branch with a deficient child.
+# A shortcut at h4 caps h3,h2 widths at 10,8, counting omitted
+# descendants. With h4 branches, one h3 shortcut leaves at most
+# seven deficient h2 occurrences elsewhere. At D=7 their h2
+# palette contains only cheapest motifs; at D<=6 the remaining
+# loss and defect count cap the palette at nine. Including the
+# two exceptional children gives width caps 16,11. Two h3
+# shortcuts fit the same caps. The shared route wins in both cases.
+# Otherwise D<=13 h2 defects cap h3 width at 8+D. The certificate
+# in tests/test_nine_size.py prices each distinct h2 palette and
+# counts references at the h4 stage by their ordered pairs.
+# With seven or eight clean h3 parents, all four clean h2 types
+# occur. Each dirty h2 label j must first meet a clean index at
+# most j+1, unless introduced in the sole possible double defect.
+# After these first references, price the remaining distinct pairs.
+# Only D=12 at h4,h3,h2 widths 32,20,9 needs a sharper h4 count.
+# Each dirty h3 label occurs once. Bound its clean partner by j+1
+# on that first reference and count both orders of each remaining
+# clean pair. Raise cheap clean indices' prices and subtract each
+# bonus once, since every registered index is used.
+# The shared caps are at most 4559. The named witness reaches it.
 cases = [
     { through = 1, expression = "9" },
+    { through = 6, expression = "9T+4n-15" },
+    { through = 7, expression = "1160" },
+    { through = 8, expression = "2301" },
+    { through = 9, expression = "4559" },
     { expression = "9T+4n-15" },
 ]
-exact = true
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤9)" }
 
 [semantic_evidence]
 version = 1

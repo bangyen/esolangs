@@ -80,9 +80,6 @@ first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}, attained by OR from n=2" }
 
-[catalogue]
-folding_constant_local = "project_inputs"  # no kept input: read, then print the constant
-
 [ablations]
 version = 1
 archive_context = {}

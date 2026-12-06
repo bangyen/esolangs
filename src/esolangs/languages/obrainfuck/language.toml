@@ -7,9 +7,6 @@ backlinks = 0
 admitted = 2026-11-17T00:00:00-05:00
 bf_derivative = true
 
-[catalogue]
-folding_constant_local = "obrainfuck"  # direct read-and-print constant
-
 [schemes]
 folds_without_tree = true
 

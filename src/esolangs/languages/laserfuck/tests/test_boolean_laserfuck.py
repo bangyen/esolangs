@@ -446,11 +446,37 @@ def test_overhead_funnel_executes_the_witness_tables(heading: int) -> None:
 
 
 def test_overhead_funnel_floor_and_corpus_size() -> None:
+    _check_shared_route()
     assert max(map(len, boolean.laserfuck("0110", 1).splitlines())) == 4
     assert len(boolean.laserfuck("0110", 1)) == 569
     assert sum(len(boolean.laserfuck(format(v, "04b"), 1)) for v in range(16)) == 9104
     assert (
         sum(len(boolean.laserfuck(format(v, "08b"), 1)) for v in range(256)) == 101511
+    )
+
+
+def _check_shared_route() -> None:
+    """The shared route answers at every heading, its bounds are exact."""
+    from esolangs.languages.laserfuck.shared import shared_bounds, shared_laserfuck
+    from tests.proofs.measurement import measure
+    from tests.support.witness_tables import mod3_narrow
+
+    table = mod3_narrow(6)
+    program = shared_laserfuck(table)
+    assert program is not None
+    assert esolangs.generate("LaserFuck", table).source == program
+    for row in range(64):
+        bits = list(format(row, "06b"))
+        for heading in range(4):
+            assert run_laserfuck(program, bits, heading) == table[row]
+    assert shared_bounds(program, 6) == measure("LaserFuck", table, written=True)
+    assert len(esolangs.generate("LaserFuck", mod3_narrow(16)).source) == 6360
+    # Positive control: drop the answer's final increment, ones read zero.
+    at = program.rindex("+-x")
+    cut = program[:at] + "-" + program[at + 1 :]
+    assert any(
+        run_laserfuck(cut, list(format(row, "06b")), 0) != table[row]
+        for row in range(64)
     )
 
 

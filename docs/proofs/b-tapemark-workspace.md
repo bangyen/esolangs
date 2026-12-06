@@ -124,3 +124,42 @@ costs at most `(44n+13)(2n+18)+4(n+5)+5+bl(n) < (44n+14)(2n+19)` bits.
 At nine inputs the latter is 15,170 bits, below the 15,360 bits charged
 by the positional copy's `3T` program marks alone. The quadratic grows
 by at most `(10/9)^2` per additional input while the copy doubles.
+
+
+## Lower bound with linear-size source
+
+The log factor is forced in the worst case for any generator whose
+source uses at most $N=CT$ characters, for a fixed constant $C$.
+A linear grid-area bound also implies a linear character bound.
+The interpreter charges the initial program grid as part of the
+configuration when the configuration first changes. Keeping the
+answers in the source grid therefore still incurs address costs.
+
+Count the nonblank source marks together with the start arrow, and
+write $k$ for their number. In row order, encode the $k$ vertical
+gaps (zero within a row) and the $k$ horizontal gaps (resetting
+at each new row and counting from column $-1$). Each list sums to
+at most $N$: the vertical gaps telescope, and the horizontal gaps
+sum to the lengths of the marked row prefixes. Count the arrow
+in the same fixed alphabet as the other marks. A loaded grid and
+start state are determined by these gaps and symbols. Comments,
+trailing blanks and line endings do not add any states.
+
+For a fixed $k$ there are at most $a^k\binom{N+k}{k}^2$ such
+encodings, with $a$ the fixed alphabet size. Using
+$\binom{N+k}{k}\le(e(N+k)/k)^k$, the base-two logarithm of the count
+for $k\le\delta T$ is at most
+$\log_2(N+1)+\delta T[\log_2a+2\log_2(e(C+\delta)/\delta)]$.
+Here the bound on the summand increases with $k$. Choose a fixed
+$\delta>0$ small enough that the bracket times $\delta$ is less than
+one. Even allowing both swap dialects only adds one bit to the
+logarithm. A loaded state and dialect compute at most one of the
+$2^T$ truth tables on the fixed Boolean inputs. Thus for all
+sufficiently large $n$, some tables require $\Omega(T)$ source marks.
+
+Among those marks, at most $2^{n/2}$ have both coordinates less than
+$2^{n/4}$. Every other mark charges at least $n/4$ bits for one
+coordinate. Removing the single arrow leaves
+$\Omega(nT)=\Omega(T\log T)$ charged bits in the initial grid.
+The existing linear-size generator attains the matching worst-case
+upper bound.

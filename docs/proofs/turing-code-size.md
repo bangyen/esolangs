@@ -63,29 +63,3 @@ projections, `m=n−1` attains the largest total. Compare it with `m=n`, using
 only the latter for one input. Repeating the witness table realizes the skip.
 A constant needs only its input tape, erase rules and optional write, shorter
 than the one-essential-input candidate.
-
-## Best-case bounds
-
-The constant-zero table on the all-zero row attains all three minima.
-With $b(i)=\max(1,\operatorname{bitlength}(i))$, they are $2n+48$
-characters, $n+1$ steps and $n+b(n)+\sum_{i=0}^{n-1}b(i)$ written bits.
-
-The header and two erase rules occupy 49 characters outside the tape
-contents. The $n$ one-digit cells and their commas add $2n-1$.
-Constant one adds a rule. Every nonconstant layout keeps the same
-header length and physical inputs, adds marker and lookup cells, and
-its reader and sweep rules alone exceed the two erase rules.
-
-On constant zero, state C erases one cell and moves right per step.
-At position $n$ the absent blank rule prints the empty tape. Constant
-one reaches the same position before writing its answer. Every packed
-or unpacked lookup reaches the end marker beyond all physical inputs
-and finally prints. Starting at zero and moving at most one position
-per rule therefore costs at least $n$ steps before the print.
-
-On every run the tape changes, charging its initial cells. The $i$th
-input (zero-based) starts at position at least $i$ and has value 1 or 2,
-so costs at least $b(i)+1$ bits. The head reaches at least $n$, costing
-another $b(n)$ bits. With all input cells set to 1 the zero witness
-attains both floors: erasure only shrinks the tape, the head stops at
-$n$, and the unchanged state contributes no written bits.

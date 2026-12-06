@@ -2,8 +2,6 @@
 
 from decimal import Decimal
 
-from esolangs.languages.flipscript._sweep import PREFIX_BITS
-
 _EXACT_SIZES = (64, 114, 197, 303, 517, 367, 450, 625, 940)
 
 
@@ -52,4 +50,24 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
         return {
             "F": 1190 + (n - 10) * high_read + (banks - 2) * 206 + len(str(banks)) - 1
         }
-    return {"F": sweep_size(n, PREFIX_BITS)}
+    return {"F": 256 << n}
+
+
+def sweep_steps(n: int, prefix: int) -> int:
+    """Count both directions of each pass, including expired decay lines."""
+    height = n - prefix
+    groups = 1 << height
+    header = 61 + 2 * (prefix - 10)
+    total = header + 3 + height + 3 * (height - 1) + groups * (5 * height + 3)
+    for level in range(1, height + 1):
+        timers = level - 1
+        visits = height * timers - timers * (timers - 1) // 2
+        forward = height * (2 + timers) + visits
+        if level == height:
+            forward += timers + 3
+            lines = 6 + 2 * timers
+        else:
+            forward += timers + 11 + 2 * (height - level - 1)
+            lines = 10 + 2 * timers
+        total += (forward + (height - 1) * lines) * (groups >> level)
+    return total

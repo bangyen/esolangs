@@ -24,8 +24,6 @@ qualification = "factored expressions race a fixed-length Latin-1 mask lookup fr
 
 [catalogue]
 sharing_local = "_definition_program"  # intern expressions into definitions
-folding_ignored_local = "_arm_expression"  # zero ANF arms omit their variable
-folding_constant_local = "_arm_expression"  # literal zero or one ANF coefficient
 
 
 [ablations]

@@ -6,6 +6,9 @@ the table and reaches the front when that pass ends.
 
 - Lookup: each byte holds two answers. A pass keeps one half, using
   doubling names to count dequeues. The final bit decodes the sole byte.
+- Constant half: when the first essential bit's half is constant, only
+  the other half is queued, then ``X``, which on that bit's side enqueues
+  the constant and makes it re-enqueue itself.
 - Symmetric tables: each 1 drops one popcount entry. A marker ends each
   pass, and the last pass keeps only the front byte.
 
@@ -24,7 +27,7 @@ Decisions:
 from collections.abc import Callable
 from itertools import pairwise
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
@@ -48,7 +51,8 @@ _POOL = [
 _PACKED = "0123"
 _KEEP = " ".join(f"{c}(({c}))" for c in _PACKED)
 _DROP = " ".join(f"{c}()" for c in _PACKED)
-_HALVE = f"K({_KEEP}) Z({_DROP}) n(K F(Z)) y(Z F(K))"
+_BITS = "n(K F(Z)) y(Z F(K))"
+_HALVE = f"K({_KEEP}) Z({_DROP}) {_BITS}"
 _DECODE = "0((0)) 3((1)) n(1((0)) 2((1))) y(1((1)) 2((0)))"
 
 
@@ -84,21 +88,46 @@ def _passes(
     return layout_fragments(parts)
 
 
-def _lookup(lookup: WeightedLookup) -> TemplateLayout:
-    """Halve the packed queue and decode the last pair."""
+def _lookup(
+    lookup: WeightedLookup, lead: tuple[int, str] | None = None
+) -> TemplateLayout:
+    """Halve the packed queue and decode the last pair.
+
+    ``lead`` is ``(side, digit)``: the first essential bit reading ``side``
+    answers ``digit``, so only the other half is queued, then ``X``.  That
+    bit's side drops the half; ``X`` then enqueues ``digit`` and makes it,
+    ``K`` and ``Z`` re-enqueue it, so later passes cycle it.  Needs m >= 3:
+    the last bit must be flushed before ``_DECODE`` redefines ``n``/``y``
+    to set ``1``.
+    """
     m = sum(bool(w) for w in lookup.weights)
+    table = lookup.table
     packed = "".join(
-        _PACKED[int(lookup.table[at : at + 2], 2)]
-        for at in range(0, len(lookup.table), 2)
+        _PACKED[int(table[at : at + 2], 2)] for at in range(0, len(table), 2)
     )
     names = ["()", *_POOL[: max(0, m - 2)]]
-    head = [_enqueue(packed), " " + (_HALVE if m > 1 else _DECODE)]
+    if lead is None:
+        head = [_enqueue(packed), " " + (_HALVE if m > 1 else _DECODE)]
+    else:
+        side, digit = lead
+        cycle = f"{digit}(({digit}))"
+        answer = f"Z F() X(({digit}) {cycle} K({cycle}) Z({cycle}))"
+        # Ignored inputs before the dispatch run these bodies too; each
+        # sets the packed bytes, F and X, so the dispatched one wins.
+        keep = "K F(Z) X()"
+        bits = (keep, answer) if side else (answer, keep)
+        head = [
+            _enqueue(packed + "X"),
+            f" K({_KEEP}) Z({_DROP}) X() n({bits[0]}) y({bits[1]})",
+        ]
     head.extend(f" {b}({a} {a})" for a, b in pairwise(names))
 
     def stage(k: int) -> str:
         if k == m - 1:
             return "()"
         unit = names[m - 2 - k]
+        if lead is not None and k == 0:
+            return f"{unit} F () {_BITS}"
         finish = " " + _DECODE if k == m - 2 else ""
         return f"{unit} F {unit}" + finish
 
@@ -123,7 +152,21 @@ def _layout(truth_table: str) -> TemplateLayout:
         return layout_fragments([*bare * n, f"({truth_table[0]})"])
     if (symmetric := symmetric_lookup(weighted)) is not None:
         return _symmetric(symmetric)
-    return _lookup(weighted)
+    candidates = [_lookup(weighted)]
+    kept = [i for i, w in enumerate(weighted.weights) if w]
+    table, half = weighted.table, len(weighted.table) // 2
+    constant = constant_span_test(table)
+    for side in range(2 if len(kept) >= 3 else 0):
+        digit = table[side * half]
+        # A trailing ignored input runs n or y after _DECODE, which
+        # redefines 1, not 0.
+        if constant(side * half, (side + 1) * half) and (
+            digit == "0" or kept[-1] == n - 1
+        ):
+            rest = table[(1 - side) * half : (2 - side) * half]
+            lookup = WeightedLookup(weighted.weights, rest)
+            candidates.append(_lookup(lookup, (side, digit)))
+    return min(candidates, key=lambda layout: len(layout.source))
 
 
 def moar_cheese_3_request(request: GenerationRequest) -> TemplateLayout:

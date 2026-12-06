@@ -22,9 +22,6 @@ qualification = "the table read at its essential inputs is one integer built by 
 "1101001101101101" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 52, "5" = 52, "6" = 52, "7" = 52, "8" = 52, "9" = 52, "10" = 52, "11" = 52, "12" = 52, "13" = 52, "14" = 52, "15" = 52 }, source_units = 311 }
 "11111110" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37 }, source_units = 221 }
 
-[catalogue]
-folding_constant_local = "read_at"  # one projected table bit, no lookup round
-
 [ablations]
 archive_refs = [
     "projection",

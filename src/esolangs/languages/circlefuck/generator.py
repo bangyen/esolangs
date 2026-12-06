@@ -2,6 +2,9 @@
 
 Horner's rule folds the essential bits into base-128 index cells that delete
 the entries before the named one; ``.`` prints the rest, or a constant's tail.
+When the leading essential input's half is constant, that input instead
+clears the digits on the constant side, landing on one leading entry, or
+adds one past it: the half costs one entry.
 One character an entry; a symmetric table counts its bits into one digit
 over m + 1 entries for m essential inputs ([ablations.symmetric_count]).
 
@@ -16,7 +19,7 @@ Decisions:
 
 from itertools import pairwise
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -67,6 +70,34 @@ def circlefuck(truth_table: str) -> str:
         return "," * n + "<.@" + bit
     essential = essential_inputs(truth_table, n)
     width = len(essential)
+    table = read_at(truth_table, essential, n)
+    plain = _indexed(n, essential, table)
+    half = len(table) // 2
+    constant = constant_span_test(table)
+    for side in range(2 if width >= 2 else 0):
+        if constant(side * half, (side + 1) * half):
+            rest = table[(1 - side) * half : (2 - side) * half]
+            lead = (essential[0], side, table[side * half])
+            plain = min(plain, _indexed(n, essential[1:], rest, lead=lead), key=len)
+    if (
+        2 <= width < 1 << _DIGIT_BITS
+        and (symmetric := symmetric_outputs(table, width)) is not None
+    ):
+        return min(plain, _counted(n, set(essential), symmetric), key=len)
+    return plain
+
+
+def _indexed(
+    n: int, essential: list[int], table: str, lead: tuple[int, int, str] | None = None
+) -> str:
+    """Delete up to the entry the essential bits index, then print it.
+
+    With ``lead = (place, side, bit)``, the bit at ``place`` is not indexed:
+    on ``side`` it clears the digits, landing on a leading ``bit`` entry, and
+    otherwise it adds one, skipping that entry.  A constant half costs one
+    entry, not 2**(width - 1).
+    """
+    width = len(essential)
     cells = max(1, -(-width // _DIGIT_BITS))
     prog = ["<[-]" * cells + ">" * cells]  # the index cells are the last cells
     prog.append(_reads(n))
@@ -81,22 +112,52 @@ def circlefuck(truth_table: str) -> str:
         at = places[-1]
         reach = at + cells - digit
         prog.append(f"[-{'<' * reach}+{'>' * reach}]")
+    if lead is not None:
+        prog.append(_lead(at, cells, *lead[:2], flag=essential[0]))
     prog.append("<" * (at + cells))
     prog.append(">".join(_deleter(digit) for digit in range(cells)))
     prog.append("<" * cells + ".@")
     # The tape is the program: the table is its tail, backwards past the
     # ``@``, so entry 0 abuts the index cells, which ``<`` reaches from cell 0
     # (the tape is a ring).  Only the table grows.
-    table = read_at(truth_table, essential, n)
+    if lead is not None:
+        table = lead[2] + table
     prog.append(table[::-1])
     prog.append("0" * cells)
-    plain = "".join(prog)
-    if (
-        2 <= width < 1 << _DIGIT_BITS
-        and (symmetric := symmetric_outputs(table, width)) is not None
-    ):
-        return min(plain, _counted(n, set(essential), symmetric), key=len)
-    return plain
+    return "".join(prog)
+
+
+def _lead(at: int, cells: int, place: int, side: int, *, flag: int) -> str:
+    """Return code from ``at`` back to ``at``: clear the digits or add one.
+
+    ``flag`` is an indexed input's cell, empty once its bit is banked; the
+    lead bit's own cell is consumed.
+    """
+
+    def go(src: int, dst: int) -> str:
+        return ">" * (dst - src) if dst > src else "<" * (src - dst)
+
+    digits = [-cells + d for d in range(cells)]  # digit 0 is the lowest
+    clear = "".join(go(flag, d) + "[-]" + go(d, flag) for d in digits)
+    bump = go(flag, digits[0]) + "+" + go(digits[0], flag)
+    # The lead bit selects ``1 - side`` when set.
+    on_set, on_clear = (bump, clear) if side == 0 else (clear, bump)
+    return (
+        go(at, flag)
+        + "+"
+        + go(flag, place)
+        + "[-"
+        + go(place, flag)
+        + "-"
+        + on_set
+        + go(flag, place)
+        + "]"
+        + go(place, flag)
+        + "[-"
+        + on_clear
+        + "]"
+        + go(flag, at)
+    )
 
 
 def _counted(n: int, essential: set[int], table: str) -> str:

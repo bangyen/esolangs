@@ -105,39 +105,3 @@ $\log_{52} i-1$. Summing by the integral of $\ln x$, the mean name
 length for either count is at least $(e-1)/6-2$. Thus the charged
 names exceed $17.94B((31n/32-1)/6-2)>B(2.79n+9)$.
 The same tagged word family therefore reaches $P$ at every larger arity.
-
-## Best-case bounds
-
-Either constant attains all three minima on every row. For $n\ge1$, let
-$d(n)$ count decimal digits and $b(x)=\max(1,\operatorname{bitlength}(x))$.
-The minima are $87+d(n)$ characters, $2n$ ticks and
-$145+b(n-1)+2b(n)$ written bits.
-
-The constant source has 87 characters outside the initial countdown
-literal. Each odd tick reads one byte and decrements T. The tick after
-the last read sees T at zero, prints and exits. The tree and threshold
-exit at tick $2n+2$, and the packed exit is later still.
-
-Every nonconstant source includes the clock declaration and increment,
-the empty input container, its first two pulse rules and its final
-cancellation rule naming $2n$. These six lines alone occupy at least
-$32+d(n)$ characters including their internal newlines. Each route also
-declares IN, OUT, PRINT and EXIT, with a clock rule each for PRINT and
-EXIT. A tree adds at least one mismatch gate with three clock rules;
-threshold and packed programs add at least one input window with three
-clock rules. These additional lines contribute over 55 characters
-including their preceding newlines.
-
-The seven constant container names occupy 128 bits. On the first read
-IN and OUT each occupy six bits, the four values other than IN, OUT and
-T each occupy one, and T has fallen to $n-1$. This is the variable peak:
-before the read, IN needs only one bit and T costs at most one more bit;
-afterwards T only decreases. The exit code costs one bit, and the input
-cursor and successful-read counter each peak at $b(n)$.
-
-Every nonconstant program writes the variable set. Its six common names
-(empty, T, IN, OUT, PRINT and EXIT) cost 120 bits. The tree adds at least
-a root, a positive leaf and a gate. The other routes add at least a
-window, latch and gate. Thus names alone cost at least 144 bits, and the
-clock reaches $2n$, covering the remaining $b(n-1)$ bits of the constant
-variable peak. All routes also write the exit code and both input counters.

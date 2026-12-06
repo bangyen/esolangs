@@ -2,7 +2,8 @@
 
 Packed builds read inputs into registers; the essential ones are summed into an
 address that indexes an array ``A`` of packed cells; the last two or three
-inputs select a bit inside the decoded cell. Affine tables stream through
+inputs select a bit inside the decoded cell. From sixteen essential inputs
+the cell width is a power of two near half that arity. Affine tables stream through
 two registers instead. A constant table reads every input and
 prints one constant, deriving its ASCII byte by signed halving with odd
 precursors. The shortest build over the essential inputs wins. The
@@ -16,11 +17,11 @@ Size:
     n=16: 10,543 chars against the lookup's 455,708).
     n=10 parity: 1,531 chars, n=10 and: 3,689 chars,
     n=10 random 1847: 11,408 chars. Constants use 23n+228+20bit chars;
-    n=8 zero: 412 chars.
+    n=8 zero: 412 chars. n=16 random 1847: 348,195 chars.
 
 Decisions:
-    Eight-row cells serve endpoint products from seven inputs; other
-    packed tables pay for too many distinct decoders
+    Below sixteen essential inputs, eight-row cells serve endpoint
+    products; dense tables pay for too many distinct decoders
     ([ablations.eight_row_cells]).
     A decoder indexed by cell value rather than code, and the empty cell on
     top code, lose or fall under the 10% bar
@@ -154,7 +155,11 @@ def _cm_build(
     table = read_at(truth_table, order, n) if projected is None else projected
     if invert:
         table = table.translate(_CM_FLIP)
-    chunks = list(map(ord, packed_cells(table, chunk)))
+    chunks = (
+        list(map(ord, packed_cells(table, chunk)))
+        if chunk <= 8
+        else [int(table[i : i + chunk][::-1], 2) for i in range(0, len(table), chunk)]
+    )
     uses = Counter(chunks)
     codes = _cm_codes(uses) if numbered else {value: value for value in chunks}
 
@@ -359,7 +364,10 @@ def _cm_narrow_choice(fitted: str, layouts: list[str]) -> str:
 
 
 def _cm_chunk(table: str) -> int:
-    """Use eight-row cells for endpoint products from seven inputs."""
+    """Choose a block size that bounds the number of stored addresses."""
+    essential = len(table).bit_length() - 1
+    if essential >= 16:
+        return 1 << ((essential // 2).bit_length() - 1)
     if len(table) < 128:
         return _CM_CHUNK
     entry = exceptional_row(table)

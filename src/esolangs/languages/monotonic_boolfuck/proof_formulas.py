@@ -1,4 +1,24 @@
-"""Written-state peaks of the maximum counted layout."""
+"""Resource bounds for the counted and shared layouts."""
+
+from esolangs.languages.monotonic_boolfuck.generator import _PRINT_BLOCK
+
+
+def _is_shared(source: str) -> bool:
+    return source.endswith("]]>" + _PRINT_BLOCK)
+
+
+def execution_terms(n: int, source: str) -> dict[str, int]:
+    """Bound the shared source plus at most two guard retests per input."""
+    return {"E": len(source) + 2 * n if _is_shared(source) else 0}
+
+
+def _shared_workspace(n: int, source: str) -> int:
+    """Bound the shared tape, pointer, PC, buffers and input cursor."""
+    if not _is_shared(source):
+        return 0
+    length = len(source)
+    setup_ones = source.partition("[")[0].count("1")
+    return (setup_ones + 2 * n + 1) * _bits(-length) + _bits(length) + _bits(n) + 11
 
 
 def _bits(value: int) -> int:
@@ -18,10 +38,11 @@ def _fixed_cells(n: int, width: int) -> int:
     return bits
 
 
-def workspace_terms(n: int, _: str) -> dict[str, int]:
-    """Price the all-one row on the table that rejects exactly one zero."""
+def workspace_terms(n: int, source: str) -> dict[str, int]:
+    """Price the counted maximum V and the current shared source's bound W."""
+    shared = _shared_workspace(n, source)
     if n < 3:
-        return {"V": 0}
+        return {"V": 0, "W": shared}
     width = 2 * n + 3
     top = (n + 1) * width - 1
     length = 5 * n**2 + 27 * n + 16
@@ -40,4 +61,4 @@ def workspace_terms(n: int, _: str) -> dict[str, int]:
             _bits(pc + 1) + _bits(ptr) + 10,
             _bits(pc + 2) + _bits(ptr + 1) + 10,
         )
-    return {"V": tape + control + _bits(n)}
+    return {"V": tape + control + _bits(n), "W": shared}

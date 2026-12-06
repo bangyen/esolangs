@@ -10,7 +10,7 @@ backlinks = 89
 [proof_status]
 labels = ["tree"]
 qualification = "each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate"
-definitions = ["P = the program's leaves, each k and s counted twice", "S = the same count for its largest X in an @-node's `N`dX"]
+definitions = ["P = the program's leaves, each k and s counted twice", "S = the same count for the [largest bound share](unlambda-workspace.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 131, "1" = 131, "2" = 131, "3" = 131, "4" = 192, "5" = 192, "6" = 217, "7" = 217 }, source_units = 97 }
@@ -62,6 +62,14 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 
+[[evidence.anchors]]
+arity = 11
+rule = "majority"
+size = 9747
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -80,11 +88,11 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The constant continuation peaks at depth two. Cached depths do not count as workspace.
 expression = "C*(32n+17)+(1-C)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+bl(n)"
 source_terms = { names = ["C", "P", "S"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
 
 [resource_evidence.scaling]
 # The five-input census reduces each four-input cofactor to its

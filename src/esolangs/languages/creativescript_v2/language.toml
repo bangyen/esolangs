@@ -9,9 +9,6 @@ admitted = 2026-10-29T15:05:01-04:00
 labels = ["linear lookup"]
 qualification = "the table read at its essential inputs is one integer literal, and each essential input of the row multiplies a divisor by 1 or by 2^2^m, squared up from 2, so the quotient's low bit is the answer"
 
-[catalogue]
-folding_constant = "a constant table is the literal 0 or 1 with no essential input: no divisor is built"
-
 [ablations]
 archive_refs = [
     "complement_literal_round_two",
@@ -69,12 +66,19 @@ version = 2
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence.execution]
-expression = "6n + 5"
-exact = true
-arities = [1, 2, 3, 6]
+# From n=7 a folded literal replaces one set!: at most T/64 runs of 64+
+# rows and one dense stretch beside each, every piece at most 2n+4
+# commands (2**L by squaring, its multiply, a dense add or a one run's
+# +-1).
+cases = [
+    { through = 6, expression = "6n + 5" },
+    { expression = "6n + 4 + (T/32 + 1)*(2n + 4)" },
+]
+exact = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Immediately before division on the last row, N and p take T bits each,
@@ -82,12 +86,15 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # At n=1 the first add writes p directly and leaves t=1. A projection
 # has at most n input variables (including scratch z), smaller powers
 # and fewer commands. The cursor consumes 2n-1 characters in either case.
+# From n=7 a folded literal holds N, t and p under T+1 bits each, below
+# the later peak, and only lengthens the command counter.
 cases = [
     { through = 1, expression = "16" },
-    { expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
+    { through = 6, expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
+    { expression = "3T+n+5+bl(6n+4+(T/32+1)*(2n+4))+bl(2n-1)" },
 ]
-exact = true
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

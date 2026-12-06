@@ -20,6 +20,27 @@ def witnesses(n: int) -> list[str]:
     return list(dict.fromkeys(tables))
 
 
+def unfoldable_or(n: int) -> str:
+    """OR with one zero a 32-row block, so no 64-row span is constant.
+
+    The zero sits at the block number's base-32 digit sum mod 32: every
+    input stays essential and, through n = 5, this is OR (row 0 false).
+    The table integer stays as wide as ``2**T - 2`` while a constant-run
+    fold finds nothing to fold.
+    """
+
+    def offset(block: int) -> int:
+        total = 0
+        while block:
+            block, digit = divmod(block, 32)
+            total += digit
+        return total % 32
+
+    return "".join(
+        "0" if row % 32 == offset(row // 32) else "1" for row in range(1 << n)
+    )
+
+
 def row_bits(row: int, n: int) -> list[int]:
     """A table row's ``n`` input bits, most significant first."""
     return [row >> (n - 1 - i) & 1 for i in range(n)]

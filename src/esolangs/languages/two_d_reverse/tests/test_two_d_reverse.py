@@ -69,7 +69,11 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
     """The lookup's W is exact; at n=3 the race ships diagrams instead."""
     from esolangs.generation.projection import essential_inputs
     from esolangs.languages.two_d_reverse.descriptor import PAIR
-    from esolangs.languages.two_d_reverse.generator import _lookup, _render
+    from esolangs.languages.two_d_reverse.generator import (
+        _lookup,
+        _render,
+        _spatial_tree,
+    )
     from esolangs.languages.two_d_reverse.proof_formulas import workspace_terms
     from scripts.benchmark import WrittenState
 
@@ -88,3 +92,11 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
         assert machine.io.getvalue().splitlines()[0] == f"{answer} 0"
         peak = max(peak, written.bits)
     assert workspace_terms(3, template.source)["W"] == peak
+
+    spatial = _render(_spatial_tree(table, 3))
+    for row, answer in enumerate(table):
+        bits = iter(f"{row:03b}")
+        source = "".join(
+            PAIR[int(next(bits))] if c == "?" else c for c in spatial.source
+        )
+        assert _out(source).splitlines()[0] == f"{answer} 0"

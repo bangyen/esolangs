@@ -16,8 +16,11 @@ inessential input is erased unread behind a ``3`` cell.
 
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks; d
-    covers all alphabets that fit, then deepens while the program shrinks: O(T);
+    covers all alphabets that fit, then deepens while the program shrinks: O(T).
+    From sixteen inputs the tape starts with a power of two near n/2 rows
+    per cell, so address and symbol widths cost O(T) bits together.
     n=4 parity: 341 chars, n=6 parity: 409 chars, n=10 random 1847: 1,370 chars
+    n=16 random 1847: 35,717 chars
 
 Decisions:
     The screen's forward decision graph (n+1 steps) measured 9,554 chars
@@ -203,16 +206,17 @@ def _layout(truth_table: str) -> TemplateLayout:
     m = len(used)
     blocks = _Blocks()
     cells = [int(row) for row in rows]
-    depth = 0
+    depth = min(m, (n // 2).bit_length() - 1) if n >= 16 else 0
+    for _ in range(depth):
+        cells = _pack(blocks, cells)
     best_table, best_rules, previous = _program(
-        blocks, _bit_reversed(cells, m), 0, skips=skips
+        blocks, _bit_reversed(cells, m - depth), depth, skips=skips
     )
     # Try every block alphabet that can fit on the tape. Past that point
     # use encounter-order prices for stopping, so shorter spellings can
     # never exclude a previously visited depth.
     while depth < m:
-        half = len(cells) // 2
-        deeper = [blocks.join(cells[i], cells[i + half]) for i in range(half)]
+        deeper = _pack(blocks, cells)
         packed, packed_rules, encounter_size = _program(
             blocks, _bit_reversed(deeper, m - depth - 1), depth + 1, skips=skips
         )
@@ -224,6 +228,15 @@ def _layout(truth_table: str) -> TemplateLayout:
         depth, cells, previous = depth + 1, deeper, encounter_size
     tokens.append(f"{_MARK},{best_table}{_END}]\nset state R\n{best_rules}")
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
+
+
+def _pack(blocks: _Blocks, cells: list[int]) -> list[int]:
+    """Pair rows differing in the last unpacked input."""
+    half = len(cells) // 2
+    return [
+        blocks.join(left, right)
+        for left, right in zip(cells[:half], cells[half:], strict=True)
+    ]
 
 
 def _bit_reversed(cells: list[int], bits: int) -> list[int]:

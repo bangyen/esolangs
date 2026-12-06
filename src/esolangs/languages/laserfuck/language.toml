@@ -34,10 +34,6 @@ definitions = ["A = maximum grid area at the [tree/lookup crossing](laserfuck-ra
 "1101001101101101" = { commands_by_row = { "0" = 1857, "1" = 1857, "2" = 1861, "3" = 1865, "4" = 1861, "5" = 1861, "6" = 1865, "7" = 1865, "8" = 1865, "9" = 1869, "10" = 1870, "11" = 1872, "12" = 1870, "13" = 1870, "14" = 1874, "15" = 1878 }, source_units = 958 }
 "11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
 
-[catalogue]
-sharing_exempt = "a leaf retires by its path's bits, so equal subtables differ as text; a lookup above sixty-four entries"
-
-
 [ablations]
 archive_refs = [
     "route_switch",
@@ -172,12 +168,14 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
 
 [resource_evidence.scaling]
+# Collapsed pairs attain the ceilings at n = 5 and 6. Gray suffixes
+# and diverse suffixes attain the tree/lookup crossing from n = 7.
 provider = "esolangs.languages.laserfuck.proof_formulas:area"
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. From seven inputs the maximum straddles the tree/lookup crossing", formula = "A" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} from the tree/lookup race; the shared route only lowers it", formula = "A" }
 
 [semantic_evidence]
 version = 1

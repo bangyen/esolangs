@@ -1,4 +1,12 @@
-"""Default tree/lookup race maxima. See docs/proofs/laserfuck-race.md."""
+"""Default tree/lookup race maxima. See docs/proofs/laserfuck-race.md.
+
+A shared program (:mod:`.shared`) gets its own exact worst steps and bits.
+"""
+
+from esolangs.languages.laserfuck.shared import shared_bounds
+
+#: Only the shared route moves to its first hot cell and sets it first.
+_SHARED = " }}}>>>+"
 
 
 def race_areas(n: int, ones: int) -> tuple[int, int]:
@@ -22,8 +30,11 @@ def crossing(n: int) -> int:
 
 
 def area(n: int, _: str) -> int:
-    """Worst emitted grid area over all truth tables."""
-    if n <= 6:
+    """Bound the emitted grid area over all truth tables."""
+    if n in (5, 6):
+        lost = 2 * (n - 4)  # See docs/proofs/laserfuck-race.md.
+        return ((1 << n) - lost) * (12 * n + 32)
+    if n <= 4:
         return max(1 << n, 3) * (12 * n + 32)
     first = crossing(n)
     return max(min(race_areas(n, ones)) for ones in (first - 1, first))
@@ -31,6 +42,8 @@ def area(n: int, _: str) -> int:
 
 def execution(n: int, program: str) -> int:
     """Worst seed-2 steps, retaining the tighter bound for constant readers."""
+    if program.startswith(_SHARED):
+        return shared_bounds(program, n)[0]
     if program.startswith(" }}" + "," * n + "}-#/)"):
         return n + 488 + program.partition("\n")[0].endswith("+x")
     if n <= 6:
@@ -40,8 +53,10 @@ def execution(n: int, program: str) -> int:
     return 11 * (1 << n) + 56 * n + 3 - crossing(n)
 
 
-def workspace(n: int, _: str) -> int:
+def workspace(n: int, program: str) -> int:
     """Worst written bits, including the post-halt output latch."""
+    if program.startswith(_SHARED):
+        return shared_bounds(program, n)[1]
     if n <= 6:
         return 7 * (n + 1) + 3 * n.bit_length() + n + (12 * n + 31).bit_length() + 4
     return 12 * (1 << n) + n + 8 + 2 * n.bit_length() - crossing(n)

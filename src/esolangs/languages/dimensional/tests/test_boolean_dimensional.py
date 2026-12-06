@@ -108,6 +108,28 @@ def test_larger_tables_keep_the_established_index(n: int) -> None:
         assert machine.halted
         assert (io.getvalue(), io.reads) == (table[row], n)
 
+    if n == 6:
+        _check_coordinate_route()
+
+
+def _check_coordinate_route() -> None:
+    from random import Random
+
+    n = 11
+    table = f"{Random(1847).getrandbits(1 << n):0{1 << n}b}"
+    for width in (None, 1):
+        program = boolean.dimensional(table, width)
+        assert len("".join(program.split())) == 3822
+        for row in (0, 1, 511, 1024, 2047):
+            io = ScriptedIO("\n".join(f"{row:0{n}b}"))
+            machine = _Machine(program, io)
+            for _ in range(len(program)):
+                if machine.halted:
+                    break
+                machine.step()
+            assert machine.halted
+            assert (io.getvalue(), io.reads) == (table[row], n)
+
 
 class TestDimensional:
     def test_a_bare_move_is_the_addressing(self) -> None:

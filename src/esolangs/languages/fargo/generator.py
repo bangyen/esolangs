@@ -16,8 +16,9 @@ form stays a candidate on every fitting path.
 Size:
     O(T) characters, O(T) word-RAM build work; n=10 parity: 80 chars,
     n=10 random 1847: 1,100 chars. Root constants: 1/7 chars and 3/8 steps.
-    From eight inputs a fixed-size mask lookup races the default expression
-    ([ablations.mask_lookup_20261202]).
+    From eight inputs a mask lookup races the default expression
+    ([ablations.mask_lookup_20261202]); a constant subtree in it is one
+    literal: n=16 zero half 16,518 chars against 29,624 random.
     Naming only the nodes whose sharing
     shortens halved it (from 3,728) and runs 8-14% fewer steps from n=8;
     at n=4 to 6, where the inline form was shortest, it trades 17-39% more
@@ -390,9 +391,11 @@ def fargo(truth_table: str, width: int | None = None) -> str:
     # a width constraint ([ablations.default_race]).
     if width is None:
         if n >= 8:
-            size, bits = best_lookup(n)
-            if size < len(packed):
-                return lookup(truth_table, n, bits)
+            _, bits = best_lookup(n)
+            # Folding constant subtrees only shortens the fixed-size form.
+            table = lookup(truth_table, n, bits)
+            if len(table) < len(packed):
+                return table
         return packed
     shared = _definition_program(expression)
     fitting = [

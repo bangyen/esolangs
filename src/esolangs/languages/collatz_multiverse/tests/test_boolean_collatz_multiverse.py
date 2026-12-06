@@ -196,6 +196,25 @@ class TestCollatzMultiverse:
 def test_parity_source_at_most_doubles_per_input() -> None:
     assert_parity_at_most_doubles(boolean.collatz_multiverse, (7, 8), 255)
 
+    _check_integer_packing()
+
+
+def _check_integer_packing() -> None:
+    from esolangs.languages.collatz_multiverse.generator import _cm_build
+    from esolangs.languages.collatz_multiverse.interpreter import _Machine
+    from esolangs.runtime.io import ScriptedIO
+
+    n = 6
+    table = "0" * 31 + "1" + "1" + "0" * 31
+    source = _cm_build(table, n, list(range(n)), chunk=32)
+    for row in (0, 31, 32, 63):
+        stdin = " ".join(f"{row:0{n}b}")
+        io = ScriptedIO(stdin)
+        machine = _Machine(source, io)
+        while not machine.halted:
+            machine.step()
+        assert io.getvalue() == table[row]
+
 
 def test_cm_constants_builds_only_the_bootstrap_for_small_values() -> None:
     """Nothing above k2 is needed, so the plan sieve is never entered."""

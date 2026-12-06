@@ -3,6 +3,8 @@
 from collections.abc import Iterator
 from string import ascii_lowercase
 
+from esolangs.generation.helpers import constant_span_test
+
 # Truth-table order 00,01,10,11. C and E read the bits, J and L invert them.
 _FOUR = "0ABCDEFGHIJKLMN1"
 _BASE = (
@@ -90,7 +92,11 @@ def best_lookup(n: int) -> tuple[int, int]:
 
 
 def lookup(table: str, n: int, bits: int) -> str:
-    """Define each half-mask once, then call the selectors in prefix order."""
+    """Define each half-mask once, then call the selectors in prefix order.
+
+    A constant subtree above the masks is its literal bit, so a constant half
+    or quarter costs one token; :func:`lookup_size` counts none folded.
+    """
     if bits == 16:
         return _signed_lookup(table, n)
     lines = [*_BASE, *_selectors(n)]
@@ -99,12 +105,17 @@ def lookup(table: str, n: int, bits: int) -> str:
     groups = list(_groups(n, bits))
     lines.extend(line for _, _, line in groups)
     tokens = ["%", "0"]
+    constant = constant_span_test(table)
 
     def select(level: int, start: int) -> None:
         if level < 0:
             tokens.append(_mask_name(bits, int(table[start : start + bits], 2)))
             return
         index, arity, _ = groups[level]
+        if constant(start, start + (arity << index)):
+            # A constant subtree is its literal bit, a selector's equal arms.
+            tokens.append(table[start])
+            return
         tokens.append(f"z{index}")
         for offset in range(arity):
             select(level - 1, start + (offset << index))

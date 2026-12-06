@@ -111,9 +111,6 @@ first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}, n=1..10" }
 
-[catalogue]
-folding_constant_local = "input_weights"  # no essential input: the answer byte and bare inputs
-
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 66, "3" = 66, "4" = 64, "5" = 64, "6" = 62, "7" = 62 }, source_units = 149 }
 "00001100" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37 }, source_units = 152 }
