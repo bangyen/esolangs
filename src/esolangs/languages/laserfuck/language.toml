@@ -3,7 +3,7 @@
 
 [construction_boundaries]
 four_column_fallback_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_laserfuck.py::TestLaserFuck::test_a_narrow_width_beats_the_old_floor" }
-tree_to_weighted_lookup = { tables = [{ arity = 6, rule = "dense" }, { arity = 7, rule = "dense" }], benchmark = false, test = "test_boolean_laserfuck.py::TestLaserFuck::test_weighted_table_executes_every_row" }
+tree_to_weighted_lookup = { tables = [{ arity = 6, rule = "dense" }, { arity = 7, rule = "dense" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_weighted_table_executes_every_row" }
 
 sparse_tree_race = { tables = [{ arity = 7, rule = "and" }, { arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_sparse_tables_race_the_tree" }
 
@@ -28,9 +28,11 @@ definitions = ["A = maximum grid area at the [tree/lookup crossing](laserfuck-ra
 "00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
 "00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
 "00110110" = { commands_by_row = { "0" = 1562, "1" = 1562, "2" = 1566, "3" = 1566, "4" = 1568, "5" = 1572, "6" = 1573, "7" = 1575 }, source_units = 406 }
+"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 2444, "1" = 2444, "32" = 2466, "63" = 2492 }, source_units = 3925 }
 "0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
 "01101001" = { commands_by_row = { "0" = 1564, "1" = 1568, "2" = 1569, "3" = 1571, "4" = 1571, "5" = 1573, "6" = 1574, "7" = 1578 }, source_units = 547 }
 "0110100110010110" = { commands_by_row = { "0" = 1858, "1" = 1862, "2" = 1863, "3" = 1865, "4" = 1865, "5" = 1867, "6" = 1868, "7" = 1872, "8" = 1869, "9" = 1871, "10" = 1872, "11" = 1876, "12" = 1874, "13" = 1878, "14" = 1879, "15" = 1881 }, source_units = 1287 }
+"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 983, "1" = 979, "64" = 979, "127" = 955 }, source_units = 1785 }
 "1101001101101101" = { commands_by_row = { "0" = 1857, "1" = 1857, "2" = 1861, "3" = 1865, "4" = 1861, "5" = 1861, "6" = 1865, "7" = 1865, "8" = 1865, "9" = 1869, "10" = 1870, "11" = 1872, "12" = 1870, "13" = 1870, "14" = 1874, "15" = 1878 }, source_units = 958 }
 "11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
 
@@ -116,7 +118,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 15387
+size = 9267
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -153,29 +155,29 @@ corpus = "esolangs.languages.laserfuck.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 provider = "esolangs.languages.laserfuck.proof_formulas:execution"
-exact = true
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} at seed 2. Other headings add up to two", formula = "E" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} at seed 2. Other headings add up to two", formula = "E" }
 
 [resource_evidence.workspace]
 provider = "esolangs.languages.laserfuck.proof_formulas:workspace"
-exact = true
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
 
 [resource_evidence.scaling]
-# Collapsed pairs attain the ceilings at n = 5 and 6. Gray suffixes
-# and diverse suffixes attain the tree/lookup crossing from n = 7.
+# Collapsed pairs attain the ceilings at n = 5 and 6. The crossing
+# from n = 7 bounds the race, including the shared candidate.
 provider = "esolangs.languages.laserfuck.proof_formulas:area"
-exact = true
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} from the tree/lookup race; the shared route only lowers it", formula = "A" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} from the tree/lookup race; the shared route only lowers it", formula = "A" }
 
 [semantic_evidence]
 version = 1

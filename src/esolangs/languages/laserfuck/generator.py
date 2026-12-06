@@ -12,9 +12,9 @@ O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    About 14T chars from n=7 (weighted lookup); the tree under it:
+    About 8T chars from n=7 (weighted lookup); the tree under it:
     n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
-    n=6 random 1847: 4,241 chars, n=10 random 1847: 15,387 chars,
+    n=6 random 1847: 4,241 chars, n=10 random 1847: 9,267 chars,
     n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
@@ -25,7 +25,7 @@ Size:
 
 Decisions:
     Constant subtrees fold in the tree, which wins sparse tables (AND at
-    n=8: 1152 against 9705 cells) and loses random ones (2.2x at n=8)
+    n=8: 1152 against 5130 cells) and loses random ones (2.2x at n=8)
     ([ablations.tree_race_20261203]). Equal subtrees are not shared in the
     tree: a shared jump needs its own crossing rows.
     The narrowest-reader (width=1) layout is 13.1% shorter by length at n=4
@@ -61,19 +61,13 @@ __all__ = ["laserfuck"]
 
 
 def _laserfuck_weighted(truth_table: str) -> str:
-    r"""Build a negative answer band followed by weighted input cells.
+    """Index a reversed table, retiring each input before the next read.
 
-    Answers occupy cells 0..T-1, preset to bit-2. Reads start at T;
-    conditional arms sum to T-1, so the pointer finishes at T+k. A fixed
-    T-step return and two increments expose answer k. The rightward
-    2T-1-cell sweep retires every higher answer and input; lower answers
-    stay negative. Moving creates untouched cells, which the dump excludes.
-
-    [ablations.negative_preset_left_sweep] and [ablations.answers_first_no_rewind]
-    each qualify independently and marginally; together they save 34.45/36.61%
-    area at n=7/8, tending to 40% on unbiased full-essential tables. The
-    single layout replaces the old preset/rewind/sweep, adding no state.
-    An ignored input still reads and normalizes but crosses no arm.
+    Normalizing by 49 gives -1 for zero and 0 for one. Zero takes the
+    weighted arm and leaves its cell negative. One skips the arm and the
+    straight path decrements its cell. Ignored bits always decrement.
+    The arms sum to T-1-row; a T-cell rewind reaches that answer's
+    negative preset. Only the selected cell becomes nonnegative.
     """
     weights, truth_table = input_weights(
         truth_table, _validate_truth_table(truth_table)
@@ -88,17 +82,22 @@ def _laserfuck_weighted(truth_table: str) -> str:
         middle.extend(" " * len(text))
         bottom.extend(" " * len(text))
 
-    straight("".join(("-" if bit == "1" else "--") + ">" for bit in truth_table))
+    straight(
+        "".join(("-" if bit == "1" else "--") + ">" for bit in reversed(truth_table))
+    )
     for arm in weights:
-        straight("," + "-" * _LASER_BIAS)
+        straight("," + "-" * (_LASER_BIAS + 1))
         if not arm:
+            straight("-")
             continue
-        upper = "#v)" + " " * (arm - 1) + "}"
-        lower = " }" + ">" * arm + "^"
+        # The straight path needs a decrement slot even at weight one.
+        gap = max(1, arm - 1)
+        upper = "#v)-" + " " * (gap - 1) + "}"
+        lower = " }" + ">" * arm + " " * (gap - arm + 1) + "^"
         top.extend(upper)
         middle.extend(lower)
         bottom.extend(" " * len(upper))
-    straight("<" * size + "++" + ">" + "-->" * (2 * size - 1) + "x")
+    straight("<" * size + "++x")
     return "\n".join("".join(row).rstrip() for row in (top, middle, bottom))
 
 
