@@ -20,9 +20,6 @@ qualification = "the first input partitions planting, then weighted jumps and on
 "1101001101101101" = { commands_by_row = { "0" = 265, "1" = 258, "2" = 245, "3" = 259, "4" = 241, "5" = 234, "6" = 261, "7" = 254, "8" = 181, "9" = 195, "10" = 201, "11" = 183, "12" = 197, "13" = 190, "14" = 177, "15" = 191 }, source_units = 235 }
 "11111110" = { commands_by_row = { "0" = 187, "1" = 180, "2" = 186, "3" = 179, "4" = 141, "5" = 134, "6" = 142, "7" = 156 }, source_units = 191 }
 
-[catalogue]
-folding_constant_local = "_program"  # direct fixed-output reads and window
-
 [schemes]
 folds_without_tree = true
 
@@ -70,7 +67,7 @@ construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 2610
+size = 728
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
