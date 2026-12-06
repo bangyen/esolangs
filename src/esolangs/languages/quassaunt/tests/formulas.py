@@ -11,7 +11,7 @@ def witness(n: int) -> str:
     )
 
 
-def _chars(n: int, _: str) -> int:
+def _inline_chars(n: int) -> int:
     """Price the maximal graph with balanced incoming references at each depth."""
     weights: dict[int, int] = {}
     children = 2
@@ -26,6 +26,35 @@ def _chars(n: int, _: str) -> int:
         weights[degree + 3] = weights.get(degree + 3, 0) + heavy
         children = nodes
     weights[3] = weights.get(3, 0) + 1  # two declarations and the root call
+    return chars + _name_extra(weights)
+
+
+def _record_chars(n: int) -> int:
+    """Price one body per internal state, with two references per parent."""
+    weights: dict[int, int] = {}
+    children = 2
+    chars = 566 + 56 * n
+    for depth in range(n - 1, -1, -1):
+        nodes = min(1 << depth, children**2)
+        if depth == n - 1:
+            chars += 22 * nodes  # The final child IDs are literal answers.
+        else:
+            chars += 26 * nodes
+            degree, heavy = divmod(2 * nodes, children)
+            weights[degree + 2] = weights.get(degree + 2, 0) + children - heavy
+            weights[degree + 3] = weights.get(degree + 3, 0) + heavy
+        children = nodes
+    weights[3] = weights.get(3, 0) + 1
+    return chars + _name_extra(weights)
+
+
+def _chars(n: int, _: str) -> int:
+    """Both layouts reach their ceiling on the balanced maximal layers."""
+    return min(_inline_chars(n), _record_chars(n))
+
+
+def _name_extra(weights: dict[int, int]) -> int:
+    chars = 0
     # Index names by width tiers, assigning shorter names to heavier users.
     width, capacity = 1, len(_ALPHABET)
     remaining = capacity
