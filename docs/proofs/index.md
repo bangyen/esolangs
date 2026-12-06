@@ -364,8 +364,9 @@ halt there (Unary stops at n = 2); formula tests check its stated bound
 either way.
 `tests/proofs/deep/execution.py`
 and `tests/proofs/deep/workspace.py` measure halting rows on parity tables,
-and a `poly n` cell on a seeded dense table too: parity has n ANF terms and
-can hide a generator's T-dependent work. The dense series runs to n=12; its
+and on a seeded dense table too (every Execution cell; a `poly n` Workspace
+cell): parity has n ANF terms and can hide a generator's T-dependent work.
+The worse reading counts. The dense series runs to n=12; a `poly n` cell's
 increments, which cancel fixed overhead, may grow at most x1.4 an input.
 A `poly n` cell also names its mechanism, read from the generator. A cell
 that opens `worst` gives a formula derived from the code and reached by some

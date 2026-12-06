@@ -28,7 +28,7 @@ from tests.support.witness_tables import row_bits
 #: Cost band; see ``__main__.py``.  It steps every generator's program at
 #: rising arity, which is tens of seconds and so cannot sit in CI.
 BAND = "by-hand"
-COST = 32.0
+COST = 73.0
 
 #: Most per-added-input growth in commands a settled generator may show.
 #: Shared with ``linearity.py``: a single pass over the table doubles.
@@ -322,20 +322,26 @@ def main() -> int:
         for row in load_ledger().rows
         if row.execution_class == "unmeasured"
     }
-    # A poly n claim must also survive a dense table; keep the worse reading.
+    # Parity can miss a generator's worst row (Lorry's n T prefix showed only
+    # on a dense table), so every claim must also survive one: keep the worse
+    # reading.  A poly n row must reach one; others keep parity when too short.
     for at, row in enumerate(measured):
-        if row.generator in poly:
-            key = by_display[row.generator]
-            dense = measure(key, row.generator, _dense, DENSE_ARITY)
-            # A cap row whose dense series is too short keeps its parity reading.
-            short = dense.ratio is None and row.generator in exempt
-            if not short and (dense.ratio is None or (row.ratio or 0) < dense.ratio):
+        key = by_display[row.generator]
+        dense = measure(key, row.generator, _dense, DENSE_ARITY)
+        if dense.ratio is None:
+            if row.generator in poly and row.generator not in exempt:
                 measured[at] = dense
-            if dense.step is not None and dense.step > STEP_GROWTH:
-                measured[at] = Growth(
-                    row.generator,
-                    reason=f"dense increments grow x{dense.step:.3f}, a hidden T",
-                )
+        elif row.ratio is None or row.ratio < dense.ratio:
+            measured[at] = dense
+        if (
+            row.generator in poly
+            and dense.step is not None
+            and dense.step > STEP_GROWTH
+        ):
+            measured[at] = Growth(
+                row.generator,
+                reason=f"dense increments grow x{dense.step:.3f}, a hidden T",
+            )
 
     print(
         f"Execution contract: {len(measured)} generators, bound x{MAX_GROWTH}, "
