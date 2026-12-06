@@ -9,7 +9,7 @@ blind_reimplementation = 2026-11-16
 
 [proof_status]
 labels = ["tree"]
-qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; every leaf emits one byte and halts"
+qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; the first bit feeds one unary leaf and byte output"
 
 [evidence]
 version = 1
@@ -22,6 +22,24 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 117131
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 405031
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+
 [ablations]
 version = 1
 archive_context = {}
@@ -30,13 +48,13 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 4, rule = "random", seed = 1847 }
-source = { before = 6272, after = 4224, unit = "cells" }
+source = { before = 6272, after = 3136, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-27
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
-notes = "The last vertical split enters either tail in one step. The same layout covers all nonconstant tables with no extra path or state. On 64 random tables at each of n=7/8 (seed 1847 + arity), grid area fell 39.45%/38.55%. All arity-3 tables total 692088 to 451960 cells and 355584 to 234752 commands."
+notes = "The retired last vertical split entered either tail in one step and emitted 4,224 cells on this witness. The same layout covers all nonconstant tables with no extra path or state. On 64 random tables at each of n=7/8 (seed 1847 + arity), grid area fell 39.45%/38.55%. All arity-3 tables total 692088 to 451960 cells and 355584 to 234752 commands."
 
 [ablations.reduced_diagram]
 kind = "replay"
@@ -50,59 +68,83 @@ audited = 2026-12-03
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "Canonical repeated-subtree rule: a reduced decision diagram (one node per distinct subtable, ranked by grid area before it is built) races the tree and the counted lattice by grid_rank. It is never larger: 200 random tables at each of n=7/8/10 (seed 1847 + arity) keep 25,152, 52,224 and 185,856 cells, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 58.9%/77.3%/90.0% at n=7/8/10; 2n-one sparse tables 30.4%/52.9%/77.3%. The lattice stays: it beats the diagram on 14,272 of 16,356 symmetric tables through n=12. All arity-3 tables total 451,624 to 444,568 cells. Added state: the per-level subtable map from subtree_ids of the bit-reversed table, since the stack pops the last input first."
 
+[ablations.paired_tree_leaves]
+kind = "replay"
+baseline_revision = "3f901dde9b1dec1153c515a3f41907aaf82e763f"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 681984, after = 403456, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-06
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "Replace the last split's two tails with one unary leaf. The split row before each lower half keeps vertical output lanes clear. No extra candidate or state. On 33 random tables per arity, area fell 37.5%, 41.3%, and 40.8% at n=10..12. Across all n=3 tables area fell from 444,568 to 324,392 cells and execution from 216,600 to 185,384 commands."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# The input walk reaches the root at distance p+X+Y. Horizontal hops
-# total X-1. Vertical hops and the 17 leaf commands total Y.
-# Adding an essential input decreases p by one and doubles one radius.
-# At n=1 both nonconstant tables are symmetric and take the counted lattice,
-# whose rows all take 18n+18 steps (measured n=1..9); the tree's bound
-# exceeds that from n=1, so it stays the worst case elsewhere.
+# With m essential inputs let P=16n-m, X=2^floor(m/2), and
+# H=19*2^floor((m-1)/2). Horizontal travel is 2X-1. From m=3
+# vertical travel is at most P+H-1 (take the upper arm at the
+# last vertical split), followed by the 18-command leaf.
+# For m<=2 vertical travel is P+1. Dropping an input cannot
+# raise these tree caps. The counted route costs 18n+18 and
+# loses the area race at n<=2. At n<=5, diagram height and area
+# allow at most two nodes per level through n=4 and three at
+# n=5, for at most 111/152 steps; it cannot win through n=3.
+# In general a diagram has width P+m+18+S for S child slots
+# across m layers, and height 3M for M the largest layer.
+# Vertical travel is at most 1+2m+6S: each hop spans at most
+# 3 times the larger endpoint layer, plus two turns. Since
+# S<=mM, its command area is >=3S²/m and below 2^(n+6).
 cases = [
-    { through = 1, expression = "36" },
-    { expression = "15n+2*2^⌊n/2⌋+18*2^⌈n/2⌉-1" },
+    { through = 1, expression = "35" },
+    { through = 2, expression = "52" },
+    { through = 5, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
+    { expression = "18n+19+7isqrt(floor(n*2^(n+6)/3))" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}; the same distance to each leaf" }
+description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} steps (exact through n=5)" }
 
 [resource_evidence.workspace]
-# A reader with m essential inputs has prefix P=16n-m and
-# Y=P+36*2^floor((m-1)/2). Its highest row is Y-1; left/up headings
-# cost one extra bit but reach at most Y-18, before the final split.
-# From m=4 both peaks keep the maximal x width floor(m/2)+1:
-# go down/right, or take the final horizontal left after a right.
-# The full reader reaches n+7 stack bits; ignored inputs can't
-# exceed it, even with a retained leading zero. The two buffers,
-# halt flag and byte cursor add 9+8+1+bl(n) bits.
-# At fixed m parity, adding two inputs raises both coordinate bounds.
-# Dropping one from even n can gain a y bit but loses an x bit;
-# from odd n it only lowers y. The constant row is smaller from
-# n=2. For q=floor((n-1)/2), the full reader has
-# 32*2^q <= Y-18 < 64*2^q and Y-1 < 128*2^q. The negative
-# heading reaches q+7 including its extra bit. Parity attains
-# the bound; the small cases n<=3 were exhausted.
-expression = "2n+34+bl(n)"
-exact = true
+# Through n=3 the maxima cover every table. At n=4 the tree
+# and eligible diagram use at most 13 coordinate/heading bits.
+# From n=5, the stack uses <=n+7 bits, the buffers and halt
+# flag use 18, and the input cursor uses bl(n). Directions
+# use <=3. Coordinate widths sum to at most bl(area-1)+1,
+# counting area in commands. This area is below 2^(n+6)
+# and below 2^(n+5) from n=9.
+cases = [
+    { through = 1, expression = "37" },
+    { through = 2, expression = "39" },
+    { through = 3, expression = "41" },
+    { through = 4, expression = "45" },
+    { through = 8, expression = "2n+35+bl(n)" },
+    { expression = "2n+34+bl(n)" },
+]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; coordinate, heading, stack and byte buffers" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} bits; IP and buffers" }
 
 [resource_evidence.scaling]
-# Each command occupies four text cells. Newlines do not count toward grid area.
-expression = "8*2^⌊n/2⌋*(15n+18*2^⌈n/2⌉)"
+# The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
+# and width 2^(floor(m/2)+1) commands. The area grows with m and bounds
+# the other candidates by selection. Each command occupies four cells.
+expression = "8*2^⌊n/2⌋*(15n+19*2^⌊(n-1)/2⌋)"
 exact = true
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} text cells; one rectangular tree and an input strip" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} text cells; paired tree leaves and input strip" }
 
 [semantic_evidence]
 version = 1
@@ -113,11 +155,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 79, "1" = 85, "2" = 79, "3" = 85, "4" = 79, "5" = 85, "6" = 79, "7" = 82 }, source_units = 1739 }
-"00001100" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 85, "5" = 85, "6" = 85, "7" = 85 }, source_units = 1475 }
-"00110110" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 2105 }
-"0110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 54, "3" = 54 }, source_units = 1009 }
-"01101001" = { commands_by_row = { "0" = 79, "1" = 82, "2" = 82, "3" = 83, "4" = 82, "5" = 83, "6" = 83, "7" = 86 }, source_units = 1739 }
+"00000001" = { commands_by_row = { "0" = 86, "1" = 103, "2" = 86, "3" = 103, "4" = 86, "5" = 103, "6" = 86, "7" = 103 }, source_units = 1493 }
+"00001100" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 68, "3" = 68, "4" = 68, "5" = 68, "6" = 68, "7" = 68 }, source_units = 1169 }
+"00110110" = { commands_by_row = { "0" = 86, "1" = 103, "2" = 86, "3" = 103, "4" = 86, "5" = 103, "6" = 86, "7" = 103 }, source_units = 1493 }
+"0110" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52 }, source_units = 881 }
+"01101001" = { commands_by_row = { "0" = 86, "1" = 103, "2" = 86, "3" = 103, "4" = 86, "5" = 103, "6" = 86, "7" = 103 }, source_units = 1493 }
 "0110100110010110" = { commands_by_row = { "0" = 99, "1" = 102, "2" = 102, "3" = 103, "4" = 102, "5" = 103, "6" = 103, "7" = 106, "8" = 102, "9" = 103, "10" = 103, "11" = 106, "12" = 103, "13" = 106, "14" = 106, "15" = 107 }, source_units = 2171 }
-"1101001101101101" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 139, "5" = 139, "6" = 139, "7" = 139, "8" = 139, "9" = 139, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 139, "15" = 139 }, source_units = 4487 }
-"11111110" = { commands_by_row = { "0" = 79, "1" = 85, "2" = 79, "3" = 85, "4" = 79, "5" = 85, "6" = 79, "7" = 82 }, source_units = 1739 }
+"1101001101101101" = { commands_by_row = { "0" = 105, "1" = 105, "2" = 122, "3" = 122, "4" = 105, "5" = 105, "6" = 122, "7" = 122, "8" = 105, "9" = 105, "10" = 122, "11" = 122, "12" = 105, "13" = 105, "14" = 122, "15" = 122 }, source_units = 3331 }
+"11111110" = { commands_by_row = { "0" = 86, "1" = 103, "2" = 86, "3" = 103, "4" = 86, "5" = 103, "6" = 86, "7" = 103 }, source_units = 1493 }

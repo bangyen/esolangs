@@ -3,13 +3,14 @@
 XOR-fold each essential ASCII digit and AND-fold each ignored digit to zero.
 OR discards that zero without changing the previous bit. A leading ignored
 digit leaves its explicit zero below the routing bits. The stack routes
-the IP from the last input to the first, and each leaf writes its answer
-byte and halts.  Three layouts race, the smallest is emitted:
+the IP from the last input to the first. Each tree leaf uses the held
+first bit to select an answer and writes one byte. Three layouts compete
+on grid area:
 
 - An alternating horizontal and vertical tree.  Midpoint splits leave each
-  subtree in its own rectangle; the final split enters either leaf
-  immediately.  The tree area is O(T), and the reader adds O(n√T)
-  characters, also O(T).
+  subtree in its own rectangle. A leaf preserves, inverts or overwrites
+  the held bit before writing the answer. The tree area is O(T), including
+  the reader's O(n√T) cells.
 - The reduced decision diagram (:func:`_bifunge_diagram`), one node per
   distinct subtable at each level, so repeated subtables share one wire.
   Its area is sized before it is built, since a wide diagram outgrows O(T).
@@ -17,7 +18,8 @@ byte and halts.  Three layouts race, the smallest is emitted:
   count (:func:`_bifunge_counted`), (2n+1) rows by 16n+25 columns.
 
 Size:
-    O(T) characters, n=4 parity: 2,171 chars (diagram).
+    O(T) characters, n=4 parity: 2,171 chars (diagram),
+    n=10 random 1847: 117,131 chars, n=12 random 1847: 405,031 chars.
 """
 
 from itertools import pairwise
@@ -48,6 +50,13 @@ _TAIL = (
     + (Command.HALT,)
 )
 _LEAF_LENGTH = 1 + len(_TAIL)
+_PAIR_RESULT = {
+    "00": Command.ZERO,
+    "01": Command.NOP,
+    "10": Command.NOT,
+    "11": Command.ONE,
+}
+_PAIR_BAND = _LEAF_LENGTH + 2
 _TOP = tuple(f"{opcode >> 2:02b}" for opcode in range(16))
 _BOTTOM = tuple(f"{opcode & 3:02b}" for opcode in range(16))
 
@@ -187,47 +196,50 @@ def _bifunge_diagram(
 
 
 def _bifunge_tree(truth_table: str) -> str:
-    """Emit a loop-less playfield with one halting leaf per table row."""
+    """Emit a loop-less playfield with one output path per final pair."""
     reader, table = _reader(truth_table)
     n = len(table).bit_length() - 1
     if not n:
         reader.extend((_DIGITS[int(table[0])], *_TAIL))
         return _render([reader])
 
-    # The last split and its two adjacent tails take 2 * _LEAF_LENGTH + 1
-    # rows. One spare row lets each earlier vertical split double the span.
     x_radius = 1 << (n // 2)
-    y_radius = (_LEAF_LENGTH + 1) << ((n - 1) // 2)
-    prefix = len(reader)
-    root_y = prefix + y_radius
-    grid = [bytearray(2 * x_radius) for _ in range(prefix + 2 * y_radius)]
-    # Approach the root across its split axis so the reader stays off both arms.
+    height = _PAIR_BAND << ((n - 1) // 2)
+    top = len(reader) + 1
+    grid = [bytearray(2 * x_radius) for _ in range(top + height - 1)]
     reader_x = 0 if n % 2 else x_radius
     grid[0][reader_x] = Command.DOWN
     for y, command in enumerate(reader, 1):
         grid[y][reader_x] = command
-    if n % 2:
-        grid[root_y][0] = Command.RIGHT
 
-    def place(
-        x: int, y: int, rx: int, ry: int, depth: int, index: int, dx: int, dy: int
-    ) -> None:
-        if depth == n:
-            for offset, opcode in enumerate((_DIGITS[int(table[index])], *_TAIL)):
-                grid[y + offset * dy][x + offset * dx] = opcode
+    def entry(top: int, height: int) -> int:
+        # Put each vertical split in the gap just before its lower half.
+        # The output paths above it run down and stop before that row.
+        return top + (height // 2 - 1 if height > _PAIR_BAND else 0)
+
+    if n % 2:
+        grid[entry(top, height)][0] = Command.RIGHT
+
+    def place(x: int, top: int, rx: int, height: int, depth: int, index: int) -> None:
+        y = entry(top, height)
+        if depth == n - 1:
+            # The stack pops inputs in reverse: the first input survives.
+            pair = table[index] + table[index | (1 << depth)]
+            for offset, opcode in enumerate((Command.DOWN, _PAIR_RESULT[pair], *_TAIL)):
+                grid[y + offset][x] = opcode
             return
         if (n - depth) % 2:
             grid[y][x] = Command.VERTICAL
-            half = 1 if depth == n - 1 else ry // 2
-            place(x, y + half, rx, half, depth + 1, index, 0, 1)
-            place(x, y - half, rx, half, depth + 1, index | (1 << depth), 0, -1)
+            half = height // 2
+            place(x, top + half, rx, half, depth + 1, index)
+            place(x, top, rx, half, depth + 1, index | (1 << depth))
         else:
             grid[y][x] = Command.HORIZONTAL
             half = rx // 2
-            place(x + half, y, half, ry, depth + 1, index, 1, 0)
-            place(x - half, y, half, ry, depth + 1, index | (1 << depth), -1, 0)
+            place(x + half, top, half, height, depth + 1, index)
+            place(x - half, top, half, height, depth + 1, index | (1 << depth))
 
-    place(x_radius, root_y, x_radius, y_radius, 0, 0, 0, 1)
+    place(x_radius, top, x_radius, height, 0, 0)
     return _render(grid)
 
 
