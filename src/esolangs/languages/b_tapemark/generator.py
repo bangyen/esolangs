@@ -12,7 +12,9 @@ climb and the tail are shared, and on the measured corpus its programs are
 no larger than the default dialect's.  When the leading essential input's half
 is constant, the default dialect races its stage at weight 0 with the
 constant side exiting west to read the rest and print a literal, copying only
-the other half (:func:`_lead_exit`).
+the other half (:func:`_lead_exit`).  A constant quarter under the two leading
+inputs sends its half into a second program that folds it
+(:func:`_quarter_forms`); it wins by area from n=14.
 
 Size:
     Figures are measured on the default dialect (swap_marker='new').
@@ -23,6 +25,8 @@ Size:
     closed-form strips (no width sweep): n=10 random 1847: 13,741 chars,
     a 54 x 307 grid against the strip's 93 x 3,086 (6,809 chars of ragged
     rows). The counted layout wins every symmetric table: n=10 parity: 748 chars.
+    A constant quarter at n=14: 162,511 cells (125,849 chars) against
+    170,348 for random.
     ``balance`` snakes the copy and the weight runs into strips
     (:func:`_b_tapemark_folded`): n=6 random 202 -> 118 on a side, n=10
     3086 -> 243; the stages' seven rows apiece floor the height.
@@ -209,13 +213,20 @@ class _Builder:
         return "\n".join(lines)
 
 
-#: ``(stage, side, digit)``: that input's stage, built at weight 0, sends the
-#: beam reading ``side`` out to print ``digit``.
-type _Lead = tuple[int, int, str]
+#: ``(stage, side, exit)``: that input's stage, built at weight 0, sends the
+#: beam reading ``side`` out to print ``exit`` (a digit) or to run it (the
+#: cells of a program for that half, :func:`_constant_quarters`).
+type _Lead = tuple[int, int, str | _Builder]
 
 
 def _lead_exit(
-    builder: _Builder, top: int, turn: int, tail: int, lead: _Lead, reads: int
+    builder: _Builder,
+    top: int,
+    turn: int,
+    tail: int,
+    lead: _Lead,
+    reads: int,
+    depth: int,
 ) -> None:
     """Route the weight-0 stage at ``top`` out on side ``lead[1]`` to print.
 
@@ -236,8 +247,33 @@ def _lead_exit(
         builder.put(turn, top + 5, "/")
         builder.put(7, top + 4, "/")
     builder.put(-2, top + 4, "/")
-    builder.put(-2, tail + 1, "\\")
-    builder.row(-1, tail + 1, "-|" * reads + digit + "!")
+    if isinstance(digit, str):
+        builder.put(-2, tail + 1, "\\")
+        builder.row(-1, tail + 1, "-|" * reads + digit + "!")
+        return
+    _embed(builder, digit, top, tail, depth)
+
+
+def _embed(builder: _Builder, sub: _Builder, top: int, tail: int, depth: int) -> None:
+    """Fall from the exit at ``(-2, top + 4)`` into ``sub``, placed below.
+
+    ``sub`` runs as it would alone, entering its ``<`` heading west, so its
+    data must land on blank cells.  A program of ``d`` inputs keeps its data
+    within its climb (``2 * d`` rows) above its copy row and one row below,
+    and ``depth`` is the outer program's; the fall's ``|`` cells move the
+    data marker south past both climbs.
+    """
+    (start,) = (point for point, char in sub.cells.items() if char == "<")
+    left = min(x for x, _ in sub.cells)
+    high = min(y for _, y in sub.cells)
+    inner = (start[1] - high - 1) // 2
+    turn = max(tail + 1, top + 5 + 2 * (depth + inner) + 4)
+    for y in range(top + 5, turn):
+        builder.put(-2, y, "|")
+    builder.put(-2, turn, "\\")
+    builder.put(start[0] - left, turn, "\\")
+    for (x, y), char in sub.cells.items():
+        builder.put(x - left, y - high + turn + 1, "/" if char == "<" else char)
 
 
 def _b_tapemark_narrow(
@@ -330,6 +366,7 @@ def _program(
                 _b_tapemark_program(truth_table, projected=rest, lead=lead)
             )
             candidates += _closed_forms(rest.table, projected=rest, lead=lead)
+        candidates += _quarter_forms(projected)
     if (outputs := counted_outputs(truth_table, depth)) is not None:
         # Unit-weight stages address the answer by count of ones, so a
         # symmetric table copies depth + 1 answers instead of 2**depth.
@@ -362,7 +399,30 @@ def _b_tapemark_program(
     full = tuple(1 << (depth - 1 - i) for i in range(depth))
     if not any(weights):
         painted, weights = truth_table, full
-    size = len(painted)
+    builder = _wide_cells(painted, weights, swap_marker, lead)
+    program = builder.render(reflect=width is not None)
+    if width is None or grid_width(program) <= width:
+        return program
+    # Narrow width is max(9, T/2+7) columns, under the wide 3T+depth+4.
+    # The climb of 2*depth rows must end below the connector at row -1, which
+    # a painted table of depth entries or fewer cannot house.
+    if len(painted) <= depth:
+        if keep_full_narrow:
+            painted, weights = truth_table, full
+        else:
+            # The zero-side weights count back from the final copied cell.
+            # Unaddressed cells before the projected table house the climb
+            # without restoring ignored selectors or their exponentially
+            # larger table; padding after it shifts every addressed answer.
+            painted = "0" * (depth + 1 - len(painted)) + painted
+    return _b_tapemark_narrow(painted, depth, weights, swap_marker)
+
+
+def _wide_cells(
+    painted: str, weights: Sequence[int], swap_marker: str, lead: _Lead | None
+) -> _Builder:
+    """Place the wide layout: ``painted`` copied in one row, a stage per weight."""
+    size, depth = len(painted), len(weights)
     builder = _Builder()
 
     # Rightmost row first: the beam runs leftwards and the pointer trails
@@ -386,23 +446,10 @@ def _b_tapemark_program(
     builder.finish(tail, depth)
     if lead is not None:
         top = 1 + _STAGE_ROWS * lead[0]
-        _lead_exit(builder, top, -1 + _RUN_COLUMN, tail, lead, depth - 1 - lead[0])
-    program = builder.render(reflect=width is not None)
-    if width is None or grid_width(program) <= width:
-        return program
-    # Narrow width is max(9, T/2+7) columns, under the wide 3T+depth+4.
-    # The climb of 2*depth rows must end below the connector at row -1, which
-    # a painted table of depth entries or fewer cannot house.
-    if len(painted) <= depth:
-        if keep_full_narrow:
-            painted, weights = truth_table, full
-        else:
-            # The zero-side weights count back from the final copied cell.
-            # Unaddressed cells before the projected table house the climb
-            # without restoring ignored selectors or their exponentially
-            # larger table; padding after it shifts every addressed answer.
-            painted = "0" * (depth + 1 - len(painted)) + painted
-    return _b_tapemark_narrow(painted, depth, weights, swap_marker)
+        _lead_exit(
+            builder, top, -1 + _RUN_COLUMN, tail, lead, depth - 1 - lead[0], depth
+        )
+    return builder
 
 
 def _folded_stage_old(builder: _Builder, top: int, weight: int, run: int) -> int:
@@ -451,6 +498,21 @@ def _b_tapemark_folded(
     projected: WeightedLookup | None = None,
     lead: _Lead | None = None,
 ) -> str:
+    """Render :func:`_folded_cells`."""
+    return _folded_cells(
+        truth_table, copy, run, swap_marker, projected=projected, lead=lead
+    ).render()
+
+
+def _folded_cells(
+    truth_table: str,
+    copy: int,
+    run: int,
+    swap_marker: str = "new",
+    *,
+    projected: WeightedLookup | None = None,
+    lead: _Lead | None = None,
+) -> _Builder:
     """Build the copied-table walk with its long rows snaked into strips.
 
     The copy and the weight runs each act in one direction only (``|``
@@ -512,8 +574,10 @@ def _b_tapemark_folded(
 
     builder.finish(top, depth)
     if lead is not None:
-        _lead_exit(builder, lead_top, _RUN_COLUMN, top, lead, depth - 1 - lead[0])
-    return builder.render()
+        _lead_exit(
+            builder, lead_top, _RUN_COLUMN, top, lead, depth - 1 - lead[0], depth
+        )
+    return builder
 
 
 def _constant_halves(projected: WeightedLookup) -> list[tuple[WeightedLookup, _Lead]]:
@@ -525,7 +589,7 @@ def _constant_halves(projected: WeightedLookup) -> list[tuple[WeightedLookup, _L
     kept = [i for i, weight in enumerate(projected.weights) if weight]
     table, half = projected.table, len(projected.table) // 2
     constant = constant_span_test(table)
-    found = []
+    found: list[tuple[WeightedLookup, _Lead]] = []
     for side in range(2 if len(kept) >= 2 else 0):
         if constant(side * half, (side + 1) * half):
             weights = tuple(
@@ -553,23 +617,80 @@ def _closed_forms(
     # Folded, the width is 3 * copy + 13 and the height 2T / copy + 9n + 2
     # rows (measured n=6..10); the side is least where the width meets twice
     # the height, 3c^2 + (9 - 18n)c - 4T = 0.
-    half = 18 * depth - 9
-    best = (half + isqrt(half * half + 48 * len(table))) // 6
-    # The area model balances its terms proportional to n*c and T/c.
-    # Its practical win is an explicit exception to the sustained-share bar
-    # ([ablations.area_strip_width_prototype]); the side-fit forms still balance.
-    area_copy = max(5, isqrt(104 * len(table) // (63 * depth)))
     return [
         _b_tapemark_folded(
             table,
-            max(1, copy),
+            copy,
             max(1, 3 * copy - 12),
             swap_marker,
             projected=projected,
             lead=lead,
         )
-        for copy in {best, best * 17 // 20, area_copy}
+        for copy in _copies(len(table), depth)
     ]
+
+
+def _copies(size: int, depth: int) -> set[int]:
+    """The closed-form copy lengths for ``size`` entries over ``depth`` stages."""
+    half = 18 * depth - 9
+    best = (half + isqrt(half * half + 48 * size)) // 6
+    # The area model balances its terms proportional to n*c and T/c.
+    # Its practical win is an explicit exception to the sustained-share bar
+    # ([ablations.area_strip_width_prototype]); the side-fit forms still balance.
+    area_copy = max(5, isqrt(104 * size // (63 * depth)))
+    return {max(1, copy) for copy in (best, best * 17 // 20, area_copy)}
+
+
+def _constant_quarters(
+    projected: WeightedLookup,
+) -> list[tuple[WeightedLookup, int, int, WeightedLookup, _Lead]]:
+    """Each constant quarter under the two leading essential inputs.
+
+    Returns ``(rest, stage, side, inner, lead)``: the leading input's stage
+    walks ``rest`` (its other half) and sends ``side`` into a program for
+    ``inner``, that half, whose own stage ``lead`` exits to the constant.
+    Tables with a constant half are left to :func:`_constant_halves`.
+    """
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    table, half = projected.table, len(projected.table) // 2
+    constant = constant_span_test(table)
+    if len(kept) < 3 or constant(0, half) or constant(half, 2 * half):
+        return []
+    found = []
+    for side in range(2):
+        inner = WeightedLookup(
+            projected.weights[kept[0] + 1 :], table[side * half : (side + 1) * half]
+        )
+        weights = tuple(
+            0 if i == kept[0] else w for i, w in enumerate(projected.weights)
+        )
+        rest = WeightedLookup(weights, table[(1 - side) * half : (2 - side) * half])
+        found += [
+            (rest, kept[0], side, inner_rest, lead)
+            for inner_rest, lead in _constant_halves(inner)
+        ]
+    return found
+
+
+def _quarter_forms(projected: WeightedLookup) -> list[str]:
+    """Fold each constant quarter (:func:`_constant_quarters`) into strips.
+
+    Both programs fold at the full table's copy lengths, so they share a
+    width: within 0.5% of the least area over copy at n=10, 12 and 14.
+    The second program's stages cost a stage block, so this wins only
+    from n=14 and tends to three quarters.
+    """
+    forms = []
+    for rest, stage, side, inner, lead in _constant_quarters(projected):
+        for copy in _copies(len(projected.table), len(projected.weights)):
+            run = max(1, 3 * copy - 12)
+            cells = _folded_cells("", copy, run, projected=inner, lead=lead)
+            forms.append(
+                _b_tapemark_folded(
+                    "", copy, run, projected=rest, lead=(stage, side, cells)
+                )
+            )
+    return forms
 
 
 def b_tapemark_request(request: GenerationRequest) -> Program:

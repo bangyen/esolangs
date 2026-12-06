@@ -407,3 +407,33 @@ def test_area_oriented_fold_executes_every_five_input_row() -> None:
     assert grid_area(program) == 1750
     for row in range(32):
         assert execute(program, format(row, "05b")) == (table[row], 5)
+
+
+def test_quarter_forms_fold_every_constant_quarter() -> None:
+    """Each constant quarter's two-program fold runs every row."""
+    folded: dict[int, int] = {}
+    for bits, index, digit in product(range(3, 7), range(4), "01"):
+        rng = random.Random(bits * 8 + index * 2 + int(digit))
+        quarter = 1 << (bits - 2)
+        cells = [rng.choice("01") for _ in range(4 * quarter)]
+        cells[index * quarter : (index + 1) * quarter] = digit * quarter
+        table = "".join(cells)
+        forms = tools._quarter_forms(input_weights(table, bits))
+        assert not (forms and tools._constant_halves(input_weights(table, bits)))
+        folded[bits] = folded.get(bits, 0) + bool(forms)
+        for program in forms:
+            assert _evaluate("B-tapemark", program, inputs=bits) == table
+    assert min(folded.values()) >= 4
+
+
+def test_a_constant_quarter_ships_folded_from_fourteen_inputs() -> None:
+    rng = random.Random(14)
+    quarter = 1 << 12
+    cells = [rng.choice("01") for _ in range(4 * quarter)]
+    cells[3 * quarter :] = "1" * quarter
+    table = "".join(cells)
+    program = tools.b_tapemark(table)
+    assert program in tools._quarter_forms(input_weights(table, 14))
+    assert grid_area(program) == 162511 < 170348
+    for row in (0, 3 * quarter - 1, 3 * quarter, 4 * quarter - 1):
+        assert execute(program, format(row, "014b")) == (table[row], 14)
