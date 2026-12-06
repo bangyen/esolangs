@@ -87,8 +87,9 @@ construction = "esolangs.languages.egl.generator:egl_request"
 witnesses = "esolangs.languages.egl.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# The worst row paints T-1 ones and takes every guard.
-expression = "(1+R)*(3T+85n+5+min(1,max(0,n-3))*(-T+2^min(n,floor((n+3)/2))+5T/2^min(n,floor((n+3)/2))-6))+R"
+# The worst row paints T-1 ones and takes every guard. From n=5 such a
+# table has a constant half and folds, so the most is T-2 ones.
+expression = "(1+R)*(3T+85n+5-min(1,max(0,n-4))+min(1,max(0,n-3))*(-T+2^min(n,floor((n+3)/2))+5T/2^min(n,floor((n+3)/2))-6))+R"
 source_terms = { names = ["R"], provider = "esolangs.languages.egl.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5]
@@ -98,8 +99,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Small grids retain the original cursor offsets. Large grids use a seven-bit guard allowance.
-expression = "(1-G)*(3T+2n+10+bl(L-digits(T)-3)+bl(L-digits(T)-9))+G*(W*H+7+2max(1,bl(W-1))+2max(1,bl(H-1))+2max(1,bl(B)))+2bl(n)"
-source_terms = { names = ["G", "W", "H", "B"], provider = "esolangs.languages.egl.proof_formulas:workspace_terms" }
+# A constant-half fold adds its live arm's open loop frame, F bits.
+expression = "(1-G)*(3T+2n+10+bl(L-digits(T)-3)+bl(L-digits(T)-9))+G*(W*H+7+2max(1,bl(W-1))+2max(1,bl(H-1))+2max(1,bl(B)))+2bl(n)+G*F"
+source_terms = { names = ["G", "W", "H", "B", "F"], provider = "esolangs.languages.egl.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5]
 first = 1
