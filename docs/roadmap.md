@@ -11,14 +11,6 @@ bit. Yayimhere-like esolang II emits 243, Quassaunt 26, Markont 24, Clockwise
 Lorry 12. Cut each one's per-row encoding, or record the floor that forces
 it (Church numerals in Yayimhere II may be one).
 
-## Raster area waste
-
-Back emits 13.3 cells per table bit at n=6, 6.1 at n=10 and 13.0 at n=12
-(53,353 cells, about 2x the n=10 rate) where its layout regime changes.
-Measure the drawn fraction of each raster generator's area (Back, Bifunge,
-Circuit Diagram, Line) across n and repack the worst; Line exceeds 20 s at
-n=12.
-
 ## Input polarity
 
 Lorry complements its leading inputs so a constant run tops the index, where
