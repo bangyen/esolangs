@@ -16,6 +16,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (*witnesses, _fourteen_defects())
     if n == 9:
         return (*witnesses, _rare_palette())
+    if n == 10:
+        return (*witnesses, _paired_sparse_palette())
     if n not in (5, 6):
         return witnesses
     flip = str.maketrans("01", "10")
@@ -135,3 +137,37 @@ def _rare_palette() -> str:
     # Introduce both clean h4 labels after the first ten double-dirty pairs.
     w, x, y, z = groups[20:]
     return "".join((*groups[:20], w, c, x, c, y, d, z, d, c, d, d, c))
+
+
+def _paired_sparse_palette() -> str:
+    """Delay the second clean label while spending one double on sparse motifs."""
+    p, q = "1001", "0110"
+    a, b = p + q, q + p
+    c, d = a + b, b + a
+    sparse, dense, other = "1000", "1011", "1110"
+
+    def motifs(tile: str) -> tuple[str, ...]:
+        return (tile + p, p + tile, tile + q, q + tile)
+
+    labels = [
+        (count, label)
+        for tile in (sparse, dense, other)
+        for label, count in zip(
+            motifs(tile),
+            (4, 4, 4, 4) if tile == sparse else (4, 4, 1, 1),
+            strict=True,
+        )
+    ]
+    labels.extend(((1, "0010" + p), (1, "0100" + p)))
+    labels.sort()
+    # Introduce the dirty h3 labels through encounters with the first clean.
+    dirty = [label + a for _, label in labels]
+    for count, label in reversed(labels):
+        dirty.extend((b + label, label + b, a + label)[: count - 1])
+    dirty.insert(12, sparse + p + p + sparse)
+    pairs = [
+        left + right for left, right in zip(dirty[:18:2], dirty[1:18:2], strict=True)
+    ]
+    pairs.extend(label + (c if i < 9 else d) for i, label in enumerate(dirty[18:]))
+    pairs.extend((c + d, d + c))
+    return "".join(pairs)

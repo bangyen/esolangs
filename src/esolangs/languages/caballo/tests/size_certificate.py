@@ -1,5 +1,6 @@
 """Price nine-input Caballo trees above the 4,113-character witness."""
 
+from collections.abc import Callable
 from functools import cache
 from itertools import combinations, pairwise, permutations, product
 
@@ -50,7 +51,16 @@ def _coarse(h4, h3, h2):
 
 
 @cache
-def _ranked_prices(m, u, refs, expected_clean, parent_clean=-1, first_parent=-1):
+def _ranked_prices(
+    m,
+    u,
+    refs,
+    expected_clean,
+    parent_clean=-1,
+    first_parent=-1,
+    *,
+    ceiling: Callable[[int, int, int, int, int, int], int] | None = None,
+):
     best = {}
     for clean in (expected_clean,):
         dirty = u - clean
@@ -121,6 +131,11 @@ def _ranked_prices(m, u, refs, expected_clean, parent_clean=-1, first_parent=-1)
                                 + sum(sorted(singles, reverse=True)[: q - dirty])
                             )
                             price = min(price, coupled)
+                        if ceiling is not None and clean == 2:
+                            capped = ceiling(m, u, q, pure, a, b)
+                            if capped < 0:
+                                continue
+                            price = min(price, capped)
                         best[a] = max(best.get(a, 0), price)
     return tuple((a, 15 + 15 * m + m * m + price) for a, price in best.items())
 
@@ -202,14 +217,14 @@ def _populations(palette, defects, limit):
 
 
 @cache
-def _palette_caps(defects, kinds, clean, doubles):
+def _palette_caps(defects, kinds, clean, doubles, limit=_LOSS):
     """Price the actual dirty populations and the complete h2 alphabet."""
     clean_tiles = ((), ((6,), (9,)), ((6, 9),))[clean]
     if not clean:
         clean_tiles = ((),)
     choices = {}
-    for _, palette in _feasible(defects, kinds, _LOSS):
-        for caps in _populations(palette, defects, _LOSS):
+    for _, palette in _feasible(defects, kinds, limit):
+        for caps in _populations(palette, defects, limit):
             repeat = tuple(
                 sorted(
                     (min(k - 1, 2 * clean + doubles - 1) for k in caps), reverse=True
@@ -239,17 +254,17 @@ def _repeated(ranks, caps, count):
 
 
 @cache
-def _singleton_joint(defects, dirty, q, clean, a, b):
+def _singleton_joint(defects, dirty, q, clean, a, b, limit=_LOSS):
     best = -1
     needed = q - dirty
     u = dirty + 2
     ranks = tuple(j for j in range(u) if j not in (a, b))
     early = sum(j < b - 1 for j in ranks)
     base = sum(ranks) + early * a + (dirty - early) * b + clean * (a + b)
-    for _, palette in _feasible(defects, dirty, _LOSS):
+    for _, palette in _feasible(defects, dirty, limit):
         populations = {
             tuple(min(3, count - 1) for count in counts)
-            for counts in _populations(palette, defects, _LOSS)
+            for counts in _populations(palette, defects, limit)
         }
         for order in permutations(range(dirty)):
             for first, second in ((6, 9), (9, 6)):
@@ -282,15 +297,15 @@ def _singleton_joint(defects, dirty, q, clean, a, b):
 
 
 @cache
-def _saturated_double_joint(defects, dirty, q, clean, a, b, doubles):
+def _saturated_double_joint(defects, dirty, q, clean, a, b, doubles, limit=_LOSS):
     # The paid populations limit the number of singleton pair shapes.
     # Once all those shapes are needed, only leftover tiles can double.
     best = -1
     singles = q - 2 * doubles
     ranks = tuple(j for j in range(dirty + 2) if j not in (a, b))
-    for _, palette in _feasible(defects, dirty, _LOSS):
+    for _, palette in _feasible(defects, dirty, limit):
         shapes = []
-        for population in _populations(palette, defects, _LOSS):
+        for population in _populations(palette, defects, limit):
             counts = tuple(min(4, x) for x in population)
             if sum(counts) > singles:
                 return None
@@ -353,7 +368,7 @@ def _saturated_double_joint(defects, dirty, q, clean, a, b, doubles):
 
 
 @cache
-def _tail_price(m, clean, first, cap, budget, defects, *, joint: bool):
+def _tail_price(m, clean, first, cap, budget, defects, *, joint: bool, limit=_LOSS):
     best = 0
     for u in range(1, min(2 * m, cap) + 1):
         fixed = 15 + 15 * m + m * m + u * (u - 1) // 2 + 15 + 15 * u + u * u
@@ -366,7 +381,7 @@ def _tail_price(m, clean, first, cap, budget, defects, *, joint: bool):
                 clean_repeats = 2 * m - q - e
                 if clean_repeats < 0:
                     continue
-                caps = _palette_caps(defects, dirty, e, double)
+                caps = _palette_caps(defects, dirty, e, double, limit)
                 if not caps:
                     continue
                 a_cap = min(u - 1, 2 * double + 1)
@@ -402,13 +417,15 @@ def _tail_price(m, clean, first, cap, budget, defects, *, joint: bool):
                             if charge >= 0:
                                 branch = max(branch, fixed + charge + weighted + last)
                         if joint and e == 2 and not double and branch >= 0:
-                            tight = _singleton_joint(defects, dirty, q, clean, a, b)
+                            tight = _singleton_joint(
+                                defects, dirty, q, clean, a, b, limit
+                            )
                             if tight < 0:
                                 continue
                             branch = min(branch, fixed - u * (u - 1) // 2 + tight)
                         if joint and e == 2 and double and branch >= 0:
                             tight = _saturated_double_joint(
-                                defects, dirty, q, clean, a, b, double
+                                defects, dirty, q, clean, a, b, double, limit
                             )
                             if tight is not None:
                                 if tight < 0:

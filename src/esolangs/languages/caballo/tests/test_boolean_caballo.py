@@ -296,3 +296,18 @@ def _check_eight_input_size_ceiling() -> None:
                     for depth, (width, targets) in enumerate(pairwise(widths))
                 )
                 assert ceiling <= 2050, (loss, net, defects, widths, chosen)
+
+
+@pytest.mark.slow
+def test_ten_input_size_ceiling() -> None:
+    from tests.support.generator_support import assert_saved_rows
+
+    from .resource_witnesses import resource_tables
+    from .ten_input_certificate import check_ten_input_size_ceiling
+
+    table = resource_tables(10)[-1]
+    language = esolangs.Language("Caballo")
+    program = language.generate(table)
+    assert len(program.source) == 8_284
+    assert_saved_rows(language, program, table, range(len(table)))
+    check_ten_input_size_ceiling()

@@ -16,7 +16,7 @@
   "brainfuck": "linear: worst F",
   "brainif": "linear: worst 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), 1755 (n=5), 2548 (n=6), 3357 (n=7), F (n\u22658) characters",
   "bruijndejx": "linear: worst 20n+3 (n=1..2), 32n-34 (n=3..4), 132 (n=5), 2T+72-112\u230an/8\u230b (n=6..8), 5T/4+107-32\u230an/12\u230b (n=9..12), 11T/16+2635 (n=13..16), 25T/32-6482 (n=17..18), S (n\u226519) characters",
-  "caballo": "linear: at most 33T/4+n-4 (n=2..4), 260 (n=5), 517 (n=6), 1025 (n=7), 2050 (n=8), 4113 (n=9), 33T/4+n-4 (n\u226510) characters (exact n\u22649)",
+  "caballo": "linear: at most 33T/4+n-4 (n=2..4), 260 (n=5), 517 (n=6), 1025 (n=7), 2050 (n=8), 4113 (n=9), 8284 (n=10), 33T/4+n-4 (n\u226511) characters (exact\u226410)",
   "chicken": "linear: worst 366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8) (n=1..5), 2769 (n=6), 366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8) (n\u22657) characters",
   "circlefuck": "linear: worst T+52n+10 (n=1..2), T+34n+27+(\u2308n/7\u2309-1)(149(\u2308n/7\u2309-2)+4(n-7\u2308n/7\u2309+79))/2 (n\u22653) characters: table, clamped reads, digit-cell walks",
   "circuit_diagram": "linear: worst F cells. F is the address rectangle from four inputs",

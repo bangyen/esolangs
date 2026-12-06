@@ -177,6 +177,10 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # for a strict minority. Price the signed shortcut profiles
 # and carry palette populations and first clean ranks between
 # the final bands. The 24-defect witness emits 4113 characters.
+# At ten inputs a larger tree leaves at most 171 loss in the
+# strict minority case, 169 in balance. Charge repeated defects
+# across the three shared bands, then price the saturated sparse
+# slots. The 40-defect witness emits 8284 characters.
 cases = [
     { through = 4, expression = "33T/4+n-4" },
     { through = 5, expression = "260" },
@@ -184,13 +188,14 @@ cases = [
     { through = 7, expression = "1025" },
     { through = 8, expression = "2050" },
     { through = 9, expression = "4113" },
+    { through = 10, expression = "8284" },
     { expression = "33T/4+n-4" },
 ]
-exact = [2, 3, 4, 5, 6, 7, 8, 9]
-arities = [2, 3, 4, 5, 6, 7, 8, 9]
+exact = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤9)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤10)" }
 
 [semantic_evidence]
 version = 1
