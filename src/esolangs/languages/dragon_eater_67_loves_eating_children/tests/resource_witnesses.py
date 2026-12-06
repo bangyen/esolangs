@@ -40,6 +40,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (*witnesses, "".join(tiles))
     if n == 8:
         return (*witnesses, _eight_input_size())
+    if n == 9:
+        return (*witnesses, _nine_input_size())
     return witnesses
 
 
@@ -63,4 +65,23 @@ def _eight_input_size() -> str:
             :5
         ]
     )
+    return "".join(groups)
+
+
+def _nine_input_size() -> str:
+    """Register the second clean motif after all dirty motifs."""
+    p, q = "0010", "1000"
+    x, y = "1011", "1110"
+    a, b = p + q, q + p
+    cheap = [
+        left + right
+        for tile in (x, y)
+        for clean in (p, q)
+        for left, right in ((tile, clean), (clean, tile))
+    ]
+    groups = ["1001" + p + "0110" + q]
+    groups.extend(motif + a for motif in (x + y, y + x, *cheap))
+    groups.extend((a + b, b + a))
+    groups.extend(pair for motif in reversed(cheap) for pair in (motif + b, b + motif))
+    groups.extend(a + motif for motif in reversed(cheap[-3:]))
     return "".join(groups)

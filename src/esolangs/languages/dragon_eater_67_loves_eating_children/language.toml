@@ -152,6 +152,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # dirty index cannot use the double-dirty pairs preceding the first clean.
 # The witness registers four dirty states before its first clean and
 # emits 2929 (the shared candidate measures 2949).
+# Nine inputs add one shared band. The certificate prices dirty pairs
+# and the attained first-use ranks. The 39-loss witness emits 5746.
 cases = [
     { through = 1, expression = "25" },
     { through = 4, expression = "11T+19n-18" },
@@ -159,13 +161,14 @@ cases = [
     { through = 6, expression = "798" },
     { through = 7, expression = "1515" },
     { through = 8, expression = "2929" },
+    { through = 9, expression = "5746" },
     { expression = "11T+19n-18" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact n≤8)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤9)" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }

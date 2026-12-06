@@ -148,3 +148,18 @@ def _check_shared_route() -> None:
             source = source.replace("$", ",."[bit], 1)
         answers += esolangs.read_answer(NAME, _dump(source))
     assert answers != table
+
+
+@pytest.mark.slow
+def test_nine_input_size_ceiling() -> None:
+    from tests.support.generator_support import assert_saved_rows
+
+    from .nine_input_certificate import check_nine_input_size_ceiling
+    from .resource_witnesses import resource_tables
+
+    check_nine_input_size_ceiling()
+    language = esolangs.Language(NAME)
+    table = resource_tables(9)[-1]
+    program = language.generate(table)
+    assert len(program.source) == 5_746
+    assert_saved_rows(language, program, table, range(len(table)))
