@@ -10,7 +10,8 @@ planted, the print windows swapped
 when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
 into one window instead ([ablations.xor_window]). Constants drain that window
 and print from the untouched next one. A constant half of the first input
-guards the other half's program behind flags left of the origin.
+guards the other half's program behind flags left of the origin; with
+neither half constant, a constant quarter branches to each half's program.
 
 Size:
     O(T) cells, three per entry pair; n=10 random 1847: 3,104 chars, n=10 and:
@@ -73,7 +74,38 @@ def _program(truth_table: str) -> str:
         _folded(rest, side, digit, n)
         for rest, side, digit in _constant_halves(truth_table, n)
     )
+    if _constant_quarter(truth_table, n):
+        programs.append(_branched(truth_table))
     return min(programs, key=len)
+
+
+def _constant_quarter(truth_table: str, n: int) -> bool:
+    """Whether a quarter of the first two inputs is constant and neither half is."""
+    quarter = len(truth_table) // 4
+    constant = constant_span_test(truth_table)
+    if n < 3 or constant(0, 2 * quarter) or constant(2 * quarter, 4 * quarter):
+        return False
+    return any(constant(q * quarter, (q + 1) * quarter) for q in range(4))
+
+
+def _branched(truth_table: str) -> str:
+    """Branch on the first input to each half's own program.
+
+    The half holding the constant quarter folds it on the second input.  The
+    lead leaves flags -2 = 1-b and -1 = b and its window -10..-4 at 0011000;
+    a nested fold's lead XORs its byte over that window, leaving just its bit
+    at -3, and its digit window -20..-13 is untouched, so both arms start at
+    the origin.  The first arm ends on a print window's leading 0, whose
+    right neighbour is 0 too, so the second arm's ``>{`` skips.
+    """
+    half = len(truth_table) // 2
+    return "".join(
+        [
+            "<<~" + "<" * 8 + ")" + ">" * 7 + "{~>~>~<<}",
+            ">{~>>" + _program(truth_table[:half]) + "}",
+            ">{~>" + _program(truth_table[half:]) + "}",
+        ]
+    )
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:

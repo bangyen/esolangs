@@ -61,7 +61,7 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
                 assert written.bits == workspace
                 assert io.getvalue() == bit
                 assert io.input_char() == ord("Q")
-    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 44625
+    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 39761
     if bit == "0":
         _check_split_inputs()
 
@@ -137,3 +137,24 @@ def _check_split_inputs() -> None:
         steps, written = measure_run(machine)
         assert steps == expected_steps
         assert written.bits == expected_bits
+
+
+def test_quarter_folds_branch_on_every_constant_quarter() -> None:
+    from random import Random
+
+    from tests.support.evaluation import _evaluate
+
+    for n in (3, 4, 6):
+        quarter = 1 << (n - 2)
+        # Random live quarters, so each half takes a lookup or a fold.
+        live = "".join(Random(n).choices("01", k=3 * quarter - 2)) + "01"
+        for q in range(4):
+            for digit in "01":
+                table = live[: q * quarter] + digit * quarter + live[q * quarter :]
+                if not boolean._constant_quarter(table, n):
+                    continue
+                program = boolean._branched(table)
+                assert _evaluate("bit~", program, inputs=n) == table
+    # The race picks it at n=10 on random live quarters: 2,781 against 2,975.
+    rows = "".join(Random(10).choices("01", k=768))
+    assert boolean.bit_tilde("1" * 256 + rows).startswith("<<~<<<<<<<<)")
