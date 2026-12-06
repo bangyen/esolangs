@@ -12,7 +12,8 @@ drained (unless the chain reached the last index) and the answer moved there.
 
 Size:
     O(n^2) prefix plus at most 17 chars per row; n=4 parity: 320 chars;
-    n=10 random 1847: 13,605 chars
+    n=10 random 1847: 13,605 chars; n=16 zero first half: 397,472 chars
+    against 790,438 random
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
@@ -108,10 +109,37 @@ def _prefix(n: int, essential: list[int]) -> str:
     return prefix
 
 
+def _flip(k: int, s: int) -> str:
+    """Replace input ``k``'s 0/1 by its complement via empty scratch ``s``."""
+    mark = "[" + "-" * (2 * s + 1) + ">" * s + "+" + "<" * s + "]"
+    add = "-" * (2 * k + 1) + ">" * k + "+" + "<" * k
+    take = "[" + "-" * (2 * k - 1) + ">" * k + "-" + "<" * k + "]"
+    return _test(k) + mark + add + _test(s) + take
+
+
 def lorry(truth_table: str) -> str:
-    """Build a Lorry program leaving ``truth_table[row]`` in depot 1."""
+    """Build a Lorry program leaving ``truth_table[row]`` in depot 1.
+
+    The leading two essential inputs may be complemented first: the chain
+    stops at the table's last change, so a constant half or quarter moved
+    to the top of the index costs nothing.
+    """
     n = _validate_truth_table(truth_table)
     essential = [k + 1 for k in essential_inputs(truth_table, n)]
+    candidates = []
+    for mask in range(1 << min(2, len(essential))):
+        flips = [essential[i] for i in range(2) if mask >> i & 1]
+        table = truth_table
+        for k in flips:
+            bit = 1 << (n - k)
+            table = "".join(table[row ^ bit] for row in range(len(table)))
+        head = "".join(_flip(k, n + 1) for k in flips)
+        candidates.append(head + _body(table, n, essential))
+    return min(candidates, key=len)
+
+
+def _body(truth_table: str, n: int, essential: list[int]) -> str:
+    """Return the index prefix and lookup chain for ``truth_table``."""
     prefix = _prefix(n, essential)
     # The table over the essential inputs, first essential most significant.
     t = []

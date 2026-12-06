@@ -1,10 +1,15 @@
 """Tests for the Lorry interpreter."""
 
+import random
+
 import pytest
 
+import esolangs
 from esolangs.exceptions import HaltError
+from esolangs.languages.lorry.generator import _body
 from esolangs.languages.lorry.interpreter import run
 from esolangs.runtime.io import ScriptedIO
+from tests.support.evaluation import _evaluate
 
 
 def _run(code: str, stdin: str = "") -> str:
@@ -63,3 +68,17 @@ def test_malformed_programs_are_rejected(code: str, message: str) -> None:
 
 def test_whitespace_is_ignored() -> None:
     assert _run("- - -\n>\t+", "0") == "1\n"
+    _check_constant_runs_top_the_index()
+
+
+def _check_constant_runs_top_the_index() -> None:
+    """Each constant half or quarter not on top is flipped there at n=8."""
+    rng = random.Random(8)
+    for size in (128, 64):
+        for at in range(0, 256 - size, size):
+            bits = [rng.choice("01") for _ in range(256)]
+            bits[at : at + size] = rng.choice("01") * size
+            table = "".join(bits)
+            artifact = esolangs.generate("lorry", table)
+            assert len(str(artifact.source)) < len(_body(table, 8, [*range(1, 9)]))
+            assert _evaluate("lorry", artifact, inputs=8) == table

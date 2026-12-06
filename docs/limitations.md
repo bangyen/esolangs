@@ -256,8 +256,10 @@ one-dependency table and removal of ignored inputs. The canonical catalogue
 test checks the helpers and declared exceptions. Generators with
 `constant_span_test` race a fold of a constant half, and many of a constant
 quarter, shipping it where smaller. StackFlow, Dimensional, Turing Code, A
-Painter Ant and Slow ACV Mammalian fold natively (`folding_constant_local`).
-Lorry and Malbolge do not fold; `folding_constant` in their `language.toml` gives the measured reason.
+Painter Ant and Slow ACV Mammalian fold natively (`folding_constant_local`);
+Lorry complements its two leading inputs so a constant half or quarter tops
+the index, where its lookup chain drops it. Malbolge does not fold;
+`folding_constant` in its `language.toml` gives the measured reason.
 
 #### Suffix banks
 
