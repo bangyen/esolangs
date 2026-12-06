@@ -278,7 +278,7 @@ options:
   --set KEY=VALUE    one dialect override without JSON, repeatable and applied
                      after --settings. The last value for each key wins.
   --seed N          make random draws reproducible. This option requires a
-                     language whose `describe --json` reports `"random": true`.
+                     language whose `random` field is true in `describe --json`.
 
 examples:
   printf '10' | esolangs run brainfuck prog.txt
