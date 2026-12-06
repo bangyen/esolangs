@@ -8,12 +8,11 @@ from esolangs.languages.markont.interpreter import _Image
 
 
 def execution_terms(n: int, _: str) -> dict[str, int]:
-    """Maximum number of distinct nonzero children swept across all levels."""
-    children = 0
-    for depth in range(1, n + 1):
-        bits = 1 << (n - depth)
-        children += (1 << bits) - 1 if bits <= depth else 1 << depth
-    return {"C": children}
+    """Cap each sweep by the available targets and one reservation per node."""
+    caps = level_caps(n)
+    return {
+        "C": sum(min(parents, children + 1) for parents, children in pairwise(caps))
+    }
 
 
 def _width(value: int) -> int:
@@ -205,10 +204,11 @@ def _size_bound(n: int) -> int:
             )
             size += 58 + 3 * leaf
         size += pairs + 66 + 6 * probe
+        # The original union of both sides bounds each smaller sweep.
         size += sum(count * (34 + 3 * w) for w, count in widths.items())
     return size
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Price the heaviest distinct parent pairs and their reachable children."""
+    """Bound source by pricing both sweeps over the union of their targets."""
     return {"S": _size_bound(n)}

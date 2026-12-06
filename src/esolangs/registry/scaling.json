@@ -49,7 +49,7 @@
   "line": "linear: worst pixels from n=6: 3608000, 7304000, 14740800, 29659200 at n=6..9, then 400(448\u00b72^\u230a(n\u221210)/2\u230b\u22122)(336\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
-  "markont": "linear: worst S characters. S prices distinct nodes and swept children",
+  "markont": "linear: at most S characters. S prices distinct nodes and swept children",
   "minsky_swap": "linear: at most 40n+11 (n=1..5), 5T/2+8n+23+7digits(T+6n+13)+2D (n\u22656) characters. D sums stage target widths",
   "moar_cheese_3": "linear: worst 61 (n=1), 150 (n=2), 2T+20n+104 (n\u22653) characters, n=1..10",
   "monotonic_boolfuck": "linear: at most 48n-11 (n=1..2), 53T/2-28 (n=3..5), 53T/2-21-7*max(n-4,2n-11,3n-21) (n=6..12), 53T/2-28 (n\u226513) characters",

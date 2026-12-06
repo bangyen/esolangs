@@ -12,13 +12,13 @@ archive_context = {}
 [ablations.probe_20261202]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 1394, unit = "chars" }
+source = { value = 1357, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "a node probes its input with a SELL then a BUY at 1: 1394 chars (n=4 parity). A BUY at 1 rested under each input made the probe one SELL (1358 here), saving 6.36% and 7.15% over 200 random tables at n=7, 8 and 8.64% at n=12; it was retired. Dropping the lo sweep's BUY saves 8.85/9.25/9.71/9.85% at n=7/8/10/12 and 10.0-10.1% only from n=14"
+notes = "a node probes its input with a SELL then a BUY at 1: 1357 chars with side-specific sweeps (n=4 parity). A BUY at 1 rested under each input made the probe one SELL (1358 chars before the sweep split), saving 6.36% and 7.15% over 200 random tables at n=7, 8 and 8.64% at n=12; it was retired. Dropping the lo sweep's BUY saves 8.85/9.25/9.71/9.85% at n=7/8/10/12 and 10.0-10.1% only from n=14"
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -31,7 +31,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1394
+size = 1357
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -40,7 +40,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 31642
+size = 27690
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -67,30 +67,17 @@ version = 2
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# At child depth d the sweep has at most c=min(2^d,2^(2^(n-d))-1)
-# nonzero symbols, C their sum. Init costs 3n+7 steps including the
-# root, halt and print. The node costs <=7, its probe a SELL then a BUY,
-# or <=6 on the last bit. A high sweep costs <=3+c; a low sweep <=3+2c
-# minus its missing input BUY. Either contributes <=2+2c since c>=1.
-# A direct equal-child trade costs just 5. The final one-leaf costs 5.
-#
-# For n>=6 take the largest k with 2^k<=n-k. At that boundary all
-# N=2^(2^k)-1 nonzero masks fit. There are P=2^(n-k-1) upper pairs.
-# If P<N then 2P=N+1: two half-cycles cover every mask. Otherwise
-# walk all left masks cyclically and shift right by 1+i//N. Each pair
-# is unequal and distinct: by maximality of k, P<=(N+1)^2/2<=N(N-1).
-# All larger blocks are thus distinct and unequal at each split. Below
-# the boundary, every nonzero child occurs in an unequal parent (pair
-# it with zero). Every sweep attains c. The first mask is all ones
-# except row one: the all-zero path has two nonzero children until its
-# final 10 pair. Each low sweep and the final leaf realize the bound.
+# Each parent contributes at most one symbol to a given sweep. The root,
+# halt and print cost at most 3n+7, the nodes cost at most 7n-1, and
+# the terminal leaf costs 5. Each sweep costs at most 2+2c including its
+# reset, where c>=1 caps the symbols on either side.
 expression = "12n+11+2C"
 source_terms = { names = ["C"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
-exact = true
+exact = false
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C sums the maximum nonzero children at each depth" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. C sums the per-side child caps" }
 
 [resource_evidence.workspace]
 # The book starts with each input's bid at 9. Charge every branch's reserved
@@ -111,20 +98,21 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Fill every reachable level. At the first level with shared children,
 # reserve one reference per short name and fill by descending pair cost.
 # Missing parents pay for any earlier leaves (docs/proofs/markont-size.md).
+# Each side sweeps at most one child symbol per parent.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = true
+exact = false
 arities = [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 17, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices distinct nodes and swept children" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices distinct nodes and swept children" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 35, "5" = 36, "6" = 46, "7" = 51 }, source_units = 782 }
-"00001100" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 40, "5" = 41, "6" = 35, "7" = 36 }, source_units = 598 }
-"00110110" = { commands_by_row = { "0" = 42, "1" = 43, "2" = 45, "3" = 46, "4" = 53, "5" = 58, "6" = 56, "7" = 51 }, source_units = 1125 }
-"0110" = { commands_by_row = { "0" = 36, "1" = 41, "2" = 40, "3" = 35 }, source_units = 684 }
-"01101001" = { commands_by_row = { "0" = 52, "1" = 57, "2" = 56, "3" = 51, "4" = 56, "5" = 51, "6" = 50, "7" = 55 }, source_units = 1039 }
-"0110100110010110" = { commands_by_row = { "0" = 68, "1" = 73, "2" = 72, "3" = 67, "4" = 72, "5" = 67, "6" = 66, "7" = 71, "8" = 72, "9" = 67, "10" = 66, "11" = 71, "12" = 66, "13" = 71, "14" = 70, "15" = 65 }, source_units = 1394 }
-"1101001101101101" = { commands_by_row = { "0" = 66, "1" = 67, "2" = 70, "3" = 75, "4" = 58, "5" = 59, "6" = 61, "7" = 62, "8" = 71, "9" = 76, "10" = 74, "11" = 69, "12" = 63, "13" = 64, "14" = 67, "15" = 72 }, source_units = 1603 }
-"11111110" = { commands_by_row = { "0" = 32, "1" = 33, "2" = 33, "3" = 34, "4" = 45, "5" = 46, "6" = 55, "7" = 50 }, source_units = 1001 }
+"00000001" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 33, "5" = 34, "6" = 44, "7" = 51 }, source_units = 707 }
+"00001100" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 40, "5" = 41, "6" = 34, "7" = 35 }, source_units = 561 }
+"00110110" = { commands_by_row = { "0" = 36, "1" = 37, "2" = 42, "3" = 43, "4" = 48, "5" = 53, "6" = 54, "7" = 49 }, source_units = 1026 }
+"0110" = { commands_by_row = { "0" = 34, "1" = 39, "2" = 39, "3" = 34 }, source_units = 647 }
+"01101001" = { commands_by_row = { "0" = 50, "1" = 55, "2" = 54, "3" = 49, "4" = 55, "5" = 50, "6" = 49, "7" = 54 }, source_units = 1002 }
+"0110100110010110" = { commands_by_row = { "0" = 66, "1" = 71, "2" = 70, "3" = 65, "4" = 70, "5" = 65, "6" = 64, "7" = 69, "8" = 71, "9" = 66, "10" = 65, "11" = 70, "12" = 65, "13" = 70, "14" = 69, "15" = 64 }, source_units = 1357 }
+"1101001101101101" = { commands_by_row = { "0" = 60, "1" = 61, "2" = 66, "3" = 71, "4" = 53, "5" = 54, "6" = 58, "7" = 59, "8" = 66, "9" = 71, "10" = 71, "11" = 66, "12" = 59, "13" = 60, "14" = 65, "15" = 70 }, source_units = 1504 }
+"11111110" = { commands_by_row = { "0" = 30, "1" = 31, "2" = 31, "3" = 32, "4" = 42, "5" = 43, "6" = 53, "7" = 47 }, source_units = 915 }

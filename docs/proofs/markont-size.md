@@ -1,4 +1,8 @@
-# Markont worst-case source size
+# Markont source size bound
+
+The current generator limits each sweep to the symbols reserved by its
+branch. The union of both sides bounds either sweep, so the former
+construction below still gives an upper bound.
 
 At depth $d$ the cap on nonconstant nodes is
 $P_d=\min(2^d,2^{2^{n-d}}-2)$. The maximum emitted length is

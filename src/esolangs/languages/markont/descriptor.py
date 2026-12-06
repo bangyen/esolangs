@@ -52,5 +52,5 @@ LANGUAGE = LanguageDeclaration(
         note="The page has no I/O; every last trade price is printed at exit, "
         "and the generated programs leave O's at 0 or 1",
     ),
-    example=Example(expected="C 1\nA 5\nB 5\nD 0\nE 1\nF 0\nO 0\n"),
+    example=Example(expected="C 1\nA 5\nB 5\nD 0\nE 0\nF 0\nO 0\n"),
 )
